@@ -73,7 +73,7 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary>
         /// What every click policy asks instead of reading a modifier itself - see
-        /// <see cref="SelectionClickPolicy"/>.
+        /// <see cref="EditorInputRoles.ResolveSelectionClick"/>.
         /// </summary>
         public bool AdditiveClick => IsMultiSelectNow || ModifierHeld;
 

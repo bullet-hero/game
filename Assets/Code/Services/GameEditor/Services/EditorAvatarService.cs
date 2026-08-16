@@ -1,7 +1,6 @@
 ﻿using System;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
-using BH.SDK.Models.Enums.Controls;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -14,8 +13,6 @@ using UniRx;
 using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
-
-using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -52,12 +49,10 @@ namespace BH.Services.GameEditor.Services
         /// changes. Consumed by EditorView, which says so on screen. </summary>
         public IObservable<bool> TouchOwnershipChanged => _touchOwnershipChanged;
 
-        /// <summary>Keys this screen takes from the control core for as long as it is up.</summary>
-        private const KeyBindingMask EditorClaimedKeys = KeyBindingMask.Space;
-
-        /// <summary>Which button steers the preview avatar here - the primary one belongs to the viewport
-        /// (pan, select, gizmo drags), so steering takes the other.</summary>
-        private const MouseButton EditorHoldButton = MouseButton.Right;
+        // Both of these are EditorInputRoles' constants, not this service's: what the editor takes
+        // from the control core is a statement about who owns which input, and the same two answers
+        // are what ResolveSecondaryPress and every shortcut guard are written against. This service
+        // performs the claim; it does not decide it.
 
         // Block avatar input only while UI Toolkit focus is actually inside a text-accepting field
         // (name field, a frame/layer IntegerField, ...) - otherwise WASD/Shift typed as characters
@@ -68,9 +63,9 @@ namespace BH.Services.GameEditor.Services
         // focus - e.g. simply opening the right (Inspector) panel, with nothing being typed at all.
         //
         // A gizmo drag is the second block. The two no longer share a button (steering moved to the
-        // secondary one, see EditorHoldButton), so this is no longer a conflict over one press - it is
-        // that a handle drag is an authoring gesture, and an avatar wandering off mid-drag because the
-        // other button happened to be down is never what was asked for. EditorInputCameraView keeps the
+        // secondary one, see EditorInputRoles.AvatarSteeringButton), so this is no longer a conflict
+        // over one press - it is that a handle drag is an authoring gesture, and an avatar wandering
+        // off mid-drag because the other button happened to be down is never what was asked for. EditorInputCameraView keeps the
         // camera out of that gesture through ClaimPointer; the avatar reads the mouse straight off the
         // Input System and cannot be kept out the same way, so it asks here instead.
         protected override bool AllowInput => base.AllowInput
@@ -101,14 +96,14 @@ namespace BH.Services.GameEditor.Services
             // control core must not read it as a dash while the editor is up - whatever the player has
             // it bound to, and without that binding changing. Released with the scope, since
             // ControlService is a root singleton that outlives every screen.
-            Controls.ClaimKeys(EditorClaimedKeys);
-            Disposables.Add(Disposable.Create(() => Controls.ReleaseKeys(EditorClaimedKeys)));
+            Controls.ClaimKeys(EditorInputRoles.EditorClaimedKeys);
+            Disposables.Add(Disposable.Create(() => Controls.ReleaseKeys(EditorInputRoles.EditorClaimedKeys)));
 
             // Same shape, same reason, one layer over: the primary mouse button is this screen's own
             // (EditorInputCameraView pans, selects and drags handles with it), so steering is pointed at
             // the secondary one for as long as the editor is up - without the player's authored button
             // changing anywhere, since that one is what the game screen keeps using.
-            Controls.OverrideHoldButton(EditorHoldButton);
+            Controls.OverrideHoldButton(EditorInputRoles.AvatarSteeringButton);
             Disposables.Add(Disposable.Create(() => Controls.ClearHoldButtonOverride()));
 
             // Third of the same shape: the viewport's touches are claimed for as long as an avatar
@@ -178,7 +173,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (!HasAvatar) return;
 
-            DriveAvatar(Controller);
+            DriveAvatarGated();
 
             var radius = Controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;
             Controller.RunData.avatarPosition = ClampToCameraView(Controller.RunData.avatarPosition, radius);
@@ -189,6 +184,26 @@ namespace BH.Services.GameEditor.Services
             var avatarData = InframeAvatar.GetAvatar(_avatarId);
             avatarData.SetRun(Controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
+        }
+
+        // BaseAvatarService.DriveAvatar with one editor-only gate on the dash, and the dash alone.
+        // Shift is what dashes on a keyboard (KeyboardMouse.DashKeys), and Shift is also pressed to
+        // reach half of this screen's own UI - so a dash fired while the author was Shift-clicking a
+        // hierarchy row or a field sent the preview player across the canvas for reasons that had
+        // nothing to do with playing. Moving (WASD) deliberately keeps working the whole time: it is
+        // continuous, it is what the preview is FOR, and denying it whenever a panel holds focus is
+        // the exact regression the allow-list guard in AllowInput was replaced for.
+        //
+        // "Focused elsewhere" rather than "focused here": nothing on this screen is focusable by
+        // default, so the ordinary state is no focus at all - see UIFocusUtils.IsFocusOutside.
+        private void DriveAvatarGated()
+        {
+            var input = GetInput(Controller.RunData.avatarPosition, Controller.CollisionRadius);
+
+            if (input.DashPressed && !UIFocusUtils.IsFocusOutside(_inputPanel))
+                Controller.Dash(input.GetDashDirection(Controller.RunData.avatarPosition));
+
+            Controller.UpdateAvatar(input);
         }
 
         protected override void InteractOnPerformedImpl(InputAction.CallbackContext ctx)

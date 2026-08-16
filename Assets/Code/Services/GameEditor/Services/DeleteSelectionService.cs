@@ -4,6 +4,7 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Audio;
+using BH.GameEditor.Operations.Beat;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Timelines;
@@ -18,10 +19,9 @@ using VContainer.Unity;
 namespace BH.Services.GameEditor.Services
 {
     /// <summary>
-    /// Wires KeybindingsService.DeleteAction to whatever is currently selected. Keyframes take
-    /// priority over the object that owns them (deleting a selected keyframe is the more specific,
-    /// narrower edit) - only when nothing keyframe-shaped is selected does Delete fall back to the
-    /// selected object(s)/Prefab-Mode-highlighted object.
+    /// Wires KeybindingsService.DeleteAction to whatever is currently selected. WHICH domains one
+    /// press reaches is <see cref="EditorInputRoles.ResolveDeleteTargets"/>'s answer (read it for why
+    /// keyframes outrank the object owning them); this service is what carries that answer out.
     ///
     /// Extension point for future domains: each domain gets its own TryDeleteXxx() returning
     /// whether it consumed the press. TryDeleteSelectedKeyframes() covers all three KeyId domains
@@ -43,6 +43,7 @@ namespace BH.Services.GameEditor.Services
         private readonly KeySelectionService _keySelection;
         private readonly SelectionService _objectSelection;
         private readonly AudioSelectionService _audioSelection;
+        private readonly BeatSelectionService _beatSelection;
         private readonly GameData _gameData;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -53,7 +54,8 @@ namespace BH.Services.GameEditor.Services
         private readonly CompositeDisposable _disposables = new(1);
 
         public DeleteSelectionService(KeybindingsService keybindings, KeySelectionService keySelection,
-            SelectionService objectSelection, AudioSelectionService audioSelection, GameData gameData,
+            SelectionService objectSelection, AudioSelectionService audioSelection,
+            BeatSelectionService beatSelection, GameData gameData,
             LevelEditor editor, OperationPool operationPool, ScreenPanel panel,
             PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline)
         {
@@ -61,6 +63,7 @@ namespace BH.Services.GameEditor.Services
             _keySelection = keySelection;
             _objectSelection = objectSelection;
             _audioSelection = audioSelection;
+            _beatSelection = beatSelection;
             _gameData = gameData;
             _editor = editor;
             _operationPool = operationPool;
@@ -83,14 +86,26 @@ namespace BH.Services.GameEditor.Services
             // Delete is a raw InputSystem action, not routed through UI Toolkit focus - without
             // this guard, deleting a character while renaming an object/editing a frame field also
             // deletes the selected object/keyframe underneath the field.
-            if (UIFocusUtils.IsEditingText(_panel.Root)) return;
+            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.Delete,
+                    UIFocusUtils.IsEditingText(_panel.Root))) return;
 
-            if (TryDeleteSelectedKeyframes()) return;
-            if (TryDeletePrefabHighlightedObject()) return;
+            // The priority itself is EditorInputRoles' call; this service only carries it out. Each
+            // TryDeleteXxx still re-checks its own selection - the flags answer WHICH domains a press
+            // reaches, not whether the delete then succeeds.
+            var targets = EditorInputRoles.ResolveDeleteTargets(
+                hasKeyframes: _keySelection.SelectedCount > 0,
+                prefabMode: _prefabModeService.IsActive,
+                hasPrefabHighlight: _prefabTimeline.HighlightedObjectId.HasValue,
+                hasObjects: _objectSelection.SelectedCount > 0,
+                hasAudioTracks: _audioSelection.SelectedCount > 0,
+                hasBeatSegments: _beatSelection.SelectedCount > 0);
 
-            var deletedObjects = TryDeleteSelectedObjects();
-            var deletedAudioTracks = TryDeleteSelectedAudioTracks();
-            _ = deletedObjects || deletedAudioTracks;
+            if (targets.HasFlag(DeleteTargets.Keyframes)) { TryDeleteSelectedKeyframes(); return; }
+            if (targets.HasFlag(DeleteTargets.PrefabHighlightedObject)) { TryDeletePrefabHighlightedObject(); return; }
+
+            if (targets.HasFlag(DeleteTargets.Objects)) TryDeleteSelectedObjects();
+            if (targets.HasFlag(DeleteTargets.AudioTracks)) TryDeleteSelectedAudioTracks();
+            if (targets.HasFlag(DeleteTargets.BeatSegments)) TryDeleteSelectedBeatSegments();
         }
 
         // Prefab Mode's own object binding (PrefabTimelineView.HighlightedObjectId), never routed
@@ -168,6 +183,25 @@ namespace BH.Services.GameEditor.Services
 
             foreach (var objectId in objectIds)
                 group.Add<OpLevelDeleteObject>().Init(objectId);
+
+            group.Commit();
+            return true;
+        }
+
+        // Same deselect-before-execute ordering as the two above. A segment is addressed by its start
+        // frame, so a stale selection here would name a frame the next edit could hand to a different
+        // segment entirely.
+        private bool TryDeleteSelectedBeatSegments()
+        {
+            if (_beatSelection.SelectedCount == 0) return false;
+
+            var startFrames = _beatSelection.SelectedStartFrames.ToArray();
+            _beatSelection.DeselectAll();
+
+            using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_beat_remove");
+
+            foreach (var startFrame in startFrames)
+                group.Add<OpLevelBeatRemove>().Init(startFrame);
 
             group.Commit();
             return true;

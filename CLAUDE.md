@@ -158,6 +158,34 @@ back both rendered on the frame they shared.
 - **Blending never involves a span.** `FrameMath.GetLerpT` interpolates by time between two
   neighbouring keyframes; the span only clips which frames exist.
 
+### The beat grid
+
+Authoring metadata, not a game mechanic — the same call *Project Arrhythmia* and *Geometry Dash*
+both make. **Nothing in `GamePlayer` reads it**; it exists so an author can place content on the
+music, and so generators can act on the same beats the author sees.
+
+- **`GameEvents.Beats` is a list of non-overlapping `FrameSpan` segments** (`BeatSegment`, SDK), each
+  a stretch of constant tempo: `Bpm`, `Offset` (phase, in **fractional** frames), `BeatsPerBar`,
+  plus a `Name`/`Color4` like a `Marker`'s. A span list rather than a keyframe track because a
+  keyframe track cannot express a **hole** — an intro with no percussion, a break, the tail after
+  the song — while its last point would otherwise reach to the end of the level.
+- **Where the beats actually fall is derived, never stored**: `BeatMath` (SDK `Utils/`) resolves
+  `Start + round(Offset + i * framesPerBeat)`, rounding from the segment's own start rather than
+  accumulating, so the error stays at half a frame instead of growing per beat. Both halves of the
+  project go through it — the editor draws and snaps with it, generators resolve beats with it.
+- **Non-overlap is a graph invariant** (`GraphRule.BeatSegmentsOverlap`), not a property attribute:
+  an attribute is handed one property at a time. Like every graph finding it carries no repair.
+- **A segment is addressed by its own `Span.StartFrame`** everywhere — operations, selection,
+  inspector — which works because segments cannot overlap. The cost is the one the level-global
+  keyframe tracks already pay (`KeyId` is track + frame): an edit that moves a segment changes its
+  identity, so whoever held it re-selects at the new start.
+- Editor surface: a **Beat lane** on the Events timeline (the only items there carrying a span, hence
+  the only ones Trim/Blade act on), a **grid** drawn behind Level/Audio/Local/Events content, its own
+  **snap toggle** separate from the ordinary magnet (that one lines content up with other content,
+  this one with the music; no subdivision setting — a drag catches the grid the author can see), and
+  a **tap-tempo** panel with a `T` hotkey. `gen_beat_flash`'s beat input now
+  comes from this map, with markers as the fallback.
+
 ### Simulation pipeline
 
 Gameplay (`GamePlayer`) builds each frame's state via a chain of `IJobParallelFor`/DOTS jobs (`BuildInstancesJob`, `BuildAudioJob`, `BuildCameraJob`, `BuildCameraColorJob`, `BuildPlayerJob`, `BuildThemeJob`, `BuildPostProcessingJob`, `RenderShapeInstances*Job`, collision jobs) driven off `FrameData`/`LevelFrameState`. Collision uses the vendored `vertoker.CollisionDetection2D` package; spatial/timeline queries use the vendored `vertoker.UnityIntervalTree` package. Colors can be theme-referenced (`ColorType.ThemeRef`, resolved against a per-level `ThemeMatrix`) instead of literal — `BuildThemeJob` resolves the active theme once per frame, `BuildInstancesJob`/`BuildCameraColorJob`/`BuildPostProcessingJob` all read it back.

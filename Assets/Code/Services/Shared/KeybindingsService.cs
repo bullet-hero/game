@@ -31,6 +31,11 @@ namespace BH.Services.Shared
         public readonly InputAction PasteAction = InputSystem.actions.FindAction("Paste");
         public readonly InputAction DuplicateAction = InputSystem.actions.FindAction("Duplicate");
 
+        // The editor's tap-tempo key. A bare key like Delete rather than a Ctrl composite: it is
+        // pressed dozens of times in a row, in time with the music, and a modifier would be held
+        // down through the whole run (see BeatTapService).
+        public readonly InputAction BeatTapAction = InputSystem.actions.FindAction("BeatTap");
+
         public readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
 
         public readonly InputAction Digit1Action = InputSystem.actions.FindAction("1");
@@ -70,6 +75,8 @@ namespace BH.Services.Shared
         public IDisposable SubscribePaste(Handler handler) => SubscribeImpl(PasteAction, handler);
         public IDisposable SubscribeDuplicate(Handler handler) => SubscribeImpl(DuplicateAction, handler);
         
+        public IDisposable SubscribeBeatTap(Handler handler) => SubscribeImpl(BeatTapAction, handler);
+
         public IDisposable SubscribeCancel(Handler handler) => SubscribeImpl(CancelAction, handler);
 
         public IDisposable SubscribeDigit1(Handler handler) => SubscribeImpl(Digit1Action, handler);

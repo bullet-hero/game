@@ -1,0 +1,281 @@
+using System;
+using BH.SDK.Models.Enums.Controls;
+using BH.Services.GameEditor.Services;
+using UnityEngine.UIElements;
+
+using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
+
+namespace BH.Services.GameEditor.Utils
+{
+    /// <summary> Which part of the editor a gesture landed on. </summary>
+    public enum EditorSurface
+    {
+        /// <summary>The inframe canvas - the only surface the preview avatar competes for.</summary>
+        Viewport,
+
+        /// <summary>Any of the five bottom-panel timelines, clips and empty space alike.</summary>
+        Timeline,
+
+        /// <summary>The frame hierarchy's rows.</summary>
+        Hierarchy,
+
+        /// <summary>The right panel's inspector tabs.</summary>
+        Inspector,
+
+        /// <summary>A resource row in the Level Settings tabs.</summary>
+        ResourceList,
+    }
+
+    /// <summary> What a press that is not the primary one does. </summary>
+    public enum PressRole
+    {
+        None,
+        ContextMenu,
+
+        /// <summary>Belongs to the preview avatar, and this screen must keep its hands off it.</summary>
+        AvatarSteering,
+    }
+
+    /// <summary> What holding a pointer still on something does. </summary>
+    public enum HoldRole
+    {
+        None,
+
+        /// <summary>Kept for the record: this is what a hold used to do before the context menu
+        /// took the gesture over, and no branch returns it any more.</summary>
+        MultiSelect,
+
+        ContextMenu,
+    }
+
+    /// <summary> What one click on a selectable item does to the selection. </summary>
+    public enum SelectionClickAction
+    {
+        /// <summary>Drop whatever was selected and select this alone.</summary>
+        Replace,
+
+        /// <summary>Add this to the selection, or remove it if it was already in.</summary>
+        Toggle,
+    }
+
+    /// <summary> The editor's raw-InputSystem shortcuts, which fire regardless of UI Toolkit focus. </summary>
+    public enum EditorShortcut
+    {
+        Delete,
+        PlayPause,
+        GizmoDigit,
+        Copy,
+        Paste,
+        Duplicate,
+        ContextMenu,
+        BeatTap,
+    }
+
+    /// <summary> Which selections one Delete press acts on. </summary>
+    [Flags]
+    public enum DeleteTargets : byte
+    {
+        None = 0,
+        Keyframes = 1 << 0,
+        PrefabHighlightedObject = 1 << 1,
+        Objects = 1 << 2,
+        AudioTracks = 1 << 3,
+        BeatSegments = 1 << 4,
+    }
+
+    // Who owns a given input in this editor, in one table. Every rule here used to live next to
+    // whichever piece happened to consume it - the viewport's roles here, the avatar's stolen button
+    // and key there, a hold's meaning in three separate gesture implementations, a focus guard
+    // copy-pasted into four services - and no single file said what the editor does with a press.
+    //
+    // Nothing in these signatures is a VisualElement or an InputAction, and that is deliberate: a
+    // PointerDownEvent cannot be constructed in an EditMode test, and KeybindingsService resolves its
+    // InputActions in its field initializers, so a rule written against either is untestable by
+    // construction. The live sensors stay where they are (UIFocusUtils reads the focused element,
+    // EditorAvatarService knows whether the avatar exists) and hand their answer over as a bool.
+    //
+    // Three things the table itself asserts, none of them obvious from any one call site:
+    //
+    // A mouse has a second button, so the editor keeps the primary one (pan, select, drag a gizmo)
+    // and whatever else wants a press takes the secondary one. A finger has neither a second button
+    // nor a modifier key, so the same conflicts are resolved by taking turns instead - which is why
+    // the avatar's own toggle, and nothing else, redistributes ownership.
+    //
+    // A pen sides with the mouse rather than with the finger: it is an authoring instrument, precise
+    // enough to grab a handle, and nothing steers the avatar with it.
+    //
+    // One table for every platform, including a desktop with a touchscreen. Branching on PlatformKind
+    // would mean the same gesture on the same screen means two different things depending on what the
+    // build thinks it is running on.
+
+    /// <summary>
+    /// Every rule deciding which editor feature a given press, hold or shortcut belongs to.
+    /// </summary>
+    public static class EditorInputRoles
+    {
+        #region Pointer
+
+        /// <summary>PointerDownEvent.button, which carries no enum of its own.</summary>
+        public const int LeftButton = 0;
+        public const int RightButton = 1;
+        public const int MiddleButton = 2;
+
+        /// <summary>Which button steers the preview avatar while the editor is up - the primary one
+        /// belongs to the viewport (pan, select, gizmo drags), so steering takes the other.</summary>
+        public const MouseButton AvatarSteeringButton = MouseButton.Right;
+
+        // The hole in the viewport's own table: while the avatar exists, every touch belongs to it and
+        // the viewport goes deaf - not pan, not pinch (its second finger never becomes an entry
+        // either), not tap-to-select, not a gizmo drag. Editing continues through the hierarchy, the
+        // timelines and the inspector, which are not the viewport.
+
+        /// <summary>
+        /// Which of the viewport's three jobs one pointer press may do. <paramref name="pointerType"/>
+        /// is <see cref="PointerType"/>'s own string; <paramref name="avatarOwnsTouch"/> is whether the
+        /// editor's preview player currently exists.
+        /// </summary>
+        public static ViewportPointerRoles ResolveViewportRoles(string pointerType, int button,
+            bool avatarOwnsTouch)
+        {
+            if (pointerType == PointerType.touch)
+                return avatarOwnsTouch ? ViewportPointerRoles.None : ViewportPointerRoles.All;
+
+            if (pointerType != PointerType.mouse) return ViewportPointerRoles.All;
+
+            return new ViewportPointerRoles(
+                pans: button is LeftButton or MiddleButton,
+                interacts: button == LeftButton,
+                selects: button == LeftButton);
+        }
+
+        // The avatar reaches exactly one surface. Everywhere else the secondary button is free
+        // whether a preview player exists or not, and a menu that disappeared from the hierarchy
+        // because something unrelated was switched on in the viewport would be unexplainable.
+
+        /// <summary>
+        /// What a non-primary press does - the context menu, or nothing because it belongs to the
+        /// preview avatar. <paramref name="avatarActive"/> is whether that avatar currently exists.
+        /// </summary>
+        public static PressRole ResolveSecondaryPress(EditorSurface surface, string pointerType,
+            int button, bool avatarActive)
+        {
+            if (pointerType == PointerType.touch) return PressRole.None; // no second button to press
+            if (button != RightButton) return PressRole.None;
+
+            if (surface == EditorSurface.Viewport && avatarActive) return PressRole.AvatarSteering;
+            return PressRole.ContextMenu;
+        }
+
+        // A hold is the touch counterpart of the secondary press, and only of that: a mouse and a pen
+        // already have a button for it, and giving them a second, slower way in would make every
+        // paused drag open a menu. In the viewport a held finger belongs to the avatar for the same
+        // reason every other touch there does - ResolveViewportRoles denies it all three roles, and a
+        // menu opening on a surface that ignores taps would be the one thing still answering.
+
+        /// <summary> What holding a pointer still on <paramref name="surface"/> does. </summary>
+        public static HoldRole ResolveHold(EditorSurface surface, string pointerType, bool avatarActive)
+        {
+            if (pointerType != PointerType.touch) return HoldRole.None;
+            if (surface == EditorSurface.Viewport && avatarActive) return HoldRole.None;
+
+            return HoldRole.ContextMenu;
+        }
+
+        // The input is ONE bool rather than "was Ctrl held", and that is the whole point: a finger has
+        // no Ctrl key, so collapsing "the mode applies right now OR Ctrl is down" happens once, in
+        // MultiSelectModeService.AdditiveClick, and no view reads a keyboard modifier directly.
+        //
+        // What a click on an ALREADY-selected item does when not additive is deliberately NOT decided
+        // here: the viewport and the events timeline toggle it off, the level timeline re-selects it,
+        // and those are existing, separately-reasoned behaviours rather than an inconsistency to
+        // flatten as a side effect of this table.
+
+        /// <summary> What one click on a selectable item does to the selection. </summary>
+        public static SelectionClickAction ResolveSelectionClick(bool additive)
+            => additive ? SelectionClickAction.Toggle : SelectionClickAction.Replace;
+
+        #endregion
+
+        #region Keyboard
+
+        /// <summary>Keys this screen takes from the control core for as long as it is up - Space is
+        /// play/pause here, so the core must not read it as a dash whatever the player bound it
+        /// to.</summary>
+        public const KeyBindingMask EditorClaimedKeys = KeyBindingMask.Space;
+
+        // Every shortcut here is a raw InputSystem action, so it fires while the author is typing
+        // into a field that has UI Toolkit focus - without this, Delete-ing a character while
+        // renaming an object also deletes the object, a digit typed into a number field switches the
+        // active gizmo, and Space typed anywhere toggles playback.
+        //
+        // All seven currently answer the same way, so the shortcut itself changes nothing yet. It is
+        // still a parameter rather than an implied one, for two reasons: the next shortcut needing an
+        // exception (a clipboard action a text field should handle ITSELF rather than merely be
+        // spared from) has a place to be written down without every call site changing shape, and a
+        // guard that names what it is asking about reads as a rule rather than as a stray negation.
+
+        /// <summary> Whether a shortcut may act, given where UI Toolkit focus currently is. </summary>
+        public static bool ResolveShortcut(EditorShortcut shortcut, bool isEditingText)
+        {
+            _ = shortcut;
+            return !isEditingText;
+        }
+
+        #endregion
+
+        #region Action priority
+
+        // Delete acts on "whatever is selected", which has one most-specific answer: a keyframe is a
+        // narrower edit than the object owning it, so selecting one and pressing Delete must not take
+        // the object with it. Keyframes and objects are mutually exclusive by design
+        // (KeySelectionService clears one when the other fills), and SelectionService is a no-op while
+        // Prefab Mode is active - the chain is written out anyway, since the priority is the rule and
+        // the exclusivity is only what makes most of it unreachable in practice.
+        //
+        // Objects and audio tracks are NOT exclusive with each other: they are independent selection
+        // sets on different tabs, so both are returned together rather than the first one winning.
+
+        /// <summary> Which selections one Delete press acts on. </summary>
+        public static DeleteTargets ResolveDeleteTargets(bool hasKeyframes, bool prefabMode,
+            bool hasPrefabHighlight, bool hasObjects, bool hasAudioTracks, bool hasBeatSegments = false)
+        {
+            if (hasKeyframes) return DeleteTargets.Keyframes;
+            if (prefabMode && hasPrefabHighlight) return DeleteTargets.PrefabHighlightedObject;
+
+            var targets = DeleteTargets.None;
+            if (hasObjects) targets |= DeleteTargets.Objects;
+            if (hasAudioTracks) targets |= DeleteTargets.AudioTracks;
+
+            // Beat segments join objects and audio tracks rather than outranking them, for their own
+            // reason: the three live on different tabs and the selections are independent, so one
+            // press acting on all of them is the same rule already applied to the other two. It is
+            // exclusive with keyframes only because EventsTimelineView clears each when the other
+            // fills - a click cannot leave both a keyframe and a segment picked.
+            if (hasBeatSegments) targets |= DeleteTargets.BeatSegments;
+            return targets;
+        }
+
+        // Copy/paste is routed by the ACTIVE TIMELINE rather than by a priority chain, and the two
+        // shortcuts differ in why: Delete acts on a selection, which has a most-specific answer, while
+        // a paste has to land somewhere and the only honest answer to where is the timeline the author
+        // is looking at. That also gives every timeline its own buffer for free - copied clips can
+        // never be pasted over keyframes, because the two never resolve to the same domain.
+        //
+        // Only the routing lives here. What a buffer HOLDS - its content flags, its count, the label
+        // the modal draws - stays in ClipboardDomainPolicy, which is about the buffer rather than
+        // about input.
+
+        /// <summary> Which domain the given bottom-panel tab copies and pastes. </summary>
+        public static ClipboardDomain ResolveClipboardDomain(BottomPanelTab tab) => tab switch
+        {
+            BottomPanelTab.Level => ClipboardDomain.Objects,
+            BottomPanelTab.Local => ClipboardDomain.LocalKeys,
+            BottomPanelTab.Audio => ClipboardDomain.AudioTracks,
+            BottomPanelTab.Events => ClipboardDomain.EventKeys,
+            BottomPanelTab.Prefab => ClipboardDomain.PrefabObjects,
+            _ => ClipboardDomain.None,
+        };
+
+        #endregion
+    }
+}

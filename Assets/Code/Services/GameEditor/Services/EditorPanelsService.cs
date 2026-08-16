@@ -19,8 +19,8 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    public enum LeftPanelTab { Hierarchy = 0, Console = 1 }
-    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2, Audio = 3, Prefab = 4 }
+    public enum LeftPanelTab { Hierarchy = 0, Console = 1, Beat = 2 }
+    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2, Audio = 3, Prefab = 4, Beat = 5 }
     public enum BottomPanelTab { Level = 0, Local = 1, Audio = 2, Events = 3, Prefab = 4 }
 
     /// <summary>
@@ -148,6 +148,7 @@ namespace BH.Services.GameEditor.Services
                 root.Q<VisualElement>("effect-placeholder"),           // Effect
                 root.Q<VisualElement>("audio-placeholder"),            // Audio
                 root.Q<VisualElement>("prefab-mode-placeholder"),      // Prefab
+                root.Q<VisualElement>("inspector-beat-placeholder"),   // Beat
             };
             _rightPanelPlaceholder = root.Q<VisualElement>("right-panel-placeholder");
             _rightTabAvailable = new bool[_rightTabPlaceholders.Length];

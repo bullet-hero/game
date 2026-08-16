@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -31,7 +32,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     //
     // A finger has no second button to move steering onto, so it takes turns with the avatar instead:
     // while the preview player exists, SetAvatarOwnsTouch leaves every touch with no role here at all.
-    // The whole table lives in Utils/ViewportPointerRoles - read its header for why a pen sides with the
+    // The whole table lives in Utils/EditorInputRoles - read its header for why a pen sides with the
     // mouse and why there is no per-platform branch.
 
     public class EditorInputCameraView : View
@@ -60,6 +61,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // picking objects by eye is exactly what the canvas is for. One shared item because only a
         // single-pointer press can be a hold: a second finger arriving is a pinch and cancels it.
         private IVisualElementScheduledItem _longPress;
+        private SecondaryPressGesture _secondaryPress;
 
         private const int MaxPointers = 2;
 
@@ -79,6 +81,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Subject<PointerWorldEvent> _onPointerMove = new();
         private readonly Subject<PointerWorldEvent> _onPointerUp = new();
         private readonly Subject<(float2 worldPosition, bool multipleSelection)> _onClick = new();
+        private readonly Subject<ContextMenuAnchor> _contextMenuRequested = new();
 
         public IObservable<PointerWorldEvent> OnPointerDown => _onPointerDown;
         public IObservable<PointerWorldEvent> OnPointerMove => _onPointerMove;
@@ -87,6 +90,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// claimed by ClaimPointer - see OnPointerUp). SelectionService subscribes this instead of
         /// being called into directly. </summary>
         public IObservable<(float2 worldPosition, bool multipleSelection)> OnClick => _onClick;
+
+        /// <summary> Fires when a press in the viewport asks for the context menu - the secondary
+        /// button on a mouse, a hold on a finger. Carries where it was pressed in both spaces; what
+        /// the menu then offers is EditorView's to decide, not this view's. </summary>
+        public IObservable<ContextMenuAnchor> ContextMenuRequested => _contextMenuRequested;
 
         public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
             CameraDragViewportSettings settings, KeybindingsService keybindings,
@@ -111,6 +119,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.RegisterCallback<PointerUpEvent>(HandlePointerUp);
             Root.RegisterCallback<WheelEvent>(OnWheel);
 
+            // The secondary button never becomes an Entry here (ResolveViewportRoles gives it none of
+            // the three roles), so it is watched separately rather than folded into the pointer state
+            // machine - a press with no role must stay out of it, since every mouse button shares one
+            // pointerId and an entry made for this one would block the next real press.
+            _secondaryPress = new SecondaryPressGesture(Root, _editorSettings.LongPressMoveThreshold,
+                OnSecondaryPress);
+
             _camera.transform.position = _settings.DefaultPosition;
             _camera.orthographicSize = _settings.DefaultSize;
         }
@@ -122,6 +137,29 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.UnregisterCallback<PointerMoveEvent>(HandlePointerMove);
             Root.UnregisterCallback<PointerUpEvent>(HandlePointerUp);
             Root.UnregisterCallback<WheelEvent>(OnWheel);
+
+            _secondaryPress?.Dispose();
+            _contextMenuRequested.Dispose();
+        }
+
+        // Both ways into the menu ask EditorInputRoles rather than deciding for themselves, which is
+        // what keeps "the avatar owns the right button" written down once: with a preview player up,
+        // this press is steering and the viewport must not put a menu on top of it.
+        private void OnSecondaryPress(PointerUpEvent e)
+        {
+            if (EditorInputRoles.ResolveSecondaryPress(EditorSurface.Viewport, e.pointerType,
+                    e.button, _avatarOwnsTouch) != PressRole.ContextMenu) return;
+
+            RequestContextMenu(e.localPosition, e.position);
+        }
+
+        private void RequestContextMenu(Vector2 localPosition, Vector2 panelPosition)
+        {
+            var screenPosition = Root.LocalToWorld(localPosition);
+            var world = _camera.transform.position.ToFloat2()
+                        + _camera.ScreenToLocal2D(_panelSettings, screenPosition);
+
+            _contextMenuRequested.OnNext(new ContextMenuAnchor(panelPosition.ToFloat2(), world));
         }
 
         public void FocusCamera(RectTransform2D cameraTransform)
@@ -185,18 +223,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     .StartingIn((long)(_editorSettings.LongPressDelay * 1000f));
         }
 
-        // Selects through the ordinary click path so the raycast-stack cycling and the Prefab Mode
-        // guard in SelectionService.Process stay the single implementation - only the additive flag
-        // is forced, since the mode is being entered by this very gesture and IsActive is not
-        // observable to AdditiveClick until Enter returns.
+        // A hold is the finger's secondary press, so it opens the menu rather than entering
+        // multi-selection the way it used to - the mode is now one of the menu's own items, reachable
+        // the same way on every surface (see EditorInputRoles.ResolveHold). The press is still marked
+        // as consumed: the release that follows must not also select, or the menu would open over a
+        // selection the author never made.
         private void FireLongPress(Entry entry)
         {
             CancelLongPress();
             if (!entry.IsValid || entry.Claimed || MovedBeyondClick(entry)) return;
 
+            var pointerType = entry.IsTouch ? PointerTypeStatic.touch : PointerTypeStatic.mouse;
+            if (EditorInputRoles.ResolveHold(EditorSurface.Viewport, pointerType, _avatarOwnsTouch)
+                != HoldRole.ContextMenu) return;
+
             entry.LongPressFired = true;
-            _multiSelectMode.Enter(sticky: true);
-            _onClick.OnNext((_cameraStart + entry.LocalPosition, true));
+            _contextMenuRequested.OnNext(new ContextMenuAnchor(entry.ScreenPosition,
+                _cameraStart + entry.LocalPosition));
         }
         private void CancelLongPress()
         {
@@ -371,10 +414,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
         
         /// <summary> What this gesture is allowed to do, decided once on pointer-down - see
-        /// <see cref="ViewportPointerRoles"/> for the table itself. </summary>
+        /// <see cref="EditorInputRoles.ResolveViewportRoles"/> for the table itself. </summary>
         private void AssignRoles(Entry entry, PointerDownEvent e)
         {
-            var roles = ViewportPointerRoles.Resolve(e.pointerType, e.button, _avatarOwnsTouch);
+            var roles = EditorInputRoles.ResolveViewportRoles(e.pointerType, e.button, _avatarOwnsTouch);
 
             entry.IsTouch = e.pointerType == PointerTypeStatic.touch;
             entry.Pans = roles.Pans;

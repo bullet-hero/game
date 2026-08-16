@@ -144,3 +144,33 @@
 .override-toggle:disabled .unity-toggle__checkmark {
     opacity: 0.3;
 }
+/* The Events timeline draws two kinds of item out of ONE drawer and one template: 25 lanes of
+   keyframe points (TimelinePoint.uxml, an icon tinted through unityBackgroundImageTintColor) and
+   one lane of beat segments, which are real clips. This class is what turns the point template into
+   a clip for those items only (see EventsTimelineView.BeatItemClass). A second drawer/pool for one
+   lane was the alternative, and it would have cost a second query over the same segment tree on
+   every redraw.
+
+   Selectors carry BOTH classes on purpose. The element also keeps `.timeline-point`, whose own
+   rules (including its :checked) live in TimelineStyle.uss, and a single-class selector here would
+   be tied for specificity with them - which sheet won would then depend on load order. Two classes
+   settle it outright.
+
+   Hover and selection are the clip's own (border-color, exactly what .timeline-item does), NOT the
+   point's - a point shows selection by tinting its icon, and this element has no icon to tint. The
+   segment's authored colour is deliberately not painted here either: the beat grid's lines already
+   carry it, and an inline colour on the border would outrank the :checked rule below and make
+   selection invisible again. */
+.timeline-point.timeline-beat-item {
+    background-image: none;
+    background-color: var(--color-background2);
+    border-radius: 3px;
+    border-width: 2px;
+    border-color: var(--color-background3);
+}
+.timeline-point.timeline-beat-item:hover {
+    border-color: var(--color-btn-background-hovered);
+}
+.timeline-point.timeline-beat-item:checked {
+    border-color: var(--color-btn-background-focused);
+}

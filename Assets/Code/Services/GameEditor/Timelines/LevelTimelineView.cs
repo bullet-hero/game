@@ -15,6 +15,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -39,6 +40,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
         private readonly MultiSelectModeService _multiSelectMode;
+        private readonly SelectionSummaryService _selectionSummary;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -47,6 +49,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly MarkersDrawer _markersDrawer;
+        private readonly BeatGridDrawer _beatGridDrawer;
+        private readonly TimelineBeatBinding _beats;
 
         // Geometry: objectId -> TimelineItem (the same as stored in the tree). With real data
         // there's no separate "timelineId" space anymore — the tree is keyed directly by
@@ -76,8 +80,10 @@ namespace BH.Services.GameEditor.Timelines
         public LevelTimelineView(GameData gameData, PlayData playData, SelectionService selection,
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
-            PlayerService playerService, VisualElement root)
-            : base(keybindings, toolMode, settings.TimelineConfig, settings.TimelineSnapThresholdPx, root)
+            PlayerService playerService, ContextMenuView contextMenu,
+            SelectionSummaryService selectionSummary, VisualElement root)
+            : base(keybindings, toolMode, contextMenu, settings.TimelineConfig,
+                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -87,15 +93,21 @@ namespace BH.Services.GameEditor.Timelines
             _operationPool = operationPool;
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
+            _selectionSummary = selectionSummary;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
             _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this, null,
-                settings.LongPressDelay, settings.LongPressMoveThreshold, settings.TimelineEdgeHandlePx);
+                settings.TimelineEdgeHandlePx);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 42);
             _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
+
+            // Level frames ARE this timeline's frames, so the grid needs no conversion either - see
+            // LocalTimelineView for the one where it does.
+            _beats = new TimelineBeatBinding(gameData, toolMode);
+            _beatGridDrawer = new BeatGridDrawer(settings.BeatGridDrawerConfig, _beats);
         }
 
         protected override void InitializeImpl()
@@ -110,6 +122,9 @@ namespace BH.Services.GameEditor.Timelines
             // MarkersDrawer's own header comment.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            // Below the markers: a marker is one thing an author placed, the grid is context behind
+            // everything, and a full-height marker line has to stay readable across it.
+            RegisterDrawer(_beatGridDrawer);
             RegisterDrawer(_markersDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
@@ -123,7 +138,6 @@ namespace BH.Services.GameEditor.Timelines
             SetupSelection();
             SetupToolGestures();
             SetupTimeArrowSync();
-            SetupContextMenu();
 
             // === (real data) === rebuild whenever the level is (re)loaded, and whenever any
             // edit lands in the undo/redo buffer (covers Add/Undo/Redo — anything that could
@@ -222,6 +236,7 @@ namespace BH.Services.GameEditor.Timelines
             _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
             TimelineMarkerMath.CollectGlobal(_gameData.Level.Game.Events.Markers, _markers);
+            _beats.RebuildGlobal();
 
             unchecked { _dataVersion++; }
         }
@@ -235,7 +250,6 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupSelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
-            _itemsDrawer.ItemLongPressed.Subscribe(OnTimelineItemLongPressed).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
@@ -249,6 +263,12 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 
+        protected override void OnBeatGridChanged()
+        {
+            _beats.RebuildGlobal();
+            MarkDirty();
+        }
+
         private void SetupToolGestures()
         {
             _itemsDrawer.ToolMode = ActiveTool;
@@ -261,10 +281,9 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
         }
 
-        // Every clip's own two edges, plus the level's markers - the beat grid an author already
-        // placed by hand, which is why there is no separate beat source here (see
-        // GeneratorExternalInputsService for the same reasoning). The dragged clip contributes
-        // nothing: an edge cannot usefully snap to itself.
+        // Every clip's own two edges, the level's markers, and - while beat snapping is on - the
+        // beat grid itself (TimelineBeatBinding decides that, so the toggle is honoured in one
+        // place). The dragged clip contributes nothing: an edge cannot usefully snap to itself.
         protected override void CollectSnapFrames(List<int> buffer)
         {
             base.CollectSnapFrames(buffer);
@@ -282,6 +301,8 @@ namespace BH.Services.GameEditor.Timelines
             var markers = _gameData.Level.Game.Events.Markers;
             for (var i = 0; i < markers.Count; i++)
                 TimelineSnapMath.AddCandidate(buffer, markers[i].Frame);
+
+            _beats.CollectSnapFrames(buffer);
 
             TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration);
         }
@@ -333,26 +354,26 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
-        // Entering the mode AND adding the held clip, because a hold has no click behind it to do
-        // the adding - the click that would have followed is suppressed by the drawer.
-        private void OnTimelineItemLongPressed(int id)
-        {
-            if (!_bindings.TryGet(id, out var objectId)) return;
-            _multiSelectMode.Enter(sticky: true);
-            _selection.Select(objectId);
-        }
+        protected override bool IsOverItem(float2 contentPosition)
+            => _itemsDrawer.TryGetItemAt(contentPosition, out _);
         private void OnTimelineItemClicked(int id)
         {
             if (!_bindings.TryGet(id, out var objectId)) return;
 
-            // Shift-clicking is also how the sticky mode is ENTERED, not just how one click is
-            // made additive - after this, plain clicks keep adding until the mode is left. That is
-            // what gives touch a way in at all; see MultiSelectModeService.
+            // Ctrl-clicking is also how the sticky mode is ENTERED, not just how one click is
+            // made additive - after this, plain clicks keep adding until the mode is left.
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
-            if (SelectionClickPolicy.Resolve(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
+            if (EditorInputRoles.ResolveSelectionClick(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
             {
                 _selection.ToggleSelect(objectId);
+            }
+            else if (_selection.IsSelected(objectId))
+            {
+                // Clicking the already-selected clip again drops it, exactly as the keyframe
+                // timelines have always done. Re-selecting it instead left the author with no way to
+                // clear a selection by clicking the thing they were looking at.
+                _selection.Deselect(objectId);
             }
             else
             {
@@ -435,13 +456,21 @@ namespace BH.Services.GameEditor.Timelines
         // GetSelectedParentId) - these are the timeline-native equivalent, seeded from the
         // right-click's (frame, layer) instead of always the current playhead frame / DefaultLayer.
         // input-panel's own buttons are intentionally left in place, not removed.
-        private void SetupContextMenu()
+        protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
-            AddContextMenuButton("Add Rect", OnAddRectFromContext);
-            AddContextMenuButton("Add Texture", OnAddShapeFromContext);
-            AddContextMenuButton("Add Effect", OnAddEffectFromContext);
-            AddContextMenuButton("Add Text", OnAddTextFromContext);
-            AddContextMenuButton("Add Prefab", OnAddPrefabFromContext);
+            items.Add(ContextMenuItem.Of("Add Rect", OnAddRectFromContext));
+            items.Add(ContextMenuItem.Of("Add Texture", OnAddShapeFromContext));
+            items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext));
+            items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext));
+            items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext));
+
+            // The same one selection control the toolbar and the viewport's menu carry, shown only
+            // when it would do something - see EditorView.OpenViewportContextMenu.
+            if (_selectionSummary.HasSelection)
+            {
+                items.Add(ContextMenuItem.Separator());
+                items.Add(ContextMenuItem.Of(_selectionSummary.Label, _selectionSummary.Activate));
+            }
         }
 
         private void OnAddRectFromContext()

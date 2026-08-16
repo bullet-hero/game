@@ -5,20 +5,49 @@ using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Keyframes;
+using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Shared.Utils;
+using Unity.Mathematics;
 
 namespace BH.GameEditor.Base
 {
-    public abstract class CreateObjectOperation<TObject> : LevelEditorOperation where TObject : RectObject, new()
+    // The non-generic surface every creation shares, in the same role IKeyframeOperation plays for
+    // keyframes: a caller that creates one of several object types from one code path holds a
+    // TObject it cannot name (each leaf closes the generic over its own), and the type parameter
+    // buys it nothing - what it needs is the frame, the parent and the position.
+
+    /// <summary> Creation of an object at a chosen position, callable without naming its type. </summary>
+    public interface ICreateObjectOperation
+    {
+        /// <summary> What was created - valid only after this has been executed once, and
+        /// <see cref="ObjectId.Null"/> before that. </summary>
+        ObjectId CreatedObjectId { get; }
+
+        /// <summary> Creation at a chosen position, seeding one Position keyframe on the new
+        /// object's own first frame. </summary>
+        void Init(int startFrame, ObjectId parentId, float2 position);
+    }
+
+    public abstract class CreateObjectOperation<TObject> : LevelEditorOperation, ICreateObjectOperation
+        where TObject : RectObject, new()
     {
         private int _startFrame;
         private int _requestedLayer;
         private ObjectId _parentId;
 
+        // Seeded as part of creation rather than by a keyframe operation running after it, because a
+        // "create it right here" gesture is ONE edit: the object and where it sits are the same
+        // decision, and a caller adding the keyframe itself would need the new id first, which only
+        // exists once the create has already been committed - three undo steps for one gesture.
+        private float2? _startPosition;
+
         private OperationValueCached<TObject> _objectCache;
 
         public const float SecondsExists = 1f;
+
+        public ObjectId CreatedObjectId => _objectCache.Initialized ? _objectCache.Get().ObjectId : ObjectId.Null;
 
         public void Init(int startFrame)
         {
@@ -42,11 +71,21 @@ namespace BH.GameEditor.Base
             _requestedLayer = layer;
             _parentId = parentId;
         }
+        /// <summary> Creation at a chosen position - the viewport's own "create it here", which
+        /// seeds one Position keyframe on the new object's first frame. </summary>
+        public void Init(int startFrame, ObjectId parentId, float2 position)
+        {
+            _startFrame = startFrame;
+            _requestedLayer = ValueRules.DefaultLayer;
+            _parentId = parentId;
+            _startPosition = position;
+        }
         public override void Reset()
         {
             _startFrame = 0;
             _requestedLayer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
+            _startPosition = null;
             _objectCache.Reset();
         }
 
@@ -88,6 +127,12 @@ namespace BH.GameEditor.Base
                     Layer = layer,
                 };
                 UpdateCreatedObject(obj);
+
+                // Local frame 0, i.e. the object's own first frame - Positions are stored local to
+                // the span (see root CLAUDE.md on frames and spans), and a single keyframe holds for
+                // the object's whole life anyway.
+                if (_startPosition is { } position)
+                    obj.Positions.Add(new PosKey(new Vector2Value(position.x, position.y), FrameRules.MinFrame));
             }
 
             _objectCache.Set(obj);

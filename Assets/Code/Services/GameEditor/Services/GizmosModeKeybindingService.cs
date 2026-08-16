@@ -12,8 +12,8 @@ namespace BH.Services.GameEditor.Services
     /// Wires KeybindingsService.Digit1..7 to GizmosModeService.SetMode - matches the 7 gizmos-*
     /// toolbar buttons in EditorView 1:1 (1 = gizmos-selection/None, 2..7 = Position/Rotation/
     /// Scale/Size/Anchors/Pivot). Raw InputSystem actions fire regardless of UI Toolkit focus, so
-    /// every handler is guarded by UIFocusUtils.IsEditingText the same way DeleteSelectionService
-    /// guards Delete - without it, typing "1".."7" into any text/number field would also switch
+    /// every handler asks EditorInputRoles.ResolveShortcut the same way DeleteSelectionService does
+    /// for Delete - without that guard, typing "1".."7" into any text/number field would also switch
     /// the active gizmo.
     /// </summary>
     public class GizmosModeKeybindingService : IInitializable, IDisposable
@@ -47,7 +47,8 @@ namespace BH.Services.GameEditor.Services
 
         private void TrySetMode(GizmosMode mode)
         {
-            if (UIFocusUtils.IsEditingText(_panel.Root)) return;
+            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.GizmoDigit,
+                    UIFocusUtils.IsEditingText(_panel.Root))) return;
             _gizmosMode.SetMode(mode);
         }
     }

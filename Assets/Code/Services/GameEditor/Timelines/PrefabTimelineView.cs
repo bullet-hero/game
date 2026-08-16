@@ -112,8 +112,9 @@ namespace BH.Services.GameEditor.Timelines
         public PrefabTimelineView(GameData gameData, EditorSettings settings, KeybindingsService keybindings,
             TimelineToolModeService toolMode, PrefabModeService prefabModeService, LevelEditor levelEditor,
             OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
-            EditorPanelsService panels, VisualElement root)
-            : base(keybindings, toolMode, settings.TimelineConfig, settings.TimelineSnapThresholdPx, root)
+            EditorPanelsService panels, ContextMenuView contextMenu, VisualElement root)
+            : base(keybindings, toolMode, contextMenu, settings.TimelineConfig,
+                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _editorSettings = settings;
@@ -156,7 +157,6 @@ namespace BH.Services.GameEditor.Timelines
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(Disposables);
 
             SetupInteraction();
-            SetupContextMenu();
 
             _prefabModeService.ModeChanged.Subscribe(active =>
             {
@@ -463,13 +463,15 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Context menu ====================
 
-        private void SetupContextMenu()
+        // No Multi Select entry, unlike every other timeline: Prefab Mode never shares
+        // SelectionService (see this type's own header), so there is no multi-selection here to enter.
+        protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
-            AddContextMenuButton("Add Rect", OnAddRectFromContext);
-            AddContextMenuButton("Add Texture", OnAddShapeFromContext);
-            AddContextMenuButton("Add Effect", OnAddEffectFromContext);
-            AddContextMenuButton("Add Text", OnAddTextFromContext);
-            AddContextMenuButton("Add Prefab", OnAddPrefabFromContext);
+            items.Add(ContextMenuItem.Of("Add Rect", OnAddRectFromContext));
+            items.Add(ContextMenuItem.Of("Add Texture", OnAddShapeFromContext));
+            items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext));
+            items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext));
+            items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext));
         }
 
         private void OnAddRectFromContext()

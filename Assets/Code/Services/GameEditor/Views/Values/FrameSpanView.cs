@@ -70,7 +70,11 @@ namespace BH.Services.GameEditor.Views.Values
         private bool _hasPendingEnd;
         private int _ownerKey;
 
-        public FrameSpanView(VisualTreeAsset template, float dirtyFieldDelay)
+        /// <param name="showAnchors"> False for a span whose owner has no parent to follow - the
+        /// level's beat segments. An anchor means "this edge tracks the parent's", so on those it is
+        /// not merely useless: ticking one writes a flag the model strips again on the way in, and
+        /// the toggle would spring back on the next refresh. </param>
+        public FrameSpanView(VisualTreeAsset template, float dirtyFieldDelay, bool showAnchors = true)
         {
             template?.CloneTree(this);
 
@@ -98,6 +102,10 @@ namespace BH.Services.GameEditor.Views.Values
             _duration.RegisterValueChangedCallback(evt => WriteDuration(evt.newValue));
             _startAnchor.RegisterValueChangedCallback(evt => WriteAnchor(FrameAnchor.Start, evt.newValue));
             _endAnchor.RegisterValueChangedCallback(evt => WriteAnchor(FrameAnchor.End, evt.newValue));
+
+            if (showAnchors) return;
+            _startAnchor.style.display = DisplayStyle.None;
+            _endAnchor.style.display = DisplayStyle.None;
         }
 
         /// <param name="ownerKey"> Identifies whose span this is (an ObjectId/AudioId value). Rebinding

@@ -15,6 +15,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -86,6 +87,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly MarkersDrawer _markersDrawer;
+        private readonly BeatGridDrawer _beatGridDrawer;
+        private readonly TimelineBeatBinding _beats;
 
         // Markers are LEVEL-global, this timeline is not - rebased into the bound thing's own span
         // and clipped to it, so only the ones the selected object actually spans are drawn (see
@@ -140,8 +143,9 @@ namespace BH.Services.GameEditor.Timelines
         public LocalTimelineView(GameData gameData, KeySelectionService keySelection, SelectionService selection,
             AudioSelectionService audioSelection, EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
-            PlayData playData, PlayerService playerService, VisualElement root)
-            : base(keybindings, toolMode, settings.TimelineConfig, settings.TimelineSnapThresholdPx, root)
+            PlayData playData, PlayerService playerService, ContextMenuView contextMenu, VisualElement root)
+            : base(keybindings, toolMode, contextMenu, settings.TimelineConfig,
+                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _keySelection = keySelection;
@@ -156,12 +160,16 @@ namespace BH.Services.GameEditor.Timelines
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(settings.LocalLaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.LocalTimelineItemsDrawerConfig, this, null,
-                settings.LongPressDelay, settings.LongPressMoveThreshold);
+            _itemsDrawer = new TimelineItemsDrawer(settings.LocalTimelineItemsDrawerConfig, this);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LocalLaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
             _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
+
+            // Rebased into the bound thing's own span, exactly like the markers above it: a beat the
+            // selection cannot reach does not exist on this timeline.
+            _beats = new TimelineBeatBinding(gameData, toolMode);
+            _beatGridDrawer = new BeatGridDrawer(settings.BeatGridDrawerConfig, _beats);
 
             _content = Root.Q<VisualElement>("local-timeline-content");
             _placeholder = Root.Q<VisualElement>("local-timeline-placeholder");
@@ -174,6 +182,7 @@ namespace BH.Services.GameEditor.Timelines
             // Same registration order (= z-order) as LevelTimelineView - see its own comment.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_beatGridDrawer);
             RegisterDrawer(_markersDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
@@ -335,6 +344,7 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.Clear();
             _keyIdToTimelineId.Clear();
             _markers.Clear();
+            _beats.Clear();
             unchecked { _dataVersion++; }
 
             SetLaneRange(0, 1);
@@ -370,8 +380,16 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.SnapSpanStart = SnapSpanStart;
         }
 
+        protected override void OnBeatGridChanged()
+        {
+            RebuildMarkers();
+            MarkDirty();
+        }
+
         // Everything here is in the bound thing's own LOCAL frame space, which is what this whole
-        // timeline is drawn in - a global marker frame fed in raw would snap keys to nonsense.
+        // timeline is drawn in - a global marker frame fed in raw would snap keys to nonsense. The
+        // beat grid is already local by the time it gets here (RebuildMarkers rebased it), which is
+        // what keeps the drawn grid and the snapped one from ever disagreeing.
         protected override void CollectSnapFrames(List<int> buffer)
         {
             base.CollectSnapFrames(buffer); // the arrow is already local, see OnArrowFrameChanged
@@ -386,6 +404,8 @@ namespace BH.Services.GameEditor.Timelines
                 if (!span.Contains(markers[i].Frame)) continue;
                 TimelineSnapMath.AddCandidate(buffer, span.ToLocalFrame(markers[i].Frame));
             }
+
+            _beats.CollectSnapFrames(buffer);
         }
 
         // ==================== Markers ====================
@@ -397,11 +417,19 @@ namespace BH.Services.GameEditor.Timelines
         // Prefab Mode and this simply never runs. Mirrors CollectSnapFrames' own conversion.
         private void RebuildMarkers()
         {
-            if (_gameData.Level == null)
+            // Guarded on IsBound as well as on the level. This used to be reached only from
+            // RebuildTracks, which checks both before calling - OnBeatGridChanged now calls it too,
+            // and the beat-grid buttons can be pressed with nothing bound at all, where
+            // _boundBounds is null and there is no span to rebase into.
+            if (_gameData.Level == null || !IsBound || _boundBounds == null)
             {
                 _markers.Clear();
+                _beats.Clear();
                 return;
             }
+
+            // The grid takes the very same rebase, and for the very same reason.
+            _beats.RebuildLocal(_boundBounds.Span);
             TimelineMarkerMath.CollectLocal(_gameData.Level.Game.Events.Markers,
                 _boundBounds.Span, _markers);
         }
@@ -418,6 +446,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!IsBound || !_gameData.LevelState.Initialized)
             {
                 _markers.Clear();
+                _beats.Clear();
                 unchecked { _dataVersion++; }
                 return;
             }
@@ -578,9 +607,7 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupKeySelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnPointClicked).AddTo(Disposables);
-            _itemsDrawer.ItemLongPressed.Subscribe(OnPointLongPressed).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
-            _itemsDrawer.ItemRightClicked.Subscribe(OnPointRightClicked).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _keySelection.OnAdd.Subscribe(OnKeySelectionAdd).AddTo(Disposables);
             _keySelection.OnRemove.Subscribe(OnKeySelectionRemove).AddTo(Disposables);
@@ -634,19 +661,17 @@ namespace BH.Services.GameEditor.Timelines
             });
         }
 
-        private void OnPointLongPressed(int id)
-        {
-            if (!_bindings.TryGet(id, out var keyId)) return;
-            _multiSelectMode.Enter(sticky: true);
-            _keySelection.Select(keyId);
-        }
+        // A keyframe carries no menu of its own, for the reason a clip carries none - see
+        // BaseTimelineView.OpenContextMenu. Deleting one is Delete, on the selection.
+        protected override bool IsOverItem(float2 contentPosition)
+            => _itemsDrawer.TryGetItemAt(contentPosition, out _);
         private void OnPointClicked(int id)
         {
             if (!_bindings.TryGet(id, out var keyId)) return;
 
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
-            if (SelectionClickPolicy.Resolve(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
+            if (EditorInputRoles.ResolveSelectionClick(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
             {
                 _keySelection.ToggleSelect(keyId);
             }
@@ -661,13 +686,6 @@ namespace BH.Services.GameEditor.Timelines
                 _keySelection.DeselectAll();
                 _keySelection.Select(keyId);
             }
-        }
-        private void OnPointRightClicked(int id)
-        {
-            if (!_bindings.TryGet(id, out var keyId)) return;
-
-            ExecuteRemove((KeyTrack)keyId.Track, keyId.Frame);
-            _keySelection.Deselect(keyId);
         }
         // Click on empty lane space -> add a new keyframe at that (frame, track), then select it.
         private void OnEmptyLaneClicked((float frame, int lane) click)

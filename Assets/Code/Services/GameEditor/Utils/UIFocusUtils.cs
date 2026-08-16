@@ -59,6 +59,26 @@ namespace BH.Services.GameEditor.Utils
             return false;
         }
 
+        // "Nothing is focused" is the ordinary state of this screen - a VisualElement is not focusable
+        // unless it asks to be, so clicking the viewport focuses nothing at all. That is why this
+        // asks whether focus is somewhere ELSE rather than whether it is here: a guard written the
+        // other way round would deny the avatar its input for the whole session until the author
+        // happened to click a focusable control.
+
+        /// <summary> True if something is focused and it is NOT inside <paramref name="container"/>. </summary>
+        public static bool IsFocusOutside(VisualElement container)
+        {
+            var focused = container?.panel?.focusController?.focusedElement as VisualElement;
+            if (focused == null) return false;
+
+            while (focused != null)
+            {
+                if (focused == container) return false;
+                focused = focused.parent;
+            }
+            return true;
+        }
+
         /// <summary> True if the current UI Toolkit focus is inside a slider/scrollbar that
         /// consumes raw keyboard input (arrow keys, ...) itself - walks up from the focused
         /// element for the same reason as IsEditingText (focus can land on an inner sub-element,

@@ -149,6 +149,11 @@ namespace BH.Services.GameEditor.Settings
         // initializer - nothing has to be set by hand for the drawer to work.
         [SerializeField] private MarkersDrawer.Config _markersDrawerConfig = MarkersDrawer.Config.Default;
         public MarkersDrawer.Config MarkersDrawerConfig => _markersDrawerConfig;
+        // Shared by the same three timelines and for the same reason: the beat grid is level-global.
+        // A whole new Config field keeps its initializer out of an already-serialized asset (see
+        // above), so the grid draws correctly without anything being set by hand.
+        [SerializeField] private BeatGridDrawer.Config _beatGridDrawerConfig = BeatGridDrawer.Config.Default;
+        public BeatGridDrawer.Config BeatGridDrawerConfig => _beatGridDrawerConfig;
         // LevelTimelineView clip tint for an object that came from a placed PrefabObject instance
         // (the placement itself, or one of its materialized children) - see LevelTimelineView.
         // RebuildFromLevelState/ITimelineItemsSource.GetItemTint.

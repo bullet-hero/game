@@ -34,7 +34,7 @@ namespace BH.Services.GameEditor.Utils
     public sealed class LongPressGesture : IDisposable
     {
         private readonly VisualElement _target;
-        private readonly Action _onLongPress;
+        private readonly Action<Vector2> _onLongPress;
         private readonly float _moveThreshold;
         private readonly long _delayMs;
 
@@ -42,7 +42,13 @@ namespace BH.Services.GameEditor.Utils
         private bool _armed;
         private Vector2 _downPosition;
 
-        public LongPressGesture(VisualElement target, float delaySeconds, float moveThreshold, Action onLongPress)
+        // The press position is handed to the callback because a hold opens a context menu now, and
+        // a menu opens where it was asked for. It is the DOWN position rather than a live one: the
+        // gesture is defined by not having moved, so the two agree to within the threshold anyway,
+        // and this one is available without listening for moves the callback does not need.
+
+        public LongPressGesture(VisualElement target, float delaySeconds, float moveThreshold,
+            Action<Vector2> onLongPress)
         {
             _target = target;
             _onLongPress = onLongPress;
@@ -90,8 +96,9 @@ namespace BH.Services.GameEditor.Utils
         private void Fire()
         {
             if (!_armed) return; // a cancelled item can still be mid-flight for this frame's tick
+            var position = _downPosition;
             Cancel();
-            _onLongPress();
+            _onLongPress(position);
         }
         private void Cancel()
         {

@@ -1,6 +1,7 @@
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
+using BH.Services.GameEditor.InspectorBeat;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio;
 using BH.Services.GameEditor.InspectorEffect;
@@ -63,6 +64,14 @@ namespace BH.Services.GameEditor
             builder.Register<GizmosInputService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeKeybindingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The beat grid's own pair: what is selected on the Events timeline's Beat lane, and the
+            // tap history both the left panel and the inspector read (see BeatTapService's header on
+            // why one history serves two tappers).
+            builder.Register<BeatSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<BeatTapService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // After every selection service and the mode: it reads all of them, and nothing reads it
+            // back (see its own header on the cycle that keeps it out of MultiSelectModeService).
+            builder.Register<SelectionSummaryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<DeleteSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ClipboardService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ObjectSearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -94,6 +103,9 @@ namespace BH.Services.GameEditor
             UIFocusUtils.DisableFocusNavigation(root);
 
             builder.RegisterView<EditorView>(root, "editor-screen");
+            // Registered before everything that fills it: the viewport and every timeline take it,
+            // and it takes nothing but its own element, so it can never close a dependency cycle.
+            builder.RegisterViewUnmanaged<ContextMenuView>(root, "context-menu-view");
             builder.RegisterViewUnmanaged<LogView>(root, "console-tab");
             builder.RegisterViewUnmanaged<EditorInputCameraView>(root, "input-camera");
             builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
@@ -103,6 +115,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<InspectorEffectView>(root, "inspector-effect-tab");
             builder.RegisterViewUnmanaged<InspectorAudioView>(root, "inspector-audio-tab");
             builder.RegisterViewUnmanaged<InspectorPrefabModeView>(root, "inspector-prefab-mode-tab");
+            builder.RegisterViewUnmanaged<InspectorBeatView>(root, "inspector-beat-tab");
+            builder.RegisterViewUnmanaged<BeatPanelView>(root, "beat-tab");
             builder.RegisterViewUnmanaged<LevelTimelineView>(root, "timeline-level-tab");
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");

@@ -31,13 +31,23 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - **Services/** — DI singletons with editor-domain logic (selection, camera input, resource
   add/remove, panel/tab UI state, marching-ants overlay pool, delete routing). No UXML binding of
   their own — consumed by Views.
+- **InspectorBeat/** — `InspectorBeatView`, a SIXTH right-panel tab root (`inspector-beat-tab`),
+  bound to `BeatSelectionService` rather than to any keyframe routing: a beat segment is not a
+  keyframe, it has a span and sits on no track. Exactly one segment is shown even when several are
+  selected — every field but the name is unique to one segment, so a multi-edit would collapse them
+  onto each other (`InspectorKeyView`'s frame field makes the same call). It holds the SECOND tapper:
+  the same `BeatTapService` history the left panel fills, applied to re-phase the selected segment
+  (`Bpm` + `Offset` in one undo step) instead of creating a new one.
 - **Views/** — top-level `ViewParent`/`View` screens registered via `RegisterView` (managed —
   visibility lifecycle owned by `ViewManager`/parent `AddChild`). `EditorView` is the main HUD;
   `EditorSettingsView`/`LevelSettingsView` are full-screen overlays (level browser, level
   metadata/resources).
 - **ViewsUnmanaged/** — sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   their own parent, e.g. a `TabView` or a modal open/close call) — hierarchy view, camera input,
-  log/notifications, level create/open, level metadata/resources tabs, `ClipboardView` (the
+  log/notifications, level create/open, level metadata/resources tabs, `BeatPanelView` (the left
+  panel's third tab: tap a tempo in, commit the taps as one segment, create/clear segments, and a
+  list that selects and focuses one — it lives here rather than in the inspector because tapping
+  happens while nothing is selected yet, and must not be trapped behind a modal), `ClipboardView` (the
   clipboard's serialized-exchange modal: one status line per timeline buffer, plus Clear /
   **Serialize Copy** (serialize every buffer into `GUIUtility.systemCopyBuffer`) / **Deserialize
   Paste** (read it back into the buffers — and **stop there**: nothing is written into the level.
@@ -143,7 +153,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   concrete users (not two): `LevelTimelineView`
   (one clip per object, lane = `Layer`), `LocalTimelineView` (one point per keyframe of the selected
   object, lane = `KeyTrack`), `AudioTimelineView` (`LevelTrack` clips, draws waveforms),
-  `EventsTimelineView` (level-global event keyframes — Camera/PostProcessing/Player/`GameEvents`),
+  `EventsTimelineView` (level-global event keyframes — Camera/PostProcessing/Player/`GameEvents` —
+  plus the one lane whose items are clips rather than points, **Beat**: the level's tempo map,
+  selected through `BeatSelectionService` and edited through `Operations/Beat/*`),
   `PrefabTimelineView` (Prefab Mode's own timeline - a self-contained data editor over the active
   template's own `Objects`, bounded by the template's own authored `Prefab.FrameDuration` rather than
   any specific placement's own `Span`, with no shared selection or live-preview tie to
@@ -192,8 +204,11 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (`FrameLabelField`, `SpeedLabelField`).
 - **Utils/** — static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   boundary), `GizmosMath`/`GizmosShapeFactory` (see "Viewport gizmos" below),
-  `ViewportPointerRoles` (which of pan/interact/select one pointer press may do — see
-  `EditorInputCameraView` above; covered by `Tests/ViewportPointerRolesTests`),
+  **`EditorInputRoles`** (the editor's ONE input-ownership table — see its own section below;
+  covered by `Tests/EditorInputRolesTests`), `ViewportPointerRoles` (the three-flag result that table
+  hands the viewport — data only, no logic), `ContextMenuLayoutMath` (where an open menu fits, pure,
+  `Tests/ContextMenuLayoutMathTests`), `LongPressGesture`/`SecondaryPressGesture` (the touch and
+  desktop halves of "open the context menu here"),
   `KeyTrackModificationPaths` (`KeyTrack` → the `Names.Xxx` `[JsonProperty]` path the matching
   `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
@@ -238,12 +253,15 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `WorldDeltaTo*` conversion against rotated/scaled parents, plus the snap helpers),
   `PanelLayoutMathTests` (the panel frame's share math, including the left-panel rescale),
   `GroupBuilderTests` (the batch's degenerate counts - 0 executes nothing, 1 executes itself
-  unwrapped - plus scope pinning and the release-on-abandon path), `SelectionClickPolicyTests`,
+  unwrapped - plus scope pinning and the release-on-abandon path), `EditorInputRolesTests` (every
+  row of the input-ownership table: viewport roles, the secondary press, the hold, the selection
+  click, the shortcut guards, Delete's priority chain and the clipboard's tab routing - it absorbed
+  the old `ViewportPointerRolesTests`/`SelectionClickPolicyTests`), `ContextMenuLayoutMathTests`,
   `MultiSelectModeServiceTests` (transitions only: `KeybindingsService` resolves its InputActions at
   field-init, so anything touching `AdditiveClick` or `Initialize` is out of reach in EditMode) and
-  `KeySelectionGroupingTests` and `ClipboardDomainPolicyTests` (the tab→domain routing table, the
-  per-domain content flags and the modal's own labels - `ClipboardService` itself is out of reach
-  for the same `KeybindingsService` reason). Per root CLAUDE.md's Testing section, `Models`/`Utils`
+  `KeySelectionGroupingTests` and `ClipboardDomainPolicyTests` (what a buffer HOLDS - content flags,
+  counts, the modal's labels; the tab→domain routing moved to `EditorInputRolesTests` with the rule
+  itself - `ClipboardService` is out of reach for the same `KeybindingsService` reason). Per root CLAUDE.md's Testing section, `Models`/`Utils`
   stay the highest-value target here — `AngleUnits`, `KeyTrackModificationPaths`, `LocalTracks`/
   `EventTracks` and `TimelineRulerMath` are the obvious next candidates.
 
@@ -294,16 +312,21 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   left panel's rescale and, more importantly, why a percentage cannot be used here (two flex levels
   deep it stops resolving, `bottom-panel` falls back to its content height, and the timelines
   silently draw nothing while their tab headers, buttons and scrollbars all still look fine).
-- `DeleteSelectionService` — routes the global Delete keybinding: selected keyframes take priority
-  over the selected object(s) that own them.
+- `SelectionSummaryService` — the one selection control every surface shows: its label
+  (`Select (N)` / `No Selection`), its checked state and its action. See "Input ownership and the
+  context menu" below; nothing else may format that label or decide what pressing it does.
+- `DeleteSelectionService` — carries out the global Delete keybinding. WHICH domains one press
+  reaches is `EditorInputRoles.ResolveDeleteTargets`' answer (keyframes outrank the objects owning
+  them); this service only executes it, one `TryDeleteXxx` per returned flag.
 - `ClipboardService` — Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
   **Routed by the ACTIVE TIMELINE, not by a Delete-style priority chain**, and that is the whole
   design: Delete acts on "whatever is selected", which has one obvious most-specific answer, while a
   paste has to land *somewhere* and the only honest answer is the timeline the author is looking at.
   Five tabs, five independent buffers — copying clips can never be pasted over keyframes, because
-  the two never resolve to the same domain (`Utils/ClipboardDomainPolicy`, extracted for the same
-  reason `SelectionClickPolicy` was: `KeybindingsService` resolves its `InputAction`s at field-init,
-  so the service itself is out of reach in EditMode). All five buffers live in ONE
+  the two never resolve to the same domain (the routing itself is
+  `EditorInputRoles.ResolveClipboardDomain`; `Utils/ClipboardDomainPolicy` keeps everything about
+  what a buffer HOLDS, and is extracted for the same reason the table is: `KeybindingsService`
+  resolves its `InputAction`s at field-init, so the service itself is out of reach in EditMode). All five buffers live in ONE
   `BH.SDK.Models.Clipboard.ClipboardData`, which is also exactly what the modal serializes.
   Four things worth knowing before touching it:
   - **Buffers are session state, cleared on `PlayerService.LevelInitialized`** — every id, resource
@@ -339,9 +362,10 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `AudioSelectionService` — `SelectionService`'s analog scoped to `AudioId`, drives
   `AudioTimelineView` and the Audio inspector tab.
 - `MultiSelectModeService` — the multi-selection mode. **Ctrl is the only modifier**, everywhere:
-  entered by Ctrl-clicking or long-pressing a hierarchy row / timeline clip / **the viewport**, and
+  entered by Ctrl-clicking, or by pressing the one selection control with nothing selected
+  (`SelectionSummaryService`, reachable from the toolbar and from every context menu), and
   every click policy asks its `AdditiveClick` rather than reading an `InputAction` itself (see
-  `Utils/SelectionClickPolicy`, extracted for the same reason `ViewportPointerRoles` was). Shift is
+  `EditorInputRoles.ResolveSelectionClick`). Shift is
   deliberately not a second way in - UI Toolkit's `TreeView` already owns shift-click as RANGE
   select, and a modifier meaning "toggle this one" in five places and "take everything between" in
   a sixth is worse than one that means the same thing everywhere. The timelines used to read
@@ -359,16 +383,15 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   asset**, and is read live off `GameData` per query - it is a preference of the person editing, and
   it moved specifically so the author can find it (Settings > Game Editor) and change it without a
   rebuild. Don't reintroduce a `SerializeField` copy. A mode entered
-  by long press is `sticky` and ignores that option outright: a finger has no key to hold, so gating
-  it there would leave touch entering a mode that never applies. The long press is wired identically
-  in the frame hierarchy (`Utils/LongPressGesture`, one per recycled row) and on every timeline clip
-  (`TimelineItemsDrawer.ItemLongPressed`), and both share two non-obvious rules that are what make it
-  work on touch at all - see that helper's own header: **PointerLeave is never a cancel** (an
-  ancestor taking pointer capture makes a perfectly still finger produce one, which silently killed
-  every hold), and a clip's cancels live on the timeline LAYER as well as on the clip itself, since
-  an unselected clip never captures the pointer and stops seeing moves the moment the finger drifts
-  off it. In the hierarchy the hold only turns the MODE on - the TreeView's own click is what selects
-  the row, and selecting here too would be toggled straight back off by it.
+  from the menu is `sticky` and ignores that option outright: a finger has no key to hold, so gating
+  it there would leave touch entering a mode that never applies.
+  **A hold no longer enters the mode by itself** - it opens the context menu (see that section
+  below), whose one selection control starts the mode when nothing is selected. **Timeline items lost
+  their hold entirely**: a finger resting on a clip is the beginning of a drag, and the hold fought
+  it. What is left is the hierarchy's own (`Utils/LongPressGesture`, one per recycled row - a row is
+  not draggable), and it carries the rule that makes a hold work on touch at all, in that helper's
+  own header: **PointerLeave is never a cancel**, since an ancestor taking pointer capture makes a
+  perfectly still finger produce one, which silently killed every hold.
   **It deliberately depends on nothing that can reach a selection service**: the chain runs
   `MultiSelectModeService` → `EditorInputCameraView` → `SelectionService` → `PrefabModeService`, so
   taking one here would close a VContainer cycle. The two rules that need selection state - leave
@@ -438,9 +461,22 @@ supports.
   close buttons live in that same band (`position: absolute; top: 5px; right: 0`, 50px), which is
   the other half of why all three strips take one height — a strip taller in one panel than in the
   others reads as a misalignment, not a feature.
-- **A tab that supports only Selection carries no tool buttons at all** (Local, Events) — a radio
-  group of one explains nothing and costs a slot. `SupportedModes` is what actually makes those
-  timelines ignore a global Trim/Blade; the missing buttons only follow from it.
+- **A tab that supports only Selection carries no tool buttons at all** (Local) — a radio group of
+  one explains nothing and costs a slot. `SupportedModes` is what actually makes such a timeline
+  ignore a global Trim/Blade; the missing buttons only follow from it.
+- **Events is the exception, and it is why `TimelineItemsDrawer.SpanToolsAllowed` exists.** Its Beat
+  lane holds real clips while its other 25 lanes hold keyframe points, so a per-TIMELINE mask cannot
+  answer whether Trim/Blade apply — the per-ITEM veto does, latched at pointer-down alongside the
+  mode itself, and a vetoed item degrades to Selection rather than refusing the gesture (the author
+  keeps click-to-select on every lane whichever tool is active). Its sibling `ItemClass` is what lets
+  one drawer render both kinds out of one template and one pool: beat items take
+  `.timeline-beat-item` (`EditorStyle.uss`), which drops the point icon and gives them a CLIP's
+  hover/`:checked` border instead of a point's icon tint — a point shows selection by tinting an icon
+  this element does not have. Those selectors carry both classes (`.timeline-point.timeline-beat-item`)
+  so they cannot tie with `TimelineStyle.uss`'s own `.timeline-point` rules and lose on sheet order,
+  and `GetItemTint` deliberately returns **null** for a beat item: the grid's lines already carry the
+  segment's colour, and an inline colour outranks any `:checked` rule, which is precisely what made a
+  selected segment look unselected.
 - **There is no "focus the playhead" button.** Pressing the frame readout centres the viewport on
   the playhead, holding it keeps the view following (`ConfigData.focusMarkerHoldDelay` before the
   follow engages). A number that already means the playhead needs no icon beside it to say so. The
@@ -468,15 +504,30 @@ supports.
 - **Snapping is pixel-radius, and candidates are collected once per gesture.**
   `Utils/TimelineSnapMath` (sorted candidates + binary search, `TrySnap`/`TrySnapSpan` where both
   edges of a moved span compete) plus `BaseTimelineView.CollectSnapFrames`, which each timeline
-  extends with its own clip edges, the level's **markers** (the project's beat grid — there is no
-  detector) and its own bounds. `LocalTimelineView` converts every candidate into the bound object's
+  extends with its own clip edges, the level's **markers**, the level's **beat grid** and its own
+  bounds. `LocalTimelineView` converts every candidate into the bound object's
   span-LOCAL space, since that is what its own clips are drawn in. The threshold and the edge-handle
   width live on `EditorSettings` as plain fields, never inside a `*Drawer.Config` struct — a new
   field in one of those reads back as `0` out of every existing asset.
+- **Beat snapping is a SECOND toggle, not more candidates under the magnet** (`timeline-beat-snap`,
+  `TimelineToolModeService`, session state, off by default). The two answer different questions — the
+  magnet lines content up with other CONTENT (clip edges, markers, the level's end), the beat grid
+  lines it up with the MUSIC — and one button meaning both would let the nearer of two unrelated
+  answers win a drag. It is **one toggle and no subdivision**: a division setting existed (1/1…1/8)
+  and was removed, because what an author snaps to is the grid they can SEE — a finer invisible grid
+  is not a snapping preference but a different grid, and anything finer than a beat is authored by
+  changing the segment's own tempo. `Timelines/Utils/TimelineBeatBinding` is what each view owns: it
+  rebuilds the grid (global for Level/Audio/Events, rebased into the bound span for Local —
+  `TimelineBeatMath`, the beat twin of `TimelineMarkerMath`), feeds `BeatGridDrawer`, and contributes
+  the snap candidates — so what is DRAWN and what a drag CATCHES come out of one collection instead
+  of two that have to be kept in agreement. The grid stays visible while the toggle is off; only the
+  pull goes away. The button is absent from the Prefab tab alone: a template's timeline is its own
+  time, unrelated to the level's music.
 - **What each gesture commits**: an edge drag → the existing `OpLevelObjectSpan`/
-  `OpLevelAudioTrackSpan` (so a drag and a typed number in the inspector are one edit); a slip →
-  `OpLevelObjectSlip` (new) or `OpLevelAudioTrackOffsetTime`; a cut → `OpLevelObjectSplit` /
-  `OpLevelAudioTrackSplit` (both new). See `GameEditor`'s CLAUDE.md for why slip and split are
+  `OpLevelAudioTrackSpan`/`OpLevelBeatSpan` (so a drag and a typed number in the inspector are one
+  edit); a slip → `OpLevelObjectSlip` (new), `OpLevelAudioTrackOffsetTime`, or — on a beat segment —
+  `OpLevelBeatOffset`, since the one thing a beat clip HAS inside its span is the grid's phase; a
+  cut → `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` / `OpLevelBeatSplit`. See `GameEditor`'s CLAUDE.md for why slip and split are
   operations of their own rather than groups of keyframe moves.
 - **Trimming the start edge retimes the content, on purpose.** Keyframe frames are stored local to
   the span, so moving the in-point slides them against the clip. Compensating would make Trim's two
@@ -485,6 +536,59 @@ supports.
   `TimeArrowDrawer.CurrentFrameChanged`.** That channel is the user-edit one and stays silent for
   `SetFrameWithoutNotify`, which is the playback path — subscribing to it would freeze the number
   exactly while the level runs. `PrefabTimelineView` has no arrow at all and shows an em dash.
+
+## Input ownership and the context menu (`EditorInputRoles` + `ContextMenuView`)
+
+**One table answers "who owns this press", and one view draws every context menu.** Both replaced
+rules that used to sit next to whichever piece consumed them, and both are worth reading before
+adding any gesture to this screen.
+
+- `Utils/EditorInputRoles` — the table. Three regions: **Pointer** (`ResolveViewportRoles`,
+  `ResolveSecondaryPress`, `ResolveHold`, `ResolveSelectionClick`, plus the button constants and
+  `AvatarSteeringButton`), **Keyboard** (`EditorClaimedKeys`, `ResolveShortcut`) and **Action
+  priority** (`ResolveDeleteTargets`, `ResolveClipboardDomain`). Nothing in its signatures is a
+  `VisualElement` or an `InputAction`: the live sensors stay where they are (`UIFocusUtils` reads the
+  focused element, `EditorAvatarService` knows whether the avatar exists) and hand their answer over
+  as a `bool`, which is the only reason any of it is testable in EditMode.
+  - **The preview avatar is the only thing that redistributes ownership, and it reaches exactly one
+    surface.** With an avatar up, the viewport's secondary press is steering and a held finger there
+    is nothing; everywhere else both are the menu, whatever the viewport is doing.
+  - **A hold is the finger's secondary press, and only that.** A mouse and a pen already have a
+    button, so `ResolveHold` gives them `None` - a second, slower way in would open a menu on every
+    paused drag. `HoldRole.MultiSelect` is kept in the enum with no branch returning it, as the
+    record of what a hold used to do.
+- `ViewsUnmanaged/ContextMenuView` — the one menu, hosted by `context-menu-view` declared **last** in
+  `EditorScreen.uxml` (over every modal - a menu is opened ON something). It used to live inside
+  `BaseTimelineView`, which is exactly why it could never leave the bottom panel: an absolutely-
+  positioned element is still clipped by its own panel. Items (`Models/ContextMenuItem`) are rebuilt
+  per opening and the elements pooled; a disabled item is shown rather than dropped, since which
+  actions exist on a surface is part of learning it.
+- **`Models/ContextMenuAnchor` is a snapshot, and that is a correctness rule.** It carries the press
+  in panel space (where to draw) and in the opening surface's own space (what to act on), captured
+  once at the press. The editor keeps running under an open menu - the level plays, so the camera
+  moves; a timeline scrolls - so resolving "here" when the item is finally clicked would create the
+  object somewhere the author never pointed. The surface converts, since only it holds the camera or
+  the scrollers; the menu never interprets it. `Utils/ContextMenuLayoutMath` then flips the menu at a
+  screen edge rather than sliding it, so no item ends up under the cursor that opened it.
+- **A timeline's menu belongs to EMPTY SPACE only.** A press landing on a clip, a keyframe or a beat
+  segment opens nothing at all (`BaseTimelineView.OpenContextMenu` asks `IsOverItem` →
+  `TimelineItemsDrawer.TryGetItemAt` and returns). Items there are drag targets first — moved,
+  trimmed, slipped, bladed — and a menu competing for the same press competes with the gesture the
+  author came for. **Timeline items have no hold gesture either, for the same reason**: a finger
+  resting on a clip before it moves is the beginning of a drag, not a command, and the hold that used
+  to live there (multi-select, then briefly a menu) additionally had to swallow the click that
+  follows it to avoid undoing itself. The hierarchy keeps its hold — a row is not draggable.
+- **Right-clicking a keyframe no longer deletes it.** Local/Events used to remove it outright, with
+  no confirmation and no affordance; Delete now goes through the selection, like every other delete.
+- **One selection control, everywhere** (`Services/SelectionSummaryService`). The toolbar's
+  `multi-select-status`, the viewport menu, the level timeline's menu and every hierarchy row's menu
+  show the SAME label — `Select (N)` or `No Selection`, never "Multi select" — and run the SAME
+  action: with something selected it drops the selection, with nothing selected it starts multi-select
+  mode. Mode shows as the control's checked state, not in its text. Two consequences: the button stays
+  enabled with an empty selection (that is when it starts the mode), and multi-select always starts
+  from an empty selection — extending a set picked under different rules reads as the next click
+  having selected more than it touched. It lives in its own service because it needs every selection
+  service, which `MultiSelectModeService` deliberately cannot take (see its own header).
 
 ## Viewport gizmos (read all four services together — they only make sense as a set)
 
@@ -741,14 +845,14 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `KeyTrackModificationPaths`), and revert through `OpLevelObjectRemoveModifications`/
   `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
   operation's own `ModificationPath` — never by UI code writing `placement.Modifications` directly.
-- **The `multi-select-status` toolbar button is enabled by the SELECTION, not by the mode.** Its
-  action is "drop everything selected", so it is available exactly when there is something to drop,
-  and it doubles as the live status line: `Nothing selected` / `Select (N)` / `Multi select (N)`,
-  `:checked` only while `IsMultiSelectNow`. The label answers what the next plain click will do,
-  which under `MultiSelectRequiresHold` changes with Ctrl rather than with the mode - so it
-  is polled from `EditorView.Tick` as well as pushed from the selection/mode events, and rewritten
-  only when the answer actually changed (a per-frame text write is UI Toolkit layout plus text
-  shaping - the same cost the timeline drawers guard against).
+- **The `multi-select-status` toolbar button is one instance of ONE control, not a status line of its
+  own** — label, checked state and action all come from `Services/SelectionSummaryService`, exactly as
+  they do for the same control inside every context menu (see "Input ownership and the context menu").
+  `Select (N)` / `No Selection`, `:checked` only while `IsMultiSelectNow`, always enabled. It is
+  polled from `EditorView.Tick` as well as pushed from the selection/mode events, since the checked
+  state follows Ctrl rather than the mode, and rewritten only when the answer actually changed (a
+  per-frame text write is UI Toolkit layout plus text shaping - the same cost the timeline drawers
+  guard against).
 - **Everything showing the playhead binds two ways, and only the user's direction may notify.** A
   frame number is a *snapped* time, so writing one back into `PlayData.timeLevel` throws away
   whatever the clock had accumulated past that frame's start. Do that on a timer and the master clock
@@ -853,15 +957,18 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - `ViewsUnmanaged/EditorInputCameraView.cs` — multi-pointer pan/pinch-zoom input state machine
   (mobile + desktop unified). **On a mouse the left button is the primary one and does all three**:
   drags gizmo handles, pans when dragged, selects when clicked (within `ClickTolerance`); the middle one
-  also pans. The right button has **no role here at all** — it is what steers the preview avatar
-  (`KeyboardMouse` Absolute mode holds a button to follow the cursor and reads the mouse straight off
-  the Input System, so it cannot be routed through this view), pointed there by
-  `EditorAvatarService`/`ControlService.OverrideHoldButton` for as long as this screen is up. **A finger
+  also pans. The right button has **none of those three roles** — it belongs to the preview avatar
+  when one exists (`KeyboardMouse` Absolute mode holds a button to follow the cursor and reads the
+  mouse straight off the Input System, so it cannot be routed through this view), pointed there by
+  `EditorAvatarService`/`ControlService.OverrideHoldButton` for as long as this screen is up, and to
+  the **context menu** when one does not (`EditorInputRoles.ResolveSecondaryPress`, watched through a
+  `SecondaryPressGesture` rather than folded into the pointer state machine — a press with no role
+  must never become an `Entry`). **A finger
   has no second button to move steering onto, so it takes turns with the avatar instead**: while the
   preview player exists, every touch loses all three roles (`SetAvatarOwnsTouch`, pushed by
   `EditorAvatarService` on avatar create/destroy) and the viewport goes deaf — no pan, no pinch (the
   second finger never becomes an entry either), no tap-to-select, no gizmo drag. A pen sides with the
-  mouse, not the finger. The whole table is `Utils/ViewportPointerRoles` (pure, so it is testable at
+  mouse, not the finger. The whole table is `Utils/EditorInputRoles` (pure, so it is testable at
   all — a `PointerDownEvent` cannot be constructed in EditMode), and the split is
   `Entry.Pans`/`Entry.Interacts`/`Entry.Selects`, assigned once on pointer-down; a press with none of
   the three is dropped before it ever becomes an entry, since every mouse button shares one `pointerId`

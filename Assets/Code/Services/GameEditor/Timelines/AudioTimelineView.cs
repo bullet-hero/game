@@ -14,6 +14,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -54,6 +55,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly MarkersDrawer _markersDrawer;
+        private readonly BeatGridDrawer _beatGridDrawer;
+        private readonly TimelineBeatBinding _beats;
 
         // Waveform backgrounds - see DrawWaveform (wired as TimelineItemsDrawer's item-content
         // refresh hook) and AudioWaveformElement (the actual Painter2D content). Cleared on every
@@ -80,9 +83,11 @@ namespace BH.Services.GameEditor.Timelines
         public AudioTimelineView(GameData gameData, PlayData playData, AudioSelectionService selection,
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, RegistryManager registryManager,
-            LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
-            : base(keybindings, toolMode, BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight),
-                settings.TimelineSnapThresholdPx, root)
+            LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService,
+            ContextMenuView contextMenu, VisualElement root)
+            : base(keybindings, toolMode, contextMenu,
+                BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight),
+                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -96,12 +101,16 @@ namespace BH.Services.GameEditor.Timelines
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.LaneLinesDrawerConfig, settings.AudioLaneHeight));
-            _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.TimelineItemsDrawerConfig, settings.AudioLaneHeight), this, DrawWaveform,
-                settings.LongPressDelay, settings.LongPressMoveThreshold, settings.TimelineEdgeHandlePx);
+            _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.TimelineItemsDrawerConfig, settings.AudioLaneHeight),
+                this, DrawWaveform, settings.TimelineEdgeHandlePx);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.LaneTextDrawerConfig, settings.AudioLaneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
             _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
+
+            // Level frames, unconverted - same as LevelTimelineView.
+            _beats = new TimelineBeatBinding(gameData, toolMode);
+            _beatGridDrawer = new BeatGridDrawer(settings.BeatGridDrawerConfig, _beats);
         }
 
         // Audio lanes are taller than the shared Timeline section's default (EditorSettings.AudioLaneHeight,
@@ -137,6 +146,7 @@ namespace BH.Services.GameEditor.Timelines
             // Same registration order (= z-order) as LevelTimelineView - see its own comment.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_beatGridDrawer);
             RegisterDrawer(_markersDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
@@ -206,6 +216,7 @@ namespace BH.Services.GameEditor.Timelines
             _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
             TimelineMarkerMath.CollectGlobal(_gameData.Level.Game.Events.Markers, _markers);
+            _beats.RebuildGlobal();
 
             unchecked { _dataVersion++; }
         }
@@ -215,28 +226,29 @@ namespace BH.Services.GameEditor.Timelines
         private void SetupSelection()
         {
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
-            _itemsDrawer.ItemLongPressed.Subscribe(OnTimelineItemLongPressed).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => _selection.DeselectAll()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
         }
 
-        private void OnTimelineItemLongPressed(int id)
-        {
-            if (!_bindings.TryGet(id, out var audioId)) return;
-            _multiSelectMode.Enter(sticky: true);
-            _selection.Select(audioId);
-        }
+        protected override bool IsOverItem(float2 contentPosition)
+            => _itemsDrawer.TryGetItemAt(contentPosition, out _);
         private void OnTimelineItemClicked(int id)
         {
             if (!_bindings.TryGet(id, out var audioId)) return;
 
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
-            if (SelectionClickPolicy.Resolve(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
+            if (EditorInputRoles.ResolveSelectionClick(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
             {
                 _selection.ToggleSelect(audioId);
+            }
+            else if (_selection.IsSelected(audioId))
+            {
+                // Clicking the already-selected track again drops it - same rule as every other
+                // timeline (see LevelTimelineView.OnTimelineItemClicked).
+                _selection.Deselect(audioId);
             }
             else
             {
@@ -305,6 +317,12 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 
+        protected override void OnBeatGridChanged()
+        {
+            _beats.RebuildGlobal();
+            MarkDirty();
+        }
+
         private void SetupToolGestures()
         {
             _itemsDrawer.ToolMode = ActiveTool;
@@ -334,6 +352,8 @@ namespace BH.Services.GameEditor.Timelines
             var markers = _gameData.Level.Game.Events.Markers;
             for (var i = 0; i < markers.Count; i++)
                 TimelineSnapMath.AddCandidate(buffer, markers[i].Frame);
+
+            _beats.CollectSnapFrames(buffer);
 
             TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration);
         }

@@ -122,6 +122,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "BeatTap",
+                    "type": "Button",
+                    "id": "3a1f5c72-8b64-4c0e-9d21-7f6a0b5e4c11",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -597,6 +606,17 @@
                     "action": "Duplicate",
                     "isComposite": false,
                     "isPartOfComposite": true
+                },
+                {
+                    "name": "",
+                    "id": "c48d9e13-2f70-4a35-b6c8-51e0d9a72b34",
+                    "path": "<Keyboard>/t",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "BeatTap",
+                    "isComposite": false,
+                    "isPartOfComposite": false
                 }
             ]
         },

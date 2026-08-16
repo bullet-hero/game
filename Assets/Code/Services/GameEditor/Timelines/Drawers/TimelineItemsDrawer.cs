@@ -61,17 +61,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly Subject<(float frame, int lane)> _emptyAreaClicked = new();
         private readonly Subject<(int[] ids, int deltaFrame, int deltaLane)> _itemsDragged = new();
 
-        private readonly Subject<int> _itemRightClicked = new();
-        private readonly Subject<int> _itemLongPressed = new();
-
         /// <summary> Raised when a click (not a drag) resolves onto a specific item. </summary>
         public IObservable<int> ItemClicked => _itemClicked;
-        /// <summary> Raised on a right-click / context-click directly on an item (e.g. delete). </summary>
-        public IObservable<int> ItemRightClicked => _itemRightClicked;
 
-        /// <summary> A clip was held still long enough to be a hold rather than a tap or a drag -
-        /// the touch way into multi-select mode. Fires for an unselected clip too. </summary>
-        public IObservable<int> ItemLongPressed => _itemLongPressed;
         /// <summary> Raised when a click (not a drag) in the Main area resolves onto NOTHING — empty space, at that (frame, lane). </summary>
         public IObservable<(float frame, int lane)> EmptyAreaClicked => _emptyAreaClicked;
         /// <summary>
@@ -101,6 +93,25 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // a timeline that cannot honour a mode simply never sees it.
         public TimelineToolMode ToolMode { get; set; } = TimelineToolMode.Selection;
 
+        // Per-ITEM veto on Trim/Blade, for a timeline whose items are not all the same kind of
+        // thing. SupportedModes answers that per TIMELINE, which is enough while every item on it
+        // has (or lacks) a span - and stops being enough on the Events timeline, where one lane
+        // holds beat segments with a real span and the other twenty-five hold keyframe points one
+        // frame wide. Resizing a point is meaningless, so a vetoed item falls back to Selection.
+        //
+        // A delegate rather than a Config field, like GestureStarted/SnapFrame next to it: Config is
+        // a serialized struct on EditorSettings, and a new field there reads back as 0/null out of
+        // every existing asset. Null here means every item allows them, which is what four of the
+        // five timelines want.
+
+        /// <summary> Item id -&gt; may Trim/Blade act on it. Null = yes, for every item. </summary>
+        public Func<int, bool> SpanToolsAllowed { get; set; }
+
+        /// <summary> Item id -&gt; an extra USS class for that item's container, or null. Lets one
+        /// drawer render two kinds of item (a point lane and a clip lane) without a second template
+        /// and a second pool. </summary>
+        public Func<int, string> ItemClass { get; set; }
+
         /// <summary> Optional snapping hooks installed by the owning view. Null = raw frames. They
         /// take the DESIRED result and hand back the frame to actually use, so preview and commit
         /// cannot disagree. </summary>
@@ -127,24 +138,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private readonly float _edgeHandlePx;
 
-        // Hold a clip still and the editor enters multi-select mode with it added - the touch
-        // counterpart of shift-clicking, since a finger has no modifier key.
-        //
-        // Two things about this are easy to get wrong and are load-bearing here. The timer is armed
-        // BEFORE the "is this clip already selected" gate in OnItemPointerDown: that gate exists to
-        // decide whether a DRAG starts, and long-pressing an UNSELECTED clip is precisely the case
-        // that has to work. And firing has to suppress the click that is still coming - UI Toolkit
-        // raises one regardless of how long the button was held - through BOTH paths, because an
-        // already-selected clip resolves its click here (propagation was stopped on pointer-down)
-        // while an unselected one resolves it at the view level in OnViewClicked. Miss either and
-        // the click toggles straight back off what the hold just selected.
-        private readonly float _longPressDelay;
-        private readonly float _longPressMoveThreshold;
-        private IVisualElementScheduledItem _longPress;
-        private int _longPressPointerId = -1;
-        private int _longPressId;
-        private float2 _longPressStart;
-        private bool _longPressConsumed;
+        // An item here has NO hold gesture, and that is a decision rather than an omission. A clip is
+        // a drag target first - moved, trimmed, slipped, bladed - and a finger resting on one before
+        // it starts to move is the beginning of a drag, not a separate command. The hold used to
+        // enter multi-select mode, then briefly opened a context menu; both fought the gesture the
+        // author actually came for, and both had to swallow the click that follows a hold to avoid
+        // undoing themselves. Multi-select is entered from the viewport's own menu instead, and the
+        // hierarchy - where a row is not draggable - still has its own hold.
 
         // Optional: invoked whenever an item's Content slot (see ItemElement.Content, "timeline-item-content"
         // in TimelineItem.uxml) needs its custom-painted content refreshed - same trigger as the label text
@@ -154,18 +154,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly Action<VisualElement, int> _onItemContentRefresh;
 
         public TimelineItemsDrawer(Config config, ITimelineItemsSource source,
-            Action<VisualElement, int> onItemContentRefresh = null,
-            float longPressDelay = 0.5f, float longPressMoveThreshold = 8f, float edgeHandlePx = 8f)
+            Action<VisualElement, int> onItemContentRefresh = null, float edgeHandlePx = 8f)
         {
             _config = config;
             _source = source;
             _onItemContentRefresh = onItemContentRefresh;
             // Passed in rather than added to Config, which is a serialized struct on EditorSettings:
-            // a new field there reads 0 out of every existing asset, and a zero hold delay would
-            // fire this on every tap. Same for the edge handle - a zero one turns the whole clip
-            // into an edge, leaving no body to slip by.
-            _longPressDelay = longPressDelay;
-            _longPressMoveThreshold = longPressMoveThreshold;
+            // a new field there reads 0 out of every existing asset, and a zero edge handle turns the
+            // whole clip into an edge, leaving no body to slip by.
             _edgeHandlePx = edgeHandlePx;
         }
 
@@ -177,22 +173,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _queryResults = new NativeList<int>(256, Allocator.Persistent);
 
             _view.OnClicked.Subscribe(OnViewClicked);
-
-            // The hold's cancels also live on the LAYER, not only on the clip. An UNSELECTED clip
-            // never captures the pointer, so a finger that drifts off it stops delivering moves to
-            // it entirely - the distance check would never run and the hold would fire on a clip the
-            // author had already dragged away from. The layer spans the whole content, so it keeps
-            // seeing the gesture for as long as it stays inside the timeline.
-            _layer.RegisterCallback<PointerMoveEvent>(OnLayerPointerMove, TrickleDown.TrickleDown);
-            _layer.RegisterCallback<PointerUpEvent>(_ => CancelLongPress(), TrickleDown.TrickleDown);
         }
 
-        private void OnLayerPointerMove(PointerMoveEvent e)
-        {
-            if (_longPressPointerId != e.pointerId) return;
-            if (math.length(_layer.WorldToLocal(e.position).ToFloat2() - _longPressStart) < _longPressMoveThreshold) return;
-            CancelLongPress();
-        }
         public void Dispose()
         {
             _active.Clear();
@@ -201,12 +183,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _itemClicked.Dispose();
             _emptyAreaClicked.Dispose();
             _itemsDragged.Dispose();
-            _itemRightClicked.Dispose();
-            _itemLongPressed.Dispose();
             _itemEdgeDragged.Dispose();
             _itemsSlipped.Dispose();
             _itemBladed.Dispose();
-            CancelLongPress();
         }
 
         public void Draw(in TimelineDrawContext context)
@@ -279,6 +258,16 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
                 if (isNew || sourceChanged)
                 {
+                    var itemClass = ItemClass?.Invoke(id);
+                    if (element.AppliedClass != itemClass)
+                    {
+                        if (!string.IsNullOrEmpty(element.AppliedClass))
+                            element.Container.RemoveFromClassList(element.AppliedClass);
+                        if (!string.IsNullOrEmpty(itemClass))
+                            element.Container.AddToClassList(itemClass);
+                        element.AppliedClass = itemClass;
+                    }
+
                     var text = _source.GetItemText(id);
                     if (element.Text.text != text) // don't trigger text regeneration without actual change
                         element.Text.text = text;
@@ -328,7 +317,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // on the same call stack (single-threaded UI dispatch), so sharing the buffer is safe.
         private void OnViewClicked(BaseTimelineView.TimelineClickEvent e)
         {
-            if (ConsumeLongPress()) return;
             if (e.Area != BaseTimelineView.TimelineArea.Main) return;
             if (!TryContentToFrameLane(e.ContentPosition, out var frame, out var lane)) return;
 
@@ -341,6 +329,24 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
 
             _itemClicked.OnNext(_queryResults[0]);
+        }
+
+        // The same point-query OnViewClicked runs, exposed so the view can ask "was there an item
+        // under that press" WITHOUT the item having to report it itself. A per-element event would
+        // race the view's own press handling - two different UI Toolkit event families, no defined
+        // order between them - and the loser opens its menu over the winner's.
+
+        /// <summary> The topmost item at a content-pixel position, if any. </summary>
+        public bool TryGetItemAt(float2 contentPosition, out int itemId)
+        {
+            itemId = 0;
+            if (!TryContentToFrameLane(contentPosition, out var frame, out var lane)) return false;
+
+            _view.QueryTimeline(new TimelineViewport(frame, lane, 0f, 1), _queryResults);
+            if (_queryResults.Length == 0) return false;
+
+            itemId = _queryResults[0];
+            return true;
         }
 
         /// <summary>
@@ -375,12 +381,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // for this gesture. Actual drag-vs-click disambiguation happens in OnItemPointerMove/Up.
         private void OnItemPointerDown(PointerDownEvent e, ItemElement element)
         {
-            StartLongPress(e, element);
-
             if (_dragPointerId != -1) return;
 
             _dragMode = ToolMode;
             _dragItemId = element.CurrentId;
+
+            // An item that carries no span cannot be trimmed or cut, so those tools degrade to
+            // Selection on it rather than being refused - the author keeps click-to-select on every
+            // lane whichever tool happens to be active. Resolved here, at pointer-down, for the same
+            // reason _dragMode is latched here: the gesture must not change what it targets midway.
+            if (_dragMode != TimelineToolMode.Selection && SpanToolsAllowed != null &&
+                !SpanToolsAllowed(element.CurrentId))
+                _dragMode = TimelineToolMode.Selection;
 
             // Selection is the only tool that requires the clip to be selected first (a first click
             // just selects, which is what makes click-to-select possible at all). Trim and Blade
@@ -516,7 +528,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
         private void OnItemPointerUp(PointerUpEvent e, ItemElement element)
         {
-            CancelLongPress();
             if (_dragPointerId != e.pointerId) return;
 
             if (element.Container.HasPointerCapture(e.pointerId))
@@ -535,9 +546,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             if (_dragMode == TimelineToolMode.Blade)
             {
-                // A cut is a click, so the same no-movement and long-press gates a selection click
-                // passes have to hold - a finger that drifted is not a cut.
-                if (!wasDragging && !ConsumeLongPress() && TryContentToFrameLane(current, out var frame, out _))
+                // A cut is a click, so the same no-movement gate a selection click passes has to
+                // hold - a finger that drifted is not a cut.
+                if (!wasDragging && TryContentToFrameLane(current, out var frame, out _))
                     _itemBladed.OnNext((_dragItemId, SnapFrame?.Invoke(frame) ?? (int)math.round(frame)));
 
                 EndGesture();
@@ -550,10 +561,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 // No movement — an ordinary (re)selection click on an already-selected item.
                 // Propagation was stopped in OnItemPointerDown, so the usual view-level click
                 // path (OnViewClicked -> tree query -> ItemClicked) never ran for this gesture.
-                var consumed = ConsumeLongPress();
                 var clickedId = _dragItemId;
                 EndGesture();
-                if (!consumed) _itemClicked.OnNext(clickedId);
+                _itemClicked.OnNext(clickedId);
                 return;
             }
 
@@ -615,43 +625,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         #endregion
 
-        private void StartLongPress(PointerDownEvent e, ItemElement element)
-        {
-            CancelLongPress();
-            _longPressConsumed = false;
-            _longPressPointerId = e.pointerId;
-            _longPressId = element.CurrentId;
-            _longPressStart = _layer.WorldToLocal(e.position).ToFloat2();
-
-            // Scheduled on the LAYER, not on the clip, and re-armed rather than replaced. Clips are
-            // pooled and recycled across ids, so a per-clip item would both pile up paused items and
-            // outlive the id it captured; the layer is one long-lived element and the id it should
-            // fire for is read from a field at fire time.
-            if (_longPress == null) _longPress = _layer.schedule.Execute(FireLongPress)
-                .StartingIn((long)(_longPressDelay * 1000f));
-            else _longPress.ExecuteLater((long)(_longPressDelay * 1000f));
-        }
-        private void FireLongPress()
-        {
-            if (_longPressPointerId == -1) return; // cancelled, but this tick's item was already queued
-            var id = _longPressId;
-            CancelLongPress();
-
-            _longPressConsumed = true;
-            _itemLongPressed.OnNext(id);
-        }
-        private void CancelLongPress()
-        {
-            _longPress?.Pause();
-            _longPressPointerId = -1;
-        }
-        private bool ConsumeLongPress()
-        {
-            if (!_longPressConsumed) return false;
-            _longPressConsumed = false;
-            return true;
-        }
-
         private ItemElement CreateElement()
         {
             var element = new ItemElement(_config.template);
@@ -660,15 +633,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             element.Container.RegisterCallback<PointerDownEvent>(e => OnItemPointerDown(e, element));
             element.Container.RegisterCallback<PointerMoveEvent>(e => OnItemPointerMove(e, element));
             element.Container.RegisterCallback<PointerUpEvent>(e => OnItemPointerUp(e, element));
-            // PointerLeave is deliberately not a cancel here either - see LongPressGesture's own
-            // header: an ancestor taking pointer capture (the timeline's own pan, a ScrollView's
-            // touch scroll) makes a perfectly still finger produce a leave on the element under it.
-            element.Container.RegisterCallback<PointerCaptureOutEvent>(_ => CancelLongPress());
-            element.Container.RegisterCallback<ContextClickEvent>(e =>
-            {
-                _itemRightClicked.OnNext(element.CurrentId);
-                e.StopPropagation();
-            });
+            // No per-item context callback of any kind: a secondary press is resolved by the VIEW,
+            // which point-queries this drawer (TryGetItemAt) and opens the empty-space menu only when
+            // the press missed every item. An item-side ContextClickEvent could not be made to win
+            // reliably against the view's own PointerUp anyway - different event families, no defined
+            // order between them.
 
             return element;
         }
@@ -684,6 +653,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             /// <summary> Kept in sync every Draw (see TimelineItemsDrawer.Draw) since pooled elements are reused across different ids over time. </summary>
             public int CurrentId;
+
+            /// <summary> The per-item class currently on Container (see TimelineItemsDrawer.ItemClass).
+            /// Remembered rather than re-derived, since the element is pooled and the id it stood for
+            /// last is gone by the time the class has to come off. </summary>
+            public string AppliedClass;
 
             public readonly Label Text;
 

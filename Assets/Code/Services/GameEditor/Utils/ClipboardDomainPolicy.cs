@@ -1,6 +1,5 @@
 using BH.SDK.Models.Clipboard;
 using BH.SDK.Models.Enums;
-using BH.Services.GameEditor.Services;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -20,29 +19,17 @@ namespace BH.Services.GameEditor.Utils
         EventKeys,
     }
 
-    // Copy/paste is routed by the ACTIVE TIMELINE, not by a priority chain the way DeleteSelectionService
-    // routes Delete. The two shortcuts differ in what they mean: Delete acts on "whatever is selected",
-    // which has one obvious most-specific answer, while a paste has to land somewhere, and the only
-    // honest answer to where is the timeline the author is looking at. That also gives every timeline
-    // its own buffer for free - copying clips can never be pasted over keyframes, because the two
-    // never resolve to the same domain.
+    // Everything a clipboard BUFFER holds: which content flags a domain occupies, whether it has
+    // anything pasteable in it, how much, and the label the modal draws for it. Which domain the
+    // author is currently in is a question about input, not about the buffer, and lives in
+    // EditorInputRoles.ResolveClipboardDomain instead - read its comment for why copy/paste is routed
+    // by the active timeline rather than by a Delete-style priority chain.
     //
     // Extracted from ClipboardService purely so it is testable at all: that service takes a
     // KeybindingsService, which resolves InputSystem.actions in its field initializers and therefore
     // cannot be constructed in EditMode (same reason MultiSelectModeServiceTests only covers transitions).
     public static class ClipboardDomainPolicy
     {
-        /// <summary> Which domain the given bottom-panel tab copies and pastes. </summary>
-        public static ClipboardDomain Resolve(BottomPanelTab tab) => tab switch
-        {
-            BottomPanelTab.Level => ClipboardDomain.Objects,
-            BottomPanelTab.Local => ClipboardDomain.LocalKeys,
-            BottomPanelTab.Audio => ClipboardDomain.AudioTracks,
-            BottomPanelTab.Events => ClipboardDomain.EventKeys,
-            BottomPanelTab.Prefab => ClipboardDomain.PrefabObjects,
-            _ => ClipboardDomain.None,
-        };
-
         // LocalKeys owns two flags because one timeline shows two kinds of track: LocalTimelineView
         // binds either a selected object or a selected audio track, never both (see its own Bind
         // comment), so a buffer filled from it can hold either shape and the domain has to cover both.

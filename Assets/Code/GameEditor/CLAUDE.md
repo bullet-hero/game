@@ -287,6 +287,22 @@ custom state bookkeeping the bases don't model:
   and a Redo change what the operation does.
 - `OpLevelObjectRemoveModifications` / `OpLevelObjectClearModifications` — per-instance override
   removal, see "Per-instance prefab overrides" above.
+- `Operations/Beat/*` + `Base/BeatSegmentOperation<TValue>` — the level's beat grid
+  (`GameEvents.Beats`, SDK). The base is `AudioTrackFieldOperation`'s shape minus its `LevelState`
+  half: beat segments are editor-only data and never reach `LevelState` at all, same as `Markers`
+  (see `OpGameKeyMarker`), so there is no runtime mirror to keep in lockstep. **Every one of them
+  addresses its segment by `Span.StartFrame`** — legal because segments may not overlap, and the
+  same identity `KeyId` already uses for level-global keyframes, with the same consequence: an edit
+  that moves a segment changes what it is called, so the caller re-selects at the new start
+  (`BeatSelectionService.Rebind`). `Utils/BeatSegmentUtils` owns the list side (sorted insert,
+  lookup by start, overlap test, and `TryBuildFreeSpan` — what a "create one here" gesture needs so
+  a fresh segment can never land illegal). `OpLevelBeatAdd`/`OpLevelBeatSpan` refuse an overlap
+  outright rather than authoring a level that fails `GraphRule.BeatSegmentsOverlap`; `OpLevelBeatAdd`
+  mints its segment once and caches it (`CreateObjectOperation`'s "mint once, replay forever", which
+  here also preserves a tapped Bpm/Offset a rebuild would re-derive from defaults);
+  `OpLevelBeatSplit` is the Blade half, and its one piece of real logic is `SplitOffset` — the right
+  half needs its own phase for the grid to keep landing on the same frames, since `Offset` is
+  measured from a segment's own start (pinned by `Tests/BeatSegmentOperationTests`).
 - `OpRunGenerator` — **one operation for every SDK Content/Modifier generator**, present and future
   (`BH.SDK.Generators`). A generator can create/edit/delete objects, add resources and rewrite
   level-global tracks in a single run, so there is no per-field operation to route it through. The

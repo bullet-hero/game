@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using BH.GameEditor;
+using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Audio;
 using BH.GameEditor.Services;
@@ -9,6 +11,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio;
+using BH.Services.GameEditor.InspectorBeat;
 using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Models;
@@ -29,6 +32,7 @@ using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
 using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
@@ -58,6 +62,9 @@ namespace BH.Services.GameEditor.Views
         private readonly ControlService _controls;
         private readonly ClipboardService _clipboard;
         private readonly ClipboardView _clipboardView;
+        private readonly ContextMenuView _contextMenuView;
+        private readonly SelectionSummaryService _selectionSummary;
+        private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
 
         private readonly Button _settingsLevel;
         private readonly Button _settingsEditor;
@@ -131,6 +138,7 @@ namespace BH.Services.GameEditor.Views
             PrefabTimelineView prefabTimelineView,
             InspectorView inspectorView, InspectorKeyView inspectorKeyView, InspectorEffectView inspectorEffectView,
             InspectorAudioView inspectorAudioView, InspectorPrefabModeView inspectorPrefabModeView,
+            InspectorBeatView inspectorBeatView, BeatPanelView beatPanelView,
             ParentSelectorView parentSelectorView, TextureSelectorView textureSelectorView,
             AudioSelectorView audioSelectorView,
             ShapeSelectorView colliderSelectorView, EaseSelectorView easeSelectorView,
@@ -149,10 +157,13 @@ namespace BH.Services.GameEditor.Views
             PrefabModeService prefabModeService, ControlService controls,
             AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
             ClipboardService clipboard, ClipboardView clipboardView,
+            ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
             VisualElement root) : base(root)
         {
             _clipboard = clipboard;
             _clipboardView = clipboardView;
+            _contextMenuView = contextMenuView;
+            _selectionSummary = selectionSummary;
             _controls = controls;
             _gameData = gameData;
             _playerService = playerService;
@@ -243,6 +254,8 @@ namespace BH.Services.GameEditor.Views
             AddChild(inspectorEffectView);
             AddChild(inspectorAudioView);
             AddChild(inspectorPrefabModeView);
+            AddChild(inspectorBeatView);
+            AddChild(beatPanelView);
 
             AddChild(parentSelectorView);
             AddChild(audioSelectorView);
@@ -259,6 +272,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(stringLocalizedEditorView);
             AddChild(generatorsView);
             AddChild(clipboardView);
+            AddChild(_contextMenuView);
 
             _disposables = new CompositeDisposable(32);
         }
@@ -292,6 +306,11 @@ namespace BH.Services.GameEditor.Views
             _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshPrefabModeStatus()).AddTo(_disposables);
             RefreshPrefabModeStatus();
+
+            // The viewport reports WHERE a menu was asked for; what it offers is decided here, since
+            // this view already owns every create operation and the "single selection becomes the
+            // parent" rule those need.
+            _editorInputCameraView.ContextMenuRequested.Subscribe(OpenViewportContextMenu).AddTo(_disposables);
 
             // The two rules that need to see selection state live HERE rather than inside
             // MultiSelectModeService: that service deliberately depends on nothing that can reach a
@@ -430,7 +449,8 @@ namespace BH.Services.GameEditor.Views
             if (!_gameData.ValidLevel) return;
             // Space is a raw InputSystem action, not routed through UI Toolkit focus - without this
             // guard, typing a space while renaming an object/editing a text field also toggles play.
-            if (UIFocusUtils.IsEditingText(Root)) return;
+            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.PlayPause,
+                    UIFocusUtils.IsEditingText(Root))) return;
 
             // Keyboard only, whatever else the Space action ends up bound to. A pad's face button is a
             // dash (GamepadControlsSettings.DashButtons) and must not also stop playback - one press
@@ -562,28 +582,28 @@ namespace BH.Services.GameEditor.Views
         private bool? _shownCanCopy;
         private bool? _shownCanPaste;
 
-        private int TotalSelectedCount =>
-            _selection.SelectedCount + _keySelection.SelectedCount + _audioSelection.SelectedCount;
-
         private void OnAnySelectionChanged()
         {
             // A mode with nothing selected has nothing to add to, and leaving it silently is what
             // the author expects after clearing the selection - the alternative is a sticky mode
             // that outlives its own reason and surprises the next plain click.
-            if (TotalSelectedCount == 0) _multiSelectMode.Exit();
+            if (_selectionSummary.TotalCount == 0) _multiSelectMode.Exit();
             RefreshMultiSelectStatus();
         }
-        // Enabled by the SELECTION, not by the mode: its action is "drop everything selected", so
-        // it is available exactly when there is something to drop - and it reads as a live status
-        // line the rest of the time. The label answers what the next plain click will do, which
-        // under MultiSelectRequiresHold changes with Ctrl rather than with the mode, so
-        // it is polled from Tick as well as pushed from the events - and rewritten only when the
-        // answer actually changed, because a per-frame text write is UI Toolkit layout plus text
-        // shaping (see the timeline drawers' own note on this).
+        // Text, checked state and action all come from SelectionSummaryService, which is what makes
+        // this button and every context menu's own copy of it ONE control - read that service's
+        // header for why the label never says "Multi select" any more. It is DISABLED with nothing
+        // selected: there is nothing to drop and no set to extend, and an enabled-looking button is
+        // itself a claim that something is selected.
+        //
+        // Polled from Tick as well as pushed from the selection events, since the checked state
+        // follows Ctrl rather than the mode - and rewritten only when the answer actually changed,
+        // because a per-frame text write is UI Toolkit layout plus text shaping (see the timeline
+        // drawers' own note on this).
         private void RefreshMultiSelectStatus()
         {
-            var count = TotalSelectedCount;
-            var multi = _multiSelectMode.IsMultiSelectNow;
+            var count = _selectionSummary.TotalCount;
+            var multi = _selectionSummary.IsMultiSelectNow;
             if (_shownSelectedCount == count && _shownMultiSelect == multi) return;
 
             _shownSelectedCount = count;
@@ -591,16 +611,22 @@ namespace BH.Services.GameEditor.Views
 
             _multiSelectStatus.SetEnabled(count > 0);
             _multiSelectStatus.SetCheckedPseudoState(multi);
-            _multiSelectStatus.text = count == 0
-                ? "Nothing selected"
-                : multi ? $"Multi select ({count})" : $"Select ({count})";
+            _multiSelectStatus.text = _selectionSummary.Label;
         }
+
+        // A plain press clears the selection; a double click or Shift enters multi-select mode
+        // instead. The mode changes what every later click means, so it takes a gesture the author
+        // cannot make by accident on a button they press to clear things - see
+        // SelectionSummaryService. UI Toolkit counts the clicks for us (ClickEvent.clickCount), so
+        // nothing here has to time anything.
         private void OnMultiSelectStatusClicked(ClickEvent evt)
         {
-            _selection.DeselectAll();
-            _keySelection.DeselectAll();
-            _audioSelection.DeselectAll();
-            _multiSelectMode.Exit(); // idempotent - the empty-selection rule above fires too
+            if (evt.clickCount > 1 || evt.shiftKey)
+            {
+                _selectionSummary.ActivateMultiSelect();
+                return;
+            }
+            _selectionSummary.Activate();
         }
 
         private void OnPrefabModeStatusClicked(ClickEvent evt)
@@ -655,6 +681,49 @@ namespace BH.Services.GameEditor.Views
         // The playhead's frame in whichever coordinate system the active timeline authors in - see
         // EditorFrameUtils, which owns that distinction now that pasting needs the same answer.
         private int GetCreateFrame() => EditorFrameUtils.GetActiveFrame(_panels, _prefabModeService, _playData);
+
+        // ==================== Viewport context menu ====================
+
+        // The one thing this menu does that the toolbar's own add buttons cannot: it knows WHERE. The
+        // anchor's world position was captured at the press (see ContextMenuAnchor), so the object
+        // lands under the cursor even if the camera moved while the menu was open.
+        private void OpenViewportContextMenu(ContextMenuAnchor anchor)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var world = anchor.SurfacePosition;
+
+            _viewportMenuItems.Clear();
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Rect Here", () => CreateHere<OpLevelCreateRectObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Texture Here", () => CreateHere<OpLevelCreateShapeObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Effect Here", () => CreateHere<OpLevelCreateEffectObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Text Here", () => CreateHere<OpLevelCreateTextObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Prefab Here", () => CreateHere<OpLevelCreatePrefabObject>(world)));
+
+            // The same one control the toolbar carries, and it appears only when it would do
+            // something - with nothing selected the row AND its separator are left out rather than
+            // shown dead, since a menu that grows a disabled line for every unavailable action is
+            // mostly a list of what the author cannot do.
+            if (_selectionSummary.HasSelection)
+            {
+                _viewportMenuItems.Add(ContextMenuItem.Separator());
+                _viewportMenuItems.Add(ContextMenuItem.Of(_selectionSummary.Label, _selectionSummary.Activate));
+            }
+
+            _contextMenuView.Open(anchor, _viewportMenuItems);
+        }
+
+        // Created WITHOUT a parent, unlike the toolbar's own add buttons: a new object parented to
+        // whatever happened to be selected inherits that parent's transform, so the position seeded
+        // here would no longer be the point the author pressed on - and a "create it here" that puts
+        // the object somewhere else is worse than no shortcut at all.
+        private void CreateHere<TOperation>(float2 world)
+            where TOperation : LevelEditorOperation, ICreateObjectOperation
+        {
+            var operation = _operationPool.Get<TOperation>();
+            operation.Init(GetCreateFrame(), ObjectId.Null, world);
+            _editor.Execute(operation, _gameData);
+        }
         private void OnAddAudio(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateAudioTrack>();

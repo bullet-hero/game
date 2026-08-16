@@ -4,12 +4,14 @@ using System.Linq;
 using BH.Core.Models.Instances;
 using BH.Core.Models.Primitives;
 using BH.GameEditor;
+using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -45,9 +47,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly EditorSettings _editorSettings;
         private readonly MultiSelectModeService _multiSelectMode;
 
+        private readonly ContextMenuView _contextMenu;
+        private readonly SelectionSummaryService _selectionSummary;
+
         // One per recycled row element, never per bind - the gesture only has to know WHICH row it
         // is on at the moment it fires, and GetRow already answers that.
         private readonly List<LongPressGesture> _rowLongPresses = new();
+        private readonly List<SecondaryPressGesture> _rowSecondaryPresses = new();
+        private readonly List<ContextMenuItem> _rowMenuItems = new(6);
         
         private readonly Button _options;
         private readonly VisualElement _optionsWindow;
@@ -95,8 +102,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public FrameHierarchyView(PlayerService playerService, LevelPlayer player, SelectionService selection,
             GameData gameData, PlayData playData, UserLogger logger, OperationPool operationPool, LevelEditor editor,
             LevelPlayerSettings playerSettings, EditorSettings editorSettings,
-            MultiSelectModeService multiSelectMode, VisualElement root) : base(root)
+            MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
+            SelectionSummaryService selectionSummary, VisualElement root) : base(root)
         {
+            _contextMenu = contextMenu;
+            _selectionSummary = selectionSummary;
             _playerService = playerService;
             _player = player;
             _selection = selection;
@@ -182,12 +192,64 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             active.userData = row;
             active.RegisterCallback<ChangeEvent<bool>>(OnActiveChanged);
 
-            // The touch way into multi-select mode. The row itself needs no selecting here: the
-            // TreeView already selected it on pointer-down, long before this fires - all that is
-            // missing by then is the mode.
+            // Both ways into this row's context menu: a hold on touch, the secondary button on a
+            // mouse (EditorInputRoles owns which is which). The row itself needs no selecting: the
+            // TreeView already selected it on pointer-down, long before either of these fires.
             _rowLongPresses.Add(new LongPressGesture(element, _editorSettings.LongPressDelay,
-                _editorSettings.LongPressMoveThreshold, () => _multiSelectMode.Enter(sticky: true)));
+                _editorSettings.LongPressMoveThreshold, position => OpenRowMenu(row, position)));
+            _rowSecondaryPresses.Add(new SecondaryPressGesture(element,
+                _editorSettings.LongPressMoveThreshold, e => OnRowSecondaryPress(row, e)));
             return row;
+        }
+
+        private void OnRowSecondaryPress(Row row, PointerUpEvent e)
+        {
+            if (EditorInputRoles.ResolveSecondaryPress(EditorSurface.Hierarchy, e.pointerType,
+                    e.button, avatarActive: false) != PressRole.ContextMenu) return;
+
+            OpenRowMenu(row, e.position);
+        }
+
+        // The hierarchy has no second coordinate space of its own - a row IS the object - so the
+        // anchor's surface position is simply the press, unused by every item here.
+        private void OpenRowMenu(Row row, Vector2 panelPosition)
+        {
+            var objectId = row.Id;
+            if (!objectId.IsValid()) return;
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var obj)) return;
+
+            _rowMenuItems.Clear();
+
+            // The same one selection control the toolbar, the viewport and the level timeline carry -
+            // one label, one action, decided by SelectionSummaryService rather than by this row, and
+            // present only when it would do something. The row itself needs no "Select" item: the
+            // TreeView selected it on pointer-down, before this menu existed.
+            if (_selectionSummary.HasSelection)
+            {
+                _rowMenuItems.Add(ContextMenuItem.Of(_selectionSummary.Label, _selectionSummary.Activate));
+                _rowMenuItems.Add(ContextMenuItem.Separator());
+            }
+
+            _rowMenuItems.Add(ContextMenuItem.Of(obj.Active ? "Deactivate" : "Activate",
+                () => SetRowActive(objectId, !obj.Active)));
+            _rowMenuItems.Add(ContextMenuItem.Of("Delete", () => DeleteRow(objectId), shortcut: "Del"));
+
+            _contextMenu.Open(new ContextMenuAnchor(panelPosition, panelPosition), _rowMenuItems);
+        }
+
+        private void SetRowActive(ObjectId objectId, bool active)
+        {
+            var operation = _operationPool.Get<OpLevelObjectActive>();
+            operation.Init(objectId, active);
+            _editor.Execute(operation, _gameData);
+        }
+        private void DeleteRow(ObjectId objectId)
+        {
+            _selection.Deselect(objectId);
+
+            var operation = _operationPool.Get<OpLevelDeleteObject>();
+            operation.Init(objectId);
+            _editor.Execute(operation, _gameData);
         }
 
         // A checkbox rather than the old eye icon: this writes RectObject.Active, which gates
@@ -247,12 +309,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var select = indexes.Select(idx => _treeView.GetItemDataForIndex<Entry>(idx).ObjectId);
             var newIds = new HashSet<ObjectId>(select);
 
-            // Two ways in, and both have to enter the mode or the toolbar ends up disagreeing with
-            // what is actually selected - the exact failure the viewport had. Ctrl is the deliberate
-            // one, same key as everywhere else. A multi-row report is the other: the TreeView's own
-            // shift range-select genuinely produced a multi-selection, whatever key made it, and a
-            // status button that called that "Select" would be lying about the level's state.
-            if (_multiSelectMode.ModifierHeld || newIds.Count > 1) _multiSelectMode.Enter();
+            // Ctrl is the ONLY way in, here as everywhere else. A multi-row report used to enter the
+            // mode too, because the TreeView's own shift range-select could produce one behind this
+            // view's back - that gesture is now suppressed outright (see SuppressRangeSelect), so a
+            // selection this view did not make one row at a time cannot happen any more.
+            if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
             // A TreeView reports a plain click as "the selection is now exactly this one row",
             // which is a replace - the one thing the mode must not do while it applies. Treated as a
@@ -303,8 +364,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
-            
+
             Root.SubscribeCallback<FocusOutEvent>(OnFocusOut).AddTo(_disposables);
+
+            _treeView.RegisterCallback<PointerDownEvent>(SuppressRangeSelect, TrickleDown.TrickleDown);
+        }
+
+        // Shift-clicking a row is UI Toolkit's own range select, and this editor does not have one:
+        // Ctrl is the only modifier that touches a selection anywhere (see MultiSelectModeService),
+        // and a key meaning "toggle this one" in five places and "take everything between" in a sixth
+        // is worse than one that means the same thing everywhere. Shift additionally dashes the
+        // preview avatar, so a range select was one keypress away from moving the player as well.
+        //
+        // Swallowed on the way DOWN, before the TreeView's own handler sees it - there is no way to
+        // ask for a range-less multi selection, and undoing the range afterwards would show it for a
+        // frame and fight the tree's internal anchor.
+        private static void SuppressRangeSelect(PointerDownEvent e)
+        {
+            if (!e.shiftKey || e.ctrlKey) return;
+            e.StopPropagation();
         }
         protected override void DisposeImpl()
         {
@@ -314,6 +392,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             foreach (var gesture in _rowLongPresses)
                 gesture.Dispose();
             _rowLongPresses.Clear();
+
+            foreach (var gesture in _rowSecondaryPresses)
+                gesture.Dispose();
+            _rowSecondaryPresses.Clear();
+
+            _treeView.UnregisterCallback<PointerDownEvent>(SuppressRangeSelect, TrickleDown.TrickleDown);
 
             _disposables.Dispose();
         }

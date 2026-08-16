@@ -6,6 +6,7 @@ using BH.SDK.Generators;
 using BH.SDK.Generators.External;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.Shared;
 using BH.Shared.Logging;
@@ -30,6 +31,7 @@ namespace BH.Services.GameEditor.Services
         private readonly GameData _gameData;
         private readonly RegistryManager _registryManager;
         private readonly AudioWaveformCache _waveformCache = new();
+        private readonly List<int> _beatBuffer = new();
 
         public GeneratorExternalInputsService(GameData gameData, RegistryManager registryManager)
         {
@@ -97,14 +99,32 @@ namespace BH.Services.GameEditor.Services
             return values.Length > 0;
         }
 
-        // There is no beat detector here, and adding one would mean shipping DSP nobody asked for.
-        // Markers are what an author already places on the beat by hand (or imports from another
-        // editor), so they are the beat grid this project actually has.
+        // There is still no beat detector here, and adding one would mean shipping DSP nobody asked
+        // for. What the grid comes from now is the level's own tempo map (GameEvents.Beats), resolved
+        // through the very same BeatMath the editor draws and snaps with - so a generator acts on
+        // exactly the beats the author can see.
+        //
+        // Markers stay as the fallback, and not merely for old levels: they are individually placed
+        // frames, which is what a section with no steady tempo (a rubato intro, a hand-tapped hit
+        // list) actually is. A level carrying both gets the tempo map, since that is the one it was
+        // authored against.
         private bool TryFillBeats(IBeatFramesInput input)
         {
             if (!_gameData.ValidLevel) return false;
 
-            var markers = _gameData.Level.Game.Events.Markers;
+            var events = _gameData.Level.Game.Events;
+            var framerate = _gameData.Level.Settings.Framerate;
+
+            _beatBuffer.Clear();
+            BeatMath.CollectBeats(events.Beats, framerate, _beatBuffer);
+
+            if (_beatBuffer.Count > 0)
+            {
+                input.BeatFrames = _beatBuffer.ToArray();
+                return true;
+            }
+
+            var markers = events.Markers;
             if (markers == null || markers.Count == 0) return false;
 
             var frames = new int[markers.Count];

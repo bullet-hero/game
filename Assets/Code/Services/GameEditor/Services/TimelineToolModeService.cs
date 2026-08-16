@@ -22,14 +22,34 @@ namespace BH.Services.GameEditor.Services
     /// </summary>
     public class TimelineToolModeService : IDisposable
     {
+        // Beat snapping is its own toggle rather than more candidates under the magnet, because the
+        // two answer different questions: the magnet lines things up with OTHER CONTENT (clip edges,
+        // markers, the level's end), the beat grid lines them up with the MUSIC. An author placing a
+        // clip against its neighbour and an author placing it on the downbeat want opposite things
+        // from the same drag, and folding both into one button makes the nearer answer win.
+        //
+        // It starts off: a level with no tempo map has no beats to offer, and a toggle that does
+        // nothing until data exists is better discovered by pressing it than by wondering why it
+        // changed nothing.
+        //
+        // There is no subdivision setting, deliberately. It existed, cycling 1/1 through 1/8, and it
+        // answered a question nobody asks: what an author snaps to is the grid they can SEE, and a
+        // finer grid they cannot see is not a snapping preference but a different grid. Anything
+        // finer than a beat is authored by moving the segment's own tempo, not by a second number
+        // that silently multiplies it.
+
         private readonly Subject<TimelineToolMode> _onModeChanged = new();
         private readonly Subject<bool> _onSnapChanged = new();
+        private readonly Subject<bool> _onBeatSnapChanged = new();
 
         public TimelineToolMode ActiveMode { get; private set; } = TimelineToolMode.Selection;
         public bool SnapEnabled { get; private set; } = true;
 
+        public bool BeatSnapEnabled { get; private set; }
+
         public IObservable<TimelineToolMode> OnModeChanged => _onModeChanged;
         public IObservable<bool> OnSnapChanged => _onSnapChanged;
+        public IObservable<bool> OnBeatSnapChanged => _onBeatSnapChanged;
 
         public void SetMode(TimelineToolMode mode)
         {
@@ -51,6 +71,15 @@ namespace BH.Services.GameEditor.Services
             _onSnapChanged.OnNext(SnapEnabled);
         }
 
+        public void ToggleBeatSnap() => SetBeatSnap(!BeatSnapEnabled);
+
+        public void SetBeatSnap(bool enabled)
+        {
+            if (BeatSnapEnabled == enabled) return;
+            BeatSnapEnabled = enabled;
+            _onBeatSnapChanged.OnNext(enabled);
+        }
+
         /// <summary> The active mode, or Selection when the asking timeline can't honour it. </summary>
         public TimelineToolMode Resolve(TimelineToolModeMask supported)
         {
@@ -67,6 +96,7 @@ namespace BH.Services.GameEditor.Services
         {
             _onModeChanged.Dispose();
             _onSnapChanged.Dispose();
+            _onBeatSnapChanged.Dispose();
         }
     }
 }

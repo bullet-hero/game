@@ -30,6 +30,26 @@
                             </ui:VisualElement>
                             <ui:ListView name="log-list" fixed-item-height="30" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/LogListItem.uxml?fileID=9197481963319205126&amp;guid=01862ea2198f4ce48af5a9d21a41933e&amp;type=3#LogListItem" selection-type="Multiple" style="flex-grow: 1;"/>
                         </ui:Tab>
+                        <ui:Tab label="Beat" name="beat-tab" tabindex="2" style="flex-grow: 1;">
+                            <ui:Label text="Beat" class="text1"/>
+                            <ui:VisualElement class="container1" style="flex-direction: column;">
+                                <ui:Button text="TAP  (T)" name="beat-tap" tooltip="Tap along with the track (hotkey: T) - every tap is recorded at the playhead" class="btn1" style="min-height: 80px; font-size: 34px;"/>
+                                <ui:Label text="No taps yet" name="beat-tap-status" class="text1" style="-unity-text-align: middle-center; font-size: 22px;"/>
+                                <ui:VisualElement style="flex-direction: row;">
+                                    <ui:Button text="Create from taps" name="beat-tap-commit" tooltip="Turn the taps into one beat segment: their tempo and phase, spanning from the first tap to the last" class="btn1" style="flex-grow: 1; font-size: 22px;"/>
+                                    <ui:Button text="Undo tap" name="beat-tap-undo" tooltip="Drop the last tap" class="btn1" style="flex-grow: 1; font-size: 22px;"/>
+                                    <ui:Button text="Cancel" name="beat-tap-cancel" tooltip="Clear every tap" class="btn1" style="flex-grow: 1; font-size: 22px;"/>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement style="flex-direction: row;">
+                                <ui:Button text="New segment" name="beat-create" tooltip="Create a beat segment at the playhead" class="btn1" style="flex-grow: 1; font-size: 22px;"/>
+                                <ui:Button text="Clear all" name="beat-clear" tooltip="Remove every beat segment" class="btn1" style="flex-grow: 1; font-size: 22px;"/>
+                            </ui:VisualElement>
+                            <ui:ScrollView name="beat-list-scroll" class="scrollview1" style="flex-grow: 1;">
+                                <ui:VisualElement name="beat-list" style="flex-direction: column;"/>
+                            </ui:ScrollView>
+                            <ui:Label text="No beat segments yet" name="beat-list-placeholder" class="text1" style="-unity-text-align: middle-center; font-size: 22px;"/>
+                        </ui:Tab>
                     </ui:TabView>
                     <!-- Parked in the TabView's header strip, same as the bottom panel's timeline
                          tool buttons: 50px like every other button in that band, top: 5px to sit
@@ -136,7 +156,7 @@
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:Button text="Not editing a Prefab" name="prefab-mode-status" class="btn1" style="height: 50px; font-size: 24px;"/>
-                                    <ui:Button text="Nothing selected" name="multi-select-status" class="btn1" style="height: 50px; font-size: 24px;"/>
+                                    <ui:Button text="No Selection" name="multi-select-status" class="btn1" style="height: 50px; font-size: 24px;"/>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">
@@ -170,6 +190,7 @@
                             <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip content, drag an edge to resize" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a clip to cut it at the cursor" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level's beat grid" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);"/>
                             <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
@@ -198,6 +219,7 @@
                              one is worth no space. Snapping still applies to the keyframe drag. -->
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level's beat grid" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);"/>
                             <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="local-timeline-content" style="flex-grow: 1; min-height: 0;">
@@ -226,6 +248,7 @@
                             <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip the clip inside the track, drag an edge to resize" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a track to cut it at the cursor" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level's beat grid" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);"/>
                             <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
@@ -249,7 +272,11 @@
                     </ui:Tab>
                     <ui:Tab label="Events" name="timeline-events-tab" tabindex="3" style="flex-grow: 1;">
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag a beat segment's edge to resize, its body to move the grid inside it" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a beat segment to cut it at the cursor" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level's beat grid" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);"/>
                             <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
@@ -732,6 +759,22 @@
                     </ui:ScrollView>
                     <ui:Label text="Not editing a Prefab" name="prefab-mode-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                 </ui:Tab>
+                <ui:Tab label="Beat" name="inspector-beat-tab" tabindex="5" style="flex-grow: 1;">
+                    <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
+                        <ui:VisualElement name="inspector-beat-core" style="flex-grow: 1;">
+                            <ui:TextField label="Name" name="inspector-beat-name" class="field1 inspector-fields"/>
+                            <ui:VisualElement name="inspector-beat-span" class="inspector-fields" style="flex-direction: column;"/>
+                            <ui:FloatField label="BPM" name="inspector-beat-bpm" class="field1 inspector-fields"/>
+                            <ui:FloatField label="Offset" name="inspector-beat-offset" class="field1 inspector-fields"/>
+                            <ui:IntegerField label="Beats per bar" name="inspector-beat-per-bar" class="field1 inspector-fields"/>
+                            <ui:Label text="Color" class="text1"/>
+                            <ui:VisualElement name="inspector-beat-color" class="inspector-fields" style="flex-direction: column;"/>
+                            <ui:Button text="Apply taps" name="inspector-beat-apply-taps" tooltip="Recompute BPM and Offset from the taps collected in the left panel" class="btn1 inspector-fields" style="font-size: 26px; min-height: 50px;"/>
+                            <ui:Label text="No taps collected" name="inspector-beat-taps-status" class="text1" style="-unity-text-align: middle-center; font-size: 20px;"/>
+                        </ui:VisualElement>
+                    </ui:ScrollView>
+                    <ui:Label text="Select a beat segment" name="inspector-beat-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
+                </ui:Tab>
             </ui:TabView>
             <ui:Label text="No inspectors" name="right-panel-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
             <!-- See left-panel-close: same band, same size. -->
@@ -1059,5 +1102,12 @@
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
+    </ui:VisualElement>
+    <!-- After even the dangerous-action modal: a context menu is opened ON something, so whatever it
+         was opened on has to stay under it. The backdrop is transparent rather than dimmed - this is
+         not a modal, it is a menu that closes when the author looks elsewhere. Its items are built in
+         code (ContextMenuView), since the count is per-surface and per-selection. -->
+    <ui:VisualElement name="context-menu-view" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+        <ui:VisualElement name="context-menu" class="background bg1" style="position: absolute; top: 0; left: 0; min-width: 260px; padding-top: 4px; padding-bottom: 4px;"/>
     </ui:VisualElement>
 </ui:UXML>

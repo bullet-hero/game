@@ -4,6 +4,8 @@ using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Collections;
@@ -12,6 +14,7 @@ using SimpleUITK;
 using UniRx;
 using Unity.Collections;
 using Unity.Mathematics;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
@@ -33,6 +36,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly Button _toolTrim;
         private readonly Button _toolBlade;
         private readonly Button _toolSnap;
+        private readonly Button _toolBeatSnap;
 
         // The frame readout doubles as the "go to the playhead" control the toolbar used to carry as
         // its own button: a number is the one thing on this timeline that already MEANS the
@@ -57,12 +61,20 @@ namespace BH.Services.GameEditor.Timelines
         private TimelineSegmentTree _timelineTree;
         public readonly CompositeDisposable Disposables;
 
+        /// <summary> The editor's shared context menu - this timeline fills it, it doesn't own it. </summary>
+        protected readonly ContextMenuView ContextMenu;
+
+        private readonly float _secondaryPressMoveThreshold;
+
         protected BaseTimelineView(KeybindingsService keybindings, TimelineToolModeService toolMode,
-            Config configData, float snapThresholdPx, VisualElement root) : base(root)
+            ContextMenuView contextMenu, Config configData, float snapThresholdPx,
+            float secondaryPressMoveThreshold, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
             _toolMode = toolMode;
             _snapThresholdPx = snapThresholdPx;
+            _secondaryPressMoveThreshold = secondaryPressMoveThreshold;
+            ContextMenu = contextMenu;
             ConfigData = configData;
 
             _view = Root.Q<ScrollView>("timeline-view");
@@ -85,6 +97,7 @@ namespace BH.Services.GameEditor.Timelines
             _toolTrim = Toolbar.Q<Button>("timeline-tool-trim");
             _toolBlade = Toolbar.Q<Button>("timeline-tool-blade");
             _toolSnap = Toolbar.Q<Button>("timeline-snap");
+            _toolBeatSnap = Toolbar.Q<Button>("timeline-beat-snap");
 
             _timeArea = Root.Q<VisualElement>("timeline-time");
             _timeLabel = Root.Q<Label>("timeline-time-label");
@@ -297,116 +310,73 @@ namespace BH.Services.GameEditor.Timelines
 
         #region Context Menu (right-click)
 
-        private VisualElement _contextMenuBackdrop;
-        private VisualElement _contextMenu;
-        private int _contextClickPointerId = -1;
-        private float2 _contextClickStartPosition;
+        private readonly List<ContextMenuItem> _contextMenuItems = new(8);
 
         /// <summary>
-        /// Content-pixel position (same space as TimelineClickEvent.ContentPosition, Main area
-        /// only) of the right-click that last opened the context menu — saved so a menu action
-        /// can create something exactly where the user right-clicked. BaseTimelineView itself
-        /// doesn't know pixelsPerFrame/laneHeight (that's TimelineItemsDrawer.Config, per
-        /// concrete view) — concrete views convert this to frame/lane themselves, e.g. via
-        /// TimelineItemsDrawer.ContentToFrameLane.
+        /// Content-pixel position (same space as TimelineClickEvent.ContentPosition, Main area only)
+        /// of the press that opened the menu currently being acted on - so an item can create
+        /// something exactly where the author pressed, however far the timeline scrolled while the
+        /// menu was up. BaseTimelineView itself doesn't know pixelsPerFrame/laneHeight (that's
+        /// TimelineItemsDrawer.Config, per concrete view), so concrete views convert this into a
+        /// frame/lane themselves via TimelineItemsDrawer.TryContentToFrameLane.
         /// </summary>
-        public float2 ContextMenuClickPosition { get; private set; }
+        protected float2 ContextMenuClickPosition => ContextMenu.Anchor.SurfacePosition;
 
         private void InitializeContextMenu()
         {
-            // Full-Root backdrop, not just over _view - escapes ScrollView clipping (the menu
-            // itself is a child of the backdrop, both added directly to Root) and doubles as the
-            // "click outside closes the menu" catcher (see OnContextMenuBackdropDown).
-            _contextMenuBackdrop = new VisualElement { name = "timeline-context-menu-backdrop" };
-            _contextMenuBackdrop.style.position = new StyleEnum<Position>(Position.Absolute);
-            _contextMenuBackdrop.style.left = 0f;
-            _contextMenuBackdrop.style.top = 0f;
-            _contextMenuBackdrop.style.right = 0f;
-            _contextMenuBackdrop.style.bottom = 0f;
-            _contextMenuBackdrop.style.display = DisplayStyle.None;
-            Root.Add(_contextMenuBackdrop);
-
-            _contextMenu = new VisualElement { name = "timeline-context-menu" };
-            _contextMenu.AddToClassList("container1");
-            _contextMenu.style.position = new StyleEnum<Position>(Position.Absolute);
-            _contextMenu.style.flexDirection = FlexDirection.Row;
-            _contextMenuBackdrop.Add(_contextMenu);
-
-            _contextMenuBackdrop.SubscribeCallback<PointerDownEvent>(OnContextMenuBackdropDown).AddTo(Disposables);
-
-            // Right-click detection deliberately does NOT use ContextClickEvent (MouseEventBase
-            // family) - that event is unreliable/inconsistent across runtime UI Toolkit panels.
-            // PointerDownEvent/PointerUpEvent (the same family OnDown/OnUp already use for the
-            // left-button pan/click gesture, see e.button != 0 guard in OnDown) fire reliably for
-            // every button, so button 1 (right) is tracked here the same way button 0 is tracked
-            // there: down starts tracking, up within a small distance = a click, not a drag.
-            _view.SubscribeCallback<PointerDownEvent>(OnMainContextPointerDown).AddTo(Disposables);
-            _view.SubscribeCallback<PointerUpEvent>(OnMainContextPointerUp).AddTo(Disposables);
+            // The menu itself is no longer built here: it is one shared view over the whole editor
+            // screen (ContextMenuView), because a menu built inside this timeline was clipped by this
+            // timeline's own panel and could never be reused by anything outside the bottom panel.
+            Disposables.Add(new SecondaryPressGesture(_view, _secondaryPressMoveThreshold, OnSecondaryPress));
         }
 
-        private void OnMainContextPointerDown(PointerDownEvent e)
+        // Whether a press may open a menu at all is EditorInputRoles' call, never this view's - that
+        // is what keeps a timeline from answering the same gesture differently from the viewport by
+        // accident.
+        private void OnSecondaryPress(PointerUpEvent e)
         {
-            if (e.button != 1) return;
-            if (_contextClickPointerId != -1) return;
+            if (EditorInputRoles.ResolveSecondaryPress(EditorSurface.Timeline, e.pointerType,
+                    e.button, avatarActive: false) != PressRole.ContextMenu) return;
 
-            _contextClickPointerId = e.pointerId;
-            _contextClickStartPosition = e.localPosition.ToFloat2();
+            OpenContextMenu(e.localPosition.ToFloat2(), e.position);
         }
-        private void OnMainContextPointerUp(PointerUpEvent e)
+
+        // A timeline's menu belongs to EMPTY SPACE only, and a press landing on a clip or a keyframe
+        // opens nothing at all. Items here are drag targets first - moved, trimmed, slipped, bladed -
+        // so a menu competing for the same press competes with the gesture the author actually came
+        // for. Whatever an item's menu would have offered is reachable from the inspector, the
+        // toolbar or a shortcut, none of which are in the way of a drag.
+
+        /// <summary>
+        /// Opens this timeline's empty-space menu for a press at <paramref name="viewLocalPosition"/>
+        /// (local to the main scroll view) and <paramref name="panelPosition"/> (panel space).
+        /// </summary>
+        protected void OpenContextMenu(float2 viewLocalPosition, Vector2 panelPosition)
         {
-            if (e.pointerId != _contextClickPointerId) return;
-            _contextClickPointerId = -1;
-
-            var position = e.localPosition.ToFloat2();
-            if (!BHMath.Approximately(position, _contextClickStartPosition)) return; // dragged, not a click
-
+            // Scroller offsets are read HERE, at the press, and stored in the anchor. Reading them
+            // when an item is finally clicked would answer for wherever the timeline has scrolled to
+            // in the meantime - see ContextMenuAnchor.
             var scrollerOffset = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
-            ContextMenuClickPosition = scrollerOffset + position;
+            var contentPosition = scrollerOffset + viewLocalPosition;
 
-            var menuPosition = Root.WorldToLocal(e.position).ToFloat2();
-            ShowContextMenu(menuPosition);
-        }
+            if (IsOverItem(contentPosition)) return;
 
-        // Only a click landing directly on the backdrop (empty space, not the menu or one of its
-        // buttons — those are descendants, so e.target there is the button/menu, not the
-        // backdrop) dismisses the menu. Checked on PointerDown (not ClickEvent) so a button press
-        // still sees the menu in place when its own ClickEvent fires on release.
-        private void OnContextMenuBackdropDown(PointerDownEvent e)
-        {
-            if (e.target != _contextMenuBackdrop) return;
-            HideContextMenu();
-        }
+            _contextMenuItems.Clear();
+            BuildContextMenu(_contextMenuItems);
+            if (_contextMenuItems.Count == 0) return;
 
-        private void ShowContextMenu(float2 rootLocalPosition)
-        {
-            _contextMenu.style.left = rootLocalPosition.x;
-            _contextMenu.style.top = rootLocalPosition.y;
-            _contextMenuBackdrop.style.display = DisplayStyle.Flex;
-        }
-
-        public void HideContextMenu()
-        {
-            _contextMenuBackdrop.style.display = DisplayStyle.None;
+            ContextMenu.Open(new ContextMenuAnchor(panelPosition, contentPosition), _contextMenuItems);
         }
 
         /// <summary>
-        /// Adds one button to the context menu — concrete views populate this once (e.g. in
-        /// their own constructor/InitializeImpl), not per-click; the same set of buttons is
-        /// reused for every right-click, only ContextMenuClickPosition changes. The menu auto-
-        /// hides after invoking onClick, same as the Contextual pickers' Pick() convention.
+        /// Fills the menu for a press on empty space, once per opening - what a timeline offers
+        /// depends on where the press landed and on what is selected. An empty list opens nothing.
         /// </summary>
-        public Button AddContextMenuButton(string text, Action onClick)
-        {
-            var button = new Button { text = text };
-            button.AddToClassList("btn1");
-            button.SubscribeCallback<ClickEvent>(_ =>
-            {
-                HideContextMenu();
-                onClick();
-            }).AddTo(Disposables);
-            _contextMenu.Add(button);
-            return button;
-        }
+        protected virtual void BuildContextMenu(List<ContextMenuItem> items) { }
+
+        /// <summary> Whether a press at this content position landed on an item - answered by the
+        /// concrete timeline, which owns the items drawer holding the spatial index. </summary>
+        protected virtual bool IsOverItem(float2 contentPosition) => false;
 
         #endregion
 
@@ -761,6 +731,20 @@ namespace BH.Services.GameEditor.Timelines
                 _toolSnap.SubscribeCallback<ClickEvent>(_ => _toolMode.ToggleSnap()).AddTo(Disposables);
                 _toolMode.OnSnapChanged.Subscribe(_toolSnap.SetCheckedPseudoState).AddTo(Disposables);
             }
+
+            // The beat grid's own pair, deliberately separate from the magnet above: that one lines
+            // content up with other CONTENT, this one with the MUSIC, and one button meaning both
+            // would let the nearer of two unrelated answers win a drag. Both are null on a tab that
+            // carries neither, same as every other lookup here.
+            if (_toolBeatSnap != null)
+            {
+                _toolBeatSnap.SetCheckedPseudoState(_toolMode.BeatSnapEnabled);
+                _toolBeatSnap.SubscribeCallback<ClickEvent>(_ => _toolMode.ToggleBeatSnap()).AddTo(Disposables);
+                _toolMode.OnBeatSnapChanged.Subscribe(_toolBeatSnap.SetCheckedPseudoState).AddTo(Disposables);
+            }
+            // The toggle changes what the grid CATCHES, not what it looks like - but a view still
+            // gets told, since one of them (Local) has to re-collect what it draws in its own space.
+            _toolMode.OnBeatSnapChanged.Subscribe(_ => OnBeatGridChanged()).AddTo(Disposables);
             return;
 
             void Subscribe(Button button, TimelineToolMode mode)
@@ -786,6 +770,11 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> Called with the tool this timeline actually ends up in whenever the global one
         /// changes - concrete views push it into their own TimelineItemsDrawer. </summary>
         protected virtual void OnToolChanged(TimelineToolMode tool) { }
+
+        /// <summary> Beat snapping was toggled - a view drawing the grid rebuilds it (see
+        /// TimelineBeatBinding). Does nothing by default: a timeline without a grid has nothing to
+        /// rebuild. </summary>
+        protected virtual void OnBeatGridChanged() { }
 
         /// <summary>
         /// Frames a drag on this timeline may snap onto. The base contributes the playhead (when

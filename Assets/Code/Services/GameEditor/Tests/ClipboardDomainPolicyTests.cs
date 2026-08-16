@@ -3,7 +3,6 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
-using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using NUnit.Framework;
 
@@ -11,23 +10,11 @@ namespace BH.Services.GameEditor.Tests
 {
     // ClipboardService itself is out of reach in EditMode (it takes a KeybindingsService, which
     // resolves InputSystem.actions in its field initializers - same limitation
-    // MultiSelectModeServiceTests documents), so its routing table lives here instead.
+    // MultiSelectModeServiceTests documents), so what its buffers hold is pinned here instead. Which
+    // tab routes to which domain is input, not buffer contents, and is covered by
+    // EditorInputRolesTests.ResolveClipboardDomain_MapsEveryTabToItsOwnDomain.
     public class ClipboardDomainPolicyTests
     {
-        [Test]
-        [TestCase(BottomPanelTab.Level, ClipboardDomain.Objects)]
-        [TestCase(BottomPanelTab.Local, ClipboardDomain.LocalKeys)]
-        [TestCase(BottomPanelTab.Audio, ClipboardDomain.AudioTracks)]
-        [TestCase(BottomPanelTab.Events, ClipboardDomain.EventKeys)]
-        [TestCase(BottomPanelTab.Prefab, ClipboardDomain.PrefabObjects)]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.VeryEasy)]
-        public void Resolve_MapsEveryTabToItsOwnDomain(BottomPanelTab tab, ClipboardDomain expected)
-        {
-            Assert.AreEqual(expected, ClipboardDomainPolicy.Resolve(tab));
-        }
-
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

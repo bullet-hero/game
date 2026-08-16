@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.Services
         public IObservable<ClipboardReport> Reported => _reported;
 
         /// <summary> Which domain the active tab copies and pastes right now. </summary>
-        public ClipboardDomain ActiveDomain => ClipboardDomainPolicy.Resolve(_panels.BottomTab.Value);
+        public ClipboardDomain ActiveDomain => EditorInputRoles.ResolveClipboardDomain(_panels.BottomTab.Value);
 
         public ClipboardService(KeybindingsService keybindings, EditorPanelsService panels,
             SelectionService objectSelection, KeySelectionService keySelection,
@@ -137,23 +137,23 @@ namespace BH.Services.GameEditor.Services
         // and pasting into it would paste objects behind the field the author is typing in.
         private void OnCopyPerformed(InputAction.CallbackContext ctx)
         {
-            if (!CanReachLevel()) return;
+            if (!CanReachLevel(EditorShortcut.Copy)) return;
             Copy();
         }
         private void OnPastePerformed(InputAction.CallbackContext ctx)
         {
-            if (!CanReachLevel()) return;
+            if (!CanReachLevel(EditorShortcut.Paste)) return;
             Paste();
         }
         private void OnDuplicatePerformed(InputAction.CallbackContext ctx)
         {
-            if (!CanReachLevel()) return;
+            if (!CanReachLevel(EditorShortcut.Duplicate)) return;
             Duplicate();
         }
-        private bool CanReachLevel()
+        private bool CanReachLevel(EditorShortcut shortcut)
         {
             if (_gameData.Level == null) return false;
-            return !UIFocusUtils.IsEditingText(_panel.Root);
+            return EditorInputRoles.ResolveShortcut(shortcut, UIFocusUtils.IsEditingText(_panel.Root));
         }
 
         #region Public surface
