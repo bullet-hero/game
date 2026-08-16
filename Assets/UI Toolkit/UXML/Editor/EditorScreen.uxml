@@ -31,7 +31,10 @@
                             <ui:ListView name="log-list" fixed-item-height="30" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/LogListItem.uxml?fileID=9197481963319205126&amp;guid=01862ea2198f4ce48af5a9d21a41933e&amp;type=3#LogListItem" selection-type="Multiple" style="flex-grow: 1;"/>
                         </ui:Tab>
                     </ui:TabView>
-                    <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; height: 40px;"/>
+                    <!-- Parked in the TabView's header strip, same as the bottom panel's timeline
+                         tool buttons: 50px like every other button in that band, top: 5px to sit
+                         centred in the 60px strip EditorStyle.uss gives it. -->
+                    <ui:Button text="" name="left-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 5px; right: 0; width: 50px; height: 50px; background-size: 70% auto;"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="container-panel" picking-mode="Ignore" style="flex-grow: 75; flex-shrink: 1; flex-basis: 0; min-width: 0;">
                     <ui:VisualElement name="preview-panel" picking-mode="Ignore" style="flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0;">
@@ -57,7 +60,7 @@
                                         <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
                                         <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
                                     </ui:VisualElement>
-                                    <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
+                                    <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px; min-height: 50px;"/>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="console-panel" style="flex-grow: 1; width: 100%; flex-direction: column;"/>
                             </ui:VisualElement>
@@ -83,6 +86,9 @@
                                         <ui:Button name="editor-player-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectPlayer.psd?fileID=2800000&amp;guid=7d8b19274e134654f876eda18390f2a1&amp;type=3#ObjectPlayer&quot;);"/>
                                         <ui:Button name="gyro-recalibrate" tooltip="Recalibrate tilt" class="btn-icon1" style="height: 50px; width: 50px; display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GyroCalibrate.png?fileID=2800000&amp;guid=f2a7c1d94b8e3f04a91d65c7e08b3a2d&amp;type=3#GyroCalibrate&quot;);"/>
                                     </ui:VisualElement>
+                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                        <ui:Button name="open-generators" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Threads.psd?fileID=2800000&amp;guid=c29a0981aa119f04685581e66bc1cfb9&amp;type=3#Threads&quot;);"/>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
@@ -93,7 +99,7 @@
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="add-shape" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectTexture.psd?fileID=2800000&amp;guid=66c57aa3683ab4a409dd45b0e380e7e5&amp;type=3#ObjectTexture&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectShape.psd?fileID=2800000&amp;guid=66c57aa3683ab4a409dd45b0e380e7e5&amp;type=3#ObjectShape&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
                                         </ui:Button>
                                         <ui:Button name="add-effect" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
                                             <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectEffect.psd?fileID=2800000&amp;guid=160585a3d28daed418fedb2c1cd51dd4&amp;type=3#ObjectEffect&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
@@ -112,9 +118,6 @@
                                         <ui:Button name="add-audio" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);">
                                             <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 40% 40%;"/>
                                         </ui:Button>
-                                    </ui:VisualElement>
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="open-generators" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Threads.psd?fileID=2800000&amp;guid=c29a0981aa119f04685581e66bc1cfb9&amp;type=3#Threads&quot;);"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
@@ -162,11 +165,17 @@
             <ui:VisualElement name="bottom-panel" class="bg1" style="flex-grow: 50; flex-shrink: 1; flex-basis: 0; min-height: 0;">
                 <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
                     <ui:Tab label="Level" name="timeline-level-tab" tabindex="0" style="flex-grow: 1;">
-                        <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
+                        <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip content, drag an edge to resize" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a clip to cut it at the cursor" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
-                                <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
-                                    <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
-                                    <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
+                                    <ui:Label text="0" name="timeline-time-label" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; font-size: 26px;"/>
                                 </ui:VisualElement>
                                 <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
                                     <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
@@ -183,11 +192,18 @@
                         </ui:VisualElement>
                     </ui:Tab>
                     <ui:Tab label="Local" name="timeline-local-tab" tabindex="1" style="flex-grow: 1;">
-                        <ui:VisualElement name="local-timeline-content" style="flex-grow: 1;">
+                        <!-- No tool buttons here at all: a clip on this timeline is a single keyframe,
+                             which has neither a span to resize (Trim) nor anything to cut in half
+                             (Blade) - which leaves Selection as the only mode, and a radio group of
+                             one is worth no space. Snapping still applies to the keyframe drag. -->
+                        <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="local-timeline-content" style="flex-grow: 1; min-height: 0;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
-                                <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
-                                    <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
-                                    <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
+                                    <ui:Label text="0" name="timeline-time-label" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; font-size: 26px;"/>
                                 </ui:VisualElement>
                                 <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
                                     <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
@@ -205,11 +221,17 @@
                         <ui:Label text="Select something" name="local-timeline-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
                     </ui:Tab>
                     <ui:Tab label="Audio" name="timeline-audio-tab" tabindex="2" style="flex-grow: 1;">
-                        <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
+                        <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip the clip inside the track, drag an edge to resize" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a track to cut it at the cursor" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
-                                <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
-                                    <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
-                                    <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
+                                    <ui:Label text="0" name="timeline-time-label" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; font-size: 26px;"/>
                                 </ui:VisualElement>
                                 <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
                                     <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
@@ -226,11 +248,14 @@
                         </ui:VisualElement>
                     </ui:Tab>
                     <ui:Tab label="Events" name="timeline-events-tab" tabindex="3" style="flex-grow: 1;">
-                        <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
+                        <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
-                                <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
-                                    <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
-                                    <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
+                                    <ui:Label text="0" name="timeline-time-label" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; font-size: 26px;"/>
                                 </ui:VisualElement>
                                 <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
                                     <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
@@ -247,15 +272,24 @@
                         </ui:VisualElement>
                     </ui:Tab>
                     <ui:Tab label="Prefab" name="timeline-prefab-tab" tabindex="4" style="flex-grow: 1;">
-                        <ui:VisualElement name="timeline-container" style="flex-grow: 1;">
-                            <ui:VisualElement name="prefab-timeline-breadcrumb" class="bg3" style="height: 48px; flex-direction: row; align-items: center; padding-left: 8px; padding-right: 8px;">
-                                <ui:Label text="Editing Prefab &apos;...&apos;" name="prefab-timeline-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 26px;"/>
-                                <ui:Button text="Save &amp; Close" name="prefab-timeline-close" class="btn1" style="font-size: 22px;"/>
-                            </ui:VisualElement>
+                        <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip content, drag an edge to resize" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a clip to cut it at the cursor" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="prefab-timeline-breadcrumb" class="bg3" style="height: 60px; flex-grow: 0; flex-shrink: 0; flex-direction: row; align-items: center; padding-left: 8px; padding-right: 8px;">
+                            <ui:Label text="Editing Prefab &apos;...&apos;" name="prefab-timeline-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 26px;"/>
+                            <ui:Button text="Save &amp; Close" name="prefab-timeline-close" class="btn1" style="font-size: 22px;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
                             <ui:VisualElement name="" style="flex-direction: row; height: 50px;">
-                                <ui:VisualElement name="timeline-context-buttons" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
-                                    <ui:Button text="" name="timeline-focus-marker" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Marker2.psd?fileID=2800000&amp;guid=0affa8d48723a1b46b6552310808d1c8&amp;type=3#Marker2&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
-                                    <ui:Button text="" name="timeline-reset" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex;"/>
+                                <!-- No tooltip and no live number here: this timeline registers no
+                                     TimeArrowDrawer at all (a template has no playhead of its own),
+                                     so the readout stays an em dash and clicking it does nothing. -->
+                                <ui:VisualElement name="timeline-time" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
+                                    <ui:Label text="" name="timeline-time-label" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; font-size: 26px;"/>
                                 </ui:VisualElement>
                                 <ui:ScrollView mode="Horizontal" name="timeline-horizontal-view" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="scrollview1" style="height: 100%; flex-grow: 1;">
                                     <ui:VisualElement name="timeline-horizontal-container" class="bg2" style="width: 1500px;"/>
@@ -281,7 +315,7 @@
                     <ui:ScrollView name="inspector-scrollview" class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:Label text="id=12, pid=0" name="brief-info" class="text1 inspector-fields"/>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Toggle name="inspector-active" class="toggle1" tooltip="Active" style="min-height: 0; flex-shrink: 0; align-self: center; margin-top: 1px; margin-right: 4px; margin-bottom: 1px; margin-left: 1px;"/>
+                            <ui:Toggle name="inspector-active" tooltip="Active" class="toggle1" style="min-height: 0; flex-shrink: 0; align-self: center; margin-top: 1px; margin-right: 4px; margin-bottom: 1px; margin-left: 1px;"/>
                             <ui:Button text="↑" name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; font-size: 30px; -unity-text-align: middle-center;"/>
                             <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;"/>
                             <ui:Toggle name="inspector-active-override" class="override-toggle"/>
@@ -700,7 +734,8 @@
                 </ui:Tab>
             </ui:TabView>
             <ui:Label text="No inspectors" name="right-panel-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>
-            <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 0; right: 0; width: 40px; height: 40px;"/>
+            <!-- See left-panel-close: same band, same size. -->
+            <ui:Button text="" name="right-panel-close" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;); position: absolute; top: 5px; right: 0; width: 50px; height: 50px; background-size: 70% auto;"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <!-- Sits BEFORE every contextual picker on purpose: sibling order is draw order here, and this
@@ -719,11 +754,11 @@
                     <ui:VisualElement name="generators-context" style="flex-shrink: 0; flex-direction: row; flex-wrap: wrap;">
                         <ui:VisualElement name="generators-start-row" style="flex-grow: 1; min-width: 45%; flex-direction: row; align-items: center;">
                             <ui:IntegerField label="Start Frame" name="generators-start-frame" class="field1" style="flex-grow: 1; flex-shrink: 1; min-width: 0;"/>
-                            <ui:Toggle name="generators-start-anchor" tooltip="Pin to the timeline's start" class="toggle1" style="flex-shrink: 0;"/>
+                            <ui:Toggle name="generators-start-anchor" tooltip="Pin to the timeline&apos;s start" class="toggle1" style="flex-shrink: 0;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="generators-end-row" style="flex-grow: 1; min-width: 45%; flex-direction: row; align-items: center;">
                             <ui:IntegerField label="End Frame" name="generators-end-frame" class="field1" style="flex-grow: 1; flex-shrink: 1; min-width: 0;"/>
-                            <ui:Toggle name="generators-end-anchor" tooltip="Pin to the timeline's end" class="toggle1" style="flex-shrink: 0;"/>
+                            <ui:Toggle name="generators-end-anchor" tooltip="Pin to the timeline&apos;s end" class="toggle1" style="flex-shrink: 0;"/>
                         </ui:VisualElement>
                         <ui:Toggle label="Whole Level" name="generators-whole-level" class="toggle1 inspector-fields" style="flex-grow: 1; min-width: 45%;"/>
                         <ui:IntegerField label="Layer" name="generators-layer" class="field1" style="flex-grow: 1; min-width: 45%;"/>

@@ -31,15 +31,15 @@ namespace BH.Core.Services.Loaders
             {
                 case ResourceType.Bytes:
                 {
-                    return WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    return await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
                 }
                 case ResourceType.Text:
                 {
-                    return WebRequestUtils.LoadText(uri, _defaultTimeout);
+                    return await WebRequestUtils.LoadText(uri, _defaultTimeout, token);
                 }
                 case ResourceType.Texture:
                 {
-                    var textureBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    var textureBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
                     if (textureBytes == null) return null;
                     
                     var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
@@ -69,14 +69,18 @@ namespace BH.Core.Services.Loaders
                     {
                         using var request = UnityWebRequestMultimedia.GetAudioClip(ResourceUtils.ToFileUri(uri), audioType);
                         request.timeout = _defaultTimeout;
-                        await request.SendWebRequest().ToUniTask();
-                        
+                        await request.SendWebRequest().ToUniTask(cancellationToken: token);
+
                         if (request.result != UnityWebRequest.Result.Success)
                         {
                             BHLogger.LogWarning<FileResourceLoader>($"Can't load audio by uri {uri}");
                             return null;
                         }
                         return DownloadHandlerAudioClip.GetContent(request);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
                     }
                     catch (Exception e)
                     {
@@ -94,7 +98,7 @@ namespace BH.Core.Services.Loaders
                         return null;
                     }
                     
-                    var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
                     if (fontBytes == null) return null;
 
                     var fontAsset = UniTextFont.CreateFontAsset(fontBytes);

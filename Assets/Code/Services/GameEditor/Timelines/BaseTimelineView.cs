@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.Shared;
@@ -24,32 +26,68 @@ namespace BH.Services.GameEditor.Timelines
         private readonly VisualElement _containerHorizontal;
         private readonly VisualElement _containerVertical;
         
-        private readonly Button _focusMarker;
         private readonly Button _reset;
         private IVisualElementScheduledItem _focusMarkerFollow;
 
+        private readonly Button _toolSelection;
+        private readonly Button _toolTrim;
+        private readonly Button _toolBlade;
+        private readonly Button _toolSnap;
+
+        // The frame readout doubles as the "go to the playhead" control the toolbar used to carry as
+        // its own button: a number is the one thing on this timeline that already MEANS the
+        // playhead, so pressing it to jump there needs no icon to explain it, and the button's whole
+        // width goes back to the timeline.
+        private readonly VisualElement _timeArea;
+        private readonly Label _timeLabel;
+        private int _shownTimeLabelFrame;
+        private bool _timeLabelWritten;
+
+        /// <summary> The per-tab button row ("timeline-buttons"). It is a SIBLING of the timeline
+        /// body, not a child, so a view swapping its body for a placeholder has to hide this too -
+        /// see SetChromeVisible. </summary>
+        protected readonly VisualElement Toolbar;
+
         private readonly KeybindingsService _keybindings;
+        private readonly TimelineToolModeService _toolMode;
+        private readonly float _snapThresholdPx;
+        private readonly List<int> _snapCandidates = new(64);
         public readonly Config ConfigData;
 
         private TimelineSegmentTree _timelineTree;
         public readonly CompositeDisposable Disposables;
-        
-        protected BaseTimelineView(KeybindingsService keybindings, Config configData, VisualElement root) : base(root)
+
+        protected BaseTimelineView(KeybindingsService keybindings, TimelineToolModeService toolMode,
+            Config configData, float snapThresholdPx, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
+            _toolMode = toolMode;
+            _snapThresholdPx = snapThresholdPx;
             ConfigData = configData;
 
             _view = Root.Q<ScrollView>("timeline-view");
             _viewHorizontal = Root.Q<ScrollView>("timeline-horizontal-view");
             _viewVertical = Root.Q<ScrollView>("timeline-vertical-view");
-            var timelineContextButtons = Root.Q<VisualElement>("timeline-context-buttons");
-            
+            Toolbar = Root.Q<VisualElement>("timeline-buttons");
+
             _container = _view.Q<VisualElement>("timeline-container");
             _containerHorizontal = _viewHorizontal.Q<VisualElement>("timeline-horizontal-container");
             _containerVertical = _viewVertical.Q<VisualElement>("timeline-vertical-container");
-            
-            _focusMarker = timelineContextButtons.Q<Button>("timeline-focus-marker");
-            _reset = timelineContextButtons.Q<Button>("timeline-reset");
+
+            _reset = Toolbar.Q<Button>("timeline-reset");
+
+            // The three tool buttons are absent ENTIRELY from the tabs that cannot honour them (a
+            // keyframe point has no span to trim and nothing to cut in half, which leaves Selection
+            // as the only mode there - and a radio group of one is worth no space). Every lookup
+            // below is therefore null-checked: which buttons a tab carries is authored in UXML and
+            // must not be able to take the whole timeline down with it.
+            _toolSelection = Toolbar.Q<Button>("timeline-tool-selection");
+            _toolTrim = Toolbar.Q<Button>("timeline-tool-trim");
+            _toolBlade = Toolbar.Q<Button>("timeline-tool-blade");
+            _toolSnap = Toolbar.Q<Button>("timeline-snap");
+
+            _timeArea = Root.Q<VisualElement>("timeline-time");
+            _timeLabel = Root.Q<Label>("timeline-time-label");
 
             // Lane range defaults to ConfigData's [defaultMinLane, defaultMaxLane) until
             // SetLaneRange() is called with real data-derived bounds.
@@ -85,11 +123,19 @@ namespace BH.Services.GameEditor.Timelines
             
             _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
             
-            _focusMarker.SubscribeCallback<ClickEvent>(OnFocusMarker).AddTo(Disposables);
-            _focusMarker.SubscribeCallback<PointerDownEvent>(OnFocusMarkerPointerDown, TrickleDown.TrickleDown).AddTo(Disposables);
-            _focusMarker.SubscribeCallback<PointerUpEvent>(OnFocusMarkerPointerUp, TrickleDown.TrickleDown).AddTo(Disposables);
-            _focusMarker.SubscribeCallback<PointerCaptureOutEvent>(OnFocusMarkerPointerCaptureOut).AddTo(Disposables);
+            // The frame readout is a plain Label in a plain container, not a Button, so there is no
+            // Clickable behind it and no ClickEvent to subscribe to - the tap is resolved from the
+            // pointer pair itself. Capturing is what guarantees the up half arrives even if the
+            // finger drifts off the 125px box mid-hold.
+            if (_timeArea != null)
+            {
+                _timeArea.SubscribeCallback<PointerDownEvent>(OnTimeAreaPointerDown).AddTo(Disposables);
+                _timeArea.SubscribeCallback<PointerUpEvent>(OnTimeAreaPointerUp).AddTo(Disposables);
+                _timeArea.SubscribeCallback<PointerCaptureOutEvent>(OnTimeAreaCaptureOut).AddTo(Disposables);
+            }
             _reset.SubscribeCallback<ClickEvent>(OnReset).AddTo(Disposables);
+
+            SetupToolButtons();
 
             _onClicked.AddTo(Disposables);
             _horizontalAreaScrubbed.AddTo(Disposables);
@@ -99,11 +145,22 @@ namespace BH.Services.GameEditor.Timelines
             base.InitializeImpl();
             return;
 
-            void OnFocusMarker(ClickEvent _) => OnFocusMarkerClicked();
             void OnReset(ClickEvent _) => OnResetClicked();
-            void OnFocusMarkerPointerDown(PointerDownEvent _) => StartFocusMarkerFollow();
-            void OnFocusMarkerPointerUp(PointerUpEvent _) => StopFocusMarkerFollow();
-            void OnFocusMarkerPointerCaptureOut(PointerCaptureOutEvent _) => StopFocusMarkerFollow();
+            void OnTimeAreaPointerDown(PointerDownEvent e)
+            {
+                _timeArea.CapturePointer(e.pointerId);
+                StartFocusMarkerFollow();
+                e.StopPropagation();
+            }
+            void OnTimeAreaPointerUp(PointerUpEvent e)
+            {
+                if (_timeArea.HasPointerCapture(e.pointerId)) _timeArea.ReleasePointer(e.pointerId);
+                StopFocusMarkerFollow();
+                // A short press ends before the hold delay elapses and centres once; a long one has
+                // already been following, and centring again costs nothing.
+                OnFocusMarkerClicked();
+            }
+            void OnTimeAreaCaptureOut(PointerCaptureOutEvent _) => StopFocusMarkerFollow();
         }
         protected override void DisposeImpl()
         {
@@ -540,7 +597,53 @@ namespace BH.Services.GameEditor.Timelines
         /// Регистрирует маркер (курсор времени). Вызывай отдельно от RegisterDrawer —
         /// тот вызов остаётся ответственным только за участие в Draw()/z-порядке слоёв.
         /// </summary>
-        public void SetTimeArrow(TimeArrowDrawer timeArrow) => _timeArrow = timeArrow;
+        public void SetTimeArrow(TimeArrowDrawer timeArrow)
+        {
+            _timeArrow = timeArrow;
+            RefreshTimeLabel();
+        }
+
+        // The label mirrors the playhead, so it is driven off the same redraw MarkArrowDirty
+        // schedules rather than off TimeArrowDrawer.CurrentFrameChanged: that one is the USER-edit
+        // channel and deliberately stays silent for SetFrameWithoutNotify, which is the playback
+        // path - subscribing to it would freeze the number exactly while the level is running. The
+        // mirror never writes back; see the CLAUDE.md note on the 11-15% clock drift that
+        // reporting a mirrored playhead as an edit once caused.
+
+        /// <summary> Writes the playhead's frame into "timeline-time-label", if this timeline has
+        /// both. A timeline with no playhead of its own (the Prefab one) shows an em dash. </summary>
+        private void RefreshTimeLabel()
+        {
+            if (_timeLabel == null) return;
+
+            var frame = _timeArrow?.CurrentFrame ?? int.MinValue;
+            // The written flag is what makes the FIRST write happen at all - the label's authored
+            // text and the arrow's starting frame usually already agree, and a plain equality guard
+            // would then leave a Prefab timeline (which has no arrow) showing the authored text
+            // forever.
+            if (_timeLabelWritten && frame == _shownTimeLabelFrame) return; // a text write is layout plus text shaping
+
+            _shownTimeLabelFrame = frame;
+            _timeLabelWritten = true;
+            _timeLabel.text = frame == int.MinValue ? "—" : frame.ToString();
+        }
+
+        /// <summary>
+        /// Shows/hides everything around the timeline that is NOT inside its body - the button row,
+        /// and whatever else a concrete view passes in (the Prefab breadcrumb). Those used to live
+        /// inside the body and hid with it; they are siblings now, so a view swapping the body for
+        /// a placeholder has to hide them explicitly or they float over the placeholder.
+        /// </summary>
+        protected void SetChromeVisible(bool visible, params VisualElement[] extra)
+        {
+            var display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (Toolbar != null) Toolbar.style.display = display;
+
+            if (extra == null) return;
+            for (var i = 0; i < extra.Length; i++)
+                if (extra[i] != null)
+                    extra[i].style.display = display;
+        }
 
         /// <summary>
         /// Прокручивает главный вьюпорт так, чтобы указанный кадр оказался в его центре.
@@ -580,19 +683,22 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         /// <summary>
-        /// Holding "focus marker" (instead of a plain click/tap) keeps the view centered on the
+        /// Holding the frame readout (instead of a plain click/tap) keeps the view centered on the
         /// arrow every frame - e.g. scrubbing/playing while held keeps the playhead in view
         /// without repeated clicking. StartingIn(delay) means the FIRST FollowMarker call only
         /// fires after ConfigData.focusMarkerHoldDelay - a short tap never engages this at all,
-        /// it just runs the existing single-shot OnFocusMarkerClicked via the ClickEvent handler.
-        /// Every(0) then repeats as fast as the panel itself updates (effectively every frame)
+        /// it just centres once when the pointer comes back up.
+        /// Every(1) then repeats as fast as the panel itself updates (effectively every frame)
         /// until StopFocusMarkerFollow pauses it.
         /// </summary>
         private void StartFocusMarkerFollow()
         {
             _focusMarkerFollow?.Pause();
             var delayMs = (long)(ConfigData.focusMarkerHoldDelay * 1000);
-            _focusMarkerFollow = _focusMarker.schedule.Execute(FollowMarker).StartingIn(delayMs).Every(1);
+            // Scheduled on Root rather than on the readout: the box is inside the body a
+            // placeholder swaps out (Local/Prefab), and a scheduled item on a hidden element stops
+            // ticking - which would strand a hold that outlived the thing it started on.
+            _focusMarkerFollow = Root.schedule.Execute(FollowMarker).StartingIn(delayMs).Every(1);
         }
         private void StopFocusMarkerFollow()
         {
@@ -618,6 +724,108 @@ namespace BH.Services.GameEditor.Timelines
         private void OnResetClicked()
         {
             Reset();
+        }
+
+        #endregion
+
+        #region Tool mode / snapping
+
+        /// <summary> Which of the three tools this timeline can honour. Selection-only by default;
+        /// a timeline whose items carry a real span overrides it. </summary>
+        protected virtual TimelineToolModeMask SupportedModes => TimelineToolModeMask.Selection;
+
+        /// <summary> The tool a gesture on THIS timeline performs right now - the global mode
+        /// folded through what this timeline supports. </summary>
+        protected TimelineToolMode ActiveTool => _toolMode.Resolve(SupportedModes);
+
+        protected bool SnapEnabled => _toolMode.SnapEnabled;
+
+        /// <summary> Pixels one frame occupies at the current zoom. </summary>
+        protected float FrameWidth => ConfigData.pixelsPerFrame * _scale;
+
+        private void SetupToolButtons()
+        {
+            // A radio group of plain Buttons plus one independent toggle, exactly like the gizmo
+            // row in EditorView - ButtonMaskGroupWrapper models N independent toggles, which this
+            // is not.
+            Subscribe(_toolSelection, TimelineToolMode.Selection);
+            Subscribe(_toolTrim, TimelineToolMode.Trim);
+            Subscribe(_toolBlade, TimelineToolMode.Blade);
+
+            _toolMode.OnModeChanged.Subscribe(OnToolModeChanged).AddTo(Disposables);
+            RefreshToolButtons(_toolMode.ActiveMode);
+
+            if (_toolSnap != null)
+            {
+                _toolSnap.SetCheckedPseudoState(_toolMode.SnapEnabled);
+                _toolSnap.SubscribeCallback<ClickEvent>(_ => _toolMode.ToggleSnap()).AddTo(Disposables);
+                _toolMode.OnSnapChanged.Subscribe(_toolSnap.SetCheckedPseudoState).AddTo(Disposables);
+            }
+            return;
+
+            void Subscribe(Button button, TimelineToolMode mode)
+            {
+                if (button == null) return;
+                button.SubscribeCallback<ClickEvent>(_ => _toolMode.SetMode(mode)).AddTo(Disposables);
+            }
+        }
+
+        private void OnToolModeChanged(TimelineToolMode mode)
+        {
+            RefreshToolButtons(mode);
+            OnToolChanged(_toolMode.Resolve(SupportedModes));
+        }
+
+        private void RefreshToolButtons(TimelineToolMode mode)
+        {
+            _toolSelection?.SetCheckedPseudoState(mode == TimelineToolMode.Selection);
+            _toolTrim?.SetCheckedPseudoState(mode == TimelineToolMode.Trim);
+            _toolBlade?.SetCheckedPseudoState(mode == TimelineToolMode.Blade);
+        }
+
+        /// <summary> Called with the tool this timeline actually ends up in whenever the global one
+        /// changes - concrete views push it into their own TimelineItemsDrawer. </summary>
+        protected virtual void OnToolChanged(TimelineToolMode tool) { }
+
+        /// <summary>
+        /// Frames a drag on this timeline may snap onto. The base contributes the playhead (when
+        /// this timeline has one) and the scope's own two bounds; concrete views add clip edges and
+        /// markers. Rebuilt once per gesture, never per pointer-move.
+        /// </summary>
+        protected virtual void CollectSnapFrames(List<int> buffer)
+        {
+            if (_timeArrow != null) TimelineSnapMath.AddCandidate(buffer, _timeArrow.CurrentFrame);
+            TimelineSnapMath.AddCandidate(buffer, 0);
+        }
+
+        /// <summary> Refills the snap candidate set. Call once when a gesture starts. </summary>
+        protected void RebuildSnapCandidates()
+        {
+            _snapCandidates.Clear();
+            if (!_toolMode.SnapEnabled) return;
+            CollectSnapFrames(_snapCandidates);
+        }
+
+        /// <summary> Snaps one frame against the candidates collected for the running gesture.
+        /// Returns the input rounded when snapping is off or nothing is close enough. </summary>
+        protected int SnapFrame(float desiredFrame)
+        {
+            if (!_toolMode.SnapEnabled) return (int)math.round(desiredFrame);
+            return TimelineSnapMath.TrySnap(desiredFrame, _snapCandidates, FrameWidth, _snapThresholdPx,
+                out var snapped)
+                ? snapped
+                : (int)math.round(desiredFrame);
+        }
+
+        /// <summary> Snaps a whole span being moved - both edges compete, closest wins. Returns the
+        /// snapped start frame. </summary>
+        protected int SnapSpanStart(float desiredStart, int duration)
+        {
+            if (!_toolMode.SnapEnabled) return (int)math.round(desiredStart);
+            return TimelineSnapMath.TrySnapSpan(desiredStart, duration, _snapCandidates, FrameWidth,
+                _snapThresholdPx, out var snapped)
+                ? snapped
+                : (int)math.round(desiredStart);
         }
 
         #endregion
@@ -797,6 +1005,8 @@ namespace BH.Services.GameEditor.Timelines
                 new float2(viewportLayout.width, viewportLayout.height),
                 _sizeDelta * _scale,
                 _scale);
+
+            RefreshTimeLabel();
 
             if (arrowOnly)
             {

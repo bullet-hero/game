@@ -142,11 +142,32 @@ namespace BH.Services.GameEditor.Settings
         public TimelineItemsDrawer.Config TimelineItemsDrawerConfig => _timelineItemsDrawerConfig;
         [SerializeField] private TimeArrowDrawer.Config _timeArrowDrawerConfig = TimeArrowDrawer.Config.Default;
         public TimeArrowDrawer.Config TimeArrowDrawerConfig => _timeArrowDrawerConfig;
+
+        // Shared by the Level/Audio/Local timelines - a marker is level-global, so it looks the same
+        // wherever it is drawn. A WHOLE new Config field (unlike a field added inside an existing
+        // one, see the note below) is absent from an already-serialized asset, so Unity keeps this
+        // initializer - nothing has to be set by hand for the drawer to work.
+        [SerializeField] private MarkersDrawer.Config _markersDrawerConfig = MarkersDrawer.Config.Default;
+        public MarkersDrawer.Config MarkersDrawerConfig => _markersDrawerConfig;
         // LevelTimelineView clip tint for an object that came from a placed PrefabObject instance
         // (the placement itself, or one of its materialized children) - see LevelTimelineView.
         // RebuildFromLevelState/ITimelineItemsSource.GetItemTint.
         [SerializeField] private Color _prefabItemTintColor = new(0.55f, 0.35f, 0.85f, 0.85f);
         public Color PrefabItemTintColor => _prefabItemTintColor;
+
+        // Both of these are plain fields rather than members of one of the *Drawer.Config structs
+        // above, and that is not a style choice: a Config is serialized INSIDE the asset, so a field
+        // added to one reads back as 0 out of every EditorSettings asset that already exists. A zero
+        // edge width turns the whole clip into an edge, and a zero snap radius silently disables
+        // snapping. Same reason TimelineItemsDrawer takes longPressDelay as a ctor argument.
+
+        /// <summary> How close (on screen, at any zoom) a dragged edge has to land for snapping to
+        /// pull it onto a candidate frame. </summary>
+        [SerializeField] private float _timelineSnapThresholdPx = 10f;
+        public float TimelineSnapThresholdPx => _timelineSnapThresholdPx;
+        /// <summary> Width of a clip's grab zone for Trim's edge-resize; the rest of the clip slips. </summary>
+        [SerializeField] private float _timelineEdgeHandlePx = 8f;
+        public float TimelineEdgeHandlePx => _timelineEdgeHandlePx;
 
         [Header("Audio Timeline")]
         // Taller than the shared Timeline section's laneHeight (24f) so a waveform has room to

@@ -40,6 +40,17 @@
     background-color: var(--color-background-checked);
 }
 
+/* The header strip of every panel TabView on this screen. Sized here rather than left to the tab
+   label's own text height because things now LIVE in that strip: the bottom panel parks the
+   timeline's 50px tool buttons there (EditorScreen.uxml's timeline-buttons, absolute against its
+   own Tab), and the left/right panels park their close buttons there. All three take the same
+   number on purpose - a strip taller in one panel than in the others reads as a misalignment
+   rather than as a feature. It cannot live in Style.uss: the number is this screen's, not every
+   screen's. */
+.tabview1 .unity-tab__header {
+    min-height: 60px;
+}
+
 .unity-tab-view__content-container {
     flex-grow: 1;
 }

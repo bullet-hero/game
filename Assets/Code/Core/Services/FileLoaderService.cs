@@ -70,6 +70,13 @@ namespace BH.Core.Services
                 BHLogger.Log($"Load {typeof(TValue).Name} at {file.FullName}", null, nameof(FileLoaderService));
                 return (envelope.GetPayload<TValue>(), format);
             }
+            // A cancelled load is the caller walking away, not a broken file. Folding it into the
+            // catch below logged an error per remaining level every time the browser closed
+            // mid-scan, and left the scan itself running against a token nobody was waiting on.
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception e)
             {
                 BHLogger.LogError($"Exception while loading envelope at {file.FullName} ({e})", null, nameof(FileLoaderService));

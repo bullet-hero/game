@@ -138,7 +138,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - **InspectorKey/** — right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
   dictionaries by three interfaces, not "one of 10 leaves" — see the InspectorKey/ note below.
 - **Timelines/** — `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a
-  `TimelineSegmentTree` spatial index) plus **five** concrete users (not two): `LevelTimelineView`
+  `TimelineSegmentTree` spatial index, the per-tab `timeline-buttons` row, the `timeline-time`
+  playhead readout, and the tool/snapping plumbing — see "Timeline tools" below) plus **five**
+  concrete users (not two): `LevelTimelineView`
   (one clip per object, lane = `Layer`), `LocalTimelineView` (one point per keyframe of the selected
   object, lane = `KeyTrack`), `AudioTimelineView` (`LevelTrack` clips, draws waveforms),
   `EventsTimelineView` (level-global event keyframes — Camera/PostProcessing/Player/`GameEvents`),
@@ -147,9 +149,13 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   any specific placement's own `Span`, with no shared selection or live-preview tie to
   the rest of the editor - see that type's own header comment).
 - **Timelines/Drawers/** — `ITimelineDrawer` implementations (grid lines, frame labels, lane
-  labels, clip/point items, the playhead arrow), each independently pooled/virtualized.
-- **Timelines/Utils/** — `ITimelineItemsSource`/`ITimelineLaneSource` (data contracts the concrete
-  timelines implement), `TimelineBindings<T>` (int id ↔ domain object), `TimelineRulerMath`
+  labels, clip/point items, the playhead arrow, the level's markers), each independently
+  pooled/virtualized. `MarkersDrawer` is the second one owning **two** layers (a line in the content
+  + a flag in the ruler) — read its header for why that forces the flag to the ruler's bottom edge
+  rather than a later registration index.
+- **Timelines/Utils/** — `ITimelineItemsSource`/`ITimelineLaneSource`/`ITimelineMarkerSource` (data
+  contracts the concrete timelines implement), `TimelineMarkerMath` (level-global marker frames →
+  one timeline's own frame space), `TimelineBindings<T>` (int id ↔ domain object), `TimelineRulerMath`
   (shared step/range math so grid lines and frame labels always agree), `AudioWaveformCache`/
   `AudioWaveformElement` (downsampled bipolar waveform peaks + `Painter2D` rendering, used by
   `AudioTimelineView`), `ITimelineKeyNavigation` (shared by `LocalTimelineView`/`EventsTimelineView`
@@ -409,6 +415,76 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (object selection outline) and `InframeCameraRectService` (camera bounds overlay) build their
   overlays out of; owns the actual inframe render objects, callers only hold
   `MarchingLineChildrenHandle`s.
+
+## Timeline tools (Selection / Trim / Blade + snapping)
+
+Every timeline tab carries its own copy of one button row (`timeline-buttons`) and one frame readout
+(`timeline-time`). Both are wired in `BaseTimelineView`, so a concrete timeline only says what it
+supports.
+
+- **The button row costs no vertical space**: it is `position: absolute; bottom: 100%; right: 0`
+  inside its own `Tab`, i.e. parked in the `TabView`'s header strip, to the right of the tab labels,
+  laid out `row-reverse` (so the leftmost button on screen is the last one in the UXML).
+  `bottom: 100%` rather than a negative pixel `top` so it tracks the header's real height instead of
+  a number that goes stale with the font size. It is still a **sibling** of the timeline body, so a
+  view swapping the body for a placeholder hides it explicitly (`SetChromeVisible`).
+- **The header strip is a STYLE, and all three panels share it.** Buttons here are the same 50px as
+  the transport's own `toggle-play`, which does not fit a default tab header, so
+  `UXML/Editor/EditorStyle.uss` gives `.tabview1 .unity-tab__header` a `min-height` — the per-screen
+  sheet rather than the shared `Style.uss`, since the number is this screen's. A `Tab`'s header is
+  not inside the `Tab` (it lives in the `TabView`'s header container) so it cannot be authored
+  inline in the UXML, but that makes it a stylesheet's job, **not** code's: an earlier version
+  wrote the height from `EditorPanelsService` per `Tick` and is gone. The left/right panels' own
+  close buttons live in that same band (`position: absolute; top: 5px; right: 0`, 50px), which is
+  the other half of why all three strips take one height — a strip taller in one panel than in the
+  others reads as a misalignment, not a feature.
+- **A tab that supports only Selection carries no tool buttons at all** (Local, Events) — a radio
+  group of one explains nothing and costs a slot. `SupportedModes` is what actually makes those
+  timelines ignore a global Trim/Blade; the missing buttons only follow from it.
+- **There is no "focus the playhead" button.** Pressing the frame readout centres the viewport on
+  the playhead, holding it keeps the view following (`ConfigData.focusMarkerHoldDelay` before the
+  follow engages). A number that already means the playhead needs no icon beside it to say so. The
+  readout is a plain `Label` in a plain container — no `Clickable`, hence no `ClickEvent`: the tap is
+  resolved from `PointerDown`/`PointerUp` with a pointer capture, and the follow schedule lives on
+  `Root` because the box itself sits inside the body a placeholder swaps out.
+
+- **The mode is global, the capability is per-timeline.** `Services/TimelineToolModeService` holds
+  `ActiveMode` + `SnapEnabled` (session state, `GizmosModeService`'s shape exactly — not persisted,
+  and deliberately not a `GameEditorSettings` field: it is the current tool, not a preference).
+  Only one tab is visible at a time, so a per-tab mode would silently change under the cursor on a
+  tab switch. What IS per-tab is `BaseTimelineView.SupportedModes` (`TimelineToolModeMask`), folded
+  through `Resolve` into "unsupported behaves as Selection" — one tested rule instead of five
+  guards. Level/Audio/Prefab support all three; Local/Events are Selection-only (their items are
+  keyframe *points*, with no span to resize and no content to slip), and carry no tool buttons at
+  all to match — only Snapping and Reset.
+- **The drawer performs the gesture, the view commits it.** `TimelineItemsDrawer` latches the mode
+  at pointer-down (`_dragMode` — a shortcut fired mid-drag must not retarget a running gesture),
+  resolves the grab zone through `Utils/TimelineDragMath.ResolveEdge`, and emits one of
+  `ItemsDragged` (Selection), `ItemEdgeDragged` / `ItemsSlipped` (Trim) or `ItemBladed` (Blade).
+  Trim and Blade act on the clip **under the cursor**, not on the selection: a click has no second
+  job in those modes. The edge preview is the one that writes `style.width` — a resize cannot be
+  shown transform-only — and `ClearGesturePreview` restores it explicitly, because `Draw` only
+  writes width when the scale or the data changed and `MarkDirty` would not undo it.
+- **Snapping is pixel-radius, and candidates are collected once per gesture.**
+  `Utils/TimelineSnapMath` (sorted candidates + binary search, `TrySnap`/`TrySnapSpan` where both
+  edges of a moved span compete) plus `BaseTimelineView.CollectSnapFrames`, which each timeline
+  extends with its own clip edges, the level's **markers** (the project's beat grid — there is no
+  detector) and its own bounds. `LocalTimelineView` converts every candidate into the bound object's
+  span-LOCAL space, since that is what its own clips are drawn in. The threshold and the edge-handle
+  width live on `EditorSettings` as plain fields, never inside a `*Drawer.Config` struct — a new
+  field in one of those reads back as `0` out of every existing asset.
+- **What each gesture commits**: an edge drag → the existing `OpLevelObjectSpan`/
+  `OpLevelAudioTrackSpan` (so a drag and a typed number in the inspector are one edit); a slip →
+  `OpLevelObjectSlip` (new) or `OpLevelAudioTrackOffsetTime`; a cut → `OpLevelObjectSplit` /
+  `OpLevelAudioTrackSplit` (both new). See `GameEditor`'s CLAUDE.md for why slip and split are
+  operations of their own rather than groups of keyframe moves.
+- **Trimming the start edge retimes the content, on purpose.** Keyframe frames are stored local to
+  the span, so moving the in-point slides them against the clip. Compensating would make Trim's two
+  gestures redundant — slip exists precisely to move content inside a span that stays put.
+- **The `timeline-time` label reads the playhead through `Redraw`, never through
+  `TimeArrowDrawer.CurrentFrameChanged`.** That channel is the user-edit one and stays silent for
+  `SetFrameWithoutNotify`, which is the playback path — subscribing to it would freeze the number
+  exactly while the level runs. `PrefabTimelineView` has no arrow at all and shows an em dash.
 
 ## Viewport gizmos (read all four services together — they only make sense as a set)
 
@@ -693,6 +769,15 @@ adding a generator means adding a class in the SDK and nothing at all here.
   behind an explicit "did scale/data actually change" check for the same reason (see any
   `Drawers/*.cs` `Draw()` method for the pattern: pool `Rent`/`Release` by a `_needed` vs `_active`
   diff, then position every needed element every `Draw`).
+- **A marker is level-global; a timeline's frame space may not be.** `GameEvents.Markers` frames are
+  always level frames, and `MarkersDrawer` draws them on Level/Audio (where that IS the frame space)
+  *and* on Local (where it is not). Local rebases every marker onto the bound object's/track's own
+  span and **drops the ones outside it** — a marker the selection can't reach doesn't exist on that
+  timeline, it isn't merely scrolled off. That conversion now lives in two places that must stay in
+  lockstep — `TimelineMarkerMath.CollectLocal` (what is drawn) and `LocalTimelineView
+  .CollectSnapFrames` (what a drag snaps to) — and a global frame fed to either raw puts the marker,
+  or the key snapped to it, on the wrong frame. Events draws no marker layer: markers already have
+  their own lane there, and they carry their authored color through `GetItemTint` instead.
 - **Moving the playhead is `MarkArrowDirty`, not `MarkDirty`.** A full `BaseTimelineView.Redraw`
   queries the segment tree and walks every drawer's pool, and a pool `Rent`/`Release` flips
   `display`, which invalidates the whole timeline's layout — for a cursor that moves on *every*

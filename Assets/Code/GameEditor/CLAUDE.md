@@ -240,6 +240,31 @@ custom state bookkeeping the bases don't model:
   step (three separate `EditObjectOperation`s would need three undo presses to revert one drag).
   The shifted span is stored as authored, unfitted — dragging a child past its parent's edge hides
   what no longer fits, so dragging back brings it back.
+- `OpLevelObjectSlip` — the timeline Trim tool's "slip": every keyframe of one object moves inside
+  its own **unchanged** span. Deliberately not a group of `KeyframeOperation` Moves, and that is
+  correctness rather than economy — `InitMove` refuses a move onto an occupied frame
+  (`MoveSkipped`, since `RuleCollectionUnique(Frame)` forbids two keys on one frame), and shifting a
+  whole track by +3 means every key lands on one its neighbour has not vacated yet. Writing the
+  frames directly (through the SDK's own `ObjectTracks`, so all eleven tracks are covered without an
+  eleven-branch switch) is collision-free by construction: one shared delta is injective and
+  order-preserving. The delta is clamped by the operation itself, not by the caller (unlike
+  `OpLevelObjectMove`'s convention) — what limits a slip is the object's own keyframes, which the
+  caller would have to walk identically to find out. It **refuses** a materialized prefab child: an
+  override is recorded per field path, and one gesture here touches up to eleven of them.
+- `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` — the Blade tool. Cutting one clip cuts its whole
+  subtree at the same GLOBAL frame, each object judged on its own **resolved** span
+  (`Core`'s `ObjectSplitMath` holds the pure geometry: side classification, span halving with
+  anchors following their own edge, keyframe partition where a key exactly ON the cut goes RIGHT at
+  local frame 0, since a span is half-open). Three things about the order are load-bearing: every
+  object is classified **before** anything is mutated (truncating the root changes every
+  descendant's resolved span); the right half is minted through `ObjectSubtreeUtils
+  .MaterializePreserving` rather than `Materialize`, which shifts a paste onto a target frame and
+  hunts a free layer; and the copies are minted **once** and cached, exactly like
+  `OpLevelPasteObjects`, so a redo after an undo re-inserts the same instances. The left half is
+  restored by instance on Undo, not by field — a cut drops keyframes, and `ObjectTracks` can move or
+  remove one but never put it back. Audio's own half is one extra field: `SplitOffsetTime` advances
+  the clip's playhead by what the left half consumed, `|Speed|` either way for the same reason
+  `OpLevelAudioTrackSpanFit.Fit` is direction-agnostic. Both refuse a materialized prefab child.
 - `OpLevelObjectParent` — reparenting does **not** touch the child's own span: the span is authored
   data and a reparent is not an edit of it, so the new parent just decides which part of it plays
   (`Base/SpanStateResync` re-mirrors the child and its subtree into `LevelState`; nothing is cached

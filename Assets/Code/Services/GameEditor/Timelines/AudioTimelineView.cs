@@ -8,6 +8,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -33,7 +34,8 @@ namespace BH.Services.GameEditor.Timelines
     /// FrameTextDrawerConfig/LaneTextDrawerConfig/TimeArrowDrawerConfig) for an identical look.
     /// No Inspector reads AudioId selection yet - that's a follow-up.
     /// </summary>
-    public class AudioTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
+    public class AudioTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource,
+        ITimelineMarkerSource
     {
         private readonly GameData _gameData;
         private readonly PlayData _playData;
@@ -51,6 +53,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
+        private readonly MarkersDrawer _markersDrawer;
 
         // Waveform backgrounds - see DrawWaveform (wired as TimelineItemsDrawer's item-content
         // refresh hook) and AudioWaveformElement (the actual Painter2D content). Cleared on every
@@ -64,6 +67,10 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimelineBindings<AudioId> _bindings = new();
         private readonly Dictionary<AudioId, int> _audioIdToTimelineId = new();
 
+        // Level frames ARE this timeline's frames, same as LevelTimelineView - markers land here
+        // unconverted (LocalTimelineView is the one that has to rebase them).
+        private readonly List<TimelineMarker> _markers = new();
+
         private int _dataVersion;
 
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
@@ -71,9 +78,11 @@ namespace BH.Services.GameEditor.Timelines
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public AudioTimelineView(GameData gameData, PlayData playData, AudioSelectionService selection,
-            EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode, RegistryManager registryManager,
+            EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
+            TimelineToolModeService toolMode, RegistryManager registryManager,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
-            : base(keybindings, BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight), root)
+            : base(keybindings, toolMode, BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight),
+                settings.TimelineSnapThresholdPx, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -88,10 +97,11 @@ namespace BH.Services.GameEditor.Timelines
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.LaneLinesDrawerConfig, settings.AudioLaneHeight));
             _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.TimelineItemsDrawerConfig, settings.AudioLaneHeight), this, DrawWaveform,
-                settings.LongPressDelay, settings.LongPressMoveThreshold);
+                settings.LongPressDelay, settings.LongPressMoveThreshold, settings.TimelineEdgeHandlePx);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.LaneTextDrawerConfig, settings.AudioLaneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
+            _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
         }
 
         // Audio lanes are taller than the shared Timeline section's default (EditorSettings.AudioLaneHeight,
@@ -124,8 +134,10 @@ namespace BH.Services.GameEditor.Timelines
         {
             base.InitializeImpl();
 
+            // Same registration order (= z-order) as LevelTimelineView - see its own comment.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_markersDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
@@ -136,6 +148,7 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
 
             SetupSelection();
+            SetupToolGestures();
             SetupTimeArrowSync();
 
             _playerService.LevelInitialized.Subscribe(_ =>
@@ -191,6 +204,8 @@ namespace BH.Services.GameEditor.Timelines
             SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1);
             SetLaneRange(AudioRules.MinAudioLayer, AudioRules.MaxFrameCount);
             _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
+
+            TimelineMarkerMath.CollectGlobal(_gameData.Level.Game.Events.Markers, _markers);
 
             unchecked { _dataVersion++; }
         }
@@ -283,6 +298,100 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         private static LevelTrack FindTrack(Level level, AudioId audioId) => level.Audio.Tracks.GetValueOrDefault(audioId);
+
+        // ==================== Trim / Blade / snapping ====================
+
+        protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+
+        protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        private void SetupToolGestures()
+        {
+            _itemsDrawer.ToolMode = ActiveTool;
+            _itemsDrawer.GestureStarted = RebuildSnapCandidates;
+            _itemsDrawer.SnapFrame = SnapFrame;
+            _itemsDrawer.SnapSpanStart = SnapSpanStart;
+
+            _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
+            _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
+            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+        }
+
+        protected override void CollectSnapFrames(List<int> buffer)
+        {
+            base.CollectSnapFrames(buffer);
+            if (_gameData.Level == null) return;
+
+            foreach (var pair in _items)
+            {
+                if (_selection.SelectedCount > 0 && _bindings.TryGet(pair.Key, out var audioId)
+                                                 && _selection.IsSelected(audioId)) continue;
+
+                TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.StartX));
+                TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.EndX));
+            }
+
+            var markers = _gameData.Level.Game.Events.Markers;
+            for (var i = 0; i < markers.Count; i++)
+                TimelineSnapMath.AddCandidate(buffer, markers[i].Frame);
+
+            TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration);
+        }
+
+        // Resizing a track's span changes how much of the clip is heard, never where the clip
+        // starts inside it - that is OffsetTime's job, and the slip below is what edits it.
+        private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
+        {
+            if (_gameData.Level == null) return;
+            if (!_bindings.TryGet(drag.id, out var audioId)) return;
+
+            var track = FindTrack(_gameData.Level, audioId);
+            if (track == null) return;
+
+            var span = TimelineDragMath.ResizeSpan(track.Span, drag.edge, drag.deltaFrame);
+            if (span.Equals(track.Span)) return;
+
+            var operation = _operationPool.Get<OpLevelAudioTrackSpan>();
+            operation.Init(audioId, span);
+            _levelEditor.Execute(operation, _gameData);
+        }
+
+        // The audio half of a slip is one field: the clip's own playhead. At frame f a track has
+        // travelled OffsetTime + f/framerate*|Speed| seconds into the clip (BuildAudioJob's mapping,
+        // see DrawWaveform below), so dragging the content N frames later means starting that many
+        // seconds EARLIER inside the clip. A frozen track (Speed 0) plays one instant forever and
+        // has nothing to slip.
+        private void OnItemsSlipped((int[] ids, int deltaFrame) slip)
+        {
+            if (_gameData.Level == null) return;
+            var framerate = _gameData.Level.Settings.Framerate;
+
+            using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_audio_track_offset_local_time");
+            for (var i = 0; i < slip.ids.Length; i++)
+            {
+                if (!_bindings.TryGet(slip.ids[i], out var audioId)) continue;
+
+                var track = FindTrack(_gameData.Level, audioId);
+                if (track == null || track.Speed == 0f) continue;
+
+                var offset = track.OffsetTime - slip.deltaFrame / (float)framerate * math.abs(track.Speed);
+                offset = math.clamp(offset, AudioRules.MinOffsetTime, AudioRules.MaxOffsetTime);
+                if (math.abs(offset - track.OffsetTime) < 1e-6f) continue;
+
+                group.Add<OpLevelAudioTrackOffsetTime>().Init(audioId, offset);
+            }
+            group.Commit();
+        }
+
+        private void OnItemBladed((int id, int frame) cut)
+        {
+            if (_gameData.Level == null) return;
+            if (!_bindings.TryGet(cut.id, out var audioId)) return;
+
+            var operation = _operationPool.Get<OpLevelAudioTrackSplit>();
+            operation.Init(audioId, cut.frame);
+            _levelEditor.Execute(operation, _gameData);
+        }
 
         // ==================== Waveform background (TimelineItemsDrawer's item-content refresh hook) ====================
 
@@ -395,6 +504,11 @@ namespace BH.Services.GameEditor.Timelines
             // TimeArrowDrawer.SetFrameWithoutNotify.
             _timeArrowDrawer.SetFrameWithoutNotify(frame);
         }
+
+        // ==================== ITimelineMarkerSource ====================
+
+        int ITimelineMarkerSource.MarkerVersion => _dataVersion;
+        IReadOnlyList<TimelineMarker> ITimelineMarkerSource.Markers => _markers;
 
         // ==================== ITimelineItemsSource ====================
 

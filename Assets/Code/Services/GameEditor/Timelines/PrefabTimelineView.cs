@@ -9,6 +9,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -85,6 +86,7 @@ namespace BH.Services.GameEditor.Timelines
         // for _placeholder whenever Prefab Mode isn't active, same pattern as LocalTimelineView's
         // own "Select something" placeholder.
         private readonly VisualElement _content;
+        private readonly VisualElement _breadcrumb;
         private readonly VisualElement _placeholder;
 
         private readonly Dictionary<int, TimelineItem> _items = new();
@@ -108,10 +110,10 @@ namespace BH.Services.GameEditor.Timelines
         private int _dataVersion;
 
         public PrefabTimelineView(GameData gameData, EditorSettings settings, KeybindingsService keybindings,
-            PrefabModeService prefabModeService, LevelEditor levelEditor, OperationPool operationPool,
-            InspectorView inspectorView, LocalTimelineView localTimeline, EditorPanelsService panels,
-            VisualElement root)
-            : base(keybindings, settings.TimelineConfig, root)
+            TimelineToolModeService toolMode, PrefabModeService prefabModeService, LevelEditor levelEditor,
+            OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
+            EditorPanelsService panels, VisualElement root)
+            : base(keybindings, toolMode, settings.TimelineConfig, settings.TimelineSnapThresholdPx, root)
         {
             _gameData = gameData;
             _editorSettings = settings;
@@ -125,7 +127,10 @@ namespace BH.Services.GameEditor.Timelines
 
             _title = root.Q<Label>("prefab-timeline-title");
             _close = root.Q<Button>("prefab-timeline-close");
-            _content = root.Q<VisualElement>("timeline-container");
+            // "timeline-body", not "timeline-container": the latter names the inner scroll content
+            // as well, and a Q for it resolves to whichever the pre-order walk reaches first.
+            _content = root.Q<VisualElement>("timeline-body");
+            _breadcrumb = root.Q<VisualElement>("prefab-timeline-breadcrumb");
             _placeholder = root.Q<VisualElement>("prefab-timeline-placeholder");
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
@@ -171,14 +176,17 @@ namespace BH.Services.GameEditor.Timelines
             void Close(ClickEvent _) => _prefabModeService.ExitPrefabMode();
         }
 
-        // Swaps the whole timeline (breadcrumb + toolbar + scrollviews) for a "Not editing a
+        // Swaps the whole timeline (breadcrumb + button row + scrollviews) for a "Not editing a
         // Prefab" placeholder while Prefab Mode isn't active - same pattern as LocalTimelineView's
-        // own "Select something" placeholder.
+        // own "Select something" placeholder. The breadcrumb and the button row are SIBLINGS of the
+        // body rather than children of it, so both have to be hidden explicitly; left alone, "Save
+        // & Close" for a Prefab nothing is editing floats above the placeholder.
         private void UpdateActiveVisibility()
         {
             var active = _prefabModeService.IsActive;
             _content.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
             _placeholder.style.display = active ? DisplayStyle.None : DisplayStyle.Flex;
+            SetChromeVisible(active, _breadcrumb);
         }
 
         // ==================== Real data ====================
@@ -281,6 +289,83 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.ItemClicked.Subscribe(OnTimelineItemClicked).AddTo(Disposables);
             _itemsDrawer.EmptyAreaClicked.Subscribe(_ => ClearHighlight()).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
+
+            _itemsDrawer.ToolMode = ActiveTool;
+            _itemsDrawer.GestureStarted = RebuildSnapCandidates;
+            _itemsDrawer.SnapFrame = SnapFrame;
+            _itemsDrawer.SnapSpanStart = SnapSpanStart;
+
+            _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
+            _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
+            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+        }
+
+        // ==================== Trim / Blade / snapping ====================
+
+        protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+
+        protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        // Everything on this timeline lives in the TEMPLATE's own frame space, so the candidates are
+        // its own clips and its own two bounds. There is no playhead here (this view registers no
+        // TimeArrowDrawer - see this type's header) and no level markers either: a template is not
+        // placed anywhere yet, so a level frame means nothing to it.
+        protected override void CollectSnapFrames(List<int> buffer)
+        {
+            base.CollectSnapFrames(buffer);
+            if (_prefabModeService.ActivePrefab is not { } prefab) return;
+
+            foreach (var pair in _items)
+            {
+                if (pair.Key == PlacementRowId) continue; // the virtual root spans the whole template
+                if (_highlightedId is { } highlighted && _bindings.TryGet(pair.Key, out var objectId)
+                                                      && objectId == highlighted) continue;
+
+                TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.StartX));
+                TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.EndX));
+            }
+
+            TimelineSnapMath.AddCandidate(buffer, math.max(prefab.FrameDuration, FrameRules.MinFrameDuration));
+        }
+
+        private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
+        {
+            if (_prefabModeService.ActivePrefab is not { } prefab) return;
+            if (!_bindings.TryGet(drag.id, out var objectId)) return;
+            if (!prefab.Objects.TryGetValue(objectId, out var obj)) return;
+
+            var span = TimelineDragMath.ResizeSpan(obj.Span, drag.edge, drag.deltaFrame);
+            if (span.Equals(obj.Span)) return;
+
+            var operation = _operationPool.Get<OpLevelObjectSpan>();
+            operation.Init(objectId, span);
+            _levelEditor.Execute(operation, _gameData);
+        }
+
+        private void OnItemsSlipped((int[] ids, int deltaFrame) slip)
+        {
+            if (_prefabModeService.ActivePrefab is not { } prefab) return;
+
+            for (var i = 0; i < slip.ids.Length; i++)
+            {
+                if (!_bindings.TryGet(slip.ids[i], out var objectId)) continue;
+                if (!prefab.Objects.ContainsKey(objectId)) continue;
+
+                var operation = _operationPool.Get<OpLevelObjectSlip>();
+                operation.Init(objectId, slip.deltaFrame);
+                _levelEditor.Execute(operation, _gameData);
+            }
+        }
+
+        private void OnItemBladed((int id, int frame) cut)
+        {
+            if (_prefabModeService.ActivePrefab is not { } prefab) return;
+            if (!_bindings.TryGet(cut.id, out var objectId)) return;
+            if (!prefab.Objects.ContainsKey(objectId)) return;
+
+            var operation = _operationPool.Get<OpLevelObjectSplit>();
+            operation.Init(objectId, cut.frame);
+            _levelEditor.Execute(operation, _gameData);
         }
 
         private void OnTimelineItemClicked(int id)

@@ -9,6 +9,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -27,7 +28,8 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines
 {
-    public class LevelTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource
+    public class LevelTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource,
+        ITimelineMarkerSource
     {
         private readonly GameData _gameData;
         private readonly PlayData _playData;
@@ -44,6 +46,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
+        private readonly MarkersDrawer _markersDrawer;
 
         // Geometry: objectId -> TimelineItem (the same as stored in the tree). With real data
         // there's no separate "timelineId" space anymore — the tree is keyed directly by
@@ -60,6 +63,10 @@ namespace BH.Services.GameEditor.Timelines
         // everything else in RebuildFromLevelState, consumed by GetItemTint.
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // Level frames ARE this timeline's frames, so markers land here unconverted - see
+        // LocalTimelineView for the case that isn't true.
+        private readonly List<TimelineMarker> _markers = new();
+
         private int _dataVersion;
         
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
@@ -68,8 +75,9 @@ namespace BH.Services.GameEditor.Timelines
 
         public LevelTimelineView(GameData gameData, PlayData playData, SelectionService selection,
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
-            LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService, VisualElement root)
-            : base(keybindings, settings.TimelineConfig, root)
+            TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
+            PlayerService playerService, VisualElement root)
+            : base(keybindings, toolMode, settings.TimelineConfig, settings.TimelineSnapThresholdPx, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -83,10 +91,11 @@ namespace BH.Services.GameEditor.Timelines
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
             _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this, null,
-                settings.LongPressDelay, settings.LongPressMoveThreshold);
+                settings.LongPressDelay, settings.LongPressMoveThreshold, settings.TimelineEdgeHandlePx);
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 42);
+            _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
         }
 
         protected override void InitializeImpl()
@@ -94,11 +103,14 @@ namespace BH.Services.GameEditor.Timelines
             base.InitializeImpl();
             
             // Registration order = z-order of layers within each container:
-            //   main (_view):        FrameLines < LaneLines < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
-            //   ruler (_viewHorizontal): FrameText < TimeArrow.handle      (arrow handle drawn ON TOP of frame labels)
-            // TimeArrow satisfies both constraints by being registered last.
+            //   main (_view):        FrameLines < LaneLines < Markers.line < Items < TimeArrow.line   (arrow line drawn ON TOP of clips)
+            //   ruler (_viewHorizontal): Markers.flag < FrameText < TimeArrow.handle      (arrow handle drawn ON TOP of frame labels)
+            // TimeArrow satisfies both constraints by being registered last; Markers satisfies both
+            // by being registered early and keeping its flag out of the frame numbers' band - see
+            // MarkersDrawer's own header comment.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_markersDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
@@ -109,6 +121,7 @@ namespace BH.Services.GameEditor.Timelines
             _bindings.OnChanged.Subscribe(_ => MarkDirty()).AddTo(Disposables);
 
             SetupSelection();
+            SetupToolGestures();
             SetupTimeArrowSync();
             SetupContextMenu();
 
@@ -208,6 +221,8 @@ namespace BH.Services.GameEditor.Timelines
             SetLaneRange(minLane, maxLane);
             _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
+            TimelineMarkerMath.CollectGlobal(_gameData.Level.Game.Events.Markers, _markers);
+
             unchecked { _dataVersion++; }
         }
 
@@ -226,6 +241,96 @@ namespace BH.Services.GameEditor.Timelines
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
             _selection.OnSceneSelected.Subscribe(OnSceneObjectSelected).AddTo(Disposables);
+        }
+
+        // ==================== Trim / Blade / snapping ====================
+
+        protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
+
+        protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
+
+        private void SetupToolGestures()
+        {
+            _itemsDrawer.ToolMode = ActiveTool;
+            _itemsDrawer.GestureStarted = RebuildSnapCandidates;
+            _itemsDrawer.SnapFrame = SnapFrame;
+            _itemsDrawer.SnapSpanStart = SnapSpanStart;
+
+            _itemsDrawer.ItemEdgeDragged.Subscribe(OnItemEdgeDragged).AddTo(Disposables);
+            _itemsDrawer.ItemsSlipped.Subscribe(OnItemsSlipped).AddTo(Disposables);
+            _itemsDrawer.ItemBladed.Subscribe(OnItemBladed).AddTo(Disposables);
+        }
+
+        // Every clip's own two edges, plus the level's markers - the beat grid an author already
+        // placed by hand, which is why there is no separate beat source here (see
+        // GeneratorExternalInputsService for the same reasoning). The dragged clip contributes
+        // nothing: an edge cannot usefully snap to itself.
+        protected override void CollectSnapFrames(List<int> buffer)
+        {
+            base.CollectSnapFrames(buffer);
+            if (_gameData.Level == null) return;
+
+            foreach (var pair in _items)
+            {
+                if (_selection.SelectedCount > 0 && _bindings.TryGet(pair.Key, out var objectId)
+                                                 && _selection.IsSelected(objectId)) continue;
+
+                TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.StartX));
+                TimelineSnapMath.AddCandidate(buffer, (int)math.round(pair.Value.EndX));
+            }
+
+            var markers = _gameData.Level.Game.Events.Markers;
+            for (var i = 0; i < markers.Count; i++)
+                TimelineSnapMath.AddCandidate(buffer, markers[i].Frame);
+
+            TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration);
+        }
+
+        // Trim, grabbed by an edge: the span itself is resized, stored as authored and unfitted -
+        // OpLevelObjectSpan is the same operation the inspector's own FrameSpanView commits, so a
+        // drag and a typed number are one and the same edit.
+        //
+        // Dragging the START edge deliberately retimes the content: keyframe frames are stored
+        // local to the span, so moving the in-point slides them against the clip. Compensating here
+        // would make Trim's two gestures redundant - slip exists precisely to move content inside a
+        // fixed span.
+        private void OnItemEdgeDragged((int id, TimelineItemEdge edge, int deltaFrame) drag)
+        {
+            if (_gameData.Level == null) return;
+            if (!_bindings.TryGet(drag.id, out var objectId)) return;
+            if (!_gameData.Level.Game.Objects.TryGetValue(objectId, out var obj)) return;
+
+            var span = TimelineDragMath.ResizeSpan(obj.Span, drag.edge, drag.deltaFrame);
+            if (span.Equals(obj.Span)) return;
+
+            var operation = _operationPool.Get<OpLevelObjectSpan>();
+            operation.Init(objectId, span);
+            _levelEditor.Execute(operation, _gameData);
+        }
+
+        private void OnItemsSlipped((int[] ids, int deltaFrame) slip)
+        {
+            if (_gameData.Level == null) return;
+
+            using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_object_slip");
+            for (var i = 0; i < slip.ids.Length; i++)
+            {
+                if (!_bindings.TryGet(slip.ids[i], out var objectId)) continue;
+
+                var operation = group.Add<OpLevelObjectSlip>();
+                operation.Init(objectId, slip.deltaFrame);
+            }
+            group.Commit();
+        }
+
+        private void OnItemBladed((int id, int frame) cut)
+        {
+            if (_gameData.Level == null) return;
+            if (!_bindings.TryGet(cut.id, out var objectId)) return;
+
+            var operation = _operationPool.Get<OpLevelObjectSplit>();
+            operation.Init(objectId, cut.frame);
+            _levelEditor.Execute(operation, _gameData);
         }
 
         // Entering the mode AND adding the held clip, because a hold has no click behind it to do
@@ -444,6 +549,11 @@ namespace BH.Services.GameEditor.Timelines
             // TimeArrowDrawer.SetFrameWithoutNotify.
             _timeArrowDrawer.SetFrameWithoutNotify(frame);
         }
+
+        // ==================== ITimelineMarkerSource ====================
+
+        int ITimelineMarkerSource.MarkerVersion => _dataVersion;
+        IReadOnlyList<TimelineMarker> ITimelineMarkerSource.Markers => _markers;
 
         // ==================== ITimelineItemsSource ====================
 

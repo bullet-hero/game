@@ -38,7 +38,8 @@ namespace BH.Services.GameEditor.Timelines
     /// (Width = a fixed small frame constant, centered on the exact keyframe) rather than clips
     /// spanning a duration.
     /// </summary>
-    public class LocalTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource, ITimelineKeyNavigation
+    public class LocalTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource,
+        ITimelineKeyNavigation, ITimelineMarkerSource
     {
         // Visual width of a point marker, in frame-units вЂ” TimelineItemsDrawer sizes/positions
         // items purely in frame-space (pixels = Width/StartX * pixelsPerFrame * scale), so a
@@ -84,6 +85,12 @@ namespace BH.Services.GameEditor.Timelines
         private readonly FrameTextDrawer _frameTextDrawer;
         private readonly LaneTextDrawer _laneTextDrawer;
         private readonly TimeArrowDrawer _timeArrowDrawer;
+        private readonly MarkersDrawer _markersDrawer;
+
+        // Markers are LEVEL-global, this timeline is not - rebased into the bound thing's own span
+        // and clipped to it, so only the ones the selected object actually spans are drawn (see
+        // RebuildMarkers). Same conversion CollectSnapFrames already does for snap candidates.
+        private readonly List<TimelineMarker> _markers = new();
 
         private readonly Dictionary<int, TimelineItem> _items = new();
         private readonly TimelineBindings<KeyId> _bindings = new();
@@ -132,9 +139,9 @@ namespace BH.Services.GameEditor.Timelines
 
         public LocalTimelineView(GameData gameData, KeySelectionService keySelection, SelectionService selection,
             AudioSelectionService audioSelection, EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
-            LevelEditor levelEditor, OperationPool operationPool, PlayData playData, PlayerService playerService,
-            VisualElement root)
-            : base(keybindings, settings.TimelineConfig, root)
+            TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
+            PlayData playData, PlayerService playerService, VisualElement root)
+            : base(keybindings, toolMode, settings.TimelineConfig, settings.TimelineSnapThresholdPx, root)
         {
             _gameData = gameData;
             _keySelection = keySelection;
@@ -154,6 +161,7 @@ namespace BH.Services.GameEditor.Timelines
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LocalLaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
+            _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
 
             _content = Root.Q<VisualElement>("local-timeline-content");
             _placeholder = Root.Q<VisualElement>("local-timeline-placeholder");
@@ -163,8 +171,10 @@ namespace BH.Services.GameEditor.Timelines
         {
             base.InitializeImpl();
 
+            // Same registration order (= z-order) as LevelTimelineView - see its own comment.
             RegisterDrawer(_frameLinesDrawer);
             RegisterDrawer(_laneLinesDrawer);
+            RegisterDrawer(_markersDrawer);
             RegisterDrawer(_itemsDrawer);
             RegisterDrawer(_frameTextDrawer);
             RegisterDrawer(_laneTextDrawer);
@@ -176,17 +186,21 @@ namespace BH.Services.GameEditor.Timelines
 
             SetupBinding();
             SetupKeySelection();
+            SetupSnapping();
             SetupTimeArrowSync();
 
             SetLaneRange(0, 1); // placeholder until an object/audio track is bound
             UpdateBoundVisibility(); // nothing bound yet at startup - show the placeholder, not an empty timeline
         }
 
-        /// <summary> Swaps the whole timeline (toolbar + scrollviews) for a "Select something" placeholder while nothing is bound. </summary>
+        /// <summary> Swaps the whole timeline (button row + scrollviews) for a "Select something"
+        /// placeholder while nothing is bound. The button row is a SIBLING of the content now, so it
+        /// needs hiding explicitly - left alone it floats over the placeholder. </summary>
         private void UpdateBoundVisibility()
         {
             _content.style.display = IsBound ? DisplayStyle.Flex : DisplayStyle.None;
             _placeholder.style.display = IsBound ? DisplayStyle.None : DisplayStyle.Flex;
+            SetChromeVisible(IsBound);
         }
 
         // ==================== Bind / Unbind (single selected object OR audio track) ====================
@@ -320,6 +334,7 @@ namespace BH.Services.GameEditor.Timelines
             _items.Clear();
             _bindings.Clear();
             _keyIdToTimelineId.Clear();
+            _markers.Clear();
             unchecked { _dataVersion++; }
 
             SetLaneRange(0, 1);
@@ -343,6 +358,54 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> The bound thing's own duration (via IFrameBounds), never below one frame. </summary>
         private int GetBoundDurationFrames() => _boundBounds.Span.FrameDuration;
 
+        // ==================== Snapping ====================
+
+        // Trim and Blade are unsupported here (and their buttons are display:none in this tab): a
+        // clip on this timeline is one keyframe - a point with no span to resize and no content of
+        // its own to slip. Snapping still applies, to the ordinary keyframe move drag.
+        private void SetupSnapping()
+        {
+            _itemsDrawer.GestureStarted = RebuildSnapCandidates;
+            _itemsDrawer.SnapFrame = SnapFrame;
+            _itemsDrawer.SnapSpanStart = SnapSpanStart;
+        }
+
+        // Everything here is in the bound thing's own LOCAL frame space, which is what this whole
+        // timeline is drawn in - a global marker frame fed in raw would snap keys to nonsense.
+        protected override void CollectSnapFrames(List<int> buffer)
+        {
+            base.CollectSnapFrames(buffer); // the arrow is already local, see OnArrowFrameChanged
+            if (!IsBound || _gameData.Level == null) return;
+
+            TimelineSnapMath.AddCandidate(buffer, GetBoundDurationFrames() - 1);
+
+            var span = _boundBounds.Span;
+            var markers = _gameData.Level.Game.Events.Markers;
+            for (var i = 0; i < markers.Count; i++)
+            {
+                if (!span.Contains(markers[i].Frame)) continue;
+                TimelineSnapMath.AddCandidate(buffer, span.ToLocalFrame(markers[i].Frame));
+            }
+        }
+
+        // ==================== Markers ====================
+
+        // Level-global marker frames -> this timeline's own local frame space, dropping everything
+        // the bound thing doesn't span. No Prefab Mode branch is needed (unlike the time-arrow
+        // conversions above, which DO carry one): EnterPrefabMode deselects everything and
+        // SelectionService refuses to select while it is active, so nothing is ever bound here in
+        // Prefab Mode and this simply never runs. Mirrors CollectSnapFrames' own conversion.
+        private void RebuildMarkers()
+        {
+            if (_gameData.Level == null)
+            {
+                _markers.Clear();
+                return;
+            }
+            TimelineMarkerMath.CollectLocal(_gameData.Level.Game.Events.Markers,
+                _boundBounds.Span, _markers);
+        }
+
         // ==================== Rebuild (one TimelineItem per existing keyframe) ====================
 
         private void RebuildTracks()
@@ -354,11 +417,13 @@ namespace BH.Services.GameEditor.Timelines
 
             if (!IsBound || !_gameData.LevelState.Initialized)
             {
+                _markers.Clear();
                 unchecked { _dataVersion++; }
                 return;
             }
 
             RecomputeLaneTints();
+            RebuildMarkers();
 
             // +PointWidthFrames of scroll-content padding at the end, NOT reflected in
             // _timeArrowDrawer.MaxFrame (grid lines/labels/arrow still only ever show real frames
@@ -720,6 +785,11 @@ namespace BH.Services.GameEditor.Timelines
             // TimeArrowDrawer.SetFrameWithoutNotify.
             _timeArrowDrawer.SetFrameWithoutNotify(frame);
         }
+
+        // ==================== ITimelineMarkerSource ====================
+
+        int ITimelineMarkerSource.MarkerVersion => _dataVersion;
+        IReadOnlyList<TimelineMarker> ITimelineMarkerSource.Markers => _markers;
 
         // ==================== ITimelineItemsSource ====================
 

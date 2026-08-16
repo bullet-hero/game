@@ -116,6 +116,12 @@ namespace BH.Services.GameEditor.Timelines
         private readonly List<LaneInfo> _lanes = new();
         private readonly List<int> _frameBuffer = new();
 
+        // Marker frame -> the color the author gave it, filled by CollectFrames' Marker case and
+        // read back by GetItemTint. The Marker lane is the only one here whose points aren't all
+        // the same color, since a marker carries one as authored data (Marker.Color4) rather than
+        // deriving it from what kind of key it is.
+        private readonly Dictionary<int, Color> _markerColors = new();
+
         private int _dataVersion;
 
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
@@ -123,9 +129,10 @@ namespace BH.Services.GameEditor.Timelines
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public EventsTimelineView(GameData gameData, PlayData playData, KeySelectionService keySelection,
-            EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode, LevelEditor levelEditor,
+            EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
+            TimelineToolModeService toolMode, LevelEditor levelEditor,
             OperationPool operationPool, PlayerService playerService, VisualElement root)
-            : base(keybindings, settings.EventsTimelineConfig, root)
+            : base(keybindings, toolMode, settings.EventsTimelineConfig, settings.TimelineSnapThresholdPx, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -240,9 +247,18 @@ namespace BH.Services.GameEditor.Timelines
             {
                 case KeyTrack.Marker:
                     // Editor-only data (see GameEvents.Markers doc comment) - not converted into
-                    // LevelState, read straight off the SDK level.
+                    // LevelState, read straight off the SDK level. This is also the one track whose
+                    // points carry a per-item color, so the color table GetItemTint reads is filled
+                    // here rather than in a second pass over the same list.
+                    _markerColors.Clear();
                     foreach (var marker in _gameData.Level.Game.Events.Markers)
+                    {
                         buffer.Add(marker.Frame);
+                        var color4 = marker.Color4;
+                        _markerColors[marker.Frame] = color4 == null
+                            ? Color.white
+                            : new Color(color4.R, color4.G, color4.B, color4.A);
+                    }
                     break;
                 case KeyTrack.Checkpoint: CollectKeys(levelState.Player.Checkpoints, buffer); break;
                 case KeyTrack.ScreenLimit: CollectKeys(levelState.Camera.ScreenLimits, buffer); break;
@@ -323,6 +339,20 @@ namespace BH.Services.GameEditor.Timelines
             _ => track.ToString(),
         };
 
+        // Global frames throughout - this timeline draws the level's own event tracks, which are
+        // not local to anything.
+        protected override void CollectSnapFrames(List<int> buffer)
+        {
+            base.CollectSnapFrames(buffer);
+            if (_gameData.Level == null) return;
+
+            var markers = _gameData.Level.Game.Events.Markers;
+            for (var i = 0; i < markers.Count; i++)
+                TimelineSnapMath.AddCandidate(buffer, markers[i].Frame);
+
+            TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration - 1);
+        }
+
         // ==================== Keyframe selection (KeySelectionService, event-domain keys) ====================
 
         private void SetupKeySelection()
@@ -350,6 +380,13 @@ namespace BH.Services.GameEditor.Timelines
             _itemsDrawer.EmptyAreaClicked.Subscribe(OnEmptyLaneClicked).AddTo(Disposables);
             _itemsDrawer.ItemRightClicked.Subscribe(OnPointRightClicked).AddTo(Disposables);
             _itemsDrawer.ItemsDragged.Subscribe(OnItemsDragged).AddTo(Disposables);
+
+            // Trim and Blade are unsupported here (their buttons are display:none in this tab) -
+            // an event keyframe is a point, with no span and no content of its own. Snapping still
+            // applies to the ordinary move drag.
+            _itemsDrawer.GestureStarted = RebuildSnapCandidates;
+            _itemsDrawer.SnapFrame = SnapFrame;
+            _itemsDrawer.SnapSpanStart = SnapSpanStart;
         }
 
         private void OnPointLongPressed(int id)
@@ -511,6 +548,15 @@ namespace BH.Services.GameEditor.Timelines
         int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
         bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
         string ITimelineItemsSource.GetItemText(int id) => string.Empty; // points don't show inline text, same as LocalTimelineView
+
+        // EventsTimelineItemsDrawerConfig has tintBackgroundColor: false, so this lands on
+        // unityBackgroundImageTintColor - it recolors TimelinePoint.uxml's icon instead of covering
+        // it, which is exactly what that flag exists for (see TimelineItemsDrawer.Config).
+        Color? ITimelineItemsSource.GetItemTint(int id)
+        {
+            if (!_bindings.TryGet(id, out var keyId) || keyId.Track != (int)KeyTrack.Marker) return null;
+            return _markerColors.TryGetValue(keyId.Frame, out var color) ? color : null;
+        }
 
         // ==================== ITimelineLaneSource ====================
 

@@ -17,6 +17,13 @@ namespace BH.Core.Utils
             {
                 await request.SendWebRequest().ToUniTask(cancellationToken: token);
             }
+            // Cancellation is the caller walking away, not a failed request: a null return would
+            // read as "this file is unloadable" and send the caller on to the next step of a job
+            // that is already over.
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception e)
             {
                 BHLogger.LogWarning($"Exception while loading bytes by uri {uri} ({e})", null, nameof(WebRequestUtils));
@@ -39,6 +46,10 @@ namespace BH.Core.Utils
             try
             {
                 await request.SendWebRequest().ToUniTask(cancellationToken: token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (Exception e)
             {

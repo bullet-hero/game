@@ -88,6 +88,31 @@ namespace BH.Core.Utils
             var frameOffset = targetFrame - GetMinStartFrame(source);
             var layerOffset = LayerMath.FindFreeLayerOffset(host, CollectRootLayers(source), parentId);
 
+            Materialize(source, host, counter, parentId, frameOffset, layerOffset, created);
+        }
+
+        // A paste lands somewhere the author picked and must not bury what is already there, so it
+        // shifts in time and hunts a free layer. A SPLIT is the opposite case: the copy IS the
+        // second half of what it was cut from, so it has to keep the frame and the layer it already
+        // has - offsetting either would move content the author never touched.
+
+        /// <summary>
+        /// Writes a fresh, permanently-id'd copy of <paramref name="source"/> into
+        /// <paramref name="host"/> at exactly the frames and layers it already carries. Same mint /
+        /// remap-parents / append-to-created contract as <see cref="Materialize"/>, without either
+        /// offset.
+        /// </summary>
+        public static void MaterializePreserving(IReadOnlyDictionary<ObjectId, RectObject> source,
+            IObjectScope host, IObjectIdCounter counter, ObjectId parentId, List<RectObject> created)
+        {
+            if (source == null || source.Count == 0) return;
+            Materialize(source, host, counter, parentId, 0, 0, created);
+        }
+
+        private static void Materialize(IReadOnlyDictionary<ObjectId, RectObject> source, IObjectScope host,
+            IObjectIdCounter counter, ObjectId parentId, int frameOffset, int layerOffset,
+            List<RectObject> created)
+        {
             var idRemap = new Dictionary<ObjectId, ObjectId>(source.Count);
             var copies = new List<RectObject>(source.Count);
 

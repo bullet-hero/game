@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Threading;
 using BH.Core.Services;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
@@ -98,6 +99,36 @@ namespace BH.Core.Tests
 
             var (loaded, _) = await _fileLoader.LoadEnvelope<ThemeData>(_tempDirectory, "theme");
             Assert.IsTrue(theme.Equals(loaded));
+        }
+
+        // Cancelling the level browser (closing the screen) cancels the fetch mid-scan, and a
+        // cancellation is not a load failure: swallowing it logged an error per remaining level and
+        // let the scan keep walking the folder after the caller had already gone away.
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator LoadEnvelope_PropagatesCancellation() => Cancellation().ToCoroutine();
+
+        private async UniTask Cancellation()
+        {
+            var theme = new ThemeData(ThemeId.NewGuid(), "Test Theme");
+            await _fileLoader.SaveEnvelope(_tempDirectory, "theme", theme, SerializationType.Json);
+
+            using var source = new CancellationTokenSource();
+            source.Cancel();
+
+            var canceled = false;
+            try
+            {
+                await _fileLoader.LoadEnvelope<ThemeData>(_tempDirectory, "theme", source.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                canceled = true;
+            }
+
+            Assert.IsTrue(canceled, "Cancellation was swallowed and reported as a load failure");
         }
 
         private async UniTask RoundTrip(SerializationType format)

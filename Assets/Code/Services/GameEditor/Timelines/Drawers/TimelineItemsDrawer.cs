@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -82,10 +83,49 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// </summary>
         public IObservable<(int[] ids, int deltaFrame, int deltaLane)> ItemsDragged => _itemsDragged;
 
+        private readonly Subject<(int id, TimelineItemEdge edge, int deltaFrame)> _itemEdgeDragged = new();
+        private readonly Subject<(int[] ids, int deltaFrame)> _itemsSlipped = new();
+        private readonly Subject<(int id, int frame)> _itemBladed = new();
+
+        /// <summary> Trim, grabbed within edgeHandlePx of a clip's own edge: the span itself is
+        /// being resized by deltaFrame. </summary>
+        public IObservable<(int id, TimelineItemEdge edge, int deltaFrame)> ItemEdgeDragged => _itemEdgeDragged;
+        /// <summary> Trim, grabbed by the body: the span stays where it is and its CONTENT moves
+        /// deltaFrame inside it. </summary>
+        public IObservable<(int[] ids, int deltaFrame)> ItemsSlipped => _itemsSlipped;
+        /// <summary> Blade: cut this clip at that frame. </summary>
+        public IObservable<(int id, int frame)> ItemBladed => _itemBladed;
+
+        // Which tool a gesture on this timeline performs. Pushed in by the owning view from
+        // TimelineToolModeService.Resolve(SupportedModes) - the drawer never reads the service, so
+        // a timeline that cannot honour a mode simply never sees it.
+        public TimelineToolMode ToolMode { get; set; } = TimelineToolMode.Selection;
+
+        /// <summary> Optional snapping hooks installed by the owning view. Null = raw frames. They
+        /// take the DESIRED result and hand back the frame to actually use, so preview and commit
+        /// cannot disagree. </summary>
+        public Func<float, int> SnapFrame { get; set; }
+        /// <summary> (desiredStart, durationFrames) -> start frame to use. Both edges of the moved
+        /// span compete for the magnet. </summary>
+        public Func<float, int, int> SnapSpanStart { get; set; }
+
+        /// <summary> Raised once when a gesture on a clip begins, before any movement. The owning
+        /// view rebuilds its snap candidates here - collecting them per pointer-move would walk
+        /// every clip in the level at pointer rate. </summary>
+        public Action GestureStarted { get; set; }
+
         private const float DragThresholdPx = 4f;
         private int _dragPointerId = -1;
         private bool _dragging;
         private float2 _dragStartContent;
+
+        // Latched at pointer-down. A mode switch mid-gesture (a shortcut, a click on another tab's
+        // button) must not retarget a drag that is already running.
+        private TimelineToolMode _dragMode = TimelineToolMode.Selection;
+        private TimelineItemEdge _dragEdge = TimelineItemEdge.None;
+        private int _dragItemId = -1;
+
+        private readonly float _edgeHandlePx;
 
         // Hold a clip still and the editor enters multi-select mode with it added - the touch
         // counterpart of shift-clicking, since a finger has no modifier key.
@@ -115,16 +155,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public TimelineItemsDrawer(Config config, ITimelineItemsSource source,
             Action<VisualElement, int> onItemContentRefresh = null,
-            float longPressDelay = 0.5f, float longPressMoveThreshold = 8f)
+            float longPressDelay = 0.5f, float longPressMoveThreshold = 8f, float edgeHandlePx = 8f)
         {
             _config = config;
             _source = source;
             _onItemContentRefresh = onItemContentRefresh;
             // Passed in rather than added to Config, which is a serialized struct on EditorSettings:
             // a new field there reads 0 out of every existing asset, and a zero hold delay would
-            // fire this on every tap.
+            // fire this on every tap. Same for the edge handle - a zero one turns the whole clip
+            // into an edge, leaving no body to slip by.
             _longPressDelay = longPressDelay;
             _longPressMoveThreshold = longPressMoveThreshold;
+            _edgeHandlePx = edgeHandlePx;
         }
 
         public void Initialize(BaseTimelineView view)
@@ -161,6 +203,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _itemsDragged.Dispose();
             _itemRightClicked.Dispose();
             _itemLongPressed.Dispose();
+            _itemEdgeDragged.Dispose();
+            _itemsSlipped.Dispose();
+            _itemBladed.Dispose();
             CancelLongPress();
         }
 
@@ -333,11 +378,29 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             StartLongPress(e, element);
 
             if (_dragPointerId != -1) return;
-            if (!_selectedIds.Contains(element.CurrentId)) return;
+
+            _dragMode = ToolMode;
+            _dragItemId = element.CurrentId;
+
+            // Selection is the only tool that requires the clip to be selected first (a first click
+            // just selects, which is what makes click-to-select possible at all). Trim and Blade
+            // act on whatever is under the cursor: a click has no second job in those modes, so the
+            // rule would only cost the author a click.
+            if (_dragMode == TimelineToolMode.Selection && !_selectedIds.Contains(element.CurrentId))
+            {
+                _dragItemId = -1;
+                return;
+            }
+
+            _dragEdge = _dragMode == TimelineToolMode.Trim
+                ? TimelineDragMath.ResolveEdge(element.Container.WorldToLocal(e.position).x,
+                    element.Container.resolvedStyle.width, _edgeHandlePx)
+                : TimelineItemEdge.None;
 
             _dragPointerId = e.pointerId;
             _dragging = false;
             _dragStartContent = _layer.WorldToLocal(e.position).ToFloat2();
+            GestureStarted?.Invoke();
 
             element.Container.CapturePointer(e.pointerId);
             e.StopPropagation();
@@ -358,11 +421,24 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
             var laneHeight = _config.laneHeight * _view.Scale;
 
+            switch (_dragMode)
+            {
+                case TimelineToolMode.Trim when _dragEdge != TimelineItemEdge.None:
+                    PreviewEdge(element, deltaPx.x, frameWidth);
+                    return;
+                case TimelineToolMode.Trim:
+                    PreviewSlip(element, deltaPx.x);
+                    return;
+                case TimelineToolMode.Blade:
+                    return; // a cut has no drag of its own
+            }
+
             // Cosmetic-only live preview on whichever selected items are currently rented —
             // virtualized-away selected items still move correctly once ItemsDragged commits.
             // allowVerticalDrag/allowHorizontalDrag = false drops that axis entirely so the
             // preview never suggests a move OnItemPointerUp won't actually commit.
-            var deltaX = _config.allowHorizontalDrag ? deltaPx.x : 0f;
+            var deltaFrame = ResolveMoveDeltaFrame(deltaPx.x, frameWidth);
+            var deltaX = _config.allowHorizontalDrag ? deltaFrame * frameWidth : 0f;
             var deltaY = _config.allowVerticalDrag ? deltaPx.y : 0f;
             foreach (var id in _selectedIds)
             {
@@ -373,6 +449,70 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 var baseY = (item.Lane - _view.MinLane) * laneHeight;
                 activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
             }
+        }
+
+        // The move preview is drawn at the SNAPPED delta rather than at the raw pointer offset, so
+        // the clip visibly latches onto whatever it will commit to. Both edges of the dragged clip
+        // compete for the magnet (SnapSpanStart), and the whole selection then takes that one
+        // delta - snapping each clip on its own would collapse the spacing the author gave them,
+        // the same reason LayerMath.FindFreeLayerOffset moves a paste as one block.
+        private int ResolveMoveDeltaFrame(float deltaPxX, float frameWidth)
+        {
+            if (!_config.allowHorizontalDrag || frameWidth < 1e-3f) return 0;
+
+            var raw = deltaPxX / frameWidth;
+            if (SnapSpanStart == null || _dragItemId < 0 || !_source.TryGetItem(_dragItemId, out var item))
+                return (int)math.round(raw);
+
+            var duration = (int)math.round(item.Width);
+            return SnapSpanStart(item.StartX + raw, duration) - (int)math.round(item.StartX);
+        }
+
+        private int ResolveEdgeDeltaFrame(float deltaPxX, float frameWidth)
+        {
+            if (frameWidth < 1e-3f || _dragItemId < 0 || !_source.TryGetItem(_dragItemId, out var item))
+                return 0;
+
+            var raw = deltaPxX / frameWidth;
+            var edgeFrame = _dragEdge == TimelineItemEdge.Start ? item.StartX : item.EndX;
+            if (SnapFrame == null) return (int)math.round(raw);
+
+            return SnapFrame(edgeFrame + raw) - (int)math.round(edgeFrame);
+        }
+
+        // Resizing is the one preview that cannot be transform-only: a clip's length IS its width,
+        // and there is no honest way to show a shorter clip by translating it. It costs a layout
+        // pass on ONE element while a gesture is running, which is why Draw's own width writes stay
+        // gated behind "did the scale or the data actually change".
+        private void PreviewEdge(ItemElement element, float deltaPxX, float frameWidth)
+        {
+            if (!_source.TryGetItem(_dragItemId, out var item)) return;
+
+            var deltaFrame = ResolveEdgeDeltaFrame(deltaPxX, frameWidth);
+            var startFrame = item.StartX;
+            var widthFrames = item.Width;
+
+            if (_dragEdge == TimelineItemEdge.Start)
+            {
+                deltaFrame = (int)math.min(deltaFrame, widthFrames - 1);
+                startFrame += deltaFrame;
+                widthFrames -= deltaFrame;
+            }
+            else widthFrames = math.max(1f, widthFrames + deltaFrame);
+
+            element.style.translate = new Translate((startFrame + _view.StartPadFrames) * frameWidth,
+                (item.Lane - _view.MinLane) * (_config.laneHeight * _view.Scale));
+            element.style.width = widthFrames * frameWidth;
+        }
+
+        // Slip moves nothing the timeline draws - the span stays exactly where it is by definition,
+        // so translating the clip would show a move that never happens. What DOES move is what the
+        // clip holds, so the inner content slot is offset instead: transform-only, clipped by the
+        // container, and a no-op for a clip whose template has no content of its own.
+        private void PreviewSlip(ItemElement element, float deltaPxX)
+        {
+            if (element.Content == null) return;
+            element.Content.style.translate = new Translate(deltaPxX, 0f);
         }
         private void OnItemPointerUp(PointerUpEvent e, ItemElement element)
         {
@@ -386,32 +526,91 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _dragPointerId = -1;
             _dragging = false;
 
+            ClearGesturePreview(element);
+
+            var current = _layer.WorldToLocal(e.position).ToFloat2();
+            var deltaPx = current - _dragStartContent;
+            var frameWidth = _config.pixelsPerFrame * _view.Scale;
+            var laneHeight = _config.laneHeight * _view.Scale;
+
+            if (_dragMode == TimelineToolMode.Blade)
+            {
+                // A cut is a click, so the same no-movement and long-press gates a selection click
+                // passes have to hold - a finger that drifted is not a cut.
+                if (!wasDragging && !ConsumeLongPress() && TryContentToFrameLane(current, out var frame, out _))
+                    _itemBladed.OnNext((_dragItemId, SnapFrame?.Invoke(frame) ?? (int)math.round(frame)));
+
+                EndGesture();
+                _view.MarkDirty();
+                return;
+            }
+
             if (!wasDragging)
             {
                 // No movement — an ordinary (re)selection click on an already-selected item.
                 // Propagation was stopped in OnItemPointerDown, so the usual view-level click
                 // path (OnViewClicked -> tree query -> ItemClicked) never ran for this gesture.
-                if (ConsumeLongPress()) return;
-                _itemClicked.OnNext(element.CurrentId);
+                var consumed = ConsumeLongPress();
+                var clickedId = _dragItemId;
+                EndGesture();
+                if (!consumed) _itemClicked.OnNext(clickedId);
                 return;
             }
 
-            var current = _layer.WorldToLocal(e.position).ToFloat2();
-            var deltaPx = current - _dragStartContent;
-
-            var frameWidth = _config.pixelsPerFrame * _view.Scale;
-            var laneHeight = _config.laneHeight * _view.Scale;
-            var deltaFrame = !_config.allowHorizontalDrag || frameWidth < 1e-3f ? 0 : (int)math.round(deltaPx.x / frameWidth);
-            var deltaLane = !_config.allowVerticalDrag || laneHeight < 1e-3f ? 0 : (int)math.round(deltaPx.y / laneHeight);
-
-            if (deltaFrame != 0 || deltaLane != 0)
+            switch (_dragMode)
             {
-                var ids = new int[_selectedIds.Count];
-                _selectedIds.CopyTo(ids);
-                _itemsDragged.OnNext((ids, deltaFrame, deltaLane));
+                case TimelineToolMode.Trim when _dragEdge != TimelineItemEdge.None:
+                {
+                    var deltaEdge = ResolveEdgeDeltaFrame(deltaPx.x, frameWidth);
+                    if (deltaEdge != 0) _itemEdgeDragged.OnNext((_dragItemId, _dragEdge, deltaEdge));
+                    break;
+                }
+                case TimelineToolMode.Trim:
+                {
+                    // The slip acts on the clip under the cursor only, matching Blade - slipping
+                    // five clips because they happened to still be selected is not what a drag on
+                    // one of them reads as.
+                    var deltaSlip = frameWidth < 1e-3f ? 0 : (int)math.round(deltaPx.x / frameWidth);
+                    if (deltaSlip != 0) _itemsSlipped.OnNext((new[] { _dragItemId }, deltaSlip));
+                    break;
+                }
+                default:
+                {
+                    var deltaFrame = ResolveMoveDeltaFrame(deltaPx.x, frameWidth);
+                    var deltaLane = !_config.allowVerticalDrag || laneHeight < 1e-3f
+                        ? 0
+                        : (int)math.round(deltaPx.y / laneHeight);
+
+                    if (deltaFrame != 0 || deltaLane != 0)
+                    {
+                        var ids = new int[_selectedIds.Count];
+                        _selectedIds.CopyTo(ids);
+                        _itemsDragged.OnNext((ids, deltaFrame, deltaLane));
+                    }
+                    break;
+                }
             }
 
+            EndGesture();
             _view.MarkDirty(); // snaps the cosmetic live-preview translate back to the authoritative grid position
+        }
+
+        private void EndGesture()
+        {
+            _dragEdge = TimelineItemEdge.None;
+            _dragItemId = -1;
+            _dragMode = TimelineToolMode.Selection;
+        }
+
+        // MarkDirty does NOT undo a width preview: Draw writes width/height only when the scale or
+        // the data actually changed, so a resized element would keep the size the gesture left it
+        // at forever. The content offset is ours alone and Draw never touches it at all.
+        private void ClearGesturePreview(ItemElement element)
+        {
+            if (_dragEdge != TimelineItemEdge.None && _source.TryGetItem(_dragItemId, out var item))
+                element.style.width = item.Width * (_config.pixelsPerFrame * _view.Scale);
+
+            if (element.Content != null) element.Content.style.translate = new Translate(0f, 0f);
         }
 
         #endregion

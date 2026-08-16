@@ -31,11 +31,11 @@ namespace BH.Core.Services.Loaders
             {
                 case ResourceType.Bytes:
                 {
-                    return WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    return await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
                 }
                 case ResourceType.Text:
                 {
-                    return WebRequestUtils.LoadText(uri, _defaultTimeout);
+                    return await WebRequestUtils.LoadText(uri, _defaultTimeout, token);
                 }
                 case ResourceType.Texture:
                 {
@@ -43,7 +43,11 @@ namespace BH.Core.Services.Loaders
                     request.timeout = _defaultTimeout;
                     try
                     {
-                        await request.SendWebRequest().ToUniTask();
+                        await request.SendWebRequest().ToUniTask(cancellationToken: token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
                     }
                     catch (Exception e)
                     {
@@ -60,7 +64,7 @@ namespace BH.Core.Services.Loaders
                 }
                 case ResourceType.Audio:
                 {
-                    var audioType = await GetAudioType(uri);
+                    var audioType = await GetAudioType(uri, token);
                     if (audioType == AudioType.UNKNOWN)
                     {
                         BHLogger.LogWarning<WebResourceLoader>($"Cannot load audio by uri {uri}");
@@ -71,7 +75,11 @@ namespace BH.Core.Services.Loaders
                     request.timeout = _defaultTimeout;
                     try
                     {
-                        await request.SendWebRequest().ToUniTask();
+                        await request.SendWebRequest().ToUniTask(cancellationToken: token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
                     }
                     catch (Exception e)
                     {
@@ -95,7 +103,7 @@ namespace BH.Core.Services.Loaders
                         return null;
                     }
                     
-                    var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout);
+                    var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
                     if (fontBytes == null) return null;
                     
                     var fontAsset = UniTextFont.CreateFontAsset(fontBytes);
@@ -112,11 +120,11 @@ namespace BH.Core.Services.Loaders
         }
         public void Unload(ResourceDescriptor descriptor) { }
 
-        private async UniTask<AudioType> GetAudioType(string uri)
+        private async UniTask<AudioType> GetAudioType(string uri, CancellationToken token)
         {
             // 1. Get with mime type from HEAD
             using var headRequest = UnityWebRequest.Head(uri);
-            await headRequest.SendWebRequest().ToUniTask();
+            await headRequest.SendWebRequest().ToUniTask(cancellationToken: token);
 
             if (headRequest.result == UnityWebRequest.Result.Success)
             {
