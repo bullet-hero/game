@@ -346,7 +346,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `EditorService` — level lifecycle: `LoadLevelAsync`/`CreateLevelAsync`/`Save`/`Delete`, plus
   wiring `OperationBuffer`'s undo/redo events to force a player resimulate. `Save` is also the only
   place the level's advisory per-frame capacity hint is recomputed (`LevelCapacityUtils
-  .GetPeakUsage` → `Level.Settings.Capacity`), and `Initialize` flips
+  .GetPeakUsage` → `Level.Hints.Limits`), and `Initialize` flips
   `LevelPlayer.RoutineCapacityGrowth` on for the editor's lifetime (objects are created live here, so
   outgrowing the per-frame buffers is routine rather than an emergency) — same reset-on-Dispose shape
   as `EditorAudioMuteService`/`EditorPostProcessingService`. See `GamePlayer`'s CLAUDE.md

@@ -126,7 +126,7 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   animating; loop-range wrapping/pausing (`ApplyLoop`) only applies once `_data.loopRangeActive` is
   set (only `GameEditor.EditorPanelsService` sets it — see that folder's CLAUDE.md).
   `InitLevel` also preallocates the player's per-frame buffers for the level being loaded
-  (`LevelCapacityUtils.GetPeakUsage` + the level's own advisory `LevelSettings.Capacity` hint + an
+  (`LevelCapacityUtils.GetPeakUsage` + the level's own advisory `LevelHints.Limits` hint + an
   inframe reserve → `LevelPlayer.EnsureCapacity`), and `DisposeLevel` drops them back
   (`ResetCapacity`) — see `GamePlayer`'s CLAUDE.md "Frame capacities". This service is also what
   surfaces `LevelPlayer.CapacityLimitReached` to the player through `UserLogger`, since `GamePlayer`

@@ -1,5 +1,5 @@
 using System;
-using BH.SDK.Models.SettingGroups;
+using BH.SDK.Models.Hints;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Models
@@ -51,13 +51,13 @@ namespace BH.GamePlayer.Models
         }
 
         /// <summary> Reads a level's advisory capacity hint. Null (an old level, or one written by a
-        /// tool that doesn't know the field) reads as all zeroes - see LevelCapacityHint. </summary>
-        public static FrameCapacities FromHint(LevelLimitHints hint) => hint == null
+        /// tool that doesn't know the field) reads as all zeroes - see LevelHints.Limits. </summary>
+        public static FrameCapacities FromHint(LimitHints hint) => hint == null
             ? default
             : new FrameCapacities(hint.Instances, hint.ShapesOpaque, hint.ShapesTransparent,
                 hint.Effects, hint.Texts, hint.Tracks);
 
-        public readonly LevelLimitHints ToHint() =>
+        public readonly LimitHints ToHint() =>
             new(Instances, ShapesOpaque, ShapesTransparent, Effects, Texts, Tracks);
 
         public static FrameCapacities operator +(FrameCapacities a, FrameCapacities b) => new(

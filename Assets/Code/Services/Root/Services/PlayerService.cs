@@ -106,7 +106,7 @@ namespace BH.Services.Root.Services
             // never went through a launch screen), which reads as 0 and defers to the level.
             var seedOverride = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.Seed : LevelRules.NullSeed;
             _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState, seedOverride);
-            _player.TextCharacterCache.UpdateCache(_gameData.Level.Resources);
+            _player.TextCharacterCache.UpdateCache(_gameData.Level.Hints);
 
             EnsureLevelCapacity();
 
@@ -176,7 +176,7 @@ namespace BH.Services.Root.Services
             var shaders = _gameData.LevelState.ShapeInstances.Shaders;
             var measured = FrameCapacities.FromHint(LevelCapacityUtils.GetPeakUsage(_gameData.Level,
                 shape => shaders.TryGetValue(shape.ObjectId, out var opaque) && opaque));
-            var hinted = FrameCapacities.FromHint(_gameData.Level.Settings.LimitHints);
+            var hinted = FrameCapacities.FromHint(_gameData.Level.Hints?.Limits);
 
             // Room on top of the level itself: the reserved camera slot, plus the "inframe" objects
             // the editor and the player avatar create live - those are never part of the level file

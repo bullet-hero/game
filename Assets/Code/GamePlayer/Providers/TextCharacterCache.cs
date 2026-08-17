@@ -4,7 +4,7 @@ using BH.Core.Extensions;
 using BH.Core.Services;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Primitives.Resources;
-using BH.SDK.Models.Resources;
+using BH.SDK.Models.Hints;
 using BH.Shared.Collections;
 using LightSide;
 using Unity.Collections;
@@ -19,7 +19,7 @@ namespace BH.GamePlayer.Providers
     // frame each character appears on. Not part of the per-frame pipeline - LevelPlayer drives it at
     // level open and close.
     //
-    // The sets are read straight off the level (LevelResources.FontCharacters) rather than computed
+    // The sets are read straight off the level (LevelHints.FontCharacters) rather than computed
     // here by walking every text object, which is what this used to do through Core's
     // FontCharacterCache. That walk was load-time work repeated on every open for an answer the
     // editor already knows, and it had nowhere to put the result. Now the editor writes it into the
@@ -59,7 +59,7 @@ namespace BH.GamePlayer.Providers
 
         // Grow-only and unbounded, matching how the resource registries are sized: ResourceSettings
         // gives a starting count, not a ceiling. A ceiling here would be a second, weaker limit on
-        // top of the one that already decides this - LevelResources.FontCharacters' own cap - and it
+        // top of the one that already decides this - LevelHints.FontCharacters' own cap - and it
         // could only ever manifest as a font silently rendering unwarmed.
         //
         // No shrink, unlike TextsProvider's pool: nothing drives one (the cache is rebuilt per level,
@@ -91,20 +91,20 @@ namespace BH.GamePlayer.Providers
 
         /// <summary> Points the pool at one level's character sets, growing it to fit. Entries that
         /// resolve to nothing are skipped rather than warmed empty. </summary>
-        public void UpdateCache(LevelResources resources)
+        public void UpdateCache(LevelHints hints)
         {
             if (_disposed) return;
-            SetTextsActive(Warm(resources));
+            SetTextsActive(Warm(hints));
         }
 
         /// <summary> Fills pool slots from the bottom up, one per usable set, and reports how many
         /// ended up in use. </summary>
-        private int Warm(LevelResources resources)
+        private int Warm(LevelHints hints)
         {
-            if (resources?.FontCharacters == null) return 0;
+            if (hints?.FontCharacters == null) return 0;
 
             var count = 0;
-            foreach (var (fontResourceId, cached) in resources.FontCharacters)
+            foreach (var (fontResourceId, cached) in hints.FontCharacters)
             {
                 // Resolved the same way the text itself is, so a localized level warms the alphabet
                 // of the language it will actually be read in.

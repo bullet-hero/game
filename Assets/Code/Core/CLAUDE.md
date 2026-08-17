@@ -510,7 +510,7 @@ per-device preference) for a new level, a library export and the clipboard respe
   - The mask shares the entry and the version deliberately: a second store would mean a second
     counter that could disagree with this one about whether a slot is current.
   - The glyph-atlas warm-up sets that used to be computed here (the old `FontCharacterCache`) are
-    now authored data: `LevelResources.FontCharacters` in the SDK, built by `BH.SDK.Services
+    now authored data: `LevelHints.FontCharacters` in the SDK, built by `BH.SDK.Services
     .FontCharacterService`, refreshed by the editor on save and by the `gen_font_cache` generator on
     demand. The runtime never recomputes them and treats an absent set as "warm nothing".
 - `Services/Pools/BaseIdPool<TId>` subclasses (`InframeObjectIdPool`/`InframeEffectIdPool`) — issue/

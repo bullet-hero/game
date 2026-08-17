@@ -144,21 +144,21 @@ namespace BH.Services.GameEditor.Services
             _gameData.AssertLevel();
             _gameData.AssertMeta();
 
-            // Refresh the advisory per-frame capacity measurement (see LevelCapacityHint). Saving is
+            // Refresh the advisory per-frame capacity measurement (see LevelHints.Limits). Saving is
             // the only place it's recomputed - it's a whole-level sweep, and a stale hint costs
             // nothing worse than one reallocation at load time. The Auto verdicts come from
             // LevelState rather than being re-derived, so the hint splits the two shape pools the
             // same way the running player does (see PlayerService.EnsureLevelCapacity).
             var shaders = _gameData.LevelState.ShapeInstances.Shaders;
-            _gameData.Level.Settings.LimitHints = LevelCapacityUtils.GetPeakUsage(_gameData.Level,
+            _gameData.Level.Hints.Limits = LevelCapacityUtils.GetPeakUsage(_gameData.Level,
                 shape => shaders.TryGetValue(shape.ObjectId, out var opaque) && opaque);
 
-            // Same deal for the per-font character sets (see LevelResources.FontCharacters): also
+            // Same deal for the per-font character sets (see LevelHints.FontCharacters): also
             // advisory, also a whole-level sweep, and also pointless to recompute on every keystroke
             // - a set that lags the text by one save costs an unwarmed glyph, nothing more. The
             // gen_font_cache generator is the on-demand rebuild for a level that arrived from
             // elsewhere; this is what keeps the author's own levels current without them asking.
-            FontCharacterService.Apply(_gameData.Level.Resources, _gameData.Level.Game);
+            FontCharacterService.Apply(_gameData.Level.Hints, _gameData.Level.Game);
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             _levelLoader.ValidateLevelDirectory(levelDirectory);

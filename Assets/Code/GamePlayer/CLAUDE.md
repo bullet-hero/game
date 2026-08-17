@@ -36,13 +36,13 @@ objects nobody needs.
 
 **The two shape families cannot borrow from each other** — they are separate entity archetypes
 (see "The opaque/transparent split" below), so a level that fits in `ShapesTotal` can still overflow
-one of them. Both are sized from `LevelLimitHints.ShapesOpaque`/`ShapesTransparent`, both get their
+one of them. Both are sized from `LevelHints.Limits.ShapesOpaque`/`ShapesTransparent`, both get their
 own `Required*` counter, and their sum should exceed what the single old `Textures` number was.
 
 Capacity changes at three points, all of them going through `LevelPlayer`:
 1. **Preallocation** — `PlayerService.InitLevel` measures the level's heaviest frame
    (`BH.SDK.Utils.LevelCapacityUtils.GetPeakUsage`, raised by the level's own advisory
-   `LevelSettings.Capacity` hint and a reserve for inframe objects) and calls
+   `LevelHints.Limits` hint and a reserve for inframe objects) and calls
    `LevelPlayer.EnsureCapacity`.
 2. **Emergency growth** — `Simulate` checks `FrameIds.HasOverflow` right after `Build`; if the frame
    didn't fit it grows by `LevelCapacityProfile.GrowthFactor` and **rebuilds the same frame once**,
@@ -379,7 +379,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
   per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`), driven every `Simulate`.
   `TextCharacterCache` is the font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven
   directly by `LevelPlayer` at construction/`ClearLevel` — not part of the per-frame pipeline. It
-  reads the level's own `LevelResources.FontCharacters` and never computes anything: an absent or
+  reads the level's own `LevelHints.FontCharacters` and never computes anything: an absent or
   empty set means "warm nothing for this font", and text renders identically without it.
   - **`TextsProvider` holds two `PagedBufferManaged<char>`** (`Shared.Collections`), one slot per
     pool index, slot length `ValueRules.MaxGameString`: `_source` is what the author typed, `_output`

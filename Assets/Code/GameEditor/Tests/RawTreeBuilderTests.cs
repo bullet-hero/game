@@ -42,8 +42,8 @@ namespace BH.GameEditor.Tests
 
             var added = builder.ExpandChunk(root, RawRules.ChildrenChunk);
 
-            Assert.AreEqual(4, added);
-            Assert.AreEqual(new[] { "Audio", "Game", "Resources", "Settings" }, NamesOf(root.Children));
+            Assert.AreEqual(5, added);
+            Assert.AreEqual(new[] { "Audio", "Game", "Hints", "Resources", "Settings" }, NamesOf(root.Children));
         }
 
         [Test]
@@ -58,6 +58,8 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(2, builder.ExpandChunk(root, 2));
             Assert.IsTrue(root.HasMore);
             Assert.AreEqual(2, builder.ExpandChunk(root, 2));
+            Assert.IsTrue(root.HasMore);
+            Assert.AreEqual(1, builder.ExpandChunk(root, 2), "the last chunk is only as big as what is left");
             Assert.IsFalse(root.HasMore);
             Assert.AreEqual(0, builder.ExpandChunk(root, 2), "a fully loaded node adds nothing more");
         }

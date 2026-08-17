@@ -25,7 +25,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
     /// <summary>
     /// The Level Settings "Font Cache" tab: a read-only dump of
-    /// <see cref="BH.SDK.Models.Resources.LevelResources.FontCharacters"/> - which glyphs each font
+    /// <see cref="BH.SDK.Models.Hints.LevelHints.FontCharacters"/> - which glyphs each font
     /// is warmed with, per language.
     /// </summary>
     public class LevelFontCacheView : View
@@ -93,7 +93,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            var cache = _gameData.Level.Resources.FontCharacters;
+            var cache = _gameData.Level.Hints?.FontCharacters;
             if (cache != null)
             {
                 foreach (var (fontResourceId, cached) in cache)

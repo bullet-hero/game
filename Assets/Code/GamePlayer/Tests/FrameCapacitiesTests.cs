@@ -1,5 +1,5 @@
 using BH.GamePlayer.Models;
-using BH.SDK.Models.SettingGroups;
+using BH.SDK.Models.Hints;
 using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
@@ -177,7 +177,7 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void FromHint_ReadsEveryFamily()
         {
-            var hint = new LevelLimitHints(1, 2, 3, 4, 5, 6);
+            var hint = new LimitHints(1, 2, 3, 4, 5, 6);
             var capacities = FrameCapacities.FromHint(hint);
 
             Assert.AreEqual(1, capacities.Instances);

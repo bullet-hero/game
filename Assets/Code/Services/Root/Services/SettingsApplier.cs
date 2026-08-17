@@ -104,7 +104,7 @@ namespace BH.Services.Root.Services
             ApplyUnityLocale();
 
             if (_gameData.ValidLevel)
-                _player.TextCharacterCache.UpdateCache(_gameData.Level.Resources);
+                _player.TextCharacterCache.UpdateCache(_gameData.Level.Hints);
         }
 
         // Unity Localization keeps its own idea of the active language (LocalizationSettings
