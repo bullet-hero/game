@@ -1,4 +1,5 @@
 using BH.GameEditor.Composites.Fields;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
@@ -9,6 +10,8 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -26,21 +29,30 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// </summary>
     public class InspectorEventKeyCheckpointView : IInspectorEventKeyTrackView
     {
+        private static readonly List<string> SpaceChoices = new()
+        {
+            nameof(CheckpointSpace.World), nameof(CheckpointSpace.Camera),
+            nameof(CheckpointSpace.CameraPosition),
+        };
+
         private readonly Foldout _foldout;
         private readonly TextField _name;
         private readonly Toggle _active;
         private readonly Color4ValueView _color;
+        private readonly Vector2ValueView _position;
+        private readonly DropdownField _space;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
         private readonly AsyncRunner<ChangeEvent<string>> _textRunner;
-        private readonly CompositeDisposable _disposables = new(6);
+        private readonly CompositeDisposable _disposables = new(8);
 
         private readonly List<int> _frames = new();
         private readonly List<Checkpoint> _keyframes = new();
 
         private IColor4 _currentColor4;
+        private IVector2 _currentPosition;
 
         public bool IsBind => _frames.Count > 0;
         public bool HasEase => false;
@@ -61,9 +73,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _active = new Toggle("Active");
             _active.AddToClassList("toggle1");
             _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
+            _position = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+                ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Checkpoint.Position") { style = { flexGrow = 1 } };
+            _space = new DropdownField("Space", SpaceChoices, 0);
+            _space.AddToClassList("field1");
             _foldout.Add(_name);
             _foldout.Add(_active);
             _foldout.Add(_color);
+            _foldout.Add(_position);
+            _foldout.Add(_space);
 
             _editor = editor;
             _operationPool = operationPool;
@@ -73,6 +91,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _name.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
             _color.ValueChanged.Subscribe(OnColorChanged).AddTo(_disposables);
+            _position.ValueChanged.Subscribe(OnPositionChanged).AddTo(_disposables);
+            _space.SubscribeCallbackValue(OnSpaceChanged).AddTo(_disposables);
         }
 
         public void Bind(IReadOnlyList<int> frames)
@@ -86,6 +106,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             var keyframe = _keyframes[0];
             _currentColor4 = keyframe.Color4;
+            _currentPosition = keyframe.Position;
 
             _foldout.style.display = DisplayStyle.Flex;
             MixedValueUI.Write(_name, !MixedValue.AllEqual(_keyframes, k => k.Name), keyframe.Name);
@@ -94,6 +115,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _color.Bind(keyframe.Color4);
             _color.SetMixed(MixedValue.AllEqual(_keyframes, k => k.Color4)
                 ? ValueMixedMask.None : ValueMixedMask.All);
+            _position.Bind(keyframe.Position);
+            _position.SetMixed(MixedValue.AllEqual(_keyframes, k => k.Position)
+                ? ValueMixedMask.None : ValueMixedMask.All);
+            MixedValueUI.Write(_space, !MixedValue.AllEqual(_keyframes, k => k.Space), keyframe.Space.ToString());
         }
         public void Unbind()
         {
@@ -102,6 +127,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _keyframes.Clear();
             _foldout.style.display = DisplayStyle.None;
             _color.Unbind();
+            _position.Unbind();
         }
 
         // Checkpoint has no Ease - no-op, guarded by InspectorKeyView checking HasEase before calling this.
@@ -116,6 +142,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         {
             if (!IsBind) return;
             _currentColor4 = value;
+            Execute();
+        }
+        private void OnPositionChanged(IVector2 value)
+        {
+            if (!IsBind) return;
+            _currentPosition = value;
+            Execute();
+        }
+        private void OnSpaceChanged(ChangeEvent<string> evt)
+        {
+            if (!IsBind) return;
             Execute();
         }
         private UniTask OnTextChanged(ChangeEvent<string> evt, CancellationToken token)
@@ -136,14 +173,22 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         // A fresh keyframe per bound frame, never one shared instance: a keyframe carries its own
         // Frame, so reusing one would move every selected key onto the representative's frame.
         private void AddEdits(GroupBuilder builder)
-            => KeyTrackMultiEdit.AddEventEdits<OpGameKeyCheckpointValue>(builder, _frames,
-                frame => new Checkpoint(_name.value, _active.value, _currentColor4, frame));
+        {
+            var space = ReadSpace();
+            KeyTrackMultiEdit.AddEventEdits<OpGameKeyCheckpointValue>(builder, _frames,
+                frame => new Checkpoint(_name.value, _active.value, _currentColor4, frame,
+                    _currentPosition ?? Vector2Value.Zero, space));
+        }
+
+        private CheckpointSpace ReadSpace()
+            => Enum.TryParse<CheckpointSpace>(_space.value, out var parsed) ? parsed : CheckpointSpace.World;
 
         public void Dispose()
         {
             _disposables.Dispose();
             _textRunner.Dispose();
             _color.Dispose();
+            _position.Dispose();
         }
     }
 }

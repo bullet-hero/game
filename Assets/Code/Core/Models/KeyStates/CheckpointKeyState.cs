@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
+using BH.Core.Models.States;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Events;
 using BH.SDK.Rules;
@@ -8,18 +9,26 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates
 {
+    // TODO implement into game - nothing consumes a checkpoint yet, respawn position included.
+    // The position/space pair is carried here so the runtime mirror cannot fall behind the model
+    // while that work is pending; it is authored data, not a working respawn.
+
     [Serializable]
     public struct CheckpointKeyState : IKeyframeState
     {
         public int frame;
         public float time;
         public bool active;
+        public Vector2State position;
+        public CheckpointSpace space;
 
         public CheckpointKeyState(Checkpoint checkpoint, int framerate)
         {
             frame = checkpoint.Frame;
             time = FrameUtils.ToTime(frame, framerate);
             active = checkpoint.Active;
+            position = new Vector2State(checkpoint.Position);
+            space = checkpoint.Space;
         }
 
         public CheckpointKeyState(bool active, int frame, float time)
@@ -27,12 +36,16 @@ namespace BH.Core.Models.KeyStates
             this.active = active;
             this.frame = frame;
             this.time = time;
+            position = Vector2State.Default;
+            space = CheckpointSpace.World;
         }
         public CheckpointKeyState(bool active)
         {
             this.active = active;
             frame = FrameRules.MinFrame;
             time = FrameRules.MinTime;
+            position = Vector2State.Default;
+            space = CheckpointSpace.World;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

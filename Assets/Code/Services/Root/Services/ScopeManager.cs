@@ -32,8 +32,25 @@ namespace BH.Services.Root.Services
             foreach (var binding in settings.Bindings)
                 _scopePrefabs.Add(binding.Key, binding.Scope);
         }
+        // Unloading here is what gives the app a DETERMINISTIC teardown, and leaving it out is not a
+        // missing nicety - it breaks the screen's UI teardown outright. The screen's visual tree
+        // belongs to a `PanelRenderer` fed by the one shared `PanelSettings`, and `Services.Root`'s
+        // `OverlayUIPanelService.Dispose` clears that asset's `targetTexture`, which makes UI Toolkit
+        // release every element of the panel. VContainer disposes in reverse registration order, so
+        // this service is torn down BEFORE that one - meaning the screen either unloads right here,
+        // while its tree is still alive, or it waits for Unity to destroy its GameObject on its own
+        // and `RootChildService.Dispose` then walks a released tree ("You can't modify a VisualElement
+        // after its resources are released", thrown once per view that touches its own elements).
+        //
+        // Ordering it the other way round is not an option: the panel must have a target before the
+        // first screen is created from `Boot()`, which is why `OverlayUIPanelService` is registered
+        // first in the first place.
+
+        /// <summary> Unloads the active screen before anything the panel depends on goes away. </summary>
         public void Dispose()
         {
+            Unload();
+
             _onLoad.Dispose();
             _onUnloaded.Dispose();
         }

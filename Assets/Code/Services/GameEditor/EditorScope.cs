@@ -108,6 +108,7 @@ namespace BH.Services.GameEditor
             builder.Register<LevelEffectsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelPrefabsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<AfterBeatFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

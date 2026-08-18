@@ -233,6 +233,8 @@
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
                     <ui:Button text="Create" name="resources-themes-add" class="btn1" style="flex-grow: 1;"/>
                     <ui:Button text="Import" name="resources-themes-import" class="btn1" style="flex-grow: 1;"/>
+                    <ui:Button text="Import .vgt" name="resources-themes-import-afterbeat" class="btn1" style="flex-grow: 1;"/>
+                    <ui:Button text="Export .vgt" name="resources-themes-export-afterbeat" class="btn1" style="flex-grow: 1;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="effects-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -249,7 +251,9 @@
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:TextField placeholder-text="New prefab name..." name="resources-prefabs-name" class="searchfield1" style="flex-grow: 1; margin-right: 4px;"/>
                     <ui:Button text="Create" name="resources-prefabs-add" class="btn1" style="width: 80px; margin-right: 4px;"/>
-                    <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="width: 80px;"/>
+                    <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="width: 80px; margin-right: 4px;"/>
+                    <ui:Button text="Import .vgp" name="resources-prefabs-import-afterbeat" class="btn1" style="width: 100px; margin-right: 4px;"/>
+                    <ui:Button text="Export .vgp" name="resources-prefabs-export-afterbeat" class="btn1" style="width: 100px;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="rules-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -297,6 +301,11 @@
                     <ui:Label text="&quot;metadata&quot; File Format" class="text1" style="width: 40%;"/>
                     <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="metadata-format" class="dropdown1" style="flex-grow: 1;"/>
                     <ui:Button text="Save" name="metadata-format-save" class="btn-dangerous1" style="width: 20%;"/>
+                </ui:VisualElement>
+                <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
+                    <ui:Label text="Export to Afterbeat" class="text1" style="width: 40%;"/>
+                    <ui:Label text="" name="afterbeat-export-status" class="text1" style="flex-grow: 1;"/>
+                    <ui:Button text="Export" name="afterbeat-export" class="btn-dangerous1" style="width: 20%;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

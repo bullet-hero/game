@@ -272,8 +272,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 99e0834a8f12bfd4793a5296afa80c9d, type: 2}
   - {fileID: 11400000, guid: c65537584d223bc4ba39b5b8736a7a2a, type: 2}
   - {fileID: 11400000, guid: 34c4b7091532bc841beb09e9cc9422bb, type: 2}
-  - {fileID: 11400000, guid: 425c1871e6f71504eaa95c5ef87e1294, type: 2}
-  - {fileID: 11400000, guid: 7391efb9b37c180478d8342b5ba57226, type: 2}
   _shapeMeshes: {fileID: 11400000, guid: 0f794fade7303774d9802555697a9551, type: 2}
   _easePresets:
   - {fileID: 11400000, guid: 50ffcea651bd80c468b0662bd4ec41a1, type: 2}

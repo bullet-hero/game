@@ -36,6 +36,10 @@ namespace BH.Services.Root.Services
             foreach (var view in _views)
                 _viewManager.RegisterView(view);
         }
+        // Every view's teardown here touches its own VisualElements, so this must run while the
+        // screen's tree is still alive. What keeps it that way is `ScopeManager.Dispose` unloading
+        // the active screen rather than waiting for Unity to destroy its GameObject - see the note
+        // on that method.
         public void Dispose()
         {
             _viewManager.Clear();

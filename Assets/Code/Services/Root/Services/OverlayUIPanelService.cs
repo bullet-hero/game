@@ -86,6 +86,9 @@ namespace BH.Services.Root.Services
             Rebuild();
         }
 
+        // Clearing `targetTexture` makes UI Toolkit RELEASE every element of the panel, so no screen
+        // may still be alive by the time this runs - `ScopeManager.Dispose` unloads the active one
+        // first, which VContainer's reverse-registration-order disposal guarantees.
         public void Dispose()
         {
             if (_panelSettings)

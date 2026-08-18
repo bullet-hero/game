@@ -3,6 +3,7 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Views;
+using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;
@@ -35,6 +36,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _levelFormatSave;
         private readonly Button _metadataFormatSave;
 
+        private readonly AfterBeatFolderService _afterBeatFolders;
+        private readonly UserLogger _userLogger;
+        private readonly Button _afterBeatExport;
+        private readonly Label _afterBeatExportStatus;
+
         private readonly AsyncRunner<ClickEvent> _deleteLevelRunner;
         private readonly AsyncRunner<ClickEvent> _levelFormatRunner;
         private readonly AsyncRunner<ClickEvent> _metadataFormatRunner;
@@ -42,8 +48,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
+            AfterBeatFolderService afterBeatFolders, UserLogger userLogger,
             ScreenPanel panel, VisualElement root) : base(root)
         {
+            _afterBeatFolders = afterBeatFolders;
+            _userLogger = userLogger;
+
             _deleteLevelOpen = root.Q<Button>("delete-level-open");
 
             _manager = manager;
@@ -57,6 +67,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _metadataFormat = root.Q<DropdownField>("metadata-format");
             _levelFormatSave = root.Q<Button>("level-format-save");
             _metadataFormatSave = root.Q<Button>("metadata-format-save");
+            _afterBeatExport = root.Q<Button>("afterbeat-export");
+            _afterBeatExportStatus = root.Q<Label>("afterbeat-export-status");
 
             _deleteLevelRunner = new AsyncRunner<ClickEvent>(DeleteLevel);
             _levelFormatRunner = new AsyncRunner<ClickEvent>(SaveLevelFormat);
@@ -73,6 +85,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _deleteLevelCancel.SubscribeCallback<ClickEvent>(DeleteLevelCancel).AddTo(_disposables);
             _levelFormatSave.SubscribeCallback<ClickEvent>(_levelFormatRunner.CallAsync).AddTo(_disposables);
             _metadataFormatSave.SubscribeCallback<ClickEvent>(_metadataFormatRunner.CallAsync).AddTo(_disposables);
+            _afterBeatExport.SubscribeCallback<ClickEvent>(ExportToAfterBeat).AddTo(_disposables);
 
             _deleteLevelRunner.AddTo(_disposables);
             _levelFormatRunner.AddTo(_disposables);
@@ -92,6 +105,40 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _levelFormat.index = SerializationModeUtils.ToIndex(_gameData.MetaInfo.LevelFormat);
             _metadataFormat.index = SerializationModeUtils.ToIndex(_gameData.MetaInfo.MetaFormat);
+
+            _afterBeatExport.SetEnabled(_afterBeatFolders.IsSupported);
+            _afterBeatExportStatus.text = _afterBeatFolders.IsSupported
+                ? string.Empty
+                : "Not available on this platform";
+        }
+
+        // Writes the level out as an Afterbeat level folder. It belongs on this tab for the same
+        // reason the format dropdowns do: it touches FILES rather than content, and it writes them
+        // somewhere outside the game's own folders. What it CANNOT carry is not a footnote - the
+        // report is pushed into the console the author already has open, one line per cause.
+        private void ExportToAfterBeat(ClickEvent evt)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var folder = _afterBeatFolders.PickAndWrite(_gameData.Level, _gameData.MetaInfo.Meta, out var report);
+            if (string.IsNullOrEmpty(folder))
+            {
+                _afterBeatExportStatus.text = "Export cancelled";
+                return;
+            }
+
+            _afterBeatExportStatus.text = folder;
+            _userLogger.Info($"Exported to Afterbeat: {folder}");
+
+            if (report == null || report.IsClean)
+            {
+                _userLogger.Info("Nothing was lost in the export.");
+                return;
+            }
+
+            _userLogger.Warn($"Afterbeat export: {report.Issues.Count} note(s). The song is not copied - " +
+                             "put it in the exported folder by hand.");
+            foreach (var issue in report.Issues) _userLogger.Warn(issue.ToString());
         }
         protected override void DisposeImpl()
         {

@@ -42,6 +42,20 @@ namespace BH.Services.GameEditor.Services
             return paths.Length > 0 ? paths[0] : null;
         }
 
+        /// <param name="title">Dialog title</param>
+        /// <returns>The chosen absolute folder path, or null if unsupported/cancelled.</returns>
+        public string PickFolder(string title)
+        {
+            if (!IsSupported)
+            {
+                BHLogger.LogWarning<FileSystemService>("No native folder picker on this platform (Windows/Mac/Linux only).");
+                return null;
+            }
+
+            var paths = StandaloneFileBrowser.OpenFolderPanel(title, string.Empty, false);
+            return paths.Length > 0 ? paths[0] : null;
+        }
+
         /// <summary> Reveals a folder in the OS file explorer (Explorer/Finder/xdg-open). </summary>
         public void OpenFolder(string path) => PathUtils.OpenFolder(path);
     }

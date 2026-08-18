@@ -48,6 +48,21 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
             return prefabId;
         }
+        /// <summary> Adds a prefab that already has its content - an imported one. Unlike
+        /// <see cref="AddPrefab(string)"/> it keeps the template's own id, so a re-import of the
+        /// same source updates the same prefab instead of piling up copies; an id already present
+        /// is refused rather than silently replacing what is there. </summary>
+        public void AddPrefab(Prefab prefab)
+        {
+            if (prefab == null) throw new ArgumentNullException(nameof(prefab));
+            if (_gameData.Level.Resources.Prefabs.ContainsKey(prefab.PrefabId))
+                throw new InvalidOperationException($"Prefab {prefab.PrefabId} already exists in this level's resources.");
+
+            var operation = _operationPool.Get<OpLevelAddPrefabResource>();
+            operation.Init(prefab);
+            _levelEditor.Execute(operation, _gameData);
+        }
+
         public void RenamePrefab(PrefabId prefabId, string newName)
         {
             var currentFrameDuration = _gameData.Level.Resources.Prefabs[prefabId].FrameDuration;
