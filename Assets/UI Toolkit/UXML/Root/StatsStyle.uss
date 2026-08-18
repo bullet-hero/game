@@ -1,0 +1,22 @@
+/* Diagnostics readout drawn over every screen. Deliberately its own translucent black plate rather
+   than one of Style.uss' bg classes: this sits on top of arbitrary level content in arbitrary
+   themes, so it needs a ground of its own that neither theme can turn unreadable. */
+
+.stats-panel {
+    background-color: rgba(0, 0, 0, 0.6);
+    border-radius: 8px;
+    padding: 4px 8px 6px 8px;
+    align-items: flex-start;
+}
+
+.stats-title {
+    -unity-font-style: bold;
+    margin: 4px 0 0 0;
+    padding: 0;
+}
+
+.stats-line {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}

@@ -2,8 +2,10 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
+using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
 using UniRx;
+using Unity.Mathematics;
 using UnityEngine.UIElements;
 
 // ReSharper disable InconsistentNaming
@@ -60,6 +62,15 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Graphics_PostProcessing_RenderAnalogGlitch;
         public readonly Toggle Graphics_PostProcessing_RenderDigitalGlitch;
         
+        public readonly Toggle Interface_StatsActive;
+        public readonly FloatField Interface_StatsAlignmentX;
+        public readonly FloatField Interface_StatsAlignmentY;
+
+        // The grid writes nothing itself - it pushes the picked point through the same two fields a
+        // hand-typed number goes through, so one change path serves both and the model is written in
+        // exactly one place.
+        private readonly AlignmentPresetGridWrapper _statsAlignmentPresets;
+
         public readonly Toggle GameEditor_Autosave;
         public readonly FloatField GameEditor_AutosaveRate;
         public readonly IntegerField GameEditor_MaxAutosaveFiles;
@@ -120,6 +131,11 @@ namespace BH.Services.Shared.Utils
             Graphics_PostProcessing_RenderAnalogGlitch = root.Q<Toggle>("graphics-postprocessing-render-analog-glitch");
             Graphics_PostProcessing_RenderDigitalGlitch = root.Q<Toggle>("graphics-postprocessing-render-digital-glitch");
             
+            Interface_StatsActive = root.Q<Toggle>("interface-stats-active");
+            Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
+            Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
+            _statsAlignmentPresets = new AlignmentPresetGridWrapper(root, "interface-stats-preset");
+
             GameEditor_Autosave = root.Q<Toggle>("game-editor-autosave");
             GameEditor_AutosaveRate = root.Q<FloatField>("game-editor-autosave-rate");
             GameEditor_MaxAutosaveFiles = root.Q<IntegerField>("game-editor-max-autosave-files");
@@ -173,6 +189,11 @@ namespace BH.Services.Shared.Utils
             Graphics_PostProcessing_RenderAnalogGlitch.SubscribeCallbackValue(Graphics_PostProcessing_RenderAnalogGlitch_Changed).AddTo(_disposables);
             Graphics_PostProcessing_RenderDigitalGlitch.SubscribeCallbackValue(Graphics_PostProcessing_RenderDigitalGlitch_Changed).AddTo(_disposables);
             
+            Interface_StatsActive.SubscribeCallbackValue(Interface_StatsActive_Changed).AddTo(_disposables);
+            Interface_StatsAlignmentX.SubscribeCallbackValue(Interface_StatsAlignmentX_Changed).AddTo(_disposables);
+            Interface_StatsAlignmentY.SubscribeCallbackValue(Interface_StatsAlignmentY_Changed).AddTo(_disposables);
+            _statsAlignmentPresets.Picked.Subscribe(Interface_StatsAlignment_Picked).AddTo(_disposables);
+
             GameEditor_Autosave.SubscribeCallbackValue(GameEditor_Autosave_Changed).AddTo(_disposables);
             GameEditor_AutosaveRate.SubscribeCallbackValue(GameEditor_AutosaveRate_Changed).AddTo(_disposables);
             GameEditor_MaxAutosaveFiles.SubscribeCallbackValue(GameEditor_MaxAutosaveFiles_Changed).AddTo(_disposables);
@@ -204,6 +225,7 @@ namespace BH.Services.Shared.Utils
         public void Dispose()
         {
             Unregister();
+            _statsAlignmentPresets.Dispose();
         }
         
         private void General_ResourceParallelLoadCount_Changed(ChangeEvent<int> e)
@@ -213,6 +235,27 @@ namespace BH.Services.Shared.Utils
         private void General_Language_Changed(ChangeEvent<string> e)
             { _gameData.Settings.General.Language = CodeOfChoice(e.newValue); _onAnyChanged.OnNext(Unit.Default); }
         // TODO bug on start, it changes on loading, also for all other enums (i guess)
+
+        private void Interface_StatsActive_Changed(ChangeEvent<bool> e)
+            { _gameData.Settings.Interface.StatsActive = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void Interface_StatsAlignmentX_Changed(ChangeEvent<float> e)
+            { _gameData.Settings.Interface.StatsAlignmentX = e.newValue; RefreshStatsAlignmentPresets(); _onAnyChanged.OnNext(Unit.Default); }
+        private void Interface_StatsAlignmentY_Changed(ChangeEvent<float> e)
+            { _gameData.Settings.Interface.StatsAlignmentY = e.newValue; RefreshStatsAlignmentPresets(); _onAnyChanged.OnNext(Unit.Default); }
+
+        // Assigning the fields is the whole action: each raises its own ChangeEvent, which writes the
+        // model and reports the change exactly as typing the number would.
+        private void Interface_StatsAlignment_Picked(float2 preset)
+        {
+            Interface_StatsAlignmentX.value = preset.x;
+            Interface_StatsAlignmentY.value = preset.y;
+        }
+        private void RefreshStatsAlignmentPresets()
+        {
+            _statsAlignmentPresets.SetCurrent(new float2(
+                _gameData.Settings.Interface.StatsAlignmentX,
+                _gameData.Settings.Interface.StatsAlignmentY));
+        }
 
         private void Audio_Volume_Changed(ChangeEvent<float> e)
             { _gameData.Settings.Audio.Volume = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
@@ -343,6 +386,11 @@ namespace BH.Services.Shared.Utils
             Graphics_PostProcessing_RenderAnalogGlitch.value = _gameData.Settings.Graphics.PostProcessing.RenderAnalogGlitch;
             Graphics_PostProcessing_RenderDigitalGlitch.value = _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch;
             
+            Interface_StatsActive.value = _gameData.Settings.Interface.StatsActive;
+            Interface_StatsAlignmentX.value = _gameData.Settings.Interface.StatsAlignmentX;
+            Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;
+            RefreshStatsAlignmentPresets();
+
             GameEditor_Autosave.value = _gameData.Settings.GameEditor.Autosave;
             GameEditor_AutosaveRate.value = _gameData.Settings.GameEditor.AutosaveRate;
             GameEditor_MaxAutosaveFiles.value = _gameData.Settings.GameEditor.MaxAutosaveFiles;
@@ -394,6 +442,10 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.PostProcessing.RenderWhiteBalance = Graphics_PostProcessing_RenderWhiteBalance.value;
             _gameData.Settings.Graphics.PostProcessing.RenderAnalogGlitch = Graphics_PostProcessing_RenderAnalogGlitch.value;
             _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch = Graphics_PostProcessing_RenderDigitalGlitch.value;
+
+            _gameData.Settings.Interface.StatsActive = Interface_StatsActive.value;
+            _gameData.Settings.Interface.StatsAlignmentX = Interface_StatsAlignmentX.value;
+            _gameData.Settings.Interface.StatsAlignmentY = Interface_StatsAlignmentY.value;
 
             _gameData.Settings.GameEditor.Autosave = GameEditor_Autosave.value;
             _gameData.Settings.GameEditor.AutosaveRate = GameEditor_AutosaveRate.value;

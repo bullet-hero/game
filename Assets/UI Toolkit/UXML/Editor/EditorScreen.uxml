@@ -980,6 +980,27 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
+    <!-- What a conversion to or from another game's format had to give up. Declared after the
+         modals that start one (the level generator screen, the export confirmation), because it is
+         the answer to an action taken in them and has to render over whatever is still open.
+         Its rows are built in code (InteropReportView): the count is per-conversion, and a row is a
+         line of text rather than an arrangement worth laying out here. -->
+    <ui:VisualElement name="interop-report-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 12%; right: 18%; bottom: 12%; left: 18%;">
+            <ui:VisualElement name="top" style="height: 60px; flex-direction: row; align-items: center;">
+                <ui:Label text="Conversion Notes" name="interop-report-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 32px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Label text="" name="interop-report-summary" class="text1" style="flex-shrink: 0; font-size: 24px; white-space: normal; margin-bottom: 6px;"/>
+                <ui:ScrollView name="interop-report-list" class="scrollview1" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 70px; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Copy All" name="interop-report-copy" class="btn1" style="flex-shrink: 0; font-size: 26px;"/>
+                <ui:Button text="OK" name="interop-report-ok" class="btn1" style="flex-shrink: 0; font-size: 26px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
     <!-- After even the dangerous-action modal: a context menu is opened ON something, so whatever it
          was opened on has to stay under it. The backdrop is transparent rather than dimmed - this is
          not a modal, it is a menu that closes when the author looks elsewhere. Its items are built in

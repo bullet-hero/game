@@ -53,15 +53,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Dictionary<string, object> _parametersByKey = new();
         private readonly List<(ILevelGenerator generator, Button button)> _presetButtons = new();
 
+        private readonly InteropReportView _interopReport;
+
         private ILevelGenerator _current;
         private GeneratorForm _form;
 
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
             GeneratorFormBuilder formBuilder, FileSystemService fileSystem,
             AfterBeatFolderService afterBeatFolders, PrefabMaterializer prefabMaterializer,
-            UserLogger userLogger, GameData gameData,
+            UserLogger userLogger, GameData gameData, InteropReportView interopReport,
             VisualElement root) : base(root)
         {
+            _interopReport = interopReport;
             _editorService = editorService;
             _manager = manager;
             _formBuilder = formBuilder;
@@ -293,8 +296,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     false, ref _gameData.LevelState);
         }
 
-        // Everything the conversion had to give up, in the console the author already has open.
-        // A silent lossy import is exactly what the report exists to prevent.
+        // Everything the conversion had to give up. A silent lossy import is exactly what the report
+        // exists to prevent - but a dozen lines in the console, one per note, is a form of silence
+        // too: it reads as the chatter every other action also writes there. So the log gets the one
+        // line that says there is something to look at, and the window gets what to look at.
         private void ReportInterop()
         {
             if (_current is not AfterBeatLevelGenerator generator) return;
@@ -302,14 +307,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var report = generator.LastReport;
             if (report == null) return;
 
+            var summary = InteropTextService.Summary(report, ImportName);
             if (report.IsClean)
             {
-                _userLogger.Info("Afterbeat import finished with nothing lost.");
+                _userLogger.Info(summary);
                 return;
             }
 
-            _userLogger.Warn($"Afterbeat import: {report.Issues.Count} note(s).");
-            foreach (var issue in report.Issues) _userLogger.Warn(issue.ToString());
+            _userLogger.Warn(summary);
+            _interopReport.Open(report, ImportName);
         }
+
+        private const string ImportName = "Afterbeat import";
     }
 }

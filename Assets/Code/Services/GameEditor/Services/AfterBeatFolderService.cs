@@ -34,6 +34,12 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Cover art, from version 3.0 onwards. </summary>
         public const string LogoFileName = "level.jpg";
 
+        // A real workshop folder ships its cover as cover.jpg, not as the level.jpg the changelog
+        // pages name - so probing for one name alone imports a level with no art at all. Both are
+        // tried, in the order a newer file wins, and the one this project writes back is still
+        // LogoFileName: an export has to pick one, and the documented name is the one to pick.
+        private static readonly string[] LogoFileNames = { LogoFileName, "cover.jpg" };
+
         private static readonly string[] AudioExtensions = { ".ogg", ".mp3", ".wav" };
 
         private readonly FileSystemService _fileSystem;
@@ -87,7 +93,7 @@ namespace BH.Services.GameEditor.Services
             target.Create();
 
             CopyIfPresent(FindAudio(sourceFolder), target.FullName);
-            CopyIfPresent(Path.Combine(sourceFolder, LogoFileName),
+            CopyIfPresent(FindLogo(sourceFolder),
                 Path.Combine(target.FullName, FileNames.LogoFileNameJpg));
         }
 
@@ -124,6 +130,13 @@ namespace BH.Services.GameEditor.Services
                 File.WriteAllText(Path.Combine(folder, LevelFileName), exported.LevelJson);
                 if (!string.IsNullOrEmpty(exported.MetaJson))
                     File.WriteAllText(Path.Combine(folder, "metadata" + MetaExtension), exported.MetaJson);
+
+                // Afterbeat reads the cover from beside the level document rather than out of the
+                // metadata, so the file itself is the only way to carry one across. Its own reader
+                // wants a .jpg, so a level whose art is the .png this project prefers travels
+                // without one rather than with a mislabelled file.
+                CopyIfPresent(FindFirst(PathUtils.GetLevelDirectoryInfo(meta.LevelId).FullName,
+                    FileNames.LogoFileNameJpg), Path.Combine(folder, LogoFileName));
                 return true;
             }
             catch (IOException exception)
@@ -166,6 +179,18 @@ namespace BH.Services.GameEditor.Services
         #endregion
 
         #region Probing
+
+        private static string FindLogo(string folder) => FindFirst(folder, LogoFileNames);
+
+        private static string FindFirst(string folder, params string[] fileNames)
+        {
+            foreach (var name in fileNames)
+            {
+                var path = Path.Combine(folder, name);
+                if (File.Exists(path)) return path;
+            }
+            return null;
+        }
 
         private static string FindAudio(string folder)
         {

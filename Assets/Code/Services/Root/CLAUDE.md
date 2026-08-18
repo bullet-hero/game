@@ -78,6 +78,20 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   copy/save a report or open the reports folder. Registered per-scope the same way as `SettingsView`
   (one instance per screen, all fed by the single app-wide `ErrorReportService`).
 
+## ViewsUnmanaged/
+
+- `ViewsUnmanaged/StatsOverlayView.cs` — the diagnostics readout (frame timings, per-frame buffer
+  usage, level size, process memory) drawn over *every* screen. Registered **in
+  `RootChildLifetimeScope` itself**, not per scope (`RegisterViewUnmanaged`, so it belongs to no
+  navigation stack and a Back press can never reach it) — which means every screen's root asset MUST
+  carry a `stats-overlay` element or the registration throws and that screen never builds. It is
+  driven purely by `UserSettings.Interface` (`StatsActive` + the alignment pair) through
+  `GameData.OnSettingsChanged`; `Core`'s `UIMath.AlignmentToUIAnchor` is what turns the level-space
+  alignment into UI Toolkit's own Y-down space, and `Shared`'s `FrameTimeSampler` owns the rolling
+  window. Three cadences on purpose: sample every tick, rebuild the text at 10 Hz, walk the level
+  (`BH.SDK.Utils.LevelStatsUtils`) once a second — a per-frame text rebuild makes the overlay show up
+  in the numbers it is measuring, and the level walk is O(objects).
+
 ## Central services (read these first)
 
 - `Services/ErrorReportService.cs` — app-wide crash/error catcher, registered **first** in

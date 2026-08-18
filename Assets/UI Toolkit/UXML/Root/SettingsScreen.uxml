@@ -212,6 +212,32 @@
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(82306785603584)"/>
                 </Bindings>
             </ui:Tab>
+            <ui:Tab label="Interface">
+                <ui:ScrollView class="scrollview1">
+                    <ui:Label text="Statistics Overlay" class="header text1" style="-unity-font-style: bold;"/>
+                    <ui:Toggle label="Show Statistics" name="interface-stats-active" tooltip="Draws a diagnostics readout over every screen: frame timings, per-frame buffer usage, level size and process memory. Never interactive - clicks pass through it." class="toggle1"/>
+                    <ui:Label text="Alignment" class="header text1" style="-unity-font-style: bold;"/>
+                    <ui:VisualElement name="interface-stats-presets" style="flex-direction: column; align-self: flex-start;">
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Button name="interface-stats-preset-lt" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_1%20Left_Top.psd?fileID=2800000&amp;guid=0fbb6cbf7fca9da4ba90c743a4832ee9&amp;type=3#Anchor_1 Left_Top&quot;); aspect-ratio: 1;"/>
+                        <ui:Button name="interface-stats-preset-ct" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_2%20Center_Top.psd?fileID=2800000&amp;guid=8b3b9eae8773bfc4c9fff9fca6d9b28f&amp;type=3#Anchor_2 Center_Top&quot;); aspect-ratio: 1;"/>
+                        <ui:Button name="interface-stats-preset-rt" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_3%20Right_Top.psd?fileID=2800000&amp;guid=e50e389e52775f249b5f36bd0db7add2&amp;type=3#Anchor_3 Right_Top&quot;); aspect-ratio: 1;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Button name="interface-stats-preset-lm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_4%20Left_Middle.psd?fileID=2800000&amp;guid=300a32c6fb53e774eaf16a8bb025f82e&amp;type=3#Anchor_4 Left_Middle&quot;); aspect-ratio: 1;"/>
+                        <ui:Button name="interface-stats-preset-cm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_5%20Center_Middle.psd?fileID=2800000&amp;guid=966173fe0a84eb34284cf61b2d371bb0&amp;type=3#Anchor_5 Center_Middle&quot;); aspect-ratio: 1;"/>
+                        <ui:Button name="interface-stats-preset-rm" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_6%20Right_Middle.psd?fileID=2800000&amp;guid=ed0abb03e87397348afbbc462f29f77a&amp;type=3#Anchor_6 Right_Middle&quot;); aspect-ratio: 1;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Button name="interface-stats-preset-lb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_7%20Left_Bottom.psd?fileID=2800000&amp;guid=8540e05291f791048a2b51cf26648e84&amp;type=3#Anchor_7 Left_Bottom&quot;); aspect-ratio: 1;"/>
+                        <ui:Button name="interface-stats-preset-cb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_8%20Center_Bottom.psd?fileID=2800000&amp;guid=0066bd30be6b4494ca6400f986e5beb8&amp;type=3#Anchor_8 Center_Bottom&quot;); aspect-ratio: 1;"/>
+                        <ui:Button name="interface-stats-preset-rb" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_9%20Right_Bottom.psd?fileID=2800000&amp;guid=4933e4dff54690b40a41fd8ce26337dc&amp;type=3#Anchor_9 Right_Bottom&quot;); aspect-ratio: 1;"/>
+                    </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:FloatField label="Alignment X" value="0" name="interface-stats-alignment-x" tooltip="0 is the left screen edge, 1 the right one." class="field1"/>
+                    <ui:FloatField label="Alignment Y" value="1" name="interface-stats-alignment-y" tooltip="0 is the bottom screen edge, 1 the top one - the same convention level content is authored in." class="field1"/>
+                </ui:ScrollView>
+            </ui:Tab>
             <ui:Tab label="Game Editor">
                 <ui:ScrollView class="scrollview1">
                     <ui:Toggle label="Auto Save" name="game-editor-autosave" value="true" class="toggle1">

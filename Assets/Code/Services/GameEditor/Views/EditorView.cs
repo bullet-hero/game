@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
@@ -64,6 +64,8 @@ namespace BH.Services.GameEditor.Views
         private readonly ClipboardService _clipboard;
         private readonly ClipboardView _clipboardView;
         private readonly ContextMenuView _contextMenuView;
+        private readonly InteropReportView _interopReportView;
+        private readonly DangerousActionView _dangerousActionView;
         private readonly SelectionSummaryService _selectionSummary;
         private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
 
@@ -160,9 +162,12 @@ namespace BH.Services.GameEditor.Views
             ClipboardService clipboard, ClipboardView clipboardView,
             ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
             EditorCommandRegistry commands, SearchPaletteView searchPaletteView,
-            DeleteSelectionService deleteSelection,
+            DeleteSelectionService deleteSelection, InteropReportView interopReportView,
+            DangerousActionView dangerousActionView,
             VisualElement root) : base(root)
         {
+            _interopReportView = interopReportView;
+            _dangerousActionView = dangerousActionView;
             _commands = commands;
             _searchPaletteView = searchPaletteView;
             _deleteSelection = deleteSelection;
@@ -272,6 +277,14 @@ namespace BH.Services.GameEditor.Views
             AddChild(clipboardView);
             AddChild(_searchPaletteView);
             AddChild(_contextMenuView);
+
+            // Both are modals opened from views that are not ViewParents themselves - the level
+            // generator screen, the export tab, the resource tabs, the generators window. An
+            // unmanaged view nobody adopts never runs InitializeImpl, so it opens with every one of
+            // its buttons inert, close included, and the only way out is another screen. They are
+            // adopted HERE because this view is the one that is up for as long as the editor is.
+            AddChild(_interopReportView);
+            AddChild(_dangerousActionView);
 
             _disposables = new CompositeDisposable(32);
         }

@@ -2,6 +2,7 @@
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
@@ -38,6 +39,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly AfterBeatFolderService _afterBeatFolders;
         private readonly UserLogger _userLogger;
+        private readonly InteropReportView _interopReport;
         private readonly Button _afterBeatExport;
         private readonly Label _afterBeatExportStatus;
 
@@ -49,10 +51,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
             AfterBeatFolderService afterBeatFolders, UserLogger userLogger,
-            ScreenPanel panel, VisualElement root) : base(root)
+            InteropReportView interopReport, ScreenPanel panel, VisualElement root) : base(root)
         {
             _afterBeatFolders = afterBeatFolders;
             _userLogger = userLogger;
+            _interopReport = interopReport;
 
             _deleteLevelOpen = root.Q<Button>("delete-level-open");
 
@@ -112,10 +115,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 : "Not available on this platform";
         }
 
+        private const string ExportName = "Afterbeat export";
+
         // Writes the level out as an Afterbeat level folder. It belongs on this tab for the same
         // reason the format dropdowns do: it touches FILES rather than content, and it writes them
         // somewhere outside the game's own folders. What it CANNOT carry is not a footnote - the
-        // report is pushed into the console the author already has open, one line per cause.
+        // console gets the one line that says how much, and the report window gets what.
         private void ExportToAfterBeat(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
@@ -136,9 +141,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return;
             }
 
-            _userLogger.Warn($"Afterbeat export: {report.Issues.Count} note(s). The song is not copied - " +
+            _userLogger.Warn($"{InteropTextService.Summary(report, ExportName)} The song is not copied - " +
                              "put it in the exported folder by hand.");
-            foreach (var issue in report.Issues) _userLogger.Warn(issue.ToString());
+            _interopReport.Open(report, ExportName);
         }
         protected override void DisposeImpl()
         {

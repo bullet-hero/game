@@ -1,5 +1,7 @@
 using System;
 using BH.Services.Root.Services;
+using BH.Services.Root.ViewsUnmanaged;
+using BH.Services.Shared.Utils;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -57,6 +59,12 @@ namespace BH.Services.Root.Utils
             builder.RegisterInstance(_panel).AsSelf();
 
             builder.Register<RootChildService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // Registered here rather than per screen on purpose: a diagnostics readout missing from
+            // the one screen being diagnosed is worse than not having it. The cost is that every
+            // screen's root asset MUST carry a "stats-overlay" element - RegisterViewUnmanaged throws
+            // if it doesn't, which is the loud failure this deserves.
+            builder.RegisterViewUnmanaged<StatsOverlayView>(_panel.Root, "stats-overlay");
 
             ConfigureChild(builder, _panel);
         }

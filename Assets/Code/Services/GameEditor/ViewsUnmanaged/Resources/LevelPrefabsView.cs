@@ -1,10 +1,12 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Interop;
 using BH.SDK.Interop.AfterBeat;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -32,6 +34,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly UserLogger _logger;
 
         private readonly AfterBeatFolderService _afterBeatFolders;
+        private readonly InteropReportView _interopReport;
 
         private readonly ListView _list;
         private readonly TextField _newName;
@@ -48,9 +51,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public LevelPrefabsView(GameData gameData, LevelPrefabsService prefabsService,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, AfterBeatFolderService afterBeatFolders, VisualElement root) : base(root)
+            UserLogger logger, AfterBeatFolderService afterBeatFolders,
+            InteropReportView interopReport, VisualElement root) : base(root)
         {
             _afterBeatFolders = afterBeatFolders;
+            _interopReport = interopReport;
             _gameData = gameData;
             _prefabsService = prefabsService;
             _libraryBrowser = libraryBrowser;
@@ -148,6 +153,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // A .vgp is one prefab shared outside a level. Shapes it needs that this game has no preset
         // for are synthesized into the LEVEL's own shape resources, which is what keeps the prefab
         // working once it is placed.
+        private const string PrefabImportName = "Afterbeat prefab import";
+        private const string PrefabExportName = "Afterbeat prefab export";
+
         private void OnImportAfterBeatClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
@@ -209,8 +217,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 if (_afterBeatFolders.WriteDocument(folder, name + ".vgp", json)) written++;
             }
 
-            _logger.Info($"Exported {written} prefab(s) to '{folder}'.");
-            foreach (var issue in report.Issues) _logger.Warn(issue.ToString());
+            _logger.Info($"{InteropTextService.Summary(report, PrefabExportName)} Wrote {written} file(s) to '{folder}'.");
+            _interopReport.Open(report, PrefabExportName);
         }
 
         // Literal colours are matched against a theme, and a level's first one is the only answer

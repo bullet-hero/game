@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Interop;
 using BH.SDK.Interop.AfterBeat;
@@ -6,6 +6,8 @@ using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Services;
+using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -42,15 +44,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // Level.Resources.Themes is a Dictionary<ThemeId,Theme> (unordered, not IList) - ListView needs
         // an IList itemsSource, so this is a rebuilt-on-Refresh snapshot, same role as
         // LevelShapesView's direct list reference but materialized instead of aliased.
+        private readonly InteropReportView _interopReport;
+
         private readonly List<ThemeData> _themes = new();
 
         private readonly CompositeDisposable _disposables = new(8);
 
         public LevelThemesView(GameData gameData, LevelThemesService themesService,
             ThemeEditorView editor, ThemeLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, AfterBeatFolderService afterBeatFolders, VisualElement root) : base(root)
+            UserLogger logger, AfterBeatFolderService afterBeatFolders,
+            InteropReportView interopReport, VisualElement root) : base(root)
         {
             _afterBeatFolders = afterBeatFolders;
+            _interopReport = interopReport;
             _gameData = gameData;
             _themesService = themesService;
             _editor = editor;
@@ -147,6 +153,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // A .vgt is how Afterbeat shares one theme, outside any level. It lands as an ordinary
         // level theme here - the id is derived from the file's own, so importing the same file
         // twice updates rather than duplicates.
+        private const string ThemeImportName = "Afterbeat theme import";
+        private const string ThemeExportName = "Afterbeat theme export";
+
         private void OnImportAfterBeatClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
@@ -164,6 +173,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             _themesService.AddTheme(theme.Name, theme.Matrix);
             _logger.Info($"Imported Afterbeat theme '{theme.Name}'.");
+            _interopReport.Open(report, ThemeImportName);
             Refresh();
         }
 
@@ -182,14 +192,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (string.IsNullOrEmpty(folder)) return;
 
             var written = 0;
+            var exportReport = new InteropReport();
             foreach (var pair in _gameData.Level.Resources.Themes)
             {
-                var json = AfterBeatInterop.ExportTheme(pair.Value);
+                var json = AfterBeatInterop.ExportTheme(pair.Value, exportReport);
                 var name = SafeFileName(pair.Value.Name, pair.Key.value.ToString("N"));
                 if (_afterBeatFolders.WriteDocument(folder, name + ".vgt", json)) written++;
             }
 
             _logger.Info($"Exported {written} theme(s) to '{folder}'. Afterbeat theme colours carry no alpha.");
+            _interopReport.Open(exportReport, ThemeExportName);
         }
 
         // A theme's name is authored text and reaches a file name; anything a path cannot hold
