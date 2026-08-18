@@ -19,6 +19,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly CompositeDisposable _disposables;
 
+        // A notification outlives the message that raised it by design - it sits on screen for
+        // ConsoleMessageExistTime and then takes itself down. Leaving the editor in the meantime is
+        // therefore ordinary, not an edge case, and both halves of it have to be handled: the wait
+        // has to end (or the scope's teardown is racing a timer nobody cancels), and the takedown
+        // has to survive a Root that no longer parents the message.
+        private readonly CancellationTokenSource _lifetime;
+
         public NotificationView(UserLogger logger, UserLoggerSettings loggerSettings,
             EditorSettings editorSettings, VisualElement root) : base(root)
         {
@@ -27,6 +34,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _editorSettings = editorSettings;
 
             _disposables = new CompositeDisposable(8);
+            _lifetime = new CancellationTokenSource();
         }
 
         protected override void InitializeImpl()
@@ -38,6 +46,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.DisposeImpl();
             _disposables.Dispose();
+
+            _lifetime.Cancel();
+            _lifetime.Dispose();
         }
 
         private async void Add(UserLogger.Entry entry)
@@ -46,7 +57,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var button = message.Q<Button>();
             button.text = entry.GetNotifyText(_loggerSettings);
 
-            var cts = new CancellationTokenSource();
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
             var disposable = button.SubscribeCallback((EventCallback<ClickEvent>)ClickHandler);
             Root.Add(message);
 
@@ -57,7 +68,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             catch (OperationCanceledException) { }
             finally
             {
-                Root.Remove(message);
+                // Not Root.Remove: that throws if the message is no longer Root's child, which is
+                // exactly what leaving the editor mid-notification produces. RemoveFromHierarchy
+                // detaches it from whatever holds it and does nothing when nothing does.
+                message.RemoveFromHierarchy();
                 disposable?.Dispose();
                 cts.Dispose();
             }

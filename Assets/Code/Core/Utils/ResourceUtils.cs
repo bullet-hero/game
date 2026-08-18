@@ -5,6 +5,7 @@ using BH.Core.Services.Registries;
 using BH.SDK.Models.Enums.Resources;
 using LightSide;
 using UnityEngine;
+using UnityEngine.Networking;
 using Object = UnityEngine.Object;
 
 namespace BH.Core.Utils
@@ -34,6 +35,30 @@ namespace BH.Core.Utils
             return new ResourceContext(levelDirectory.Name);
         }
         
+        // Every audio request in the project is built here rather than at the two call sites, because
+        // the load type is not a per-loader detail - it decides what a level costs to open and what
+        // it costs to hold, and the two loaders must not be able to disagree about it.
+        //
+        // DownloadHandlerAudioClip defaults to DecompressOnLoad: the whole file is decoded to PCM on
+        // the MAIN thread the moment the request completes (it shows up as SoundManager.LoadFMODSound -
+        // Unity's own audio backend, nothing to do with the FMOD Studio integration), and the PCM then
+        // sits in memory. An 8.6 MB Vorbis track measured ~316 ms of that spike and roughly 90 MB
+        // resident. CompressedInMemory keeps the compressed bytes instead and lets the audio thread
+        // decode as it plays: no spike, an order of magnitude less memory - which matters most on the
+        // mobile targets - and the cost moves to seeking, which re-decodes from the nearest packet.
+        // Streaming would be cheaper again on memory and is deliberately NOT used: a streamed clip
+        // cannot be played by two sources at once, and seeking it is the most expensive of the three,
+        // which is the wrong trade for an editor whose timeline is scrubbed by hand.
+
+        /// <summary> Builds a request whose AudioClip stays compressed in memory. </summary>
+        public static UnityWebRequest CreateAudioClipRequest(string uri, AudioType audioType)
+        {
+            var request = UnityWebRequestMultimedia.GetAudioClip(uri, audioType);
+            if (request.downloadHandler is DownloadHandlerAudioClip handler)
+                handler.compressed = true;
+            return request;
+        }
+
         public static AudioType GetAudioTypeFromFileExtension(string extension)
         {
             return extension?.ToLower() switch

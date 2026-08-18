@@ -62,9 +62,11 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   overdraw stress scene, which is why the ratio is a dialable pair here rather than one number —
   see `GamePlayer`'s CLAUDE.md, "The opaque/transparent split". The opaque half is generated at
   **alpha 1** on purpose: an opaque material does not blend, so a lower authored alpha would be
-  ignored at draw time and the stored colour would be a lie. Note the pool sizing consequence —
-  the menu never loads a level, so it never runs `PlayerService`'s preallocation and both shape
-  pools grow from `LevelPlayerSettings.Recommended` on entry. Subclasses `BaseInframeService`
+  ignored at draw time and the stored colour would be a lie. Pool sizing is its own job here: the
+  menu loads no level, so `PlayerService`'s preallocation never runs, and `Create` therefore calls
+  `LevelPlayer.EnsureCapacity` itself with the counts it is about to spawn — without that the pools
+  discovered the background one frame after it existed, costing a reallocation plus a "grown
+  mid-playback" warning on every entry into the menu. Subclasses `BaseInframeService`
   (`Services.Root.Utils`) — same base class `Services.GameEditor`'s selection/camera-bounds overlays
   use — implements `Create`/`Update`/`Destroy` against `LevelState`/`LevelFrameState`, with the
   actual per-shape rotation done in a Burst `IJobParallelFor`. `Transform`/rotation math here follows

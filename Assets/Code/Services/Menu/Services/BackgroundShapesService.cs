@@ -1,9 +1,11 @@
 ﻿using BH.Core;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
+using BH.Core.Models.Primitives;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.GamePlayer;
+using BH.GamePlayer.Models;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
@@ -56,6 +58,15 @@ namespace BH.Services.Menu.Services
         
         protected override void Create(ref LevelState levelState)
         {
+            // The menu loads no level, so PlayerService's preallocation never runs here and the
+            // pools would otherwise discover this background one frame after it exists - a
+            // reallocation plus a "grown mid-playback" warning on every entry into the menu, for a
+            // count that is known exactly before the first shape is created. Effects, texts and
+            // tracks ask for nothing: Resolve clamps up to Recommended and EnsureCapacity only ever
+            // grows, so a zero here can never shrink a pool.
+            Player.EnsureCapacity(new FrameCapacities(FrameIndex.Reserved + _settings.Total,
+                _settings.lengthOpaque, _settings.lengthTransparent, 0, 0, 0));
+
             // Which half a shape lands in is decided here and nowhere else - an inframe object has
             // no ShapeObject for ShapeShaderResolver to read, so the verdict is asserted rather
             // than resolved.

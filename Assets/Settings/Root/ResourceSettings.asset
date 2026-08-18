@@ -18,7 +18,7 @@ MonoBehaviour:
   _resourceDefaultWebTimeout: 5
   _instancesCapacity: 1000
   _audioCapacity: 8
-  _inframeCapacity: 32
+  _inframeCapacity: 512
   _themesCapacity: 2
   _themeKeysCapacity: 4
   _cameraKeysCapacity: 32

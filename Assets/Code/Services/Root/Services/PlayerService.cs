@@ -188,7 +188,11 @@ namespace BH.Services.Root.Services
             // take AddInframe's transparent default. Reserving opaque slots for them would
             // allocate a pool nothing here can enter. (The menu background is inframe too and does
             // ask for opaque, but it lives outside any level and never reaches this reserve.)
-            var reserve = new FrameCapacities(FrameIndex.Reserved + inframe, 0, inframe, inframe, inframe, 0);
+            //
+            // Effects and texts take their own, far smaller numbers rather than this one - a slot
+            // there is a GameObject instantiated at load, not a buffer entry. See ResourceSettings.
+            var reserve = new FrameCapacities(FrameIndex.Reserved + inframe, 0, inframe,
+                _resourceSettings.InframeEffectsCapacity, _resourceSettings.InframeTextsCapacity, 0);
 
             _player.EnsureCapacity(FrameCapacities.Max(measured, hinted) + reserve);
         }

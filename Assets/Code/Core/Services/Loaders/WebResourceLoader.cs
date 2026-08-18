@@ -71,7 +71,7 @@ namespace BH.Core.Services.Loaders
                         return null;
                     }
                     
-                    using var request = UnityWebRequestMultimedia.GetAudioClip(uri, audioType);
+                    using var request = ResourceUtils.CreateAudioClipRequest(uri, audioType);
                     request.timeout = _defaultTimeout;
                     try
                     {

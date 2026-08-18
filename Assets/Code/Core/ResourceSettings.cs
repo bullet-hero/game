@@ -40,8 +40,33 @@ namespace BH.Core
         [SerializeField] private int _audioCapacity = 8;
         public int AudioCapacity => _audioCapacity;
         
-        [SerializeField] private int _inframeCapacity = 32;
+        // Not "a few gizmo handles": one selection outline expands into a marching-ants dash per
+        // segment (see Services.GameEditor's MarchingLinesPool), so a real editing session sits in
+        // the hundreds. It is also the per-frame reserve PlayerService.EnsureLevelCapacity adds on
+        // top of the level's own measured peak - too small a number there and the frame buffers
+        // reallocate on the first frame the editor draws its own overlays, every single load.
+
+        /// <summary> Expected live "inframe" objects - the ones the editor and avatar create, never
+        /// part of a level file. An initial capacity and a reserve, not a cap. </summary>
+        [SerializeField] private int _inframeCapacity = 512;
         public int InframeCapacity => _inframeCapacity;
+
+        // Effects and texts are NOT sized off InframeCapacity, and the difference is not a tuning
+        // preference: an instance or a shape is a slot in a native buffer, while every effect and
+        // text slot is a live GameObject the provider instantiates up front (see GamePlayer's
+        // EffectsProvider.CreateEffects / TextsProvider.EnsureCapacity). Reserving the object-count
+        // number here asks for hundreds of VisualEffect instances at level load, which exhausts the
+        // graphics ring buffer before the level even starts.
+
+        /// <summary> Inframe effects reserved on top of a level's own peak. One VisualEffect
+        /// GameObject each. </summary>
+        [SerializeField] private int _inframeEffectsCapacity = 32;
+        public int InframeEffectsCapacity => _inframeEffectsCapacity;
+
+        /// <summary> Inframe texts reserved on top of a level's own peak. One text GameObject
+        /// each. </summary>
+        [SerializeField] private int _inframeTextsCapacity = 32;
+        public int InframeTextsCapacity => _inframeTextsCapacity;
         
         
         [SerializeField] private int _themesCapacity = 2;

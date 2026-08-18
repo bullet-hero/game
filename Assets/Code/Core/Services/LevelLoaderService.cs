@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using BH.Core.Models;
 using BH.Core.Models.Primitives;
@@ -15,6 +17,9 @@ namespace BH.Core.Services
 {
     public class LevelLoaderService
     {
+        /// <summary> How many validation issues of one kind reach the console per level load. </summary>
+        private const int MaxLoggedIssues = 20;
+
         private readonly FileLoaderService _fileLoader;
         private readonly ResourceManager _resourceManager;
 
@@ -73,8 +78,24 @@ namespace BH.Core.Services
             else
                 BHLogger.Log($"Level '{levelDirectory.Name}' has non-blocking format issues: {report}");
 
-            foreach (var issue in report.RuleIssues) BHLogger.Log(issue.ToString());
-            foreach (var issue in report.GraphIssues) BHLogger.Log(issue.ToString());
+            LogIssues(report.RuleIssues, "rule");
+            LogIssues(report.GraphIssues, "graph");
+        }
+
+        // A log line is not free here: the Editor captures a stack trace per call, and an imported
+        // level can break the same rule on every one of thousands of objects - which cost several
+        // hundred milliseconds of the level's load time and buried everything else in the console.
+        // The cap is on the CONSOLE, not on the report: every issue is still in what Validate
+        // returned, which is where anything showing them all reads from.
+        private static void LogIssues<T>(List<T> issues, string kind)
+        {
+            if (issues == null) return;
+
+            var logged = Math.Min(issues.Count, MaxLoggedIssues);
+            for (var i = 0; i < logged; i++) BHLogger.Log(issues[i].ToString());
+
+            if (issues.Count > logged)
+                BHLogger.Log($"... and {issues.Count - logged} more {kind} issue(s), not logged");
         }
 
         public void ValidateLevelDirectory(DirectoryInfo levelDirectory)
