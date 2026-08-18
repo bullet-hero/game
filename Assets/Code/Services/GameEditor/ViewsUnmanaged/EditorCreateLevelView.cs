@@ -251,7 +251,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // The song and the cover art are copied BEFORE the level loads, so the resource the
             // generator pointed at is already on disk when the loader goes looking for it.
             if (parameters is IABLevelInput afterBeat && !string.IsNullOrEmpty(afterBeat.SourceFolder))
-                _afterBeatFolders.CopyResources(afterBeat.SourceFolder, meta.LevelId);
+                _afterBeatFolders.CopyResources(afterBeat.SourceFolder, meta);
 
             // Before the level is built, not after: LevelStateBuilder reads the model, so a
             // placement materialized afterwards would be in the file and absent from the screen.

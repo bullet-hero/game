@@ -284,7 +284,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var objectId = row.Id;
             if (!objectId.IsValid()) return; // unbound row, or a non-user one whose checkbox is hidden anyway
-            if (evt.newValue == _gameData.ActiveObjectScope.Objects[objectId].Active) return;
+            // A row can outlive its object - see OnBindItem. Nothing to toggle, and no operation to
+            // run against an id the scope no longer knows.
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var target)) return;
+            if (evt.newValue == target.Active) return;
 
             var operation = _operationPool.Get<OpLevelObjectActive>();
             operation.Init(objectId, evt.newValue);
@@ -311,10 +314,24 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return; // early quit for non-user objects
             }
 
+            // A VALID id is not a promise that the model still holds it. The rows come from the
+            // player's frame state and the checkbox from the level model, and the two are one
+            // simulation apart: deleting an object removes it from the scope immediately, while it
+            // stays in the frame state until the next simulated frame - and a paused editor may not
+            // produce one for a while. Until then the row is legitimately still there with nothing
+            // behind it, exactly like the camera/player/inframe rows below, and is bound the same
+            // way. Indexing here instead threw KeyNotFoundException on the first rebind after any
+            // delete (a mouse move over the panel is enough to trigger one).
+            if (!_gameData.ActiveObjectScope.Objects.TryGetValue(objectId, out var target))
+            {
+                row.Active.style.display = DisplayStyle.None;
+                return;
+            }
+
             row.Active.style.display = DisplayStyle.Flex;
             // WithoutNotify: a bind is a mirror of the model, never an edit of it - notifying here
             // would run OpLevelObjectActive on every rebuild of every visible row.
-            row.Active.SetValueWithoutNotify(_gameData.ActiveObjectScope.Objects[objectId].Active);
+            row.Active.SetValueWithoutNotify(target.Active);
         }
 
         // Deliberately does NOT clear the label: an unbind is always followed by a bind on the same

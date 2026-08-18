@@ -4,7 +4,9 @@ using BH.SDK.Generators.External;
 using BH.SDK.Interop;
 using BH.SDK.Interop.AfterBeat;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Resources;
 using BH.Shared.Logging;
 
 namespace BH.Services.GameEditor.Services
@@ -31,14 +33,22 @@ namespace BH.Services.GameEditor.Services
         /// is, so any file carrying it is taken as the metadata. </summary>
         public const string MetaExtension = ".vgm";
 
-        /// <summary> Cover art, from version 3.0 onwards. </summary>
-        public const string LogoFileName = "level.jpg";
+        /// <summary> Cover art, and the name an export writes. The source game looks for this one
+        /// FIRST - its own end screen says so when it finds neither ("found no cover.jpg or
+        /// level.jpg in ...") - and it is what a real workshop folder ships. </summary>
+        public const string CoverFileName = "cover.jpg";
 
-        // A real workshop folder ships its cover as cover.jpg, not as the level.jpg the changelog
-        // pages name - so probing for one name alone imports a level with no art at all. Both are
-        // tried, in the order a newer file wins, and the one this project writes back is still
-        // LogoFileName: an export has to pick one, and the documented name is the one to pick.
-        private static readonly string[] LogoFileNames = { LogoFileName, "cover.jpg" };
+        /// <summary> The name the changelog pages document instead. Still read, never written. </summary>
+        public const string LegacyCoverFileName = "level.jpg";
+
+        // Probed in the source game's own order, plus the .png spellings a hand-made folder can
+        // carry. Which of them a folder uses stops mattering the moment it is copied: the level
+        // always ends up with FileNames.LogoName, which is the only name anything here looks for.
+        private static readonly string[] LogoFileNames =
+        {
+            CoverFileName, LegacyCoverFileName,
+            FileNames.LogoName + ".png", FileNames.LogoName + ".jpg",
+        };
 
         private static readonly string[] AudioExtensions = { ".ogg", ".mp3", ".wav" };
 
@@ -79,22 +89,43 @@ namespace BH.Services.GameEditor.Services
             input.SourceFolder = folder;
             input.LevelJson = ReadOrEmpty(levelPath);
             input.MetaJson = ReadOrEmpty(FindByExtension(folder, MetaExtension));
-            input.AudioFileName = FileNameOrEmpty(FindAudio(folder));
+            var audio = FindAudio(folder);
+            input.AudioFileName = FileNameOrEmpty(audio);
+            input.AudioLengthSeconds = AudioDurationReader.TryReadSeconds(audio);
             return !string.IsNullOrEmpty(input.LevelJson);
         }
 
         /// <summary> Copies the song and the cover art into the level folder the import just
-        /// created. Called after the level exists, since that is when the folder does. </summary>
-        public void CopyResources(string sourceFolder, LevelId levelId)
+        /// created, and points the metadata at the cover. Called after the level exists, since that
+        /// is when the folder does, and before it is saved, since it rewrites the metadata. </summary>
+        public void CopyResources(string sourceFolder, LevelMeta meta)
         {
-            if (string.IsNullOrEmpty(sourceFolder) || !Directory.Exists(sourceFolder)) return;
+            if (meta == null || string.IsNullOrEmpty(sourceFolder) || !Directory.Exists(sourceFolder)) return;
 
-            var target = PathUtils.GetLevelDirectoryInfo(levelId);
+            var target = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
             target.Create();
 
             CopyIfPresent(FindAudio(sourceFolder), target.FullName);
-            CopyIfPresent(FindLogo(sourceFolder),
-                Path.Combine(target.FullName, FileNames.LogoFileNameJpg));
+            CopyLogo(sourceFolder, target.FullName, meta);
+        }
+
+        // Whatever the source folder called its cover, the level gets it under the one name
+        // everything on this side reads - FileNames.LogoName. The EXTENSION is the source file's
+        // own: the texture loader sniffs the bytes rather than the name, but a .jpg written as a
+        // .png is a lie the next tool to open the folder has no reason to expect.
+        //
+        // The REFERENCE is rewritten too, and that is the half that was missing: LevelMeta defaults
+        // to logo.png while an Afterbeat cover is a .jpg, so the art landed on disk and then nothing
+        // ever pointed at it. Nothing probes extensions - LevelLogoService.Reload loads exactly the
+        // uri it is given.
+        private static void CopyLogo(string sourceFolder, string targetFolder, LevelMeta meta)
+        {
+            var source = FindLogo(sourceFolder);
+            if (string.IsNullOrEmpty(source)) return;
+
+            var fileName = FileNames.LogoName + Path.GetExtension(source).ToLowerInvariant();
+            CopyIfPresent(source, Path.Combine(targetFolder, fileName));
+            meta.LevelLogo = new ResourceKey(ResourceUriType.LevelPath, fileName);
         }
 
         #endregion
@@ -132,11 +163,12 @@ namespace BH.Services.GameEditor.Services
                     File.WriteAllText(Path.Combine(folder, "metadata" + MetaExtension), exported.MetaJson);
 
                 // Afterbeat reads the cover from beside the level document rather than out of the
-                // metadata, so the file itself is the only way to carry one across. Its own reader
-                // wants a .jpg, so a level whose art is the .png this project prefers travels
-                // without one rather than with a mislabelled file.
+                // metadata, so the file itself is the only way to carry one across, and it goes out
+                // under the name that game looks for first. Its reader wants a .jpg, so a level
+                // whose art is the .png this project prefers travels without one rather than with a
+                // mislabelled file - reported by ABMetaExporter either way.
                 CopyIfPresent(FindFirst(PathUtils.GetLevelDirectoryInfo(meta.LevelId).FullName,
-                    FileNames.LogoFileNameJpg), Path.Combine(folder, LogoFileName));
+                    FileNames.LogoFileNameJpg), Path.Combine(folder, CoverFileName));
                 return true;
             }
             catch (IOException exception)

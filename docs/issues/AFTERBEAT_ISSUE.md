@@ -9,9 +9,13 @@ narrative of *why* the folder is shaped the way it is lives in
 `Assets/Plugins/BulletHeroSDK/Interop/AfterBeat/README.md`; this file is the table of correspondences
 and the ledger of what was left behind.
 
-**Source of the format description**: the official wiki, pages `VGD_format`, `Object_Data`,
-`VGP_format`, `VGT_format`, `VGM_format`, `Level_folder` (links in the README). Read as of August
-2026. Nothing was reverse-engineered from a binary.
+**Source of the format description**: originally the official wiki, pages `VGD_format`,
+`Object_Data`, `VGP_format`, `VGT_format`, `VGM_format`, `Level_folder` (links in the README), read
+as of August 2026 — **and, since §10, the game itself.** A decompile of its `Assembly-CSharp` is the
+authority on every number and every rule from here on; its shipped scene data (`Afterbeat_Data/
+level2`) is the authority on the lists that only exist in the Inspector; a real level measured with a
+script is the authority on what actually occurs. The wiki is kept as the map of the territory and is
+no longer trusted on a value. Where this file still cites it alone, treat that as unverified.
 
 ---
 
@@ -220,23 +224,27 @@ quarter, `F8` eighth).
 |---|---|---|---|
 | 0 | 0 | Square | `ShapeId.Square` |
 | 0 | 1 | Square Outline | `Square_T4` |
-| 0 | 2 | Square Outline Thin | `Square_T16` |
+| 0 | 2 | Square Outline Thin | `Square_T8` |
 | 1 | 0 | Circle | `Circle` |
 | 1 | 1 | Circle Outline | `Circle_T4` |
 | 1 | 2 | Half Circle | `Circle_F2` |
 | 1 | 3 | Half Circle Outline | **synthesized** `RingWedge(24, 0.25, 0.5)` |
-| 1 | 4 | Circle Outline Thin | `Circle_T16` |
+| 1 | 4 | Circle Outline Thin | `Circle_T8` |
 | 1 | 5 | Quarter Circle | `Circle_F4` |
 | 1 | 6 | Quarter Circle Outline | **synthesized** `RingWedge(24, 0.25, 0.25)` |
 | 1 | 7 | Eighth Circle | `Circle_F8` |
 | 1 | 8 | Eighth Circle Outline | **synthesized** `RingWedge(24, 0.25, 0.125)` |
 | 2 | 0 | Triangle | `Triangle` |
-| 2 | 1 | Triangle Outline | `Triangle_T4` |
+| 2 | 1 | Triangle Outline | `Triangle_T2` |
 | 2 | 2 | Right Triangle | `RightTriangle` |
 | 2 | 3 | Right Triangle Outline | `RightTriangle_T4` |
+| 2 | 4 | Triangle Bottom | `Triangle` + pivot `y = 0.5 − 0.288675` |
+| 2 | 5 | Triangle Bottom Outline | `Triangle_T2` + the same pivot |
 | 3 | 0 | Full Arrow | **synthesized** `Arrow(0.45, 1.0, 0.35)` |
 | 3 | 1 | Top Arrow | **synthesized** `ArrowHead(1.0)` |
-| 4 | — | Text | `TextObject`, `ShapeId.Null` |
+| 3 | 2 | *PA Logo* | unreachable — the game reads this index as a custom polygon |
+| 4 | 0 | Text | `TextObject`, `ShapeId.Null` |
+| 4 | 1 | Text New | `TextObject`, `ShapeId.Null` |
 | 5 | 0 | Hexagon | `Hexagon` |
 | 5 | 1 | Hexagon Outline | `Hexagon_T4` |
 | 5 | 2 | Hexagon Outline Thin | `Hexagon_T16` |
@@ -244,12 +252,54 @@ quarter, `F8` eighth).
 | 5 | 4 | Half Hexagon Outline | **synthesized** `RingWedge(6, 0.25, 0.5)` |
 | 5 | 5 | Half Hexagon Outline Thin | **synthesized** `RingWedge(6, 0.08, 0.5)` |
 
+**The table is the game's own**, read out of `DataManager.GameObjectShapes` in
+`Afterbeat_Data/level2` — an Inspector-authored list of categories whose options each carry a
+`ValueIndex`, and **the list order is not that index** (Circle Outline Thin is option 4 sitting third
+in the list). Family sizes come from `BeatmapObject.IsCustom`, whose one number per family is the
+index of that family's custom polygon and therefore also its preset count: Square 3, Circle 9,
+Triangle 6, Misc 2, Hexagon 6.
+
+Two consequences worth stating separately. **Triangle has six presets, not four** — `Triangle
+Bottom` and its outline are the same isoceles triangle as options 0 and 1, translated up by a third
+of their height so the base lies on `y = 0` instead of the centroid (source mesh `y ∈ [0, 0.8625]`
+against `triangle`'s `[-0.2875, 0.575]`; this format's `Triangle` preset spans `[-0.288675, 0.57735]`,
+i.e. the same convention). That is a **pivot**, not a second mesh, and a pivot is also what keeps
+rotation right: over there the object turns about its transform, which for a Triangle Bottom sits at
+its base. **And Misc's third entry is unreachable** — its custom-polygon index is 2 while its option
+list holds three entries, so the game resolves `(3, 2)` as a polygon and never reaches `PA Logo`. The
+importer defers to the index for the same reason, falling through to the table when there is no `csp`.
+
+**Outline widths were measured too, and three of them were wrong.** Every outline in both libraries
+is the shape's outer loop plus an inner loop scaled about the centroid, so one number describes each:
+`inner / outer`, higher being thinner. This format's ladder is `_T2` = 0.50, `_T4` = 0.75,
+`_T8` = 0.875, `_T16` = 0.9375 — except `RightTriangle_T*`, which is not a uniform family and runs
+0.509 / 0.671 / 0.715 / 0.735.
+
+| Afterbeat outline | its ratio | preset | its ratio | |
+|---|---|---|---|---|
+| Square Outline | 0.750 | `Square_T4` | 0.750 | exact |
+| Circle Outline | 0.750 | `Circle_T4` | 0.750 | exact |
+| Hexagon Outline | 0.700 | `Hexagon_T4` | 0.750 | nearest |
+| Square Outline Thin | 0.900 | `Square_T8` | 0.875 | nearest — was `_T16`, two rungs off |
+| Circle Outline Thin | 0.900 | `Circle_T8` | 0.875 | nearest — was `_T16` |
+| Hexagon Outline Thin | 0.910 | `Hexagon_T16` | 0.9375 | nearest |
+| Triangle Outline | 0.6075 | `Triangle_T2` | 0.500 | nearest — was `_T4` (0.75), on the wrong side |
+| Right Triangle Outline | 0.6284 | `RightTriangle_T4` | 0.671 | nearest by a wide margin |
+
+The two triangles are still visibly approximate: their real width falls between two rungs, and closing
+that needs a ring generated at an arbitrary width from a preset's own outline — which this library
+cannot do, since it knows a preset by id and never sees its geometry. Everything else is exact or
+within one rung. The synthesized wedges use the same measured numbers, which is why a hexagon's is
+0.30 rather than the circle's 0.25 — building them all at a quarter drew the half-hexagon outline
+visibly thinner than the full hexagon outline beside it.
+
 Seven pairs have no preset, and every one is a **combination** the built-in library never made — an
 outline of a fraction, plus the two arrows. They are generated by `ShapeSynthUtils` and stored in
 `Level.Resources.CompositeShapes`, addressed by a Guid derived from the `(s, so)` pair — so a level
 using half-circle outlines four hundred times gets **one** shape resource, and re-importing the same
 level gets the same id. Constants: `RoundSides = 24`, `OutlineThickness = 0.25`,
-`ThinOutlineThickness = 0.08`.
+`HexagonOutlineThickness = 0.30`, `ThinOutlineThickness = 0.09` — all three measured off the
+source meshes, not chosen (see the outline table below).
 
 ### 3.2.1 Custom polygons — `csp`
 
@@ -767,3 +817,291 @@ about one:
 | nothing can kill the player | §3.1 — `ot = 0` read as "not Hit" |
 | a permanent maximum fisheye | §3.7 — lens intensity read at Afterbeat's own ±80 scale |
 | the timeline is one row of several thousand clips | §2.5 — no layer spread, and depth mostly left at its default |
+
+---
+
+## 10. The correction pass — what the game said that the wiki did not
+
+Everything above §10 was derived from the wiki plus one measured level. This section records the
+round that replaced that with the game's own code and data, and it exists because most of what it
+found was **silently wrong rather than missing**: a level loaded, played, and looked subtly or badly
+different, with nothing in the report to say so.
+
+Three sources, in descending order of authority:
+
+1. a decompile of `Assembly-CSharp` (`BeatmapObject`, `DataManager`, `EventManager`,
+   `ObjectManager`, `LSEffectsManager`, `ObjectHelpers`, `VGEnumConverter`, `LSAnimationConverter`);
+2. the game's shipped scene data, `Afterbeat_Data/level2`, which holds the Inspector-authored lists
+   the code only references;
+3. a real workshop level plus its three autosaves, measured by script — 3088 objects — which is what
+   separates "this value does not exist" from "this value never came up".
+
+### 10.1 Post-processing — three scales were remaps, the rest were not scales at all
+
+The previous table came from an inspector's slider ranges. The real rule is one line of
+`EventManager.Init*Events` per effect, and it either remaps or it does not; where it does not, the
+number in the file is **already a URP value** and any scaling here is a level rendering at the wrong
+strength.
+
+| Value | Source game | Was | Consequence of the old mapping |
+|---|---|---|---|
+| bloom intensity | written straight into `bloom.intensity` | `/ 5` | every bloom five times too weak |
+| bloom diffusion | `Remap(ev[1], 5, 30, 0, 1)`, default `7` | `max(d,5) / 30` | scatter wrong across the whole range; a default `7` read as `0.23` instead of `0.08` |
+| chromatic | `Remap(ev[0], 0, 8, 0, 3)`, into a 0-1 volume | `/ 8` | a third of the authored aberration; the source's own saturation above 8/3 lost |
+| vignette intensity | straight into `vignette.intensity` (0-1) | `/ 100` | vignette invisible |
+| vignette smoothness | straight, with `0 -> 0.01` | `/ 2` | half the authored softness |
+| lens intensity | `Remap(ev[0], -80, 80, -1, 1)` | `/ 80` | already correct |
+| lens centre | `Remap(ev[i], -0.5, 0.5, 0, 1)` | `+ 0.5` | already correct |
+| grain slot 2 | `(FilmGrainLookup)Clamp(v, 0, 9)` | read as a "size" and discarded | every imported grain was `Thin1` |
+| grain slot 1 | reaches a field the effect never reads | reported as lost | nothing was lost |
+
+### 10.2 An effect is on when its intensity is non-zero
+
+Every `LSEffectsManager.Update*` sets `active = intensity > 0` (lens: `!= 0`) before writing to the
+volume. An Afterbeat level must carry a keyframe on all fourteen event tracks, so that rule is what
+separates "the author reached for this" from "the format made me write it". The import used to force
+every post-processing keyframe **off**, which lost every effect an author did author until they found
+the tickbox; forcing them all on would run a dozen full-screen passes for a level that asked for
+none. It now reproduces the game's own rule per keyframe.
+
+### 10.3 Colour index 9 is a sentinel, and its fallback differs per effect
+
+`UpdateBloomColor` / `UpdateVignetteColor` / `UpdateGradientColorA|B` all read
+`_col.x == 9f ? <fallback> : LiveTheme.GetEffectColor(...)`, and the fallback is **white** for bloom
+and the screen gradient, **black** for the vignette. `9` is also what an absent component reads as
+(`GetVal(i, 9f)`). Clamping it into the nine-entry palette — which is what an ordinary index import
+does — gave every untouched effect the theme's ninth effect colour, and every real level writes `9`
+on the effects nobody opened.
+
+### 10.4 Randomization — `er` is the other END of the range, and there are five types not four
+
+`ObjectHelpers.RandomVector2Parser` / `RandomFloatParser`:
+
+| `r` | What the game does | Was |
+|---|---|---|
+| 1 | `Random.Range(ev[i], er[i])`, snapped to `er[2]` | read as `ev + er` — every range widened by the value it was anchored at |
+| 2 | the same, `Mathf.Round`ed | "absent from the format's own table"; dropped |
+| 3 | one flip picks `ev` **or** `er`, both components together | a stepped range `ev … ev+er` |
+| 4 | `ev * Random.Range(er[0], er[1])` — a MULTIPLIER | believed to accumulate onto the previous keyframe's roll; dropped |
+
+Types 3 and 4 lock a vector's two axes to one roll, which this format cannot (it resolves each axis
+at its own address); that pairing is now the only part reported.
+
+### 10.5 Enum numbering
+
+- `ShapeType` 3 is **`Misc`**, not `Arrow`. The two arrows do live in it; the name is the game's.
+- `AutoKillType` has a **0**, `OldStyleNoAutokill`, which is what an omitted `ak_t` reads as. Every
+  path a level *plays* through resolves it exactly like `LastKeyframe` (the 5000-second branch beside
+  it is the editor's timeline row). It used to be reported as an unknown rule.
+- `ObjectType`'s two numberings were already handled and are confirmed correct.
+- Each shape family's option list ends with its custom polygon, and the index it sits at is the only
+  statement of how many presets that family has: Square 3, Circle 9, Triangle 6, Misc 2, Hexagon 6
+  (`BeatmapObject.IsCustom`). The **whole option table** has since been read out of the game's own
+  scene data and is now §3.2 — including Triangle 4 and 5, which used to fall through to a Square.
+
+### 10.6 Lifetime edge cases
+
+- `GetLongestSequence` **skips any track with one keyframe or none**. A single keyframe is a
+  constant, not an animation, so an object holding one colour from second five does not live until
+  second five.
+- Song Time autokill whose offset is at or before the object's own start gets a tenth of a second,
+  not a negative lifetime. Resolving it as the raw offset built a span running *backwards* — an
+  object playing across exactly the stretch it was authored to be absent from.
+
+### 10.7 Every time in a `.vgd` sits on a 10 ms grid
+
+`EventKeyframe.Time`'s setter converts to an integer count of hundredths of a second and back, so
+the format has no finer resolution and a negative time clamps to zero. The export now snaps to that
+grid itself rather than letting the target game do it silently, and reports when the level's
+framerate is above 100 fps — where two frames land on one source time and a track over there holds
+only one keyframe per time.
+
+### 10.8 `game_version` is parsed, not displayed — the export never loaded
+
+`DataManager.GetVersion` strips `[a-zA-Z[\]]` with a regex, splits on `.` and `int.Parse`s a
+component. The tag this converter wrote, `"bullet-hero-interop"`, survives the strip as `"--"` and
+throws a `FormatException` inside `UpdateBeatmap` — before a single object is read, surfacing as
+*"LoadData failed while converting modern beatmap data"*. **Every level ever exported by this
+converter failed to load in the target game, for that one string.** It now writes the game's own
+current version, which is also the only value that runs none of `UpdateBeatmap`'s dozen textual
+migrations (one of which inverts every prefab offset below 24.1.4).
+
+### 10.9 Easing names are exhaustive and now verified
+
+`LSAnimationConverter.ReadJson` resolves a curve name through a dictionary **indexer**, so a name the
+game does not have is a `KeyNotFoundException` and a level that will not load. The list is Inspector
+data, absent from the code; reading the strings out of `Afterbeat_Data/level2` (around offset 48060)
+gives exactly 23: `Linear`, `Instant`, and In/Out/InOut of Sine, Quad, Expo, Circ, Back, Elastic,
+Bounce. No Cubic, Quart or Quint. `ABEaseMap`'s table is that set exactly, in both directions.
+
+### 10.10 Transforms — the one that broke parented hierarchies
+
+The composition laws agree: a parent's scale reaches a child's offset before the parent's rotation,
+and rotation is about the parent's origin. `RectTransform2D.Apply` was never the problem.
+
+**The problem was which field the source `scale` track was written into.** `Apply` propagates
+`Scale` to children and deliberately does not propagate `Size`, while the renderer consumes only
+their product — so the two fields are *identical on screen and exact opposites to a child*:
+
+| the source `scale` written to | reaches the renderer | reaches children |
+|---|---|---|
+| `Sizes` | yes | no — behaves as `p_t[1] == '0'` |
+| `Scales` | yes | yes — behaves as `p_t[1] == '1'` |
+
+Which means Afterbeat's per-child scale-inheritance bit crosses **exactly, per object, with nothing
+baked and nothing an animated parent can invalidate** — provided the field is chosen from the
+*children's* masks, since the mask is a property of the child. Everything went into `Sizes` before,
+so a parent's scale reached its children *not at all*, and the importer was correct only for the case
+where no scale is inherited anywhere. Over a two-level chain it scored 1 of 4 mask combinations in
+every geometry regime; the field-choice rule scores 4 of 4 except under shear.
+
+Measured over the corpus: of 888 parents, 348 have children that all inherit, 496 have children that
+all do not, and 44 are mixed. A mixed parent takes the majority field and the minority children are
+divided or multiplied by the parent's own scale — exact while that scale is constant, which 40 of the
+44 are; the other 4 are reported.
+
+Four smaller ones fell out of the same analysis:
+
+- **`p_t` was reported inside out.** The condition fired on a mask that was not the format's default
+  — i.e. on `"111"`, the one mask this format expresses perfectly — and stayed silent on the default
+  `"101"`, which is the most common mask in real levels and a genuine loss. Every level came back
+  with a finding on the objects that were fine and nothing on the objects that were not.
+- **A mask of `"000"` inherits nothing**, which this format cannot say of a child and can say
+  exactly of a root. Those objects are now imported as roots, keyframes untouched.
+- **A parent's `origin` leaked into its children.** Over there it lives on a leaf mesh transform the
+  parent chain never sees; here it is the parent's `Pivot`, which `Apply` reads when placing a child.
+  Cancelled by setting the child's `AnchorsMin == AnchorsMax == 0.5 - parent.origin`: with the two
+  anchors equal the pivot drops out of `Apply`'s `lerp` entirely and the remaining term cancels the
+  shift for any parent size and rotation — structural, so it survives an animated parent with no
+  keyframes added.
+- **Text `origin` was inverted.** A shape's origin moves its mesh, so the transform sits at
+  `0.5 - origin`; a text's origin instead picks one of TextMeshPro's three alignments, and `+0.5`
+  selects `Right` — glyphs against the right edge, extending *left*. Subtracting mirrored the
+  reading direction of every off-centre text in a converted level. Text is `0.5 + origin`.
+
+**Shear is genuinely unrepresentable.** Afterbeat parents with plain Unity transforms, so a
+non-uniform scale above a rotation skews what is under it; this format composes a rotation and a
+per-axis scale with no matrix between them. Nothing can fix that — the import now reports the objects
+it happens to, and the corpus contains some.
+
+### 10.11 Keys the models did not have
+
+`Prefab.mid` (anchor object) and `Prefab.pobjs` (a template's own placements, i.e. nesting);
+`PrefabObject.parid` (a placement can be parented), `r` / `ro` (repeat). All modelled now. `parid` is
+imported. `pobjs` is reported as deferred — materialization is the consuming host's job and a nested
+placement needs it to recurse. `r` / `ro` are stored and clamped by the source game and **read by
+nothing in it**, `AddPrefabToLevel` included, so a repeat is not drawn there either and is not
+invented here.
+
+Two prefab facts that were wrong rather than missing:
+
+- **A template's lead time is applied by the placement, not lost with the template.**
+  `AddPrefabToLevel` starts every copied object at `placement.t - prefab.Offset + its own st`, which
+  is exactly a shift of the placement's span. It was being reported as dropped.
+- **The level's measured length ignored placements.** A level whose last content is a prefab ended
+  before the prefab did.
+
+### 10.12 Export gaps closed alongside
+
+- `p_t` is now written as `"111"`. Omitting it handed every parented object over with Afterbeat's own
+  default — scale inheritance **off** — so a hierarchy authored here came apart the moment any parent
+  in it was not at scale 1.
+- `ed.l` / `ed.b` are now written, derived from depth (0-60 across six layers of fifteen bins). Both
+  were absent, so an exported level arrived as one timeline row holding every clip in it — playable,
+  not editable. Deriving them from depth also makes the import's `OnlyEditor` mode the inverse of the
+  export, as `OnlyDepth` already was.
+
+### 10.13 The frame a level was authored inside — 16:9, and now pinned
+
+Nothing in a `.vgd` says what screen it was built for, and nothing in the game enforces one while a
+level plays. Both halves matter:
+
+- **The camera fixes the visible HEIGHT, not the width.** `EventManager.Update` writes the zoom into
+  `ForegroundCamera.orthographicSize`, which is a half-height; the width is whatever the aspect makes
+  it. A wider window therefore shows *more level*, it does not scale the same view.
+- **The player is clamped in VIEWPORT space, not to any authored box.**
+  `VGPlayer.ClampPlayerPosition` converts the player to viewport coordinates and clamps into
+  `[EDGE_OFFSET, 1 − EDGE_OFFSET]` vertically and a pixel-matched margin horizontally. The playable
+  area is literally the window.
+
+So the framing is not in the document — it is in what the game can be run at, and that turns out to be
+one thing. Its window resolution list (`resources.assets`, the `WindowResolution` setting enum) is
+**ten entries, nine of them exactly 16:9**: 480×270, 640×360, 960×540, 1280×720, 1440×810, 1600×900,
+1920×1080, 2560×1440, 3840×2160. The tenth is 1360×768, the laptop panel that is 16:9 to within a
+thousandth. There is no 16:10, no 4:3, no ultrawide anywhere in it.
+
+Every author of every Afterbeat level therefore saw the same frame, and every decision about what is
+on screen — where a wall ends, what is parked off the sides waiting to fly in, how much room the
+player has to dodge in — was made inside it. Converting the level without that fact attached hands a
+21:9 player a third more play area, reveals content that was meant to be off screen, and makes the
+level easier than it was written to be, *silently*, because every value in the file is still correct.
+
+**The import writes a `Fixed` 16:9 `ScreenLimitKey` on the first frame** (`ABEventsImporter`
+`.ImportScreenLimit`), reported as `screen_limit_source_aspect` at Info. Only when the level has no
+limit of its own, the same guard `ImportBackground` uses, since a converted level never does.
+
+**The export writes none, and this is not symmetric on purpose.** The aspect is a fact about where a
+level came from, not a field the target format has, and a level authored *here* at some other aspect
+is not made 16:9 by being sent there. What the export does do is tell the difference between the two
+cases it can be in: a limit that is exactly 16:9 describes the frame Afterbeat runs at anyway, so
+leaving it out changes nothing and it is reported at Info (`screen_limit_matches_source`) — anything
+else is a real loss and stays `Dropped`. Without that split every level that came *from* Afterbeat
+would report a loss on the way back purely because the import had pinned it.
+
+### 10.14 A quarter turn under a squashed parent is not shear
+
+§10.10 closed with "shear is genuinely unrepresentable — report it and move on". That was right about
+shear and wrong about what was being reported as shear, and the difference turned out to be the worst
+numbers in a converted level.
+
+AfterBeat composes matrices, so a child's linear map is `R(rp)·S(sp)·R(rc)·S(sc)`, and `S` commutes
+with `R` only when the scale is uniform. At exactly a quarter turn it almost does:
+
+```
+S(x, y)·R(90°)  ==  R(90°)·S(y, x)
+```
+
+The product is still a plain rotation and scale — the parent's two scale components have simply
+traded places. Nothing is skewed, and there is an exact answer this format can hold. Composing in
+this format's own order (rotate by the sum, scale by the product) reaches a different one, and on an
+anisotropic parent the gap is the whole anisotropy applied to the wrong axis: one object in a real
+level came out **1710 × 3.18** where it should have been **47.7 × 114**, a parent squashed 35.8 : 1.
+
+So the child's own scale is multiplied by `(sy/sx, sx/sy)`. The position needs nothing — a parent's
+scale reaches a child's offset identically in both models — and must not be touched, since folding
+the correction into the position would move the object instead of reshaping it.
+
+**Exact, and verified as such**: composing both models' linear maps for a parent at `(8, 2)` and a
+child at `(3, 5)` gives a maximum component difference of **0** at 0°, 90°, 180°, 270° and −90°, and
+**21.2** at 45° and 135°, which is the shear that remains. Rotation and scale must both be constant
+for the correction to be a constant; an animated one falls back to the report. A second turned link
+below the first composes against the accumulated scale rather than its parent's own, which this
+per-hop rule approximates rather than solves.
+
+**How much it is worth**, measured over both corpus levels — children inheriting a non-uniformly
+scaled parent's scale:
+
+| child rotation | count | status |
+|---|---|---|
+| 0° or 180° | 191 | already exact — `R(180°) = −I` commutes with a diagonal `S` |
+| **90° or 270°** | **96** | **not shear; corrected exactly** |
+| other, constant | 239 | genuine shear |
+| animated | 38 | genuine shear, and varying |
+
+The 96 are not the majority, and that is not the argument for fixing them. The argument is the
+anisotropy distribution: three quarters of the corrected objects sit above 1.5 : 1 and eleven of them
+above 3 : 1, where trading axes is the difference between a shape and a streak — while 203 of the 239
+genuinely sheared ones sit between 1.02 and 1.5 : 1, where the missing skew is a rectangle staying a
+rectangle. The catastrophic cases were almost all in the fixable set.
+
+`GraphRule`-style reporting changed with it: `parent_scale_shear` no longer fires on quarter turns. It
+used to, which was a wrong diagnosis twice over — it called an exactly representable composition
+unrepresentable, and it buried the objects that really are skewed among the ones that are now correct.
+
+**What is still not done, and deliberately.** Genuine shear needs a matrix, and a matrix cannot live
+in this format: a keyframe stores rotation as an ANGLE, and the whole polymorphic value system hangs
+off that. There is no meaningful ease between two matrices (the interpolant is not a rotation), no
+`RandomMinMax` over one, and `RectTransform2D.Apply` would stop being arithmetic over
+Size/Pivot/Anchors and become a matrix product that those three do not survive. Working in values
+rather than matrices is a deliberate architectural decision on this side, and 239 mildly-skewed
+objects in somebody else's level do not buy it back.
