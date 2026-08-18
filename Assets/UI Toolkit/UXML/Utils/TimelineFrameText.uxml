@@ -1,4 +1,4 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
-    <ui:Label text="10" usage-hints="DynamicTransform" class="text1" style="-unity-text-align: middle-center; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 1px 30px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0;"/>
+    <ui:Label text="10" usage-hints="DynamicTransform" class="text1" style="-unity-text-align: middle-center; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 1px 30px; white-space: nowrap; height: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0;"/>
 </ui:UXML>

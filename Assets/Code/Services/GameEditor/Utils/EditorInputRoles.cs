@@ -222,6 +222,20 @@ namespace BH.Services.GameEditor.Utils
             return !isEditingText;
         }
 
+        // The arrow keys are bound to Move alongside WASD (InputSystem_Actions, the Player map), and
+        // the preview avatar deliberately keeps moving whatever holds focus - see
+        // EditorAvatarService.DriveAvatarGated. So while an avatar exists the arrows are its own:
+        // one press that walked the player across the canvas AND moved the selection on the timeline
+        // behind it belongs to neither. This is the keyboard half of the same rule the pointer
+        // regions above state - the avatar is the one thing that redistributes ownership - except
+        // that a key has no surface, so it is taken from the timelines outright rather than from one
+        // of them.
+
+        /// <summary> Whether the timelines' arrow-key navigation may act.
+        /// <paramref name="avatarActive"/> is whether the editor's preview player currently exists. </summary>
+        public static bool ResolveTimelineNavigation(bool avatarActive, bool isEditingText)
+            => !avatarActive && !isEditingText;
+
         #endregion
 
         #region Action priority

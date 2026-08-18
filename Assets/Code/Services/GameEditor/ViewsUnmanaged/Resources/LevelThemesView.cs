@@ -33,7 +33,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly EditorSettings _editorSettings;
         private readonly UserLogger _logger;
 
-        private readonly AfterBeatFolderService _afterBeatFolders;
+        private readonly ABFolderService _afterBeatFolders;
 
         private readonly ListView _list;
         private readonly Button _add;
@@ -52,7 +52,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public LevelThemesView(GameData gameData, LevelThemesService themesService,
             ThemeEditorView editor, ThemeLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, AfterBeatFolderService afterBeatFolders,
+            UserLogger logger, ABFolderService afterBeatFolders,
             InteropReportView interopReport, VisualElement root) : base(root)
         {
             _afterBeatFolders = afterBeatFolders;
@@ -81,8 +81,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             base.InitializeImpl();
             _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
             _import.SubscribeCallback<ClickEvent>(OnImportClicked).AddTo(_disposables);
-            _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportAfterBeatClicked).AddTo(_disposables);
-            _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportAfterBeatClicked).AddTo(_disposables);
+            _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportABClicked).AddTo(_disposables);
+            _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportABClicked).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -156,7 +156,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private const string ThemeImportName = "Afterbeat theme import";
         private const string ThemeExportName = "Afterbeat theme export";
 
-        private void OnImportAfterBeatClicked(ClickEvent evt)
+        private void OnImportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
 
@@ -164,7 +164,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (string.IsNullOrEmpty(json)) return;
 
             var report = new InteropReport();
-            var theme = AfterBeatInterop.ImportTheme(json, report);
+            var theme = ABInterop.ImportTheme(json, report);
             if (theme == null)
             {
                 _logger.Error($"Could not read that .vgt. {report}");
@@ -179,7 +179,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         // Every theme of the level at once, into a folder the author picks: Afterbeat keeps themes
         // in a library of its own, so one file each is the shape it expects.
-        private void OnExportAfterBeatClicked(ClickEvent evt)
+        private void OnExportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
             if (_gameData.Level.Resources.Themes.Count == 0)
@@ -195,7 +195,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var exportReport = new InteropReport();
             foreach (var pair in _gameData.Level.Resources.Themes)
             {
-                var json = AfterBeatInterop.ExportTheme(pair.Value, exportReport);
+                var json = ABInterop.ExportTheme(pair.Value, exportReport);
                 var name = SafeFileName(pair.Value.Name, pair.Key.value.ToString("N"));
                 if (_afterBeatFolders.WriteDocument(folder, name + ".vgt", json)) written++;
             }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Generators;
 using BH.SDK.Generators.External;
@@ -36,7 +36,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ViewManager _manager;
         private readonly GeneratorFormBuilder _formBuilder;
         private readonly FileSystemService _fileSystem;
-        private readonly AfterBeatFolderService _afterBeatFolders;
+        private readonly ABFolderService _afterBeatFolders;
         private readonly PrefabMaterializer _prefabMaterializer;
         private readonly UserLogger _userLogger;
         private readonly GameData _gameData;
@@ -60,7 +60,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
             GeneratorFormBuilder formBuilder, FileSystemService fileSystem,
-            AfterBeatFolderService afterBeatFolders, PrefabMaterializer prefabMaterializer,
+            ABFolderService afterBeatFolders, PrefabMaterializer prefabMaterializer,
             UserLogger userLogger, GameData gameData, InteropReportView interopReport,
             VisualElement root) : base(root)
         {
@@ -153,7 +153,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // own default length, and the author adjusts FrameDuration in Level Settings afterwards.
         private void AddExternalInputControls(object parameters)
         {
-            AddAfterBeatFolderControl(parameters);
+            AddABFolderControl(parameters);
 
             if (parameters is not IAudioFileInput audio) return;
             if (!_fileSystem.IsSupported) return;
@@ -189,15 +189,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // level, its metadata and its song are three separate files that only mean anything
         // together. The documents are read into the parameters as text here - the SDK opens nothing
         // itself.
-        private void AddAfterBeatFolderControl(object parameters)
+        private void AddABFolderControl(object parameters)
         {
-            if (parameters is not IAfterBeatLevelInput afterBeat) return;
+            if (parameters is not IABLevelInput afterBeat) return;
             if (!_afterBeatFolders.IsSupported) return;
 
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
 
-            var label = new Label(AfterBeatLabel(afterBeat));
+            var label = new Label(ABLabel(afterBeat));
             label.AddToClassList("text1");
             label.style.flexGrow = 1;
 
@@ -206,7 +206,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             button.clicked += () =>
             {
                 if (!_afterBeatFolders.TryPickAndRead(afterBeat)) return;
-                label.text = AfterBeatLabel(afterBeat);
+                label.text = ABLabel(afterBeat);
                 RefreshEstimate();
             };
 
@@ -215,7 +215,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _parameters.Add(row);
         }
 
-        private static string AfterBeatLabel(IAfterBeatLevelInput input)
+        private static string ABLabel(IABLevelInput input)
         {
             if (string.IsNullOrEmpty(input.LevelJson)) return "No Afterbeat level folder chosen";
 
@@ -250,7 +250,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // The song and the cover art are copied BEFORE the level loads, so the resource the
             // generator pointed at is already on disk when the loader goes looking for it.
-            if (parameters is IAfterBeatLevelInput afterBeat && !string.IsNullOrEmpty(afterBeat.SourceFolder))
+            if (parameters is IABLevelInput afterBeat && !string.IsNullOrEmpty(afterBeat.SourceFolder))
                 _afterBeatFolders.CopyResources(afterBeat.SourceFolder, meta.LevelId);
 
             // Before the level is built, not after: LevelStateBuilder reads the model, so a
@@ -302,7 +302,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // line that says there is something to look at, and the window gets what to look at.
         private void ReportInterop()
         {
-            if (_current is not AfterBeatLevelGenerator generator) return;
+            if (_current is not ABLevelGenerator generator) return;
 
             var report = generator.LastReport;
             if (report == null) return;

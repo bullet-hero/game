@@ -65,6 +65,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         private readonly FloatField _offsetTime;
         private readonly Slider _speed;
+        private readonly Slider _volume;
         private readonly IntegerField _layer;
         private readonly Button _audioId;
         private readonly Button _previewPlay;
@@ -85,6 +86,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly AsyncRunner<ChangeEvent<string>> _nameRunner;
         private readonly AsyncRunner<ChangeEvent<float>> _offsetTimeRunner;
         private readonly AsyncRunner<ChangeEvent<float>> _speedRunner;
+        private readonly AsyncRunner<ChangeEvent<float>> _volumeRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _layerRunner;
 
         private readonly CompositeDisposable _disposables = new(16);
@@ -121,7 +123,10 @@ namespace BH.Services.GameEditor.InspectorAudio
             _briefInfo = root.Q<Label>("brief-info");
             _delete = root.Q<Button>("inspector-delete");
             _name = root.Q<TextField>("inspector-audio-name");
-            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay);
+            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay)
+            {
+                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
+            };
             root.Q<VisualElement>("inspector-audio-span")?.Add(_span);
             _spanFit = root.Q<Button>("inspector-audio-span-fit");
             // Both come from EditorScreen.uxml, so the bound is applied on commit and shown on
@@ -129,6 +134,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _offsetTime = root.Q<FloatField>("inspector-offset-time");
             ValueFieldClamp.SetRangeTooltip(_offsetTime, OffsetTimeRange);
             _speed = root.Q<Slider>("inspector-audio-speed");
+            _volume = root.Q<Slider>("inspector-audio-volume");
             _layer = root.Q<IntegerField>("inspector-layer");
             ValueFieldClamp.SetRangeTooltip(_layer, AudioLayerRange);
             _audioId = root.Q<Button>("inspector-audio-id");
@@ -141,10 +147,13 @@ namespace BH.Services.GameEditor.InspectorAudio
 
             _speed.lowValue = AudioRules.MinSpeed;
             _speed.highValue = AudioRules.MaxSpeed;
+            _volume.lowValue = AudioRules.MinVolume;
+            _volume.highValue = AudioRules.MaxVolume;
 
             _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
             _offsetTimeRunner = new AsyncRunner<ChangeEvent<float>>(OnOffsetTimeChanged, editorSettings.DirtyFieldDelay);
             _speedRunner = new AsyncRunner<ChangeEvent<float>>(OnSpeedChanged, editorSettings.DirtyFieldDelay);
+            _volumeRunner = new AsyncRunner<ChangeEvent<float>>(OnVolumeChanged, editorSettings.DirtyFieldDelay);
             _layerRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
 
             _lowpassView = new InspectorAudioLowpassView(root, editorSettings, editor, operationPool, gameData);
@@ -176,6 +185,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _spanFit.SubscribeCallback<ClickEvent>(OnSpanFitClicked).AddTo(_disposables);
             _offsetTime.SubscribeCallbackValue(_offsetTimeRunner.CallAsync).AddTo(_disposables);
             _speed.SubscribeCallbackValue(_speedRunner.CallAsync).AddTo(_disposables);
+            _volume.SubscribeCallbackValue(_volumeRunner.CallAsync).AddTo(_disposables);
             _layer.SubscribeCallbackValue(_layerRunner.CallAsync).AddTo(_disposables);
             _audioId.SubscribeCallback<ClickEvent>(OnAudioIdClicked).AddTo(_disposables);
             _previewPlay.SubscribeCallback<ClickEvent>(OnPreviewPlayClicked).AddTo(_disposables);
@@ -298,6 +308,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
             MixedValueUI.Write(_offsetTime, !MixedValue.AllEqual(_tracks, t => t.OffsetTime), track.OffsetTime);
             MixedValueUI.Write(_speed, !MixedValue.AllEqual(_tracks, t => t.Speed), track.Speed);
+            MixedValueUI.Write(_volume, !MixedValue.AllEqual(_tracks, t => t.Volume), track.Volume);
             MixedValueUI.Write(_layer, !MixedValue.AllEqual(_tracks, t => t.AudioLayer), track.AudioLayer);
 
             // Nothing to fit against without a clip, and a frozen track has no length at all - its
@@ -392,6 +403,19 @@ namespace BH.Services.GameEditor.InspectorAudio
             ExecuteForAll<OpLevelAudioTrackSpeed>((operation, audioId, track) =>
             {
                 if (Mathf.Approximately(track.Speed, value)) return false;
+                operation.Init(audioId, value);
+                return true;
+            });
+            return UniTask.CompletedTask;
+        }
+        // The track's own fader, NOT its keyframed volume - that one is authored on the Local
+        // timeline's Volume track and animates inside whatever this leaves it (see LevelTrack.Volume).
+        private UniTask OnVolumeChanged(ChangeEvent<float> evt, CancellationToken token)
+        {
+            var value = Mathf.Clamp(_volume.value, AudioRules.MinVolume, AudioRules.MaxVolume);
+            ExecuteForAll<OpLevelAudioTrackVolume>((operation, audioId, track) =>
+            {
+                if (Mathf.Approximately(track.Volume, value)) return false;
                 operation.Init(audioId, value);
                 return true;
             });

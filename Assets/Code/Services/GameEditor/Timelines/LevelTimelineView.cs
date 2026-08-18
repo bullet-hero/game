@@ -42,6 +42,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly PlayerService _playerService;
         private readonly MultiSelectModeService _multiSelectMode;
         private readonly SelectionSummaryService _selectionSummary;
+        private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
@@ -82,9 +83,10 @@ namespace BH.Services.GameEditor.Timelines
         public LevelTimelineView(GameData gameData, PlayData playData, SelectionService selection,
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
-            PlayerService playerService, ContextMenuView contextMenu,
-            SelectionSummaryService selectionSummary, EditorCommandRegistry commands, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, settings.TimelineConfig,
+            PlayerService playerService, ContextMenuView contextMenu, EditorAvatarService avatar,
+            SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
+            EditorCommandRegistry commands, VisualElement root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.TimelineConfig,
                 settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
@@ -96,6 +98,7 @@ namespace BH.Services.GameEditor.Timelines
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
             _selectionSummary = selectionSummary;
+            _selectionReveal = selectionReveal;
             _commands = commands;
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
@@ -145,19 +148,21 @@ namespace BH.Services.GameEditor.Timelines
             // === (real data) === rebuild whenever the level is (re)loaded, and whenever any
             // edit lands in the undo/redo buffer (covers Add/Undo/Redo — anything that could
             // change frame ranges, layers, or which objects exist at all).
-            // Only a freshly-(re)loaded level also resets the horizontal scroll to frame 0 - every
+            // Only a freshly-(re)loaded level also resets the scroll to Layer 0 / frame 0 - every
             // AnyApplied edit still rebuilds, but must NOT yank the view back to the start on every
-            // undo/redo. Vertical scroll is left alone entirely (see EditorSettings' lane defaults
-            // now starting at 0 - scroll 0 already shows Layer 0 at the top with no extra call needed).
+            // undo/redo. Both axes are reset explicitly: MinLane tracks the level's own lowest
+            // authored layer, so vertical scroll 0 is whatever that happens to be, not Layer 0.
             _playerService.LevelInitialized.Subscribe(_ =>
             {
                 RebuildFromLevelState();
                 Focus(0);
+                FocusLaneTop(0);
             }).AddTo(Disposables);
             _levelEditor.AnyApplied.Subscribe(_ => RebuildFromLevelState()).AddTo(Disposables);
 
             RebuildFromLevelState(); // in case a level is already loaded by the time this view initializes
             Focus(0);
+            FocusLaneTop(0);
         }
 
         // ==================== Real data (point 1 & 2) ====================
@@ -258,6 +263,7 @@ namespace BH.Services.GameEditor.Timelines
             _selection.OnAdd.Subscribe(OnSelectionAdd).AddTo(Disposables);
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
             _selection.OnSceneSelected.Subscribe(OnSceneObjectSelected).AddTo(Disposables);
+            _selectionReveal.Revealed.Subscribe(OnSelectionRevealed).AddTo(Disposables);
         }
 
         // ==================== Trim / Blade / snapping ====================
@@ -394,6 +400,19 @@ namespace BH.Services.GameEditor.Timelines
                 _itemsDrawer.SetItemSelected(id, true);
         }
 
+        // The scroll half of a selection, however it was made - a row clicked in the hierarchy, a
+        // keyboard move through it, an inspector picker. Only a genuinely new selection reaches this
+        // (SelectionRevealService), and it is a minimal scroll rather than a centring: an object
+        // already on screen must not move the view at all. The clip is looked up rather than the
+        // object's authored span, so what is scrolled to is exactly what is drawn.
+        private void OnSelectionRevealed(ObjectId objectId)
+        {
+            if (!_objectIdToTimelineId.TryGetValue(objectId, out var id)) return;
+            if (!_items.TryGetValue(id, out var item)) return;
+
+            RequestScrollIntoView(item);
+        }
+
         // Vertically centers the object's Layer row - only for a selection made by clicking the
         // object in the actual scene (SelectionService.OnSceneSelected), not from clicking its
         // clip in this timeline, FrameHierarchy, Inspector pickers, etc. - see OnSceneSelected's
@@ -407,6 +426,36 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_objectIdToTimelineId.TryGetValue(objectId, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // ==================== Arrow navigation (see BaseTimelineView) ====================
+
+        protected override void CollectNavigationItems(List<TimelineItem> buffer)
+        {
+            foreach (var pair in _items)
+                buffer.Add(pair.Value);
+        }
+
+        // An object selected somewhere this timeline doesn't draw it (clipped away entirely by its
+        // parent, so it has no clip at all) contributes no origin - the same absence a click on it
+        // could never produce.
+        protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
+        {
+            foreach (var objectId in _selection.SelectedIds)
+            {
+                if (_objectIdToTimelineId.TryGetValue(objectId, out var id) && _items.TryGetValue(id, out var item))
+                    buffer.Add(item);
+            }
+        }
+
+        // Replaces rather than toggles: unlike a click, an arrow press can never mean "and this one
+        // too", and landing on a clip that happens to be selected already must not deselect it.
+        protected override void NavigateToItem(int id)
+        {
+            if (!_bindings.TryGet(id, out var objectId)) return;
+
+            _selection.DeselectAll();
+            _selection.Select(objectId);
         }
 
         // Drag-to-move: commits one OpLevelObjectMove per dragged object (so N simultaneously

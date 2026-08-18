@@ -191,7 +191,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public void Draw(in TimelineDrawContext context)
         {
             var frameWidth = _config.pixelsPerFrame * context.Scale;
-            var laneHeight = _config.laneHeight * context.Scale;
+            var laneHeight = _config.laneHeight;
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
 
             var startPad = _view.StartPadFrames;
@@ -360,7 +360,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public bool TryContentToFrameLane(float2 contentPosition, out float frame, out int lane)
         {
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
-            var laneHeight = _config.laneHeight * _view.Scale;
+            var laneHeight = _config.laneHeight;
             if (frameWidth < 1e-3f || laneHeight < 1e-3f)
             {
                 frame = 0f;
@@ -431,7 +431,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
 
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
-            var laneHeight = _config.laneHeight * _view.Scale;
+            var laneHeight = _config.laneHeight;
 
             switch (_dragMode)
             {
@@ -513,7 +513,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             else widthFrames = math.max(1f, widthFrames + deltaFrame);
 
             element.style.translate = new Translate((startFrame + _view.StartPadFrames) * frameWidth,
-                (item.Lane - _view.MinLane) * (_config.laneHeight * _view.Scale));
+                (item.Lane - _view.MinLane) * (_config.laneHeight));
             element.style.width = widthFrames * frameWidth;
         }
 
@@ -542,7 +542,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var current = _layer.WorldToLocal(e.position).ToFloat2();
             var deltaPx = current - _dragStartContent;
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
-            var laneHeight = _config.laneHeight * _view.Scale;
+            var laneHeight = _config.laneHeight;
 
             if (_dragMode == TimelineToolMode.Blade)
             {
@@ -760,7 +760,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public VisualTreeAsset template;
             /// <summary> Width of one frame in pixels at Scale = 1. </summary>
             public float pixelsPerFrame;
-            /// <summary> Height of one lane in pixels at Scale = 1. </summary>
+            /// <summary> Height of one lane in pixels. Never scaled - the zoom is horizontal only. </summary>
             public float laneHeight;
             /// <summary> Overscan beyond viewport bounds in px. </summary>
             public float overscanPx;

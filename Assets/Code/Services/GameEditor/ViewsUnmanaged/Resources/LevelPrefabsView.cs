@@ -33,7 +33,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly EditorSettings _editorSettings;
         private readonly UserLogger _logger;
 
-        private readonly AfterBeatFolderService _afterBeatFolders;
+        private readonly ABFolderService _afterBeatFolders;
         private readonly InteropReportView _interopReport;
 
         private readonly ListView _list;
@@ -51,7 +51,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public LevelPrefabsView(GameData gameData, LevelPrefabsService prefabsService,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, AfterBeatFolderService afterBeatFolders,
+            UserLogger logger, ABFolderService afterBeatFolders,
             InteropReportView interopReport, VisualElement root) : base(root)
         {
             _afterBeatFolders = afterBeatFolders;
@@ -80,8 +80,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             base.InitializeImpl();
             _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
             _import.SubscribeCallback<ClickEvent>(OnImportClicked).AddTo(_disposables);
-            _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportAfterBeatClicked).AddTo(_disposables);
-            _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportAfterBeatClicked).AddTo(_disposables);
+            _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportABClicked).AddTo(_disposables);
+            _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportABClicked).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -156,7 +156,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private const string PrefabImportName = "Afterbeat prefab import";
         private const string PrefabExportName = "Afterbeat prefab export";
 
-        private void OnImportAfterBeatClicked(ClickEvent evt)
+        private void OnImportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
 
@@ -164,10 +164,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (string.IsNullOrEmpty(json)) return;
 
             var report = new InteropReport();
-            var options = new AfterBeatOptions(_gameData.Level.Settings.Framerate);
+            var options = new ABOptions(_gameData.Level.Settings.Framerate);
             var referenceTheme = FirstTheme();
 
-            var prefab = AfterBeatInterop.ImportPrefab(json, options, report,
+            var prefab = ABInterop.ImportPrefab(json, options, report,
                 _gameData.Level.Resources.CompositeShapes, referenceTheme);
 
             if (prefab == null)
@@ -193,7 +193,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         // Every prefab of the level at once, into a folder the author picks - Afterbeat keeps
         // prefabs in a library of its own, one file each.
-        private void OnExportAfterBeatClicked(ClickEvent evt)
+        private void OnExportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
             if (_gameData.Level.Resources.Prefabs.Count == 0)
@@ -206,13 +206,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (string.IsNullOrEmpty(folder)) return;
 
             var report = new InteropReport();
-            var options = new AfterBeatOptions(_gameData.Level.Settings.Framerate);
+            var options = new ABOptions(_gameData.Level.Settings.Framerate);
             var referenceTheme = FirstTheme();
             var written = 0;
 
             foreach (var pair in _gameData.Level.Resources.Prefabs)
             {
-                var json = AfterBeatInterop.ExportPrefab(pair.Value, options, report, referenceTheme);
+                var json = ABInterop.ExportPrefab(pair.Value, options, report, referenceTheme);
                 var name = SafeFileName(pair.Value.Name, pair.Key.value.ToString("N"));
                 if (_afterBeatFolders.WriteDocument(folder, name + ".vgp", json)) written++;
             }

@@ -53,8 +53,13 @@ namespace BH.GamePlayer.Jobs
 
             var volumeSlice = Audio.VolumeStates.GetSlice(audioId);
             var stereoPanSlice = Audio.StereoPanStates.GetSlice(audioId);
+            // The track's own fader and its keyframed volume MULTIPLY - see LevelTrack.Volume. The
+            // fader is what the whole track sits behind, the keyframes are what fades it in and out
+            // inside that, so an author can quieten a track without rewriting every key on it. Both
+            // live in [0,1], so their product does too and nothing has to clamp afterwards.
             var volume = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
-                ref volumeSlice, src, RandomTracks.Audio_Volume, AudioRules.VolumeDefault);
+                ref volumeSlice, src, RandomTracks.Audio_Volume, AudioRules.VolumeDefault)
+                         * audioInstance.Volume;
             var stereoPan = FrameMath.GetGlobalFloat(Data.Frame, Data.Time, ref audioInstance,
                 ref stereoPanSlice, src, RandomTracks.Audio_StereoPan, AudioRules.StereoPanDefault);
             

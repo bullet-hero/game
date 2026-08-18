@@ -59,6 +59,15 @@ namespace BH.Services.GameEditor.Views.Values
 
         public bool IsBind { get; private set; }
 
+        // A delegate rather than an int: the framerate lives on the level, the view outlives any one
+        // level, and nothing rebinds a span when Level Settings changes the framerate under it.
+        // Left null the view still works - it just prints bare frame numbers, which is what every
+        // test that builds one without a level gets.
+
+        /// <summary> Where the framerate for the time readouts comes from. Null (or an invalid
+        /// framerate) drops the time half and leaves the plain frame number. </summary>
+        public Func<int> FramerateSource { get; set; }
+
         private FrameSpan _value;
         private FrameSpan _parent;
 
@@ -166,10 +175,14 @@ namespace BH.Services.GameEditor.Views.Values
             // Only the two edges get a global counterpart. A duration is a length, not a position -
             // it reads the same in either coordinate system, so its row holds a bare spacer where the
             // other two hold a label, and all three fields stay the same width.
-            _startGlobal.text = _value.StartFrame.ToString();
-            _endGlobal.text = _value.EndFrame.ToString();
-            _parentInfo.text = $"parent.duration = {_parent.FrameDuration}";
+            _startGlobal.text = FormatFrame(_value.StartFrame);
+            _endGlobal.text = FormatFrame(_value.EndFrame);
+            _parentInfo.text = $"parent.duration = {FormatFrame(_parent.FrameDuration)}";
         }
+
+        // Duration goes through the same formatter as the two edges: a length spelled as a time is
+        // exactly what ToTimeText computes for frame N anyway (N frames from zero).
+        private string FormatFrame(int frame) => FrameTimeText.Format(frame, FramerateSource?.Invoke() ?? 0);
 
         private TElement Resolve<TElement>(string name, System.Func<TElement> fallback)
             where TElement : VisualElement

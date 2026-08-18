@@ -101,7 +101,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         }
         public void Unbind()
         {
-            if (_frames.Count == 0) return;
             _frames.Clear();
             _keyframes.Clear();
             CurrentEase = null;

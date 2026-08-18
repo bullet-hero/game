@@ -153,6 +153,7 @@
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="gizmos-magnet" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;);"/>
+                                        <ui:Button name="viewport-grid" tooltip="Show the viewport grid" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Coordinate.psd?fileID=2800000&amp;guid=5833c9cf779654c4c8fb4a02fa0bf056&amp;type=3#Coordinate&quot;);"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
@@ -489,8 +490,7 @@
                                 </ui:VisualElement>
                                 <ui:Button name="keyframe-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                             </ui:VisualElement>
-                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:IntegerField label="Frame" value="42" name="keyframe-frame" class="field1" style="flex-grow: 1; flex-basis: 0;"/>
+                            <ui:VisualElement name="keyframe-frame-slot" class="inspector-fields" style="flex-grow: 1;">
                                 <ui:Button name="keyframe-ease" class="btn1" style="aspect-ratio: 1; align-self: center; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; height: 100%;"/>
                             </ui:VisualElement>
                         </ui:VisualElement>
@@ -720,6 +720,9 @@
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Slider label="Speed" value="1" low-value="-2" high-value="2" show-input-field="true" name="inspector-audio-speed" class="slider1" style="flex-grow: 1;"/>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Slider label="Volume" value="1" low-value="0" high-value="1" show-input-field="true" name="inspector-audio-volume" tooltip="The track&apos;s own level, multiplied into its keyframed volume rather than replacing it." class="slider1" style="flex-grow: 1;"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:IntegerField label="Layer" value="42" name="inspector-layer" class="field1" style="flex-grow: 1;"/>

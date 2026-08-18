@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using BH.Core.Utils;
 using BH.SDK.Generators.External;
 using BH.SDK.Interop;
@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.Services
     /// Reading and writing Afterbeat level folders on disk - the half of the interop the SDK cannot
     /// do.
     /// </summary>
-    public class AfterBeatFolderService
+    public class ABFolderService
     {
         /// <summary> The level document Afterbeat writes. </summary>
         public const string LevelFileName = "level.vgd";
@@ -44,7 +44,7 @@ namespace BH.Services.GameEditor.Services
 
         private readonly FileSystemService _fileSystem;
 
-        public AfterBeatFolderService(FileSystemService fileSystem)
+        public ABFolderService(FileSystemService fileSystem)
         {
             _fileSystem = fileSystem;
         }
@@ -55,14 +55,14 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Opens a folder picker and fills the generator's input from what it finds.
         /// Returns false when the author cancelled or the folder held no level document. </summary>
-        public bool TryPickAndRead(IAfterBeatLevelInput input)
+        public bool TryPickAndRead(IABLevelInput input)
         {
             var folder = _fileSystem.PickFolder("Select an Afterbeat level folder");
             return !string.IsNullOrEmpty(folder) && TryRead(folder, input);
         }
 
         /// <summary> Fills the generator's input from a folder already chosen. </summary>
-        public bool TryRead(string folder, IAfterBeatLevelInput input)
+        public bool TryRead(string folder, IABLevelInput input)
         {
             if (input == null || string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return false;
 
@@ -72,7 +72,7 @@ namespace BH.Services.GameEditor.Services
                 // A folder with no level document is the one case worth refusing outright: there is
                 // nothing to import, and importing the metadata alone would produce an empty level
                 // wearing somebody else's name.
-                BHLogger.LogWarning<AfterBeatFolderService>($"No {LevelFileName} in '{folder}'.");
+                BHLogger.LogWarning<ABFolderService>($"No {LevelFileName} in '{folder}'.");
                 return false;
             }
 
@@ -119,7 +119,7 @@ namespace BH.Services.GameEditor.Services
         /// guessing. </summary>
         public bool Write(string folder, Level level, LevelMeta meta, out InteropReport report)
         {
-            var exported = AfterBeatInterop.ExportLevel(level, meta);
+            var exported = ABInterop.ExportLevel(level, meta);
             report = exported.Report;
 
             if (string.IsNullOrEmpty(exported.LevelJson)) return false;
@@ -141,7 +141,7 @@ namespace BH.Services.GameEditor.Services
             }
             catch (IOException exception)
             {
-                BHLogger.LogError<AfterBeatFolderService>($"Could not write to '{folder}': {exception.Message}");
+                BHLogger.LogError<ABFolderService>($"Could not write to '{folder}': {exception.Message}");
                 return false;
             }
         }
@@ -160,7 +160,7 @@ namespace BH.Services.GameEditor.Services
             }
             catch (IOException exception)
             {
-                BHLogger.LogError<AfterBeatFolderService>($"Could not write '{fileName}': {exception.Message}");
+                BHLogger.LogError<ABFolderService>($"Could not write '{fileName}': {exception.Message}");
                 return false;
             }
         }
@@ -220,7 +220,7 @@ namespace BH.Services.GameEditor.Services
             }
             catch (IOException exception)
             {
-                BHLogger.LogWarning<AfterBeatFolderService>($"Could not read '{path}': {exception.Message}");
+                BHLogger.LogWarning<ABFolderService>($"Could not read '{path}': {exception.Message}");
                 return string.Empty;
             }
         }
@@ -242,7 +242,7 @@ namespace BH.Services.GameEditor.Services
             }
             catch (IOException exception)
             {
-                BHLogger.LogWarning<AfterBeatFolderService>(
+                BHLogger.LogWarning<ABFolderService>(
                     $"Could not copy '{sourcePath}': {exception.Message}");
             }
         }

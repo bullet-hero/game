@@ -24,12 +24,13 @@ namespace BH.Core.Tests
         public void Constructor_CarriesTheTracksOwnPlaybackFields()
         {
             var track = new LevelTrack(new AudioId(1), new AudioResourceId(-1),
-                FrameSpan.FromBounds(30, 90), 1.25f, -1.5f, 2, "track", new LevelTrackEffects());
+                FrameSpan.FromBounds(30, 90), 1.25f, -1.5f, 0.5f, 2, "track", new LevelTrackEffects());
 
             var instance = new AudioInstance(track, Framerate);
 
             Assert.AreEqual(1.25f, instance.OffsetTime, Epsilon);
             Assert.AreEqual(-1.5f, instance.Speed, Epsilon);
+            Assert.AreEqual(0.5f, instance.Volume, Epsilon);
             Assert.AreEqual(2, instance.AudioLayer);
             Assert.AreEqual(30, instance.StartFrame);
             Assert.AreEqual(90, instance.EndFrame);
@@ -39,11 +40,14 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void DefaultTrack_PlaysAtNormalSpeed()
+        public void DefaultTrack_PlaysAtNormalSpeedAndFullVolume()
         {
             var instance = new AudioInstance(new LevelTrack(), Framerate);
 
             Assert.AreEqual(AudioRules.SpeedDefault, instance.Speed, Epsilon);
+            // A fader defaulting to anything but 1 would quieten every track ever authored without
+            // one - the whole point of it is that a track nobody touched sounds exactly as before.
+            Assert.AreEqual(AudioRules.VolumeDefault, instance.Volume, Epsilon);
         }
     }
 }

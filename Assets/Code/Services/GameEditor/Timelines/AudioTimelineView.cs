@@ -84,8 +84,8 @@ namespace BH.Services.GameEditor.Timelines
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, RegistryManager registryManager,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService,
-            ContextMenuView contextMenu, VisualElement root)
-            : base(keybindings, toolMode, contextMenu,
+            ContextMenuView contextMenu, EditorAvatarService avatar, VisualElement root)
+            : base(keybindings, toolMode, contextMenu, avatar,
                 BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight),
                 settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
@@ -265,6 +265,29 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_audioIdToTimelineId.TryGetValue(audioId, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // ==================== Arrow navigation (see BaseTimelineView) ====================
+
+        protected override void CollectNavigationItems(List<TimelineItem> buffer)
+        {
+            foreach (var pair in _items)
+                buffer.Add(pair.Value);
+        }
+        protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
+        {
+            foreach (var audioId in _selection.SelectedIds)
+            {
+                if (_audioIdToTimelineId.TryGetValue(audioId, out var id) && _items.TryGetValue(id, out var item))
+                    buffer.Add(item);
+            }
+        }
+        protected override void NavigateToItem(int id)
+        {
+            if (!_bindings.TryGet(id, out var audioId)) return;
+
+            _selection.DeselectAll();
+            _selection.Select(audioId);
         }
 
         // Drag-to-move: one OpLevelAudioTrackMove per dragged track, all of them one undo step.

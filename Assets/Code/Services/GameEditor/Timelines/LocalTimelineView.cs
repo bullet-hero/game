@@ -143,8 +143,9 @@ namespace BH.Services.GameEditor.Timelines
         public LocalTimelineView(GameData gameData, KeySelectionService keySelection, SelectionService selection,
             AudioSelectionService audioSelection, EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
-            PlayData playData, PlayerService playerService, ContextMenuView contextMenu, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, settings.TimelineConfig,
+            PlayData playData, PlayerService playerService, ContextMenuView contextMenu,
+            EditorAvatarService avatar, VisualElement root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.TimelineConfig,
                 settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
@@ -711,6 +712,34 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_keyIdToTimelineId.TryGetValue(key, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // ==================== Arrow navigation (see BaseTimelineView) ====================
+
+        // Lanes here are field tracks, so up/down crosses tracks and left/right walks the frames of
+        // one - the same two moves InspectorKeyView's prev/next buttons make, now with the vertical
+        // half ITimelineKeyNavigation deliberately never had (it navigates within ONE lane).
+        protected override void CollectNavigationItems(List<TimelineItem> buffer)
+        {
+            foreach (var pair in _items)
+                buffer.Add(pair.Value);
+        }
+        protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
+        {
+            foreach (var key in _keySelection.SelectedKeys)
+            {
+                // A key of the OTHER domain (an event key, or one belonging to a different bound
+                // object) is simply not drawn here, so it contributes no origin.
+                if (_keyIdToTimelineId.TryGetValue(key, out var id) && _items.TryGetValue(id, out var item))
+                    buffer.Add(item);
+            }
+        }
+        protected override void NavigateToItem(int id)
+        {
+            if (!_bindings.TryGet(id, out var keyId)) return;
+
+            _keySelection.DeselectAll();
+            _keySelection.Select(keyId);
         }
 
         // ==================== Keyframe CRUD (one OpKeyXxx per track, see GameEditor.Operations.Keyframes) ====================

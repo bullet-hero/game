@@ -62,7 +62,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Draw(in TimelineDrawContext context)
         {
-            var laneHeight = _config.laneHeight * context.Scale;
+            var laneHeight = _config.laneHeight;
             if (laneHeight < 1e-3f) return;
 
             // === (fix) === Раньше firstLane принудительно клэмпился к 0 (`max(firstLane, 0)`),

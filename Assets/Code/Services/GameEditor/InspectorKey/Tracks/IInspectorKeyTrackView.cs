@@ -12,6 +12,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// </summary>
     public interface IInspectorKeyTrackView : IDisposable
     {
+        // Unbind MUST be unconditional - see IInspectorEventKeyTrackView for the whole reason.
         void Bind(IReadOnlyList<ObjectKeyTarget> targets);
         void Unbind();
 

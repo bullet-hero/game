@@ -88,6 +88,7 @@ namespace BH.Services.GameEditor.Services
 
         private readonly EditorInputCameraView _inputCamera;
         private readonly GizmosModeService _gizmosMode;
+        private readonly GridModeService _gridMode;
         private readonly GizmosOverlayService _overlay;
         private readonly PlayData _playData;
         private readonly GameData _gameData;
@@ -104,12 +105,13 @@ namespace BH.Services.GameEditor.Services
         public bool IsDragging => _activeDrag != null;
 
         public GizmosInputService(EditorInputCameraView inputCamera, GizmosModeService gizmosMode,
-            GizmosOverlayService overlay, PlayData playData,
+            GridModeService gridMode, GizmosOverlayService overlay, PlayData playData,
             GameData gameData, LevelPlayer player, OperationPool operationPool, LevelEditor levelEditor,
             EditorSettings settings)
         {
             _inputCamera = inputCamera;
             _gizmosMode = gizmosMode;
+            _gridMode = gridMode;
             _overlay = overlay;
             _playData = playData;
             _gameData = gameData;
@@ -212,6 +214,13 @@ namespace BH.Services.GameEditor.Services
             var worldDelta = e.WorldPosition - drag.StartWorldPosition;
             var snapConfig = _settings.GizmosSnapConfig;
             var snap = _gizmosMode.SnapEnabled;
+            // The magnet stays the switch; the grid only says how FAR apart the stops are. A visible
+            // grid whose lines a drag ignored would be the more confusing of the two, so while it is
+            // up the step is its own (half a cell - see GridMath.SnapStep), and the asset's tuned
+            // constant is what applies when there is no grid to line up with.
+            var positionStep = _gridMode.Enabled
+                ? GridMath.SnapStep(_gameData.Settings.GameEditor.GridSize)
+                : snapConfig.positionStep;
 
             switch (drag.Mode)
             {
@@ -233,7 +242,7 @@ namespace BH.Services.GameEditor.Services
                         localDelta = axisDirLocal.RotateVector(rotationSelf) * t / parentTransform.scale;
                     }
                     var value = drag.BaseFloat2 + localDelta;
-                    drag.CurrentFloat2 = snap ? GizmosMath.SnapFloat2(value, snapConfig.positionStep) : value;
+                    drag.CurrentFloat2 = snap ? GizmosMath.SnapFloat2(value, positionStep) : value;
                     break;
                 }
                 case GizmosMode.Rotation:

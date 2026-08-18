@@ -19,23 +19,23 @@ and the ledger of what was left behind.
 
 | Concern | File |
 |---|---|
-| Entry point, both directions | `Interop/AfterBeat/AfterBeatInterop.cs` |
+| Entry point, both directions | `Interop/AfterBeat/ABInterop.cs` |
 | Wire models (`.vgd`/`.vgm`/`.vgt`/`.vgp`) | `Interop/AfterBeat/Models/` |
-| JSON keys | `Interop/AfterBeat/AfterBeatNames.cs` |
-| Enum tables | `Interop/AfterBeat/AfterBeatEnums.cs` |
-| Time / lifetime | `Maps/AfterBeatTimeMap.cs` |
-| Easing | `Maps/AfterBeatEaseMap.cs` |
-| Shapes | `Maps/AfterBeatShapeMap.cs` |
-| Themes | `Maps/AfterBeatThemeMap.cs` |
-| Colours | `Maps/AfterBeatColorMap.cs` |
-| Values / randomness / rotation | `Maps/AfterBeatValueMap.cs` |
-| String ids → Guid | `Maps/AfterBeatIdMap.cs` |
+| JSON keys | `Interop/AfterBeat/ABNames.cs` |
+| Enum tables | `Interop/AfterBeat/ABEnums.cs` |
+| Time / lifetime | `Maps/ABTimeMap.cs` |
+| Easing | `Maps/ABEaseMap.cs` |
+| Shapes | `Maps/ABShapeMap.cs` |
+| Themes | `Maps/ABThemeMap.cs` |
+| Colours | `Maps/ABColorMap.cs` |
+| Values / randomness / rotation | `Maps/ABValueMap.cs` |
+| String ids → Guid | `Maps/ABIdMap.cs` |
 | Import | `Import/` |
 | Export | `Export/` |
 | Loss ledger at runtime | `Interop/InteropReport.cs` |
 | Generated geometry | `Utils/ShapeSynthUtils.cs` |
 | Editor entry (import) | `gen_level_afterbeat`, `Generators/Interop/` |
-| Editor entry (export) | `Services.GameEditor`'s `AfterBeatFolderService` |
+| Editor entry (export) | `Services.GameEditor`'s `ABFolderService` |
 
 ---
 
@@ -135,7 +135,7 @@ effective layer. The first pass mints every id **and** records every object's ow
 answers 0 for every parent written later in the list, which is the same bug the two passes exist to
 prevent and was live until it was measured on a real level.
 
-An import also **spreads objects across layers on purpose** (`AfterBeatOptions.LayerSpread`, default
+An import also **spreads objects across layers on purpose** (`ABOptions.LayerSpread`, default
 `EditorLayer`). Afterbeat organises a level with editor layers and bins (`ed.l`/`ed.b`) that this
 format has no field for — its timeline rows *are* the render layer — so without spending draw order
 on them a converted level arrives as one stack of clips on layer 0. Each source group is given
@@ -150,7 +150,7 @@ an object's `d`, a gradient's `gr`, a parallax animation's `l`/`r`. Newtonsoft r
 `int` property and throws, taking the **whole document** with it — two of the three levels in the
 author's corpus failed to open at all, on their first object, with an error naming a type mismatch.
 
-`AfterBeatSerialization` therefore reads every `int` leniently (float and numeric string included,
+`ABSerialization` therefore reads every `int` leniently (float and numeric string included,
 rounded away from zero) and writes plain integers back. Retyping the fields would be wrong twice
 over: they are integers, and the next float-shaped int in a document nobody has read yet would fail
 the same way.
@@ -391,7 +391,7 @@ are all theme references renders white. That was live until a real file was meas
 still a `JArray` rather than a `float[]` for the same reason it always was, and `VgdEventKeyframe`
 now carries both arrays; `GetString` reads `evs` first and falls back to `ev`.
 
-**Every numeric value on tracks 5–12 crosses on its own scale** (`AfterBeatPostProcessingMap`, and
+**Every numeric value on tracks 5–12 crosses on its own scale** (`ABPostProcessingMap`, and
 `AB-POST-PROCESSING-SPECIFICATION.md` beside the converter). The source ranges are Project
 Arrhythmia's inspector ranges and this format's are the URP volume's own; passing them through
 untouched clamps at the far end, which is a level that renders wrong while every value in it is
@@ -725,7 +725,7 @@ that round trip is a real test rather than a comparison of the subset the models
 ## 9. Verifying against real content
 
 No Afterbeat level lives in this repository — it is other people's user content, and the SDK is a
-public MIT library. `Tests/Interop/AfterBeat/AfterBeatCorpusTests` reads a folder named by the
+public MIT library. `Tests/Interop/AfterBeat/ABCorpusTests` reads a folder named by the
 `BH_AFTERBEAT_CORPUS` environment variable (point it at the `afterbeat` folder beside the game's own
 saves) and, for every `.vgd`/`.vgt`/`.vgp` under it, asserts: it parses, it converts, the result passes
 `ValidationFacade` with no error-level issue, and it exports back. With the variable unset or the

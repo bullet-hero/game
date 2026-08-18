@@ -57,7 +57,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         public void Draw(in TimelineDrawContext context)
         {
-            var laneHeight = _config.laneHeight * context.Scale;
+            var laneHeight = _config.laneHeight;
             if (laneHeight < 1e-3f) return;
 
             // Boundaries mode adds one extra edge past the last real lane (MaxLane itself is a

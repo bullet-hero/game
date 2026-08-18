@@ -94,7 +94,10 @@ namespace BH.Services.GameEditor.InspectorBeat
             // no parent to follow) and without an override slot: a beat segment is level data, never
             // part of a prefab, so there is nothing to override per instance.
             _span = new FrameSpanView(settings.FrameSpanViewTemplate, settings.DirtyFieldDelay,
-                showAnchors: false);
+                showAnchors: false)
+            {
+                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
+            };
             Root.Q<VisualElement>("inspector-beat-span").Add(_span);
 
             _color = new ColorWheelView(settings.ColorWheelViewTemplate, includeAlpha: true);

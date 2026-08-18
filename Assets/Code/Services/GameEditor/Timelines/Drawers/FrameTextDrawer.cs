@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
+using Unity.Mathematics;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
@@ -59,6 +60,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     out var first, out var last, out var step, out var frameWidth))
                 return;
 
+            // The label is sized to the slot it owns - the whole gap to its neighbour, minus a
+            // gutter - and centred on its own tick. That width is what makes the template's
+            // `-unity-text-auto-size: best-fit` do anything at all: with an auto width the Label
+            // just grows to fit the text and the font never shrinks, which is why five-digit frame
+            // numbers overlapped at 30px (Style.uss `.text1`) on a 10k-frame level. Sized here
+            // rather than in USS because only the drawer knows the current step and frameWidth.
+            var slotWidth = math.max(step * frameWidth - _config.labelGapPx, 1f);
+
             _needed.Clear();
             for (var frame = first; frame <= last; frame += step)
                 _needed.Add(frame);
@@ -88,7 +97,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
 
                 // translate, not left: doesn't invalidate layout, only transform changes
-                label.style.translate = new Translate((frame + startPad) * frameWidth, 0f);
+                label.style.width = slotWidth;
+                label.style.translate = new Translate(
+                    (frame + startPad) * frameWidth - slotWidth * 0.5f, 0f);
             }
         }
 
@@ -134,6 +145,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public float pixelsPerFrame;
             /// <summary> Minimum distance between labels in px — the adaptive step is calculated from it. </summary>
             public float minLabelSpacingPx;
+            /// <summary> Gutter kept between two neighbouring labels in px; the rest of the step is
+            /// the label's own width, which is what the template's best-fit shrinks the font to. </summary>
+            public float labelGapPx;
             /// <summary> Overscan beyond viewport bounds, so labels don't appear exactly at the screen edge. </summary>
             public float overscanPx;
             /// <summary> Number of Labels to pre-create in the pool during initialization. </summary>
@@ -144,15 +158,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 this.template = template;
                 pixelsPerFrame = 20f;
                 minLabelSpacingPx = 60f;
+                labelGapPx = 6f;
                 overscanPx = 200f;
                 warmupCount = 32;
             }
             public Config(VisualTreeAsset template, float pixelsPerFrame,
-                float minLabelSpacingPx, float overscanPx, int warmupCount)
+                float minLabelSpacingPx, float labelGapPx, float overscanPx, int warmupCount)
             {
                 this.template = template;
                 this.pixelsPerFrame = pixelsPerFrame;
                 this.minLabelSpacingPx = minLabelSpacingPx;
+                this.labelGapPx = labelGapPx;
                 this.overscanPx = overscanPx;
                 this.warmupCount = warmupCount;
             }
@@ -162,6 +178,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 template = null,
                 pixelsPerFrame = 20f,
                 minLabelSpacingPx = 60f,
+                labelGapPx = 6f,
                 overscanPx = 200f,
                 warmupCount = 32,
             };

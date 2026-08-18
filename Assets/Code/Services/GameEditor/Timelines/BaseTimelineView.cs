@@ -54,6 +54,11 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly KeybindingsService _keybindings;
         private readonly TimelineToolModeService _toolMode;
+
+        /// <summary> Only for the arrow keys' ownership question - the preview avatar steers with
+        /// them too (see EditorInputRoles.ResolveTimelineNavigation). Nothing else here reads it. </summary>
+        private readonly EditorAvatarService _avatar;
+
         private readonly float _snapThresholdPx;
         private readonly List<int> _snapCandidates = new(64);
         public readonly Config ConfigData;
@@ -67,15 +72,17 @@ namespace BH.Services.GameEditor.Timelines
         private readonly float _secondaryPressMoveThreshold;
 
         protected BaseTimelineView(KeybindingsService keybindings, TimelineToolModeService toolMode,
-            ContextMenuView contextMenu, Config configData, float snapThresholdPx,
-            float secondaryPressMoveThreshold, VisualElement root) : base(root)
+            ContextMenuView contextMenu, EditorAvatarService avatar, Config configData,
+            float snapThresholdPx, float secondaryPressMoveThreshold, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
             _toolMode = toolMode;
+            _avatar = avatar;
             _snapThresholdPx = snapThresholdPx;
             _secondaryPressMoveThreshold = secondaryPressMoveThreshold;
             ContextMenu = contextMenu;
             ConfigData = configData;
+            _scale = configData.defaultScale;
 
             _view = Root.Q<ScrollView>("timeline-view");
             _viewHorizontal = Root.Q<ScrollView>("timeline-horizontal-view");
@@ -130,9 +137,15 @@ namespace BH.Services.GameEditor.Timelines
             _viewHorizontal.horizontalScroller.SubscribeValueChanged(ViewHorizontal_OnScrollerHorizontal).AddTo(Disposables);
             _viewVertical.verticalScroller.SubscribeValueChanged(ViewVertical_OnScrollerVertical).AddTo(Disposables);
 
-            _view.SubscribeCallback<WheelEvent>(View_OnWheelEvent).AddTo(Disposables);
-            _viewHorizontal.SubscribeCallback<WheelEvent>(ViewHorizontal_OnWheelEvent).AddTo(Disposables);
-            _viewVertical.SubscribeCallback<WheelEvent>(ViewVertical_OnWheelEvent).AddTo(Disposables);
+            // TrickleDown, and that is load-bearing. ScrollView registers its own wheel handler on
+            // its contentViewport - a DESCENDANT of the ScrollView we subscribe to - so on the
+            // bubble-up phase the built-in scroll has already happened by the time we get the
+            // event, and StopPropagation lands too late to undo it. Trickling down puts us above
+            // contentViewport in the propagation order, which is the only place a modifier chord
+            // can claim the wheel outright.
+            _view.SubscribeCallback<WheelEvent>(View_OnWheelEvent, TrickleDown.TrickleDown).AddTo(Disposables);
+            _viewHorizontal.SubscribeCallback<WheelEvent>(ViewHorizontal_OnWheelEvent, TrickleDown.TrickleDown).AddTo(Disposables);
+            _viewVertical.SubscribeCallback<WheelEvent>(ViewVertical_OnWheelEvent, TrickleDown.TrickleDown).AddTo(Disposables);
             
             _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
             
@@ -149,6 +162,7 @@ namespace BH.Services.GameEditor.Timelines
             _reset.SubscribeCallback<ClickEvent>(OnReset).AddTo(Disposables);
 
             SetupToolButtons();
+            RegisterKeyboardNavigation();
 
             _onClicked.AddTo(Disposables);
             _horizontalAreaScrubbed.AddTo(Disposables);
@@ -386,9 +400,13 @@ namespace BH.Services.GameEditor.Timelines
         private float _pinchStartDistance;
         private float _pinchStartScale;
 
+        // Panel space, not e.localPosition: the two fingers land on whatever content element is
+        // under each of them, so two localPositions are measured against two different origins -
+        // their distance is then meaningless. Panel coordinates share one origin by construction,
+        // and are also what the zoom anchor needs (it converts into the viewport itself).
         private void TrackPinchDown(PointerDownEvent e)
         {
-            _pinchPointers[e.pointerId] = e.localPosition.ToFloat2();
+            _pinchPointers[e.pointerId] = new float2(e.position.x, e.position.y);
 
             if (_pinchPointers.Count == 2)
             {
@@ -401,13 +419,14 @@ namespace BH.Services.GameEditor.Timelines
         private void TrackPinchMove(PointerMoveEvent e)
         {
             if (!_pinchPointers.ContainsKey(e.pointerId)) return;
-            _pinchPointers[e.pointerId] = e.localPosition.ToFloat2();
+            _pinchPointers[e.pointerId] = new float2(e.position.x, e.position.y);
 
             if (_pinchPointers.Count != 2) return;
 
             var distance = GetPinchDistance();
             var factor = distance / _pinchStartDistance;
-            SetScale(_pinchStartScale * factor); // SetScale сам клэмпит по _inputConfig
+            // якорь — середина между пальцами: кадр под ней остаётся на месте весь жест
+            ZoomAnchored(_pinchStartScale * factor, ToViewportX(GetPinchCenter()));
         }
         private void TrackPinchUp(PointerUpEvent e)
         {
@@ -416,12 +435,21 @@ namespace BH.Services.GameEditor.Timelines
 
         private float GetPinchDistance()
         {
+            GetPinchPair(out var a, out var b);
+            return math.distance(a, b);
+        }
+        private float2 GetPinchCenter()
+        {
+            GetPinchPair(out var a, out var b);
+            return (a + b) * 0.5f;
+        }
+        private void GetPinchPair(out float2 a, out float2 b)
+        {
             using var enumerator = _pinchPointers.Values.GetEnumerator();
             enumerator.MoveNext();
-            var a = enumerator.Current;
+            a = enumerator.Current;
             enumerator.MoveNext();
-            var b = enumerator.Current;
-            return math.distance(a, b);
+            b = enumerator.Current;
         }
 
         #endregion
@@ -450,8 +478,12 @@ namespace BH.Services.GameEditor.Timelines
             else if (shiftHeld)
             {
                 var factor = 1f - e.delta.y * ConfigData.zoomWheelSensitivity;
-                SetScale(_scale * factor); // SetScale сам клэмпит по _inputConfig
-                
+                // курсор — это и есть якорь; с левой полосы лейнов он по X бессмыслен — там центр
+                var anchorX = view == _viewVertical
+                    ? ViewportWidth * 0.5f
+                    : ToViewportX(new float2(e.mousePosition.x, e.mousePosition.y));
+                ZoomAnchored(_scale * factor, anchorX); // ZoomAnchored клэмпит масштаб через SetScale
+
                 e.StopPropagation();
                 view.focusController.IgnoreEvent(e);
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -638,12 +670,23 @@ namespace BH.Services.GameEditor.Timelines
         /// </summary>
         public void FocusLane(int lane)
         {
-            var laneHeight = ConfigData.laneHeight * _scale;
+            var laneHeight = ConfigData.laneHeight;
             var contentY = (lane - MinLane) * laneHeight + laneHeight * 0.5f;
             var viewportHeight = _view.contentViewport.layout.height;
             if (float.IsNaN(viewportHeight)) viewportHeight = 0f; // layout ещё не посчитан — прижмёмся к верхнему краю
 
             SetVertical(contentY - viewportHeight * 0.5f);
+        }
+
+        // Lane 0 is NOT the top of the content: MinLane follows the level's own lowest layer, so a
+        // level authored on layers -40..10 opens forty lanes above zero. Vertical scroll 0 shows
+        // MinLane, which is why a freshly loaded level needs this instead of nothing at all.
+
+        /// <summary> Scrolls so the given lane sits at the TOP edge of the viewport (FocusLane
+        /// centres it instead). Clamped by the scroller, so a lane above MinLane just pins the top. </summary>
+        public void FocusLaneTop(int lane)
+        {
+            SetVerticalDeferred((lane - MinLane) * ConfigData.laneHeight);
         }
 
         private void OnFocusMarkerClicked()
@@ -688,12 +731,159 @@ namespace BH.Services.GameEditor.Timelines
         /// </summary>
         protected virtual void Reset()
         {
-            SetScale(1f);
+            SetScale(ConfigData.defaultScale);
         }
 
         private void OnResetClicked()
         {
             Reset();
+        }
+
+        #endregion
+
+        #region Keyboard navigation (arrow keys)
+
+        private readonly List<TimelineItem> _navigationItems = new(128);
+        private readonly List<TimelineItem> _navigationOrigins = new(8);
+
+        private TimelineItem _pendingReveal;
+        private bool _hasPendingReveal;
+
+        /// <summary> Every item this timeline currently draws - the pool one arrow press picks its
+        /// target from. Empty (the default) means this timeline has no arrow navigation. </summary>
+        protected virtual void CollectNavigationItems(List<TimelineItem> buffer) { }
+
+        /// <summary> The items selected right now - what one arrow press steps FROM. Empty means
+        /// nothing is selected here, and the press belongs to nobody. </summary>
+        protected virtual void CollectNavigationOrigins(List<TimelineItem> buffer) { }
+
+        /// <summary> Selects the item navigation landed on. Each timeline routes this into its own
+        /// selection domain, replacing the selection rather than adding to it: an arrow moves what
+        /// is picked, it never extends it (that is Ctrl+click's job). </summary>
+        protected virtual void NavigateToItem(int id) { }
+
+        // A KeyDownEvent goes to whatever holds UI Toolkit FOCUS, and nothing in a timeline is
+        // focusable on its own: the clips are pooled elements, and a collection view here does not
+        // take focus from a click either (the raw editor's tree makes its own rows focusable for
+        // exactly this reason - see RawView.MakeRow). So the BODY is made focusable and a press
+        // inside it lands focus there, which is also what decides ownership: the surface the author
+        // last clicked owns the arrows, and the hierarchy keeps its own while it is the focused one.
+        //
+        // The handler sits on Root rather than on the scroll view, so a press works from wherever
+        // focus landed inside this tab, and in the capture phase so nothing swallows it first - the
+        // same wiring RawView and FrameHierarchyView carry.
+        private void RegisterKeyboardNavigation()
+        {
+            _view.focusable = true;
+            _view.SubscribeCallback<PointerDownEvent>(OnFocusForNavigation, TrickleDown.TrickleDown).AddTo(Disposables);
+            Root.SubscribeCallback<KeyDownEvent>(OnNavigationKeyDown, TrickleDown.TrickleDown).AddTo(Disposables);
+        }
+
+        // Focus is taken on the way DOWN and without consuming the press: every gesture this
+        // timeline has (pan, pinch, a clip drag, a click that selects) still gets its own pointer
+        // events, and the focus only decides where the KEYBOARD goes afterwards.
+        private void OnFocusForNavigation(PointerDownEvent e)
+        {
+            if (UIFocusUtils.IsFocusInside(_view)) return;
+            _view.Focus();
+        }
+
+        // The BODY rather than Root, and that is the whole guard: whether an unselected Tab hides
+        // itself or only its content container is UI Toolkit's business, and the scroll view is
+        // inside both. It also answers correctly for the two timelines that swap their body for a
+        // placeholder (Local, Prefab) - with nothing bound there is nothing to navigate either.
+        private void OnNavigationKeyDown(KeyDownEvent evt)
+        {
+            if (!_view.IsDisplayedInHierarchy()) return; // an unselected tab, or a closed bottom panel
+            // A focused field owns its own caret keys, and a live preview avatar owns the arrows
+            // outright - they are bound to Move alongside WASD.
+            if (!EditorInputRoles.ResolveTimelineNavigation(_avatar.Active, UIFocusUtils.IsEditingText(Root)))
+                return;
+
+            TimelineDirection direction;
+            switch (evt.keyCode)
+            {
+                case KeyCode.UpArrow: direction = TimelineDirection.Up; break;
+                case KeyCode.DownArrow: direction = TimelineDirection.Down; break;
+                case KeyCode.LeftArrow: direction = TimelineDirection.Left; break;
+                case KeyCode.RightArrow: direction = TimelineDirection.Right; break;
+                default: return;
+            }
+
+            _navigationOrigins.Clear();
+            CollectNavigationOrigins(_navigationOrigins);
+            if (_navigationOrigins.Count == 0) return; // nothing selected - the press is not ours
+
+            _navigationItems.Clear();
+            CollectNavigationItems(_navigationItems);
+
+            if (TimelineNavigationMath.TryFindTarget(_navigationItems, _navigationOrigins, direction,
+                    ConfigData.pixelsPerFrame, ConfigData.laneHeight, out var target))
+            {
+                NavigateToItem(target.Id);
+                ScrollIntoView(target);
+            }
+
+            // Consumed even when the cone was empty: the selection is on this timeline, so the arrow
+            // belongs to it either way - letting it through would scroll the ScrollView instead.
+            evt.StopPropagation();
+        }
+
+        // A selection made on another surface has to be brought into view HERE too (see
+        // SelectionRevealService), and this timeline is very often not the tab on screen when that
+        // happens - a hidden subtree's layout is frozen, so its viewport size reads as NaN and any
+        // scroll computed from it would be nonsense. The request is therefore remembered and carried
+        // out when the tab comes back, which is also what makes switching to it show the object
+        // already in view instead of wherever it was left.
+
+        /// <summary> Brings an item into view now if this timeline is on screen, and on its next
+        /// appearance if it is not. Never touches which tab is up - that is the author's. </summary>
+        public void RequestScrollIntoView(in TimelineItem item)
+        {
+            if (Root.IsDisplayedInHierarchy() && !float.IsNaN(_view.contentViewport.layout.width))
+            {
+                _hasPendingReveal = false;
+                ScrollIntoView(item);
+                return;
+            }
+
+            _pendingReveal = item;
+            _hasPendingReveal = true;
+            StartHiddenRetry();
+        }
+
+        /// <summary>
+        /// Scrolls the main viewport by the least it takes to bring an item fully inside it, and not
+        /// at all while it already is - unlike Focus/FocusLane, which always centre. One arrow press
+        /// moves one item, and re-centring on each would drag the whole timeline out from under the
+        /// author while they step through neighbours they can already see.
+        /// </summary>
+        protected void ScrollIntoView(in TimelineItem item)
+        {
+            var frameWidth = FrameWidth;
+            var laneHeight = ConfigData.laneHeight;
+            if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
+
+            var left = (item.StartX + StartPadFrames) * frameWidth;
+            var right = left + item.Width * frameWidth;
+            var top = (item.Lane - MinLane) * laneHeight;
+            var bottom = top + laneHeight;
+
+            var viewportWidth = _view.contentViewport.layout.width;
+            var viewportHeight = _view.contentViewport.layout.height;
+            if (float.IsNaN(viewportWidth)) viewportWidth = 0f; // layout not computed yet
+            if (float.IsNaN(viewportHeight)) viewportHeight = 0f;
+
+            var scrollX = _view.horizontalScroller.value;
+            var scrollY = _view.verticalScroller.value;
+
+            // Left/top wins over right/bottom for an item wider or taller than the viewport: showing
+            // where it starts is the readable half of it.
+            if (left < scrollX) SetHorizontal(left);
+            else if (right > scrollX + viewportWidth) SetHorizontal(right - viewportWidth);
+
+            if (top < scrollY) SetVertical(top);
+            else if (bottom > scrollY + viewportHeight) SetVertical(bottom - viewportHeight);
         }
 
         #endregion
@@ -820,10 +1010,21 @@ namespace BH.Services.GameEditor.Timelines
         #endregion
 
         private float2 _sizeDelta;
-        private float _scale = 1f;
+        private float _scale;
 
         public float2 SizeDelta => _sizeDelta;
+
+        // The zoom is HORIZONTAL ONLY, and that is a decision, not an omission. Scaling the lanes
+        // too meant zooming out to see a whole level also shrank every lane label out of
+        // legibility - the axis carrying the object's layer/track name has nothing to gain from a
+        // zoom whose subject is time. So Scale multiplies X and X alone; laneHeight is what a lane
+        // measures at any zoom, and every drawer reads it raw (no `* Scale` anywhere on Y).
+
+        /// <summary> Horizontal zoom. Applies to the time axis only - see ContentSize. </summary>
         public float Scale => _scale;
+
+        /// <summary> Full content size in pixels: the frame axis zoomed, the lane axis never. </summary>
+        public float2 ContentSize => new(_sizeDelta.x * _scale, _sizeDelta.y);
 
         /// <summary> Inclusive lower bound of the currently shown lane range. </summary>
         public int MinLane { get; private set; }
@@ -848,6 +1049,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             StartPadFrames = startPadFrames;
             _sizeDelta.x = (value + startPadFrames) * ConfigData.pixelsPerFrame;
+            ReclampScale(); // a shorter level can raise the floor above where the zoom currently sits
             UpdateContainers();
         }
 
@@ -883,12 +1085,112 @@ namespace BH.Services.GameEditor.Timelines
         }
         public void SetScale(float value)
         {
-            _scale = math.clamp(value, ConfigData.minScale, ConfigData.maxScale);
+            _scale = math.clamp(value, ResolveMinScale(), ConfigData.maxScale);
             UpdateContainers();
         }
+
+        // Zooming out past "the whole timeline fits" shows nothing but empty space to either side of
+        // a level that is already fully on screen, and a FIXED floor cannot express that: at 20px a
+        // frame, a 10k-frame level needs ~0.006 to fit and a 200-frame one needs ~0.3, so one number
+        // either strands the long level permanently un-surveyable or lets the short one shrink into
+        // a sliver. So the floor is the fit itself, recomputed from the content and the viewport;
+        // ConfigData.minScale survives as the ABSOLUTE floor, guarding the degenerate cases (no
+        // layout yet, no content) and nothing else.
+
+        /// <summary> Smallest zoom currently allowed: the one at which the whole timeline exactly
+        /// fills the viewport. </summary>
+        private float ResolveMinScale()
+        {
+            var contentWidth = _sizeDelta.x;
+            var viewportWidth = ViewportWidth;
+            if (contentWidth <= 1e-3f || viewportWidth <= 1e-3f) return ConfigData.minScale;
+
+            return math.clamp(viewportWidth / contentWidth, ConfigData.minScale, ConfigData.maxScale);
+        }
+
+        /// <summary> Re-applies the current zoom against a floor that just moved - the level got
+        /// longer or shorter, or the viewport was resized. </summary>
+        private void ReclampScale() => SetScale(_scale);
+
+        /// <summary> Main viewport width in px, 0 while its layout is still unresolved. </summary>
+        private float ViewportWidth
+        {
+            get
+            {
+                var width = _view.contentViewport.layout.width;
+                return float.IsNaN(width) ? 0f : width;
+            }
+        }
+
+        /// <summary> Panel-space point -> x inside the MAIN viewport, clamped to it. The three
+        /// ScrollViews share one horizontal offset, so the ruler's x is the content's x. </summary>
+        private float ToViewportX(float2 panelPosition)
+        {
+            var local = _view.contentViewport.WorldToLocal(new Vector2(panelPosition.x, panelPosition.y));
+            return float.IsNaN(local.x) ? 0f : math.clamp(local.x, 0f, ViewportWidth);
+        }
+
+        // Zooming about the viewport's left edge (which is what a bare SetScale does) makes the
+        // content slide out from under the cursor, so a zoom aimed at one bar walks away from it.
+        // Content pixels scale linearly with Scale, so the frame under the anchor is held by
+        // scaling the scroll offset by the same ratio - no frame math, no PixelsPerFrame.
+
+        /// <summary> Sets the zoom while keeping whatever sits at anchorX (px from the viewport's
+        /// left edge) exactly there. </summary>
+        private void ZoomAnchored(float value, float anchorX)
+        {
+            var before = _scale;
+            SetScale(value);
+            if (Mathf.Approximately(_scale, before)) return; // упёрлись в min/maxScale — ничего не сдвинулось
+
+            var contentX = _view.horizontalScroller.value + anchorX;
+            SetHorizontalDeferred(contentX * (_scale / before) - anchorX);
+        }
+
+        // A Scroller clamps to its highValue, and that highValue only catches up with the widened
+        // content on the next layout pass - so zooming IN and writing the offset in the same call
+        // silently truncates it to the OLD maximum. Written twice on purpose: once now (correct
+        // whenever the content shrank) and once on the following tick, by when the layout ran.
+
+        /// <summary> Horizontal scroll that survives the content resize the same frame caused. </summary>
+        private void SetHorizontalDeferred(float value)
+        {
+            SetHorizontal(value);
+
+            _pendingHorizontal = value;
+            if (_hasPendingHorizontal) return;
+            _hasPendingHorizontal = true;
+            Root.schedule.Execute(ApplyPendingHorizontal);
+        }
+        private void ApplyPendingHorizontal()
+        {
+            _hasPendingHorizontal = false;
+            SetHorizontal(_pendingHorizontal);
+        }
+        private float _pendingHorizontal;
+        private bool _hasPendingHorizontal;
+
+        /// <summary> Vertical counterpart of SetHorizontalDeferred - same layout-lag problem, same
+        /// fix: a lane range that just grew hasn't reached the scroller's highValue yet. </summary>
+        private void SetVerticalDeferred(float value)
+        {
+            SetVertical(value);
+
+            _pendingVertical = value;
+            if (_hasPendingVertical) return;
+            _hasPendingVertical = true;
+            Root.schedule.Execute(ApplyPendingVertical);
+        }
+        private void ApplyPendingVertical()
+        {
+            _hasPendingVertical = false;
+            SetVertical(_pendingVertical);
+        }
+        private float _pendingVertical;
+        private bool _hasPendingVertical;
         private void UpdateContainers()
         {
-            var size = _sizeDelta * _scale;
+            var size = ContentSize;
             var width = new StyleLength(size.x);
             var height = new StyleLength(size.y);
             
@@ -992,7 +1294,7 @@ namespace BH.Services.GameEditor.Timelines
             var context = new TimelineDrawContext(
                 new float2(_view.horizontalScroller.value, _view.verticalScroller.value),
                 new float2(viewportLayout.width, viewportLayout.height),
-                _sizeDelta * _scale,
+                ContentSize,
                 _scale);
 
             RefreshTimeLabel();
@@ -1022,6 +1324,15 @@ namespace BH.Services.GameEditor.Timelines
             if (!Root.IsDisplayedInHierarchy()) return;
 
             StopHiddenRetry();
+
+            // The scroll first, the redraw after: scrolling is what decides which items the redraw
+            // then has to build elements for.
+            if (_hasPendingReveal)
+            {
+                _hasPendingReveal = false;
+                ScrollIntoView(_pendingReveal);
+            }
+
             if (!_redrawMissed) return;
             _redrawMissed = false;
             MarkDirty();
@@ -1029,6 +1340,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnViewportGeometryChanged(GeometryChangedEvent e)
         {
+            ReclampScale(); // the fit floor is a function of the viewport width
             SyncGutters();
             MarkDirty();
         }
@@ -1114,7 +1426,7 @@ namespace BH.Services.GameEditor.Timelines
         // ВАЖНО (соглашение): элементы хранятся в дереве в КАДРАХ и ЛЕЙНАХ,
         // а не в пикселях (StartX = кадр, Width = длительность в кадрах, Lane = дорожка).
         // Конверсия в пиксели — на стороне отрисовщиков через их конфиг
-        // (PixelsPerFrame/LaneHeight * Scale). Благодаря этому зум не требует
+        // (PixelsPerFrame * Scale по X, LaneHeight как есть по Y). Благодаря этому зум не требует
         // перестройки индекса на сотни тысяч элементов.
 
         public void AddTimelineItem(in TimelineItem item)
@@ -1205,10 +1517,13 @@ namespace BH.Services.GameEditor.Timelines
         [Serializable]
         public struct Config
         {
-            /// <summary> Минимальный Scale. </summary>
+            /// <summary> ABSOLUTE floor for Scale. The floor actually enforced is the one at which
+            /// the whole timeline fits the viewport - see BaseTimelineView.ResolveMinScale. </summary>
             public float minScale;
             /// <summary> Максимальный Scale. </summary>
             public float maxScale;
+            /// <summary> Scale a timeline opens at, and the one its Reset button returns to. </summary>
+            public float defaultScale;
             /// <summary> Мультипликативная чувствительность зума на единицу WheelEvent.delta.y (shift+wheel). </summary>
             public float zoomWheelSensitivity;
             /// <summary> Чувствительность горизонтального пана в px на единицу WheelEvent.delta.y (ctrl+wheel). </summary>
@@ -1216,7 +1531,7 @@ namespace BH.Services.GameEditor.Timelines
         
             /// <summary> Width of one frame in pixels at Scale = 1. </summary>
             public float pixelsPerFrame;
-            /// <summary> Height of one lane in pixels at Scale = 1. </summary>
+            /// <summary> Height of one lane in pixels. Never scaled - see BaseTimelineView.ContentSize. </summary>
             public float laneHeight;
 
             /// <summary>
@@ -1234,12 +1549,13 @@ namespace BH.Services.GameEditor.Timelines
             /// existing single Focus() via its ClickEvent handler. </summary>
             public float focusMarkerHoldDelay;
 
-            public Config(float minScale, float maxScale,
+            public Config(float minScale, float maxScale, float defaultScale,
                 float zoomWheelSensitivity, float panWheelSensitivity,
                 float pixelsPerFrame, float laneHeight)
             {
                 this.minScale = minScale;
                 this.maxScale = maxScale;
+                this.defaultScale = defaultScale;
                 this.zoomWheelSensitivity = zoomWheelSensitivity;
                 this.panWheelSensitivity = panWheelSensitivity;
                 this.pixelsPerFrame = pixelsPerFrame;
@@ -1251,8 +1567,9 @@ namespace BH.Services.GameEditor.Timelines
 
             public static Config Default => new()
             {
-                minScale = 0.1f,
-                maxScale = 4f,
+                minScale = 0.001f,
+                maxScale = 16f,
+                defaultScale = 4f,
                 zoomWheelSensitivity = 0.01f,
                 panWheelSensitivity = 10f,
                 pixelsPerFrame = 20f,

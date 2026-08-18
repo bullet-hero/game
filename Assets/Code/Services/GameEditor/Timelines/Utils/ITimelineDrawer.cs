@@ -40,10 +40,11 @@ namespace BH.Services.GameEditor.Timelines.Utils
         /// <summary> Visible viewport size (px). </summary>
         public readonly float2 ViewportSize;
 
-        /// <summary> Full content size accounting for scale (SizeDelta * Scale, px). </summary>
+        /// <summary> Full content size in px - the frame axis scaled, the lane axis not. </summary>
         public readonly float2 ContentSize;
 
-        /// <summary> Current timeline scale. </summary>
+        /// <summary> Current timeline zoom. HORIZONTAL only: a drawer multiplies pixelsPerFrame by
+        /// it and never laneHeight (see BaseTimelineView.ContentSize for why). </summary>
         public readonly float Scale;
 
         /// <summary> Right/bottom viewport boundary (px). </summary>

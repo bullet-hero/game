@@ -112,8 +112,9 @@ namespace BH.Services.GameEditor.Timelines
         public PrefabTimelineView(GameData gameData, EditorSettings settings, KeybindingsService keybindings,
             TimelineToolModeService toolMode, PrefabModeService prefabModeService, LevelEditor levelEditor,
             OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
-            EditorPanelsService panels, ContextMenuView contextMenu, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, settings.TimelineConfig,
+            EditorPanelsService panels, ContextMenuView contextMenu, EditorAvatarService avatar,
+            VisualElement root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.TimelineConfig,
                 settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
@@ -280,6 +281,7 @@ namespace BH.Services.GameEditor.Timelines
 
             unchecked { _dataVersion++; }
             Focus(0);
+            FocusLaneTop(0);
         }
 
         // ==================== Interaction (local highlight, no SelectionService) ====================
@@ -385,6 +387,31 @@ namespace BH.Services.GameEditor.Timelines
             if (_prefabModeService.ActivePrefab is not { } prefab || !prefab.Objects.TryGetValue(objectId, out var obj)) return;
 
             Highlight(objectId, obj);
+        }
+
+        // ==================== Arrow navigation (see BaseTimelineView) ====================
+
+        // The virtual root row is skipped outright: it stands for the placement itself rather than
+        // for an object, and a click on it CLEARS the highlight - an arrow that landed there would
+        // read as "navigation deselected everything" instead of as a move.
+        protected override void CollectNavigationItems(List<TimelineItem> buffer)
+        {
+            foreach (var pair in _items)
+            {
+                if (pair.Key == PlacementRowId) continue;
+                buffer.Add(pair.Value);
+            }
+        }
+        protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
+        {
+            if (_highlightedId is not { } objectId) return;
+            if (_objectIdToTimelineId.TryGetValue(objectId, out var id) && _items.TryGetValue(id, out var item))
+                buffer.Add(item);
+        }
+        protected override void NavigateToItem(int id)
+        {
+            if (!_bindings.TryGet(id, out var objectId)) return;
+            HighlightObject(objectId);
         }
 
         /// <summary> Direct entry point for InspectorPrefabModeView's own object list - highlights

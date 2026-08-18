@@ -63,7 +63,8 @@ namespace BH.GameEditor.Operations.Audio
                 var layer = FindFreeAudioLayer(level.Audio, span, _requestedLayer);
 
                 track = new LevelTrack(audioId, AudioResourceId.Null, span,
-                    AudioRules.OffsetTimeDefault, AudioRules.SpeedDefault, layer, string.Empty, new LevelTrackEffects());
+                    AudioRules.OffsetTimeDefault, AudioRules.SpeedDefault, AudioRules.VolumeDefault,
+                    layer, string.Empty, new LevelTrackEffects());
             }
 
             _trackCache.Set(track);

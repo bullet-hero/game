@@ -14,6 +14,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// </summary>
     public interface IInspectorEventKeyTrackView : IDisposable
     {
+        // Unbind MUST be unconditional - hiding the foldout is not allowed to depend on the bound
+        // list still being non-empty. KeyTrackMultiEdit.Collect clears that list before it resolves
+        // anything, so a Bind whose keyframes are all gone (a delete, an Undo) reaches its own
+        // Unbind with the list ALREADY empty; a leaf that guarded on it there left its foldout open
+        // for the rest of the session, showing on every later selection until something rebound and
+        // unbound it for real. Every implementation's Unbind is idempotent and cheap by design.
         void Bind(IReadOnlyList<int> frames);
         void Unbind();
 

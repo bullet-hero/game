@@ -161,8 +161,11 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `InspectorAudioView` (tab root, `inspector-audio-tab`) + `InspectorAudioEffectGroupView` (generic
   per-effect-type row) + `InspectorAudio/Groups/*` (11 files: Chorus/Compressor/Distortion/Echo/
   Flange/Highpass/Lowpass/Normalize/ParamEQ/PitchShifter/Reverb). Its own core fields are the usual
-  five-touch-point pattern (`inspector-audio-speed` is a `Slider` bounded by `AudioRules.Min/MaxSpeed`
-  rather than a bare `FloatField`, so the range is visible), plus one button that is not a field edit:
+  five-touch-point pattern (`inspector-audio-speed` and `inspector-audio-volume` are `Slider`s bounded
+  by `AudioRules.Min/MaxSpeed` and `Min/MaxVolume` rather than bare `FloatField`s, so the range is
+  visible). **The Volume slider is the track's own fader, NOT its keyframed volume** - that one is
+  authored on the Local timeline's Volume track and animates inside whatever this leaves it; the two
+  multiply at playback (see the SDK's `LevelTrack.Volume`). Plus one button that is not a field edit:
   `inspector-audio-span-fit` runs `OpLevelAudioTrackSpanFit` with the clip's length and nothing else,
   and is disabled without a resolvable clip or at `Speed == 0` (a frozen track has no length to fit).
 - **Inspector/** — right-panel "Object" tab: `InspectorView` routes to one/more
@@ -227,7 +230,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (shared step/range math so grid lines and frame labels always agree), `AudioWaveformCache`/
   `AudioWaveformElement` (downsampled bipolar waveform peaks + `Painter2D` rendering, used by
   `AudioTimelineView`), `ITimelineKeyNavigation` (shared by `LocalTimelineView`/`EventsTimelineView`
-  so `InspectorKeyView`'s prev/next buttons work uniformly across both).
+  so `InspectorKeyView`'s prev/next buttons work uniformly across both), `TimelineNavigationMath`
+  (the arrow keys' four cones — see "Arrow-key navigation" below).
 - **Models/ShapeMeshGraph.cs** — the shape editor's whole working model, deliberately outside the
   canvas that draws it: points, the edges between them, and the triangles those edges close (every
   3-cycle, rebuilt whole on each edge edit). The author edits points and edges; **triangles are
@@ -267,6 +271,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   hands the viewport — data only, no logic), `ContextMenuLayoutMath` (where an open menu fits, pure,
   `Tests/ContextMenuLayoutMathTests`), `LongPressGesture`/`SecondaryPressGesture` (the touch and
   desktop halves of "open the context menu here"),
+  `GridMath` (the viewport grid's virtualization + its half-cell snap step, pure,
+  `Tests/GridMathTests`),
   `KeyTrackModificationPaths` (`KeyTrack` → the `Names.Xxx` `[JsonProperty]` path the matching
   `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
@@ -320,6 +326,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `KeySelectionGroupingTests` and `ClipboardDomainPolicyTests` (what a buffer HOLDS - content flags,
   counts, the modal's labels; the tab→domain routing moved to `EditorInputRolesTests` with the rule
   itself - `ClipboardService` is out of reach for the same `KeybindingsService` reason),
+  `GridMathTests` (the viewport grid's virtualization: the run stays inside the camera rect and IS
+  the whole intersection, panning by whole cells changes which lines are drawn and never how many,
+  and a grid too fine to read reports itself as not drawable instead of returning half of one),
+  `TimelineNavigationMathTests` (the arrow cones: what each of the four reaches, the shared
+  diagonal, the lane height deciding which cone an item falls in, and the tie-breaks that keep one
+  press from answering differently per call),
   `RawTouchedPathsTests` (the override dot's whole state - the ancestor half is the part worth pinning,
   since a change down a collapsed branch is otherwise invisible; `RawEditService` itself stays out of
   reach, being `GameData`/`LevelEditor`-bound exactly like `LevelRulesService`). Per root CLAUDE.md's Testing section, `Models`/`Utils`
@@ -339,6 +351,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   inspector rebuilds off. `KeySelectionService`/`AudioSelectionService` carry the same pair. `ReaffirmSelection()` re-emits `OnAdd` for the existing selection without changing
   it — needed because some listeners drive visuals off literal UI Toolkit panel focus, which
   unrelated UI interactions can silently steal.
+- `SelectionRevealService` — the one channel behind "select it here, see it there"; see its own
+  section below for why it exists instead of a `SelectionService.OnAdd` subscription.
 - `KeySelectionService` — same shape as `SelectionService` but for individual keyframes (`KeyId`),
   narrower in scope (mediates `LocalTimelineView` ↔ `InspectorKeyView` only). Object selection and
   key selection are mutually exclusive by design — selecting one clears the other's event-domain
@@ -518,6 +532,10 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `OperationPool`/`LevelEditor.Execute` for undo/redo.
 - `GizmosModeService` / `GizmosOverlayService` / `GizmosInputService` /
   `GizmosModeKeybindingService` — the viewport drag-handle set; see "Viewport gizmos" below.
+- `GridModeService` / `GridOverlayService` — the viewport grid's session toggle and its renderer;
+  see "The viewport grid" below. Deliberately not folded into `GizmosModeService`: the grid is drawn
+  whichever handle is active, and it is the one overlay that also answers an INPUT question (what a
+  position drag snaps onto).
 - `MarchingLinesPool` — shared "marching ants" dashed-line renderer both `InframeSelectionService`
   (object selection outline) and `InframeCameraRectService` (camera bounds overlay) build their
   overlays out of; owns the actual inframe render objects, callers only hold
@@ -620,6 +638,128 @@ supports.
   `TimeArrowDrawer.CurrentFrameChanged`.** That channel is the user-edit one and stays silent for
   `SetFrameWithoutNotify`, which is the playback path — subscribing to it would freeze the number
   exactly while the level runs. `PrefabTimelineView` has no arrow at all and shows an em dash.
+
+## Arrow-key navigation (the hierarchy, and all five timelines)
+
+Two surfaces move their selection with the arrow keys, and they answer two different questions
+because their content has two different shapes. Both exist because
+`UIFocusUtils.DisableFocusNavigation` covers the whole editor panel: UI Toolkit's own collection
+navigation runs on `NavigationMoveEvent`, which that swallows, so every arrow in this screen is
+handled by hand.
+
+- **A tree is a list, so the hierarchy navigates like one** (`FrameHierarchyView`, the same four
+  moves `RawView` already had, and deliberately the same code shape): up/down walk the VISIBLE rows,
+  right unfolds and then steps IN, left folds and then steps OUT. The parent is found by
+  **indentation depth**, not by id — TreeView's "no parent" answer is a sentinel, and this tree's
+  ids are `ObjectId`s, one of which (`Camera`) is `-1`. A keyboard move goes through the TreeView's
+  own notifying `SetSelection`, so it reaches `SelectionService` exactly as a click does.
+- **A timeline is a plane, so it navigates by direction** (`Timelines/Utils/TimelineNavigationMath`,
+  driven from `BaseTimelineView`): a circle around the selected item's centre, cut into four by its
+  diagonals, and the nearest centre inside the pressed cone wins. A diagonal belongs to BOTH cones it
+  separates, so nothing is unreachable. Distances are measured in **unzoomed pixels**
+  (`ConfigData.pixelsPerFrame`/`laneHeight`), never in frames and lanes: those are different units,
+  and zoom scales both axes equally so it cancels out — the same press finds the same item at any
+  zoom. Navigating from a multi-selection starts at its LEADING item along the press, so an arrow
+  never steps back into the block the author can already see.
+- **The base owns the keys, a concrete timeline owns three hooks**: `CollectNavigationItems` (what is
+  drawn), `CollectNavigationOrigins` (what is selected) and `NavigateToItem` (put the selection
+  there). Each timeline routes the last one into its own domain — objects, keyframes, audio tracks,
+  beat segments, Prefab Mode's highlight — and **replaces** rather than toggles: an arrow can never
+  mean "and this one too", and landing on something already selected must not clear it.
+  `PrefabTimelineView` skips its virtual root row, where a click means "clear the highlight".
+- **Focus is what routes the arrows, and nothing here is focusable by default — that has to be made
+  so explicitly.** This is the bug the feature shipped with and the one thing to remember from this
+  section: a UI Toolkit collection view does **not** take keyboard focus from a click, so a
+  `KeyDownEvent` handler on a tab's root is simply never on the event's path and every arrow press
+  silently does nothing. `RawView` has always made its own rows focusable for exactly this reason;
+  `FrameHierarchyView` now does the same in `GetRow`, and `BaseTimelineView` makes its scroll body
+  focusable and focuses it on pointer-down. The surface the author last clicked owns the arrows.
+- **Focus follows the selected row inside the hierarchy** (`SelectIndex` → `GetRootElementForIndex`
+  → `Focus`), because rows are recycled elements: the one holding focus can be scrolled away and
+  rebound to another object, taking the keyboard with it. That in turn is why `OnFocusOut` ignores a
+  focus move that stays INSIDE the tab — otherwise stepping between rows would clear the very
+  highlight the selection still has (`FocusOutEvent.relatedTarget` answers it).
+- **The arrows belong to the preview avatar while one exists**
+  (`EditorInputRoles.ResolveTimelineNavigation`, the keyboard twin of the pointer rules that table
+  already carries): `InputSystem_Actions` binds the arrows to `Move` alongside WASD, and
+  `EditorAvatarService` deliberately keeps moving whatever holds focus — one press that walked the
+  player across the canvas AND moved the selection on the timeline behind it belongs to neither.
+  That is the only reason `BaseTimelineView` takes an `EditorAvatarService` at all; nothing else
+  there reads it. The hierarchy and the raw editor carry no such guard, and the difference is
+  focus: their arrows only act because the author clicked INTO them, which is a choice the avatar
+  cannot be said to have made — a timeline answers on tab visibility alone, so it is the one that
+  has to defer.
+- **Scrolling follows by the minimum**, not by centring (`BaseTimelineView.ScrollIntoView`): stepping
+  through neighbours that are already on screen must not drag the timeline out from under the author.
+  `Focus`/`FocusLane` still centre, and still belong to the jumps that mean "go there" (the playhead
+  readout, `TryFocusKey`, a scene-click's lane).
+
+## "Select it here, see it there" (`SelectionRevealService`)
+
+Picking an object in the frame hierarchy scrolls the level timeline to its clip, and picking a clip
+scrolls the hierarchy to its row. One channel serves both directions rather than two wirings — they
+are the same rule, and a channel every surface both feeds and listens to cannot develop a preferred
+direction.
+
+- **Revealing is a SCROLL, never a navigation.** No panel is opened, no tab is switched: a surface
+  the author is not looking at is scrolled where it stands, so switching to it later shows the
+  object already in view. Both sides only scroll, so the two directions cannot loop.
+- **It is not `SelectionService.OnAdd`, and that is the whole reason the service exists.** That
+  channel is the VISUAL one and deliberately re-fires for the entire selection on every
+  `ReaffirmSelection`, i.e. after every operation — a reveal driven off it would drag every surface
+  back onto the selection each time the author edited anything, including the surface they had just
+  scrolled elsewhere on purpose. `SelectionRevealService` remembers what it has announced and
+  forgets it on deselect, so only a genuinely NEW selection reveals.
+- **A hidden surface remembers the request instead of dropping it.** A hidden subtree's layout is
+  frozen (its viewport reads as `NaN`), so both consumers defer: `BaseTimelineView
+  .RequestScrollIntoView` keeps the item until `CheckBecameVisible`, and the hierarchy keeps the
+  `ObjectId` until its row exists AND the panel is up — the tree is rebuilt per simulated frame, so
+  the row for an object may not exist yet on the frame the selection was made.
+- Consumers today are `LevelTimelineView` (clips) and `FrameHierarchyView` (rows). `LocalTimelineView`
+  is deliberately not one — it shows the selected object's own tracks, so there is nothing in it to
+  scroll TO — and Prefab Mode has its own highlight rather than a `SelectionService` selection.
+
+## The viewport grid (`GridModeService` + `GridOverlayService` + `Utils/GridMath`)
+
+Authoring aid, drawn in the viewport behind the level's own content: an infinite world-space grid
+whose cell is one world unit by default. Like the gizmos it is made of ordinary inframe render
+objects — nothing here is a Unity Editor gizmo — and like them it keeps drawing while playback is
+paused (`BaseInframeService`).
+
+- **The split between session and preference is the same one the gizmos already have.** Whether the
+  lines are on screen right now is the current VIEW (`Services/GridModeService`, session state, off
+  by default, toggled by `viewport-grid` in the input panel and by the `Toggle Viewport Grid`
+  command). How the grid LOOKS when it is up describes how the author works, so it is remembered:
+  `GameEditorSettings.GridSize` (default `1`, floored at `ValueRules.MinGridSize`) and
+  `GameEditorSettings.GridOpacity` (default `0.25`, `[0,1]`) — both per-device `settings.json`,
+  both edited in Settings > Game Editor.
+- **Virtualization is the whole implementation** (`Utils/GridMath`, `Tests/GridMathTests`): the grid
+  is infinite and only its intersection with the camera rect exists as objects, so the line count
+  follows the SCREEN and panning across ten thousand cells allocates nothing after the first frame.
+  A line's world position is its index times the cell, never an accumulated sum. Past
+  `EditorSettings.GridMaxLinesPerAxis` the grid **switches itself off entirely** rather than being
+  thinned: at that zoom the cells are thinner than a pixel, where more lines is less information for
+  more overdraw. One axis failing drops both — half a grid reads as a bug, not as a limit.
+- **The HUE is never authored: it is the inverse of the camera background of the CURRENT FRAME**
+  (`LevelFrameState.FrameBackground`, the same value `EditorCameraService` paints the camera with),
+  so a level animating its background carries the grid with it instead of letting it disappear into
+  one. **The background's own ALPHA is dropped, never multiplied in** — a level fading its background
+  out would otherwise fade the grid out with it, and a guide that vanishes while the content it
+  guides is still on screen is worse than no guide; the alpha is `GridOpacity`, whole. The settings
+  asset is left owning one number, the thickness, which scales with zoom exactly as a gizmo handle's
+  does — a line that thickens as the author zooms in reads as content rather than as a guide.
+- **Every line shares ONE layer** (`ValueRules.MinLayerGrid` = 1250, between the selection band and
+  the gizmos), unlike every other overlay here, which spends a `LayerPolicy` slot per piece. Those
+  need distinct layers because their pieces overlap in different colours; a grid's lines are one
+  colour, so the only place ordering could show is a crossing, where both answers look identical.
+  The band itself is the point: above every authored layer (the grid is a backdrop for content),
+  below the handles dragged across it.
+- **Snapping: the magnet stays the switch, the grid only sets the STEP** — and the step is **half a
+  cell** (`GridMath.SnapStep`). An author lines content up on the intersections and on the cell
+  centres in equal measure, and a full-cell step makes whichever of the two the object did not start
+  on unreachable. Only `GizmosMode.Position` is affected; rotation/scale/anchor steps keep their
+  `EditorSettings.GizmosSnapConfig` constants, which is also what applies to position with the grid
+  switched off.
 
 ## Input ownership and the context menu (`EditorInputRoles` + `ContextMenuView`)
 

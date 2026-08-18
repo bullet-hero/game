@@ -312,6 +312,12 @@ a literal value, resolved against this matrix by index. This is why all three jo
   texture/curve/gradient: `SetMesh` rebinds a vertex/index buffer, so it must never ride the
   per-frame dirty path. The mesh's UV channel is what makes the texture land on a particle the way
   it lands on an object — see `Core`'s CLAUDE.md on `ShapeMeshUtils.CreateMesh`.
+- **A track's volume is a PRODUCT, resolved in `BuildAudioJob`**: its keyframed curve
+  (`Audio.VolumeStates`, randomizable like any other value track) times the track's own constant
+  fader (`AudioInstance.Volume`, from the SDK's `LevelTrack.Volume`). Both live in `[0, 1]`, so the
+  result does too and nothing clamps afterwards. `AudioProvider` reads only the product
+  (`FrameAudio.Volumes`) and knows nothing about either half — its own `Muted` override is the third,
+  editor-only tier and deliberately bypasses the array rather than writing into it.
 - **`AudioProvider`** — mirrors `FrameAudio` onto a fixed pool of `AudioSource`s +
   `AudioMixer`/`AudioMixerGroup`. Sync is **two-tier**, decided per track by `Models/Audio/
   TrackTimeControl` (a pure struct, no `AudioSource` in it, covered by `Tests/TrackTimeControlTests`).

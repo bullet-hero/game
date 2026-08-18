@@ -92,7 +92,10 @@ namespace BH.Services.GameEditor.Inspector
             _objectType = root.Q<DropdownField>("inspector-type");
             _objectName = root.Q<TextField>("inspector-name");
 
-            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay);
+            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay)
+            {
+                FramerateSource = () => GameData.ValidLevel ? GameData.Level.Settings.Framerate : 0,
+            };
             root.Q<VisualElement>("inspector-span")?.Add(_span);
             _layer = root.Q<IntegerField>("inspector-layer");
             _globalLayer = root.Q<IntegerField>("inspector-global-layer");

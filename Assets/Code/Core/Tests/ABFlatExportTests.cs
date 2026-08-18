@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using BH.Core.Services;
 using BH.SDK.Interop.AfterBeat.Export;
 using BH.SDK.Models;
@@ -17,7 +17,7 @@ namespace BH.Core.Tests
     // objects AND the placement as a prefab_objects entry, Afterbeat expands the placement again on
     // load, and every prefab in the level draws twice - in the right place, at the right time, at
     // double opacity, which reads as an art mistake rather than as a converter bug.
-    public class AfterBeatFlatExportTests
+    public class ABFlatExportTests
     {
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -27,7 +27,7 @@ namespace BH.Core.Tests
         {
             var level = CreateLevelWithMaterializedPlacement(out var placement);
 
-            var exported = AfterBeatLevelExporter.Export(level, null);
+            var exported = ABLevelExporter.Export(level, null);
 
             Assert.IsEmpty(exported.Level.PrefabPlacements,
                 "a placement is a reference; exporting it as well would expand the same content twice");
@@ -61,7 +61,7 @@ namespace BH.Core.Tests
                 Active = true,
             });
 
-            var exported = AfterBeatLevelExporter.Export(level, null);
+            var exported = ABLevelExporter.Export(level, null);
 
             Assert.IsEmpty(exported.Level.Objects);
             CollectionAssert.Contains(exported.Report.Issues.Select(i => i.Code).ToArray(),

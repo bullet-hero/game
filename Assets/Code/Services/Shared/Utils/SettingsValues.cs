@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Rules;
 using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
 using UniRx;
@@ -77,6 +78,8 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField GameEditor_CameraMinSize;
         public readonly FloatField GameEditor_CameraMaxSize;
         public readonly Toggle GameEditor_MultiSelectRequiresHold;
+        public readonly FloatField GameEditor_GridSize;
+        public readonly Slider GameEditor_GridOpacity;
         public readonly DropdownField GameEditor_LevelSerializeMode;
         public readonly DropdownField GameEditor_ResourcesSerializeMode;
         public readonly DropdownField GameEditor_CopySerializeMode;
@@ -142,6 +145,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize = root.Q<FloatField>("game-editor-camera-min-size");
             GameEditor_CameraMaxSize = root.Q<FloatField>("game-editor-camera-max-size");
             GameEditor_MultiSelectRequiresHold = root.Q<Toggle>("game-editor-multi-select-requires-hold");
+            GameEditor_GridSize = root.Q<FloatField>("game-editor-grid-size");
+            GameEditor_GridOpacity = root.Q<Slider>("game-editor-grid-opacity");
             GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
             GameEditor_ResourcesSerializeMode = root.Q<DropdownField>("game-editor-resources-serialize-mode");
             GameEditor_CopySerializeMode = root.Q<DropdownField>("game-editor-copy-serialize-mode");
@@ -200,6 +205,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize.SubscribeCallbackValue(GameEditor_CameraMinSize_Changed).AddTo(_disposables);
             GameEditor_CameraMaxSize.SubscribeCallbackValue(GameEditor_CameraMaxSize_Changed).AddTo(_disposables);
             GameEditor_MultiSelectRequiresHold.SubscribeCallbackValue(GameEditor_MultiSelectRequiresHold_Changed).AddTo(_disposables);
+            GameEditor_GridSize.SubscribeCallbackValue(GameEditor_GridSize_Changed).AddTo(_disposables);
+            GameEditor_GridOpacity.SubscribeCallbackValue(GameEditor_GridOpacity_Changed).AddTo(_disposables);
             GameEditor_LevelSerializeMode.SubscribeCallbackValue(GameEditor_LevelSerializeMode_Changed, GameEditor_LevelSerializeMode).AddTo(_disposables);
             GameEditor_ResourcesSerializeMode.SubscribeCallbackValue(GameEditor_ResourcesSerializeMode_Changed, GameEditor_ResourcesSerializeMode).AddTo(_disposables);
             GameEditor_CopySerializeMode.SubscribeCallbackValue(GameEditor_CopySerializeMode_Changed, GameEditor_CopySerializeMode).AddTo(_disposables);
@@ -336,6 +343,16 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.GameEditor.CameraMaxSize = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_MultiSelectRequiresHold_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.GameEditor.MultiSelectRequiresHold = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        // A cell of zero or less is not a grid at all - it would divide the whole viewport by nothing
+        // and ask the overlay for an unbounded line count, so the model never holds one (the SDK's
+        // own RuleMin says the same thing about the stored value).
+        private void GameEditor_GridSize_Changed(ChangeEvent<float> e)
+            { _gameData.Settings.GameEditor.GridSize = math.max(e.newValue, ValueRules.MinGridSize); _onAnyChanged.OnNext(Unit.Default); }
+        // Only the grid's ALPHA is authored - its hue is the inverse of whatever the camera is
+        // showing on the current frame, and the camera's own alpha never takes part (see
+        // GridOverlayService.ResolveColor).
+        private void GameEditor_GridOpacity_Changed(ChangeEvent<float> e)
+            { _gameData.Settings.GameEditor.GridOpacity = math.saturate(e.newValue); _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_LevelSerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
             { _gameData.Settings.GameEditor.LevelSerializeMode = SerializationModeUtils.FromIndex(field.index); _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_ResourcesSerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
@@ -397,6 +414,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize.value = _gameData.Settings.GameEditor.CameraMinSize;
             GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.CameraMaxSize;
             GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.MultiSelectRequiresHold;
+            GameEditor_GridSize.value = _gameData.Settings.GameEditor.GridSize;
+            GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.GridOpacity;
             GameEditor_LevelSerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
             GameEditor_ResourcesSerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.ResourcesSerializeMode);
             GameEditor_CopySerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.CopySerializeMode);

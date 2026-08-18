@@ -24,6 +24,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Values;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
 using BH.Shared.Async;
@@ -62,6 +63,7 @@ namespace BH.Services.GameEditor.InspectorKey
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
         private readonly Label _briefInfo;
+        private readonly FrameKeyView _frameView;
         private readonly IntegerField _frameField;
         private readonly Button _delete;
         private readonly Button _ease;
@@ -104,12 +106,23 @@ namespace BH.Services.GameEditor.InspectorKey
             _placeholder = root.Q<VisualElement>("keyframe-placeholder");
             _placeholder.style.display = DisplayStyle.Flex;
             _briefInfo = root.Q<Label>("brief-info");
-            _frameField = root.Q<IntegerField>("keyframe-frame");
             _delete = root.Q<Button>("keyframe-delete");
             _ease = root.Q<Button>("keyframe-ease");
             _prev = root.Q<Button>("keyframe-prev");
             _next = root.Q<Button>("keyframe-next");
-            _frameField.isDelayed = true;
+
+            // The Frame row is FrameKeyView's template now, not EditorScreen.uxml's own markup, so
+            // it lines up with the span block above it column for column. The ease button stays
+            // authored where it was and moves into the view's slot - same reparenting
+            // InspectorRectView does with the span's override slot.
+            _frameView = new FrameKeyView(settings.FrameKeyViewTemplate)
+            {
+                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
+            };
+            var frameSlot = root.Q<VisualElement>("keyframe-frame-slot");
+            frameSlot.Insert(0, _frameView);
+            _frameView.ExtraSlot.Add(_ease);
+            _frameField = _frameView.Frame;
 
             // The button only had a click handler to OPEN the picker - nothing ever showed which
             // Ease is currently assigned. Same EasePreviewCanvas the picker's own grid cells use
@@ -309,6 +322,7 @@ namespace BH.Services.GameEditor.InspectorKey
             if (_selectedKeys.Count == 0)
             {
                 _briefInfo.text = string.Empty;
+                _frameView.ClearGlobalFrame(string.Empty);
                 _easePreview.SetPoints(System.Array.Empty<Vector2>());
                 RefreshNavigation();
                 return;
@@ -336,18 +350,30 @@ namespace BH.Services.GameEditor.InspectorKey
         private string DescribeKey(KeyId key)
         {
             if (key.IsEventKey)
-                return $"event, track={(KeyTrack)key.Track}, frame={key.Frame}";
+                return $"event, track={(KeyTrack)key.Track}";
+
+            return key.IsAudioKey
+                ? $"audioId={key.AsAudioId.value}, track={(KeyTrack)key.Track}"
+                : $"id={key.AsObjectId.value}, track={(KeyTrack)key.Track}";
+        }
+
+        // An event key is already level-global; the other two are local to whatever they hang off,
+        // exactly like a span's own fields. A key whose owner cannot be found falls back to the
+        // local number rather than to nothing - the same fallback the summary line used to carry.
+
+        /// <summary> Where on the LEVEL's timeline this key sits. </summary>
+        private int GlobalFrameOf(KeyId key)
+        {
+            if (key.IsEventKey) return key.Frame;
 
             if (key.IsAudioKey)
             {
                 var track = FindTrack(key.AsAudioId);
-                var global = track == null ? key.Frame : track.Span.ToGlobalFrame(key.Frame);
-                return $"audioId={key.AsAudioId.value}, track={(KeyTrack)key.Track}, global-frame={global}";
+                return track == null ? key.Frame : track.Span.ToGlobalFrame(key.Frame);
             }
 
-            var globalFrame = _gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)
+            return _gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)
                 ? obj.Span.ToGlobalFrame(key.Frame) : key.Frame;
-            return $"id={key.AsObjectId.value}, track={(KeyTrack)key.Track}, global-frame={globalFrame}";
         }
 
         // Editing the frame MOVES a keyframe, and Frame is unique per track
@@ -359,6 +385,7 @@ namespace BH.Services.GameEditor.InspectorKey
             if (TryGetSingleKey(out var key))
             {
                 MixedValueUI.Write(_frameField, false, key.Frame);
+                _frameView.SetGlobalFrame(GlobalFrameOf(key));
                 _frameField.SetEnabled(true);
                 return;
             }
@@ -369,6 +396,9 @@ namespace BH.Services.GameEditor.InspectorKey
                 if (frames[i].Frame != frames[0].Frame) { agrees = false; break; }
 
             MixedValueUI.Write(_frameField, !agrees, frames[0].Frame);
+            // A global frame is one key's absolute position, and several keys on several tracks do
+            // not share one - the readout blanks rather than showing the first key's.
+            _frameView.ClearGlobalFrame(MixedValueUI.Dash);
             _frameField.SetEnabled(false);
         }
 

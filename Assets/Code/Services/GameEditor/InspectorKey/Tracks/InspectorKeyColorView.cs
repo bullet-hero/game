@@ -161,7 +161,6 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         }
         public void Unbind()
         {
-            if (_mode == Mode.None && _targets.Count == 0) return;
             _mode = Mode.None;
             _targets.Clear();
             CurrentEase = null;

@@ -1,4 +1,4 @@
-using BH.GameEditor;
+﻿using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.InspectorBeat;
@@ -59,12 +59,20 @@ namespace BH.Services.GameEditor
             builder.Register<MultiSelectModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<KeySelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // "Select it here, see it there" - the one channel the hierarchy and the level timeline
+            // both feed and both listen to; see its own header on why it is not SelectionService.OnAdd.
+            builder.Register<SelectionRevealService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The viewport's tool mode has a timeline counterpart, one shared by all five of them -
             // see TimelineToolModeService's own header on why it is global rather than per-tab.
             builder.Register<TimelineToolModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosInputService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The viewport grid's own pair, deliberately not folded into GizmosModeService: the grid
+            // is drawn whatever the active gizmo is, and it is the one overlay that also answers a
+            // question about input (what a position drag snaps onto).
+            builder.Register<GridModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<GridOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeKeybindingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The beat grid's own pair: what is selected on the Events timeline's Beat lane, and the
@@ -108,7 +116,7 @@ namespace BH.Services.GameEditor
             builder.Register<LevelEffectsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelPrefabsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<AfterBeatFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ABFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

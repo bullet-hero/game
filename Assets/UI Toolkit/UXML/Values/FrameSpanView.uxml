@@ -2,27 +2,27 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style" />
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Values/ValuesStyle.uss?fileID=7433441132597879392&amp;guid=8057eb8b8425b3441a1e833dd2e63524&amp;type=3#ValuesStyle" />
     <ui:VisualElement name="span-header" style="flex-direction: row; align-items: center;">
-        <ui:Label text="Frame Span" name="span-title" class="text1" style="width: 70%;" />
-        <ui:Label name="span-parent-info" class="text2" style="width: 30%; -unity-text-align: middle-right;" />
+        <ui:Label text="Frame Span" name="span-title" class="text1" style="width: 50%;" />
+        <ui:Label name="span-parent-info" class="text2" style="width: 50%; -unity-text-align: middle-right;" />
     </ui:VisualElement>
     <ui:VisualElement name="span-body" style="flex-direction: row; align-items: stretch;">
         <ui:VisualElement name="span-fields" style="flex-grow: 1;">
             <ui:VisualElement name="span-start-line" style="flex-direction: row; align-items: center;">
                 <ui:VisualElement name="span-row-start" style="flex-grow: 1; flex-direction: row; align-items: center;">
-                    <ui:IntegerField label="Start" name="span-start" class="field1" style="width: 70%;" />
-                    <ui:Label name="span-start-global" tooltip="Global frame" class="text2" style="width: 30%; -unity-text-align: middle-left;" />
+                    <ui:IntegerField label="Start" name="span-start" class="field1" style="width: 50%;" />
+                    <ui:Label name="span-start-global" tooltip="Global frame" class="text2" style="width: 50%; -unity-text-align: middle-left;" />
                 </ui:VisualElement>
                 <ui:Toggle name="span-start-anchor" tooltip="Follow the parent's start" class="toggle1" style="flex-shrink: 0; align-self: center;" />
             </ui:VisualElement>
             <ui:VisualElement name="span-end-line" style="flex-direction: row; align-items: center;">
                 <ui:VisualElement name="span-end-fields" style="flex-grow: 1;">
                     <ui:VisualElement name="span-row-end" style="flex-direction: row; align-items: center;">
-                        <ui:IntegerField label="End" name="span-end" class="field1" style="width: 70%;" />
-                        <ui:Label name="span-end-global" tooltip="Global frame, exclusive" class="text2" style="width: 30%; -unity-text-align: middle-left;" />
+                        <ui:IntegerField label="End" name="span-end" class="field1" style="width: 50%;" />
+                        <ui:Label name="span-end-global" tooltip="Global frame, exclusive" class="text2" style="width: 50%; -unity-text-align: middle-left;" />
                     </ui:VisualElement>
                     <ui:VisualElement name="span-row-duration" style="flex-direction: row; align-items: center;">
-                        <ui:IntegerField label="Duration" name="span-duration" class="field1" style="width: 70%;" />
-                        <ui:VisualElement name="span-duration-spacer" style="width: 30%;" />
+                        <ui:IntegerField label="Duration" name="span-duration" class="field1" style="width: 50%;" />
+                        <ui:VisualElement name="span-duration-spacer" style="width: 50%;" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Toggle name="span-end-anchor" tooltip="Follow the parent's end" class="toggle1" style="flex-shrink: 0; align-self: center;" />

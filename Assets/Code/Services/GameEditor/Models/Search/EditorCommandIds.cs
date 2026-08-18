@@ -44,6 +44,7 @@ namespace BH.Services.GameEditor.Models.Search
         public const string TogglePostProcessing = "cmd_editor_toggle-postprocessing";
         public const string TogglePlayerActive = "cmd_editor_toggle-player";
         public const string ToggleCamera = "cmd_editor_toggle-camera";
+        public const string ViewportGrid = "cmd_editor_viewport-grid";
 
         public const string GizmoSelection = "cmd_editor_gizmo-selection";
         public const string GizmoPosition = "cmd_editor_gizmo-position";

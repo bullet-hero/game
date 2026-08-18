@@ -228,7 +228,7 @@ namespace BH.Services.GameEditor.Settings
         // (every GameEvents/CameraEvents/PostProcessingEvents/PlayerEvents track, plus one
         // group-header/spacer lane per group) than Global/Local, so a smaller laneHeight keeps
         // the whole set reasonably scannable.
-        [SerializeField] private BaseTimelineView.Config _eventsTimelineConfig = new(0.1f, 4f, 0.01f, 10f, 20f, 18f);
+        [SerializeField] private BaseTimelineView.Config _eventsTimelineConfig = new(0.1f, 4f, 1f, 0.01f, 10f, 20f, 18f);
         public BaseTimelineView.Config EventsTimelineConfig => _eventsTimelineConfig;
         // allowVerticalDrag: false - lanes here are level-global tracks (CameraPosition/Marker/
         // Bloom/...), not something a keyframe can be dragged between, so dragging a point only
@@ -285,6 +285,8 @@ namespace BH.Services.GameEditor.Settings
         public VisualTreeAsset AudioEffectToggleTemplate => _audioEffectToggleTemplate;
         [SerializeField] private VisualTreeAsset _frameSpanViewTemplate;
         public VisualTreeAsset FrameSpanViewTemplate => _frameSpanViewTemplate;
+        [SerializeField] private VisualTreeAsset _frameKeyViewTemplate;
+        public VisualTreeAsset FrameKeyViewTemplate => _frameKeyViewTemplate;
 
         // Widest interval a BoundedFieldRow still draws a slider for. Above it the row is a number
         // field alone: at +-10000 (Position) one pixel of slider travel is tens of units, so the
@@ -313,6 +315,20 @@ namespace BH.Services.GameEditor.Settings
         public float InframeCameraLineThickness => _inframeCameraLineThickness;
         [SerializeField] private float _inframeCameraLineStepLength = 0.5f;
         public float InframeCameraLineStepLength => _inframeCameraLineStepLength;
+
+        // Viewport grid (GridOverlayService). Neither the cell SIZE nor the line OPACITY is here -
+        // both are the author's own preferences and live in GameEditorSettings, where they can be
+        // changed from inside the game. What is left is the tuning nobody edits per session.
+
+        /// <summary> Line thickness at the default zoom, scaled with the camera exactly as a gizmo
+        /// handle is - a grid line thickening as the author zooms in reads as content. </summary>
+        [SerializeField] private float _gridLineThickness = 0.03f;
+        public float GridLineThickness => _gridLineThickness;
+        // Past this the cells are thinner than a pixel and the grid is a flat fill, so it stops being
+        // drawn entirely rather than being thinned out - see GridMath's own header.
+        /// <summary> Most lines drawn on ONE axis before the grid switches itself off. </summary>
+        [SerializeField] private int _gridMaxLinesPerAxis = 512;
+        public int GridMaxLinesPerAxis => _gridMaxLinesPerAxis;
 
         [SerializeField] private float _inframeSelectionLineThickness = 0.25f;
         public float InframeSelectionLineThickness => _inframeSelectionLineThickness;

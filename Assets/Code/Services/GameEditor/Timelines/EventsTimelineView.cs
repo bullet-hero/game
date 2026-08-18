@@ -160,8 +160,8 @@ namespace BH.Services.GameEditor.Timelines
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor,
             OperationPool operationPool, PlayerService playerService, ContextMenuView contextMenu,
-            VisualElement root)
-            : base(keybindings, toolMode, contextMenu, settings.EventsTimelineConfig,
+            EditorAvatarService avatar, VisualElement root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.EventsTimelineConfig,
                 settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
@@ -481,6 +481,49 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_keyIdToTimelineId.TryGetValue(key, out var id))
                 _itemsDrawer.SetItemSelected(id, false);
+        }
+
+        // ==================== Arrow navigation (see BaseTimelineView) ====================
+
+        // Both of this tab's selections navigate through the same items, which is what makes an
+        // arrow able to cross from the Beat lane into the tracks above it and back: the exclusivity
+        // a click enforces (picking either drops the other) is applied by NavigateToItem below,
+        // exactly as OnPointClicked/SelectBeat do.
+        protected override void CollectNavigationItems(List<TimelineItem> buffer)
+        {
+            foreach (var pair in _items)
+                buffer.Add(pair.Value);
+        }
+        protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
+        {
+            foreach (var key in _keySelection.SelectedKeys)
+            {
+                if (_keyIdToTimelineId.TryGetValue(key, out var id) && _items.TryGetValue(id, out var item))
+                    buffer.Add(item);
+            }
+
+            foreach (var startFrame in _beatSelection.SelectedStartFrames)
+            {
+                if (_items.TryGetValue(BeatIdBase + startFrame, out var item))
+                    buffer.Add(item);
+            }
+        }
+        protected override void NavigateToItem(int id)
+        {
+            if (IsBeatItem(id))
+            {
+                _keySelection.DeselectAll();
+                _beatSelection.DeselectAll();
+                _beatSelection.Select(BeatStartFrame(id));
+                _panels.SetRightPanelTab(RightPanelTab.Beat); // same courtesy a click on it does
+                return;
+            }
+
+            if (!_bindings.TryGet(id, out var keyId)) return;
+
+            _beatSelection.DeselectAll();
+            _keySelection.DeselectAll();
+            _keySelection.Select(keyId);
         }
 
         // ==================== Keyframe CRUD (structural Add/Remove/Move via LevelKeyOperationTypes) ====================

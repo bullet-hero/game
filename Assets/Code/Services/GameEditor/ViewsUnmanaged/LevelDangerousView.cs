@@ -37,7 +37,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _levelFormatSave;
         private readonly Button _metadataFormatSave;
 
-        private readonly AfterBeatFolderService _afterBeatFolders;
+        private readonly ABFolderService _afterBeatFolders;
         private readonly UserLogger _userLogger;
         private readonly InteropReportView _interopReport;
         private readonly Button _afterBeatExport;
@@ -50,7 +50,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
-            AfterBeatFolderService afterBeatFolders, UserLogger userLogger,
+            ABFolderService afterBeatFolders, UserLogger userLogger,
             InteropReportView interopReport, ScreenPanel panel, VisualElement root) : base(root)
         {
             _afterBeatFolders = afterBeatFolders;

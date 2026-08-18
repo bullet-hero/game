@@ -17,6 +17,10 @@ namespace BH.Core.Models.Instances
         /// <summary> Seconds of clip consumed per second of level time - see LevelTrack.Speed. </summary>
         public float Speed;
 
+        /// <summary> The track's own constant level - see LevelTrack.Volume. Multiplied into the
+        /// keyframed volume by BuildAudioJob rather than replacing it. </summary>
+        public float Volume;
+
         public AudioResourceId AudioResourceId;
         public bool ActiveEffects;
 
@@ -32,6 +36,7 @@ namespace BH.Core.Models.Instances
             EndTime = FrameUtils.ToTime(value.Span.EndFrame, framerate);
             OffsetTime = value.OffsetTime;
             Speed = value.Speed;
+            Volume = value.Volume;
             AudioResourceId = value.AudioResourceId;
             ActiveEffects = value.Effects.Active;
             AudioLayer = value.AudioLayer;

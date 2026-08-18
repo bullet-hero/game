@@ -282,6 +282,19 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsTrue(EditorInputRoles.ResolveShortcut(shortcut, isEditingText: false));
         }
 
+        // The arrows are bound to Move alongside WASD, and the preview avatar keeps moving whatever
+        // holds focus - so one press must not both walk the player and move a timeline's selection.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveTimelineNavigation_BelongsToTheAvatarWhileOneExists()
+        {
+            Assert.IsTrue(EditorInputRoles.ResolveTimelineNavigation(avatarActive: false, isEditingText: false));
+            Assert.IsFalse(EditorInputRoles.ResolveTimelineNavigation(avatarActive: true, isEditingText: false));
+            Assert.IsFalse(EditorInputRoles.ResolveTimelineNavigation(avatarActive: false, isEditingText: true));
+        }
+
         #endregion
 
         #region Delete priority
