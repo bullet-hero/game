@@ -8,6 +8,7 @@ namespace BH.Services.GameEditor.Models
         public float NextLayer;
 
         public static LayerPolicy DefaultSelection => new() { NextLayer = ValueRules.MinLayerSelection };
+        public static LayerPolicy DefaultColliders => new() { NextLayer = ValueRules.MinLayerColliders };
         public static LayerPolicy DefaultGizmos => new() { NextLayer = ValueRules.MinLayerGizmos };
 
         public float Create()

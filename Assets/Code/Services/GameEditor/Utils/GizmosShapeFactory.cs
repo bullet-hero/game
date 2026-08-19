@@ -39,10 +39,10 @@ namespace BH.Services.GameEditor.Utils
             var tip = origin + axisDirection * (PositionArrowLength * sizeMultiplier);
             var angle = math.atan2(axisDirection.y, axisDirection.x) + TriangleDefaultFacingOffsetRadians;
             var headSize = PositionArrowHeadSize * sizeMultiplier;
-            // Dimension goes into `scale`, not `size` - the real triangle collider (used for
-            // hit-testing, see GizmosInputService) is scaled by RectTransform2D.scale only
-            // (CollisionUtils.LocalToGlobalFast), so `size` must stay at the default (1,1) for the
-            // collider to actually match the rendered quad (FullSize = size * scale either way).
+            // Dimension goes into `scale` rather than `size` purely for consistency with the other
+            // handles here - CollisionUtils.LocalToGlobalFast scales by FullSize (size * scale) now,
+            // the same product the renderer uses, so either field would place the hit-test collider
+            // on the drawn quad.
             return new RectTransform2D(tip, layer, angle, defaults.size,
                 new float2(headSize, headSize), defaults.anchor_min, defaults.anchor_max, alignment.equilateral3);
         }

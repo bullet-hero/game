@@ -247,8 +247,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   see InspectorKey), `SelectionData` (raycast-stack cycling for click-to-select), `LineChildrenData`/
   `MarchingLineChildrenHandle` (marching-ants overlay geometry handles), `GizmosMode`/
   `GizmoHandlePart`+`AnchorPoint` (see "Viewport gizmos" below), `LayerPolicy` (a
-  `INativePoolPolicy<float>` handing out ever-increasing layers from `ValueRules.MinLayerSelection`
-  or `MinLayerGizmos` in `MinLayerDelta` steps — this is how every editor overlay piece gets its own
+  `INativePoolPolicy<float>` handing out ever-increasing layers from `ValueRules.MinLayerSelection`,
+  `MinLayerColliders` or `MinLayerGizmos` in `MinLayerDelta` steps — this is how every editor overlay piece gets its own
   distinct draw layer above authored content, without z-fighting against its own siblings).
   `RawTouchedPaths` (the Raw session's changed-path set plus their ancestors — see ViewsUnmanaged/Raw/
   above, covered by `Tests/RawTouchedPathsTests`).
@@ -532,6 +532,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `OperationPool`/`LevelEditor.Execute` for undo/redo.
 - `GizmosModeService` / `GizmosOverlayService` / `GizmosInputService` /
   `GizmosModeKeybindingService` — the viewport drag-handle set; see "Viewport gizmos" below.
+- `SelectionColliderOverlayService` / `ColliderViewModeService` / `ColliderOverlayService` — the two
+  collider overlays; see "Seeing the colliders" below.
 - `GridModeService` / `GridOverlayService` — the viewport grid's session toggle and its renderer;
   see "The viewport grid" below. Deliberately not folded into `GizmosModeService`: the grid is drawn
   whichever handle is active, and it is the one overlay that also answers an INPUT question (what a
@@ -760,6 +762,46 @@ paused (`BaseInframeService`).
   on unreachable. Only `GizmosMode.Position` is affected; rotation/scale/anchor steps keep their
   `EditorSettings.GizmosSnapConfig` constants, which is also what applies to position with the grid
   switched off.
+
+## Seeing the colliders (`SelectionColliderOverlayService`, `ColliderViewModeService` +
+`ColliderOverlayService`, `Utils/ColliderOverlayMath`)
+
+A `ShapeObject`'s hitbox is its `ColliderId`, an id that need not agree with what it draws — the
+selection border shows the object's RECT and says nothing about it, so before this nothing in the
+editor could answer "where is the collider". Two overlays answer it, both made of ordinary inframe
+render objects like the grid and the gizmos, and both drawing while playback is paused.
+
+- **Per selection, no toggle** (`SelectionColliderOverlayService`): the collider of every selected
+  object, at the louder of the two opacities. Selecting something IS the question, so there is
+  nothing to switch on.
+- **The whole frame, behind a session toggle** (`ColliderViewModeService` + `ColliderOverlayService`,
+  `viewport-colliders` beside `viewport-grid`, plus the `Toggle Collider View` command). Session
+  state for `GridModeService`'s reason: which hitboxes are on screen right now is the current view,
+  not a preference.
+- **The global one walks the collision jobs' own arrays** — the frame's `ShapeIndexSpace`,
+  `ColliderIds`, `ShapeIndex2Index`, `GlobalActiveMasks`, `GlobalTransforms` — never the authored
+  model, so what is drawn and what is tested cannot disagree. Its own overlays are shapes in that
+  same index space and do not draw each other only because every inframe object is registered with
+  `ColliderId` Null (`ShapeInstancesGroup.AddInframe`). The **player's own circle**
+  (`OverlapDetectionProvider.CircleData`) is collected alongside them, from the same value the
+  collision pass tests with.
+- **Nothing is drawn for an object with no collider, or an inactive one**, and that absence is the
+  feature: it is how an author learns a bullet is decoration. `Active` gates collision too, so an
+  inert hitbox must not read as a live one.
+- **An overlay is a ROOT object carrying the target's OWN composed transform**, not a child parented
+  to it — parenting would fold size and anchors in a second time. Handing the transform over
+  unchanged is correct only because collision and rendering now share one mapping (see `GamePlayer`'s
+  CLAUDE.md on `CollisionUtils.LocalToGlobal`); `Utils/ColliderOverlayMath` is deliberately the one
+  place that could ever introduce a conversion, and it introduces none.
+- **Its own layer band**, `ValueRules.MinLayerColliders` = 1400 (above the grid, below the handles),
+  one `LayerPolicy` slot per fill rather than the grid's single shared layer: translucent fills at an
+  equal z pick their own draw order and flicker.
+- **Off-screen fills are culled and the count is capped.** Culling is against the camera rect, so the
+  count follows the SCREEN (the grid's rule); past `EditorSettings.ColliderViewMaxObjects` the mode
+  switches ITSELF off with a message rather than drawing some of them — a partial answer to "where
+  are all the colliders" reads as a complete one. That cap sits inside
+  `ResourceSettings.InframeCapacity`, which is shared with every other overlay here; raising one
+  means raising the other.
 
 ## Input ownership and the context menu (`EditorInputRoles` + `ContextMenuView`)
 

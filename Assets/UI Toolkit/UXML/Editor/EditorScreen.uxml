@@ -154,6 +154,7 @@
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="gizmos-magnet" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;);"/>
                                         <ui:Button name="viewport-grid" tooltip="Show the viewport grid" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Coordinate.psd?fileID=2800000&amp;guid=5833c9cf779654c4c8fb4a02fa0bf056&amp;type=3#Coordinate&quot;);"/>
+                                        <ui:Button name="viewport-colliders" tooltip="Show every collider in the frame" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/CollisionOn.psd?fileID=2800000&amp;guid=d036a18f0e7bb594589dfd0e614213c9&amp;type=3#CollisionOn&quot;);"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">

@@ -120,6 +120,17 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   `ShapeVisibles = false` (`MeshIds[i] == 0`). It does NOT drop the object from the index space: the
   same slot is what collision walks, and such an object routinely carries a real `ColliderId`. That
   pairing is how an invisible hitbox is authored.
+- **A collider triangle and the rendered mesh go through ONE mapping**, and that is a contract:
+  `CollisionUtils.LocalToGlobal(Fast)` is derived from `RectTransform2D.GetRootMatrix`
+  (`P = R(rot) * ((v - (pivot - 0.5)) * size * scale) + position`), so a hitbox sits exactly on the
+  art it guards. It did not always - the narrowphase scaled by `scale` alone and treated `position`
+  (the PIVOT point) as the shape's centre, while the rendered mesh AND this file's own `GetAABB`
+  broadphase both went through `size` and `pivot`. Every object with a non-default `Size` or `Pivot`
+  therefore had a hitbox matching neither its art nor its own AABB pre-check, and nothing reported
+  it: the mismatch only ever showed as a bullet that missed. `GamePlayer.Tests`' `ColliderMappingTests`
+  compares the two mappings directly and is what fails if they drift again; the editor's collider
+  overlays (`Services.GameEditor`) draw a collider by handing the object's own composed transform
+  straight to a shape, which is only correct because of this.
 - **Collision reads `GlobalActiveMasks`.** `Active` (the flag that replaced `Visible`) gates both
   paths and composes down the parent chain, so an inactive parent removes its whole subtree from
   collision as well as from the screen. Before this, nothing in the collision path read visibility at

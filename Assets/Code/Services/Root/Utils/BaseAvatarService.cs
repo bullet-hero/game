@@ -91,11 +91,13 @@ namespace BH.Services.Root.Utils
         protected abstract void InteractOnPerformedImpl(InputAction.CallbackContext ctx);
 
         /// <summary> This frame's control input for this avatar, or nothing while input is blocked.
-        /// The radius is the avatar's own, and bounds the cursor exactly as it bounds the avatar. </summary>
-        protected AvatarInput GetInput(float2 avatarPosition, float cursorRadius)
+        /// The radius is the avatar's own, and bounds the cursor exactly as it bounds the avatar;
+        /// <paramref name="inDamage"/> is the controller's own knockback window, which the cursor is
+        /// suppressed across - see <see cref="CursorDamageGate"/>. </summary>
+        protected AvatarInput GetInput(float2 avatarPosition, float cursorRadius, bool inDamage)
         {
             if (!AllowInput) return AvatarInput.None;
-            return Controls.GetInput(avatarPosition, cursorRadius);
+            return Controls.GetInput(avatarPosition, cursorRadius, inDamage);
         }
 
         /// <summary> Runs one frame of the controller against the current input, including the dash. Dash
@@ -103,7 +105,8 @@ namespace BH.Services.Root.Utils
         /// applying it after would waste a frame of a fixed-length dash. </summary>
         protected AvatarInput DriveAvatar(AvatarController controller)
         {
-            var input = GetInput(controller.RunData.avatarPosition, controller.CollisionRadius);
+            var input = GetInput(controller.RunData.avatarPosition, controller.CollisionRadius,
+                controller.InDamage);
 
             if (input.DashPressed)
                 controller.Dash(input.GetDashDirection(controller.RunData.avatarPosition));

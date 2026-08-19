@@ -74,6 +74,7 @@ namespace BH.Services.Shared.Controls
         private float _cursorRadius;
         private bool _hasCursor;
         private ControlDevice? _cursorOwner;
+        private CursorDamageGate _damageGate;
 
         /// <summary> Which device is currently steering, and when that changes. </summary>
         public IObservable<ControlLeadChange> LeadChanged => _leadChanged;
@@ -246,6 +247,7 @@ namespace BH.Services.Shared.Controls
             _steeredFrame = -1;
             _hasCursor = false;
             _cursorOwner = null;
+            _damageGate.Reset();
 
             foreach (var driver in _drivers.Values)
                 driver.Reset();
@@ -255,8 +257,9 @@ namespace BH.Services.Shared.Controls
         /// One frame of avatar control. Safe to call more than once per frame - the devices are sampled
         /// once and the answer is derived from that. <paramref name="cursorRadius"/> is the avatar's own
         /// collision radius, which the cursor is clamped by - see <see cref="ResolveCursor"/>.
+        /// <paramref name="inDamage"/> is the avatar's knockback window - see <see cref="CursorDamageGate"/>.
         /// </summary>
-        public AvatarInput GetInput(float2 avatarPosition, float cursorRadius = 0f)
+        public AvatarInput GetInput(float2 avatarPosition, float cursorRadius = 0f, bool inDamage = false)
         {
             var settings = Settings;
             if (settings == null) return AvatarInput.None;
@@ -272,14 +275,22 @@ namespace BH.Services.Shared.Controls
             if (!device.HasValue)
             {
                 _hasCursor = false;
+                _damageGate.Reset();
                 return AvatarInput.None;
             }
 
             if (!_samples.TryGetValue(device.Value, out var sample) || !sample.Valid)
             {
                 _hasCursor = false;
+                _damageGate.Reset();
                 return AvatarInput.None;
             }
+
+            // Asked BEFORE the idle branch below, which is not an ordering detail: RestCursor under
+            // Common.CursorReturn parks the cursor on the avatar and reports one as existing, so a gate
+            // consulted after it would hide a cursor that has already been announced this frame.
+            var stage = _damageGate.Step(inDamage, sample.Mode, IsPointer(device.Value), sample.HasPayload);
+            if (stage != CursorDamageStage.Pass) return DamagedCursor(device.Value, stage, sample);
 
             if (!sample.HasPayload) return RestCursor(device.Value, settings, sample);
 
@@ -450,6 +461,39 @@ namespace BH.Services.Shared.Controls
             // it back, and the two fight frame by frame, which is what "twitching against something
             // holding it" looks like.
             _cursorTarget = CollisionUtils.ClampCircleInRect(_cursorTarget, _cursorRadius, ClampRect);
+
+            return AvatarInput.FromTarget(_cursorTarget, sample.DashPressed);
+        }
+
+        // The target is PINNED to the avatar for as long as the cursor is suppressed, rather than frozen
+        // where the hit found it, and that one line is what makes both ways out of the window land under
+        // the player without either needing a case of its own: stage 3 hands this same value back, and a
+        // player who grabs the cursor mid-knockback resolves Relative from it too (CursorOrigin reads it
+        // whichever way Common.CursorRecenter is set, since both of its answers are the avatar here).
+        //
+        // The dash is deliberately still forwarded. Nothing comes of it this frame - the knockback
+        // outranks a dash in AvatarController.GetTargetMove - but swallowing it here would make the
+        // cursor's own state decide whether a button press was read at all, which is not this type's
+        // question to answer.
+
+        /// <summary> This frame's input while the avatar is in its knockback window: no cursor to steer
+        /// with (<see cref="CursorDamageStage.Hidden"/>), or the cursor coming back under the avatar
+        /// (<see cref="CursorDamageStage.Restore"/>, stage 3). </summary>
+        private AvatarInput DamagedCursor(ControlDevice device, CursorDamageStage stage,
+            in ControlSample sample)
+        {
+            _cursorTarget = CollisionUtils.ClampCircleInRect(_avatarPosition, _cursorRadius, ClampRect);
+
+            if (stage == CursorDamageStage.Hidden)
+            {
+                _hasCursor = false;
+                _cursorOwner = null;
+
+                return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
+            }
+
+            _hasCursor = true;
+            _cursorOwner = device;
 
             return AvatarInput.FromTarget(_cursorTarget, sample.DashPressed);
         }

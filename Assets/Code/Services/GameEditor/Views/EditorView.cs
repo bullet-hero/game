@@ -109,6 +109,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _gizmosPivot;
         private readonly Button _gizmosMagnet;
         private readonly Button _viewportGrid;
+        private readonly Button _viewportColliders;
 
         private readonly FrameLabelField _frameLabelField;
         private readonly SpeedLabelField _speedLabelField;
@@ -136,6 +137,7 @@ namespace BH.Services.GameEditor.Views
         private readonly KeybindingsService _keybindings;
         private readonly GizmosModeService _gizmosMode;
         private readonly GridModeService _gridMode;
+        private readonly ColliderViewModeService _colliderViewMode;
         private readonly GeneratorsView _generatorsView;
 
         private readonly CompositeDisposable _disposables;
@@ -153,7 +155,7 @@ namespace BH.Services.GameEditor.Views
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
             GeneratorsView generatorsView,
             SelectionService selection, KeySelectionService keySelection, KeybindingsService keybindings,
-            GizmosModeService gizmosMode, GridModeService gridMode,
+            GizmosModeService gizmosMode, GridModeService gridMode, ColliderViewModeService colliderViewMode,
             GameData gameData, PlayerService playerService, PlayData playData,
             EditorService editorService, LevelEditor editor, UserLogger logger,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
@@ -200,6 +202,7 @@ namespace BH.Services.GameEditor.Views
             _keybindings = keybindings;
             _gizmosMode = gizmosMode;
             _gridMode = gridMode;
+            _colliderViewMode = colliderViewMode;
             _generatorsView = generatorsView;
 
             _settingsLevel = root.Q<Button>("level-settings");
@@ -242,6 +245,7 @@ namespace BH.Services.GameEditor.Views
             _gizmosPivot = root.Q<Button>("gizmos-pivot");
             _gizmosMagnet = root.Q<Button>("gizmos-magnet");
             _viewportGrid = root.Q<Button>("viewport-grid");
+            _viewportColliders = root.Q<Button>("viewport-colliders");
 
             _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
             _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.EditorMuteEnable, _editorSettings.EditorMuteDisable);
@@ -365,6 +369,13 @@ namespace BH.Services.GameEditor.Views
             _viewportGrid.SetCheckedPseudoState(_gridMode.Enabled);
             _viewportGrid.SubscribeCallback<ClickEvent>(_ => _gridMode.Toggle()).AddTo(_disposables);
             _gridMode.OnChanged.Subscribe(_viewportGrid.SetCheckedPseudoState).AddTo(_disposables);
+
+            // The global collider view. It can switch itself back off (see ColliderOverlayService's
+            // cap), which is exactly why the button's state is pushed from OnChanged rather than
+            // toggled locally - otherwise it would go on showing itself as checked with nothing drawn.
+            _viewportColliders.SetCheckedPseudoState(_colliderViewMode.Enabled);
+            _viewportColliders.SubscribeCallback<ClickEvent>(_ => _colliderViewMode.Toggle()).AddTo(_disposables);
+            _colliderViewMode.OnChanged.Subscribe(_viewportColliders.SetCheckedPseudoState).AddTo(_disposables);
 
             _frameLabelField.Initialize();
             _disposables.Add(_frameLabelField);
@@ -645,6 +656,8 @@ namespace BH.Services.GameEditor.Views
                 () => _gizmosMode.ToggleSnap(), EditorCommandIds.Category.Gizmos);
             _commands.Register(EditorCommandIds.ViewportGrid, "Toggle Viewport Grid",
                 () => _gridMode.Toggle(), EditorCommandIds.Category.View);
+            _commands.Register(EditorCommandIds.ViewportColliders, "Toggle Collider View",
+                () => _colliderViewMode.Toggle(), EditorCommandIds.Category.View);
         }
 
         private void RegisterGizmoCommand(string id, string label, GizmosMode mode)

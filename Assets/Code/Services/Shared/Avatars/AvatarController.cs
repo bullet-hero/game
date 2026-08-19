@@ -58,6 +58,24 @@ namespace BH.Services.Shared.Avatars
         /// allowed to stand. Zero while the avatar is hidden, exactly as its own clamp reads it. </summary>
         public float CollisionRadius => RunData.avatarScale * _settings.collisionScale;
 
+        // Taking damage is THREE stages, and only the first two are states this type holds - the third
+        // is an EDGE, so nothing here runs for it and whoever needs it watches InDamage fall:
+        //
+        //   1. the hit itself       - Damage(), one call, records when and which way. See its own note.
+        //   2. the uncontrolled fly - InDamage, the [damageTime] window, where GetTargetMove drives the
+        //                             knockback and ignores every input, dash included.
+        //   3. control returns      - the frame InDamage goes false. There is no third method, because
+        //                             there is nothing to remember: the ordinary branch simply applies
+        //                             again from that frame on.
+        //
+        // The control layer is the one consumer that needs all three at once - it hides the in-world
+        // cursor for the length of the window and puts it back under the avatar at the end, since the
+        // avatar visibly refuses to chase it throughout. See Controls/CursorDamageGate.
+
+        /// <summary> Whether the avatar is inside the uncontrolled knockback window - stage 2. </summary>
+        public bool InDamage
+            => TimePoint.IsActive(_damageTime.GetDelta(_gameData.PlayerTime), _settings.damageTime);
+
         public void Reset()
         {
             RunData = _avatarSettings.DefaultRunData;
@@ -83,6 +101,13 @@ namespace BH.Services.Shared.Avatars
             UpdateDefaultEmote();
         }
         
+        // Stage 1: the moment of the hit, and the only frame anything about it is measured. The
+        // direction is captured ONCE rather than re-aimed per frame for two reasons - a shove re-aimed
+        // at its source every frame becomes a chase, and the source is ordinary level content that may
+        // be gone a frame later, leaving nothing to aim away from.
+
+        /// <summary> Opens a damage window: the avatar is shoved away from the collision point and stops
+        /// answering input until <see cref="InDamage"/> falls again. </summary>
         public void Damage(CollisionResult collisionResult)
         {
             _damageTime = new TimePoint(_gameData.PlayerTime);
@@ -185,7 +210,10 @@ namespace BH.Services.Shared.Avatars
             if (!_customEmote) UpdateDefaultEmote();
             _emote.MoveTo(_targetEmote, _settings.emoteEyelidsLerpSpeed);
 
-            var inDamage = TimePoint.IsActive(deltaDamageTime, _settings.damageTime);
+            // Stage 2, read through the property rather than restated here: the control layer asks the
+            // same question a layer up, and two copies of the window test could drift apart. The effect
+            // beside it is a shorter window of its own and is not a stage - it just flashes on the hit.
+            var inDamage = InDamage;
             RunData.renderDamageEffect = TimePoint.IsActive(deltaDamageTime, _settings.damageEffectTime);
             RunData.renderDashEffect = TimePoint.IsActive(deltaDashTime, _settings.dashEffectTime);
             
@@ -325,6 +353,9 @@ namespace BH.Services.Shared.Avatars
         private void GetTargetMove(float2 direction, bool inDamage, bool inDash, bool nextMove, float targetIdleAngle,
             float length, out float2 targetDirection, out float targetSpeed)
         {
+            // Stage 2 outranks every other branch, the dash included, and that ordering is the whole
+            // meaning of "uncontrolled": a hit takes movement away, so a dash that still steered during
+            // it would let the player cancel their own knockback by pressing a button.
             if (inDamage)
             {
                 targetDirection = _knockoutDirection;

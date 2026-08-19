@@ -73,6 +73,13 @@ namespace BH.Services.GameEditor
             // question about input (what a position drag snaps onto).
             builder.Register<GridModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GridOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The collider overlays: one per selected object, always on, and the global view behind
+            // its own session toggle. Two services rather than one mode with two scopes - see
+            // ColliderViewModeService's header on why "what does this hit" and "what hits anything"
+            // are different questions.
+            builder.Register<SelectionColliderOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ColliderViewModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ColliderOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeKeybindingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The beat grid's own pair: what is selected on the Events timeline's Beat lane, and the

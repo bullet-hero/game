@@ -124,6 +124,14 @@ namespace BH.Core.Models.Groups
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
+        /// <summary> Repoints an existing inframe object at another shape. An overlay pool reuses one
+        /// slot for whatever object it is drawing this tick, and its shape is the part that changes -
+        /// the collider view draws a different ColliderId through the same slot every frame. </summary>
+        public void SetInframeShape(ObjectId objectId, ShapeId shapeId)
+        {
+            if (!Shapes.ContainsKey(objectId)) return;
+            Shapes[objectId] = shapeId;
+        }
         public void Remove(ObjectId objectId)
         {
             Shaders.Remove(objectId);

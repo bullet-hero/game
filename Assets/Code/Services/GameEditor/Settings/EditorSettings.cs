@@ -330,6 +330,44 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private int _gridMaxLinesPerAxis = 512;
         public int GridMaxLinesPerAxis => _gridMaxLinesPerAxis;
 
+        // Collider overlays (SelectionColliderOverlayService / ColliderOverlayService). The HUE is
+        // not here: a hitbox reads as one thing regardless of taste, so it is a constant in
+        // ColliderOverlayMath rather than a field somebody can tune into invisibility. What is here
+        // is how loud the fill is in each of the two modes and how many the global one will draw.
+        //
+        // All three go through the non-positive fallback documented at the top of this file, because
+        // they are being added to an asset that already exists: a fill at zero opacity and a cap of
+        // zero objects both read as "the feature is broken", not as a choice.
+
+        /// <summary> Fill opacity for the collider of a SELECTED object - the louder of the two,
+        /// since it is answering a question the author just asked. </summary>
+        [SerializeField] private float _colliderOpacitySelection = DefaultColliderOpacitySelection;
+        private const float DefaultColliderOpacitySelection = 0.5f;
+        public float ColliderOpacitySelection
+            => _colliderOpacitySelection > 0f ? _colliderOpacitySelection : DefaultColliderOpacitySelection;
+
+        /// <summary> Fill opacity in the global collider view, where hundreds of fills can overlap
+        /// and each one has to stay readable through the others. </summary>
+        [SerializeField] private float _colliderOpacityView = DefaultColliderOpacityView;
+        private const float DefaultColliderOpacityView = 0.25f;
+        public float ColliderOpacityView
+            => _colliderOpacityView > 0f ? _colliderOpacityView : DefaultColliderOpacityView;
+
+        // The number is bounded by ResourceSettings.InframeCapacity (512), not by taste: that is the
+        // per-frame reserve PlayerService.EnsureLevelCapacity adds for every inframe object the
+        // editor draws, and it is shared with the marching-ants dashes, the gizmo handles and the
+        // grid. Overflowing it drops objects out of the frame index space silently (BuildIdsJob),
+        // which is the one outcome a collider view must never produce. Half the reserve leaves the
+        // other overlays theirs; raising this means raising InframeCapacity with it.
+
+        /// <summary> Colliders the global view draws before it switches itself off - the same call
+        /// GridMaxLinesPerAxis makes, and for the same reason: silently drawing some of them reads
+        /// as "these are all of them". </summary>
+        [SerializeField] private int _colliderViewMaxObjects = DefaultColliderViewMaxObjects;
+        private const int DefaultColliderViewMaxObjects = 256;
+        public int ColliderViewMaxObjects
+            => _colliderViewMaxObjects > 0 ? _colliderViewMaxObjects : DefaultColliderViewMaxObjects;
+
         [SerializeField] private float _inframeSelectionLineThickness = 0.25f;
         public float InframeSelectionLineThickness => _inframeSelectionLineThickness;
         [SerializeField] private float _inframeSelectionLineStepLength = 0.5f;

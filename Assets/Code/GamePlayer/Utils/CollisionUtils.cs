@@ -59,25 +59,39 @@ namespace BH.GamePlayer.Utils
             localRadius = globalRadius / minAbsScale;
         }
 
+        // A collider vertex goes through the SAME mapping the renderer applies to the same shape's
+        // mesh (RectTransform2D.GetRootMatrix), and that is a contract rather than a coincidence: a
+        // hitbox that does not sit where its shape is drawn is invisible by construction. It used
+        // not to hold - the narrowphase scaled by `scale` alone and treated `position` (the PIVOT
+        // point) as the shape's centre, while the rendered mesh AND this file's own GetAABB
+        // broadphase both went through `size` and `pivot`. Every object with a non-default Size or
+        // Pivot therefore carried a hitbox matching neither its art nor its own AABB pre-check.
+        //
+        // Derived from GetRootMatrix directly: for a local vertex v,
+        //   P = R(rotation) * ((v - (pivot - 0.5)) * size * scale) + position
+        // The two must stay in lockstep - ColliderMappingTests is what fails if they drift again.
+
+        /// <summary> Maps a shape's authored triangle into world space, exactly as the renderer
+        /// maps that same shape's mesh. </summary>
         public static TriangleShapeState LocalToGlobal(this RectTransform2D transform,
             TriangleShapeState triangle)
         {
             math.sincos(transform.rotation, out var sin, out var cos);
-            return new TriangleShapeState
-            {
-                point1 = (triangle.point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                point2 = (triangle.point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                point3 = (triangle.point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
-            };
+            return transform.LocalToGlobalFast(triangle, sin, cos);
         }
+
+        /// <summary> LocalToGlobal with the caller's own precomputed sin/cos - what the collision
+        /// jobs use, since every triangle of one object shares that object's rotation. </summary>
         public static TriangleShapeState LocalToGlobalFast(this RectTransform2D transform,
             TriangleShapeState triangle, float sin, float cos)
         {
+            var fullSize = transform.FullSize;
+            var pivotOffset = transform.pivot - 0.5f;
             return new TriangleShapeState
             {
-                point1 = (triangle.point1 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                point2 = (triangle.point2 * transform.scale).RotateVectorFast(sin, cos) + transform.position,
-                point3 = (triangle.point3 * transform.scale).RotateVectorFast(sin, cos) + transform.position
+                point1 = ((triangle.point1 - pivotOffset) * fullSize).RotateVectorFast(sin, cos) + transform.position,
+                point2 = ((triangle.point2 - pivotOffset) * fullSize).RotateVectorFast(sin, cos) + transform.position,
+                point3 = ((triangle.point3 - pivotOffset) * fullSize).RotateVectorFast(sin, cos) + transform.position
             };
         }
         

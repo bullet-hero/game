@@ -198,7 +198,8 @@ namespace BH.Services.GameEditor.Services
         // default, so the ordinary state is no focus at all - see UIFocusUtils.IsFocusOutside.
         private void DriveAvatarGated()
         {
-            var input = GetInput(Controller.RunData.avatarPosition, Controller.CollisionRadius);
+            var input = GetInput(Controller.RunData.avatarPosition, Controller.CollisionRadius,
+                Controller.InDamage);
 
             if (input.DashPressed && !UIFocusUtils.IsFocusOutside(_inputPanel))
                 Controller.Dash(input.GetDashDirection(Controller.RunData.avatarPosition));
