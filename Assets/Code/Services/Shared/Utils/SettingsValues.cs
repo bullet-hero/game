@@ -78,6 +78,7 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField GameEditor_CameraMinSize;
         public readonly FloatField GameEditor_CameraMaxSize;
         public readonly Toggle GameEditor_MultiSelectRequiresHold;
+        public readonly Toggle GameEditor_PreviewColliderOnSelect;
         public readonly FloatField GameEditor_GridSize;
         public readonly Slider GameEditor_GridOpacity;
         public readonly DropdownField GameEditor_LevelSerializeMode;
@@ -145,6 +146,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize = root.Q<FloatField>("game-editor-camera-min-size");
             GameEditor_CameraMaxSize = root.Q<FloatField>("game-editor-camera-max-size");
             GameEditor_MultiSelectRequiresHold = root.Q<Toggle>("game-editor-multi-select-requires-hold");
+            GameEditor_PreviewColliderOnSelect = root.Q<Toggle>("game-editor-preview-collider-on-select");
             GameEditor_GridSize = root.Q<FloatField>("game-editor-grid-size");
             GameEditor_GridOpacity = root.Q<Slider>("game-editor-grid-opacity");
             GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
@@ -205,6 +207,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize.SubscribeCallbackValue(GameEditor_CameraMinSize_Changed).AddTo(_disposables);
             GameEditor_CameraMaxSize.SubscribeCallbackValue(GameEditor_CameraMaxSize_Changed).AddTo(_disposables);
             GameEditor_MultiSelectRequiresHold.SubscribeCallbackValue(GameEditor_MultiSelectRequiresHold_Changed).AddTo(_disposables);
+            GameEditor_PreviewColliderOnSelect.SubscribeCallbackValue(GameEditor_PreviewColliderOnSelect_Changed).AddTo(_disposables);
             GameEditor_GridSize.SubscribeCallbackValue(GameEditor_GridSize_Changed).AddTo(_disposables);
             GameEditor_GridOpacity.SubscribeCallbackValue(GameEditor_GridOpacity_Changed).AddTo(_disposables);
             GameEditor_LevelSerializeMode.SubscribeCallbackValue(GameEditor_LevelSerializeMode_Changed, GameEditor_LevelSerializeMode).AddTo(_disposables);
@@ -343,6 +346,8 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.GameEditor.CameraMaxSize = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_MultiSelectRequiresHold_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.GameEditor.MultiSelectRequiresHold = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void GameEditor_PreviewColliderOnSelect_Changed(ChangeEvent<bool> e)
+            { _gameData.Settings.GameEditor.PreviewColliderOnSelect = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         // A cell of zero or less is not a grid at all - it would divide the whole viewport by nothing
         // and ask the overlay for an unbounded line count, so the model never holds one (the SDK's
         // own RuleMin says the same thing about the stored value).
@@ -414,6 +419,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMinSize.value = _gameData.Settings.GameEditor.CameraMinSize;
             GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.CameraMaxSize;
             GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.MultiSelectRequiresHold;
+            GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.PreviewColliderOnSelect;
             GameEditor_GridSize.value = _gameData.Settings.GameEditor.GridSize;
             GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.GridOpacity;
             GameEditor_LevelSerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
@@ -472,6 +478,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.CameraMinSize = GameEditor_CameraMinSize.value;
             _gameData.Settings.GameEditor.CameraMaxSize = GameEditor_CameraMaxSize.value;
             _gameData.Settings.GameEditor.MultiSelectRequiresHold = GameEditor_MultiSelectRequiresHold.value;
+            _gameData.Settings.GameEditor.PreviewColliderOnSelect = GameEditor_PreviewColliderOnSelect.value;
             _gameData.Settings.GameEditor.LevelSerializeMode = SerializationModeUtils.FromIndex(GameEditor_LevelSerializeMode.index);
             _gameData.Settings.GameEditor.ResourcesSerializeMode = SerializationModeUtils.FromIndex(GameEditor_ResourcesSerializeMode.index);
             _gameData.Settings.GameEditor.CopySerializeMode = SerializationModeUtils.FromIndex(GameEditor_CopySerializeMode.index);

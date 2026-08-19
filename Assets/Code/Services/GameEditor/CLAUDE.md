@@ -244,7 +244,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `ChangeEvent` only for a control on a live panel, so logic inside a `VisualElement` is untestable
   in EditMode by construction (`Tests/ShapeMeshGraphTests`).
 - **Models/** — plain data types local to this assembly: `KeyId`/`KeyTrack` (keyframe identity —
-  see InspectorKey), `SelectionData` (raycast-stack cycling for click-to-select), `LineChildrenData`/
+  see InspectorKey), `SelectionData` (the click-to-go-deeper walk through a pick stack; the pick
+  itself is `GamePlayer`'s), `LineChildrenData`/
   `MarchingLineChildrenHandle` (marching-ants overlay geometry handles), `GizmosMode`/
   `GizmoHandlePart`+`AnchorPoint` (see "Viewport gizmos" below), `LayerPolicy` (a
   `INativePoolPolicy<float>` handing out ever-increasing layers from `ValueRules.MinLayerSelection`,
@@ -343,6 +344,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `SelectionService` — the single source of truth for "which objects are selected"
   (`NativeHashSet<ObjectId>`), driven by raw-world-space clicks (`Process`, cycling through
   overlapping hits via `SelectionData`) or programmatically (`Select`/`Deselect`/`SelectAll`).
+  **The picker itself is `GamePlayer`'s `OverlapDetectionProvider.PickAll`** — AABB-only by
+  decision (an author clicks the box the handles are drawn around; an object with no collider is
+  just as selectable as one that kills), skipping inactive objects, and handing back the stack
+  already sorted front to back. `SelectionData` owns only the WALK through that stack: a second
+  click at the same point steps one deeper, and it steps only when the point AND the set of objects
+  under it are both unchanged — a click elsewhere, or a stack that moved on under a still cursor,
+  starts from the front again, and the index is bounded by the CURRENT result count rather than the
+  one it was built against. Covered by `Tests/SelectionDataTests`.
   **Two event channels, and picking the wrong one is a real bug**: `OnAdd`/`OnRemove` (UniRx
   `Subject`s) are the per-id VISUAL channel every highlight-driving piece (`LevelTimelineView`,
   `FrameHierarchyView`, `InframeSelectionService`, ...) subscribes to, and they deliberately fire
@@ -771,9 +780,11 @@ selection border shows the object's RECT and says nothing about it, so before th
 editor could answer "where is the collider". Two overlays answer it, both made of ordinary inframe
 render objects like the grid and the gizmos, and both drawing while playback is paused.
 
-- **Per selection, no toggle** (`SelectionColliderOverlayService`): the collider of every selected
-  object, at the louder of the two opacities. Selecting something IS the question, so there is
-  nothing to switch on.
+- **Per selection** (`SelectionColliderOverlayService`): the collider of every selected object, at
+  the louder of the two opacities. **Off by default**, behind the one preference here that starts
+  false — `GameEditorSettings.PreviewColliderOnSelect` (Settings > Game Editor). It is a preference
+  rather than a session toggle for `GridSize`'s reason (it describes how the author works), and it
+  starts off because the fill covers the object they have just picked and are about to work on.
 - **The whole frame, behind a session toggle** (`ColliderViewModeService` + `ColliderOverlayService`,
   `viewport-colliders` beside `viewport-grid`, plus the `Toggle Collider View` command). Session
   state for `GridModeService`'s reason: which hitboxes are on screen right now is the current view,

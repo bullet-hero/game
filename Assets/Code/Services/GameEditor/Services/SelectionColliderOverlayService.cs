@@ -51,6 +51,13 @@ namespace BH.Services.GameEditor.Services
     ///
     /// It is a BaseInframeService, so it keeps drawing while playback is paused - like the selection
     /// border and the gizmo handles, and unlike anything that only makes sense while running.
+    ///
+    /// It is OFF by default (GameEditorSettings.PreviewColliderOnSelect), which is the opposite call
+    /// to every other overlay here: this one covers the object the author has just picked and is
+    /// about to work on, so most of the time it is in the way rather than informative. The setting is
+    /// a preference rather than a session toggle for the reason GridSize is one - it describes how
+    /// the author works, not what the viewport is showing right now - and the global collider view
+    /// (ColliderViewModeService) is the session-shaped answer to the same question.
     /// </summary>
     public class SelectionColliderOverlayService : BaseInframeService
     {
@@ -91,9 +98,7 @@ namespace BH.Services.GameEditor.Services
 
         protected override void Destroy(ref LevelState levelState)
         {
-            foreach (var handle in _overlays.Values)
-                DestroyOverlay(handle, ref levelState);
-            _overlays.Clear();
+            ReleaseAll(ref levelState);
             _disposables.Clear();
         }
 
@@ -106,6 +111,14 @@ namespace BH.Services.GameEditor.Services
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             if (!levelState.Initialized || !levelFrameState.Initialized) return;
+
+            // Releasing rather than merely skipping: the setting can be turned off with something
+            // selected, and overlays left behind would stay on screen until the next deselect.
+            if (!GameData.Settings.GameEditor.PreviewColliderOnSelect)
+            {
+                ReleaseAll(ref levelState);
+                return;
+            }
 
             Reconcile(ref levelState, ref levelFrameState);
 
@@ -192,6 +205,15 @@ namespace BH.Services.GameEditor.Services
             levelState.ShapeInstances.SetInframeShape(handle.InframeId, colliderId);
             levelState.ShapeInstances.ColorStates.SetElement(handle.InframeId, 0,
                 Color4X4KeyState.GetDefault(color));
+        }
+
+        private void ReleaseAll(ref LevelState levelState)
+        {
+            if (_overlays.Count == 0) return;
+
+            foreach (var handle in _overlays.Values)
+                DestroyOverlay(handle, ref levelState);
+            _overlays.Clear();
         }
 
         private void DestroyOverlay(ColliderOverlayHandle handle, ref LevelState levelState)

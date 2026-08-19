@@ -1155,3 +1155,70 @@ of a degree. It pays where the child is itself anisotropic: for a parent at `(8,
 
 What is still not done is unchanged and still deliberate: **holding** the shear needs a matrix, and
 the paragraph above says why one cannot live in this format. Fitting it does not.
+
+### 10.16 Opacity is a damage gate, not just a colour
+
+Reported from a real level, `weathergirl` (workshop `3781241588`, imported as
+`c6d491e8-bf70-478c-87c1-5e670763d5ba`): raindrops hit an umbrella, spawn splashes, the splashes fade
+out — and after import their colliders went on killing the player for one to two seconds after the
+last visible pixel. The level's own data turned out to be authored exactly that way, and the importer
+reproduced it faithfully to the frame; what was missing was a rule the wiki never mentions and no
+`.vgd` can show.
+
+**`VGPlayer.CheckForObjectCollision` (AB_Dump, lines 607-634)** never asks whether a collider is
+enabled. It reads the object's material and refuses the hit outright:
+
+```csharp
+if (material.shader == ObjectManager.inst.Material_Default.shader
+    && material.GetColor(GameManager.Inst.ColorID).a < 1f) return false;   // _BaseColor
+if (material.shader == ObjectManager.inst.Gradient_Shader
+    && material.GetFloat(GameManager.Inst.AlphaColorID) < 1f) return false; // _Alpha
+```
+
+`ObjectManager.InitVisual` (719-831) sets `component3.enabled = true` unconditionally for
+`Normal`/`Hit`, so opacity is the *only* per-frame gate the engine has. The chain from the file is
+complete and has no other consumer: colour keyframe value index 1 → `sequence.Opacity` (0-100, byte,
+`ObjectManager.cs:1583/1622`, defaulting to 100 when the keyframe carries no opacity) →
+`GameManager.cs:2637/2643` → `_BaseColor.a` / `_Alpha` = `Opacity / 100f`. Theme colours carry no
+alpha of their own (`.vgt` has no channel), so alpha is 1 exactly when opacity is 100.
+
+Three things follow, and only the first is obvious:
+
+1. **The threshold is `< 1`, not `== 0`.** An object held at 35% never hurts anybody, for its whole
+   life. A converter that gates on "fully transparent" fixes the visible half and leaves the rest.
+2. **A fade is intangible for its entire length.** Which is why fading is how content is ENDED over
+   there — the collider outliving the visible object is free, so nobody bothers killing it.
+3. **The failure mode after import is silent and unattributable.** A player dies with nothing on
+   screen to explain it.
+
+Measured over that one level (2788 imported `ShapeObject`s, 1692 with a collider): **964** animate
+alpha to zero and keep living afterwards — about **56 630 object-seconds** of invisible lethal
+hitbox — and **222** never reach full opacity at all, i.e. are lethal here for a life they spend
+entirely harmless over there.
+
+**The fix is `Interop/AfterBeat/Import/ABOpacityHitGate.cs`, and it is data-level rather than an
+engine change.** `ColliderId` is a per-object constant with no keyframe track behind it, so the
+opaque stretches are given their own objects: an object whose opacity crosses the boundary keeps
+drawing and drops its own collider, then gains one invisible child (`ShapeId` Null + the real
+`ColliderId`) per fully-opaque stretch, anchor-stretched over the parent's whole rect so it inherits
+the motion, size, rotation and `Active` flag with no maths of its own. An object opaque for its whole
+life is untouched — the common case pays nothing. The boundary is read from the SOURCE's opacity
+percentages rather than from the imported alpha, since the rule is defined over there against 100 and
+an imported colour may have become a `ThemeRef`.
+
+The two reported causes are `collider_opacity_gate` (split) and `collider_opacity_never_opaque`
+(collider dropped outright).
+
+**Export side**: an invisible hitbox cannot be said in that format at all — its only invisible object
+is a transparent one, and a transparent one is what the damage check refuses. `ABObjectExporter` now
+writes such an object as `AlphaEmpty` and reports `collider_invisible`, instead of exporting it as a
+Square, which is what `ABShapeMap.Export`'s fallback for an unmapped shape would otherwise have made
+of a Null `ShapeId` — a visible square in a level that never had one.
+
+**Two neighbours found while measuring this, and NOT yet closed:**
+- `rl == Background` (`RenderLayer.Background`) moves an object onto `CameraDB.BackgroundLayer` over
+  there, taking it out of the player's collision matrix — a `Hit` object on the background layer is
+  harmless there and lethal here. The importer reads no `rl` at all today.
+- `shape == 4` (text) is force-tagged `Helper` by `InitVisual:620/828`, so text never hits the
+  player. This one is currently right by accident: text imports as a `TextObject`, which our
+  collision path never sees.

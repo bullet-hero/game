@@ -387,11 +387,17 @@ a literal value, resolved against this matrix by index. This is why all three jo
 - **`OverlapDetectionProvider`** — player-vs-shape collision entry point,
   `IObservable<CollisionResult> IsCollided`. Also exposes three **static** helpers used elsewhere in
   the codebase for ad-hoc queries outside the per-frame gameplay path: `CollideShapes(point,
-  radius, ...)`, `CollideShapes(point, ...)` (no radius), `CollideAll(point, ...)` (AABB-contains
-  across *all* instances, not just shapes — used for in-editor picking). Every one of them schedules
-  over `FrameIds.ShapeSpace`, **not** over `[0, ShapeInstanceCount)` — the shape index space is
-  partitioned, and a plain count loop would walk the opaque range only, silently making every
-  transparent object non-collidable (see below).
+  radius, ...)`, `CollideShapes(point, ...)` (no radius), `PickAll(point, ...)`. The two
+  `CollideShapes` schedule over `FrameIds.ShapeSpace`, **not** over `[0, ShapeInstanceCount)` — the
+  shape index space is partitioned, and a plain count loop would walk the opaque range only, silently
+  making every transparent object non-collidable (see below).
+- **`PickAll` is the editor's picker and is a different question**, which is why it has its own job
+  (`PickObjectsAABBJob`) and its own result type (`PickResult`, id + layer) rather than sharing the
+  damage path's. It walks every INSTANCE, not the shape space; it is **AABB-only by decision, not by
+  approximation** (an author clicks the box the handles are drawn around, and an object with no
+  `ColliderId` at all is just as selectable as one that kills); it skips inactive objects, reading the
+  same `GlobalActiveMasks` the damage jobs do; and it returns its results **sorted front to back**,
+  since that order is a property of the answer rather than of whoever asked.
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
   per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`), driven every `Simulate`.
   `TextCharacterCache` is the font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven

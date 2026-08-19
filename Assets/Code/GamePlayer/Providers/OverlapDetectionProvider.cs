@@ -118,26 +118,39 @@ namespace BH.GamePlayer.Providers
             return result;
         }
         
-        public static int CollideAll(float2 point, ref LevelFrameState levelFrameState, NativeArray<CollisionResult> buffer)
+        // Ordered front to back before it is handed over, because that order is a property of the
+        // ANSWER rather than of whoever asked: two callers sorting it themselves is two chances to
+        // sort it differently, and the picker's click-again-to-go-deeper only means anything against
+        // a stable one. Sorted over the live prefix alone - the buffer behind it is stale.
+
+        /// <summary> Every ACTIVE object whose rect contains the point, nearest layer first. Returns
+        /// how many were written; the buffer bounds it. </summary>
+        public static int PickAll(float2 point, ref LevelFrameState levelFrameState, NativeArray<PickResult> buffer)
         {
             var resultsCountRef = new NativeReference<int>(0, Allocator.TempJob);
-            
-            var job = new CollisionPointMultipleJob
+
+            var job = new PickObjectsAABBJob
             {
                 PositionData = point,
-                
+
                 Ids = levelFrameState.FrameIds.Ids,
                 GlobalTransforms = levelFrameState.FrameInstances.GlobalTransforms,
-                
-                CollisionResults = buffer,
+                GlobalActiveMasks = levelFrameState.FrameInstances.GlobalActiveMasks,
+
+                Results = buffer,
                 ResultsCount = resultsCountRef,
             };
             var handle = job.Schedule(levelFrameState.FrameIds.InstanceCount, constants.jobInnerBatchCount);
             handle.Complete();
 
-            var result = resultsCountRef.Value;
-            
+            // The job counts every hit and only writes what fits, so more hits than buffer is the
+            // one case where the two disagree - clamp before anything reads the array.
+            var result = math.min(resultsCountRef.Value, buffer.Length);
             resultsCountRef.Dispose();
+
+            if (result > 1)
+                buffer.GetSubArray(0, result).Sort(new PickResult.FrontToBackComparer());
+
             return result;
         }
     }

@@ -16,7 +16,6 @@ using BH.Shared.Logging;
 using UniRx;
 using Unity.Collections;
 using Unity.Mathematics;
-using UnityEngine;
 using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
@@ -73,7 +72,7 @@ namespace BH.Services.GameEditor.Services
             _inputCamera = inputCamera;
 
             SelectedIds = new NativeHashSet<ObjectId>(16, Allocator.Persistent);
-            _data = new SelectionData(resource);
+            _data = new SelectionData(resource.InstancesCapacity);
             _disposables = new CompositeDisposable(4);
         }
         public void Initialize()
@@ -196,33 +195,27 @@ namespace BH.Services.GameEditor.Services
         public void Process(float2 worldPosition, bool multipleSelection = false)
         {
             if (_gameData.ActivePrefabId != null) return;
-            Debug.Log($"Click {worldPosition}, multipleSelection {multipleSelection}");
 
-            using var collisionResults = new NativeArray<CollisionResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
-            var collisionResultCount = OverlapDetectionProvider.CollideAll(worldPosition, ref _player.LevelFrameState, collisionResults);
-            // TODO need to sort results by layer
+            // Every ACTIVE object whose rect contains the point, already ordered front to back by
+            // PickAll - the picker is AABB-only on purpose, see PickObjectsAABBJob.
+            using var picked = new NativeArray<PickResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
+            var pickedCount = OverlapDetectionProvider.PickAll(worldPosition, ref _player.LevelFrameState, picked);
 
-            if (collisionResultCount == 0) // case where selected nothing
+            if (!_data.TryResolve(worldPosition, picked, pickedCount, out var result))
             {
-                if (!multipleSelection) // single click - deselect everything else
-                {
-                    DeselectAll();
-                }
+                // Clicked nothing. A plain click drops the selection; an additive one leaves it,
+                // since a miss is not a statement about what is already picked.
+                if (!multipleSelection) DeselectAll();
                 return;
             }
-            
-            var stackChanged = _data.CompareAssign(collisionResults, collisionResultCount);
 
-            if (stackChanged) // if stack changed
-                _data.ResetIndex(); // reset to first visible id
-            else _data.NextIndex(); // go to next id, more deep
-
-            var result = _data.GetByIndex();
+            BHLogger.Log<SelectionService>(
+                $"Pick at {worldPosition}, stack={pickedCount}, id={result.ObjectId.value}, layer={result.Layer}");
 
             if (!SelectedIds.Contains(result.ObjectId))
             {
                 // Single click (no ctrl) on a DIFFERENT, not-yet-selected object used to just
-                // add it without dropping the previous selection — e.g. InspectorView never got
+                // add it without dropping the previous selection - e.g. InspectorView never got
                 // OnRemove for the old object, so a still-bound Inspector*View's Bind() no-op'd
                 // and kept showing stale data for the newly clicked object. Single click now
                 // replaces the selection, same as LevelTimelineView's click handling.

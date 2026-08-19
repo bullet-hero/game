@@ -760,12 +760,27 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // it - order is part of the tree, so it is part of the hash. 64-bit specifically because a
         // collision here is silent: the tree would keep showing the previous frame's composition.
 
+        // AN ID IN THE FRAME NEED NOT STILL BE IN THE LEVEL STATE, and reading one as if it were is
+        // what used to throw here (`Key: ObjectId=-1317 is not present`, from an Active toggle during
+        // playback). LevelFrameState is a SNAPSHOT taken by the last simulate, while LevelState is
+        // live: every overlay service in this folder creates and destroys inframe objects on its own
+        // Tick - the marching ants, the gizmo handles, the grid, the collider fills - and the avatar
+        // does the same on every respawn. Between such a destroy and the next simulate the frame goes
+        // on listing an id nothing owns any more, and any UI event landing in that window (this one
+        // runs from LevelEditor.AnyApplied, i.e. from a click) reads it.
+        //
+        // So absence is ordinary data, not an error: it means "destroyed after this frame was built",
+        // the row goes away, and the signature has to CHANGE when it happens - hence a sentinel
+        // folded in rather than the entry being skipped, which would let a vanished object hash
+        // identically to one that was never there.
+
         /// <summary> Cheap fingerprint of the frame's object composition (ids, types, parenting,
         /// inframe filter). Equal signatures mean an identical tree, so the rebuild can be skipped. </summary>
         private ulong ComputeFrameSignature()
         {
             const ulong offsetBasis = 14695981039346656037UL;
             const ulong prime = 1099511628211UL;
+            const uint Gone = uint.MaxValue;
 
             var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
@@ -782,8 +797,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 {
                     var objectId = frameIds[i];
                     hash = (hash ^ (uint)objectId.value) * prime;
-                    hash = (hash ^ (uint)objectTypes[objectId]) * prime;
-                    hash = (hash ^ (uint)parentMap[objectId].value) * prime;
+                    hash = (hash ^ (objectTypes.TryGetValue(objectId, out var objectType) ? (uint)objectType : Gone)) * prime;
+                    hash = (hash ^ (parentMap.TryGetValue(objectId, out var parentId) ? (uint)parentId.value : Gone)) * prime;
                 }
             }
             return hash;
@@ -830,7 +845,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             for (var i = FrameIndex.Reserved; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];
-                var objectType = objectTypes[objectId];
+                // Gone since the frame was simulated - no row, exactly like an object that was
+                // never there. See ComputeFrameSignature's header for why this is ordinary.
+                if (!objectTypes.TryGetValue(objectId, out var objectType)) continue;
                 var type = GetType(objectId, objectType);
                 if (!renderInframes && IsInframe(type)) continue;
                 
