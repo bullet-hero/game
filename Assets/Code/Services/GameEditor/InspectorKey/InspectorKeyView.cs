@@ -185,6 +185,12 @@ namespace BH.Services.GameEditor.InspectorKey
                     level => level.Game.PlayerEvents.Controls, typeof(OpPlayerKeyControlValue), editor, operationPool, gameData) },
                 { KeyTrack.PlayerCollision, new InspectorEventKeyBoolTrackView(root, "keyframe-playercollision-foldout", "Collision",
                     level => level.Game.PlayerEvents.Collisions, typeof(OpPlayerKeyCollisionValue), editor, operationPool, gameData) },
+                { KeyTrack.PlayerSize, new InspectorEventKeyPlayerFloatTrackView(root, "keyframe-playersize-foldout", "Player.Size",
+                    ValueRules.MinPlayerSize, level => level.Game.PlayerEvents.Sizes, typeof(OpPlayerKeySizeValue),
+                    settings, editor, operationPool, gameData) },
+                { KeyTrack.PlayerSpeed, new InspectorEventKeyPlayerFloatTrackView(root, "keyframe-playerspeed-foldout", "Player.Speed",
+                    ValueRules.MinPlayerSpeed, level => level.Game.PlayerEvents.Speeds, typeof(OpPlayerKeySpeedValue),
+                    settings, editor, operationPool, gameData) },
             };
         }
 

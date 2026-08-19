@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -93,6 +93,7 @@ namespace BH.Services.GameEditor.Timelines
             new("Player Events", new[]
             {
                 KeyTrack.PlayerVisible, KeyTrack.PlayerControl, KeyTrack.PlayerCollision,
+                KeyTrack.PlayerSize, KeyTrack.PlayerSpeed,
             }),
         };
 
@@ -374,6 +375,8 @@ namespace BH.Services.GameEditor.Timelines
                 case KeyTrack.PlayerVisible: CollectKeys(levelState.Player.Visibles, buffer); break;
                 case KeyTrack.PlayerControl: CollectKeys(levelState.Player.Controls, buffer); break;
                 case KeyTrack.PlayerCollision: CollectKeys(levelState.Player.Collisions, buffer); break;
+                case KeyTrack.PlayerSize: CollectKeys(levelState.Player.Sizes, buffer); break;
+                case KeyTrack.PlayerSpeed: CollectKeys(levelState.Player.Speeds, buffer); break;
 
                 default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
             }
@@ -422,6 +425,8 @@ namespace BH.Services.GameEditor.Timelines
             KeyTrack.PlayerVisible => "Visible",
             KeyTrack.PlayerControl => "Control",
             KeyTrack.PlayerCollision => "Collision",
+            KeyTrack.PlayerSize => "Size",
+            KeyTrack.PlayerSpeed => "Speed",
 
             _ => track.ToString(),
         };

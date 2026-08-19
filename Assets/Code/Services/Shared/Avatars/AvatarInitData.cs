@@ -55,8 +55,12 @@ namespace BH.Services.Shared.Avatars
         // guaranteed to draw in front of it and content on layer -1 behind it. BaseLayer is that
         // band's midpoint and belongs to the root object only - every other part is a child and its
         // layer is parent-relative (RectTransform2D.Apply does layer += parent.layer), so each child
-        // offset authored in AvatarSettings must stay inside +/-0.5 or the avatar leaks out of the
-        // band. The damage effect is the one exception: AvatarData.Add parents it to ObjectId.Null
+        // offset authored in AvatarSettings must stay inside +0.5/-0.4 or the avatar leaks out of the
+        // band. The asymmetry is not a typo: the bottom tenth of the band belongs to the control cursor
+        // (Services.Root's InframeCursorService.CursorBandTop), which has to draw behind EVERY part of
+        // the avatar - it is the point the avatar is being sent to, and a pointer the player's own body
+        // hides is one they cannot aim with. Lowering an offset past -0.4 puts that part behind the
+        // cursor instead. The damage effect is the one exception: AvatarData.Add parents it to ObjectId.Null
         // (it stays at the world position it was spawned at, see AvatarRunData.damageEffectPosition),
         // so its layer is absolute and carries BaseLayer itself instead of an offset.
 

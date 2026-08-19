@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor
+﻿# CLAUDE.md — Assets/Code/Services/GameEditor
 
 This file is scoped to `Services.GameEditor` (asmdef), the VContainer scope + UI Toolkit screens
 for the **in-game level editor** (not a Unity Editor extension — see root CLAUDE.md's "In-game
@@ -301,7 +301,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
     keyframe object itself, and only the model has one. `LocalTracks` covers the 12 per-object tracks
     plus an audio track's 2 (the SDK's own `ObjectTracks` covers the same properties but exposes only
     frames, which is all a frame-level modifier needs, and keys off `ObjectTrackMask` rather than this
-    assembly's `KeyTrack`); `EventTracks` covers the 25 level-global ones. Adding an animatable field
+    assembly's `KeyTrack`); `EventTracks` covers the 27 level-global ones. Adding an animatable field
     or an event track means touching these alongside `KeyOperationTypes`/`LevelKeyOperationTypes` and
     their `*Value` twins — the same "one track, several tables" bookkeeping that family already carries.
   - **`EditorFrameUtils`** owns the one place that decides which coordinate system the playhead is
@@ -567,7 +567,7 @@ supports.
   one explains nothing and costs a slot. `SupportedModes` is what actually makes such a timeline
   ignore a global Trim/Blade; the missing buttons only follow from it.
 - **Events is the exception, and it is why `TimelineItemsDrawer.SpanToolsAllowed` exists.** Its Beat
-  lane holds real clips while its other 25 lanes hold keyframe points, so a per-TIMELINE mask cannot
+  lane holds real clips while its other 27 lanes hold keyframe points, so a per-TIMELINE mask cannot
   answer whether Trim/Blade apply — the per-ITEM veto does, latched at pointer-down alongside the
   mode itself, and a vetoed item degrades to Selection rather than refusing the gesture (the author
   keeps click-to-select on every lane whichever tool is active). Its sibling `ItemClass` is what lets
@@ -972,10 +972,11 @@ adding a generator means adding a class in the SDK and nothing at all here.
   AnchorMin/AnchorMax/Pivot/Color/UV/FontSize plus TextObject's own Fillment/Appearing, the
   per-object value tracks; the "10" is correct only
   for this one dictionary), `Dictionary<KeyTrack, IInspectorAudioKeyTrackView>` (2 entries — Volume,
-  StereoPan), and `Dictionary<KeyTrack, IInspectorEventKeyTrackView>` (25 entries — CameraPosition/
+  StereoPan), and `Dictionary<KeyTrack, IInspectorEventKeyTrackView>` (27 entries — CameraPosition/
   Rotation/Zoom/Pivot/Shake, Marker, Checkpoint, ScreenLimit, Background, Theme, the 12
-  `InspectorKey/Tracks/PostProcessing/*` tracks, and PlayerVisible/Control/Collision via the generic
-  `InspectorEventKeyBoolTrackView`) — 37 leaves total. `Utils/KeySelectionGrouping.Split` is what
+  `InspectorKey/Tracks/PostProcessing/*` tracks, PlayerVisible/Control/Collision via the generic
+  `InspectorEventKeyBoolTrackView`, and PlayerSize/PlayerSpeed via the generic
+  `InspectorEventKeyPlayerFloatTrackView`) — 39 leaves total. `Utils/KeySelectionGrouping.Split` is what
   branches three ways on `key.IsEventKey`/`key.IsAudioKey`/else, once per rebind, into one bucket
   per (domain, `KeyTrack`) — extracted so it is testable at all (`Tests/KeySelectionGroupingTests`).
 - **EVERY track the selection touches is bound and visible at once**, not one. A selection can hold

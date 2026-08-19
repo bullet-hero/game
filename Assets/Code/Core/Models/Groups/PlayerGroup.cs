@@ -14,6 +14,8 @@ namespace BH.Core.Models.Groups
         public NativeSortedList<int, BoolKeyState> Visibles;
         public NativeSortedList<int, BoolKeyState> Controls;
         public NativeSortedList<int, BoolKeyState> Collisions;
+        public NativeSortedList<int, FloatKeyState> Sizes;
+        public NativeSortedList<int, FloatKeyState> Speeds;
 
         public void Add(PlayerEvents playerEvents, List<Checkpoint> checkpoints, int framerate)
         {
@@ -25,6 +27,10 @@ namespace BH.Core.Models.Groups
                 Controls.Add(control.Frame, new BoolKeyState(control, framerate));
             foreach (var collision in playerEvents.Collisions)
                 Collisions.Add(collision.Frame, new BoolKeyState(collision, framerate));
+            foreach (var size in playerEvents.Sizes)
+                Sizes.Add(size.Frame, new FloatKeyState(size, framerate));
+            foreach (var speed in playerEvents.Speeds)
+                Speeds.Add(speed.Frame, new FloatKeyState(speed, framerate));
         }
         public void Clear()
         {
@@ -32,6 +38,8 @@ namespace BH.Core.Models.Groups
             Visibles.Clear();
             Controls.Clear();
             Collisions.Clear();
+            Sizes.Clear();
+            Speeds.Clear();
         }
 
         public PlayerGroup(int keyframesCapacity)
@@ -40,6 +48,8 @@ namespace BH.Core.Models.Groups
             Visibles = new NativeSortedList<int, BoolKeyState>(keyframesCapacity, Allocator.Persistent);
             Controls = new NativeSortedList<int, BoolKeyState>(keyframesCapacity, Allocator.Persistent);
             Collisions = new NativeSortedList<int, BoolKeyState>(keyframesCapacity, Allocator.Persistent);
+            Sizes = new NativeSortedList<int, FloatKeyState>(keyframesCapacity, Allocator.Persistent);
+            Speeds = new NativeSortedList<int, FloatKeyState>(keyframesCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {
@@ -47,6 +57,8 @@ namespace BH.Core.Models.Groups
             Visibles.Dispose();
             Controls.Dispose();
             Collisions.Dispose();
+            Sizes.Dispose();
+            Speeds.Dispose();
         }
     }
 }

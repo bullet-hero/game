@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Game;
 using BH.SDK.Models.Interfaces;
@@ -7,12 +7,12 @@ using BH.Services.GameEditor.Models;
 namespace BH.Services.GameEditor.Utils
 {
     // The level-global twin of the SDK's ObjectTracks, and it exists for the same reason: the 25
-    // event tracks are 25 separate properties of four unrelated aggregates holding a dozen unrelated
+    // event tracks are 27 separate properties of four unrelated aggregates holding a dozen unrelated
     // keyframe types, so anything working "on the event tracks" generically either writes the
     // 25-branch switch itself or gets it from here.
     //
     // It reads the SDK MODEL, not LevelState - which is what separates it from EventsTimelineView's
-    // own CollectFrames, whose 25 branches answer "what frames exist" for drawing and read the
+    // own CollectFrames, whose 27 branches answer "what frames exist" for drawing and read the
     // native mirror. A copy needs the authored keyframe object itself, and only the model has one.
     //
     // Adding an event track means touching this alongside LevelKeyOperationTypes and
@@ -97,6 +97,8 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.PlayerVisible => Wrap(track, player?.Visibles),
             KeyTrack.PlayerControl => Wrap(track, player?.Controls),
             KeyTrack.PlayerCollision => Wrap(track, player?.Collisions),
+            KeyTrack.PlayerSize => Wrap(track, player?.Sizes),
+            KeyTrack.PlayerSpeed => Wrap(track, player?.Speeds),
 
             // Every other KeyTrack belongs to an object or an audio track - not an error, just not
             // ours, so this answers "nothing here" rather than throwing the way
@@ -118,6 +120,7 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.AnalogGlitch, KeyTrack.DigitalGlitch,
 
             KeyTrack.PlayerVisible, KeyTrack.PlayerControl, KeyTrack.PlayerCollision,
+            KeyTrack.PlayerSize, KeyTrack.PlayerSpeed,
         };
 
         private static EventTrack Wrap<TKey>(KeyTrack track, List<TKey> list) where TKey : IFrame

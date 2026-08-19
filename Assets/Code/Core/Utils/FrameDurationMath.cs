@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
@@ -108,6 +108,8 @@ namespace BH.Core.Utils
                 last = MaxFrame(player.Visibles, last);
                 last = MaxFrame(player.Controls, last);
                 last = MaxFrame(player.Collisions, last);
+                last = MaxFrame(player.Sizes, last);
+                last = MaxFrame(player.Speeds, last);
             }
 
             return last + 1;

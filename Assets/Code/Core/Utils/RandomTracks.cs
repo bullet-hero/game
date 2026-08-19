@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -53,6 +53,11 @@ namespace BH.Core.Utils
         public const int Camera_Pivot =      0x0204;
         public const int Camera_Shake =      0x0205;
         public const int Camera_Background = 0x0206;
+
+        // Level-global player tracks
+
+        public const int Player_Size =       0x0401;
+        public const int Player_Speed =      0x0402;
 
         // Level-global post-processing tracks - only the tagged sub-fields appear here; a plain
         // float like Bloom's intensity has nothing to draw.

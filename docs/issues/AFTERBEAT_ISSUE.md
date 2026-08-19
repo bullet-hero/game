@@ -1105,3 +1105,53 @@ off that. There is no meaningful ease between two matrices (the interpolant is n
 Size/Pivot/Anchors and become a matrix product that those three do not survive. Working in values
 rather than matrices is a deliberate architectural decision on this side, and 239 mildly-skewed
 objects in somebody else's level do not buy it back.
+
+*Superseded in part by §10.15: holding the shear still needs a matrix, but not holding it exactly is
+not the same as leaving it alone.*
+
+### 10.15 The nearest rectangle to a parallelogram
+
+§10.14 fixed the compositions that have an exact answer and left the rest untouched, on the grounds
+that this format cannot hold them. Both halves of that are true and the conclusion did not follow:
+**a parallelogram this format cannot hold still has a nearest rectangle**, and composing some other
+rectangle instead is a choice, not a limitation. The quarter-turn rule was the special case where the
+nearest one happens to be exact.
+
+So the angle table is gone and `ABLinearFit` (`Maps/`) replaced it. Cancel the parent's own rotation
+off both sides — it is common to them — and what is left is a least-squares problem in two variables:
+
+> which `R(angle)·diag(scale)` is nearest `S(sp)·R(rc)·S(sc)`?
+
+For a fixed angle the best scale is just the diagonal of `R(-angle)·S(sp)·R(rc)·S(sc)`, so the
+squared off-diagonal residue is `f(angle) = K + P·cos(2·angle) + Q·sin(2·angle)` — one `atan2` and
+done, no iteration anywhere. The quarter turns fall out of it exactly (`f` reaches zero, and the
+answer is the same axis trade §10.14 hand-derived), the straight angles fall out as the identity, and
+a uniform parent falls out as the identity at any angle.
+
+**Two fits, and which one an object gets is not a preference.** The scale half of a fit is always
+safe: it reaches the object's own extent and its children's through a `Scales` track that Afterbeat's
+own parenting propagates identically. The ANGLE half is not — this format rotates a child's offset by
+its parent's rotation, so moving a parent's angle swings the whole subtree, and a non-centred pivot
+swings the object's mesh around itself. `ABLinearFit.Free` (angle included) is therefore only given
+to an object that is nobody's parent, whose pivot is centred, and whose own scale is constant;
+everything else gets `KeepingRotation`, which is the strict generalisation of the old rule and reads
+the child's scale not at all — which is what lets one factor pair serve an animated scale track.
+
+**Reporting is now the residue, not the angle.** `parent_scale_shear` fires when
+`ABLinearFit.Shear` — `|sin 2rc|·|sy - sx| / sqrt(2(sx² + sy²))`, a share of the map, independent of
+the child — exceeds a hundredth. That drops two classes of false positive at once: the **straight
+angles**, which were being reported although `R(180) = -I` commutes with any diagonal scale and the
+import was already exact on them, and the barely-anisotropic hops around 1.02 : 1, which are a
+rectangle staying a rectangle. Anything that could not be fitted at all — an animated parent scale, an
+animated child rotation — is still reported whatever its angle, because nothing was fitted there.
+
+**Measured on the corpus level currently on disk** (423 objects, 11 children under a constant
+non-uniformly scaled parent, the rest animated and so unfittable): mean relative error over those 11
+falls from **0.300 to 0.209**, the worst from **0.372 to 0.263**, and 10 of the 11 improve — the
+eleventh was already exact. The free fit is worth **~0.0001** of that, because every child in this
+particular level is square, and a square child's optimal angle is its authored one to within a third
+of a degree. It pays where the child is itself anisotropic: for a parent at `(8, 2)` and a child at
+`(3, 5)` turned 45°, the Frobenius error goes 24.7 → 17.5 (scale only) → 14.7 (free).
+
+What is still not done is unchanged and still deliberate: **holding** the shear needs a matrix, and
+the paragraph above says why one cannot live in this format. Fitting it does not.

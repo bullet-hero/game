@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.GameEditor.Operations.LevelKeyframes;
 using BH.Services.GameEditor.Models;
 
@@ -43,6 +43,8 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.PlayerVisible => typeof(OpPlayerKeyVisible),
             KeyTrack.PlayerControl => typeof(OpPlayerKeyControl),
             KeyTrack.PlayerCollision => typeof(OpPlayerKeyCollision),
+            KeyTrack.PlayerSize => typeof(OpPlayerKeySize),
+            KeyTrack.PlayerSpeed => typeof(OpPlayerKeySpeed),
 
             _ => throw new ArgumentOutOfRangeException(nameof(track), track, null),
         };

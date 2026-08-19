@@ -1,4 +1,4 @@
-<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyStyle.uss?fileID=7433441132597879392&amp;guid=4c1f8ba26d3e7f04ab52c9d17e6f30a8&amp;type=3#FrameHierarchyStyle"/>
@@ -610,6 +610,12 @@
                         </ui:Foldout>
                         <ui:Foldout text="Player Collision" name="keyframe-playercollision-foldout" value="true" class="foldout1">
                             <ui:Label text="Player Collision" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Player Size" name="keyframe-playersize-foldout" value="true" class="foldout1">
+                            <ui:Label text="Player Size" name="dummy-text" class="text1"/>
+                        </ui:Foldout>
+                        <ui:Foldout text="Player Speed" name="keyframe-playerspeed-foldout" value="true" class="foldout1">
+                            <ui:Label text="Player Speed" name="dummy-text" class="text1"/>
                         </ui:Foldout>
                     </ui:ScrollView>
                     <ui:Label text="Select any keyframe" name="keyframe-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;"/>

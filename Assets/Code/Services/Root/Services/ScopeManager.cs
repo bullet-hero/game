@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.Services.Root.Models;
 using BH.Shared.Logging;
 using UniRx;
+using UnityEngine;
 using VContainer.Unity;
 
 namespace BH.Services.Root.Services
@@ -31,7 +32,21 @@ namespace BH.Services.Root.Services
             _scopePrefabs = new Dictionary<string, LifetimeScope>(settings.Bindings.Length);
             foreach (var binding in settings.Bindings)
                 _scopePrefabs.Add(binding.Key, binding.Scope);
+
+            Application.quitting += OnQuitting;
         }
+
+        // Dispose alone is too late on the way OUT of the app, and that is not the same failure the note
+        // below describes. Disposing the root scope is driven by `LifetimeScope.OnDestroy`, which Unity
+        // runs while it is already tearing the scene down - by then the screen's `PanelRenderer` object
+        // may itself have been destroyed, its panel has released every element, and the ordering this
+        // class exists to guarantee has nothing left to guarantee. `Application.quitting` fires BEFORE
+        // any of that (it precedes OnApplicationQuit/OnDisable/OnDestroy), so the screen unloads against
+        // a live tree exactly as it does on an ordinary screen swap.
+        //
+        // Unload is idempotent, so the Dispose that follows finds nothing to do and the normal
+        // screen-swap path is untouched.
+        private void OnQuitting() => Unload();
         // Unloading here is what gives the app a DETERMINISTIC teardown, and leaving it out is not a
         // missing nicety - it breaks the screen's UI teardown outright. The screen's visual tree
         // belongs to a `PanelRenderer` fed by the one shared `PanelSettings`, and `Services.Root`'s
@@ -49,6 +64,7 @@ namespace BH.Services.Root.Services
         /// <summary> Unloads the active screen before anything the panel depends on goes away. </summary>
         public void Dispose()
         {
+            Application.quitting -= OnQuitting;
             Unload();
 
             _onLoad.Dispose();

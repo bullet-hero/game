@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.GameEditor.Operations.LevelKeyframeValues;
 using BH.Services.GameEditor.Models;
 
@@ -6,7 +6,7 @@ namespace BH.Services.GameEditor.Utils
 {
     /// <summary>
     /// Value-edit counterpart of LevelKeyOperationTypes - maps a KeyTrack to its in-place Op*Value
-    /// Type for OperationPool.Get(Type), for the same 25 level-global tracks. Every returned Type
+    /// Type for OperationPool.Get(Type), for the same 27 level-global tracks. Every returned Type
     /// implements ILevelKeyframeValueOperation, not ILevelKeyframeOperation.
     /// </summary>
     public static class LevelKeyValueOperationTypes
@@ -41,6 +41,8 @@ namespace BH.Services.GameEditor.Utils
             KeyTrack.PlayerVisible => typeof(OpPlayerKeyVisibleValue),
             KeyTrack.PlayerControl => typeof(OpPlayerKeyControlValue),
             KeyTrack.PlayerCollision => typeof(OpPlayerKeyCollisionValue),
+            KeyTrack.PlayerSize => typeof(OpPlayerKeySizeValue),
+            KeyTrack.PlayerSpeed => typeof(OpPlayerKeySpeedValue),
 
             _ => throw new ArgumentOutOfRangeException(nameof(track), track, null),
         };

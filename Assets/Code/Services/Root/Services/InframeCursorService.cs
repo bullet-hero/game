@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.Core.Services.Pools;
+using BH.GamePlayer;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.Shared;
@@ -22,10 +23,18 @@ namespace BH.Services.Root.Services
     // by definition (the cursor coincides with the avatar), and drawing one there would be a dot that
     // never moves independently.
     //
-    // Its layer sits just BELOW zero, not in the editor's gizmo band: the cursor is a thing the avatar
-    // chases, so the avatar has to stay on top of it - a cursor drawn over the player hides the very thing
-    // the player is steering, most visibly at spawn where the two coincide. Level content authored at 0 or
-    // above still draws over it, which is correct: the cursor is a pointer, not an overlay.
+    // It shares the avatar's own (-1, 0) layer band and sits at the BOTTOM of it, under every part of the
+    // avatar rather than merely under its root: the cursor is a thing the avatar chases, so a cursor drawn
+    // over the player hides the very thing the player is steering, most visibly at spawn where the two
+    // coincide. Staying inside that one band is what keeps the pair readable against level content, which
+    // is authored in whole layers - content at 0 draws over both, content at -1 behind both. See
+    // AvatarInitData's own note: the bottom of that band is reserved here, so no avatar part may sit
+    // below CursorBandTop.
+    //
+    // TWO circles, not one: a single light dot vanishes over light level content, and the level owns the
+    // background, so no single colour is readable everywhere. The back circle is the outline and the front
+    // one, drawn at CursorFrontScale of it, is the fill - the same trick the avatar's own shadow uses,
+    // done with geometry rather than with a shader the shared material does not have.
 
     /// <summary>
     /// Draws the in-world control cursor, following <see cref="ControlService"/>'s resolved target.
@@ -34,27 +43,59 @@ namespace BH.Services.Root.Services
     {
         private readonly GameData _gameData;
         private readonly ControlService _controls;
+        private readonly LevelPlayer _player;
         private readonly LevelStateBuilder _builder;
         private readonly InframeObjectIdPool _idPool;
 
-        private ObjectId _objectId = ObjectId.Null;
-        private bool _hasObject;
+        private ObjectId _backId = ObjectId.Null;
+        private ObjectId _frontId = ObjectId.Null;
+        private bool _hasObjects;
 
-        /// <summary>Size of the cursor at CursorScale 1, in world units.</summary>
+        /// <summary>Size of the cursor at CursorScale 1 and player size 1, in world units.</summary>
         private const float BaseSize = 0.175f;
 
-        /// <summary>Strictly between -1 and 0, so the avatar (and every object the level authored at 0 or
-        /// above) draws over it, while nothing has to be re-layered to make that true.</summary>
-        private const float CursorLayer = -0.5f;
+        /// <summary>How much of the back circle the front one covers - the rest of it reads as the
+        /// outline.</summary>
+        private const float CursorFrontScale = 0.7f;
 
-        /// <summary>White, slightly transparent - readable over bright and dark level content alike.</summary>
-        private static readonly float4 Color = new(1f, 1f, 1f, 0.75f);
+        // The cursor scales with the player because the two are read together: it is the place the avatar
+        // is being sent to, and a pointer that keeps one size while the thing it steers grows stops
+        // reading as its target and starts reading as level content.
+        //
+        // Floored rather than scaled straight through, because PlayerEvents.Sizes may legitimately ask
+        // for zero - a player scaled to a point is still steered, and a cursor of literally no size is
+        // one the player cannot aim with.
 
-        public InframeCursorService(GameData gameData, ControlService controls,
+        /// <summary>Smallest multiple of the player's size the cursor is drawn at.</summary>
+        private const float MinPlayerSizeFactor = 0.25f;
+
+        /// <summary>Bottom of what the avatar itself may occupy - the cursor owns everything below it,
+        /// which is what makes the cursor draw behind the WHOLE avatar rather than merely behind its
+        /// root (the avatar's lowest part, its move trail, sits exactly here).</summary>
+        public const float CursorBandTop = -0.9f;
+
+        /// <summary>The outline, at the very bottom of the band and still strictly above -1, so level
+        /// content authored at -1 stays behind it.</summary>
+        private const float BackLayer = -0.99f;
+
+        /// <summary>Just above the back circle and still under every avatar part, so the fill covers the
+        /// outline without either circle reaching the avatar's own layers.</summary>
+        private const float FrontLayer = -0.95f;
+
+        /// <summary>The outline. Black, matching the front circle's own transparency so the pair reads as
+        /// one object rather than as a dot with a halo.</summary>
+        private static readonly float4 BackColor = new(0f, 0f, 0f, 0.75f);
+
+        /// <summary>The fill. White, slightly transparent - readable over bright and dark level content
+        /// alike now that it always has an outline behind it.</summary>
+        private static readonly float4 FrontColor = new(1f, 1f, 1f, 0.75f);
+
+        public InframeCursorService(GameData gameData, ControlService controls, LevelPlayer player,
             LevelStateBuilder builder, InframeObjectIdPool idPool)
         {
             _gameData = gameData;
             _controls = controls;
+            _player = player;
             _builder = builder;
             _idPool = idPool;
         }
@@ -80,37 +121,58 @@ namespace BH.Services.Root.Services
 
             Create();
 
-            var size = BaseSize * settings.Common.CursorScale;
-            var transform = new RectTransform2D(_controls.CursorTarget, CursorLayer, 0f,
-                new float2(size, size), new float2(1f, 1f));
+            var size = BaseSize * settings.Common.CursorScale * GetPlayerSizeFactor();
+            var target = _controls.CursorTarget;
 
-            _gameData.LevelState.Instances.SetInframe(_objectId, transform);
+            _gameData.LevelState.Instances.SetInframe(_backId, Transform(target, size, BackLayer));
+            _gameData.LevelState.Instances.SetInframe(_frontId,
+                Transform(target, size * CursorFrontScale, FrontLayer));
+        }
+
+        private static RectTransform2D Transform(float2 target, float size, float layer)
+            => new(target, layer, 0f, new float2(size, size), new float2(1f, 1f));
+
+        private float GetPlayerSizeFactor()
+        {
+            var frameState = _player.LevelFrameState;
+            if (!frameState.FramePlayerData.IsCreated) return ValueRules.DefaultPlayerSize;
+
+            return math.max(MinPlayerSizeFactor, frameState.FramePlayerData.Value.Size);
         }
 
         private void Create()
         {
-            if (_hasObject) return;
+            if (_hasObjects) return;
 
-            _objectId = _idPool.Get();
-            _builder.AddInframeShape(_objectId, ObjectId.Null, true, ShapeId.Circle,
-                RectTransform2D.Zero, Color, ref _gameData.LevelState);
+            _backId = _idPool.Get();
+            _frontId = _idPool.Get();
 
-            _hasObject = true;
+            _builder.AddInframeShape(_backId, ObjectId.Null, true, ShapeId.Circle,
+                RectTransform2D.Zero, BackColor, ref _gameData.LevelState);
+            _builder.AddInframeShape(_frontId, ObjectId.Null, true, ShapeId.Circle,
+                RectTransform2D.Zero, FrontColor, ref _gameData.LevelState);
+
+            _hasObjects = true;
         }
 
         private void Destroy()
         {
-            if (!_hasObject) return;
-            _hasObject = false;
+            if (!_hasObjects) return;
+            _hasObjects = false;
 
             // Same guard as EditorAvatarService.DestroyIfExists: root teardown can dispose LevelState's
             // native collections before this service's own Dispose runs, and removing against a disposed
             // collection throws instead of being the no-op it should be.
             if (_gameData.LevelState.Initialized)
-                _builder.RemoveInframeShape(_objectId, ref _gameData.LevelState);
+            {
+                _builder.RemoveInframeShape(_backId, ref _gameData.LevelState);
+                _builder.RemoveInframeShape(_frontId, ref _gameData.LevelState);
+            }
 
-            _idPool.Return(_objectId);
-            _objectId = ObjectId.Null;
+            _idPool.Return(_backId);
+            _idPool.Return(_frontId);
+            _backId = ObjectId.Null;
+            _frontId = ObjectId.Null;
         }
     }
 }

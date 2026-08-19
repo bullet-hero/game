@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
@@ -33,7 +33,7 @@ namespace BH.GamePlayer
                 handles[0] = BuildIds(ref frameState, ref state, data);
                 handles[1] = BuildTheme(ref frameState.FrameTheme, ref state.Themes, data);
                 handles[2] = BuildCamera(ref frameState.FrameInstances, ref state.Camera, ref state.Settings, data);
-                handles[3] = BuildPlayer(ref frameState.FramePlayerData, ref state.Player, data);
+                handles[3] = BuildPlayer(ref frameState.FramePlayerData, ref state.Player, ref state.Settings, data);
             
                 var handle = JobHandle.CombineDependencies(handles);
                 handles.Dispose();
@@ -162,12 +162,14 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
-        private JobHandle BuildPlayer(ref NativeReference<PlayerFrameData> framePlayerData, ref PlayerGroup player, FrameData data)
+        private JobHandle BuildPlayer(ref NativeReference<PlayerFrameData> framePlayerData,
+            ref PlayerGroup player, ref SettingsGroup settings, FrameData data)
         {
             var job = new BuildPlayerJob
             {
                 Data = data,
                 Player = player,
+                Settings = settings,
                 FramePlayerData = framePlayerData,
             };
             var handle = job.Schedule();

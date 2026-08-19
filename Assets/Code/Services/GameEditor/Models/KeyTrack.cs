@@ -1,4 +1,4 @@
-namespace BH.Services.GameEditor.Models
+﻿namespace BH.Services.GameEditor.Models
 {
     /// <summary>
     /// One lane/track shown by LocalTimelineView for a bound RectObject-derived object OR a bound
@@ -63,5 +63,7 @@ namespace BH.Services.GameEditor.Models
         PlayerVisible,
         PlayerControl,
         PlayerCollision,
+        PlayerSize,
+        PlayerSpeed,
     }
 }

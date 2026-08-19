@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using BH.Core.Utils;
 using BH.SDK.Models;
@@ -88,6 +88,12 @@ namespace BH.Services.Root.Views
             // Don't interrupt/overwrite a report the player is currently reading - the ring
             // buffer inside the report text already carries earlier log entries anyway.
             if (IsVisible) return;
+
+            // Reports arrive from a log callback, which keeps firing while the app is being torn down -
+            // and a screen whose panel has already released its elements throws on every write here,
+            // turning one logged exception into a second one raised inside the handler for the first.
+            // An element outside a panel is on nobody's screen, so there is nothing to show anyway.
+            if (Root?.panel == null) return;
 
             _current = report;
             _message.text = report.Message;

@@ -134,7 +134,8 @@ namespace BH.Services.Shared.Avatars
         public void UpdateAvatar(in AvatarInput input)
         {
             var time = _gameData.PlayerTime;
-            var controlsEnabled = _player.LevelFrameState.FramePlayerData.Value.Controls;
+            var frameData = _player.LevelFrameState.FramePlayerData.Value;
+            var controlsEnabled = frameData.Controls;
 
             var deltaDashTime = _dashTime.GetDelta(time);
             var inDash = TimePoint.IsActive(deltaDashTime, _settings.dashTime);
@@ -193,6 +194,18 @@ namespace BH.Services.Shared.Avatars
             GetTargetMove(direction, inDamage, inDash, nextMove, targetIdleAngle, length,
                 out var targetDirection, out var targetSpeed);
             var targetMoveAngle = math.atan2(targetDirection.y, targetDirection.x);
+
+            // Both scalings land on targetSpeed rather than on the three settings they come from, so
+            // walking, dashing and the knockback a hit gives are scaled by exactly the same number -
+            // a dash that kept its own speed while the walk was halved would cover a distance the
+            // whole dashSpeed/dashTime balance was never tuned for.
+            //
+            // Size scales speed because a bigger avatar covers a bigger part of the screen per step,
+            // so leaving its speed alone makes it feel slower the larger it gets, and the dodge it
+            // has to make grows while the distance it can travel does not. sizeSpeedInfluence is what
+            // decides how much of that carries over - it is a feel setting, not a rule of the format,
+            // which is why it lives on the avatar and not in ValueRules.
+            targetSpeed *= GetSpeedScale(frameData.Size, frameData.Speed, _settings.sizeSpeedInfluence);
             
             // Data
             var step = targetSpeed * time.DeltaTime;
@@ -212,9 +225,7 @@ namespace BH.Services.Shared.Avatars
             else RunData.avatarPosition += targetDirection * step;
             RunData.backgroundShadowOffset = _settings.backgroundShadowOffset;
 
-            var visible = _player.LevelFrameState.FramePlayerData.Value.Visible;
-            var radius = _player.LevelFrameState.FramePlayerData.Value.Radius;
-            RunData.avatarScale = visible ? _settings.avatarScale * radius : 0f;
+            RunData.avatarScale = frameData.Visible ? _settings.avatarScale * frameData.Size : 0f;
             
             if (nextMove || inDash || inDamage)
             {
@@ -304,6 +315,12 @@ namespace BH.Services.Shared.Avatars
             RunData.textRightTop = _emote.textRightTop;
             RunData.textRightBottom = _emote.textRightBottom;
         }
+
+        /// <summary> What every speed the avatar has is multiplied by: the level's own Speed track,
+        /// times as much of the player's size as <paramref name="sizeSpeedInfluence"/> lets through. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float GetSpeedScale(float size, float speed, float sizeSpeedInfluence)
+            => math.lerp(1f, size, math.saturate(sizeSpeedInfluence)) * speed;
 
         private void GetTargetMove(float2 direction, bool inDamage, bool inDash, bool nextMove, float targetIdleAngle,
             float length, out float2 targetDirection, out float targetSpeed)
@@ -407,6 +424,9 @@ namespace BH.Services.Shared.Avatars
             public float collisionScale = 0.5f;
             [Header("Body")]
             public float moveSpeed = 10f;
+            /// <summary> How much of the player's size carries into its speed: 0 keeps a giant and a
+            /// dot moving at the same pace, 1 makes speed exactly proportional to size. </summary>
+            [Range(0f, 1f)] public float sizeSpeedInfluence = 1f;
             public float dashSpeed = 50f;
             public float rotateLerpSpeed = 0.3f;
             public float dashTime = 0.2f;

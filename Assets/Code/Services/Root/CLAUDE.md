@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/Root
+﻿# CLAUDE.md — Assets/Code/Services/Root
 
 This file is scoped to `Services.Root` (asmdef), the **persistent root composition layer**: the
 `LifetimeScope` that lives for the whole app session, app-wide singletons (resource/level loading,
@@ -162,9 +162,9 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   `Unload()`s first (only one child scope alive at a time), then
   `_rootScope.CreateChildFromPrefab(scopePrefab)`. This is the *only* way Menu/Game/Editor screens
   are switched — never instantiate a screen scope prefab directly.
-  **`Dispose` unloads the active screen too, and that is a correctness requirement rather than
-  tidiness.** A screen's visual tree belongs to its `PanelRenderer`, fed by the one shared
-  `PanelSettings`, and `OverlayUIPanelService.Dispose` clears that asset's `targetTexture`, which
+  **The active screen is unloaded on `Application.quitting` as well as from `Dispose`, and both are
+  correctness requirements rather than tidiness.** A screen's visual tree belongs to its
+  `PanelRenderer`, fed by the one shared `PanelSettings`, and `OverlayUIPanelService.Dispose` clears that asset's `targetTexture`, which
   makes UI Toolkit release every element of the panel. VContainer disposes in reverse registration
   order, so `ScopeManager` goes first — either the screen unloads there, while its tree is alive, or
   it waits for Unity to destroy its own GameObject and `RootChildService.Dispose` then walks a
@@ -172,6 +172,14 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   view whose teardown touches its own elements, e.g. `SourcesEditorView.ClearRows`). Registering
   `OverlayUIPanelService` after `ScopeManager` instead is not an option — the panel must have a
   target before `Boot()` creates the first screen.
+  On the way OUT of the app, `Dispose` alone is too late for a different reason: it runs from
+  `LifetimeScope.OnDestroy`, by which point Unity may already have destroyed the screen's own
+  `PanelRenderer` object, so the ordering above has nothing left to order. `Application.quitting`
+  fires before any `OnApplicationQuit`/`OnDisable`/`OnDestroy`, so the screen unloads against a live
+  tree there; `Unload` is idempotent, so the `Dispose` that follows finds nothing to do. `ErrorView`
+  additionally ignores a report whose panel is already gone — reports keep arriving from the log
+  callback during teardown, and writing to a released element raised a second exception inside the
+  handler for the first.
 - `Services/UserLogger.cs` — in-game (player-facing) log ring buffer (`CircularBuffer<Entry>`,
   capacity from `UserLoggerSettings`), separate from `BH.Shared.Logging.BHLogger` (which is the
   dev/Editor-facing logger — `UserLogger.Entry.GetNotifyText` internally calls `BHLogger.Log` too,
