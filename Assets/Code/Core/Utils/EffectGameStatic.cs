@@ -49,7 +49,7 @@ namespace BH.Core.Utils
         public static readonly int BoxSize = Shader.PropertyToID(nameof(BoxSize));
         public static readonly int ConeBaseRadius = Shader.PropertyToID(nameof(ConeBaseRadius));
         public static readonly int ConeTopRadius = Shader.PropertyToID(nameof(ConeTopRadius));
-        public static readonly int ConeHeight = Shader.PropertyToID(nameof(ConeHeight));
+        public static readonly int ShapeHeight = Shader.PropertyToID(nameof(ShapeHeight));
         public static readonly int TorusRadiusMinor = Shader.PropertyToID(nameof(TorusRadiusMinor));
         public static readonly int TorusRadiusMajor = Shader.PropertyToID(nameof(TorusRadiusMajor));
         public static readonly int ShapeSpreadType = Shader.PropertyToID(nameof(ShapeSpreadType));
@@ -113,7 +113,7 @@ namespace BH.Core.Utils
         public const int Index_BoxSize =          26;
         public const int Index_ConeBaseRadius =   27;
         public const int Index_ConeTopRadius =    28;
-        public const int Index_ConeHeight =       29;
+        public const int Index_ShapeHeight =      29;
         public const int Index_TorusRadiusMinor = 30;
         public const int Index_TorusRadiusMajor = 31;
         public const int Index_ShapeSpreadType =  32;
@@ -182,7 +182,7 @@ namespace BH.Core.Utils
             new(BoxSize,          EffectPropertyType.Vector2, Index_BoxSize),
             new(ConeBaseRadius,   EffectPropertyType.Float,   Index_ConeBaseRadius),
             new(ConeTopRadius,    EffectPropertyType.Float,   Index_ConeTopRadius),
-            new(ConeHeight,       EffectPropertyType.Float,   Index_ConeHeight),
+            new(ShapeHeight,      EffectPropertyType.Float,   Index_ShapeHeight),
             new(TorusRadiusMinor, EffectPropertyType.Float,   Index_TorusRadiusMinor),
             new(TorusRadiusMajor, EffectPropertyType.Float,   Index_TorusRadiusMajor),
             new(ShapeSpreadType,  EffectPropertyType.Byte,    Index_ShapeSpreadType),
@@ -241,7 +241,14 @@ namespace BH.Core.Utils
         public static readonly Vector2 Shape_BoxSize_Default = new(
             EffectRules.Shape.BoxSize_X_Default,
             EffectRules.Shape.BoxSize_Y_Default);
-        
+
+        // ONE SLOT, TWO SHAPES. Index_ShapeHeight carries a Cone's Height and a Circle's Aspect,
+        // and the override mask has exactly one default to compare against - so the two SDK
+        // constants behind it have to agree, or one of the shapes would push a value the graph
+        // already holds. Pinned by a test rather than left to whoever edits EffectRules next.
+
+        public const float Shape_Height_Default = EffectRules.Shape.ConeHeight_Default;
+
         public static readonly Vector2 Forces_StartVelocityMin_Default = new(
             EffectRules.Forces.StartVelocityMin_X_Default,
             EffectRules.Forces.StartVelocityMin_Y_Default);

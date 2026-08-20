@@ -129,6 +129,18 @@ namespace BH.Services.GameEditor.Services
             _gameData.SetLevel(level);
 
             await _playerService.InitLevel(token);
+
+            // A CREATED LEVEL IS ON DISK BEFORE THE AUTHOR TOUCHES IT. Until it is, the level folder
+            // is whatever the generator left there - for an import that is a song and a cover with no
+            // level.* or meta.* beside them, which is exactly the shape the loader reads as an
+            // invalid directory, and for a blank preset it is a folder that does not exist at all.
+            // So the resources are already committed while the document that references them is not,
+            // and anything short of a clean exit through Save (a crash, a scope switch, a close
+            // without saving) leaves that half behind for the level browser to trip over.
+            //
+            // Save runs LAST rather than before InitLevel because it needs the built LevelState: the
+            // capacity and font hints it refreshes are read off it, not off the model.
+            await Save();
         }
 
         private void DisposeLevel()

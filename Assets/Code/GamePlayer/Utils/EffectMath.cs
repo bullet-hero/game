@@ -374,7 +374,7 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
-                    properties.Shape_ConeHeight = EffectRules.Shape.ConeHeight_Default;
+                    properties.Shape_Height = state.height.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeHeight), RandomFrame));
                     properties.Shape_TorusRadiusMinor = EffectRules.Shape.TorusRadiusMinor_Default;
                     properties.Shape_TorusRadiusMajor = EffectRules.Shape.TorusRadiusMajor_Default;
                     break;
@@ -387,7 +387,7 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
-                    properties.Shape_ConeHeight = EffectRules.Shape.ConeHeight_Default;
+                    properties.Shape_Height = EffectGameStatic.Shape_Height_Default;
                     properties.Shape_TorusRadiusMinor = EffectRules.Shape.TorusRadiusMinor_Default;
                     properties.Shape_TorusRadiusMajor = EffectRules.Shape.TorusRadiusMajor_Default;
                     break;
@@ -400,7 +400,7 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
                     properties.Shape_ConeBaseRadius = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeBaseRadius), RandomFrame));
                     properties.Shape_ConeTopRadius = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeTopRadius), RandomFrame));
-                    properties.Shape_ConeHeight = state.height.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ConeHeight), RandomFrame));
+                    properties.Shape_Height = state.height.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_ShapeHeight), RandomFrame));
                     properties.Shape_TorusRadiusMinor = EffectRules.Shape.TorusRadiusMinor_Default;
                     properties.Shape_TorusRadiusMajor = EffectRules.Shape.TorusRadiusMajor_Default;
                     break;
@@ -413,7 +413,7 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
-                    properties.Shape_ConeHeight = EffectRules.Shape.ConeHeight_Default;
+                    properties.Shape_Height = EffectGameStatic.Shape_Height_Default;
                     properties.Shape_TorusRadiusMinor = state.value1.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_TorusRadiusMinor), RandomFrame));
                     properties.Shape_TorusRadiusMajor = state.value2.GetFloat(src.Key(RandomTracks.Effect(EffectGameStatic.Index_TorusRadiusMajor), RandomFrame));
                     break;
@@ -426,7 +426,7 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_BoxSize = state.vector1.GetFloat2(src.Key(RandomTracks.Effect(EffectGameStatic.Index_BoxSize), RandomFrame));
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
-                    properties.Shape_ConeHeight = EffectRules.Shape.ConeHeight_Default;
+                    properties.Shape_Height = EffectGameStatic.Shape_Height_Default;
                     properties.Shape_TorusRadiusMinor = EffectRules.Shape.TorusRadiusMinor_Default;
                     properties.Shape_TorusRadiusMajor = EffectRules.Shape.TorusRadiusMajor_Default;
                     break;
@@ -440,7 +440,7 @@ namespace BH.GamePlayer.Utils
                     properties.Shape_BoxSize = EffectGameStatic.Shape_BoxSize_Default;
                     properties.Shape_ConeBaseRadius = EffectRules.Shape.ConeBaseRadius_Default;
                     properties.Shape_ConeTopRadius = EffectRules.Shape.ConeTopRadius_Default;
-                    properties.Shape_ConeHeight = EffectRules.Shape.ConeHeight_Default;
+                    properties.Shape_Height = EffectGameStatic.Shape_Height_Default;
                     properties.Shape_TorusRadiusMinor = EffectRules.Shape.TorusRadiusMinor_Default;
                     properties.Shape_TorusRadiusMajor = EffectRules.Shape.TorusRadiusMajor_Default;
                     break;
@@ -464,8 +464,8 @@ namespace BH.GamePlayer.Utils
                 HasDiff(properties.Shape_ConeBaseRadius, EffectRules.Shape.ConeBaseRadius_Default));
             properties.Mask.Set(EffectGameStatic.Index_ConeTopRadius,
                 HasDiff(properties.Shape_ConeTopRadius, EffectRules.Shape.ConeTopRadius_Default));
-            properties.Mask.Set(EffectGameStatic.Index_ConeHeight,
-                HasDiff(properties.Shape_ConeHeight, EffectRules.Shape.ConeHeight_Default));
+            properties.Mask.Set(EffectGameStatic.Index_ShapeHeight,
+                HasDiff(properties.Shape_Height, EffectGameStatic.Shape_Height_Default));
             properties.Mask.Set(EffectGameStatic.Index_TorusRadiusMinor,
                 HasDiff(properties.Shape_TorusRadiusMinor, EffectRules.Shape.TorusRadiusMinor_Default));
             properties.Mask.Set(EffectGameStatic.Index_TorusRadiusMajor,

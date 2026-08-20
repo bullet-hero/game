@@ -613,6 +613,16 @@ separate channels by argument position — hence the deleted `Utils/NoiseUtils.c
   parameters) are the ground truth for field order/naming in `Models/States/Effects/*` and
   `Models/States/Audio/*` respectively; if you add/reorder a field in one, the matching `Index_*`
   constant and `GamePlayer` job that pushes it to the mixer/VFX graph must move in lockstep.
+- **`EffectShapeState` is a bag of GENERIC slots, deliberately shared between shape variants** —
+  `value1`/`value2`/`arc`/`height`/`vector1`/`vector2` are relabelled per `EffectShapeType` (Circle's
+  Radius, Cone's Top Radius and Torus's Radius Minor are one slot), and `height` carries a Cone's
+  `Height` and a Circle's `Aspect` alike. So a new shape field costs **no** new `Index_*` while a
+  free slot exists — which matters, because `RandomTracks.Effect` is computed from
+  `EffectGameStatic.Index_*` and inserting one reshuffles the random draws of effect fields in every
+  level authored before the change. What a shared slot does demand: its variants' SDK defaults must
+  agree (the override mask compares one float against one default), the exposed VFX property gets a
+  shape-neutral name (`ShapeArc`, `ShapeHeight`), and every branch of `EffectMath.GetEffectShape`
+  writes it — a branch that forgets inherits whatever the previous shape left there.
 - **Registries vs. Groups**: a Registry maps an id to a *live engine object/handle* (`Texture`,
   `AudioClip`, `BatchMaterialID`) and is rebuilt on load; a Group holds *keyframe/config data* that
   gets simulated per frame. Don't put engine object references inside a Group's `NativeCollections`

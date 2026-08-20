@@ -32,8 +32,8 @@ namespace BH.Core.Extensions
                 case EffectShapeType.Point:
                     return new EffectShapePoint();
                 case EffectShapeType.Circle:
-                    return new EffectShapeCircle(state.value1.ToIFloat(), state.value2.ToIFloat(),
-                        state.arc.ToIFloat(), state.spread.ToIEffectShapeSpread());
+                    return new EffectShapeCircle(state.value1.ToIFloat(), state.height.ToIFloat(),
+                        state.value2.ToIFloat(), state.arc.ToIFloat(), state.spread.ToIEffectShapeSpread());
                 case EffectShapeType.Rectangle:
                     return new EffectShapeRectangle(state.vector1.ToIVector2());
                 case EffectShapeType.Line:

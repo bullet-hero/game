@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CameraDragViewportSettings
   m_EditorClassIdentifier: UI::UI.CameraDragViewportProperties
   _minSize: 0.1
-  _maxSize: 500
+  _maxSize: 1000
   _wheelMultiplier: 0.05
   _moveSensitivity: {x: 1, y: 1}
   _invert: 1

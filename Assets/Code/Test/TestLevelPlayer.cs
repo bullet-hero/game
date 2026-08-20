@@ -225,8 +225,8 @@ namespace Test
                     OrbitalVelocity = new Vector3Value(1f, 1f, 0f),
                 },
                 Color = new EffectColorGradientOverLife(),
-                Shape = new EffectShapeCircle(new FloatValue(1f), new FloatValue(0f), new FloatValue(math.PI2),
-                    new EffectShapeSpreadLoop(0f, 1f)),
+                Shape = new EffectShapeCircle(new FloatValue(1f), new FloatValue(1f), new FloatValue(0f),
+                    new FloatValue(math.PI2), new EffectShapeSpreadLoop(0f, 1f)),
                 Scale = new EffectScaleValue(new Vector2Value(5f, 5f)),
             };
             var effectObject1 = new EffectObject

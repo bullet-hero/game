@@ -210,3 +210,104 @@ Not attempted, and deliberately: **one graph driving every effect**. It is the o
 lift the 200-draw-call/200-dispatch floor, and it is incompatible with what this engine asks of an
 effect — arbitrary time scrubbing, per-instance parameters, two asset variants, graph-internal
 predefined parameters, and backward simulation.
+
+---
+
+# CIRCLE_EMITTER_FIXES
+
+Record of the 2026-08-19 pass over the circle emitter, found while comparing an imported Afterbeat
+level (`weathergirl`, workshop `3781241588`, 71 emitters) against a screen capture of the source
+game. The clouds in it are built out of wide flat half-discs of large particles; ours drew thin
+round arcs turned roughly ninety degrees. Three independent defects, only one of them in the
+converter.
+
+## 1. The graph's arc started at +Y and swept clockwise
+
+`PositionCircle.GetSource` (VFX Graph package) is
+`float3 finalPos = float3(sinTheta, cosTheta, 0.0f) * rNorm;` — θ = 0 is **+Y** and rising θ moves
+toward +X, i.e. clockwise. Every other convention in reach, this project's own included, measures an
+angle counter-clockwise from **+X**; Afterbeat's editor draws its emitter arc that way too
+(`EditorEmptyRendering.cs:444-449`, `cos/sin` from zero). So an authored 180° arc came out as the
+right half-disc instead of the upper one.
+
+The fix is a reflection, not a rotation — the sweep direction is mirrored, and no rotation alone
+produces a mirror. Both graphs now hold `angles.z = -90` with a negated X scale on the circle's own
+transform, which turns `(sinθ, cosθ)` into `(cosθ, sinθ)`:
+
+```
+S = (-A, 1, 1):   S·(R·sinθ, R·cosθ) = (-A·R·sinθ, R·cosθ)
+Rz(-90): (u, v) → (v, -u)            = (R·cosθ, A·R·sinθ)
+```
+
+which is also where the ellipse comes from — `A` is the new `Aspect`.
+
+## 2. `Thickness` was read as absolute while the model defines it as normalized
+
+The circle's `PositionShape` block sat on `positionMode: ThicknessAbsolute`, and
+`CalculateVolumeFactor` divides `thickness / radius` in that mode. `EffectShapeCircle.Thickness` is
+documented and validated as `[0, 1]`, 0 an outline and 1 a full disc — so on any emitter with a
+radius above 1, "full disc" drew a thin ring instead. Both graphs are on `ThicknessRelative` now.
+
+Neither graph change is visible on content authored before them: the three effects in
+`AvatarSettings.asset` all use `arc = 2π` (a full turn has no phase) and `radius = 0.5` with
+`thickness = 1` (absolute `1` over radius `0.5` already saturated to a full disc).
+
+## 3. A circle emitter can be an ellipse, and now says so
+
+`EffectShapeCircle.Aspect` is the vertical semi-axis as a **multiple** of `Radius`. A ratio rather
+than a second radius on purpose: the neutral value is 1, so a level written before the property
+existed reads back as the circle it was, and the same holds for the Unity-serialized state that
+shares this slot. An absolute second radius would default to 1 as well and quietly turn every
+non-unit-radius ring into an ellipse.
+
+**It costs no new property index.** `EffectShapeState` is a bag of generic slots reused per shape
+variant, and `height` was Cone-only, so a Circle's `Aspect` and a Cone's `Height` now share it and
+push the same exposed parameter — renamed `ConeHeight` → `ShapeHeight` to say so, exactly like
+`ShapeArc` which three shapes already share. That matters beyond tidiness: `RandomTracks.Effect` is
+computed from `EffectGameStatic.Index_*`, so inserting an index would reshuffle the random draws of
+effect fields in every level authored before the change. The one thing the shared slot demands is
+that both SDK defaults agree, since the override mask compares one float against one default —
+pinned by `Core`'s `EffectShapeStateSlotTests` and `GamePlayer`'s `EffectShapeHeightSlotTests`.
+
+## 4. The Afterbeat side
+
+`shape.radius` is never assigned over there, so it keeps the particle prefab's own value (Unity's
+default of one) and `shape.scale` multiplies it per axis — their gizmo restates it verbatim
+(`EditorEmptyRendering.cs:423-425`). The authored scale IS the pair of semi-axes; the importer used
+to write `max(x, y) / 2`, which was both round and half the size. It now writes `Radius = x`,
+`Aspect = y / x`.
+
+Found alongside: the effect signature that keys `ABIdMap.ToEffectId` named every emitter parameter
+except **the spawn volume**, so two emitters differing only in the size particles spawn inside
+collapsed onto one shared `EffectData`. The signature is now `"v2"` and describes the whole
+`IEffectShape`.
+
+## 5. The other emitter shapes, checked for the same phase
+
+`ShapeArc` is shared by Circle, Cone and Torus (all three blocks link it), so the convention had to
+hold for all three, not just the one the Afterbeat clouds used.
+
+- **Torus — already right, nothing changed.** `PositionTorus` builds
+  `finalDir = (cosφ·t.x, sinφ·t.x, t.z)`, and the graph's own transform flattens Z with
+  `scale = (1, 1, 0)`. So φ = 0 is +X and rising φ walks toward +Y: counter-clockwise from +X,
+  exactly the target.
+- **Cone — wrong phase, and a Z-rotation cannot fix it.** `PositionCone` computes
+  `pos = (sinθ, cosθ)` and then swizzles `finalPos.xzy`, so the arc's two components land in X and
+  **Z** with the height in Y. The graph's `scale = (0-flattening on Z)` therefore destroys the
+  `cos` half before any rotation runs — `Matrix4x4.SetTRS` is `T·R·S`, scale first — leaving
+  `X = sinθ`. Consequences: θ = 0 sits in the MIDDLE of the fan rather than at its +X edge, and a
+  sub-turn arc sweeps the right half and comes back, traversing the fan twice instead of once.
+  The fix is to keep the other component alive instead of rotating: `scale = (0, 1, 1)` with
+  `angles = (0, 90, 0)`, which zeroes `sinθ`, and `Ry(90)` then carries the surviving `cosθ` into X.
+  Result `X = cosθ·r`, `Y = h`, `Z = 0` — +X at θ = 0, sweeping toward −X, the same rotational sense
+  as the other two.
+- **Box and Line have no angular convention at all.** The box is axis-aligned and its `Size` is read
+  straight off `EffectShapeRectangle`; the line is two authored `Vector2`s, so its direction is the
+  author's own and there is nothing to align it to.
+
+**The circle's mirrored scale is safe.** `scale.x = -Aspect` gives the transform a negative
+determinant, so the `direction` attribute `PositionShape` writes under `applyOrientation: Direction`
+comes out flipped. Nothing consumes it: the only blocks in either graph are `SetAttribute`,
+`AttributeFromCurve` and one `Orient` in mode 0 (face camera plane), and velocity comes from
+authored `StartVelocity`/`velocity` rather than from the spawn normal. Worth re-checking if a
+"velocity along direction" block is ever added.

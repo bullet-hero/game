@@ -1,4 +1,4 @@
-using BH.Core.Extensions;
+﻿using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.GameEditor.Base;
 using BH.GameEditor.Composites.Fields;
@@ -63,6 +63,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly VisualElement _arcRow;
         private readonly FloatValueView _arcView;
         private readonly VisualElement _heightRow;
+        private readonly Label _heightLabel;
         private readonly FloatValueView _heightView;
         private readonly VisualElement _vector1Row;
         private readonly Label _vector1Label;
@@ -122,7 +123,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var arcRow = CreateFloatRow("Arc", settings, _foldout);
             _arcRow = arcRow.row; _arcView = arcRow.view;
             var heightRow = CreateFloatRow("Height", settings, _foldout);
-            _heightRow = heightRow.row; _heightView = heightRow.view;
+            _heightRow = heightRow.row; _heightLabel = heightRow.label; _heightView = heightRow.view;
             var vector1Row = CreateVector2Row("Size", settings, _foldout);
             _vector1Row = vector1Row.row; _vector1Label = vector1Row.label; _vector1View = vector1Row.view;
             var vector2Row = CreateVector2Row("End", settings, _foldout);
@@ -260,7 +261,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private static bool ShowValue1(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Cone or EffectShapeType.Torus;
         private static bool ShowValue2(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Cone or EffectShapeType.Torus;
         private static bool ShowArc(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Cone or EffectShapeType.Torus;
-        private static bool ShowHeight(EffectShapeType type) => type == EffectShapeType.Cone;
+        private static bool ShowHeight(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Cone;
         private static bool ShowVector1(EffectShapeType type) => type is EffectShapeType.Rectangle or EffectShapeType.Line;
         private static bool ShowVector2(EffectShapeType type) => type == EffectShapeType.Line;
         private static bool ShowSpread(EffectShapeType type) => type is EffectShapeType.Circle or EffectShapeType.Line or EffectShapeType.Cone or EffectShapeType.Torus;
@@ -282,6 +283,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 EffectShapeType.Cone => "Base Radius",
                 EffectShapeType.Torus => "Radius Major",
                 _ => "Value 2",
+            };
+            _heightLabel.text = _currentType switch
+            {
+                EffectShapeType.Circle => "Aspect",
+                _ => "Height",
             };
             _vector1Label.text = _currentType == EffectShapeType.Rectangle ? "Size" : "Start";
         }

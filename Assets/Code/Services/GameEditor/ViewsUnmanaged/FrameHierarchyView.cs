@@ -71,6 +71,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ObjectPool<List<ItemData>> _childrenPool;
         private readonly CompositeDisposable _disposables;
 
+        /// <summary> Cached so the per-frame sort in <see cref="SortRows"/> allocates no delegate. </summary>
+        private readonly Comparison<ItemData> _rowOrder;
+
         // This view rebuilds on EVERY simulated frame the playhead moves through, which during a
         // timeline scrub is every single Unity frame. A rebuild is SetRootItems + RefreshItems, and
         // RefreshItems rebinds every visible row - each rebind writes a Label's text, so the cost
@@ -127,6 +130,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _editorSettings = editorSettings;
             _multiSelectMode = multiSelectMode;
 
+            _rowOrder = CompareRows;
             _disposables = new CompositeDisposable(8);
 
             _options = Root.Q<Button>("options");
@@ -757,8 +761,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         // FNV-1a over exactly what UpdateFramePrePass/UpdateFramePass read, in the order they read
-        // it - order is part of the tree, so it is part of the hash. 64-bit specifically because a
-        // collision here is silent: the tree would keep showing the previous frame's composition.
+        // it. 64-bit specifically because a collision here is silent: the tree would keep showing
+        // the previous frame's composition.
+        //
+        // Hashing the RAW order is deliberately conservative now that SortRows imposes the displayed
+        // one: the query can hand back the same objects in a different order (see FrameHierarchyOrder),
+        // and this reads that as a change and rebuilds into an identical tree. Making it
+        // order-independent would have to fold Layer in instead - which every layer edit already
+        // invalidates through LevelEditor.AnyApplied - to buy the handful of rebuilds it saves.
 
         // AN ID IN THE FRAME NEED NOT STILL BE IN THE LEVEL STATE, and reading one as if it were is
         // what used to throw here (`Key: ObjectId=-1317 is not present`, from an Active toggle during
@@ -882,13 +892,32 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     bindParent.Children.Add(bind.Data); // update data for parent children
                 else _treeSource.Add(bind.Data); // otherwise it's a root element, core data for TreeView
             }
-            // additional for camera
+
+            SortRows();
+
+            // additional for camera - after the sort, so it stays pinned to the bottom
             {
                 var bind = _childrenRegistry[ObjectId.Camera];
                 _treeSource.Add(bind.Data);
             }
         }
-        
+
+        /// <summary> Puts every sibling group in a stable order that does not depend on how the
+        /// interval tree happened to emit this frame - see <see cref="FrameHierarchyOrder"/> for why
+        /// the frame's own id order cannot be used as one. </summary>
+        private void SortRows()
+        {
+            _treeSource.Sort(_rowOrder);
+            foreach (var kvp in _childrenRegistry)
+            {
+                var children = kvp.Value.Children;
+                if (children.Count > 1) children.Sort(_rowOrder);
+            }
+        }
+        private int CompareRows(ItemData left, ItemData right)
+            => FrameHierarchyOrder.Compare(_gameData.LevelState.Instances.Layers, left.id, right.id);
+
+
         private static FrameHierarchyType GetType(ObjectId objectId, ObjectType type)
         {
             if (objectId == ObjectId.Camera) return FrameHierarchyType.Camera;

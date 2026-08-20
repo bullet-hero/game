@@ -28,6 +28,11 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("Arc")]
         public FloatState arc;
         
+        // SHARED BY TWO SHAPES, exactly as value1/value2 are: a Cone's Height and a Circle's Aspect
+        // land in the same slot and push the same VFX property (EffectGameStatic.Index_ShapeHeight).
+        // That is why both SDK defaults must agree - the override mask compares this one float
+        // against a single default, and a shape that leaves it alone has to read as untouched.
+
         [AllowNesting, EnableIf(nameof(ShowHeight))]
         [FormerlySerializedAs("Height")]
         public FloatState height;
@@ -54,7 +59,7 @@ namespace BH.Core.Models.States
         private bool ShowValue1 => IsCircle || IsCone || IsTorus;
         private bool ShowValue2 => IsCircle || IsCone || IsTorus;
         private bool ShowArc => IsCircle || IsCone || IsTorus;
-        private bool ShowHeight => IsCone;
+        private bool ShowHeight => IsCone || IsCircle;
         private bool ShowVector1 => IsRectangle || IsLine;
         private bool ShowVector2 => IsLine;
 
@@ -96,7 +101,7 @@ namespace BH.Core.Models.States
                     value1 = new FloatState(circleValue.Radius);
                     value2 = new FloatState(circleValue.Thickness);
                     arc = new FloatState(circleValue.Arc);
-                    height = FloatState.Default;
+                    height = new FloatState(circleValue.Aspect);
                     vector1 = Vector2State.Default;
                     vector2 = Vector2State.Default;
                     break;

@@ -1222,3 +1222,35 @@ of a Null `ShapeId` — a visible square in a level that never had one.
 - `shape == 4` (text) is force-tagged `Helper` by `InitVisual:620/828`, so text never hits the
   player. This one is currently right by accident: text imports as a `TextObject`, which our
   collision path never sees.
+
+### 10.16 A circle emitter is an ellipse, and its arc starts where ours did not
+
+Found by comparing a capture of `weathergirl` (workshop `3781241588`) against its import: the clouds
+there are wide flat half-discs of large particles, ours were thin round arcs turned about ninety
+degrees. Three separate causes, and the measurements behind each are worth keeping because the wiki
+says nothing about any of them.
+
+**The scale track is the pair of semi-axes.** `ObjectManager.cs:1127-1143` sets `shape.shapeType`,
+`shape.arc` and `shape.radiusThickness` for a circle emitter and **never touches `shape.radius`** —
+it keeps the particle prefab's own value, which is Unity's default of one. The scale track drives
+`shape.scale` instead (`ObjectManager.cs:1459-1481`, the `isParticles` branch; the non-particle
+branch below it is an ordinary `DOScale`). Unity multiplies the two per axis, and their own editor
+restates exactly that: `EditorEmptyRendering.cs:423-425`, `radiusX = |shape.radius| * |shape.scale.x|`,
+`radiusY = ... * scale.y`. So a corpus emitter of `14x3` is an ellipse 28 wide and 6 tall. The
+importer wrote `max(x, y) / 2` — round, and half the size. Box emitters were already right:
+`DrawEmitterBox` uses `shape.scale * 0.5f` as the half-extent, i.e. the scale is the full size.
+
+**Their arc runs counter-clockwise from +X.** `DrawEmitterCircle`/`DrawEmitterCircleLocal` walk it as
+`cos/sin` from angle zero (`EditorEmptyRendering.cs:444-449`). Unity's VFX Graph — which this project
+draws particles with — walks its own as `float3(sinTheta, cosTheta, 0)`, i.e. from +Y clockwise, so
+an authored `arc = 180` came out as the right half instead of the upper one. Fixed on our side (see
+`EFFECTS_HISTORY.md`), since +X counter-clockwise is the convention everything else here uses.
+
+**13 of the 71 emitters in that level use Circle**, and every cloud one is strongly non-square:
+`14x3`, `15x3`, `16x5`, `16x4`, `18x4.7`, `18x6.7`, `3.5x0.3`, `7x0.2`, `10x4.4`. Collapsing those to
+a circle is the whole visual difference.
+
+**Still an assumption:** that the particle prefab's `shape.radius` really is `1`. Nothing in the
+decompiled source assigns it, and the prefab itself is inside the game's bundles rather than in
+`AB_Dump`. If it were `0.5`, every imported circle emitter would be twice the right size — which is
+the one thing to look for on a fresh import.

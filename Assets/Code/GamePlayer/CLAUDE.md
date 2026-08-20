@@ -498,8 +498,15 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   `AudioMixer`/`VisualEffect` without per-property boilerplate. `EffectProperties` additionally needs
   `Data2Property`/`Property2Data` indirection because field declaration order is packed by size
   (128/16/8/4/1-byte groups) while the logical property index order (from the SDK's
-  `EffectGameStatic`) differs. **A new effect property must be added in three places**: this struct
-  (offset), `EffectMath.GetEffect*` (population), and the SDK's `EffectGameStatic` (index).
+  `EffectGameStatic`) differs. **A new effect property must be added in six places**: this struct
+  (a field plus its offset), `EffectProperties.SetElements`' `Add(dataIndex, offset, index)` row,
+  `EffectMath.GetEffect*` (population **in every branch** — a shape branch that skips a field
+  inherits whatever the previous shape left in it), the `Mask.Set` line beside it, `Core`'s
+  `EffectGameStatic` (shader id + `Index_*` + table row), and **both** `.vfx` assets, which are
+  matched by NAME rather than by index. Before adding one, check whether an existing generic slot
+  in the matching `*State` is free for the variant you are extending — `EffectShapeState`'s are
+  shared on purpose (see `Core`'s CLAUDE.md), and reusing one costs no index at all, which also
+  keeps `RandomTracks.Effect` stable for existing levels.
 - **`FixedBitArray64` dirty/active mask pattern** recurs in `AudioProvider`/`EffectsProvider`:
   `disableMask = prevMask & ~nextMask`, reset those, then `SetOverrides` for `nextMask` — always
   reset-before-set, and skip entirely when `enableMask.None()`. `AudioMath`/`EffectMath`'s

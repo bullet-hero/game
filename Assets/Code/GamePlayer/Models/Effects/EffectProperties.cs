@@ -44,7 +44,7 @@ namespace BH.GamePlayer.Models.Effects
         [FieldOffset(Offset_Shape_CircleThickness)]          public float Shape_CircleThickness; // 4 bytes
         [FieldOffset(Offset_Shape_ConeBaseRadius)]           public float Shape_ConeBaseRadius; // 4 bytes
         [FieldOffset(Offset_Shape_ConeTopRadius)]            public float Shape_ConeTopRadius; // 4 bytes
-        [FieldOffset(Offset_Shape_ConeHeight)]               public float Shape_ConeHeight; // 4 bytes
+        [FieldOffset(Offset_Shape_Height)]               public float Shape_Height; // 4 bytes
         [FieldOffset(Offset_Shape_TorusRadiusMinor)]         public float Shape_TorusRadiusMinor; // 4 bytes
         [FieldOffset(Offset_Shape_TorusRadiusMajor)]         public float Shape_TorusRadiusMajor; // 4 bytes
         [FieldOffset(Offset_ShapeSpread_Spread)]             public float ShapeSpread_Spread; // 4 bytes
@@ -110,7 +110,7 @@ namespace BH.GamePlayer.Models.Effects
         private const int Offset_Shape_CircleThickness =          OffsetEnd8 + 4 * 04;
         private const int Offset_Shape_ConeBaseRadius =           OffsetEnd8 + 4 * 05;
         private const int Offset_Shape_ConeTopRadius =            OffsetEnd8 + 4 * 06;
-        private const int Offset_Shape_ConeHeight =               OffsetEnd8 + 4 * 07;
+        private const int Offset_Shape_Height =               OffsetEnd8 + 4 * 07;
         private const int Offset_Shape_TorusRadiusMinor =         OffsetEnd8 + 4 * 08;
         private const int Offset_Shape_TorusRadiusMajor =         OffsetEnd8 + 4 * 09;
         private const int Offset_ShapeSpread_Spread =             OffsetEnd8 + 4 * 10;
@@ -214,7 +214,7 @@ namespace BH.GamePlayer.Models.Effects
             Add(24, Offset_Shape_CircleThickness, EffectGameStatic.Index_CircleThickness);
             Add(25, Offset_Shape_ConeBaseRadius, EffectGameStatic.Index_ConeBaseRadius);
             Add(26, Offset_Shape_ConeTopRadius, EffectGameStatic.Index_ConeTopRadius);
-            Add(27, Offset_Shape_ConeHeight, EffectGameStatic.Index_ConeHeight);
+            Add(27, Offset_Shape_Height, EffectGameStatic.Index_ShapeHeight);
             Add(28, Offset_Shape_TorusRadiusMinor, EffectGameStatic.Index_TorusRadiusMinor);
             Add(29, Offset_Shape_TorusRadiusMajor, EffectGameStatic.Index_TorusRadiusMajor);
             Add(30, Offset_ShapeSpread_Spread, EffectGameStatic.Index_ShapeSpread);
