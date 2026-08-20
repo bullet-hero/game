@@ -99,7 +99,7 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
 - **Dense opaque indices are handed out SORTED by (material, mesh), not in arrival order.** Entities
   Graphics merges a draw only across adjacent entities of one chunk, and render entities are created
   once in index order — so which object gets which dense index decides whether anything can be
-  instanced at all. Arrival order filled every chunk with a random mix of the 80 shape meshes and
+  instanced at all. Arrival order filled every chunk with a random mix of shape meshes and
   measured **968 draw calls for 1000 shapes**; sorting turns each run of equal keys into one
   instanced draw. `BuildIdsJob` collects the frame's opaque shapes into `IdsFrameGroup
   .ShapeOpaqueOrder` (`Models/ShapeBatchOrder.cs`, material packed high, mesh low, one 64-bit

@@ -322,16 +322,23 @@ namespace BH.Core
         }
         
         // Both tiers land in the same group and are indistinguishable afterwards, which is what lets
-        // one ShapeId field reference either. They differ only in how the triangles are produced:
-        // a built-in preset expands its stored index buffer NORMALIZED (matching the mesh the baker
-        // built from the same data), a level-defined shape expands it as authored.
+        // one ShapeId field reference either, and both expand exactly the coordinates they store -
+        // the same ones their render mesh was built from. Nothing normalizes on the way through:
+        // that is what makes a hitbox agree with its art by construction rather than by two call
+        // sites remembering the same transform.
 
         private void AddCompositeShapes(Level srcLevel, ref CompositeShapeGroup compositeShapeGroup)
         {
-            foreach (var compositeShape in _gameResources.CompositeShapes)
+            var presets = _gameResources.ShapePresets;
+            if (presets != null)
             {
-                var presetTriangles = compositeShape.Triangles;
-                compositeShapeGroup.Add(compositeShape.ShapeId, presetTriangles, presetTriangles.Count);
+                foreach (var entry in presets.Entries)
+                {
+                    if (entry == null) continue;
+
+                    var presetTriangles = entry.Triangles;
+                    compositeShapeGroup.Add(entry.ShapeId, presetTriangles, presetTriangles.Count);
+                }
             }
 
             var triangles = new List<TriangleShapeState>();

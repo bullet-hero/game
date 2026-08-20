@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models;
@@ -172,9 +172,9 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.AddInframe(ObjectId, ObjectId.Null, true,
                 initData.objectTransform, ref levelState);
             stateBuilder.AddInframeShape(BackgroundShadowId, ObjectId, true,
-                ShapeId.Square, initData.backgroundShadowTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.backgroundShadowTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(BackgroundId, ObjectId, true,
-                ShapeId.Square, initData.backgroundTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.backgroundTransform, color.white, ref levelState);
             
             // Render is deliberately absent from both masks: it is no longer a graph property, so
             // marking it dirty would push a bool nothing consumes. EffectsProvider.SyncRender reads
@@ -210,22 +210,22 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.AddInframe(LeftEyeContainerId, EyesContainerId, true,
                 initData.leftEyeContainerTransform, ref levelState);
             stateBuilder.AddInframeShape(LeftEyeId, LeftEyeContainerId, true,
-                ShapeId.Circle, initData.leftEyeTransform, color.white, ref levelState);
+                ShapeId.Circle.Fill, initData.leftEyeTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(LeftUpperEyelidId, LeftEyeId, true,
-                ShapeId.Square, initData.leftUpperEyelidTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.leftUpperEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(LeftLowerEyelidId, LeftEyeId, true,
-                ShapeId.Square, initData.leftLowerEyelidTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.leftLowerEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeText(LeftEyeTextId, LeftEyeContainerId, true,
                 textInstance, initData.leftEyeTextTransform, string.Empty, color.white, eyesTextFontSize, ref levelState);
             
             stateBuilder.AddInframe(RightEyeContainerId, EyesContainerId, true,
                 initData.rightEyeContainerTransform, ref levelState);
             stateBuilder.AddInframeShape(RightEyeId, RightEyeContainerId, true,
-                ShapeId.Circle, initData.rightEyeTransform, color.white, ref levelState);
+                ShapeId.Circle.Fill, initData.rightEyeTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(RightUpperEyelidId, RightEyeId, true,
-                ShapeId.Square, initData.rightUpperEyelidTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.rightUpperEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(RightLowerEyelidId, RightEyeId, true,
-                ShapeId.Square, initData.rightLowerEyelidTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.rightLowerEyelidTransform, color.white, ref levelState);
             stateBuilder.AddInframeText(RightEyeTextId, RightEyeContainerId, true,
                 textInstance, initData.rightEyeTextTransform, string.Empty, color.white, eyesTextFontSize, ref levelState);
             
@@ -243,9 +243,9 @@ namespace BH.Services.Shared.Avatars
             stateBuilder.AddInframe(HandsContainerId, ObjectId, true,
                 initData.handsContainerTransform, ref levelState);
             stateBuilder.AddInframeShape(LeftHandId, HandsContainerId, true,
-                ShapeId.Square, initData.leftHandTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.leftHandTransform, color.white, ref levelState);
             stateBuilder.AddInframeShape(RightHandId, HandsContainerId, true,
-                ShapeId.Square, initData.rightHandTransform, color.white, ref levelState);
+                ShapeId.Square.Fill, initData.rightHandTransform, color.white, ref levelState);
         }
         public void Remove(LevelStateBuilder stateBuilder, ref LevelState levelState)
         {

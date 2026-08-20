@@ -21,8 +21,17 @@ directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2
   each add a `BHMath` partial with constructors/hash/shuffle — same generated shape as Unity's own
   `int2`/`uint2`/etc, just extended to 64-bit (Unity.Mathematics doesn't ship long/ulong vector
   types). Don't hand-edit the swizzle/operator boilerplate in these files if regenerating.
-- **`alignment.cs`** — named `float2` presets for anchor/pivot points (`center_middle`,
-  `left_bottom`, ...), from `(0,0)` to `(1,1)`.
+- **`alignment.cs`** — named `float2` presets for anchor/pivot points, in two groups. The nine
+  rectangular ones (`center_middle`, `left_bottom`, ...) span `(0,0)` to `(1,1)` and are what a rect
+  HAS. The rest — `rightTriangle`, `equilateral3/5/7/9/11` — are the pivot that rotates a built-in
+  shape about its **centre of mass**, and only the six forms whose centre of mass is not their box
+  centre have one; every even-sided polygon and the circle balance on `center_middle` exactly.
+  **Their meaning reversed** when the shape library was regenerated: the geometry used to be centred
+  on each polygon's circumcentre and these moved it onto its bounding box, and now the geometry is
+  AABB-centred and these move the pivot the other way. It is one offset seen from either end, so the
+  numbers barely changed — they are exact now (`ShapeCatalogService.GetCentroidPivot`), where the
+  previous hand-computed set drifted in the fifth decimal. A test pins them against the generated
+  geometry rather than against each other.
 - **`defaults.cs`** — the canonical fallback values (`position`, `size`, `rotation`, `color`, `uv`,
   ...) for when a per-object keyframe collection is empty. **This is the single source of truth**
   referenced by root CLAUDE.md's "empty keyframe collections are valid data" note — any code reading

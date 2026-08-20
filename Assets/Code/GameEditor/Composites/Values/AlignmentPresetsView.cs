@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BH.Shared;
 using BH.Shared.Extensions;
 using UniRx;
@@ -11,68 +12,111 @@ namespace BH.GameEditor.Composites.Values
     /// <summary>
     /// Standalone preset-picker grid for alignment-shaped IVector2 fields (Pivot/AnchorMin/
     /// AnchorMax/CameraPivot) - the 9 rectangular anchor points (BH.Shared.alignment.left_top...
-    /// right_bottom) plus 4 extra "shape default" presets (BH.Shared.alignment.equilateral3/5/7/9 -
-    /// the geometric centroid of a regular N-gon inscribed in its bounding box, for pivoting a
-    /// triangle/pentagon/heptagon/nonagon-shaped object around its true visual center instead of
-    /// its bounding box's center). Extracted out of AlignmentValueView (which composes this
-    /// instead of building the grid inline) so the preset grid itself can be reused/tested/laid
-    /// out independently of the Vector2 numeric fields above it.
+    /// right_bottom), plus a column of "centre of mass" presets for the built-in forms whose centre
+    /// of mass is not their box centre (see <see cref="ShapePivotPreset"/>). Extracted out of
+    /// AlignmentValueView (which composes this instead of building the grid inline) so the preset
+    /// grid itself can be reused/tested/laid out independently of the Vector2 numeric fields above it.
     ///
     /// Deliberately compact, NOT stretched to fill its parent's width (see AlignmentPresetsView.uxml's
-    /// own comment) - unlike a plain IValueView&lt;IVector2&gt; this only ever emits one of its 13 fixed
+    /// own comment) - unlike a plain IValueView&lt;IVector2&gt; this only ever emits one of its fixed
     /// preset points (never an arbitrary value), so it exposes SetCurrent/Picked (mirrors
     /// Services.GameEditor.Inspector.TextAlignmentGridWrapper's shape) rather than Bind/Unbind/ValueChanged.
     /// </summary>
     public class AlignmentPresetsView : VisualElement, IDisposable
     {
-        private static readonly float2[] Presets =
+        // THE ANCHOR GRID IS FIXED AND THE SHAPE COLUMN IS NOT, which is why only one of them is
+        // spelled out in the template. Nine rectangular anchors is what a rectangle HAS; the shape
+        // column is whatever the built-in library currently contains, and it grew from four entries
+        // to six the first time a form was added. Building it from data is what stops that from
+        // being an edit in three files - the view, the template, and a hand-kept array.
+        private static readonly float2[] AnchorPresets =
         {
             alignment.left_top, alignment.center_top, alignment.right_top,
             alignment.left_middle, alignment.center_middle, alignment.right_middle,
             alignment.left_bottom, alignment.center_bottom, alignment.right_bottom,
-            alignment.equilateral3, alignment.equilateral5, alignment.equilateral7, alignment.equilateral9,
         };
 
-        private readonly Button[] _presetButtons = new Button[13];
-        private readonly CompositeDisposable _disposables = new(13);
+        private static readonly string[] AnchorButtonNames =
+        {
+            "alignment-preset-LT", "alignment-preset-CT", "alignment-preset-RT",
+            "alignment-preset-LM", "alignment-preset-CM", "alignment-preset-RM",
+            "alignment-preset-LB", "alignment-preset-CB", "alignment-preset-RB",
+        };
+
+        /// <summary> How many shape buttons sit on one row before the column wraps. </summary>
+        private const int ShapeColumns = 2;
+
+        private readonly List<Button> _buttons = new(16);
+        private readonly List<float2> _values = new(16);
+        private readonly CompositeDisposable _disposables = new(16);
         private readonly Subject<float2> _picked = new();
 
         /// <summary> Fires whenever a preset button is clicked, with that preset's fixed float2 value. </summary>
         public IObservable<float2> Picked => _picked;
 
-        private float2? _current;
-
-        public AlignmentPresetsView(VisualTreeAsset template)
+        public AlignmentPresetsView(VisualTreeAsset template,
+            IReadOnlyList<ShapePivotPreset> shapePresets = null)
         {
             if (template != null) template.CloneTree(this);
 
-            _presetButtons[0] = this.Q<Button>("alignment-preset-LT");
-            _presetButtons[1] = this.Q<Button>("alignment-preset-CT");
-            _presetButtons[2] = this.Q<Button>("alignment-preset-RT");
-            _presetButtons[3] = this.Q<Button>("alignment-preset-LM");
-            _presetButtons[4] = this.Q<Button>("alignment-preset-CM");
-            _presetButtons[5] = this.Q<Button>("alignment-preset-RM");
-            _presetButtons[6] = this.Q<Button>("alignment-preset-LB");
-            _presetButtons[7] = this.Q<Button>("alignment-preset-CB");
-            _presetButtons[8] = this.Q<Button>("alignment-preset-RB");
-            _presetButtons[9] = this.Q<Button>("alignment-preset-triangle");
-            _presetButtons[10] = this.Q<Button>("alignment-preset-pentagon");
-            _presetButtons[11] = this.Q<Button>("alignment-preset-heptagon");
-            _presetButtons[12] = this.Q<Button>("alignment-preset-nonagon");
-
-            for (var i = 0; i < _presetButtons.Length; i++)
+            for (var i = 0; i < AnchorButtonNames.Length; i++)
             {
-                var preset = Presets[i];
-                _disposables.Add(_presetButtons[i].SubscribeCallback<ClickEvent>(_ => OnClicked(preset)));
+                var button = this.Q<Button>(AnchorButtonNames[i]);
+                if (button == null) continue;
+
+                Register(button, AnchorPresets[i]);
             }
+
+            BuildShapeColumn(shapePresets);
+        }
+
+        private void BuildShapeColumn(IReadOnlyList<ShapePivotPreset> presets)
+        {
+            var container = this.Q<VisualElement>("alignment-presets-shapes");
+            if (container == null || presets == null || presets.Count == 0) return;
+
+            container.Clear();
+
+            VisualElement row = null;
+            for (var i = 0; i < presets.Count; i++)
+            {
+                if (i % ShapeColumns == 0)
+                {
+                    row = new VisualElement { style = { flexDirection = FlexDirection.Row } };
+                    container.Add(row);
+                }
+
+                var preset = presets[i];
+                var button = new Button { tooltip = preset.Name };
+                button.AddToClassList("btn-icon1");
+                button.style.flexShrink = 0f;
+
+                var icon = preset.IconFactory?.Invoke();
+                if (icon != null)
+                {
+                    icon.pickingMode = PickingMode.Ignore;
+                    icon.style.flexGrow = 1f;
+                    button.Add(icon);
+                }
+                else button.text = preset.Name.Length > 0 ? preset.Name[..1] : "?";
+
+                row?.Add(button);
+                Register(button, preset.Pivot);
+            }
+        }
+
+        private void Register(Button button, float2 value)
+        {
+            _buttons.Add(button);
+            _values.Add(value);
+            _disposables.Add(button.SubscribeCallback<ClickEvent>(_ => OnClicked(value)));
         }
 
         /// <summary> Refreshes which cell shows :checked to match the bound value - call on Bind and after every external change. Pass null to clear all highlights (e.g. a Random* variant is bound, which has no single point to snap). </summary>
         public void SetCurrent(float2? value)
         {
-            _current = value;
-            for (var i = 0; i < _presetButtons.Length; i++)
-                _presetButtons[i].SetCheckedPseudoState(value.HasValue && ApproximatelyEqual(value.Value, Presets[i]));
+            for (var i = 0; i < _buttons.Count; i++)
+                _buttons[i].SetCheckedPseudoState(value.HasValue && ApproximatelyEqual(value.Value, _values[i]));
         }
 
         private void OnClicked(float2 preset)

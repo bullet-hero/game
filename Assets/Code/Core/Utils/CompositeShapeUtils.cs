@@ -27,9 +27,12 @@ namespace BH.Core.Utils
                 Debug.LogException(e);
             }
 
+            // NOT printed any more. This logged one line per convex piece plus a total, which was
+            // useful while shapes were assembled by hand in a scene and is thousands of console
+            // lines now that the only caller is a parameterized test. Print is still here for
+            // whoever needs it interactively.
             var nativeResult = composer.CreatePolygonGeometry(vertexScale);
-            Print(nativeResult);
-            
+
             var result = ConvertToShapeStates(nativeResult);
             
             nativeResult.Dispose();

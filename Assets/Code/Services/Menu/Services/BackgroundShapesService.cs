@@ -1,4 +1,4 @@
-﻿using BH.Core;
+using BH.Core;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
 using BH.Core.Models.Primitives;
@@ -97,8 +97,15 @@ namespace BH.Services.Menu.Services
                 // stress this scene exists to produce is fragment overdraw, and a quad's transparent
                 // padding is exactly what the shape path removes. Picking the shape keeps the scene
                 // representative of what a level now costs.
-                var shapeIndex = _random.NextInt(0, _resources.CompositeShapes.Count);
-                var shapeId = _resources.CompositeShapes[shapeIndex].ShapeId;
+                //
+                // A missing library is not an error to throw on: the shapes are GENERATED output
+                // (Core/Editor/Shapes/ShapePresetGenerator), so a freshly cloned project has none
+                // until somebody presses Generate, and a menu that cannot open is a bad way to
+                // learn that. A Null id draws nothing, which is visible and harmless.
+                var presets = _resources.ShapePresets;
+                var shapeId = presets != null && presets.Count > 0
+                    ? presets.Entries[_random.NextInt(0, presets.Count)].ShapeId
+                    : ShapeId.Null;
 
                 // Alpha 1 on the opaque half, and not as decoration: an opaque material has no
                 // blending, so an authored alpha below 1 would be silently ignored and the shape

@@ -1,4 +1,4 @@
-﻿# CLAUDE.md — Assets/Code/Services/GameEditor
+# CLAUDE.md — Assets/Code/Services/GameEditor
 
 This file is scoped to `Services.GameEditor` (asmdef), the VContainer scope + UI Toolkit screens
 for the **in-game level editor** (not a Unity Editor extension — see root CLAUDE.md's "In-game
@@ -278,9 +278,13 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
   just to read a constant off it — returns `null` for the two audio tracks, which aren't
-  `RectObject`-scoped), `ShapePreviewUtils` (resolve a `ShapeId` to triangles for preview — applies NO offset of its own;
-  see `Core`'s CLAUDE.md on normalization, a `VisualPivot` shift here is what used to put the preview
-  somewhere the renderer never drew),
+  `RectObject`-scoped), `ShapePreviewUtils` (resolve a `ShapeId` to triangles for preview — applies NO offset of its own,
+  and both tiers are dictionary lookups now: it used to linear-scan the 78 game-defined presets,
+  which does not survive 497),
+  `ShapePivotPresetFactory` (the "pivot on this form's centre of mass" buttons the Pivot field's
+  `AlignmentPresetsView` shows — it lives here rather than beside that view because only this
+  assembly can reach `ShapePreviewCanvas`, and drawing the real shape is what removed the last
+  reference to the deleted preset atlas),
   `EditorExtensions` (`LevelEditor.Execute/Undo/Redo` overloads taking `GameData` directly, and the
   entry point that pins `TargetScope`/`TargetCounter` on an operation before its first `Execute` —
   see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section), `KeyOperationTypes` (`KeyTrack`

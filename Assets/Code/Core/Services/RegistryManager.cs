@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -100,7 +100,7 @@ namespace BH.Core.Services
             // The "no texture" material pair: every editor overlay and most of the avatar draw a
             // bare tinted shape, and without an entry here they would resolve no material at all.
             Textures.RegisterNull();
-            ShapeMeshes.RegisterGameDefined(_gameResources.ShapeMeshes, _gameResources.CompositeShapes);
+            ShapeMeshes.RegisterGameDefined(_gameResources.ShapePresets);
             foreach (var fontResource in _gameResources.FontPresets)
             {
                 Fonts.Register(fontResource.FontResourceId, fontResource.Font);

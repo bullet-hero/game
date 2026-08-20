@@ -171,7 +171,7 @@ namespace BH.Core.Tests
             using var group = MakeGroup(textureOpaque: true);
             var objectId = new ObjectId(1);
 
-            group.AddInframe(objectId, ShapeId.Square, OpaqueTexture, new float4(1f, 1f, 1f, 1f));
+            group.AddInframe(objectId, ShapeId.Square.Fill, OpaqueTexture, new float4(1f, 1f, 1f, 1f));
 
             Assert.IsFalse(group.Shaders[objectId]);
         }
@@ -186,8 +186,8 @@ namespace BH.Core.Tests
             var single = new ObjectId(1);
             var matrix = new ObjectId(2);
 
-            group.AddInframe(single, ShapeId.Square, OpaqueTexture, new float4(1f, 1f, 1f, 1f), opaque: true);
-            group.AddInframe(matrix, ShapeId.Square, OpaqueTexture, new float4x4(1f), opaque: true);
+            group.AddInframe(single, ShapeId.Square.Fill, OpaqueTexture, new float4(1f, 1f, 1f, 1f), opaque: true);
+            group.AddInframe(matrix, ShapeId.Square.Fill, OpaqueTexture, new float4x4(1f), opaque: true);
 
             Assert.IsTrue(group.Shaders[single]);
             Assert.IsTrue(group.Shaders[matrix]);
@@ -231,7 +231,7 @@ namespace BH.Core.Tests
             using var group = MakeGroup(textureOpaque: true);
             var objectId = new ObjectId(-1);
 
-            group.AddInframe(objectId, ShapeId.Square, OpaqueTexture, new float4(1f, 1f, 1f, 1f));
+            group.AddInframe(objectId, ShapeId.Square.Fill, OpaqueTexture, new float4(1f, 1f, 1f, 1f));
 
             Assert.IsFalse(group.Shaders[objectId]);
         }

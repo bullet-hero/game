@@ -111,7 +111,7 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void GetEffect_AuthoredParticleShape_IsPushedUnchanged()
         {
-            var shapeId = ShapeId.Triangle;
+            var shapeId = ShapeId.Triangle.Fill;
             var properties = BuildWithShape(shapeId);
 
             Assert.IsTrue(properties.Mask.Get(EffectGameStatic.Index_ParticleMesh),

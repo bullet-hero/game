@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using BH.Core.Services;
 using BH.SDK.Interop.AfterBeat.Export;
 using BH.SDK.Models;
@@ -99,8 +99,8 @@ namespace BH.Core.Tests
             var inner = new ShapeObject
             {
                 ObjectId = template.GetNextObjectId(),
-                ShapeId = ShapeId.Square,
-                ColliderId = ShapeId.Square,
+                ShapeId = ShapeId.Square.Fill,
+                ColliderId = ShapeId.Square.Fill,
                 Active = true,
                 Name = "Inner",
             };

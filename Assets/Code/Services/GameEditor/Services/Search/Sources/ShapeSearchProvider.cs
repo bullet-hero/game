@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BH.Core;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Services.Shapes;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -40,8 +41,15 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
-            foreach (var compositeShape in _gameResources.CompositeShapes)
-                output.Add(Build(compositeShape.ShapeId, SearchOrigin.Game));
+            var presets = _gameResources.ShapePresets;
+            if (presets != null)
+            {
+                foreach (var entry in presets.Entries)
+                {
+                    if (entry == null) continue;
+                    output.Add(Build(entry.ShapeId, SearchOrigin.Game));
+                }
+            }
 
             if (_gameData.ValidLevel)
             {
@@ -52,9 +60,34 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             return Completed;
         }
 
+        // THE TITLE CARRIES THE WORDS because the index matches against nothing else - a Subtitle
+        // is displayed and never searched (see SearchEntry). A built-in shape's own name decodes
+        // what it is, but only in this format's shorthand: an author looking for a ring, a half or
+        // an inverted shape types the word, not "T8", "S2" or "I". So both go in, the shorthand
+        // first because that is what the picker is read by.
+        //
+        // No SearchTag is added for any of it. Tags are a 32-bit mask with eight bits already spent,
+        // and what a shape IS is not a fact about its current state - which is the line SearchTag's
+        // own header draws.
         private SearchEntry Build(ShapeId shapeId, SearchOrigin origin)
-            => SearchEntry.Of(Domain, origin, SearchPayload.Of(shapeId),
-                ShapePreviewUtils.GetDisplayName(_gameResources, _gameData, shapeId));
+        {
+            var name = ShapePreviewUtils.GetDisplayName(_gameResources, _gameData, shapeId);
+            var title = ShapeCatalogService.TryDecode(shapeId, out var parameters)
+                ? DescribeBuiltIn(name, parameters)
+                : name;
+
+            return SearchEntry.Of(Domain, origin, SearchPayload.Of(shapeId), title);
+        }
+
+        private static string DescribeBuiltIn(string name, ShapeParameters parameters)
+        {
+            var words = ShapeCatalogService.GetDisplayName(parameters);
+            var form = parameters.Form.Name;
+
+            // GetDisplayName leads with the form, which the name already says.
+            if (words.Length <= form.Length + 2) return name;
+            return $"{name}  ({words.Substring(form.Length + 2)})";
+        }
 
         // The triangles come from ShapePreviewUtils, which applies no offset of its own - see Core's
         // CLAUDE.md on normalization. A VisualPivot shift here is what once put the preview somewhere

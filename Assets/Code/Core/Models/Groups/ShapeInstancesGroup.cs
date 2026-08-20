@@ -157,14 +157,17 @@ namespace BH.Core.Models.Groups
             // The "no texture" entry is registered like any other, so an object drawing a bare
             // tinted shape - every editor overlay, most of the avatar - resolves its material
             // through exactly the same lookup a textured object does. It is also the ONLY texture
-            // the game itself contributes now: the 80 atlas presets that used to be added here were
-            // the built-in shapes, and those come through CompositeShapes below as geometry.
+            // the game itself contributes now: the atlas presets that used to be added here were
+            // the built-in shapes, and those come through the shape library below as geometry.
             AddTexture(TextureResourceId.Null, textureRegistry);
 
-            foreach (var shapeScriptable in gameResources.CompositeShapes)
+            var presets = gameResources.ShapePresets;
+            if (presets == null) return;
+
+            foreach (var entry in presets.Entries)
             {
-                if (shapeScriptable == null) continue;
-                AddShape(shapeScriptable.ShapeId, shapeMeshRegistry);
+                if (entry == null) continue;
+                AddShape(entry.ShapeId, shapeMeshRegistry);
             }
         }
         public void RemoveUserDefined(LevelResources levelResources)
@@ -179,10 +182,13 @@ namespace BH.Core.Models.Groups
         {
             RemoveTexture(TextureResourceId.Null);
 
-            foreach (var shapeScriptable in gameResources.CompositeShapes)
+            var presets = gameResources.ShapePresets;
+            if (presets == null) return;
+
+            foreach (var entry in presets.Entries)
             {
-                if (shapeScriptable == null) continue;
-                RemoveShape(shapeScriptable.ShapeId);
+                if (entry == null) continue;
+                RemoveShape(entry.ShapeId);
             }
         }
         public void ClearTextures()

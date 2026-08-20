@@ -50,9 +50,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   that shared helper (also used by `Services.Game`'s `GamePauseView` exit-game path), don't
   reintroduce a local delay here.
 - **`Services/MenuCameraService.cs`** — see MenuEntryPoint note above; trivial, one-shot camera reset.
-- **`Services/BackgroundShapesService.cs`** — spawns `_settings.Total` random rotating textured
-  shapes as decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeShape`,
-  so they render/move with the menu camera). The count is **split by render path**:
+- **`Services/BackgroundShapesService.cs`** — spawns `_settings.Total` random rotating shapes as
+  decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeShape`, so they
+  render/move with the menu camera). They are drawn **bare and tinted**, picked at random out of
+  `GameResources.ShapePresets`, and that is what makes this scene measure the right thing: the cost
+  it exists to produce is fragment overdraw, and a textured quad's transparent padding is exactly
+  what real geometry removed. A library that has not been generated yet resolves to
+  `ShapeId.Null` — draws nothing, visible and harmless — rather than throwing, because the presets
+  are generated output and a menu that cannot open is a bad way to learn that. The count is **split by render path**:
   `lengthOpaque` (700) shapes take the opaque path and `lengthTransparent` (300) the transparent
   one, **interleaved**, not split into two contiguous blocks: the layer is the loop index, so a
   contiguous split would draw every opaque shape in front of every transparent one — the most

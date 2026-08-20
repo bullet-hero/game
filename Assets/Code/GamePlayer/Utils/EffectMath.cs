@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Extensions;
 using BH.Core.Models;
 using BH.Core.Models.States;
@@ -171,7 +171,7 @@ namespace BH.GamePlayer.Utils
                 // an id this level never registered - draws nothing instead, the same verdict the
                 // object path reaches through MeshIds[i] == 0 (Core's ShapeMeshRegistry substitutes
                 // no quad either). The quad stays reachable as an ordinary authored value,
-                // ShapeId.Square, which is also this field's default.
+                // ShapeId.Square.Fill, which is also this field's default.
                 //
                 // "Nothing" is a real mesh rather than null because SetMesh THROWS
                 // ArgumentNullException on null - see ShapeMeshRegistry.EmptyMesh for what it is and

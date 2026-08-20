@@ -104,7 +104,7 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 - Three concrete screens derive from it, each its own asmdef: `Services/Menu/MenuScope.cs`, `Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`. Each registers its own services and UI Toolkit views via `builder.RegisterView<T>(root, "element-name")` / `RegisterViewUnmanaged<T>(...)` (from the vendored `SimpleUITK` plugin).
 - `Services/Root/Services/ScopeManager.cs` swaps the active child scope at runtime by key, using prefab bindings defined on a `ScopeManagerSettings` asset (`BootKey` + `Key -> LifetimeScope prefab` map). This is how the game transitions between Menu / Game / in-game Editor.
 - `Services/Shared` holds cross-screen singletons/views used by more than one scope (`GameData`, `GameSettings`, `GameCycleService`, `KeybindingsService`, shared `SettingsView`).
-- `Services/UnityEditor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`, `AudioResourceGeneratorScriptable`, `ThemeMatrixPresetScriptableEditor`) — unrelated to the in-game level editor and small in scope. No `.asmdef` of its own; compiles into the default Editor assembly. The one exception to "Editor tooling lives here" is `Assets/Code/Core/Editor` (`ShapeMeshBaker`, `ShapeMeshLibraryScriptableEditor`), which needs `Core`'s own types and therefore has a real `Core.Editor.asmdef`.
+- `Services/UnityEditor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`, `AudioResourceGeneratorScriptable`, `ThemeMatrixPresetScriptableEditor`) — unrelated to the in-game level editor and small in scope. No `.asmdef` of its own; compiles into the default Editor assembly. The one exception to "Editor tooling lives here" is `Assets/Code/Core/Editor` (`Shapes/ShapePresetGenerator` + `ShapeIdCodeEmitter` + the settings asset that drives them), which needs `Core`'s own types and therefore has a real `Core.Editor.asmdef`.
 
 ### In-game level editor vs. Unity Editor
 
@@ -214,12 +214,28 @@ GPU time shading fragments at ~60-70x overdraw, and a shape covered only 29.4% o
 was transparent padding thrown away by `clip()`, which also disables early-Z. Real geometry removes
 the padding *and* the `clip()`, which is what makes an opaque path possible at all.
 
-- Each of the 80 built-in shapes is authored once (`CompositeShapeScriptable`, indexed
-  vertices + indices) and consumed twice: baked into a `Mesh` for rendering, expanded into a
-  triangle soup for collision. See `Core`'s CLAUDE.md, "Shapes: geometry and the two render paths".
-- **The game ships no texture of its own.** The same 80 shapes also existed as cells of a 2048 atlas,
-  and that second copy is deleted — the atlas' preset tier, `TextureResourceId`'s 78 named ids and
-  the bake's per-cell opacity measurement are all gone (`Core`'s CLAUDE.md, "The texture preset tier
+- **The 497 built-in shapes are GENERATED, not authored**, from four axes: a form (Square, Circle,
+  RightTriangle, Triangle, then regular polygons 5-12 and 16), a sector (whole / half / quarter /
+  eighth, with a second quarter where it is not a rotation of the first), a thickness rung (filled,
+  T2, T4, T8, T16, T32) and an invert flag. `BH.SDK.Services.Shapes.ShapeCatalogService` owns which
+  combinations exist and builds the geometry; `Core/Editor/Shapes/ShapePresetGenerator` bakes them
+  into one asset and emits the `ShapeId` constants. Each entry is consumed twice: as a `Mesh` for
+  rendering and as a triangle soup for collision.
+- **A `ShapeId` IS its parameters**, one axis per nibble, so an id is decodable, a new side count or
+  a whole new axis leaves every id already written alone, and nothing is renumbered by an insertion.
+  The library this replaced numbered its 78 shapes by array position, which is why the change is a
+  hard break: every retired id decodes to nothing on purpose. See `ShapeCatalogService`'s header for
+  the six rules that keep the layout extensible.
+- **Geometry is centred on its BOUNDING BOX, and a shape's centre of mass is a pivot.** Fitting each
+  form by its bounds means every one measures exactly 1 across its longer axis and sits inside
+  `[-0.5, 0.5]` — so the object's rect really is what it draws, which is what the editor's picking,
+  gizmos and overlays already assumed. Rotating about the centre of mass instead is
+  `alignment.equilateral3/5/7/9/11` and `alignment.rightTriangle`, offered as pivot presets on the
+  Pivot field alone. Slices, rings and inversions of a form all share that form's own offset, so
+  switching an object to a slice truncates it where it stands.
+- **The game ships no texture of its own.** The shapes also existed as cells of a 2048 atlas, and
+  that second copy is deleted — the atlas' preset tier, `TextureResourceId`'s 78 named ids and the
+  bake's per-cell opacity measurement are all gone (`Core`'s CLAUDE.md, "The texture preset tier
   is gone"). Every texture a level sees is its own; the atlas and its `.psd` sources stay on disk,
   referenced by nothing.
 - **A shape and a hitbox are the same kind of data**, so one id type (`ShapeId`, SDK) describes both,

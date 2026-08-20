@@ -95,23 +95,31 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsFalse(ColliderOverlayMath.IsInViewport(far, center, halfSize));
         }
 
-        // A rect ending just outside the camera keeps its overlay, because the shape drawn in it is
-        // allowed to reach past the rect (31 of the 80 presets do).
+        // THE RECT IS THE BOUND, and it did not used to be - this asserted the opposite. 31 of the
+        // 78 shipped presets reached past their own rect, out to 0.577, so the cull carried a 1.25
+        // margin and a rect ending just outside the camera kept its overlay anyway. Every built-in
+        // shape is AABB-centred and provably inside [-0.5, 0.5] now, and a level's own geometry is
+        // clamped into the same box, so padding the cull only draws overlays nobody can see.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void IsInViewport_IsGenerousAtTheEdge()
+        public void IsInViewport_CullsARectThatEndsOutsideTheCamera()
         {
             var center = float2.zero;
             var halfSize = new float2(10f, 10f);
 
-            // unrotated, unscaled: the rect itself spans [10.05, 11.05] on x, entirely outside the
-            // camera - only the shape margin brings its left edge back inside
+            // unrotated, unscaled: the rect spans [10.05, 11.05] on x, entirely outside the camera
             var justOutside = new RectTransform2D(new float2(10.55f, 0f), 0f, 0f, new float2(1f, 1f),
                 new float2(1f, 1f), defaults.anchor_min, defaults.anchor_max, defaults.pivot);
 
-            Assert.IsTrue(ColliderOverlayMath.IsInViewport(justOutside, center, halfSize));
+            Assert.IsFalse(ColliderOverlayMath.IsInViewport(justOutside, center, halfSize));
+
+            // and one whose left edge does reach the camera keeps its overlay
+            var touching = new RectTransform2D(new float2(10.4f, 0f), 0f, 0f, new float2(1f, 1f),
+                new float2(1f, 1f), defaults.anchor_min, defaults.anchor_max, defaults.pivot);
+
+            Assert.IsTrue(ColliderOverlayMath.IsInViewport(touching, center, halfSize));
         }
 
         [Test]

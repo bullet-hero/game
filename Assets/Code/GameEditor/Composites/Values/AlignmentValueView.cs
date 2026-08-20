@@ -32,7 +32,8 @@ namespace BH.GameEditor.Composites.Values
 
         public AlignmentValueView(VisualTreeAsset template, VisualTreeAsset vector2Template,
             VisualTreeAsset presetsTemplate, float dirtyFieldDelay,
-            ValueRange range, string fieldPath = null)
+            ValueRange range, string fieldPath = null,
+            System.Collections.Generic.IReadOnlyList<ShapePivotPreset> shapePresets = null)
         {
             if (template != null) template.CloneTree(this);
 
@@ -42,7 +43,7 @@ namespace BH.GameEditor.Composites.Values
             _inner.ValueChanged.Subscribe(OnInnerValueChanged).AddTo(_disposables);
 
             var presetsContainer = this.Q<VisualElement>("alignment-presets-container");
-            _presets = new AlignmentPresetsView(presetsTemplate);
+            _presets = new AlignmentPresetsView(presetsTemplate, shapePresets);
             presetsContainer.Add(_presets);
             _presets.Picked.Subscribe(OnPresetClicked).AddTo(_disposables);
         }

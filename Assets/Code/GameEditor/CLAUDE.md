@@ -426,7 +426,16 @@ policy lives with the thing that owns a frame, and every decision in it is testa
   by a `DropdownField`). `IValueView<TValue>` is the contract (`Bind`/`Unbind`/`ValueChanged`
   `IObservable<TValue>`); concrete leaves are `FloatValueView`/`Vector2ValueView`/`Vector3ValueView`/
   `StringValueView`/`Color3ValueView`/`Color4ValueView`/`AlignmentValueView` (Pivot/AnchorMin/
-  AnchorMax/CameraPivot — wraps `Vector2ValueView` + `AlignmentPresetsView`'s 13-cell preset grid).
+  AnchorMax/CameraPivot — wraps `Vector2ValueView` + `AlignmentPresetsView`'s preset grid).
+  **That grid is nine fixed cells plus a column built from data**: nine rectangular anchors is what
+  a rectangle HAS, while the shape column is one button per built-in form whose centre of mass is
+  not its box centre - six of them today (RightTriangle, Triangle, Pentagon, Heptagon, Nonagon,
+  Hendecagon), where the old hand-written grid spelled out four. Callers pass it as
+  `IReadOnlyList<ShapePivotPreset>` (`Composites/Values/ShapePivotPreset.cs`) — value, tooltip and
+  an icon FACTORY, because the only thing that can draw a shape into a `VisualElement` lives a layer
+  up in `Services.GameEditor` and this assembly must not reach it. **Only the Pivot field passes
+  them**: an anchor positions an object inside its parent's rect and a camera has no shape, so
+  "put this on the pentagon's centre of mass" is not an answer either of those questions has.
   `Vector2Fields` is a smaller reusable "X/Y pair" building block used both inside `Vector2ValueView`
   and directly by UV editing (concrete `Vector2Value`, no dropdown needed); `ColorWheelView` (HSV
   wheel + RGB/alpha sliders) is composed inside `Color3ValueView`/`Color4ValueView` but isn't itself

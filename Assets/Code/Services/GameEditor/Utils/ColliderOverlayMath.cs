@@ -28,11 +28,13 @@ namespace BH.Services.GameEditor.Utils
         /// player, and it is the one hue level content rarely competes with at this alpha. </summary>
         private static readonly float3 Hue = new(1f, 0.25f, 0.2f);
 
-        // A shape is allowed to reach outside its own rect - 31 of the 80 presets do, out to roughly
-        // 0.58 (see Core's ShapeMeshUtils) - so culling on the rect alone would drop an object whose
-        // collider still poked into the viewport. The margin is generous rather than exact: an
-        // overlay drawn one object too many costs one quad, one missing reads as "no collider here".
-        private const float ShapeBoundsMargin = 1.25f;
+        // NO MARGIN ANY MORE, and the constant stays only to say so. It was 1.25 because 31 of the
+        // 80 shipped presets reached outside their own rect, out to roughly 0.58, so culling on the
+        // rect alone dropped objects whose collider still poked into the viewport. Every built-in
+        // shape is AABB-centred now and provably inside [-0.5, 0.5] (the generator audits it, and
+        // ShapeGeometryUtils.Sanitize clamps a level's own geometry into the same box), so the rect
+        // IS the bound and padding it only draws overlays nobody can see.
+        private const float ShapeBoundsMargin = 1f;
 
         /// <summary> The overlay's colour: the fixed hue at the caller's opacity. </summary>
         public static float4 ResolveColor(float opacity)

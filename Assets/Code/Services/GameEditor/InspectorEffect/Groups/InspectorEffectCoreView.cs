@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using BH.Core;
@@ -218,7 +218,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             ExecuteOrApply<OpLevelObjectEffectParticlePivot>((operation, effectId) => operation.Init(effectId, value));
         }
         // allowNone: Null draws no particles at all, which is a legal authored state - the quad is
-        // ShapeId.Square and is the default, not None. See EffectObjectCore.ParticleShapeId.
+        // ShapeId.Square.Fill and is the default, not None. See EffectObjectCore.ParticleShapeId.
         private void OnShapeIdClicked(ClickEvent evt)
         {
             if (!IsBind || !TryGetEffectData(out var effectData)) return;

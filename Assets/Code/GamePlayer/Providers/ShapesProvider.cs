@@ -61,8 +61,8 @@ namespace BH.GamePlayer.Providers
             // the prototype gets the union of every baked shape instead of the quad's own bounds -
             // too-small bounds make objects vanish near the frustum edge, which reads as a culling bug
             // and is miserable to trace back to here.
-            _renderBounds = gameResources.ShapeMeshes != null
-                ? gameResources.ShapeMeshes.UnionBounds
+            _renderBounds = gameResources.ShapePresets != null
+                ? gameResources.ShapePresets.UnionBounds
                 : new Bounds(Vector3.zero, Vector3.one);
 
             Rebuild(ref state);

@@ -76,7 +76,7 @@ namespace BH.GamePlayer.Tests
             for (var index = 0; index < 4; index++)
             {
                 fixture.ShapeIndex2Index[index] = index;
-                fixture.ColliderIds[index] = ShapeId.Square;
+                fixture.ColliderIds[index] = ShapeId.Square.Fill;
                 fixture.GlobalActiveMasks[index] = true;
             }
 
@@ -86,7 +86,7 @@ namespace BH.GamePlayer.Tests
             fixture.GlobalTransforms[3] = MakeTransform(TransparentPosition);
 
             // One triangle straddling the local origin, so the object's own position is a hit.
-            fixture.CompositeShapes.Add(ShapeId.Square,
+            fixture.CompositeShapes.Add(ShapeId.Square.Fill,
                 new TriangleShapeState(-0.5f, -0.5f, 0.5f, -0.5f, 0f, 0.5f));
 
             return fixture;

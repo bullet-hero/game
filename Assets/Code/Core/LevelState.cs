@@ -39,7 +39,8 @@ namespace BH.Core
             Instances = new RectInstancesGroup(settings.InstancesCapacity, settings.InstanceKeysCapacity);
             ShapeInstances = new ShapeInstancesGroup(settings.ShapeInstancesCapacity,
                 settings.InstanceKeysCapacity, settings.InitialDefinedTextures,
-                resources.CompositeShapes.Count + settings.CompositeShapeCapacity);
+                (resources.ShapePresets != null ? resources.ShapePresets.Count : 0)
+                + settings.CompositeShapeCapacity);
             ShapeInstances.AddGameDefined(resources, textureRegistry, shapeMeshRegistry);
             EffectInstances = new EffectInstancesGroup(settings.EffectInstancesCapacity);
             TextInstances = new TextInstancesGroup(settings.TextInstancesCapacity, settings.InstanceKeysCapacity);

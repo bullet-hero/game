@@ -18,7 +18,7 @@ namespace BH.Core.Services.Registries
     // disagree. Keying by shape is what separates them.
     //
     // Two tiers, one map. A built-in shape resolves to a mesh baked at edit time
-    // (ShapeMeshLibraryScriptable); a level's own CompositeShape gets one built here at load and
+    // (ShapePresetLibraryScriptable); a level's own CompositeShape gets one built here at load and
     // destroyed at unload. Nothing downstream can tell them apart, which is the point - the same
     // ShapeId field accepts either.
     //
@@ -88,27 +88,24 @@ namespace BH.Core.Services.Registries
             return mesh;
         }
 
-        /// <summary> Registers every baked shape mesh. The library is indexed the way the bake
-        /// produced it - aligned with the atlas cell index - while the map is keyed by the preset's
-        /// own ShapeId, which is the identity a level file actually stores. </summary>
-        public void RegisterGameDefined(ShapeMeshLibraryScriptable library,
-            IReadOnlyList<CompositeShapeScriptable> shapes)
+        // No index arithmetic left. The mesh used to live in a second asset that had to stay
+        // aligned with the preset array, so this walked positions and trusted the two to agree;
+        // an entry owns its own mesh now, so there is nothing to line up and nothing to get wrong.
+
+        /// <summary> Registers every generated shape mesh, keyed by the id a level file stores. </summary>
+        public void RegisterGameDefined(ShapePresetLibraryScriptable library)
         {
-            if (library == null || shapes == null) return;
+            if (library == null) return;
 
-            for (var index = 0; index < shapes.Count; index++)
+            foreach (var entry in library.Entries)
             {
-                var shape = shapes[index];
-                if (shape == null) continue;
+                if (entry?.Mesh == null) continue;
 
-                var mesh = library.GetMesh(index);
-                if (mesh == null) continue;
-
-                var shapeId = shape.ShapeId;
+                var shapeId = entry.ShapeId;
                 if (_meshIds.ContainsKey(shapeId)) continue;
 
-                _meshIds[shapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(mesh).value;
-                _meshes[shapeId] = mesh;
+                _meshIds[shapeId] = (int)_entitiesGraphicsSystem.RegisterMesh(entry.Mesh).value;
+                _meshes[shapeId] = entry.Mesh;
             }
         }
 

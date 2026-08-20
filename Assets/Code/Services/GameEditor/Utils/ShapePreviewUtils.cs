@@ -8,12 +8,11 @@ namespace BH.Services.GameEditor.Utils
 {
     /// <summary>
     /// Resolves a ShapeId to its triangle geometry / display name, for read-only preview via
-    /// ShapePreviewCanvas and inspector/picker labels. Game-defined shapes
-    /// (GameResources.CompositeShapes) are a small IReadOnlyList (linear-scanned) matched by
-    /// equality; user-defined ones (the current level's Resources.CompositeShapes) are a
-    /// Dictionary&lt;ShapeId,...&gt; (direct lookup) — a Guid id has no range shortcut to pick a bucket
-    /// ahead of time, so game-defined is always tried first. Only called when a preview/label needs
-    /// (re)drawing, never per-frame.
+    /// ShapePreviewCanvas and inspector/picker labels. Both tiers are dictionary lookups now -
+    /// game-defined against ShapePresetLibraryScriptable's own index, user-defined against the
+    /// level's Resources.CompositeShapes. It used to LINEAR-SCAN the game-defined list, which was
+    /// survivable while that list was 78 entries long and is not at 497. A Guid id has no range
+    /// shortcut to pick a tier ahead of time, so game-defined is always tried first.
     /// </summary>
     public static class ShapePreviewUtils
     {
@@ -22,18 +21,17 @@ namespace BH.Services.GameEditor.Utils
         // sitting somewhere neither the renderer nor collision put it. Both now read the authored
         // coordinates, which is exactly what the mesh is built from.
         //
-        // A preset reaching past [-0.5, 0.5] therefore draws slightly outside this canvas's box. That
-        // is honest: it is where the shape actually is, and hiding it would put the preview back in
-        // the business of disagreeing with the game.
+        // Nothing draws outside the canvas's box any more either: a built-in shape is AABB-centred
+        // and inside [-0.5, 0.5] by construction, and a level's own geometry is clamped into the
+        // same box by ShapeGeometryUtils.Sanitize.
 
         public static IEnumerable<(Vector2 P1, Vector2 P2, Vector2 P3)> GetTriangles(
             GameResources gameResources, GameData gameData, ShapeId shapeId)
         {
-            foreach (var shape in gameResources.CompositeShapes)
+            var presets = gameResources.ShapePresets;
+            if (presets != null && presets.TryGet(shapeId, out var preset))
             {
-                if (shape == null || shape.ShapeId != shapeId) continue;
-
-                foreach (var t in shape.Triangles)
+                foreach (var t in preset.Triangles)
                     yield return (
                         new Vector2(t.point1.x, t.point1.y),
                         new Vector2(t.point2.x, t.point2.y),
@@ -62,14 +60,15 @@ namespace BH.Services.GameEditor.Utils
         }
 
         // A raw ShapeId is a Guid string - not something a small inspector/picker label can show
-        // readably, so resolve it to whatever name is actually available: the game-defined
-        // ScriptableObject's own asset name, or the user-defined CompositeShape's authored ShapeName.
+        // readably, so resolve it to whatever name is actually available: the generated catalogue
+        // name (Hexagon_S4_2_T8_I, which decodes what the shape IS), or the user-defined
+        // CompositeShape's authored ShapeName.
         public static string GetDisplayName(GameResources gameResources, GameData gameData, ShapeId shapeId)
         {
             if (!shapeId.IsEnabled()) return "(none)";
 
-            foreach (var shape in gameResources.CompositeShapes)
-                if (shape != null && shape.ShapeId == shapeId) return shape.name;
+            var presets = gameResources.ShapePresets;
+            if (presets != null && presets.TryGet(shapeId, out var preset)) return preset.Name;
 
             if (gameData.ValidLevel && gameData.Level.Resources.CompositeShapes.TryGetValue(shapeId, out var composite))
                 return string.IsNullOrEmpty(composite.ShapeName) ? "(unnamed)" : composite.ShapeName;

@@ -25,9 +25,8 @@ namespace BH.Services.GameEditor.Utils
         private const float PositionArrowHeadSize = 0.375f; // +25% over the original 0.3
         public const float PositionCenterSize = 0.35f;
 
-        // Assumes the Triangle texture's apex faces +Y at rotation=0 (equilateral, pivot at
-        // alignment.equilateral3) - verify in the Editor once the arrowhead is visible; if it looks
-        // rotated 90 degrees off, flip this to +PI/2 instead.
+        // Assumes the Triangle shape's apex faces +Y at rotation=0 - verify in the Editor once the
+        // arrowhead is visible; if it looks rotated 90 degrees off, flip this to +PI/2 instead.
         private const float TriangleDefaultFacingOffsetRadians = -math.PI / 2f;
 
         public static RectTransform2D BuildAxisShaft(float2 origin, float2 axisDirection, float layer, float sizeMultiplier)
@@ -43,8 +42,13 @@ namespace BH.Services.GameEditor.Utils
             // handles here - CollisionUtils.LocalToGlobalFast scales by FullSize (size * scale) now,
             // the same product the renderer uses, so either field would place the hit-test collider
             // on the drawn quad.
+            // The DEFAULT pivot, not alignment.equilateral3, and the change came with the shape
+            // library: every built-in shape is AABB-centred now, so (0.5, 0.5) already puts the
+            // triangle's own box on the arrow's tip. equilateral3 used to mean exactly that and now
+            // means "rotate about the centroid", which would draw the head a seventh of its size
+            // high.
             return new RectTransform2D(tip, layer, angle, defaults.size,
-                new float2(headSize, headSize), defaults.anchor_min, defaults.anchor_max, alignment.equilateral3);
+                new float2(headSize, headSize), defaults.anchor_min, defaults.anchor_max, defaults.pivot);
         }
 
         public static RectTransform2D BuildCenterHandle(float2 origin, float layer, float sizeMultiplier)

@@ -18,7 +18,7 @@ namespace BH.Services.Shared.Avatars
         // The one field here that is not stored as itself. ShapeId wraps a System.Guid, which Unity
         // does not serialize at all - a plain `public ShapeId` field silently persists as nothing and
         // comes back Null, i.e. an avatar with no body and no error to explain it. SerializableGuid
-        // is the project's existing answer (see CompositeShapeScriptable, same shape: store the guid,
+        // is the project's existing answer (see ShapePresetEntry, same shape: store the guid,
         // build the id on read), so the indirection is here rather than at every call site.
 
         [SerializeField] private SerializableGuid _backgroundShape;
@@ -50,7 +50,7 @@ namespace BH.Services.Shared.Avatars
 
         public static AvatarSkinState Default = new()
         {
-            _backgroundShape = new SerializableGuid(ShapeId.Square.value),
+            _backgroundShape = new SerializableGuid(ShapeId.Square.Fill.value),
             backgroundTextureId = TextureResourceId.Null,
             colorBackground = new float4(0.5137255f, 0.7607844f, 0.9568628f, 1f),
             colorEyes = new float4(1f, 1f, 1f, 1f),

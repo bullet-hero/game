@@ -167,7 +167,7 @@ namespace BH.Services.GameEditor.Services
             if (circle.Radius > 0f)
             {
                 _candidates.Add(new Candidate(
-                    ColliderOverlayMath.BuildPlayerTransform(circle.Position, circle.Radius, 0f), ShapeId.Circle));
+                    ColliderOverlayMath.BuildPlayerTransform(circle.Position, circle.Radius, 0f), ShapeId.Circle.Fill));
             }
         }
 

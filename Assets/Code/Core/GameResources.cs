@@ -66,16 +66,13 @@ namespace BH.Core
         [SerializeField] private AudioResourceScriptable[] _audioPresets = Array.Empty<AudioResourceScriptable>();
         public IReadOnlyList<AudioResourceScriptable> AudioPresets => _audioPresets;
         
-        [SerializeField] private CompositeShapeScriptable[] _compositeShapes = Array.Empty<CompositeShapeScriptable>();
-        public IReadOnlyList<CompositeShapeScriptable> CompositeShapes => _compositeShapes;
-
-        // Baked from _compositeShapes above by Core.Editor's ShapeMeshBaker, index-aligned with that
-        // array. It used to be aligned with the atlas cell index instead, which was the same number
-        // by construction (cell i -> TextureResourceId i+1 -> preset "{i+1}_Name") - with the atlas
-        // gone the array is the only ordering left, and it is the one the bake already walked.
-        // Null until the first bake; an index that resolves to no mesh draws nothing.
-        [SerializeField] private ShapeMeshLibraryScriptable _shapeMeshes;
-        public ShapeMeshLibraryScriptable ShapeMeshes => _shapeMeshes;
+        // ONE ASSET CARRIES BOTH HALVES NOW. This used to be a 78-long array of
+        // CompositeShapeScriptable plus a separate ShapeMeshLibraryScriptable that had to stay
+        // index-aligned with it; the catalogue is 497 entries and each entry owns its own baked
+        // mesh, so there is no second array left to disagree with. See
+        // ShapePresetLibraryScriptable - it is generated output, never authored by hand.
+        [SerializeField] private ShapePresetLibraryScriptable _shapePresets;
+        public ShapePresetLibraryScriptable ShapePresets => _shapePresets;
 
         [SerializeField] private EasePresetScriptable[] _easePresets = Array.Empty<EasePresetScriptable>();
         public IReadOnlyList<EasePresetScriptable> EasePresets => _easePresets;

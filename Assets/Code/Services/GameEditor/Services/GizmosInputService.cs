@@ -353,7 +353,7 @@ namespace BH.Services.GameEditor.Services
         // the whole disc is grabbable, not just a thin band near the rendered ring (visual is
         // untouched, this only affects what counts as a hit).
         private static ShapeId ColliderIdFor(GizmoHandlePart part)
-            => part == GizmoHandlePart.Ring ? ShapeId.Circle : ShapeId.Square;
+            => part == GizmoHandlePart.Ring ? ShapeId.Circle.Fill : ShapeId.Square.Fill;
 
         // Grabbing a shaft behaves exactly like grabbing its own head/box - translate the part
         // before it's ever seen by the drag/track logic below.

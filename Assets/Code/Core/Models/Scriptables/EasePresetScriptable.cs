@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BH.Core.Models.Scriptables
 {
     /// <summary>
-    /// One preview curve per EaseType, baked ahead of time (mirrors CompositeShapeScriptable's
+    /// One preview curve per EaseType, baked ahead of time (mirrors ShapePresetLibraryScriptable's
     /// "pre-baked shape data, drawn later via Painter2D" pattern - see EasePreviewCanvas/
     /// EaseSelectorView). The author creates one asset per EaseType (GameResources.EasePresets)
     /// and (re)bakes Points via the Regenerate context menu below whenever Easings.Get changes.

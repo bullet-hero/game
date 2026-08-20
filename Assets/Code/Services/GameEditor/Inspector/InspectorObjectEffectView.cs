@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Collections.Generic;
 using System;
 using BH.Core;
@@ -312,7 +312,7 @@ namespace BH.Services.GameEditor.Inspector
         }
 
         // Both rows allow None, for two different reasons: a None shape draws no particles at all
-        // (the quad is ShapeId.Square, the field's default), a None texture is the default and draws
+        // (the quad is ShapeId.Square.Fill, the field's default), a None texture is the default and draws
         // an untextured particle - see EffectRules.Core.
         private void OnShapeIdClicked(ClickEvent evt)
         {

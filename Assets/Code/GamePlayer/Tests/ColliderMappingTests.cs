@@ -26,7 +26,11 @@ namespace BH.GamePlayer.Tests
             new(-0.5f, -0.5f),
             new(0.5f, -0.5f),
             new(0f, 0.5f),
-            new(-0.58f, 0.31f), // outside [-0.5, 0.5] - 31 of the 80 presets are, see ShapeMeshUtils
+            // Outside [-0.5, 0.5] on purpose. No shape the game SHIPS reaches past its own rect any
+            // more - the built-in library is AABB-centred and audited for it - but the mapping this
+            // pins must not care where a vertex sits, and a hand-written level file is not obliged
+            // to be sane.
+            new(-0.58f, 0.31f),
         };
 
         private static RectTransform2D[] Transforms()

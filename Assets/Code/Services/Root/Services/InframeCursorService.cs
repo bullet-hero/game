@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core;
 using BH.Core.Services.Pools;
 using BH.GamePlayer;
@@ -147,9 +147,9 @@ namespace BH.Services.Root.Services
             _backId = _idPool.Get();
             _frontId = _idPool.Get();
 
-            _builder.AddInframeShape(_backId, ObjectId.Null, true, ShapeId.Circle,
+            _builder.AddInframeShape(_backId, ObjectId.Null, true, ShapeId.Circle.Fill,
                 RectTransform2D.Zero, BackColor, ref _gameData.LevelState);
-            _builder.AddInframeShape(_frontId, ObjectId.Null, true, ShapeId.Circle,
+            _builder.AddInframeShape(_frontId, ObjectId.Null, true, ShapeId.Circle.Fill,
                 RectTransform2D.Zero, FrontColor, ref _gameData.LevelState);
 
             _hasObjects = true;

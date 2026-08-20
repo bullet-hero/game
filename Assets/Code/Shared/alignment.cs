@@ -1,4 +1,4 @@
-﻿// ReSharper disable InconsistentNaming
+// ReSharper disable InconsistentNaming
 
 using System.Runtime.CompilerServices;
 using Unity.Mathematics;
@@ -66,25 +66,60 @@ namespace BH.Shared
             get => new(1.0f, 1.0f);
         }
         
+        // THESE ARE THE PIVOT THAT ROTATES A SHAPE ABOUT ITS CENTRE OF MASS, and the direction
+        // matters because it reversed. Every built-in shape's geometry is centred on its BOUNDING
+        // BOX now, so the default pivot (0.5, 0.5) already puts the transform on the box centre -
+        // which is what an editor wants to drag, size and align against, and what every gizmo and
+        // the object picker already assume. What it is NOT is where a polygon balances: for an
+        // odd-sided one the two are up to 0.145 apart, and rotating about the box centre makes a
+        // pentagon wobble instead of spin.
+        //
+        // So the numbers below are what an author picks when they want the second behaviour. They
+        // used to mean the opposite - the geometry was centred on the centroid and these moved it
+        // onto the box - and the values barely changed, because it is one offset seen from either
+        // end. They are exact now (ShapeCatalogService.GetCentroidPivot); the previous set was
+        // hand-computed and drifted in the fifth decimal.
+        //
+        // ONLY FORMS WHOSE TWO CENTRES DIFFER APPEAR HERE. Every even-sided polygon and the circle
+        // balance exactly on their box centre, so their answer is center_middle and giving them a
+        // constant of their own would only invite the question of which to use.
+
+        /// <summary> Centre of mass of the right triangle, as a pivot. </summary>
+        public static float2 rightTriangle
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(0.3333333f, 0.3333333f);
+        }
+
+        /// <summary> Centre of mass of the equilateral triangle, as a pivot. </summary>
         public static float2 equilateral3
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => new(0.5f, 0.355570f); // 1f / cos(-30°) / 2f = 0.577350269189625764
+            get => new(0.5f, 0.3556624f);
         }
+        /// <summary> Centre of mass of the regular pentagon, as a pivot. </summary>
         public static float2 equilateral5
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => new(0.5f, 0.449739f); // 1f / cos(18°) / 2f = 0.525731112119133606
+            get => new(0.5f, 0.4497972f);
         }
+        /// <summary> Centre of mass of the regular heptagon, as a pivot. </summary>
         public static float2 equilateral7
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => new(0.5f, 0.474765f); // 1f / cos((90-360/7*2)°) / 2f = 0.512858431636276949
+            get => new(0.5f, 0.4746055f);
         }
+        /// <summary> Centre of mass of the regular nonagon, as a pivot. </summary>
         public static float2 equilateral9
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => new(0.5f, 0.484907f); // 1f / cos((90-360/9*2)°) / 2f = 0.507713305942872492
+            get => new(0.5f, 0.4846906f);
+        }
+        /// <summary> Centre of mass of the regular hendecagon, as a pivot. </summary>
+        public static float2 equilateral11
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => new(0.5f, 0.4897691f);
         }
     }
 }
