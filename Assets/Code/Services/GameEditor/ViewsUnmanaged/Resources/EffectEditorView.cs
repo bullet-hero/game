@@ -59,7 +59,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
             LevelEffectsService effectsService, RegistryManager registryManager, GameResources gameResources,
-            SearchPickerView picker,
+            SearchPickerView picker, ReferenceNameService names,
             CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
             VisualElement root) : base(root)
         {
@@ -75,7 +75,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _regenerateId = Root.Q<Button>("effect-editor-regenerate-id");
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
-            _coreView = new InspectorEffectCoreView(root, settings, registryManager, picker,
+            _coreView = new InspectorEffectCoreView(root, settings, registryManager, picker, names,
                 editor, operationPool, gameData, gameResources);
             _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData);
@@ -91,6 +91,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _regenerateId.SubscribeCallback<ClickEvent>(OnRegenerateIdClicked).AddTo(_disposables);
         }
         protected override void DisposeImpl()

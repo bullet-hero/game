@@ -75,5 +75,32 @@ namespace BH.Services.GameEditor.Utils
 
             return "(missing)";
         }
+
+        // The same two lookups, minus the placeholder answers. Those belong to a PICKER CELL, which
+        // draws the shape beside them - "(unnamed)" next to a preview is enough to pick by. A caller
+        // with no preview (a picker button's own text) needs the id instead, and false is what lets
+        // it fall back to one; see ReferenceNameService.
+
+        /// <summary> The shape's own name, when it has one - the catalogue name for a game-defined
+        /// preset, the authored ShapeName for a level's own. </summary>
+        public static bool TryGetName(GameResources gameResources, GameData gameData, ShapeId shapeId,
+            out string name)
+        {
+            name = null;
+            if (!shapeId.IsEnabled()) return false;
+
+            var presets = gameResources?.ShapePresets;
+            if (presets != null && presets.TryGet(shapeId, out var preset))
+            {
+                name = preset.Name;
+                return !string.IsNullOrEmpty(name);
+            }
+
+            if (gameData == null || !gameData.ValidLevel) return false;
+            if (!gameData.Level.Resources.CompositeShapes.TryGetValue(shapeId, out var composite)) return false;
+
+            name = composite.ShapeName;
+            return !string.IsNullOrEmpty(name);
+        }
     }
 }

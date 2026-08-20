@@ -1,6 +1,7 @@
 .timeline-item {
     background-color: var(--color-background2);
     border-color: var(--color-background3);
+    border-radius: var(--radius-small);
 }
 .timeline-item:hover {
     border-color: var(--color-btn-background-hovered);

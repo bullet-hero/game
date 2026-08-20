@@ -14,6 +14,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -27,6 +28,7 @@ namespace BH.Services.GameEditor.Inspector
     {
         private readonly StringLocalizedEditorView _localizedEditor;
         private readonly SearchPickerView _picker;
+        private readonly ReferenceNameService _names;
         private readonly TextAlignmentGridWrapper _alignment;
 
         private readonly Foldout _foldout;
@@ -45,10 +47,12 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
-            SearchPickerView picker, VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
+            SearchPickerView picker, ReferenceNameService names,
+            VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
         {
             _localizedEditor = localizedEditor;
             _picker = picker;
+            _names = names;
 
             _foldout = root.Q<Foldout>("inspector-text-foldout");
 
@@ -124,7 +128,7 @@ namespace BH.Services.GameEditor.Inspector
             _text.SetMixed(!MixedValue.AllEqual(objects, o => o.Text?.ToString()));
 
             MixedValueUI.Write(_fontId, !MixedValue.AllEqual(objects, o => o.FontResourceId),
-                Object.FontResourceId.ToString());
+                _names.Format("Font", Object.FontResourceId));
 
             var wrapAgrees = MixedValue.TryGetCommon(objects, o => o.WordWrap, out var commonWrap);
             MixedValueUI.Write(_wordWrap, !wrapAgrees, commonWrap);

@@ -80,7 +80,7 @@ namespace BH.Services.GameEditor.Tests
         public void SetUp()
         {
             _settings = ScriptableObject.CreateInstance<EditorSettings>();
-            _builder = new GeneratorFormBuilder(_settings, null, null, null, null, null, null);
+            _builder = new GeneratorFormBuilder(_settings, null, null, null, null, null, null, null);
         }
 
         [TearDown]

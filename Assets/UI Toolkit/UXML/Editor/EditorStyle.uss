@@ -3,7 +3,7 @@
     color: var(--color-foreground1);
     background-color: var(--color-btn-background);
     border-width: 0;
-    border-radius: 0;
+    border-radius: var(--radius-small);
     font-size: var(--size-text-min);
     margin: 2px;
     padding: 10px;
@@ -164,7 +164,7 @@
 .timeline-point.timeline-beat-item {
     background-image: none;
     background-color: var(--color-background2);
-    border-radius: 3px;
+    border-radius: var(--radius-small);
     border-width: 2px;
     border-color: var(--color-background3);
 }
@@ -173,4 +173,31 @@
 }
 .timeline-point.timeline-beat-item:checked {
     border-color: var(--color-btn-background-focused);
+}
+
+
+/* ============================================================
+   panels
+   ============================================================ */
+
+/* The editor's frame. NOTHING paints behind these: the screen root is transparent and the level
+   itself renders through it, so the three docked panels and the transport bar read as cards laid
+   over the viewport rather than as chrome cut into it. Their radius is `.bg1`'s; what has to live
+   here is the GAP, and it is not decoration - two rounded panels that touch leave a lens-shaped
+   notch where their corners meet, which reads as a rendering defect rather than as a border. The
+   number is this screen's, not every screen's, which is why it is not in Style.uss. */
+#left-panel,
+#right-panel,
+#bottom-panel {
+    margin: 4px;
+}
+
+/* The transport bar is a panel too, but it is the one that carries its ground inline rather than
+   through `.bg1`, so it takes both halves here. Left/right margins only: it is already separated
+   from the panels above and below it by THEIR margins, and a fourth gap there would read as a
+   missing element. */
+#timeline-panel {
+    margin: 0 4px 0 4px;
+    border-radius: var(--radius-panel);
+    overflow: hidden;
 }

@@ -48,22 +48,25 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
+            // ONE running counter across both tiers - see EffectSearchProvider for why.
+            var order = 0;
+
             foreach (var preset in _gameResources.FontPresets)
-                output.Add(Build(preset.FontResourceId, SearchOrigin.Game));
+                output.Add(Build(preset.FontResourceId, order++));
 
             if (_gameData.ValidLevel)
             {
                 foreach (var resource in _gameData.Level.Resources.Fonts.Values)
-                    output.Add(Build(resource.FontResourceId, SearchOrigin.User));
+                    output.Add(Build(resource.FontResourceId, order++));
             }
 
             return Completed;
         }
 
-        private SearchEntry Build(FontResourceId id, SearchOrigin origin)
-            => SearchEntry.Of(Domain, origin, SearchPayload.Of(id),
+        private SearchEntry Build(FontResourceId id, int order)
+            => SearchEntry.Of(Domain, SearchPayload.Of(id),
                 SearchResourceTitles.ForFont(_registryManager, _resourceManager, id),
-                id.value.ToString());
+                id.value.ToString(), order: order);
 
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
         {

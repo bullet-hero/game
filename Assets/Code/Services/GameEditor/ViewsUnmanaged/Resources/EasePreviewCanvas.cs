@@ -19,11 +19,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly EditorSettings _settings;
         private readonly List<Vector2> _points = new();
 
+        // Same size-dependence, and the same picker, as ShapePreviewCanvas - see its constructor for
+        // why a canvas filled before its panel is shown draws nothing without this.
         public EasePreviewCanvas(EditorSettings settings)
         {
             _settings = settings;
             pickingMode = PickingMode.Ignore;
             generateVisualContent += OnGenerateVisualContent;
+            RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
         }
 
         public void SetPoints(IEnumerable<Vector2> points)

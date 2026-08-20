@@ -7,7 +7,7 @@
     <ui:Template name="ControlsPriorityPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsPriorityPanel.uxml"/>
     <ui:Template name="ControlsUnsupportedPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsUnsupportedPanel.uxml"/>
     <ui:Template name="ControlsDevicePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDevicePanel.uxml"/>
-    <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
+    <ui:VisualElement name="container" class="bg1 safe-area-bleed" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement style="flex-grow: 1; width: 15%;">
             <ui:Label text="Settings" name="Label" class="container1 text1" style="-unity-text-align: middle-center; padding-top: 12px; padding-right: 12px; padding-bottom: 12px; padding-left: 12px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px;">
                 <Bindings>
@@ -82,6 +82,10 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(72077217886208)"/>
                         </Bindings>
                     </ui:IntegerField>
+                    <ui:Label text="Anti Aliasing" name="" class="header text1" style="-unity-font-style: bold;"/>
+                    <ui:DropdownField label="Type" name="graphics-antialiasing-type" choices="None,MSAA,FXAA" index="1" tooltip="How edges are smoothed. MSAA is the default and the one that fits this game&apos;s content - every shape is real geometry, so it resolves exactly what aliases without softening anything else. FXAA costs one full-screen pass no matter how much the level overdraws, which is the only reason to prefer it on a weak device; it blurs thin outlines." class="dropdown2"/>
+                    <ui:DropdownField label="MSAA Samples" name="graphics-antialiasing-msaa" choices="x2,x4,x8" index="0" tooltip="Samples per pixel MSAA takes. Read only while Type is MSAA. Higher is cleaner and costs more the more transparent shapes overlap, since blending resolves per sample - x2 is where a phone should stay, x4 is what a desktop can afford." class="dropdown2"/>
+                    <ui:Toggle label="HDR" name="graphics-antialiasing-hdr" value="false" tooltip="Render into an HDR target. Off everywhere by default: nothing this game draws needs values above 1, and HDR doubles the bandwidth anti-aliasing already multiplies." class="toggle1"/>
                     <ui:Label text="Graphics Audio" name="" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85869465169920)"/>
@@ -267,6 +271,7 @@
                     </ui:FloatField>
                     <ui:Toggle label="Multi Select Requires Hold" name="game-editor-multi-select-requires-hold" value="true" tooltip="On: multi-selection only applies while Ctrl is held, so a plain click replaces the selection. Off: once multi-select mode is on, every click adds to it." class="toggle1"/>
                     <ui:Toggle label="Preview Collider On Select" name="game-editor-preview-collider-on-select" value="false" tooltip="Draw the collider of every selected object as a translucent fill. Off by default: the fill covers the object you are working on. The viewport&apos;s collider view button shows every collider in the frame instead." class="toggle1"/>
+                    <ui:Toggle label="Pick Invisible AABB" name="game-editor-pick-invisible-aabb" value="false" tooltip="Pick objects by their whole rect instead of what they draw. Off by default: a click on a shape hits its own geometry or its collider, so the empty padding around a slice or a ring belongs to whatever is behind it. An object with no shape and no collider is picked by its rect either way." class="toggle1"/>
                     <ui:FloatField label="Grid Size" value="1" name="game-editor-grid-size" tooltip="Side of one cell of the editor&apos;s viewport grid, in world units. A position drag snaps onto half of it, so both the crossings and the cell centres are reachable." class="field1"/>
                     <ui:Slider label="Grid Opacity" value="0.25" high-value="1" name="game-editor-grid-opacity" tooltip="How strongly the viewport grid&apos;s lines show. Their colour is always the inverse of the camera background of the current frame; this is the only part of it that is authored." class="slider1"/>
                     <ui:DropdownField label="Level Serialize Mode" name="game-editor-level-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format new levels are created with - level and metadata files alike. Reading always follows the file itself, so this never makes existing levels unreadable." class="dropdown2"/>

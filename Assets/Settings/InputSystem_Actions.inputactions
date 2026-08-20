@@ -133,6 +133,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "SearchCommands",
+                    "type": "Button",
+                    "id": "9f2c14b8-5d0a-47e6-8c3b-1a7d6e905f42",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "BeatTap",
                     "type": "Button",
                     "id": "3a1f5c72-8b64-4c0e-9d21-7f6a0b5e4c11",
@@ -646,6 +655,50 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Search",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "Ctrl+Shift+P",
+                    "id": "5e8a37c1-9b24-4f60-a1d7-c30b8e46915a",
+                    "path": "TwoModifiers",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "SearchCommands",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "modifier1",
+                    "id": "a83c05e7-4f19-42d8-b6e0-5c71a92d38f4",
+                    "path": "<Keyboard>/ctrl",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "SearchCommands",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "modifier2",
+                    "id": "c92e40a6-7d13-4b85-9f2c-6a80e1d5473b",
+                    "path": "<Keyboard>/shift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "SearchCommands",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "binding",
+                    "id": "d05f61b3-8e27-4c94-a3d6-72b1f9c08e5d",
+                    "path": "<Keyboard>/p",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "SearchCommands",
                     "isComposite": false,
                     "isPartOfComposite": true
                 },

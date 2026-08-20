@@ -123,19 +123,28 @@ namespace BH.GamePlayer.Providers
         // sort it differently, and the picker's click-again-to-go-deeper only means anything against
         // a stable one. Sorted over the live prefix alone - the buffer behind it is stale.
 
-        /// <summary> Every ACTIVE object whose rect contains the point, nearest layer first. Returns
+        /// <summary> Every ACTIVE object under the point, nearest layer first - by its own drawn
+        /// shape or collider where it has one, by its rect otherwise (see PickObjectsJob). Returns
         /// how many were written; the buffer bounds it. </summary>
-        public static int PickAll(float2 point, ref LevelFrameState levelFrameState, NativeArray<PickResult> buffer)
+        /// <param name="pickInvisibleAABB">Ignore silhouettes and pick every object by its whole
+        /// rect - the author's own preference (GameEditorSettings.PickInvisibleAABB).</param>
+        public static int PickAll(float2 point, bool pickInvisibleAABB, ref LevelState levelState,
+            ref LevelFrameState levelFrameState, NativeArray<PickResult> buffer)
         {
             var resultsCountRef = new NativeReference<int>(0, Allocator.TempJob);
 
-            var job = new PickObjectsAABBJob
+            var job = new PickObjectsJob
             {
                 PositionData = point,
+                PickInvisibleAABB = pickInvisibleAABB,
 
                 Ids = levelFrameState.FrameIds.Ids,
                 GlobalTransforms = levelFrameState.FrameInstances.GlobalTransforms,
                 GlobalActiveMasks = levelFrameState.FrameInstances.GlobalActiveMasks,
+
+                ShapeIds = levelState.ShapeInstances.Shapes,
+                ColliderIds = levelState.ShapeInstances.Colliders,
+                CompositeShapes = levelState.CompositeShapes.CompositeShapes,
 
                 Results = buffer,
                 ResultsCount = resultsCountRef,

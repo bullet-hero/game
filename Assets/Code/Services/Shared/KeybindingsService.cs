@@ -32,8 +32,11 @@ namespace BH.Services.Shared
         public readonly InputAction DuplicateAction = InputSystem.actions.FindAction("Duplicate");
 
         // A Ctrl composite for the same reason the clipboard trio is: a bare F is a character an
-        // author types into every name field on the screen.
+        // author types into every name field on the screen. The command half takes Ctrl+Shift+P, the
+        // key every editor with a command palette uses - and a second modifier because Ctrl+P is the
+        // browser's print dialog on WebGL, which the editor cannot take back.
         public readonly InputAction SearchAction = InputSystem.actions.FindAction("Search");
+        public readonly InputAction SearchCommandsAction = InputSystem.actions.FindAction("SearchCommands");
 
         // The editor's tap-tempo key. A bare key like Delete rather than a Ctrl composite: it is
         // pressed dozens of times in a row, in time with the music, and a modifier would be held
@@ -79,6 +82,7 @@ namespace BH.Services.Shared
         public IDisposable SubscribePaste(Handler handler) => SubscribeImpl(PasteAction, handler);
         public IDisposable SubscribeDuplicate(Handler handler) => SubscribeImpl(DuplicateAction, handler);
         public IDisposable SubscribeSearch(Handler handler) => SubscribeImpl(SearchAction, handler);
+        public IDisposable SubscribeSearchCommands(Handler handler) => SubscribeImpl(SearchCommandsAction, handler);
         
         public IDisposable SubscribeBeatTap(Handler handler) => SubscribeImpl(BeatTapAction, handler);
 

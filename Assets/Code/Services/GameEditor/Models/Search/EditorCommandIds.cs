@@ -25,6 +25,7 @@ namespace BH.Services.GameEditor.Models.Search
 
         public const string DeleteSelection = "cmd_editor_delete-selection";
         public const string SelectionSummary = "cmd_editor_selection-summary";
+        public const string Ping = "cmd_editor_ping";
 
         public const string AddRect = "cmd_editor_add-rect";
         public const string AddShape = "cmd_editor_add-shape";
@@ -37,7 +38,8 @@ namespace BH.Services.GameEditor.Models.Search
         public const string OpenLevelSettings = "cmd_editor_open-level-settings";
         public const string OpenEditorSettings = "cmd_editor_open-editor-settings";
         public const string OpenSettings = "cmd_editor_open-settings";
-        public const string OpenSearch = "cmd_editor_open-search";
+        public const string OpenSearchContent = "cmd_editor_open-search-content";
+        public const string OpenSearchCommands = "cmd_editor_open-search-commands";
 
         public const string ToggleMinimizePanels = "cmd_editor_toggle-minimize-panels";
         public const string ToggleMute = "cmd_editor_toggle-mute";

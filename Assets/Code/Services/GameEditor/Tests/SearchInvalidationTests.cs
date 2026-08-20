@@ -113,11 +113,27 @@ namespace BH.Services.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Resolve_KeyframeEdit_DirtiesKeyframesOnly()
+        public void Resolve_KeyframeEdit_DirtiesNothing()
         {
             var result = SearchInvalidation.Resolve(new OpKeyPosition(), _patched);
 
-            Assert.AreEqual(SearchDomainMask.Keyframe, result.FullRebuild);
+            Assert.AreEqual(SearchDomainMask.None, result.FullRebuild,
+                "no entry carries a keyframe, so nothing about the index went stale");
+            Assert.AreEqual(0, result.PatchedCount);
+        }
+
+        // The audio family is the one keyframe family that still dirties something, and only its own
+        // domain: the row it draws is a track's name and span, which sit on the LevelTrack a volume
+        // key hangs off. Conservative rather than derived, and cheap - there are a handful of tracks.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Resolve_AudioKeyframeEdit_DirtiesTheTrackDomainOnly()
+        {
+            var result = SearchInvalidation.Resolve(new OpKeyVolume(), _patched);
+
+            Assert.AreEqual(SearchDomainMask.AudioTrack, result.FullRebuild);
             Assert.AreEqual(0, result.PatchedCount);
         }
 

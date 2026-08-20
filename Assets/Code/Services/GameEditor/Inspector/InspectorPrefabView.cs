@@ -31,6 +31,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly SearchPickerView _picker;
         private readonly PrefabModeService _prefabModeService;
         private readonly SelectionService _selection;
+        private readonly ReferenceNameService _names;
 
         private readonly Foldout _foldout;
         private readonly Button _prefabId;
@@ -42,12 +43,13 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SearchPickerView picker, PrefabModeService prefabModeService,
-            SelectionService selection, VisualElement root)
+            SelectionService selection, ReferenceNameService names, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _picker = picker;
             _prefabModeService = prefabModeService;
             _selection = selection;
+            _names = names;
 
             _foldout = root.Q<Foldout>("inspector-prefab-foldout");
             _prefabId = root.Q<Button>("inspector-prefab-id");
@@ -84,9 +86,12 @@ namespace BH.Services.GameEditor.Inspector
             var template = GameData.ValidLevel && Object.PrefabId.IsEnabled()
                 && GameData.Level.Resources.Prefabs.TryGetValue(Object.PrefabId, out var found) ? found : null;
 
+            // A dangling id shows the id rather than "Select prefab object": the placement DOES
+            // reference a template, it is the template that is gone, and the two states are not the
+            // same thing to fix.
             var templateAgrees = MixedValue.AllEqual(objects, o => o.PrefabId);
-            MixedValueUI.Write(_prefabId, !templateAgrees, template != null
-                ? (string.IsNullOrEmpty(template.Name) ? Object.PrefabId.ToString() : template.Name)
+            MixedValueUI.Write(_prefabId, !templateAgrees, Object.PrefabId.IsEnabled()
+                ? _names.Format("Prefab", Object.PrefabId)
                 : "Select prefab object");
 
             // Only one of the two is ever shown: "Edit Prefab" enters Prefab Mode for THIS

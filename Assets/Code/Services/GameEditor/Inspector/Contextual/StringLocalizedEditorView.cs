@@ -26,6 +26,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     /// </summary>
     public class StringLocalizedEditorView : View
     {
+        // Not Root: this view is registered on the TEMPLATE CONTAINER, and the dim backdrop is the
+        // instance inside it - a press lands on that, never on the container wrapping it.
+        private readonly VisualElement _backdrop;
+
         private readonly VisualElement _rows;
         private readonly Button _addLanguage;
         private readonly Button _cancel;
@@ -37,6 +41,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         public StringLocalizedEditorView(VisualElement root) : base(root)
         {
+            _backdrop = Root.Q<VisualElement>("string-localized-editor-view");
             _rows = Root.Q<VisualElement>("string-localized-rows");
             _addLanguage = Root.Q<Button>("string-localized-add");
             _cancel = Root.Q<Button>("cancel");
@@ -49,6 +54,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _addLanguage.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
+            _backdrop.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

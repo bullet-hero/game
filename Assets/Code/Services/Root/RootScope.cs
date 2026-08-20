@@ -95,9 +95,17 @@ namespace BH.Services.Root
             // Before ScopeManager on purpose: the first screen is created from its Boot(), and the panel
             // it builds must already have a target texture to render into (see OverlayUIPanelService).
             builder.Register<OverlayUIPanelService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            
+
+            // Root-lifetime because it outlives every screen: each one registers its own panel root
+            // with it on build and unregisters on unload (see RootChildService).
+            builder.Register<SafeAreaService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<CameraColorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // Plain singleton, no interfaces: SettingsApplier owns when it is applied and restored,
+            // so this must not get an Initialize/Dispose of its own on top of that.
+            builder.Register<AntiAliasingApplier>(Lifetime.Singleton).AsSelf();
 
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

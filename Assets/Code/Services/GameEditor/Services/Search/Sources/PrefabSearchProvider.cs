@@ -38,11 +38,15 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         {
             if (!_gameData.ValidLevel) return Completed;
 
+            // One tier only - prefabs have no game-defined presets - but the counter still goes in, so
+            // an unnamed template keeps its place instead of moving as its neighbours are renamed.
+            var order = 0;
+
             foreach (var prefab in _gameData.Level.Resources.Prefabs.Values)
             {
-                output.Add(SearchEntry.Of(Domain, SearchOrigin.User, SearchPayload.Of(prefab.PrefabId),
+                output.Add(SearchEntry.Of(Domain, SearchPayload.Of(prefab.PrefabId),
                     string.IsNullOrEmpty(prefab.Name) ? Unnamed : prefab.Name,
-                    $"{prefab.Objects.Count} objects"));
+                    $"{prefab.Objects.Count} objects", order: order++));
             }
 
             return Completed;

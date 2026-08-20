@@ -86,6 +86,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _deleteLevelOpen.SubscribeCallback<ClickEvent>(DeleteLevelOpen).AddTo(_disposables);
             _deleteLevelConfirm.SubscribeCallback<ClickEvent>(_deleteLevelRunner.CallAsync).AddTo(_disposables);
             _deleteLevelCancel.SubscribeCallback<ClickEvent>(DeleteLevelCancel).AddTo(_disposables);
+            _confirmWindow.SubscribeBackdropClose(CloseConfirm).AddTo(_disposables);
             _levelFormatSave.SubscribeCallback<ClickEvent>(_levelFormatRunner.CallAsync).AddTo(_disposables);
             _metadataFormatSave.SubscribeCallback<ClickEvent>(_metadataFormatRunner.CallAsync).AddTo(_disposables);
             _afterBeatExport.SubscribeCallback<ClickEvent>(ExportToAfterBeat).AddTo(_disposables);
@@ -155,7 +156,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
         }
-        private void DeleteLevelCancel(ClickEvent evt)
+        private void DeleteLevelCancel(ClickEvent evt) => CloseConfirm();
+
+        private void CloseConfirm()
         {
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
         }

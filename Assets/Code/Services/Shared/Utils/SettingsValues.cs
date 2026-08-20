@@ -34,6 +34,10 @@ namespace BH.Services.Shared.Utils
         public readonly DropdownField Graphics_FramerateTarget;
         public readonly IntegerField Graphics_FixedFramerate;
         
+        public readonly DropdownField Graphics_AntiAliasing_Type;
+        public readonly DropdownField Graphics_AntiAliasing_Msaa;
+        public readonly Toggle Graphics_AntiAliasing_Hdr;
+
         public readonly Toggle Graphics_Audio_Render;
         public readonly Toggle Graphics_Audio_RenderEffects;
         public readonly Slider Graphics_Audio_ResyncJumpTime;
@@ -79,6 +83,7 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField GameEditor_CameraMaxSize;
         public readonly Toggle GameEditor_MultiSelectRequiresHold;
         public readonly Toggle GameEditor_PreviewColliderOnSelect;
+        public readonly Toggle GameEditor_PickInvisibleAABB;
         public readonly FloatField GameEditor_GridSize;
         public readonly Slider GameEditor_GridOpacity;
         public readonly DropdownField GameEditor_LevelSerializeMode;
@@ -106,6 +111,10 @@ namespace BH.Services.Shared.Utils
             Graphics_FramerateTarget = root.Q<DropdownField>("graphics-framerate-target");
             Graphics_FixedFramerate = root.Q<IntegerField>("graphics-fixed-framerate");
             
+            Graphics_AntiAliasing_Type = root.Q<DropdownField>("graphics-antialiasing-type");
+            Graphics_AntiAliasing_Msaa = root.Q<DropdownField>("graphics-antialiasing-msaa");
+            Graphics_AntiAliasing_Hdr = root.Q<Toggle>("graphics-antialiasing-hdr");
+
             Graphics_Audio_Render = root.Q<Toggle>("graphics-audio-render");
             Graphics_Audio_RenderEffects = root.Q<Toggle>("graphics-audio-render-effects");
             Graphics_Audio_ResyncJumpTime = root.Q<Slider>("graphics-audio-resync-jump-time");
@@ -147,6 +156,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMaxSize = root.Q<FloatField>("game-editor-camera-max-size");
             GameEditor_MultiSelectRequiresHold = root.Q<Toggle>("game-editor-multi-select-requires-hold");
             GameEditor_PreviewColliderOnSelect = root.Q<Toggle>("game-editor-preview-collider-on-select");
+            GameEditor_PickInvisibleAABB = root.Q<Toggle>("game-editor-pick-invisible-aabb");
             GameEditor_GridSize = root.Q<FloatField>("game-editor-grid-size");
             GameEditor_GridOpacity = root.Q<Slider>("game-editor-grid-opacity");
             GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
@@ -167,6 +177,10 @@ namespace BH.Services.Shared.Utils
             Graphics_FramerateTarget.SubscribeCallbackValue(Graphics_FramerateTarget_Changed, Graphics_FramerateTarget).AddTo(_disposables);
             Graphics_FixedFramerate.SubscribeCallbackValue(Graphics_FixedFramerate_Changed).AddTo(_disposables);
             
+            Graphics_AntiAliasing_Type.SubscribeCallbackValue(Graphics_AntiAliasing_Type_Changed, Graphics_AntiAliasing_Type).AddTo(_disposables);
+            Graphics_AntiAliasing_Msaa.SubscribeCallbackValue(Graphics_AntiAliasing_Msaa_Changed, Graphics_AntiAliasing_Msaa).AddTo(_disposables);
+            Graphics_AntiAliasing_Hdr.SubscribeCallbackValue(Graphics_AntiAliasing_Hdr_Changed).AddTo(_disposables);
+
             Graphics_Audio_Render.SubscribeCallbackValue(Graphics_Audio_Render_Changed).AddTo(_disposables);
             Graphics_Audio_RenderEffects.SubscribeCallbackValue(Graphics_Audio_RenderEffects_Changed).AddTo(_disposables);
             Graphics_Audio_ResyncJumpTime.SubscribeCallbackValue(Graphics_Audio_ResyncJumpTime_Changed).AddTo(_disposables);
@@ -208,6 +222,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMaxSize.SubscribeCallbackValue(GameEditor_CameraMaxSize_Changed).AddTo(_disposables);
             GameEditor_MultiSelectRequiresHold.SubscribeCallbackValue(GameEditor_MultiSelectRequiresHold_Changed).AddTo(_disposables);
             GameEditor_PreviewColliderOnSelect.SubscribeCallbackValue(GameEditor_PreviewColliderOnSelect_Changed).AddTo(_disposables);
+            GameEditor_PickInvisibleAABB.SubscribeCallbackValue(GameEditor_PickInvisibleAABB_Changed).AddTo(_disposables);
             GameEditor_GridSize.SubscribeCallbackValue(GameEditor_GridSize_Changed).AddTo(_disposables);
             GameEditor_GridOpacity.SubscribeCallbackValue(GameEditor_GridOpacity_Changed).AddTo(_disposables);
             GameEditor_LevelSerializeMode.SubscribeCallbackValue(GameEditor_LevelSerializeMode_Changed, GameEditor_LevelSerializeMode).AddTo(_disposables);
@@ -279,6 +294,15 @@ namespace BH.Services.Shared.Utils
         private void Graphics_FixedFramerate_Changed(ChangeEvent<int> e)
             { _gameData.Settings.Graphics.FixedFramerate = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         
+        // Both dropdowns map through AntiAliasingModeUtils rather than casting the index: the MSAA
+        // list does not offer None, so its index is NOT its enum value (see that class's header).
+        private void Graphics_AntiAliasing_Type_Changed(ChangeEvent<string> e, DropdownField field)
+            { _gameData.Settings.Graphics.AntiAliasing.Type = AntiAliasingModeUtils.TypeFromIndex(field.index); _onAnyChanged.OnNext(Unit.Default); }
+        private void Graphics_AntiAliasing_Msaa_Changed(ChangeEvent<string> e, DropdownField field)
+            { _gameData.Settings.Graphics.AntiAliasing.Msaa = AntiAliasingModeUtils.MsaaFromIndex(field.index); _onAnyChanged.OnNext(Unit.Default); }
+        private void Graphics_AntiAliasing_Hdr_Changed(ChangeEvent<bool> e)
+            { _gameData.Settings.Graphics.AntiAliasing.Hdr = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+
         private void Graphics_Audio_Render_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.Graphics.Audio.Render = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void Graphics_Audio_RenderEffects_Changed(ChangeEvent<bool> e)
@@ -348,6 +372,8 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.GameEditor.MultiSelectRequiresHold = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         private void GameEditor_PreviewColliderOnSelect_Changed(ChangeEvent<bool> e)
             { _gameData.Settings.GameEditor.PreviewColliderOnSelect = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
+        private void GameEditor_PickInvisibleAABB_Changed(ChangeEvent<bool> e)
+            { _gameData.Settings.GameEditor.PickInvisibleAABB = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         // A cell of zero or less is not a grid at all - it would divide the whole viewport by nothing
         // and ask the overlay for an unbounded line count, so the model never holds one (the SDK's
         // own RuleMin says the same thing about the stored value).
@@ -379,6 +405,10 @@ namespace BH.Services.Shared.Utils
             Graphics_FramerateTarget.index = (int)_gameData.Settings.Graphics.FramerateTarget;
             Graphics_FixedFramerate.value = _gameData.Settings.Graphics.FixedFramerate;
             
+            Graphics_AntiAliasing_Type.index = AntiAliasingModeUtils.TypeToIndex(_gameData.Settings.Graphics.AntiAliasing.Type);
+            Graphics_AntiAliasing_Msaa.index = AntiAliasingModeUtils.MsaaToIndex(_gameData.Settings.Graphics.AntiAliasing.Msaa);
+            Graphics_AntiAliasing_Hdr.value = _gameData.Settings.Graphics.AntiAliasing.Hdr;
+
             Graphics_Audio_Render.value = _gameData.Settings.Graphics.Audio.Render;
             Graphics_Audio_RenderEffects.value = _gameData.Settings.Graphics.Audio.RenderEffects;
             Graphics_Audio_ResyncJumpTime.value = _gameData.Settings.Graphics.Audio.ResyncJumpTime;
@@ -420,6 +450,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.CameraMaxSize;
             GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.MultiSelectRequiresHold;
             GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.PreviewColliderOnSelect;
+            GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.PickInvisibleAABB;
             GameEditor_GridSize.value = _gameData.Settings.GameEditor.GridSize;
             GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.GridOpacity;
             GameEditor_LevelSerializeMode.index = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
@@ -438,6 +469,10 @@ namespace BH.Services.Shared.Utils
 
             _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)Graphics_FramerateTarget.index;
             _gameData.Settings.Graphics.FixedFramerate = Graphics_FixedFramerate.value;
+
+            _gameData.Settings.Graphics.AntiAliasing.Type = AntiAliasingModeUtils.TypeFromIndex(Graphics_AntiAliasing_Type.index);
+            _gameData.Settings.Graphics.AntiAliasing.Msaa = AntiAliasingModeUtils.MsaaFromIndex(Graphics_AntiAliasing_Msaa.index);
+            _gameData.Settings.Graphics.AntiAliasing.Hdr = Graphics_AntiAliasing_Hdr.value;
 
             _gameData.Settings.Graphics.Audio.Render = Graphics_Audio_Render.value;
             _gameData.Settings.Graphics.Audio.RenderEffects = Graphics_Audio_RenderEffects.value;
@@ -479,6 +514,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.CameraMaxSize = GameEditor_CameraMaxSize.value;
             _gameData.Settings.GameEditor.MultiSelectRequiresHold = GameEditor_MultiSelectRequiresHold.value;
             _gameData.Settings.GameEditor.PreviewColliderOnSelect = GameEditor_PreviewColliderOnSelect.value;
+            _gameData.Settings.GameEditor.PickInvisibleAABB = GameEditor_PickInvisibleAABB.value;
             _gameData.Settings.GameEditor.LevelSerializeMode = SerializationModeUtils.FromIndex(GameEditor_LevelSerializeMode.index);
             _gameData.Settings.GameEditor.ResourcesSerializeMode = SerializationModeUtils.FromIndex(GameEditor_ResourcesSerializeMode.index);
             _gameData.Settings.GameEditor.CopySerializeMode = SerializationModeUtils.FromIndex(GameEditor_CopySerializeMode.index);

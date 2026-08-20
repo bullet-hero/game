@@ -94,9 +94,11 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             if (!obj.Active) tags |= SearchTag.Inactive;
             if (obj is PrefabObject) tags |= SearchTag.Placement;
 
-            return SearchEntry.OfSpanned(SearchDomain.Object, SearchOrigin.User,
-                SearchPayload.Of(obj.ObjectId), obj.Name, obj.Span,
-                obj.GetModelType().ToString(), tags);
+            var type = obj.GetModelType();
+
+            return SearchEntry.OfSpanned(SearchDomain.Object, SearchPayload.Of(obj.ObjectId),
+                obj.Name, obj.Span, type.ToString(), tags,
+                kind: SearchContentKindExtensions.FromObjectType(type));
         }
 
         // Being in the frame being simulated is a fact about NOW, so it is answered per query rather
@@ -128,8 +130,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override void Activate(in SearchEntry entry)
             => _navigation.GoToObject(entry.Payload.AsObjectId(), entry.Span);
 
-        // Every object is authored - a level ships none of its own - so the badge would say "Level" on
-        // every single row and teach nothing. The subtitle already carries the type and the id.
+        // No badge: the subtitle already carries the type and the id, and there is no second tier an
+        // object could belong to - a level ships none of its own.
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
         {
             cell.SetTitle(entry.Title, ranges);

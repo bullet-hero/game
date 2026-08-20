@@ -43,6 +43,21 @@
 
     --transition-duration: 0.15s;
 
+    /* Corner radii, one rung per role rather than a number per rule. Nothing in the project is
+       meant to read as a hard rectangle any more, so a control that draws a box picks the rung its
+       role sits on and never a literal - a screen added later then matches the rest without anyone
+       deciding a number for it.
+
+       UI Toolkit does NOT clip a child to its parent's radius. A rounded container whose child
+       paints all the way into a corner needs `overflow: hidden` as well, which is why `.bg1` (every
+       screen panel and every modal window) carries both and the inner plates deliberately do not -
+       see the note on `.bg1` for why the inner ones stay unclipped. */
+    --radius-window: 16px;
+    --radius-panel: 12px;
+    --radius-control: 8px;
+    --radius-field: 6px;
+    --radius-small: 4px;
+
     --size-text-min: 30px;
     --size-image-width: 40px;
     --size-btngroup-min-height: 36px;
@@ -142,14 +157,31 @@
    bg
    ============================================================ */
 
+/* The three ground classes are never a decoration laid over something else: `.bg1` is a screen
+   panel or a modal window and nothing else (every one of its uses is one of the two), while
+   `.bg2`/`.bg3` are the plates inside one. That is why the radius lives here rather than on each
+   panel's own id - a new panel is rounded by taking the ground it already needed.
+
+   `.bg1` also CLIPS, and has to: a TabView's header strip and a ScrollView's content paint straight
+   into the corners it just rounded, and UI Toolkit does not clip a child to its parent's radius on
+   its own. The inner plates deliberately do NOT clip. The element that directly wraps Painter2D-
+   drawn content must not open a clipping context around it - that is what emptied every shape
+   preview once already (SearchStyle.uss' `.search-cell--grid` records it) - and `.bg2`/`.bg3` are
+   exactly the plates that wrap such content: an audio waveform, a shape canvas, a theme preview. A
+   clip further UP the tree is fine and always was; every one of those already draws inside a
+   ScrollView, which clips. */
 .bg1 {
     background-color: var(--color-background1);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
 }
 .bg2 {
     background-color: var(--color-background2);
+    border-radius: var(--radius-control);
 }
 .bg3 {
     background-color: var(--color-background3);
+    border-radius: var(--radius-small);
 }
 
 .front1
@@ -170,6 +202,20 @@
 }
 
 /* ============================================================
+   window
+   ============================================================ */
+
+/* Every modal in the project is the same two elements - a full-screen dimmed backdrop, and one
+   `background bg1` window inside it. The class sat on all 22 of them and was styled by nothing at
+   all; it is the handle the window rung of the radius scale hangs off, so a modal reads as a card
+   rather than as a hole cut in the screen. Declared AFTER `.bg1` on purpose: both are single-class
+   selectors, so declaration order alone decides which radius a window ends up with. Clipping comes
+   from `.bg1`. */
+.background {
+    border-radius: var(--radius-window);
+}
+
+/* ============================================================
    container
    ============================================================ */
 
@@ -177,7 +223,7 @@
     background-color: var(--color-background1);
     border-color: var(--color-foreground1);
     border-width: 2px;
-    border-radius: 16px;
+    border-radius: var(--radius-window);
 }
 
 /* ============================================================
@@ -189,7 +235,7 @@
     border-color: var(--color-foreground1);
     margin: 0 4px 0 16px;
     border-width: 0;
-    border-radius: 0;
+    border-radius: var(--radius-small);
 }
 
 /* ============================================================
@@ -219,23 +265,31 @@
    img
    ============================================================ */
 
+/* The radius is for the SECOND job these classes do. An icon is a transparent sprite and a corner
+   radius on it changes nothing, but the same class is what the colour swatches are built from - the
+   theme-ref swatch beside a colour field, the theme picker's grid, a log row's severity dot - and
+   those paint a solid background-color from code. One rung covers both without a swatch class that
+   would only differ by the radius. */
 .img1 {
     -unity-background-image-tint-color: var(--color-foreground1);
     -unity-background-scale-mode: scale-to-fit;
     width: var(--size-image-width);
     margin: 8px;
+    border-radius: var(--radius-small);
 }
 .img2 {
     -unity-background-image-tint-color: var(--color-foreground2);
     -unity-background-scale-mode: scale-to-fit;
     width: var(--size-image-width);
     margin: 8px;
+    border-radius: var(--radius-small);
 }
 .img3 {
     -unity-background-image-tint-color: var(--color-foreground3);
     -unity-background-scale-mode: scale-to-fit;
     width: var(--size-image-width);
     margin: 8px;
+    border-radius: var(--radius-small);
 }
 
 /* ============================================================
@@ -248,6 +302,7 @@
     background-color: var(--color-transparent);
     font-size: var(--size-text-min);
     border-width: 0;
+    border-radius: var(--radius-control);
     margin: 2px;
     padding: 10px;
 }
@@ -267,7 +322,7 @@
     background-color: var(--color-btn-background);
     border-color: var(--color-btn-background);
     border-width: 4px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-size: var(--size-text-min);
     margin: 2px;
     padding: 10px;
@@ -297,7 +352,7 @@
     background-color: var(--color-btn-background-dangerous);
     border-color: var(--color-btn-background-dangerous);
     border-width: 4px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-size: var(--size-text-min);
     margin: 2px;
     padding: 10px;
@@ -331,7 +386,7 @@
     background-color: var(--color-btn-background);
     border-color: var(--color-btn-background);
     border-width: 4px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-size: var(--size-text-min);
     margin: 2px;
     padding: 10px;
@@ -373,7 +428,7 @@
     background-color: var(--color-btn-background-dangerous);
     border-color: var(--color-btn-background-dangerous);
     border-width: 4px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-size: var(--size-text-min);
     margin: 2px;
     padding: 10px;
@@ -422,7 +477,7 @@
     width: var(--size-image-width);
     margin: 4px;
     padding: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-control);
     border-width: 0;
     background-size: 70%;
     align-self: center;
@@ -447,11 +502,15 @@
 .btngroup1 {
     margin: 8px;
 }
+/* The group is one card and its buttons are segments inside it, so the outer corners are the
+   group's and the segments are clipped to them - a checked end segment would otherwise square off
+   the corner it sits in. */
 .btngroup1 .unity-button-group {
     border-width: 1px;
-    border-radius: 4px;
+    border-radius: var(--radius-control);
     border-color: var(--color-foreground1);
     margin: 0;
+    overflow: hidden;
 }
 .btngroup1 .unity-button-group__button {
     transition-duration: var(--transition-duration);
@@ -462,7 +521,7 @@
     min-width: var(--size-btngroup-min-height);
     margin: 1px;
     padding: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-field);
     border-width: 0;
     background-size: 70%;
 }
@@ -496,7 +555,7 @@
     background-color: var(--color-background3);
     -unity-background-image-tint-color: var(--color-foreground1);
     border-color: var(--color-foreground1);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
     margin: 0;
     padding: 0;
 }
@@ -570,7 +629,7 @@
     background-color: var(--color-field-background);
     -unity-background-image-tint-color: var(--color-foreground2);
     border-color: var(--color-field-background);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
     margin: 0 0 0 2px;
 }
 .dropdown2:enabled:hover .unity-popup-field__input {
@@ -633,6 +692,8 @@
 
 .unity-base-dropdown .unity-base-dropdown__container-inner {
     background-color: var(--color-background3);
+    border-radius: var(--radius-control);
+    overflow: hidden;
 }
 
 .unity-base-dropdown .unity-base-dropdown__item {
@@ -641,6 +702,7 @@
     color: var(--color-foreground1);
     font-size: var(--size-text-min);
     min-height: var(--size-dropdown-min-height);
+    border-radius: var(--radius-small);
 }
 /* The hovered row paints the SELECTION blue, not --color-foreground1: the item's own text is
    --color-foreground1, so a background of the same variable made the row under the cursor read as
@@ -667,6 +729,7 @@
 .unity-base-dropdown .unity-base-slider__dragger {
     transition-duration: var(--transition-duration);
     background-color: var(--color-slider-dragger);
+    border-radius: var(--radius-small);
 }
 .unity-base-dropdown .unity-base-slider__dragger:enabled:hover {
     transition-duration: var(--transition-duration);
@@ -729,6 +792,7 @@
 .scrollview1 .unity-base-slider__dragger {
     transition-duration: var(--transition-duration);
     background-color: var(--color-slider-dragger);
+    border-radius: var(--radius-small);
 }
 .scrollview1 .unity-base-slider__dragger:enabled:hover {
     transition-duration: var(--transition-duration);
@@ -832,7 +896,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-toggle-off-background);
     border-color: var(--color-toggle-off-border-background);
-    border-radius: 6px;
+    border-radius: var(--radius-field);
     border-width: 2px;
     width: var(--size-checkmark);
     height: var(--size-checkmark);
@@ -922,7 +986,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-background);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
 }
 .slider1 .unity-base-slider__text-field:focus .unity-base-text-field__input {
     transition-duration: var(--transition-duration);
@@ -936,6 +1000,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-border);
+    border-radius: var(--radius-small);
 }
 .slider1:enabled:hover .unity-base-slider__tracker {
     transition-duration: var(--transition-duration);
@@ -1024,6 +1089,8 @@
     border-color: var(--color-background1);
     height: var(--size-tracker-min-height);
     margin-top: var(--size-tracker-margin-top);
+    border-radius: var(--radius-small);
+    overflow: hidden;
 }
 .slider-progressbar1:enabled:hover .unity-base-slider__tracker {
     transition-duration: var(--transition-duration);
@@ -1086,6 +1153,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-border);
+    border-radius: var(--radius-small);
 }
 .slider-minmax1:enabled:hover .unity-min-max-slider__tracker {
     transition-duration: var(--transition-duration);
@@ -1096,6 +1164,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-border);
+    border-radius: var(--radius-small);
 }
 .slider-minmax1:enabled:hover .unity-min-max-slider__dragger {
     transition-duration: var(--transition-duration);
@@ -1159,6 +1228,8 @@
 .foldout1 {
     transition-duration: var(--transition-duration);
     background-color: var(--color-background2);
+    border-radius: var(--radius-control);
+    margin: 2px 0 2px 0;
 }
 
 .foldout1 > .unity-foldout__toggle {
@@ -1166,6 +1237,7 @@
     background-color: var(--color-background3);
     min-height: var(--size-checkbox-min-height);
     font-size: var(--size-text-min);
+    border-radius: var(--radius-control);
 }
 .foldout1 > .unity-foldout__toggle:enabled:hover {
     transition-duration: var(--transition-duration);
@@ -1217,17 +1289,17 @@
     background-color: var(--color-background2);
     color: var(--color-foreground2);
     border-color: var(--color-field-border);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
     margin: 0;
     padding: 10px;
 }
 .searchfield1:enabled:hover .unity-text-field__input {
     border-color: var(--color-foreground1);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
 }
 .searchfield1:enabled:focus .unity-text-field__input {
     border-color: var(--color-field-foreground);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
 }
 .searchfield1 .unity-base-text-field__input--placeholder {
     color: var(--color-foreground1);
@@ -1269,7 +1341,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-background);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
     flex-grow: 1;
     flex-shrink: 1;
     padding: 4px 8px;
@@ -1305,7 +1377,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-background);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
 }
 .field-description1:enabled:hover .unity-base-text-field__input--multiline--scroll-view {
     transition-duration: var(--transition-duration);
@@ -1380,7 +1452,7 @@
     background-color: var(--color-field-background);
     -unity-text-align: middle-center;
     min-width: var(--size-composite-sublabel-width);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
     margin: 0 2px 0 0;
     padding: 0;
 }
@@ -1398,7 +1470,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-background);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
 }
 .field-composite1 .unity-base-text-field:focus .unity-base-text-field__input {
     transition-duration: var(--transition-duration);
@@ -1424,10 +1496,13 @@
 .progress-bar1 .unity-progress-bar__background {
     background-color: var(--color-field-background);
     border-color: var(--color-background1);
+    border-radius: var(--radius-small);
+    overflow: hidden;
 }
 
 .progress-bar1 .unity-progress-bar__progress {
     background-color: var(--color-foreground1);
+    border-radius: var(--radius-small);
 }
 
 .progress-bar1 .unity-progress-bar__title-container {
@@ -1447,6 +1522,8 @@
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
     background-color: var(--color-background3);
+    border-top-left-radius: var(--radius-small);
+    border-top-right-radius: var(--radius-small);
 }
 .tabview1 .unity-tab__header:enabled:hover {
     transition-duration: var(--transition-duration);

@@ -85,6 +85,11 @@ gets its own instance:
   `Services.GameEditor`'s `GizmosModeKeybindingService` (gizmo mode 1..7); like every raw InputSystem
   binding they fire regardless of UI Toolkit focus, so a handler must guard with
   `UIFocusUtils.IsEditingText` or typing a digit into any number field also triggers it.
+  The modifier composites are the other family here: `Copy`/`Paste`/`Duplicate` and `Search` are
+  `OneModifier` (Ctrl + a letter that is otherwise a character an author types), and
+  `SearchCommands` is the one `TwoModifiers` binding, Ctrl+Shift+P - the editor's two search
+  surfaces, see `Services.GameEditor`'s "Search" section. Adding one means editing
+  `Assets/Settings/InputSystem_Actions.inputactions` as well as this file.
   `MoveDirection`/`LookDirection` return the
   *normalized* `Vector2` read each call — don't cache these across frames if the stick could move.
   **Temporary virtual input layer** (`TODO` on the block): `VirtualMoveDirection` (a settable
@@ -145,6 +150,17 @@ gets its own instance:
   root section for the managed (`RegisterView`) vs. unmanaged (`RegisterViewUnmanaged`) distinction.
   Throwing on a missing element name is intentional/desired: it turns a silent null-ref later into an
   immediate, readable startup failure pointing at the wrong UXML name.
+- **`UI/SafeAreaInsets.cs`** — the device-cutout math: converts `Screen.safeArea` into panel-space
+  insets for a root of a given layout size, plus a `Normalize` that returns it as a fraction of the
+  screen. Pure math, no state, no Unity object — which is why it sits here rather than beside
+  `Services.Root`'s `SafeAreaService`, the only current caller: the camera framing and HUD work that
+  will want the same numbers lives in other `Services.*` assemblies. It resolves in FRACTIONS on
+  purpose, so the panel's `ScaleWithScreenSize` mode never has to be reimplemented, and it is the one
+  place the Y axis is flipped (`Screen` is bottom-up, every UI Toolkit inset is top-down). It also
+  owns `MinInset` (12 panel points), the floor every edge takes when the device reports no cutout —
+  a `Mathf.Max` against the resolved cutout, never a term added to it, which is the whole of the PC
+  story. What the insets are then written to is always a MARGIN, never a padding — see root
+  CLAUDE.md, "Safe area".
 - **`UI/ToggleImageButtonWrapper.cs`** — wraps a `Button` + two `Texture2D`s (enabled/disabled) into a
   boolean toggle: `Value` is a `ReactiveProperty<bool>`, clicking flips it, `SetValue` swaps
   `backgroundImage` and the `:checked` pseudo-state. Used standalone (`new`, not DI) wherever a screen

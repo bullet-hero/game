@@ -39,10 +39,15 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
+            // The preset list's own order is the order an author reads these in - Linear first, the
+            // In/Out pair of one curve family together - so it is carried as Order rather than left to
+            // fall back to sorting by name, which would interleave the families.
+            var order = 0;
+
             foreach (var preset in _gameResources.EasePresets)
             {
-                output.Add(SearchEntry.Of(Domain, SearchOrigin.Game,
-                    SearchPayload.FromInt((int)preset.Ease), preset.Ease.ToString()));
+                output.Add(SearchEntry.Of(Domain, SearchPayload.FromInt((int)preset.Ease),
+                    preset.Ease.ToString(), order: order++));
             }
 
             return Completed;

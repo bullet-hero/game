@@ -51,6 +51,22 @@ namespace BH.Services.GameEditor.Services
             _revealed.Dispose();
         }
 
+        // The one way past the "genuinely new" filter above, and it exists because a PING is not a
+        // selection: the author is asking for an object they have already selected to be shown again,
+        // which is exactly the repeat this service exists to swallow. It stays a push into the same
+        // channel rather than a second one, so the timelines and the hierarchy keep ONE subscription
+        // and cannot end up scrolling for a selection but not for a ping.
+
+        /// <summary> Announces an object again on demand, whether or not it was announced before -
+        /// see <see cref="PingSelectionService"/>. </summary>
+        public void Reveal(ObjectId objectId)
+        {
+            if (!objectId.IsNotNull()) return;
+
+            _announced.Add(objectId);
+            _revealed.OnNext(objectId);
+        }
+
         private void OnAdd(ObjectId objectId)
         {
             if (!_announced.Add(objectId)) return; // a reaffirm of something already selected

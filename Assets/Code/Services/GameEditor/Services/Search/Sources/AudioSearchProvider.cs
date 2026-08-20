@@ -101,22 +101,25 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
+            // ONE running counter across both tiers - see EffectSearchProvider for why.
+            var order = 0;
+
             foreach (var preset in _gameResources.AudioPresets)
-                output.Add(Build(preset.AudioResourceId, SearchOrigin.Game));
+                output.Add(Build(preset.AudioResourceId, order++));
 
             if (_gameData.ValidLevel)
             {
                 foreach (var resource in _gameData.Level.Resources.Audios.Values)
-                    output.Add(Build(resource.AudioResourceId, SearchOrigin.User));
+                    output.Add(Build(resource.AudioResourceId, order++));
             }
 
             return Completed;
         }
 
-        private SearchEntry Build(AudioResourceId id, SearchOrigin origin)
-            => SearchEntry.Of(Domain, origin, SearchPayload.Of(id),
+        private SearchEntry Build(AudioResourceId id, int order)
+            => SearchEntry.Of(Domain, SearchPayload.Of(id),
                 SearchResourceTitles.ForAudio(_registryManager, _resourceManager, id),
-                id.value.ToString());
+                id.value.ToString(), order: order);
 
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
         {

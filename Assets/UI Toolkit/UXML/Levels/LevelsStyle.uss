@@ -1,1 +1,9 @@
-
+/* Rounding only - the colours are the runtime theme's own and are left alone. Every other list in
+   the project (the frame hierarchy, the raw tree, the controls priority list) rounds its rows the
+   same way; this one had no sheet of its own to say so in. */
+#content .unity-collection-view__item:hover,
+#content .unity-collection-view__item--selected,
+#content .unity-collection-view__item--selected:hover,
+#content .unity-collection-view__item--selected:focus {
+    border-radius: var(--radius-small);
+}

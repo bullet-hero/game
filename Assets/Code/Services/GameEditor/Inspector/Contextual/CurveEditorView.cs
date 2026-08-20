@@ -87,6 +87,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             base.InitializeImpl();
             _cancel.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _canvas.SelectionChanged.Subscribe(_ => RefreshDetailFields()).AddTo(_disposables);
             _canvas.Changed.Subscribe(_ => OnCanvasChanged()).AddTo(_disposables);
             _timeField.SubscribeCallbackValue<float>(_ => OnDetailFieldChanged()).AddTo(_disposables);

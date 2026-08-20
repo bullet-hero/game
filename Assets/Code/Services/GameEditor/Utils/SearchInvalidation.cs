@@ -46,10 +46,12 @@ namespace BH.Services.GameEditor.Utils
     /// <summary> Maps an applied operation to the part of the search index it invalidated. </summary>
     public static class SearchInvalidation
     {
-        // Every keyframe family dirties the Keyframe domain wholesale rather than patching: the
-        // non-generic keyframe interfaces expose Init overloads, not the object they targeted, so
-        // there is nothing to patch WITH. The level-global families additionally reach Marker and
-        // Beat, which live on those same tracks.
+        // NOTHING INDEXES A KEYFRAME, so most keyframe families invalidate nothing at all. What an
+        // entry carries about an object is its name, its authored span and its tags, and no keyframe
+        // edit moves any of them - a domain marked dirty here would rebuild the whole object index on
+        // every drag of a curve. The audio family is the exception, and only conservatively: a track's
+        // own row is a name and a span, which its keyframes do not touch either, but the two audio
+        // tracks sit on the LevelTrack the row is built from.
 
         /// <summary>
         /// What <paramref name="operation"/> invalidated. Object ids to re-read are appended to
@@ -107,13 +109,13 @@ namespace BH.Services.GameEditor.Utils
             }
 
             if (operation is IKeyframeOperation or IKeyframeValueOperation)
-                return SearchDomainMask.Keyframe;
+                return SearchDomainMask.None;
 
             if (operation is IAudioKeyframeOperation or IAudioKeyframeValueOperation)
-                return SearchDomainMask.Keyframe | SearchDomainMask.AudioTrack;
+                return SearchDomainMask.AudioTrack;
 
             if (operation is ILevelKeyframeOperation or ILevelKeyframeValueOperation)
-                return SearchDomainMask.Keyframe | SearchDomainMask.Marker | SearchDomainMask.Beat;
+                return SearchDomainMask.None;
 
             if (operation is IEffectResourceOperation)
                 return SearchDomainMask.Effect;

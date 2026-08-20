@@ -15,37 +15,48 @@ namespace BH.Services.GameEditor.Utils
     //
     // A resource whose file failed to load has no registry entry at all - it is named as missing
     // rather than throwing the whole picker away, which is the behaviour FontSelectorView documented.
+    // That answer still carries the id: these titles are also what ReferenceNameService puts on a
+    // picker BUTTON, where "(not loaded)" alone names nothing the author could go and look for.
 
     /// <summary> Human-readable titles for the file-backed resource domains. </summary>
     public static class SearchResourceTitles
     {
-        /// <summary>Shown for a resource whose file is not loaded - see this type's own header.</summary>
+        /// <summary>Suffixed to the id for a resource whose file is not loaded - see the header.</summary>
         public const string NotLoaded = "(not loaded)";
 
         public static string ForTexture(RegistryManager registries, ResourceManager resources,
             TextureResourceId id)
-            => registries.TryGetResourceId_Texture(id, out var resourceId)
-                ? FileName(resources.GetUri(resourceId), $"Texture {id.value}")
-                : NotLoaded;
+        {
+            var fallback = $"Texture {id.value}";
+            return registries != null && registries.TryGetResourceId_Texture(id, out var resourceId)
+                ? FileName(resources.GetUri(resourceId), fallback)
+                : $"{fallback} {NotLoaded}";
+        }
 
         public static string ForFont(RegistryManager registries, ResourceManager resources,
             FontResourceId id)
         {
+            var fallback = $"Font {id.value}";
+            if (registries == null) return $"{fallback} {NotLoaded}";
+
             if (id.IsGameDefined())
-                return registries.Fonts.TryGetFont(id, out var font) ? font.name : $"Font {id.value}";
+                return registries.Fonts.TryGetFont(id, out var font) ? font.name : fallback;
 
             return registries.TryGetResourceId_Font(id, out var resourceId)
-                ? FileName(resources.GetUri(resourceId), $"Font {id.value}")
-                : NotLoaded;
+                ? FileName(resources.GetUri(resourceId), fallback)
+                : $"{fallback} {NotLoaded}";
         }
 
         public static string ForAudio(RegistryManager registries, ResourceManager resources,
             AudioResourceId id)
         {
-            if (registries.TryGetResourceId_Audio(id, out var resourceId))
-                return FileName(resources.GetUri(resourceId), $"Audio {id.value}");
+            var fallback = $"Audio {id.value}";
+            if (registries == null) return $"{fallback} {NotLoaded}";
 
-            return registries.Audios.TryGetClip(id, out var clip) ? clip.name : NotLoaded;
+            if (registries.TryGetResourceId_Audio(id, out var resourceId))
+                return FileName(resources.GetUri(resourceId), fallback);
+
+            return registries.Audios.TryGetClip(id, out var clip) ? clip.name : $"{fallback} {NotLoaded}";
         }
 
         // The last path segment, without its extension. Both separators are handled because a uri

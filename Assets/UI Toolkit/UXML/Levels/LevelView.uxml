@@ -1,4 +1,4 @@
-<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelViewStyle.uss?fileID=7433441132597879392&amp;guid=7a3826b17642a154ab3f14efdbaadfd0&amp;type=3#LevelViewStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1; top: 10%; right: 10%; bottom: 10%; left: 10%; flex-direction: row; position: absolute;">
@@ -116,15 +116,15 @@
             <ui:VisualElement name="additional-container" style="flex-grow: 1; height: 100%;"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
-        <ui:VisualElement name="window" class="bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
+    <ui:VisualElement class="safe-area-bleed" name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:Label text="Authors" class="text1" style="font-size: 36px; -unity-text-align: middle-center;"/>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="authors-list" class="scrollview1" style="flex-grow: 1;"/>
             <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="level-licenses-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
-        <ui:VisualElement name="window" class="bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
+    <ui:VisualElement class="safe-area-bleed" name="level-licenses-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:Label text="Licenses" class="text1" style="font-size: 36px; -unity-text-align: middle-center;"/>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="licenses-list" class="scrollview1" style="flex-grow: 1;"/>
             <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>

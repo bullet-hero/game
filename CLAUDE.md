@@ -26,9 +26,104 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
 - **Rendering**: Unity Entities Graphics — the main technical reason this game should outperform competitors. Tested to support all major *Project Arrhythmya* rendering features while handling up to ~5k live objects on mobile and up to ~100k objects at 60 fps on PC. Level content draws through exactly **two** materials, an opaque and a transparent one, with per-shape baked geometry rather than textured quads — see "Shapes and the two render paths" below.
 - **Effects**: Unity VFX Graph. High potential to meaningfully enrich level content if used correctly, but treated as optional — it will be dropped if it doesn't work out.
 - **Text**: currently TextMeshPro rendered via `MeshRenderer` (works, but breaks batching since it sits as its own GameObject layer). Plan is to migrate to UniText (`media.lightside.unitext`) once its world-space/`UniTextWorld`-equivalent ships, and again once its author ships ECS-based rendering for it.
+- **Anti-aliasing**: **MSAA**, and the reason is the shape rework rather than taste — level content
+  is per-shape baked geometry, so every edge that aliases is a real geometric edge, which is the one
+  case multisampling resolves exactly, at full sharpness, on every platform this ships to (it would
+  have bought nothing back when a shape was alpha painted into a quad). **FXAA** is the alternative
+  offered, for one reason: its cost is a single full-screen pass no matter how much the level
+  overdraws, while MSAA's blending resolves per sample and therefore grows with transparent
+  overdraw — the trade a weak phone running the 1000-shape menu actually faces. **TAA/STP are
+  deliberately not offered at all**: ghosting behind fast-moving bullets is a readability problem in
+  this genre, and the jitter fights the Glitch effects. HDR ships **off** everywhere (nothing drawn
+  needs values above 1, and it doubles the bandwidth MSAA multiplies). Depth priming stays off
+  unconditionally — measured as a loss on this content — so URP's "no priming under MSAA" rule
+  costs nothing here. Authored as `UserSettings.Graphics.AntiAliasing` (SDK) and applied by
+  `Services.Root`'s `AntiAliasingApplier`.
 - **Camera effects**: standard URP post-processing templates (also a reason to stay on URP rather than a custom SRP, which wouldn't have these).
 - **Collision**: fully custom (`vertoker.CollisionDetection2D`), because a purpose-built system can skip work generic engines can't and stays fast and precise for this game's specific needs.
 - **UI**: UI Toolkit — performs better than the alternatives for complex screens like the level editor. **The UI is not a screen-space overlay panel: it renders into its own render texture, which a renderer feature composites over the finished frame.** UI Toolkit's rendering is broken in the presence of URP post-processing, Bloom most sharply, and *neither* way of drawing an overlay panel survives it: drawn by URP (`DrawScreenSpaceUIPass`) its stencil-based clipping silently fails, so a `ScrollView` or an open dropdown is laid out and clickable but invisible or unclipped (only once the camera needs an intermediate texture — i.e. only with post-processing on, which is why the menu was fine and Game/Editor were not); drawn by the engine instead, clipping works but Bloom scales the whole UI into a corner by exactly its `Downscale` factor. Owning the target removes the question: the stencil lives in our own texture and no pipeline state decides where the UI lands. `Services.Root`'s `OverlayUIPanelService` owns the texture and the panel wiring (including the screen-to-panel input mapping an offscreen panel needs), `Shared`'s `OverlayUICompositeFeature` + `OverlayUIComposite.shader` composite it; those two headers record every alternative that was measured and rejected. Costs: one full-screen RGBA + depth-stencil target and one composite pass per frame.
+
+### Safe area
+
+Mobile is a first-class target, so no screen may lay itself out against the physical screen edge.
+`Services.Root`'s `SafeAreaService` insets **every** screen from `Screen.safeArea`, walked down from
+the panel root - a new screen is inside the cutouts without doing anything, which is the point of
+driving it from the root rather than asking each screen to opt in. The numbers come from
+`Services.Shared`'s `SafeAreaInsets`, resolved in FRACTIONS of the screen and multiplied by the
+root's own layout size, so the panel's `ScaleWithScreenSize` mode is never reimplemented, and the Y
+axis is flipped exactly once (`Screen` is bottom-up, every UI Toolkit inset is top-down).
+
+**Every inset is a margin, never a padding**, and that is a correctness requirement rather than a
+style: Unity's own docs give an absolutely positioned element a computed width of
+`parent-width - left-offset - right-offset` - the parent's WIDTH, not its content box. Yoga lays an
+absolute child out against the border box and never subtracts the parent's padding, and every direct
+child of a screen root here is `position: absolute`, so a padding on the root is a silent no-op on
+all of them. A margin is honoured on both kinds of child and on both edges.
+
+**Every edge also has a floor** - `SafeAreaInsets.MinInset`, **12 panel points**, the same rung as
+`--radius-panel`. It is a MAXIMUM against the cutout, never a sum: an edge a notch already cleared
+keeps exactly the inset the device asked for, and every edge reporting nothing - which on a desktop
+monitor is all four of them - still gets 12. That single number is what makes one system serve PC and
+phone at once, and it is the only reason the service is worth ticking on PC at all, where
+`Screen.safeArea` is the whole screen and the walk would otherwise write four zeros forever. It is in
+PANEL POINTS, like every number in a stylesheet here, so it scales with the panel exactly as the UI it
+holds off the edge does; it is capped at a quarter of the panel per axis, so two opposite edges can
+never eat a small panel whole.
+
+The walk makes one three-way decision per element, and two USS classes are what steer it:
+
+- **unmarked** - inset it with a margin, and stop descending. Everything under it moved with it.
+- **`safe-area-bleed`** - do NOT inset it; apply the same rule to its children instead. Its own box
+  still reaches the physical edge, so a background or a dim overlay painted on it covers the cutout
+  while its content moves in. It therefore means both "I am a background" and "pass through me",
+  which is what each screen's transparent `TemplateContainer` in a `*Root.uxml` needs - the opaque
+  `bg1` container one level below it is what has to reach the edge, so both carry the class.
+- **`safe-area-ignore`** - leave it and its whole subtree alone. For a COORDINATE SURFACE whose
+  geometry is read back: the editor's `input-camera`, the context menu's backdrop (it places its menu
+  with `style.left` from a pointer position).
+
+Neither class needs a stylesheet entry - they are read with `ClassListContains`, never matched by
+USS. An element that will be INSET must not size itself with `width: 100%`: a percentage resolves
+against the parent, so the margin moves it without shrinking it and it overhangs by the inset - use
+`inset: 0`, let it grow, or mark it `safe-area-bleed` and let its children take the inset.
+
+The service re-applies every frame (`ApplyEveryFrame`, a `const` to flip): the walk descends through
+bleed elements only and stops at the first element it insets, so it visits dozens of elements rather
+than the whole tree, and nothing depends on catching a layout or rotation event at the right moment.
+`LogFirstApply` prints one line per screen with the screen size, the reported safe area, the panel
+size and the resulting insets - "nothing moved" has several causes that look identical on screen
+(a plain Game view rather than the Device Simulator being the most common), and the line says which.
+
+**Nothing outside the UI reads this yet.** The gameplay camera still frames the level against the
+whole screen, so a notch can cover level content on a phone; that is a separate decision about
+fairness, not an oversight of this system - `SafeAreaService.NormalizedSafeArea`/`Changed` is the
+hook when it gets made.
+
+### Corners
+
+The other half of the same decision as the safe area: once every screen is inset from the physical
+edge, a panel that still meets its neighbour at a hard 90 degrees is the thing that reads as
+unfinished. Nothing in the UI is square by intent any more.
+
+- **Radii are a scale, not a number per rule.** `Style.uss`' `:root` names five rungs -
+  `--radius-window` (16px, a modal card), `--radius-panel` (12px, a docked screen panel),
+  `--radius-control` (8px, buttons, foldouts, dropdown popups), `--radius-field` (6px, text fields,
+  dropdowns, checkmarks) and `--radius-small` (4px, timeline clips, list rows, swatches, chips). A
+  rule picks the rung its ROLE sits on; a literal `border-radius` in a stylesheet is a bug unless
+  the element is genuinely off the scale.
+- **The ground classes carry it.** `.bg1` is always a screen panel or a modal window (never a
+  decoration laid over something), `.bg2`/`.bg3` are the plates inside one, so a new panel is
+  rounded by taking the ground it already needed. `.background` - the class all 22 modals already
+  carried and nothing styled - is what lifts a window from the panel rung to the window rung.
+- **UI Toolkit does not clip a child to its parent's radius.** A rounded container whose child
+  paints into a corner needs `overflow: hidden` too, which is why `.bg1` carries both. The plates do
+  NOT: the element that *directly wraps* Painter2D-drawn content (an audio waveform, a shape or
+  theme preview, a curve/gradient canvas) must not open a clipping context around it - that emptied
+  every shape preview once already, recorded on `SearchStyle.uss`' `.search-cell--grid`. A clip
+  further up the tree is fine; all of them already draw inside a ScrollView, which clips.
+- **Rounded panels need a gap.** Two rounded corners that touch leave a lens-shaped notch that reads
+  as a rendering defect. `EditorStyle.uss` gives the editor's docked panels a 4px margin for exactly
+  that reason - the number is that screen's, so it lives there and not in `Style.uss`.
 
 ## Rules
 
@@ -56,8 +151,15 @@ It's a separate library, deliberately designed for open source (see Project over
 ### 5. Only the author creates assembly files
 Only the author creates/adds `.asmdef` files (including new `*.Tests` assemblies). If a task genuinely needs a new assembly, don't create the `.asmdef` yourself — ask the author to add it, and proceed with the rest of the work regardless (see Testing).
 
-### 6. UI Toolkit: `.uxml` yes, `.uss` no
-Unlike other Unity assets (Rule 1), `.uxml` files can be edited directly — they're plain XML. Existing `.uss` stylesheets must not be edited (the shared `Assets/UI Toolkit/USS/Style.uss`/`DarkStyle.uss`/`LightStyle.uss` included). Every `.uxml` should reference the shared `Style.uss`. If a specific screen needs styling `Style.uss` doesn't cover, add a new sibling stylesheet named `<ScreenName>Style.uss` next to that `.uxml` (e.g. `EditorScreen.uxml` → `EditorStyle.uss`), matching the existing per-screen pattern under `Assets/UI Toolkit/UXML/*/`. Element/class names follow `kebab-case` (e.g. `editor-screen`, `console-tab`).
+### 6. UI Toolkit: `.uxml` and `.uss` are both editable, but placement is fixed
+Unlike other Unity assets (Rule 1), `.uxml` files can be edited directly — they're plain XML — and so can `.uss` stylesheets, including the shared `Assets/UI Toolkit/USS/Style.uss`. What is *not* free is **where** a declaration lands, and that is decided by scope, not by convenience:
+
+- **`Style.uss` owns everything shared** — the `:root` token blocks (`--color-*`, `--size-*`, `--radius-*`) and every control class (`.btn1`, `.field1`, `.bg1`, …). A change that answers "what does a button look like in this project" goes here, and every screen gets it at once.
+- **A per-screen `<ScreenName>Style.uss` owns every number that is that screen's own** (e.g. `EditorScreen.uxml` → `EditorStyle.uss`), sitting next to its `.uxml`. If a screen needs styling `Style.uss` doesn't cover and no such sibling exists, add one — never widen a shared class to serve one screen.
+- **Never restate a shared value as a literal.** If a rule needs a colour, a size or a radius the tokens already name, it reads the `var(--…)`; a raw number in a rule is a claim that no rung fits it, and the next reader will treat it as one.
+- `DarkStyle.uss`/`LightStyle.uss` are generated by the `*StyleGenerator.asset` files beside them and referenced by nothing — don't hand-edit them. `StyleLegacy.uss` is dead.
+
+Element/class names follow `kebab-case` (e.g. `editor-screen`, `console-tab`).
 
 ### 7. Unity MCP: read and test freely, mutate only with permission
 A `unity-mcp` server exposes the running Unity Editor. Use it **without asking** for anything read-only (inspecting editor/project state, reading the console, reflecting over types, querying scenes/assets) and for **running tests** (`run_tests`/`get_test_job`, EditMode and PlayMode) — running the suite and reporting real results is expected, not something to ask about.
@@ -306,7 +408,7 @@ Level format models, serialization, validation rules, and Roslyn source generato
 
 ## Testing
 
-- Structured project-owned test assemblies exist per-layer, all EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`): `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`). Other assemblies (`Services.Game`, `Services.Menu`, `Services.Shared`, `Services.Root`) don't have one yet — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`.
+- Structured project-owned test assemblies exist per-layer, all EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`): `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`). Other assemblies (`Services.Game`, `Services.Menu`, `Services.Root`) don't have one yet — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`.
 - `Assets/Code/Test/` contains ad-hoc manual/PlayMode test scripts (no asmdef, compiled into the default assembly) — not an automated suite.
 - Submodule plugins ship their own tests (`BulletHeroSDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
 - **Goal**: most of the codebase should end up covered by tests. Whenever a change or new solution can reasonably be tested, write the tests in the corresponding assembly.
@@ -359,7 +461,8 @@ Run only the project's own `Self` categories — the ones starting with `BH.`:
 
 ```
 run_tests(mode: "EditMode", category_names: [
-  "BH.Shared", "BH.Core", "BH.GamePlayer", "BH.GameEditor", "BH.Services.GameEditor", "BH.SDK"
+  "BH.Shared", "BH.Core", "BH.GamePlayer", "BH.GameEditor",
+  "BH.Services.Shared", "BH.Services.GameEditor", "BH.SDK"
 ])
 ```
 

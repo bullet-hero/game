@@ -67,6 +67,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _refresh.SubscribeCallback<ClickEvent>(_ => _fetchRunner.CallAsync()).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _library.EntriesUpdated.Subscribe(_ => _list.RefreshItems()).AddTo(_disposables);
             _fetchRunner.AddTo(_disposables);
         }

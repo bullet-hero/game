@@ -25,8 +25,8 @@ namespace BH.Services.GameEditor.Tests
         public void SetUp() => _model.Clear();
 
         private static SearchEntry Entry(int id, string name)
-            => SearchEntry.OfSpanned(SearchDomain.Object, SearchOrigin.User, SearchPayload.FromInt(id),
-                name, new FrameSpan(id, 1));
+            => SearchEntry.OfSpanned(SearchDomain.Object, SearchPayload.FromInt(id),
+                name, new FrameSpan(id, 1), kind: SearchContentKind.Rect);
 
         private bool TryBuild(int id, out SearchEntry entry)
         {

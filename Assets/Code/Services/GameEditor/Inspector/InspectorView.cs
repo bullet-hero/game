@@ -61,7 +61,7 @@ namespace BH.Services.GameEditor.Inspector
             PrefabModeService prefabModeService,
             StringLocalizedEditorView stringLocalizedEditorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
-            FrameSpanContextService spanContext,
+            FrameSpanContextService spanContext, ReferenceNameService names,
             VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -70,13 +70,13 @@ namespace BH.Services.GameEditor.Inspector
 
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker, prefabModeService, panels, spanContext, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
-                gameResources, picker, root);
+                gameResources, picker, names, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
-                registryManager, gameResources, picker, panels, root);
+                registryManager, gameResources, picker, panels, names, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
-                stringLocalizedEditorView, picker, root);
+                stringLocalizedEditorView, picker, names, root);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
-                picker, prefabModeService, selection, root);
+                picker, prefabModeService, selection, names, root);
 
             _scrollView = root.Q<VisualElement>("inspector-scrollview");
             _placeholder = root.Q<VisualElement>("inspector-object-placeholder");

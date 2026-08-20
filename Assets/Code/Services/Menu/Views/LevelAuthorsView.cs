@@ -5,6 +5,7 @@ using BH.Core.Extensions;
 using BH.SDK.Models.Meta;
 using BH.SDK.Models.Values;
 using BH.Services.Shared;
+using BH.Shared.Extensions;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -29,6 +30,8 @@ namespace BH.Services.Menu.Views
         private readonly ScrollView _list;
         private readonly Button _close;
 
+        private IDisposable _backdrop;
+
         public LevelAuthorsView(GameData gameData, KeybindingsService keybindings,
             LocalizationService localization, VisualElement root)
             : base(root, ManagedMode.View)
@@ -45,11 +48,13 @@ namespace BH.Services.Menu.Views
         {
             base.InitializeImpl();
             _close.RegisterCallback<ClickEvent>(Close);
+            _backdrop = Root.SubscribeBackdropClose(Hide);
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _close.UnregisterCallback<ClickEvent>(Close);
+            _backdrop?.Dispose();
         }
 
         private IDisposable _cancelDisposable;

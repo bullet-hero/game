@@ -425,5 +425,81 @@ namespace BH.Shared.Tests
             float2 p = rt.GetAlignmentPoint(new float2(0, 0.5f));
             Assert.AreEqual(new float2(10, 10), p);
         }
+
+        // GetBoundsSize is what frames a camera on an object, so the assertion that matters is that it
+        // never comes back smaller than the rect it describes - an under-report crops the object.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public static void GetBoundsSize_Unrotated_IsFullSize()
+        {
+            var rt = new RectTransform2D(float2.zero, 0, 0, new float2(6, 4), new float2(2, 3));
+
+            Assert.IsTrue(BHMath.Approximately(new float2(12, 12), rt.GetBoundsSize()));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public static void GetBoundsSize_QuarterTurn_SwapsTheAxes()
+        {
+            var rt = new RectTransform2D(float2.zero, 0, math.radians(90), new float2(6, 4), new float2(1, 1));
+
+            Assert.IsTrue(BHMath.Approximately(new float2(4, 6), rt.GetBoundsSize()));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public static void GetBoundsSize_Diagonal_IsTheCircumscribedBox()
+        {
+            var rt = new RectTransform2D(float2.zero, 0, math.radians(45), new float2(1, 1), new float2(1, 1));
+            var expected = math.sqrt(2f);
+
+            var bounds = rt.GetBoundsSize();
+            Assert.AreEqual(expected, bounds.x, 0.0001f);
+            Assert.AreEqual(expected, bounds.y, 0.0001f);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public static void GetBoundsSize_MirroredScale_CoversAsMuchAsAnUnmirroredOne()
+        {
+            var mirrored = new RectTransform2D(float2.zero, 0, math.radians(30), new float2(6, 4), new float2(-2, 1));
+            var plain = new RectTransform2D(float2.zero, 0, math.radians(30), new float2(6, 4), new float2(2, 1));
+
+            Assert.IsTrue(BHMath.Approximately(plain.GetBoundsSize(), mirrored.GetBoundsSize()));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public static void GetBoundsSize_NeverSmallerThanTheRotatedCorners()
+        {
+            for (var degrees = 0; degrees < 360; degrees += 7)
+            {
+                var rt = new RectTransform2D(float2.zero, 0, math.radians(degrees), new float2(6, 4), new float2(1.5f, 0.5f));
+                var half = rt.FullSize * 0.5f;
+                math.sincos(rt.rotation, out var sin, out var cos);
+
+                var reach = float2.zero;
+                for (var i = 0; i < 4; i++)
+                {
+                    var corner = new float2(i is 0 or 1 ? -half.x : half.x, i is 0 or 3 ? -half.y : half.y);
+                    reach = math.max(reach, math.abs(corner.RotateVectorFast(sin, cos)));
+                }
+
+                var bounds = rt.GetBoundsSize();
+                Assert.GreaterOrEqual(bounds.x, reach.x * 2f - 0.0001f, $"x at {degrees} deg");
+                Assert.GreaterOrEqual(bounds.y, reach.y * 2f - 0.0001f, $"y at {degrees} deg");
+            }
+        }
     }
 }

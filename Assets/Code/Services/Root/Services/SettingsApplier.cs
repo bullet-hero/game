@@ -22,24 +22,32 @@ namespace BH.Services.Root.Services
         private readonly LocalizationService _localization;
         private readonly TextRegistry _textRegistry;
         private readonly LevelPlayer _player;
+        private readonly AntiAliasingApplier _antiAliasing;
 
         private bool _renderScaleApplied;
         private float _renderScaleBeforeApply;
 
         public SettingsApplier(GameData gameData, LevelPlayerSettings playerSettings,
-            LocalizationService localization, TextRegistry textRegistry, LevelPlayer player)
+            LocalizationService localization, TextRegistry textRegistry, LevelPlayer player,
+            AntiAliasingApplier antiAliasing)
         {
             _gameData = gameData;
             _playerSettings = playerSettings;
             _localization = localization;
             _textRegistry = textRegistry;
             _player = player;
+            _antiAliasing = antiAliasing;
         }
 
         public void Initialize()
         {
             _gameData.OnSettingsChanged += OnSettingsChanged;
             ApplyRenderScale();
+
+            // Applied at boot as well as on change, unlike everything else here: settings are read
+            // from disk before this runs and never raise OnSettingsChanged for it, so a player who
+            // chose anything other than the default would boot rendering with the default.
+            _antiAliasing.Apply(_gameData.Settings?.Graphics?.AntiAliasing);
 
             // Boot order matters here: settings are loaded before any level, so this only pins the
             // language for the first load rather than refreshing anything.
@@ -55,6 +63,7 @@ namespace BH.Services.Root.Services
         {
             _gameData.OnSettingsChanged -= OnSettingsChanged;
             RestoreRenderScale();
+            _antiAliasing.Restore();
         }
 
         // Applied once at boot rather than from OnSettingsChanged: this is a per-device build
@@ -170,6 +179,10 @@ namespace BH.Services.Root.Services
                 _player.EffectsActive = graphicsSettings.Effects.Render;
                 BHLogger.Log<SettingsApplier>($"Set effects render: {graphicsSettings.Effects.Render}");
             }
+
+            // Cheap when nothing moved - the applier compares each of its three writes before
+            // making it, which matters because a sample count or HDR change rebuilds URP's targets.
+            _antiAliasing.Apply(graphicsSettings.AntiAliasing);
 
             // Unconditional: the effect framerate and scrub window are two values living on every
             // live pool slot, so there is no single flag here to compare against. Cheap - one sweep

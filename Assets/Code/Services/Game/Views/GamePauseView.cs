@@ -5,6 +5,7 @@ using BH.Services.Root.Services;
 using BH.Services.Root.Views;
 using BH.Services.Shared;
 using BH.Services.Shared.Utils;
+using BH.Shared.Extensions;
 using SimpleUITK;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -27,6 +28,12 @@ namespace BH.Services.Game.Views
         private readonly Button _backToEditor;
         private readonly Button _exitGame;
 
+        // The dim area around the window is its own element here, a SIBLING of the window rather than
+        // its parent - so this is what a press outside the pause menu lands on.
+        private readonly VisualElement _overlay;
+
+        private IDisposable _backdrop;
+
         public GamePauseView(GameData gameData, PlayerService service, KeybindingsService keybindings,
             ScopeManager scopeManager, VisualElement root) : base(root, ManagedMode.View)
         {
@@ -35,6 +42,7 @@ namespace BH.Services.Game.Views
             _keybindings = keybindings;
             _scopeManager = scopeManager;
 
+            _overlay = root.Q<VisualElement>("overlay");
             _pauseTitle = root.Q<Label>("pause-title");
             _close = root.Q<Button>("close");
             _continue = root.Q<Button>("continue");
@@ -55,6 +63,7 @@ namespace BH.Services.Game.Views
             _backToMenu.RegisterCallback<ClickEvent>(BackToMenu);
             _backToEditor.RegisterCallback<ClickEvent>(BackToEditor);
             _exitGame.RegisterCallback<ClickEvent>(ExitGame);
+            _backdrop = _overlay.SubscribeBackdropClose(Resume);
         }
         protected override void DisposeImpl()
         {
@@ -66,6 +75,7 @@ namespace BH.Services.Game.Views
             _backToMenu.UnregisterCallback<ClickEvent>(BackToMenu);
             _backToEditor.UnregisterCallback<ClickEvent>(BackToEditor);
             _exitGame.UnregisterCallback<ClickEvent>(ExitGame);
+            _backdrop?.Dispose();
         }
 
         private IDisposable _cancelDisposable;
@@ -85,12 +95,9 @@ namespace BH.Services.Game.Views
             _cancelDisposable?.Dispose();
         }
 
-        private void Close(InputAction.CallbackContext ctx)
-        {
-            Hide();
-            _service.Resume();
-        }
-        private void Continue(ClickEvent e)
+        private void Close(InputAction.CallbackContext ctx) => Resume();
+        private void Continue(ClickEvent e) => Resume();
+        private void Resume()
         {
             Hide();
             _service.Resume();

@@ -38,12 +38,14 @@
 .controls-priority-list .unity-collection-view__item.unity-collection-view__item--selected:hover,
 .controls-priority-list:focus .unity-collection-view__item--selected {
     background-color: var(--color-background-checked);
+    border-radius: var(--radius-small);
 }
 
 /* Hover is the theme's own grey, for the same reason the selection above is spelled out: Unity's stock
    hover is near-white and swallows the row's light text. Same rule the frame hierarchy already uses. */
 .controls-priority-list .unity-collection-view__item:hover {
     background-color: var(--color-background-hovered);
+    border-radius: var(--radius-small);
 }
 
 .controls-priority-row {
@@ -55,6 +57,7 @@
 
 .controls-priority-row-selected {
     background-color: rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-small);
 }
 
 .controls-priority-name {
@@ -93,6 +96,7 @@
     background-color: rgba(255, 190, 60, 0.12);
     border-left-width: 6px;
     border-left-color: rgb(255, 190, 60);
+    border-radius: var(--radius-control);
 }
 
 .controls-notice-text {

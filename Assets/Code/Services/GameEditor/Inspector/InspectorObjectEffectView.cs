@@ -46,6 +46,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly RegistryManager _registryManager;
         private readonly SearchPickerView _picker;
         private readonly EditorPanelsService _panels;
+        private readonly ReferenceNameService _names;
 
         private readonly Foldout _foldout;
 
@@ -74,13 +75,14 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorObjectEffectView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, RegistryManager registryManager,
             GameResources gameResources, SearchPickerView picker,
-            EditorPanelsService panels, VisualElement root)
+            EditorPanelsService panels, ReferenceNameService names, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _gameResources = gameResources;
             _registryManager = registryManager;
             _picker = picker;
             _panels = panels;
+            _names = names;
 
             _foldout = root.Q<Foldout>("inspector-effect-foldout");
 
@@ -177,7 +179,7 @@ namespace BH.Services.GameEditor.Inspector
             if (objects.Count == 0) return;
 
             MixedValueUI.Write(_effectId, !MixedValue.AllEqual(objects, o => o.EffectId),
-                $"EffectId={Object.EffectId.value}");
+                _names.Format("Effect", Object.EffectId));
             _effectIdOverride.Refresh(ObjectIds);
 
             var datas = DistinctEffectDatas();
@@ -213,13 +215,13 @@ namespace BH.Services.GameEditor.Inspector
                 (int)effectData.Core.ParticleCount);
 
             var shapeAgrees = MixedValue.AllEqual(datas, d => d.Core.ParticleShapeId);
-            MixedValueUI.Write(_shapeId, !shapeAgrees, ReferenceLabels.Format("Shape", effectData.Core.ParticleShapeId));
+            MixedValueUI.Write(_shapeId, !shapeAgrees, _names.Format("Shape", effectData.Core.ParticleShapeId));
             _shapePreview.SetTriangles(shapeAgrees
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, effectData.Core.ParticleShapeId)
                 : null);
 
             var textureAgrees = MixedValue.AllEqual(datas, d => d.Core.TextureResourceId);
-            MixedValueUI.Write(_textureId, !textureAgrees, ReferenceLabels.Format("Texture", effectData.Core.TextureResourceId));
+            MixedValueUI.Write(_textureId, !textureAgrees, _names.Format("Texture", effectData.Core.TextureResourceId));
             if (!textureAgrees)
             {
                 _texturePreview.image = null;

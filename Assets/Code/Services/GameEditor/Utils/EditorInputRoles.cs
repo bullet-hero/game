@@ -69,7 +69,8 @@ namespace BH.Services.GameEditor.Utils
         Duplicate,
         ContextMenu,
         BeatTap,
-        Search,
+        SearchContent,
+        SearchCommands,
     }
 
     /// <summary> Which selections one Delete press acts on. </summary>

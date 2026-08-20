@@ -79,6 +79,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _regenerateId.SubscribeCallback<ClickEvent>(OnRegenerateIdClicked).AddTo(_disposables);
             _colorWheel.ColorChanged.Subscribe(OnColorWheelChanged).AddTo(_disposables);
         }
@@ -134,6 +135,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var cell = new VisualElement();
             cell.style.width = 40;
             cell.style.height = 40;
+            // The grid is built here rather than from a template, so it is also the one place the
+            // shared `--radius-small` rung has to be spelled out as a number - a swatch left square
+            // is the only hard corner in a screen full of rounded ones.
+            cell.style.borderTopLeftRadius = 4;
+            cell.style.borderTopRightRadius = 4;
+            cell.style.borderBottomLeftRadius = 4;
+            cell.style.borderBottomRightRadius = 4;
             cell.style.marginTop = 2;
             cell.style.marginRight = 2;
             cell.style.marginBottom = 2;

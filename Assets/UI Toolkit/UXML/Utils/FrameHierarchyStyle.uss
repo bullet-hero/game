@@ -38,9 +38,11 @@
 #frame-hierarchy-tree .unity-collection-view__item.unity-collection-view__item--selected:hover,
 #frame-hierarchy-tree .unity-collection-view__item.unity-collection-view__item--selected:focus {
     background-color: var(--color-background-checked);
+    border-radius: var(--radius-small);
 }
 #frame-hierarchy-tree .unity-collection-view__item:hover {
     background-color: var(--color-background-hovered);
+    border-radius: var(--radius-small);
 }
 
 /* The expand arrow belongs to the label it precedes, so it takes the label's colour rather than the

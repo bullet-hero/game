@@ -1,4 +1,4 @@
-<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <ui:Template name="ErrorScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorScreen.uxml?fileID=9197481963319205126&amp;guid=fde02f0932c18de438de7fd3079568bb&amp;type=3#ErrorScreen"/>
     <ui:Template name="ExitGameScreen" src="project://database/Assets/UI%20Toolkit/UXML/Menu/ExitGameScreen.uxml?fileID=9197481963319205126&amp;guid=01931f9e2cc768447ad72538a9679768&amp;type=3#ExitGameScreen"/>
     <ui:Template name="LevelView" src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelView.uxml?fileID=9197481963319205126&amp;guid=049d3ef15867fad458198cf328785537&amp;type=3#LevelView"/>
@@ -6,11 +6,11 @@
     <ui:Template name="PlaylistsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelsScreen.uxml?fileID=9197481963319205126&amp;guid=ff99069be5d1b94459c9f28b17453118&amp;type=3#LevelsScreen"/>
     <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
     <ui:Template name="StatsOverlay" src="project://database/Assets/UI%20Toolkit/UXML/Root/StatsOverlay.uxml"/>
-    <ui:Instance template="MenuScreen" name="start-menu-screen" enabled="true" style="overflow: hidden; width: 100%; height: 100%; position: absolute; display: none;"/>
-    <ui:Instance template="ExitGameScreen" name="exit-game-view" style="position: absolute; width: 100%; height: 100%; display: none;"/>
-    <ui:Instance template="SettingsScreen" name="settings-screen" style="position: absolute; width: 100%; height: 100%; display: none;"/>
-    <ui:Instance template="PlaylistsScreen" name="levels-screen" style="position: absolute; width: 100%; height: 100%; display: none;"/>
-    <ui:Instance template="LevelView" name="level-view" style="position: absolute; top: 0%; right: 0%; bottom: 0%; left: 0%; display: none;"/>
-    <ui:Instance template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <ui:Instance class="safe-area-bleed" template="MenuScreen" name="start-menu-screen" enabled="true" style="overflow: hidden; width: 100%; height: 100%; position: absolute; display: none;"/>
+    <ui:Instance class="safe-area-bleed" template="ExitGameScreen" name="exit-game-view" style="position: absolute; width: 100%; height: 100%; display: none;"/>
+    <ui:Instance class="safe-area-bleed" template="SettingsScreen" name="settings-screen" style="position: absolute; width: 100%; height: 100%; display: none;"/>
+    <ui:Instance class="safe-area-bleed" template="PlaylistsScreen" name="levels-screen" style="position: absolute; width: 100%; height: 100%; display: none;"/>
+    <ui:Instance class="safe-area-bleed" template="LevelView" name="level-view" style="position: absolute; top: 0%; right: 0%; bottom: 0%; left: 0%; display: none;"/>
+    <ui:Instance class="safe-area-bleed" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance template="StatsOverlay" name="stats-overlay" picking-mode="Ignore" style="position: absolute; display: none;"/>
 </ui:UXML>

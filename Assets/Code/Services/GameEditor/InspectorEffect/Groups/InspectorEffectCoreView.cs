@@ -16,6 +16,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -45,6 +46,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly GameResources _gameResources;
         private readonly RegistryManager _registryManager;
         private readonly SearchPickerView _picker;
+        private readonly ReferenceNameService _names;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
 
@@ -71,13 +73,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public bool IsBind { get; private set; }
 
         public InspectorEffectCoreView(VisualElement root, EditorSettings settings, RegistryManager registryManager,
-            SearchPickerView picker, LevelEditor editor,
+            SearchPickerView picker, ReferenceNameService names, LevelEditor editor,
             OperationPool operationPool, GameData gameData, GameResources gameResources)
         {
             _gameData = gameData;
             _gameResources = gameResources;
             _registryManager = registryManager;
             _picker = picker;
+            _names = names;
             _editor = editor;
             _operationPool = operationPool;
 
@@ -155,10 +158,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _lifetimeBounds.Bind(effectData.Core.LifetimeBounds);
             _particlePivot.Bind(effectData.Core.ParticlePivot.Value);
 
-            _shapeId.text = ReferenceLabels.Format("Shape", effectData.Core.ParticleShapeId);
+            _shapeId.text = _names.Format("Shape", effectData.Core.ParticleShapeId);
             _shapePreview.SetTriangles(ShapePreviewUtils.GetTriangles(_gameResources, _gameData, effectData.Core.ParticleShapeId));
 
-            _textureId.text = ReferenceLabels.Format("Texture", effectData.Core.TextureResourceId);
+            _textureId.text = _names.Format("Texture", effectData.Core.TextureResourceId);
             if (_registryManager.Textures.Indexes.TryGetValue(effectData.Core.TextureResourceId, out var entry))
             {
                 var uv = entry.UV;

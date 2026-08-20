@@ -81,6 +81,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _remove.SubscribeCallback<ClickEvent>(OnRemoveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {

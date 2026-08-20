@@ -13,6 +13,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
@@ -34,6 +35,7 @@ namespace BH.Services.GameEditor.Inspector
         private const string ColliderTitle = "Select Collider";
 
         private readonly SearchPickerView _picker;
+        private readonly ReferenceNameService _names;
 
         // One picker instance serves both rows. A shape and a hitbox are the same kind of value and
         // resolve against the same two collections, so a second selector would only be able to show
@@ -71,13 +73,14 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorShapeView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
-            SearchPickerView picker,
+            SearchPickerView picker, ReferenceNameService names,
             VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _registryManager = registryManager;
             _gameResources = gameResources;
             _picker = picker;
+            _names = names;
 
             _foldout = root.Q<Foldout>("inspector-shape-foldout");
 
@@ -141,9 +144,9 @@ namespace BH.Services.GameEditor.Inspector
             var shapeAgrees = MixedValue.AllEqual(objects, o => o.ShapeId);
             var colliderAgrees = MixedValue.AllEqual(objects, o => o.ColliderId);
 
-            // "(none)" rather than an id: no image is the DEFAULT state of a shape now, so this row
-            // reads as an ordinary value - and all three rows share one format (ReferenceLabels).
-            MixedValueUI.Write(_textureId, !textureAgrees, ReferenceLabels.Format("Texture", Object.TextureResourceId));
+            // "None" rather than an id: no image is the DEFAULT state of a shape now, so this row
+            // reads as an ordinary value - and all three rows share one format (ReferenceNameService).
+            MixedValueUI.Write(_textureId, !textureAgrees, _names.Format("Texture", Object.TextureResourceId));
 
             if (!textureAgrees)
             {
@@ -166,7 +169,7 @@ namespace BH.Services.GameEditor.Inspector
                 _texturePreview.image = null;
             }
 
-            MixedValueUI.Write(_shapeId, !shapeAgrees, ReferenceLabels.Format("Shape", Object.ShapeId));
+            MixedValueUI.Write(_shapeId, !shapeAgrees, _names.Format("Shape", Object.ShapeId));
             _shapePreview.SetTriangles(shapeAgrees
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ShapeId)
                 : null);
@@ -183,7 +186,7 @@ namespace BH.Services.GameEditor.Inspector
             MixedValueUI.Set(_collisionActive,
                 !MixedValue.AllEqual(objects, o => o.ColliderId.IsEnabled()));
 
-            MixedValueUI.Write(_collisionId, !colliderAgrees, ReferenceLabels.Format("Collision", Object.ColliderId));
+            MixedValueUI.Write(_collisionId, !colliderAgrees, _names.Format("Collision", Object.ColliderId));
             _collisionPreview.SetTriangles(colliderAgrees
                 ? ShapePreviewUtils.GetTriangles(_gameResources, GameData, Object.ColliderId)
                 : null);

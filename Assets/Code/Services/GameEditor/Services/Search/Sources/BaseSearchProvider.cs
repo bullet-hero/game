@@ -11,6 +11,10 @@ namespace BH.Services.GameEditor.Services.Search.Sources
     // "this is the current value" border, a game-defined and a user-defined section - and the drift
     // between those copies is exactly what one base removes.
     //
+    // THE BADGE IS LEFT EMPTY HERE. It carried "Game"/"Level" on every row of every domain, which
+    // said the same word for every row of most of them; the one provider with something to put there
+    // is CommandSearchProvider, whose badge is the key that runs the command. A cell keeps the slot.
+    //
     // BindCell is deliberately NOT the extension point. A leaf overrides BindPreview, which is the
     // only part that is genuinely per-domain; title, subtitle and badge come out of the entry, which
     // the leaf already filled while collecting. A leaf that needed to override BindCell wholesale
@@ -19,12 +23,6 @@ namespace BH.Services.GameEditor.Services.Search.Sources
     /// <summary> Shared skeleton for a search provider over one domain. </summary>
     public abstract class BaseSearchProvider : ISearchProvider
     {
-        /// <summary>Badge text for a thing shipped with the game.</summary>
-        protected const string GameBadge = "Game";
-
-        /// <summary>Badge text for a thing authored inside the level.</summary>
-        protected const string UserBadge = "Level";
-
         public abstract SearchDomain Domain { get; }
         public abstract string PickerTitle { get; }
 
@@ -43,7 +41,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             cell.SetTitle(entry.Title, ranges);
             cell.SetType(TypeLabel);
             cell.SetSubtitle(entry.Subtitle);
-            cell.SetBadge(entry.Origin == SearchOrigin.Game ? GameBadge : UserBadge);
+            cell.SetBadge(null);
             cell.SetActionLabel(ActionLabel);
             BindPreview(cell, entry);
         }

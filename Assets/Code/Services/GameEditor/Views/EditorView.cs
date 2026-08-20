@@ -67,6 +67,7 @@ namespace BH.Services.GameEditor.Views
         private readonly InteropReportView _interopReportView;
         private readonly DangerousActionView _dangerousActionView;
         private readonly SelectionSummaryService _selectionSummary;
+        private readonly PingSelectionService _pingSelection;
         private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
 
         private readonly Button _settingsLevel;
@@ -81,9 +82,11 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _duplicate;
         private readonly Button _clipboardOpen;
         private readonly Button _camera;
+        private readonly Button _ping;
         private readonly Button _mute;
         private readonly Button _minimizePanels;
-        private readonly Button _search;
+        private readonly Button _searchContent;
+        private readonly Button _searchCommands;
         private readonly Button _playerActive;
         private readonly Button _postProcessingActive;
         private readonly Button _gyroRecalibrate;
@@ -165,6 +168,7 @@ namespace BH.Services.GameEditor.Views
             AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
             ClipboardService clipboard, ClipboardView clipboardView,
             ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
+            PingSelectionService pingSelection,
             EditorCommandRegistry commands, SearchPaletteView searchPaletteView,
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
             DangerousActionView dangerousActionView,
@@ -179,6 +183,7 @@ namespace BH.Services.GameEditor.Views
             _clipboardView = clipboardView;
             _contextMenuView = contextMenuView;
             _selectionSummary = selectionSummary;
+            _pingSelection = pingSelection;
             _controls = controls;
             _gameData = gameData;
             _playerService = playerService;
@@ -217,9 +222,11 @@ namespace BH.Services.GameEditor.Views
             _duplicate = root.Q<Button>("duplicate");
             _clipboardOpen = root.Q<Button>("clipboard-open");
             _camera = root.Q<Button>("camera");
+            _ping = root.Q<Button>("ping");
             _mute = root.Q<Button>("editor-mute");
             _minimizePanels = root.Q<Button>("editor-minimize-panels");
-            _search = root.Q<Button>("search");
+            _searchContent = root.Q<Button>("search-content");
+            _searchCommands = root.Q<Button>("search-commands");
             _playerActive = root.Q<Button>("editor-player-active");
             _postProcessingActive = root.Q<Button>("editor-postprocessing-active");
             _gyroRecalibrate = root.Q<Button>("gyro-recalibrate");
@@ -313,7 +320,9 @@ namespace BH.Services.GameEditor.Views
             _duplicate.SubscribeCallback<ClickEvent>(OnDuplicateClicked).AddTo(_disposables);
             _clipboardOpen.SubscribeCallback<ClickEvent>(OnClipboardOpenClicked).AddTo(_disposables);
             _camera.SubscribeCallback<ClickEvent>(OnCameraClicked).AddTo(_disposables);
-            _search.SubscribeCallback<ClickEvent>(OnSearchClicked).AddTo(_disposables);
+            _ping.SubscribeCallback<ClickEvent>(OnPingClicked).AddTo(_disposables);
+            _searchContent.SubscribeCallback<ClickEvent>(OnSearchContentClicked).AddTo(_disposables);
+            _searchCommands.SubscribeCallback<ClickEvent>(OnSearchCommandsClicked).AddTo(_disposables);
 
             _addShape.SubscribeCallback<ClickEvent>(OnAddShape).AddTo(_disposables);
             _addEffect.SubscribeCallback<ClickEvent>(OnAddEffect).AddTo(_disposables);
@@ -414,7 +423,8 @@ namespace BH.Services.GameEditor.Views
             UpdateUndoRedo();
 
             _keybindings.SubscribeSpace(OnSpacePerformed).AddTo(_disposables);
-            _keybindings.SubscribeSearch(OnSearchPerformed).AddTo(_disposables);
+            _keybindings.SubscribeSearch(OnSearchContentPerformed).AddTo(_disposables);
+            _keybindings.SubscribeSearchCommands(OnSearchCommandsPerformed).AddTo(_disposables);
             // The frame label reads as time, so its text depends on the level's framerate as well as
             // on the frame number - a new level can change the former while the latter stays 0.
             _playerService.LevelInitialized.Subscribe(_ => InvalidateShownPlayback()).AddTo(_disposables);
@@ -452,6 +462,9 @@ namespace BH.Services.GameEditor.Views
             // Polled for the same reason, plus one of its own: what Copy/Paste can do changes with
             // the active bottom tab, which nothing pushes an event for.
             RefreshClipboardStatus();
+            // Same shape again, and its own reason too: Ping is available with a level open and
+            // something selected, and a level LOAD changes the first half behind this view's back.
+            RefreshPingStatus();
 
             if (!_gameData.ValidLevel) return;
             _playButton.Value.Value = _playData.playLevel;
@@ -550,24 +563,50 @@ namespace BH.Services.GameEditor.Views
             _duplicate.SetEnabled(canCopy);
             _paste.SetEnabled(canPaste);
         }
+        private void RefreshPingStatus()
+        {
+            var canPing = _pingSelection.CanPing;
+            if (_shownCanPing == canPing) return;
+
+            _shownCanPing = canPing;
+            _ping.SetEnabled(canPing);
+        }
         private void OnCameraClicked(ClickEvent evt)
         {
             var cameraTransform = _player.LevelFrameState.FrameInstances.CameraTransform;
             _editorInputCameraView.FocusCamera(cameraTransform);
         }
-        // The toolbar's own way in, and the only one a finger has: Ctrl+F reaches the same call, and
-        // a phone has no Ctrl. Opening with no prefix means "everything" - see SearchPaletteView.
-        private void OnSearchClicked(ClickEvent evt) => _searchPaletteView.Open();
+        // The object counterpart of the button beside it: that one frames the LEVEL camera, this one
+        // frames whatever is selected - and it is the service, not this view, that decides which of a
+        // multi-selection is next and tells the timeline and the hierarchy to show it too.
+        private void OnPingClicked(ClickEvent evt) => _pingSelection.Ping();
+        // The toolbar's own way in, and the only one a finger has - the two shortcuts reach the same
+        // two calls, and a phone has neither Ctrl nor Shift. Which mode opens is the BUTTON, not
+        // something typed afterwards: see SearchPaletteView on why that choice is made before the
+        // palette rather than inside it.
+        private void OnSearchContentClicked(ClickEvent evt)
+            => _searchPaletteView.Open(SearchPaletteMode.Content);
 
-        // Ctrl+F is a raw InputSystem action, so it fires while the author is typing into a field -
-        // the same guard Space and Delete carry, for the same reason. Ctrl+F inside a name field is
-        // the author looking for a character in what they are typing, not asking for the palette.
-        private void OnSearchPerformed(InputAction.CallbackContext ctx)
+        private void OnSearchCommandsClicked(ClickEvent evt)
+            => _searchPaletteView.Open(SearchPaletteMode.Commands);
+
+        // Both are raw InputSystem actions, so they fire while the author is typing into a field - the
+        // same guard Space and Delete carry, for the same reason. Ctrl+F inside a name field is the
+        // author looking for a character in what they are typing, not asking for the palette.
+        private void OnSearchContentPerformed(InputAction.CallbackContext ctx)
         {
-            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.Search,
+            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.SearchContent,
                     UIFocusUtils.IsEditingText(Root))) return;
 
-            _searchPaletteView.Open();
+            _searchPaletteView.Open(SearchPaletteMode.Content);
+        }
+
+        private void OnSearchCommandsPerformed(InputAction.CallbackContext ctx)
+        {
+            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.SearchCommands,
+                    UIFocusUtils.IsEditingText(Root))) return;
+
+            _searchPaletteView.Open(SearchPaletteMode.Commands);
         }
 
         // Every argument-free action this screen offers, described once. The toolbar keeps its own
@@ -599,6 +638,9 @@ namespace BH.Services.GameEditor.Views
 
             _commands.Register(EditorCommandIds.DeleteSelection, "Delete Selection",
                 () => _deleteSelection.DeleteSelected(), EditorCommandIds.Category.Selection, "Del");
+            _commands.Register(EditorCommandIds.Ping, "Ping Selection",
+                () => _pingSelection.Ping(), EditorCommandIds.Category.Selection,
+                canExecute: () => _pingSelection.CanPing);
 
             // The one dynamic label in the set, and the reason EditorCommand takes a Func: this
             // control must read the same on every surface (SelectionSummaryService owns that text).
@@ -627,8 +669,12 @@ namespace BH.Services.GameEditor.Views
                 () => Manager.Show<EditorSettingsView>(), EditorCommandIds.Category.View);
             _commands.Register(EditorCommandIds.OpenSettings, "Open Settings",
                 () => Manager.Show<SettingsView>(), EditorCommandIds.Category.View);
-            _commands.Register(EditorCommandIds.OpenSearch, "Search Everything",
-                () => _searchPaletteView.Open(), EditorCommandIds.Category.View, "Ctrl+F");
+            _commands.Register(EditorCommandIds.OpenSearchContent, "Search Content",
+                () => _searchPaletteView.Open(SearchPaletteMode.Content),
+                EditorCommandIds.Category.View, "Ctrl+F");
+            _commands.Register(EditorCommandIds.OpenSearchCommands, "Run Command",
+                () => _searchPaletteView.Open(SearchPaletteMode.Commands),
+                EditorCommandIds.Category.View, "Ctrl+Shift+P");
 
             _commands.Register(EditorCommandIds.ToggleMinimizePanels, "Toggle Panels",
                 () => _panels.ToggleMinimizeAllPanels(), EditorCommandIds.Category.View);
@@ -722,6 +768,7 @@ namespace BH.Services.GameEditor.Views
 
         private bool? _shownCanCopy;
         private bool? _shownCanPaste;
+        private bool? _shownCanPing;
 
         private void OnAnySelectionChanged()
         {

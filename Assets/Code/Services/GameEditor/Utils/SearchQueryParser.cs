@@ -6,18 +6,23 @@ namespace BH.Services.GameEditor.Utils
     // Typed text -> a SearchQuery, and nothing else: no collections are read, no services are
     // touched, so every rule below is decidable from the string alone and pinned by a test.
     //
-    // The rule that matters most is that a LOCK ONLY NARROWS. A picker opens with its domain locked,
-    // and typing "@" inside it must not turn a shape picker into an object picker - the caller asked
-    // for a ShapeId and would be handed an ObjectId. So a prefix, like every inline token here, is
-    // intersected with the lock rather than assigned over it, and a prefix that leaves nothing is
-    // simply ignored (the query keeps the locked domains) rather than producing an empty result list
-    // that reads as "nothing found".
+    // THE DOMAIN PREFIXES ARE GONE, and the surface is what removed them: which half of the editor is
+    // being searched is now which BUTTON was pressed, so ">" and "@" would have been a second way to
+    // say something already said - and one that could contradict it, since a ">" typed into content
+    // search meant "actually, commands". A prefix survives only where it says something the surface
+    // does not: ":123" is a jump rather than a filter, and no button expresses it.
+    //
+    // The rule that used to matter most still holds for the inline tokens: a LOCK ONLY NARROWS. A
+    // picker opens with its domain locked, and nothing an author types may widen it - the caller
+    // asked for a ShapeId and would otherwise be handed something else.
 
     /// <summary> Parses the palette's input line into a SearchQuery. </summary>
     public static class SearchQueryParser
     {
+        /// <summary>Leading character asking for a frame rather than for a search.</summary>
+        public const char FrameJumpChar = ':';
+
         private const string TagToken = "tag:";
-        private const string OriginToken = "origin:";
         private const char NegationChar = '!';
 
         /// <summary> What one input line asked for. </summary>
@@ -45,41 +50,24 @@ namespace BH.Services.GameEditor.Utils
             var query = baseQuery;
             int? frameJump = null;
 
-            if (text.Length > 0)
+            if (text.Length > 0 && text[0] == FrameJumpChar)
             {
-                var prefix = text[0];
-
-                if (prefix == SearchPrefixes.Frame)
-                {
-                    // ":123" is a jump, not a filter. ":" alone is an author mid-typing, not an error.
-                    var rest = text[1..].Trim();
-                    if (int.TryParse(rest, out var frame) && frame >= 0) frameJump = frame;
-                    return new Result(query.WithText(string.Empty), frameJump);
-                }
-
-                var prefixDomains = SearchPrefixes.ToDomains(prefix);
-                if (prefixDomains != SearchDomainMask.None)
-                {
-                    var narrowed = query.Narrow(prefixDomains);
-
-                    // A prefix the lock forbids is ignored rather than obeyed - see this file's header.
-                    if (narrowed != SearchDomainMask.None) query = query.WithDomains(prefixDomains);
-                    text = text[1..];
-                }
+                // ":123" is a jump, not a filter. ":" alone is an author mid-typing, not an error.
+                var rest = text[1..].Trim();
+                if (int.TryParse(rest, out var frame) && frame >= 0) frameJump = frame;
+                return new Result(query.WithText(string.Empty), frameJump);
             }
 
             query = ParseInlineTokens(text, query, out var remainingText);
             return new Result(query.WithText(remainingText), frameJump);
         }
 
-        // Tokens are stripped from the text so they never reach the matcher - "tag:unused" left in
+        // Tokens are stripped from the text so they never reach the matcher - "tag:inactive" left in
         // place would go on to be matched against every title and find nothing.
         private static SearchQuery ParseInlineTokens(string text, SearchQuery query, out string remainingText)
         {
             var required = query.RequiredTags;
             var excluded = query.ExcludedTags;
-            var origins = query.Origins;
-            var hasOriginToken = false;
 
             var builder = new System.Text.StringBuilder(text.Length);
             var start = 0;
@@ -90,7 +78,7 @@ namespace BH.Services.GameEditor.Utils
                 if (end < 0) end = text.Length;
 
                 var token = text[start..end];
-                if (!TryApplyToken(token, ref required, ref excluded, ref origins, ref hasOriginToken))
+                if (!TryApplyToken(token, ref required, ref excluded))
                 {
                     if (builder.Length > 0) builder.Append(' ');
                     builder.Append(token);
@@ -100,50 +88,22 @@ namespace BH.Services.GameEditor.Utils
             }
 
             remainingText = builder.ToString();
-
-            query = query.WithTags(required, excluded);
-
-            // Same rule as the prefix: an origin the lock forbids is ignored rather than obeyed. The
-            // alternative narrows to nothing, and an empty list reads as "no results" when what
-            // actually happened is that the author asked for something this picker cannot offer.
-            if (hasOriginToken && query.Narrow(origins) != SearchOrigin.None)
-                query = query.WithOrigins(origins);
-
-            return query;
+            return query.WithTags(required, excluded);
         }
 
-        private static bool TryApplyToken(string token, ref SearchTag required, ref SearchTag excluded,
-            ref SearchOrigin origins, ref bool hasOriginToken)
+        private static bool TryApplyToken(string token, ref SearchTag required, ref SearchTag excluded)
         {
             if (token.Length == 0) return true; // collapse runs of spaces
 
             var negated = token[0] == NegationChar;
             var body = negated ? token[1..] : token;
 
-            if (body.StartsWith(TagToken, StringComparison.OrdinalIgnoreCase))
-            {
-                if (!TryParseTag(body[TagToken.Length..], out var tag)) return false;
+            if (!body.StartsWith(TagToken, StringComparison.OrdinalIgnoreCase)) return false;
+            if (!TryParseTag(body[TagToken.Length..], out var tag)) return false;
 
-                if (negated) excluded |= tag;
-                else required |= tag;
-                return true;
-            }
-
-            if (body.StartsWith(OriginToken, StringComparison.OrdinalIgnoreCase))
-            {
-                if (!TryParseOrigin(body[OriginToken.Length..], out var origin)) return false;
-
-                // Several origin tokens union, so "origin:game origin:user" reads as "either", which
-                // is what typing both plainly means. A negated one removes instead.
-                origins = hasOriginToken ? origins : SearchOrigin.None;
-                hasOriginToken = true;
-
-                if (negated) origins &= ~origin;
-                else origins |= origin;
-                return true;
-            }
-
-            return false;
+            if (negated) excluded |= tag;
+            else required |= tag;
+            return true;
         }
 
         // A switch rather than Enum.TryParse: no reflection, no allocation, and the vocabulary an
@@ -163,18 +123,6 @@ namespace BH.Services.GameEditor.Utils
                 case "inframe": tag = SearchTag.InFrame; return true;
                 case "placement": tag = SearchTag.Placement; return true;
                 default: tag = SearchTag.None; return false;
-            }
-        }
-
-        /// <summary> The origin one "origin:xxx" token names. </summary>
-        public static bool TryParseOrigin(string name, out SearchOrigin origin)
-        {
-            switch (name.ToLowerInvariant())
-            {
-                case "game": origin = SearchOrigin.Game; return true;
-                case "user": origin = SearchOrigin.User; return true;
-                case "level": origin = SearchOrigin.User; return true;
-                default: origin = SearchOrigin.None; return false;
             }
         }
     }

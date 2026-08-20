@@ -51,14 +51,18 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         {
             if (!_gameData.ValidLevel) return Completed;
 
+            // ONE tier here whatever the ids look like: the format only ever puts user-defined
+            // resources in a level's own dictionaries, so there is no game-defined block to keep in
+            // front, and the dictionary's order is the order the author added them in.
+            var order = 0;
+
             foreach (var resource in _gameData.Level.Resources.Textures.Values)
             {
                 var id = resource.TextureResourceId;
-                var origin = id.IsGameDefined() ? SearchOrigin.Game : SearchOrigin.User;
 
-                output.Add(SearchEntry.Of(Domain, origin, SearchPayload.Of(id),
+                output.Add(SearchEntry.Of(Domain, SearchPayload.Of(id),
                     SearchResourceTitles.ForTexture(_registryManager, _resourceManager, id),
-                    id.value.ToString()));
+                    id.value.ToString(), order: order++));
             }
 
             return Completed;

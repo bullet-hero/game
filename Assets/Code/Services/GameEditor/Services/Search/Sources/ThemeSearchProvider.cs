@@ -47,24 +47,37 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         {
             if (!_gameData.LevelState.Initialized) return Completed;
 
+            // TWO PASSES over one collection, and that is the point: Matrices is the runtime map, so
+            // the game's own themes and the level's own sit mixed in it, while the picker has always
+            // drawn the built-in ones first. With no origin tier left in the ranking, the only place
+            // that order can live is Order - so the "not authored in this level" pass runs first and
+            // numbers itself, and the level's own continue the same counter.
+            var order = 0;
+
+            CollectTier(output, levelAuthored: false, ref order);
+            CollectTier(output, levelAuthored: true, ref order);
+
+            return Completed;
+        }
+
+        private void CollectTier(List<SearchEntry> output, bool levelAuthored, ref int order)
+        {
             foreach (var pair in _gameData.LevelState.Themes.Matrices)
             {
                 var themeId = pair.Key;
 
-                var origin = _gameData.ValidLevel
-                    && _gameData.Level.Resources.Themes.ContainsKey(themeId)
-                    ? SearchOrigin.User
-                    : SearchOrigin.Game;
+                var isLevelAuthored = _gameData.ValidLevel
+                    && _gameData.Level.Resources.Themes.ContainsKey(themeId);
+
+                if (isLevelAuthored != levelAuthored) continue;
 
                 var name = ThemeDisplayUtils.TryGetName(_gameData, _gameResources, themeId, out var resolved)
                     ? resolved
                     : themeId.value.ToString();
 
-                output.Add(SearchEntry.Of(Domain, origin, SearchPayload.Of(themeId), name,
-                    themeId.value.ToString()));
+                output.Add(SearchEntry.Of(Domain, SearchPayload.Of(themeId), name,
+                    themeId.value.ToString(), order: order++));
             }
-
-            return Completed;
         }
 
         protected override void BindPreview(SearchCell cell, in SearchEntry entry)

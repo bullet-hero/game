@@ -392,12 +392,18 @@ a literal value, resolved against this matrix by index. This is why all three jo
   shape index space is partitioned, and a plain count loop would walk the opaque range only, silently
   making every transparent object non-collidable (see below).
 - **`PickAll` is the editor's picker and is a different question**, which is why it has its own job
-  (`PickObjectsAABBJob`) and its own result type (`PickResult`, id + layer) rather than sharing the
-  damage path's. It walks every INSTANCE, not the shape space; it is **AABB-only by decision, not by
-  approximation** (an author clicks the box the handles are drawn around, and an object with no
-  `ColliderId` at all is just as selectable as one that kills); it skips inactive objects, reading the
+  (`PickObjectsJob`) and its own result type (`PickResult`, id + layer) rather than sharing the
+  damage path's. It walks every INSTANCE, not the shape space; it skips inactive objects, reading the
   same `GlobalActiveMasks` the damage jobs do; and it returns its results **sorted front to back**,
-  since that order is a property of the answer rather than of whoever asked.
+  since that order is a property of the answer rather than of whoever asked. It **was** AABB-only by
+  decision, and real geometry reversed that: a library that is mostly slices and rings means a rect
+  is mostly padding, so a click landed on whatever object's empty corner sat in front. A ShapeObject
+  now answers with its **drawn shape OR its collider** - neither derives from the other, so a
+  telegraph beam and an invisible wall are both clicked by what they are - everything else answers
+  with its rect, and so does a shape whose two ids resolve to no triangles at all (Null, or dangling:
+  nothing is drawn for it either, and selectability is not lethality). The AABB stays the broadphase
+  in every branch, which is exact rather than conservative since geometry is fitted to its own
+  bounding box. `GameEditorSettings.PickInvisibleAABB` (off) restores the old whole-rect behaviour.
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
   per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`), driven every `Simulate`.
   `TextCharacterCache` is the font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven

@@ -82,6 +82,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
             _insert.SubscribeCallback<ClickEvent>(OnInsertClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Cancel).AddTo(_disposables);
             _mint.SubscribeCallback<ClickEvent>(OnMintClicked).AddTo(_disposables);
             _type.SubscribeCallbackValue<string>(_ => RebuildDraft()).AddTo(_disposables);
         }
@@ -128,7 +129,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
             Show();
         }
 
-        private void OnCancelClicked(ClickEvent evt)
+        private void OnCancelClicked(ClickEvent evt) => Cancel();
+
+        private void Cancel()
         {
             Hide();
             _target = null;

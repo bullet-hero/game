@@ -5,25 +5,26 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Views.Search
 {
-    // Every filter the query language accepts, as buttons. Three groups, and they are three because
-    // they answer three different questions rather than because they looked tidy split up:
+    // Two filter groups, and they are two because they answer two different questions rather than
+    // because they looked tidy split up:
     //
-    // - DOMAIN ("what am I looking for") is the prefix, so pressing one WRITES the prefix into the
-    //   field instead of filtering behind the author's back. That keeps one source of truth - the
-    //   text - and teaches the shortcut at the same time, which is the only way the prefixes ever
-    //   get discovered. It is also the only group a locked picker hides, because there the answer is
-    //   already decided.
-    // - ORIGIN ("who made it") is a two-way toggle pair rather than three-state: there are exactly
-    //   two origins, so excluding one is the same as requiring the other and a third state would be
-    //   an unreachable duplicate.
-    // - TAGS ("what state is it in") are three-state: OFF, REQUIRE, EXCLUDE. Two would make "hide
-    //   what is inactive" unreachable, and that is the more common of the two questions.
+    // - KIND ("what am I looking for") is a plain two-state toggle per chip. Every kind starts ON, so
+    //   an author narrows by switching things OFF, which is how they think about a list they can
+    //   already see - "not the effects" rather than "rects and shapes and texts and prefabs".
+    // - TAGS ("what state is it in") are three-state: OFF, REQUIRE, EXCLUDE. Two would make "hide what
+    //   is inactive" unreachable, and that is the more common of the two questions.
     //
-    // A filter the typed text also sets is UNIONED with it rather than overriding it: the bar and the
-    // token are two ways of saying the same thing, and one silently cancelling the other is the kind
-    // of behaviour nobody can predict from the screen.
+    // THE CHIPS ARE BUILT PER OPENING, not in the constructor, and that is what replaced the old
+    // SetDomainsVisible: a surface says which chips its question even has (Configure), instead of the
+    // bar drawing every chip it knows while each surface hides what does not apply. A tag no provider
+    // ever sets is then simply not offered anywhere - a filter that can only ever return nothing
+    // teaches the author that the search is broken.
+    //
+    // A DOMAIN GROUP USED TO LIVE HERE and is gone with the prefixes it wrote: which half of the
+    // editor is being searched is now which button opened the palette. So is an ORIGIN group - see
+    // SearchEntry on why game-defined against user-defined stopped being an axis at all.
 
-    /// <summary> Domain, origin and tag filters as one row of buttons. </summary>
+    /// <summary> Content-kind and tag filters as one row of buttons, built per opening. </summary>
     public class SearchFilterBar : VisualElement
     {
         public const string UssClassName = "search-filters";
@@ -34,62 +35,85 @@ namespace BH.Services.GameEditor.Views.Search
 
         private enum State { Off, Require, Exclude }
 
-        private readonly struct TagFilter
+        private readonly struct KindChip
+        {
+            public readonly SearchContentKind Kind;
+            public readonly Button Button;
+
+            public KindChip(SearchContentKind kind, Button button)
+            {
+                Kind = kind;
+                Button = button;
+            }
+        }
+
+        private readonly struct TagChip
         {
             public readonly SearchTag Tag;
             public readonly Button Button;
 
-            public TagFilter(SearchTag tag, Button button)
+            public TagChip(SearchTag tag, Button button)
             {
                 Tag = tag;
                 Button = button;
             }
         }
 
-        private readonly List<TagFilter> _tags = new();
+        // The order kinds are offered in, which is the order the object types are declared in plus the
+        // one thing that is not an object. Read from here rather than from Enum.GetValues so a member
+        // added to the enum for another purpose does not silently become a chip.
+        private static readonly SearchContentKind[] KindOrder =
+        {
+            SearchContentKind.Rect,
+            SearchContentKind.Shape,
+            SearchContentKind.Text,
+            SearchContentKind.Effect,
+            SearchContentKind.Prefab,
+            SearchContentKind.AudioTrack,
+        };
+
+        // Only tags a provider actually sets. Unused, HasOverrides, Opaque and Transparent are
+        // declared facts nothing answers yet, and a chip for one is a button that empties the list.
+        private static readonly (SearchTag Tag, string Label)[] TagOrder =
+        {
+            (SearchTag.InFrame, "In Frame"),
+            (SearchTag.Inactive, "Inactive"),
+            (SearchTag.Placement, "Placement"),
+            (SearchTag.Disabled, "Disabled"),
+        };
+
+        private readonly List<KindChip> _kinds = new();
+        private readonly List<TagChip> _tags = new();
         private readonly Dictionary<SearchTag, State> _states = new();
 
-        private readonly List<Button> _domainButtons = new();
-        private readonly VisualElement _domainGroup;
+        private readonly VisualElement _kindGroup;
+        private readonly VisualElement _tagGroup;
 
-        private Button _gameButton;
-        private Button _userButton;
-        private SearchOrigin _origins = SearchOrigin.Any;
+        private SearchContentKindMask _kindMask = SearchContentKindMask.All;
 
         /// <summary>Raised whenever a filter changes, so the owner can re-run its query.</summary>
         public event Action Changed;
-
-        /// <summary>Raised when a domain button is pressed - the owner writes the prefix into its field.</summary>
-        public event Action<char> PrefixRequested;
 
         public SearchFilterBar()
         {
             AddToClassList(UssClassName);
 
-            _domainGroup = AddGroup();
-            AddDomain(_domainGroup, "All", '\0');
-            AddDomain(_domainGroup, "Commands", SearchPrefixes.Command);
-            AddDomain(_domainGroup, "Content", SearchPrefixes.Object);
-            AddDomain(_domainGroup, "Resources", SearchPrefixes.Resource);
-
-            var originGroup = AddGroup();
-            _gameButton = AddOrigin(originGroup, "Game", SearchOrigin.Game);
-            _userButton = AddOrigin(originGroup, "Level", SearchOrigin.User);
-
-            var tagGroup = AddGroup();
-            AddTag(tagGroup, SearchTag.InFrame, "In Frame");
-            AddTag(tagGroup, SearchTag.Inactive, "Inactive");
-            AddTag(tagGroup, SearchTag.Placement, "Placement");
-            AddTag(tagGroup, SearchTag.HasOverrides, "Overridden");
-            AddTag(tagGroup, SearchTag.Unused, "Unused");
-            AddTag(tagGroup, SearchTag.Disabled, "Disabled");
-
-            RefreshOrigins();
+            _kindGroup = AddGroup();
+            _tagGroup = AddGroup();
         }
 
-        /// <summary> Hides the domain buttons - a picker's domain is decided by whoever opened it. </summary>
-        public void SetDomainsVisible(bool visible)
-            => _domainGroup.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        /// <summary>
+        /// Rebuilds the bar for one opening: which kinds may be filtered on, and which tags. Either
+        /// argument may be None, which hides that group; both None hides the bar itself.
+        /// </summary>
+        public void Configure(SearchContentKindMask kindChips, SearchTag tagChips)
+        {
+            BuildKinds(kindChips);
+            BuildTags(tagChips);
+
+            var anything = _kinds.Count > 0 || _tags.Count > 0;
+            style.display = anything ? DisplayStyle.Flex : DisplayStyle.None;
+        }
 
         private VisualElement AddGroup()
         {
@@ -99,74 +123,94 @@ namespace BH.Services.GameEditor.Views.Search
             return group;
         }
 
-        private void AddDomain(VisualElement group, string label, char prefix)
+        private void BuildKinds(SearchContentKindMask offered)
         {
-            var button = new Button { text = label };
-            button.AddToClassList("btn1");
-            button.AddToClassList(ChipUssClassName);
-            button.clicked += () => PrefixRequested?.Invoke(prefix);
+            _kinds.Clear();
+            _kindGroup.Clear();
 
-            _domainButtons.Add(button);
-            group.Add(button);
-        }
+            var none = offered == SearchContentKindMask.None;
+            _kindGroup.style.display = none ? DisplayStyle.None : DisplayStyle.Flex;
+            _kindMask = none ? SearchContentKindMask.All : offered;
 
-        /// <summary> Marks which domain button matches the prefix currently typed. </summary>
-        public void SetActivePrefix(char prefix)
-        {
-            for (var i = 0; i < _domainButtons.Count; i++)
+            if (none) return;
+
+            for (var i = 0; i < KindOrder.Length; i++)
             {
-                // Index order matches the AddDomain calls above: All, Commands, Content, Resources.
-                var buttonPrefix = i switch
-                {
-                    1 => SearchPrefixes.Command,
-                    2 => SearchPrefixes.Object,
-                    3 => SearchPrefixes.Resource,
-                    _ => '\0',
-                };
+                var kind = KindOrder[i];
+                if (!offered.Accepts(kind)) continue;
 
-                _domainButtons[i].EnableInClassList(RequireUssClassName, buttonPrefix == prefix);
+                var button = NewChip(kind.GetLabel());
+                button.clicked += () => ToggleKind(kind);
+
+                _kinds.Add(new KindChip(kind, button));
+                _kindGroup.Add(button);
             }
+
+            RefreshKinds();
         }
 
-        private Button AddOrigin(VisualElement group, string label, SearchOrigin origin)
+        private void BuildTags(SearchTag offered)
+        {
+            _tags.Clear();
+            _states.Clear();
+            _tagGroup.Clear();
+
+            var none = offered == SearchTag.None;
+            _tagGroup.style.display = none ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (none) return;
+
+            for (var i = 0; i < TagOrder.Length; i++)
+            {
+                var entry = TagOrder[i];
+                if ((offered & entry.Tag) == SearchTag.None) continue;
+
+                var tag = entry.Tag;
+                var button = NewChip(entry.Label);
+                button.clicked += () => CycleTag(tag);
+
+                _tags.Add(new TagChip(tag, button));
+                _states[tag] = State.Off;
+                _tagGroup.Add(button);
+            }
+
+            RefreshTags();
+        }
+
+        private static Button NewChip(string label)
         {
             var button = new Button { text = label };
             button.AddToClassList("btn1");
             button.AddToClassList(ChipUssClassName);
-            button.clicked += () => ToggleOrigin(origin);
-
-            group.Add(button);
             return button;
         }
 
-        // Turning the last one off turns the other on instead of leaving nothing selected: an empty
-        // origin mask matches no entry at all, which reads as the search being broken rather than as
-        // a filter having been applied.
-        private void ToggleOrigin(SearchOrigin origin)
+        // Turning the last one off turns every one back on rather than leaving nothing selected: an
+        // empty mask matches no entry at all, which reads as the search being broken rather than as a
+        // filter having been applied. Same call the origin pair made before it was removed.
+        private void ToggleKind(SearchContentKind kind)
         {
-            var next = _origins ^ origin;
-            _origins = next == SearchOrigin.None ? origin : next;
+            var next = _kindMask ^ kind.ToMask();
+            _kindMask = next == SearchContentKindMask.None ? OfferedKinds() : next;
 
-            RefreshOrigins();
+            RefreshKinds();
             Changed?.Invoke();
         }
 
-        private void RefreshOrigins()
+        private SearchContentKindMask OfferedKinds()
         {
-            _gameButton.EnableInClassList(RequireUssClassName, _origins.Accepts(SearchOrigin.Game));
-            _userButton.EnableInClassList(RequireUssClassName, _origins.Accepts(SearchOrigin.User));
+            var mask = SearchContentKindMask.None;
+            for (var i = 0; i < _kinds.Count; i++) mask |= _kinds[i].Kind.ToMask();
+            return mask;
         }
 
-        private void AddTag(VisualElement group, SearchTag tag, string label)
+        private void RefreshKinds()
         {
-            var button = new Button { text = label };
-            button.AddToClassList("btn1");
-            button.AddToClassList(ChipUssClassName);
-            button.clicked += () => CycleTag(tag);
-
-            _tags.Add(new TagFilter(tag, button));
-            _states[tag] = State.Off;
-            group.Add(button);
+            for (var i = 0; i < _kinds.Count; i++)
+            {
+                var chip = _kinds[i];
+                chip.Button.EnableInClassList(RequireUssClassName, _kindMask.Accepts(chip.Kind));
+            }
         }
 
         private void CycleTag(SearchTag tag)
@@ -186,22 +230,21 @@ namespace BH.Services.GameEditor.Views.Search
         public void Reset()
         {
             for (var i = 0; i < _tags.Count; i++) _states[_tags[i].Tag] = State.Off;
-            _origins = SearchOrigin.Any;
+            _kindMask = _kinds.Count > 0 ? OfferedKinds() : SearchContentKindMask.All;
 
             RefreshTags();
-            RefreshOrigins();
-            SetActivePrefix('\0');
+            RefreshKinds();
         }
 
         private void RefreshTags()
         {
             for (var i = 0; i < _tags.Count; i++)
             {
-                var filter = _tags[i];
-                var state = _states[filter.Tag];
+                var chip = _tags[i];
+                var state = _states[chip.Tag];
 
-                filter.Button.EnableInClassList(RequireUssClassName, state == State.Require);
-                filter.Button.EnableInClassList(ExcludeUssClassName, state == State.Exclude);
+                chip.Button.EnableInClassList(RequireUssClassName, state == State.Require);
+                chip.Button.EnableInClassList(ExcludeUssClassName, state == State.Exclude);
             }
         }
 
@@ -213,15 +256,20 @@ namespace BH.Services.GameEditor.Views.Search
 
             for (var i = 0; i < _tags.Count; i++)
             {
-                var filter = _tags[i];
-                switch (_states[filter.Tag])
+                var chip = _tags[i];
+                switch (_states[chip.Tag])
                 {
-                    case State.Require: required |= filter.Tag; break;
-                    case State.Exclude: excluded |= filter.Tag; break;
+                    case State.Require: required |= chip.Tag; break;
+                    case State.Exclude: excluded |= chip.Tag; break;
                 }
             }
 
-            return query.WithTags(required, excluded).WithOrigins(_origins);
+            query = query.WithTags(required, excluded);
+
+            // A bar with no kind chips must not narrow the kinds - a picker's own domain already
+            // decided what it is offering, and writing a mask there would drop every entry whose kind
+            // is None, which is every resource in the project.
+            return _kinds.Count == 0 ? query : query.WithKinds(_kindMask);
         }
     }
 }

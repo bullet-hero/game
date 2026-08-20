@@ -125,6 +125,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _reset.SubscribeCallback<ClickEvent>(_ => ResetParameters()).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _seedRandom.SubscribeCallback<ClickEvent>(_ => RandomizeSeed()).AddTo(_disposables);
 
             _startFrame.isDelayed = true;

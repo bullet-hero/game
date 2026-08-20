@@ -305,7 +305,7 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   odd side count is not the centre of its bounding box — so 31 of 78 presets reached out to 0.577,
   the editor's collider overlay carried a 1.25 margin to compensate, and the object's rect was not
   what it drew. Fitting a form by its bounds instead costs nothing (each one still measures exactly
-  1 across its longer axis) and makes the rect honest, which is what `PickObjectsAABBJob`, every
+  1 across its longer axis) and makes the rect honest, which is what `PickObjectsJob`, every
   gizmo and every overlay already assumed. `VisualPivot` is gone: the offset it carried is now the
   pivot that rotates a shape about its CENTRE OF MASS — same numbers, opposite role — and lives in
   `BH.Shared.alignment` as `equilateral3/5/7/9/11` and `rightTriangle`, offered on the Pivot field

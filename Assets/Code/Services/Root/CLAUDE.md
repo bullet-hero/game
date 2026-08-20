@@ -52,6 +52,20 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   stays crisp), and the panel is switched to **clearing** it (`clearColor` is off in
   `PanelSettings.asset`, correct for an overlay panel, but in a texture it would accumulate every past
   frame). `PanelSettings` is one shared asset, so `Dispose` restores every field this service touched.
+- `Services/SafeAreaService.cs` — insets **every** screen from `Screen.safeArea`, so a new screen
+  cannot be written that lays out under a cutout. `RootChildService` registers/unregisters the panel
+  root, which is why no screen scope mentions it. **Every inset is a margin, never a padding** — Yoga
+  lays an absolutely positioned child out against the parent's border box and ignores its padding,
+  and every direct child of a screen root here is absolute, so a root padding is a silent no-op. The
+  service walks down from the root making one three-way decision per element: unmarked → inset by
+  margin and stop; `safe-area-bleed` → do not inset, recurse into its children (a background, or a
+  transparent `TemplateContainer` passing the inset through); `safe-area-ignore` → leave the subtree
+  alone (a coordinate surface like `input-camera` or the context-menu backdrop). Re-applies every
+  frame behind `ApplyEveryFrame`, and prints one diagnostic line per screen behind `LogFirstApply`.
+  Every edge is floored at `SafeAreaInsets.MinInset` (12 panel points) as a MAXIMUM against the
+  cutout, never a sum — which is what gives PC, where no cutout is ever reported, a base safe zone
+  from the same code path. Math lives in `Services.Shared`'s `SafeAreaInsets`. See root `CLAUDE.md`,
+  "Safe area".
 - **UI clipping is not a UI-layer problem, and no sweep belongs here.** `Utils/PanelClipFix.cs` used to
   clear `UsageHints.GroupTransform` off every `ScrollView`, per screen and again per popup click; it is
   deleted along with `Shared`'s `ClearGroupTransform*` helpers. The hint was never the cause, and such a
@@ -196,9 +210,29 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   editor: it keeps only that one entry cached (so re-opening the level browser doesn't need to
   re-scan disk) while unloading every other cached entry's resources.
 - `Services/SettingsApplier.cs` — the only consumer of `GameData.OnSettingsChanged` for
-  engine-level (non-gameplay) settings; currently just applies `GraphicsSettings` (target framerate,
-  forces `vSyncCount = 0` since framerate is controlled manually). Add new engine-level settings
-  reactions here, not by having UI code poke `Application`/`QualitySettings` directly.
+  engine-level (non-gameplay) settings: `GraphicsSettings`' target framerate (and forcing
+  `vSyncCount = 0`, since framerate is controlled manually), the effect switches, the language, the
+  authored render scale, and the anti-aliasing group through `AntiAliasingApplier` below. Add new
+  engine-level settings reactions here, not by having UI code poke `Application`/`QualitySettings`
+  directly. Two things it applies at **boot** as well as on change — the render scale and the
+  anti-aliasing group — because settings are read from disk before this initializes and never raise
+  `OnSettingsChanged` for them.
+- `Services/AntiAliasingApplier.cs` — writes `GraphicsSettings.AntiAliasing` out to the three places
+  it actually lands: the MSAA sample count and the HDR switch on the shared
+  `UniversalRenderPipelineAsset` (through `GamePlayer`'s `AntiAliasingUtils`, same
+  mutate-and-restore contract as `RenderScaleUtils`), and the method itself on the game camera.
+  Registered as a plain singleton with **no** interfaces — `SettingsApplier` owns when it applies
+  and restores, and a second `Initialize`/`Dispose` on top of that would fight it.
+  **MSAA is the default** because every shape in this game is real geometry, so multisampling
+  resolves exactly the edges that alias, at full sharpness, on every platform; FXAA is offered
+  because its cost is one full-screen pass regardless of overdraw, which is the trade a weak phone
+  running a 1000-shape menu faces. TAA/STP are deliberately absent — a bullet-hell's fast movement
+  makes their ghosting a readability problem, not a look preference.
+  The one non-obvious coupling: **FXAA rides in URP's post-processing pass**, which
+  `PostProcessingProvider` mirrors off the level's own `Active` data every frame — so the applier
+  also sets `LevelPlayer.PostProcessingCameraPassRequired`, which keeps that pass scheduled while
+  the stack itself is off. Without it the player's anti-aliasing would vanish on exactly the levels
+  and devices that turn post-processing off.
 
 ## Utils/ — base classes for other assemblies' per-frame services
 

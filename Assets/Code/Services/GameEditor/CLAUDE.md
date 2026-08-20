@@ -204,6 +204,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `CurveEditorView`/`GradientEditorView` (`Open(...)` returns an `IObservable<T>` that live-emits on
   every drag/edit, not a single commit) and `StringLocalizedEditorView` (live-applies per-entry
   edits, per its own doc comment).
+  `SearchPickerView` is the generic one every resource field goes through - it is not a sibling of
+  these, it is the engine most of them are built on. See "Search" below.
 - **InspectorKey/** — right-panel "Keyframe" tab: `InspectorKeyView` routes through **three**
   dictionaries by three interfaces, not "one of 10 leaves" — see the InspectorKey/ note below.
 - **Timelines/** — `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a
@@ -331,6 +333,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `KeySelectionGroupingTests` and `ClipboardDomainPolicyTests` (what a buffer HOLDS - content flags,
   counts, the modal's labels; the tab→domain routing moved to `EditorInputRolesTests` with the rule
   itself - `ClipboardService` is out of reach for the same `KeybindingsService` reason),
+  `PingCycleTests` (the Ping walk: its order is independent of the order ids arrive in, it wraps,
+  it skips what the frame filter rejects and still advances past it, and a rebuild sends the cursor
+  back to the front),
   `GridMathTests` (the viewport grid's virtualization: the run stays inside the camera rect and IS
   the whole intersection, panning by whole cells changes which lines are drawn and never how many,
   and a grid too fine to read reports itself as not drawable instead of returning half of one),
@@ -348,10 +353,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `SelectionService` — the single source of truth for "which objects are selected"
   (`NativeHashSet<ObjectId>`), driven by raw-world-space clicks (`Process`, cycling through
   overlapping hits via `SelectionData`) or programmatically (`Select`/`Deselect`/`SelectAll`).
-  **The picker itself is `GamePlayer`'s `OverlapDetectionProvider.PickAll`** — AABB-only by
-  decision (an author clicks the box the handles are drawn around; an object with no collider is
-  just as selectable as one that kills), skipping inactive objects, and handing back the stack
-  already sorted front to back. `SelectionData` owns only the WALK through that stack: a second
+  **The picker itself is `GamePlayer`'s `OverlapDetectionProvider.PickAll`** — a shape answers with
+  its own drawn shape OR its collider, everything else (and a shape carrying neither) answers with
+  its rect, skipping inactive objects, and handing back the stack already sorted front to back. It
+  was whole-rect for everything until the shape library made a rect mostly padding; the author can
+  ask for that back with `GameEditorSettings.PickInvisibleAABB` (off by default), which
+  `SelectionService.Process` reads per click. `SelectionData` owns only the WALK through that stack: a second
   click at the same point steps one deeper, and it steps only when the point AND the set of objects
   under it are both unchanged — a click elsewhere, or a stack that moved on under a still cursor,
   starts from the front again, and the index is bounded by the CURRENT result count rather than the
@@ -403,6 +410,34 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `SelectionSummaryService` — the one selection control every surface shows: its label
   (`Select (N)` / `No Selection`), its checked state and its action. See "Input ownership and the
   context menu" below; nothing else may format that label or decide what pressing it does.
+- `ReferenceNameService` — what a reference is CALLED, for every field that holds one (shape,
+  collider, texture, font, audio, theme, effect, prefab, object). It replaced `Utils/ReferenceLabels`,
+  which printed the raw id on the grounds that a name can be missing, duplicated or renamed while the
+  id is what the file stores — true, and the wrong trade for a BUTTON: an id is what a bug report is
+  matched against, not what an author recognises, and the picker that fills the field lists names.
+  **The id is the FALLBACK, never the value**, so a resource with no resolvable name still shows one
+  thing that identifies it, and nothing here ever returns an empty string. Every lookup delegates to
+  whichever helper already owns that domain's naming (`ShapePreviewUtils.TryGetName`,
+  `SearchResourceTitles`, `ThemeDisplayUtils.TryGetName`), which is what keeps a picker cell and the
+  button that opened it from disagreeing. `ShapePreviewUtils.GetDisplayName` stays the PICKER CELL's
+  call — its `(unnamed)`/`(missing)` answers are readable only next to the preview drawn beside them
+  — and `TryGetName` is the same two lookups without them. Every dependency may be null, since
+  `GeneratorFormBuilder` is constructed without registries in an EditMode test.
+
+- `PingSelectionService` — the **Ping** action (`ping`, the input-panel button beside `camera`, and
+  the `Ping Selection` command): "show me this object", on all three surfaces at once. The viewport is
+  framed on it (`EditorInputCameraView.FocusRect` — `CameraMath.CalculateContainHeight` plus the same
+  zoom clamp every pan/pinch obeys, so a zero-sized object cannot ask for an orthographic size of 0),
+  and the timeline and the hierarchy are reached through `SelectionRevealService.Reveal` rather than
+  by subscribing to either of them — one channel, so the two can never disagree about a ping.
+  Two decisions worth keeping: the walk order is REMEMBERED (`Utils/PingCycle`, sorted by `ObjectId`
+  so it does not depend on a `NativeHashSet`'s bucket layout) and invalidated from
+  `SelectionService.OnChanged` alone — pressing Ping repeatedly walks a multi-selection, and only
+  touching the selection may start that walk over, which is why the cursor cannot be derived per
+  press. And an object outside the current frame is SKIPPED, never dropped from the order: it is
+  still selected and comes back when the playhead reaches its span, so removing it would renumber
+  the walk on every frame change. `CanPing` (what the button's enabled state polls) therefore asks
+  about the selection, not about the frame.
 - `DeleteSelectionService` — carries out the global Delete keybinding. WHICH domains one press
   reaches is `EditorInputRoles.ResolveDeleteTargets`' answer (keyframes outrank the objects owning
   them); this service only executes it, one `TryDeleteXxx` per returned flag.
@@ -538,7 +573,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   existing `ClaimKeys`/`OverrideHoldButton` pair.
 - `FileSystemService` — native OS file-picker/reveal-in-explorer wrapper (desktop + Editor only,
   no-op on mobile/WebGL).
-- `ObjectSearchService` — object search/lookup across the currently open level.
+- The **search stack** — `Services/Search/` + `Models/Search/` + `Views/Search/`; see its own
+  section below. (It replaced a single `ObjectSearchService`, which no longer exists.)
 - `LevelResourcesService` / `LevelShapesService` — add/remove/reimport a single custom
   texture/font/audio/shape on the currently open level, keeping `GameData.Level.Resources` (the
   persisted model) and `RegistryManager` (in-memory registries) in sync, routed through
@@ -555,6 +591,80 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (object selection outline) and `InframeCameraRectService` (camera bounds overlay) build their
   overlays out of; owns the actual inframe render objects, callers only hold
   `MarchingLineChildrenHandle`s.
+
+## Search (two surfaces, one engine)
+
+`Services/Search/` (the engine), `Models/Search/` (its value types), `Views/Search/` (the shared
+cell and the filter rows). One query pipeline serves **three** surfaces, and what separates them is
+not the search but what choosing a row DOES.
+
+- **Content search** (`SearchPaletteView` in `SearchPaletteMode.Content`, the `search-content`
+  button and Ctrl+F) — every object of the active scope plus every audio track. Choosing selects the
+  thing and takes the playhead to it (`SearchNavigationService.GoToObject`/`GoToAudioTrack`).
+- **Command search** (the same view in `SearchPaletteMode.Commands`, `search-commands` and
+  Ctrl+Shift+P) — `EditorCommandRegistry` and nothing else. Choosing runs it.
+- **The pickers** (`SearchPickerView`, one modal for nine domains) — locked to one domain by whoever
+  opened it. Choosing hands a payload back to the caller; nothing in the editor moves.
+
+Four things about the shape of this are decisions, and three of them are things that were REMOVED:
+
+- **Two buttons, not one palette with a filter.** The author knows whether they want a thing or an
+  action before they press anything; a single mixed list made them restate that as a typed prefix,
+  in a ranking where a shape preset could outrank the object they were looking for. The `>`/`@`/`#`
+  prefixes went with it - `SearchQueryParser` now knows only `:120` (a jump, which no button
+  expresses) and the `tag:`/`!tag:` tokens.
+- **Resources are in neither palette.** A resource is picked through the field that needs it, by a
+  picker that knows what it is filling; "find a shape" answered with "here is the Level Settings tab
+  it lives on" was never the question. The eight resource domains still exist - they are what the
+  pickers search.
+- **There is no game-defined/user-defined axis.** `SearchOrigin` is gone from the entry, the query,
+  the filter row, the cell badge and the ranking. It only ever separated resources, and inside a
+  picker it was standing in for a catalogue position - so each provider now numbers BOTH of its
+  tiers with one running `SearchEntry.Order`, which is what keeps the game's own presets in front.
+  Adding a resource provider means remembering that counter.
+- **`SearchDomain` lost Marker, Beat and Keyframe.** The first two were reachable only from the
+  mixed palette and are already navigable on the ruler they are drawn on. The third never had a
+  source: a keyframe is a track plus a frame (`KeyId`) and `SearchPayload` holds one int **or** one
+  Guid, so the payload has to grow before that domain means anything.
+
+Three filter axes, and they are three because they answer three different questions:
+
+- **Domain** - which collection an entry came from. One per entry, a mask per query, locked by a
+  picker (`SearchQuery.LockedDomains`; a lock may only ever NARROW - see `SearchQueryParser`).
+- **`SearchContentKind`** - which kind of level content it is (the five `ObjectType`s plus
+  AudioTrack). Deliberately NOT the domain axis: a picker asking for an object asks for an object,
+  not for a subtype, while content search asks exactly the other question. Only
+  `ObjectSearchProvider` and `AudioTrackSearchProvider` answer it; everything else leaves it `None`,
+  and a NARROWED mask drops a `None` - outside the question, not the zeroth answer to it, the same
+  rule `SpanFilter` applies to an entry with no span.
+- **`SearchTag`** - what state it is in, three-state per chip (off / require / exclude). `InFrame`
+  and `Disabled` are resolved per query rather than indexed (`ISearchLiveTagSource`) - baking
+  "is it in the frame being simulated" would invalidate the index on every tick of playback. Four
+  declared tags (`Unused`, `HasOverrides`, `Opaque`, `Transparent`) are set by nothing yet and so are
+  offered by nothing: a chip that can only ever empty the list reads as the search being broken.
+
+**The shape picker has a fourth axis of its own** (`ShapeFacetFilter` + `Views/Search/ShapeFacetBar`),
+and it exists because 497 built-in shapes is the only collection here big enough that typing a name
+is not always the fastest way in. Four buttons - Form, Sector, Thickness, Invert - each CYCLING
+through its values, Shift stepping back; thirty chips would have taken the room the grid needs.
+Every option list is enumerated from `ShapeCatalogService`, never written out, which is the whole
+point of an id that IS its parameters: a new form or thickness rung appears in the button on its own.
+Slice and Variant are one control because a variant only means anything for a quarter. A composite
+(level-authored) shape decodes to nothing, so it survives an unset filter and no other - and the
+decode lives in `ShapeSearchProvider` (`ISearchScopedFilter`), never in `SearchQuery`, which stays
+pure enough to test against the whole catalogue without a level.
+
+`SearchFilterBar` builds its chips **per opening** (`Configure(kinds, tags)`) rather than drawing
+everything it knows while each surface hides what does not apply - that is what replaced the old
+`SetDomainsVisible`, and what keeps an unanswerable filter off every surface at once.
+
+Indexing: `SearchIndexService` keeps one collected list per domain, rebuilt whole when dirty and
+PATCHED by id for objects alone (`IPatchableSearchSource`) - a rename on a level near
+`LevelRules.MaxObjects` cannot afford 262k entries. A patch is a RE-READ, never a delta, so a delete,
+an undone creation and a redone one are one case. `SearchInvalidation` maps an applied operation to
+what went stale; an operation it does not recognise dirties `Content`, which is coarse and never
+wrong. Since nothing indexes a keyframe, the keyframe families now invalidate **nothing** (the audio
+one still dirties `AudioTrack`, conservatively - its row is built from the `LevelTrack`).
 
 ## Timeline tools (Selection / Trim / Blade + snapping)
 
@@ -730,6 +840,9 @@ direction.
   .RequestScrollIntoView` keeps the item until `CheckBecameVisible`, and the hierarchy keeps the
   `ObjectId` until its row exists AND the panel is up — the tree is rebuilt per simulated frame, so
   the row for an object may not exist yet on the frame the selection was made.
+- **`Reveal(ObjectId)` is the one way past the "genuinely new" filter**, and it exists for Ping
+  (`PingSelectionService`): asking to be shown an object that is already selected is exactly the
+  repeat this service swallows. It pushes into the same channel rather than adding a second one.
 - Consumers today are `LevelTimelineView` (clips) and `FrameHierarchyView` (rows). `LocalTimelineView`
   is deliberately not one — it shows the selected object's own tracks, so there is nothing in it to
   scroll TO — and Prefab Mode has its own highlight rather than a `SelectionService` selection.
@@ -944,9 +1057,12 @@ adding a generator means adding a class in the SDK and nothing at all here.
   for every shipped generator) with a header per group; grouping reorders, so a Main field listed
   after an Additional one still comes first. A form with one section gets no header, and a section
   whose rows are all hidden hides its header too. `TextureResourceId`/`ColliderId` get the same
-  preview the Inspector shows beside them (atlas `Image` + `uv`, `ColliderPreviewCanvas` +
-  `ColliderPreviewUtils.GetDisplayName`) — every other Guid id renders **in full**, never truncated
-  to its first block. An unmapped type
+  preview the Inspector shows beside them (atlas `Image` + `uv`, `ShapePreviewCanvas`), and **every**
+  id row is labelled by `Services/ReferenceNameService` — the same resolver the Inspector's own rows
+  use, so a picker button and the cell that filled it cannot disagree about what a thing is called.
+  Its id fallbacks stay here as `IdLabel`/`GuidLabel`/`ObjectLabel` (the service is allowed to be
+  absent, which is what keeps this builder constructible without registries in an EditMode test), and
+  a Guid shown raw is shown **in full**, never truncated to its first block. An unmapped type
   degrades to a disabled placeholder row rather than throwing. A field in `Hints.ReadOnly` gets its
   **editor** disabled but keeps its label live — it is there to be read (`mod_framerate_remap`'s
   current framerate beside its target), which is why `GeneratorsView.Select` calls

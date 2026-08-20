@@ -221,6 +221,26 @@ namespace BH.Shared.Transforms
             return position - pivotPoint; // apply pos
         }
 
+        // The AABB, not the rect: a rotated rect no longer fits inside FullSize, and every caller
+        // that has to CONTAIN it (framing a camera on an object, a bounds test) needs the box that
+        // does. Scale is taken as an absolute value, since a mirrored object (negative scale) covers
+        // exactly as much screen as an unmirrored one.
+
+        /// <summary> Axis-aligned size the rect covers once rotated - equal to <see cref="FullSize"/>
+        /// at zero rotation, larger at every other angle. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public float2 GetBoundsSize()
+        {
+            var fullSize = math.abs(FullSize);
+            math.sincos(rotation, out var sin, out var cos);
+            var absSin = math.abs(sin);
+            var absCos = math.abs(cos);
+
+            return new float2(
+                fullSize.x * absCos + fullSize.y * absSin,
+                fullSize.x * absSin + fullSize.y * absCos);
+        }
+
         /// <summary> Get global point for alignment (local) </summary>
         /// <param name="alignment">from (0, 0) to (1, 1), center is (0.5, 0.5)</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

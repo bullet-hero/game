@@ -1,15 +1,15 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.SDK.Models.Primitives;
 
 namespace BH.GamePlayer.Models
 {
-    // Deliberately NOT a CollisionResult. That one answers "what did the player hit", carries the
-    // contact point and is produced by the real triangle-level narrowphase; this one answers "what
-    // is under the cursor", carries the draw order instead, and is produced by an AABB test with no
-    // shape and no collider in it. Sharing a type would have made a picker that hunts triangles the
-    // obvious next change - and picking must stay a rect test: an author clicks the box they see
-    // handles on, not the silhouette painted inside it, and an object with no collider at all is
-    // just as selectable as one that kills.
+    // Deliberately NOT a CollisionResult, even though the picker walks triangles now too. That one
+    // answers "what did the player hit" and carries the contact point; this one answers "what is
+    // under the cursor" and carries the draw order, because what the picker does with a stack is
+    // order it front to back and cycle through it - a question the contact point cannot answer. The
+    // two also disagree about what counts as a hit at all: damage is the COLLIDER alone, while a
+    // click is the collider or the drawn shape, and falls back to the rect where there is neither
+    // (see PickObjectsJob) - selectability is not lethality.
 
     /// <summary> One object found under a picking point, with what decides its place in the stack. </summary>
     public readonly struct PickResult

@@ -23,10 +23,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     // the caller instead of navigating the editor, and the domain chip cannot be removed.
     //
     // Results are a FLAT ranked list rather than the game-defined / user-defined sections the old
-    // grids drew. A section header answers "where did this come from", which the origin badge on each
-    // cell now answers per row - and once a query can reorder the list by relevance, a section that
-    // splits the best two matches apart is working against the search. Ranking keeps game-defined
-    // ahead of user-defined at equal score, so an untouched picker still opens in the old order.
+    // grids drew: once a query can reorder the list by relevance, a section that splits the best two
+    // matches apart is working against the search. An untouched picker still opens in the order those
+    // sections used to draw, because each provider numbers both of its tiers with one running
+    // SearchEntry.Order - see SearchService.IsBetter.
+    //
+    // The one domain with a filter of its own is Shape, and it is here rather than in the palette for
+    // the same reason: 497 built-in shapes is the only collection in the project big enough that
+    // typing a name is not always the fastest way to the one being looked for.
 
     /// <summary> The generic "pick one value" modal, locked to one domain by its caller. </summary>
     public class SearchPickerView : View
@@ -40,6 +44,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Label _chip;
         private readonly VisualElement _filtersRow;
         private readonly SearchFilterBar _filters = new();
+        private readonly ShapeFacetBar _shapeFacets = new();
         private readonly VisualElement _fixedOptions;
         private readonly ScrollView _grid;
         private readonly ListView _list;
@@ -80,11 +85,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _list.selectionType = SelectionType.None;
 
             _filtersRow.Add(_filters);
-            _filters.Changed += () => Refresh(_search.value).Forget();
+            _filtersRow.Add(_shapeFacets);
 
-            // No domain buttons here: a picker's domain is decided by whoever opened it and the chip
-            // beside the field says so. Offering buttons that cannot change it would be a lie.
-            _filters.SetDomainsVisible(false);
+            _filters.Changed += () => Refresh(_search.value).Forget();
+            _shapeFacets.Changed += () => Refresh(_search.value).Forget();
 
             for (var i = 0; i < _sources.All.Count; i++)
             {
@@ -107,6 +111,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _search.SubscribeCallbackValue(OnSearchChanged).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
 
         protected override void DisposeImpl()
@@ -146,13 +151,35 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _title.text = request.Title ?? provider.PickerTitle;
             _chip.text = provider.PickerTitle;
             _search.SetValueWithoutNotify(string.Empty);
-            _filters.Reset();
-            _filters.SetDomainsVisible(false);
 
-            RebuildFixedOptions();
+            ConfigureFilters(domain);
+
+            CollectOptions();
             ApplyLayout(provider.Layout);
             Refresh(string.Empty).Forget();
             Show();
+        }
+
+        // WHICH FILTERS A PICKER OFFERS IS A PROPERTY OF ITS DOMAIN, decided here rather than by the
+        // caller: a parent picker and an audio picker are opened by unrelated views that have no
+        // business knowing which tags an object carries. Every axis is reset on each opening, since
+        // the shape and the collider field open the same picker one after the other and a filter
+        // carried over from the previous one reads as an empty catalogue with no cause on screen.
+        private void ConfigureFilters(SearchDomain domain)
+        {
+            // Objects are the one domain with tags anything sets. Resources have none - the tags that
+            // would describe one (Unused above all) are declared and unanswered - so their bar is
+            // hidden outright rather than shown holding filters that always empty the list.
+            var tags = domain == SearchDomain.Object
+                ? SearchTag.InFrame | SearchTag.Inactive | SearchTag.Placement
+                : SearchTag.None;
+
+            _filters.Configure(SearchContentKindMask.None, tags);
+            _filters.Reset();
+
+            var shapes = domain == SearchDomain.Shape;
+            _shapeFacets.style.display = shapes ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shapes) _shapeFacets.Reset();
         }
 
         // A picker is locked to exactly one domain, so "the first bit set" is the whole answer. A
@@ -173,8 +200,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // collect fills the list as it goes instead of leaving it empty and then complete.
         private async UniTask Refresh(string text)
         {
+            if (_provider == null) return; // a filter event arriving after the modal closed
+
             var parsed = SearchQueryParser.Parse(text, _request.Query);
             var query = _filters.Apply(parsed.Query);
+
+            // Only the shape domain has facets, and only it may write them: a filter left on the query
+            // of any other domain would be read by nothing and cost a nullable check per entry.
+            if (_provider.Domain == SearchDomain.Shape)
+                query = query.WithShapeFacets(_shapeFacets.Filter);
 
             await _searchService.QueryAsync(query, _results, Redraw);
             Redraw();
@@ -201,7 +235,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // Fixed options lead the results and are never filtered - see SearchFixedOption. The
         // provider's own come first because they are properties of the domain (a prefab placement may
         // always reference nothing), the caller's after, because they are properties of the field.
-        private void RebuildFixedOptions()
+        private void CollectOptions()
         {
             _options.Clear();
             _provider.CollectFixedOptions(_options, _request.Current);
@@ -215,37 +249,54 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 }
             }
 
+            RebuildFixedRow();
+        }
+
+        // The pinned row is the LIST layout's answer only. A ListView owns every child it draws and
+        // builds them from its own itemsSource, so there is no way to hand it a row it did not
+        // virtualise - the options have to sit outside it. The grid has no such rule, and there they
+        // are the scroll view's first cells instead (see RebuildGrid): "None" belongs among the things
+        // it is an alternative to, not on a shelf above them where it reads as a second control.
+        private void RebuildFixedRow()
+        {
+            var pinned = _provider.Layout == SearchCellLayout.List;
+
             _fixedOptions.Clear();
+            _fixedOptions.style.display = pinned && _options.Count > 0
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
+
+            if (!pinned) return;
+
             for (var i = 0; i < _options.Count; i++)
             {
-                var option = _options[i];
-
                 var cell = new SearchCell();
-                cell.SetLayout(_provider.Layout);
-                cell.SetTitle(option.Label, SearchMatchRanges.None);
-                cell.SetSubtitle(option.Subtitle);
-                cell.SetBadge(null);
-                cell.SetCurrent(option.IsCurrent);
+                cell.SetLayout(SearchCellLayout.List);
+                BindOption(cell, _options[i]);
 
-                var payload = option.Payload;
+                var payload = _options[i].Payload;
                 cell.RegisterCallback<ClickEvent>(_ => Pick(payload));
 
                 _fixedOptions.Add(cell);
             }
-
-            _fixedOptions.style.display = _options.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        // The grid pools its own cells rather than rebuilding them: a shape grid is eighty entries and
-        // rebuilding it on every keystroke is eighty element trees per character. ListView does the
-        // same thing for the list layout on its own.
+        // The grid pools its own cells rather than rebuilding them: a shape grid is five hundred
+        // entries and rebuilding it on every keystroke is five hundred element trees per character.
+        // ListView does the same thing for the list layout on its own.
+        //
+        // ONE index space, options first: a pooled cell is bound by its position, so the click handler
+        // registered once at creation has to resolve against whatever that position holds NOW. Which
+        // is also why nothing caches the option count - it changes with the opening, not with the pool.
         private void RebuildGrid()
         {
-            while (_gridCells.Count < _results.Count)
+            var total = _options.Count + _results.Count;
+
+            while (_gridCells.Count < total)
             {
                 var cell = new SearchCell();
                 var index = _gridCells.Count;
-                cell.RegisterCallback<ClickEvent>(_ => PickResult(index));
+                cell.RegisterCallback<ClickEvent>(_ => PickAt(index));
 
                 _gridCells.Add(cell);
                 _grid.Add(cell);
@@ -254,7 +305,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             for (var i = 0; i < _gridCells.Count; i++)
             {
                 var cell = _gridCells[i];
-                if (i >= _results.Count)
+                if (i >= total)
                 {
                     cell.style.display = DisplayStyle.None;
                     continue;
@@ -262,8 +313,22 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
                 cell.style.display = DisplayStyle.Flex;
                 cell.SetLayout(SearchCellLayout.Grid);
-                Bind(cell, _results[i]);
+
+                if (i < _options.Count) BindOption(cell, _options[i]);
+                else Bind(cell, _results[i - _options.Count]);
             }
+        }
+
+        // No badge and no type: an option is not something anybody authored, so both lines would name
+        // a source it does not have.
+        private void BindOption(SearchCell cell, in SearchFixedOption option)
+        {
+            cell.Clear();
+            cell.SetTitle(option.Label, SearchMatchRanges.None);
+            cell.SetSubtitle(option.Subtitle);
+            cell.SetBadge(null);
+            cell.SetCurrent(option.IsCurrent);
+            cell.tooltip = option.Label;
         }
 
         private VisualElement MakeListCell()
@@ -296,6 +361,25 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             cell.Clear();
             _provider.BindCell(cell, result.Entry, result.Match.Ranges);
             cell.SetCurrent(result.Entry.Payload == _request.Current);
+
+            // A grid cell is a square with room for one line of it, so the name it cannot show has to
+            // be readable somewhere - the list layout sets the same tooltip for nothing and costs
+            // nothing for it.
+            cell.tooltip = result.Entry.Title;
+        }
+
+        // The pool's index space - options first, then results. See RebuildGrid.
+        private void PickAt(int index)
+        {
+            if (index < 0) return;
+
+            if (index < _options.Count)
+            {
+                Pick(_options[index].Payload);
+                return;
+            }
+
+            PickResult(index - _options.Count);
         }
 
         private void PickResult(int index)

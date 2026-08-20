@@ -18,11 +18,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly EditorSettings _settings;
         private readonly List<(Vector2 P1, Vector2 P2, Vector2 P3)> _triangles = new();
 
+        // EVERY POINT THIS DRAWS IS MEASURED AGAINST contentRect, so a mesh generated at one size is
+        // wrong at every other one - and a canvas FILLED WHILE ITS PANEL IS HIDDEN is generated at
+        // zero size, since a hidden subtree's layout is frozen (the same fact BaseTimelineView's
+        // CheckBecameVisible exists for). SearchPickerView.Open is exactly that case: it builds and
+        // binds every cell BEFORE Show(), so the picker's whole grid was drawn against a 0x0 rect and
+        // only the cells something re-bound afterwards - a typed query narrowing the results - ever
+        // appeared. Repainting on the geometry event is what makes the size the mesh was built for
+        // and the size the element ended up at the same number, whenever the second one arrives.
         public ShapePreviewCanvas(EditorSettings settings)
         {
             _settings = settings;
             pickingMode = PickingMode.Ignore;
             generateVisualContent += OnGenerateVisualContent;
+            RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
         }
 
         /// <param name="triangles">Null means "nothing to preview" - the inspector passes it when

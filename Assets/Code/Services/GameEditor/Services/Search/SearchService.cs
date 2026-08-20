@@ -138,16 +138,25 @@ namespace BH.Services.GameEditor.Services.Search
             if (results.Count > limit) results.RemoveAt(results.Count - 1);
         }
 
-        // Score first, then game-defined before user-defined, then by name. The origin tiebreak is
-        // what keeps an empty query looking like the grids the pickers used to draw, where the
-        // built-in section came first.
+        // Score first, then the domain's own catalogue order, then by name.
+        //
+        // A "game-defined before user-defined" tier used to sit between the first two, and removing it
+        // is why every resource provider now numbers its two tiers with ONE running counter: an
+        // untouched picker has to open in the order its grid used to draw, and the only honest place
+        // for that fact is the catalogue position itself. An origin is not a rank.
+        //
+        // SearchEntry.Order is compared WITHIN ONE DOMAIN only. A catalogue position is a fact about
+        // one collection - shape 0 is the square because that is where the shape catalogue starts -
+        // and it says nothing about how that shape ranks against a command or an object, which is
+        // exactly what the palette would have it decide if the domains were compared across.
         private static bool IsBetter(in Result candidate, in Result other)
         {
             if (candidate.Match.Score != other.Match.Score)
                 return candidate.Match.Score > other.Match.Score;
 
-            if (candidate.Entry.Origin != other.Entry.Origin)
-                return candidate.Entry.Origin == SearchOrigin.Game;
+            if (candidate.Entry.Domain == other.Entry.Domain &&
+                candidate.Entry.Order != other.Entry.Order)
+                return candidate.Entry.Order < other.Entry.Order;
 
             return string.CompareOrdinal(candidate.Entry.Title, other.Entry.Title) < 0;
         }

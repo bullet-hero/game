@@ -83,6 +83,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _serializeCopy.SubscribeCallback<ClickEvent>(OnSerializeCopyClicked).AddTo(_disposables);
             _deserializePaste.SubscribeCallback<ClickEvent>(OnDeserializePasteClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
 
             _clipboard.Changed.Subscribe(_ => Refresh()).AddTo(_disposables);
             // Every outcome flows through the service, Ctrl+C/V included, so a result the author

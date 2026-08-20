@@ -31,8 +31,13 @@ namespace BH.Services.GameEditor.Settings
         // every keystroke" - so that one is merely floored.
 
         [Header("Search")]
+        // Sized by the biggest COLLECTION a picker shows rather than by what reads well in a list:
+        // the shape catalogue alone is 497 entries, and a cap under it silently hides the tail of a
+        // library whose whole point is being browsable. The list layout virtualises, so the cost of
+        // the number is the grid's - cells there are pooled across openings, and only the first
+        // opening of the shape picker builds them.
         [SerializeField] private int _searchMaxResults = DefaultSearchMaxResults;
-        private const int DefaultSearchMaxResults = 200;
+        private const int DefaultSearchMaxResults = 600;
         /// <summary> How many ranked rows one query keeps. </summary>
         public int SearchMaxResults => _searchMaxResults > 0 ? _searchMaxResults : DefaultSearchMaxResults;
 

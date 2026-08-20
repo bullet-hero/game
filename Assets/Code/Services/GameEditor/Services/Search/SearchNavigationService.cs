@@ -8,10 +8,9 @@ using VContainer;
 
 namespace BH.Services.GameEditor.Services.Search
 {
-    // What choosing a content result DOES, in one place rather than once per source. Two surfaces
-    // already needed it (the palette's object rows and, later, its keyframe and marker rows) and the
-    // rule is the same for all of them, so a source that finds a thing should not also decide what
-    // looking at it means.
+    // What choosing a content result DOES, in one place rather than once per source. Both content
+    // domains need it and the rule is the same for both, so a source that finds a thing should not
+    // also decide what looking at it means.
     //
     // Moving the playhead is part of it by the author's decision: a result that is selected but not
     // visible reads as nothing having happened, since an object outside the current frame draws
@@ -22,14 +21,17 @@ namespace BH.Services.GameEditor.Services.Search
     public class SearchNavigationService
     {
         private readonly SelectionService _selection;
+        private readonly AudioSelectionService _audioSelection;
         private readonly PlayData _playData;
         private readonly PlayerService _playerService;
         private readonly IObjectResolver _resolver;
 
-        public SearchNavigationService(SelectionService selection, PlayData playData,
+        public SearchNavigationService(SelectionService selection,
+            AudioSelectionService audioSelection, PlayData playData,
             PlayerService playerService, IObjectResolver resolver)
         {
             _selection = selection;
+            _audioSelection = audioSelection;
             _playData = playData;
             _playerService = playerService;
             _resolver = resolver;
@@ -40,6 +42,21 @@ namespace BH.Services.GameEditor.Services.Search
         {
             _selection.DeselectAll();
             _selection.Select(objectId);
+            GoToFrame(span.StartFrame);
+        }
+
+        // The audio twin of GoToObject, and it SELECTS the track rather than only moving the playhead.
+        // It used to do the second alone, on the grounds that the audio timeline's selection belongs to
+        // that surface - but a track is half of what content search now looks through, and "found it"
+        // has to mean the same thing for both halves. Selecting is also not the intrusive half of that
+        // worry: no tab is switched here, the Audio inspector simply has something to show, exactly as
+        // the Object inspector does after GoToObject.
+
+        /// <summary> Selects the audio track alone and puts the playhead where it starts. </summary>
+        public void GoToAudioTrack(AudioId audioId, FrameSpan span)
+        {
+            _audioSelection.DeselectAll();
+            _audioSelection.Select(audioId);
             GoToFrame(span.StartFrame);
         }
 

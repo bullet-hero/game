@@ -145,15 +145,24 @@ namespace BH.Core.Utils
             return math.float2(realAspect * zoom, realAspect / targetAspect * zoom);
         }
 
+        // This replaced CalculateRealFitHeight, which was the same question answered with mismatched
+        // units: it compared the target's HEIGHT/WIDTH ratio against a WIDTH/HEIGHT one, so anything
+        // wider than the screen came back cropped - a 32x9 target on a 16:9 screen asked for 9 of
+        // height where it needs 18. Its one caller was the editor's "frame the level camera" button,
+        // and a level camera is screen-shaped whenever ScreenLimit is None, which is why the bug hid:
+        // both branches agree exactly when the two aspects match. A Fixed/Bounds aspect does not
+        // match, and neither does an arbitrary object, so nothing may approximate this any more.
+
+        /// <summary> Camera height that fits <paramref name="targetSize"/> whole on a screen of
+        /// <paramref name="realAspect"/> (width/height) - the larger of "as tall as it is" and "as
+        /// tall as its own width forces". </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float CalculateRealFitHeight(float2 targetSize, float realAspect)
+        public static float CalculateContainHeight(float2 targetSize, float realAspect)
         {
-            var targetAspect = targetSize.y / targetSize.x;
-            if (targetAspect <= realAspect) return targetSize.y;
-            
-            return targetSize.x / realAspect;
+            if (realAspect <= math.EPSILON) return targetSize.y;
+            return math.max(targetSize.y, targetSize.x / realAspect);
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
         

@@ -40,6 +40,40 @@ namespace BH.Shared.Extensions
             return Disposable.Create(() => handler.UnregisterCallback(callback, useTrickleDown));
         }
         
+        // A MODAL'S ROOT IS ITS DIM BACKDROP, which is what makes this one line rather than a search
+        // for "the area around the window": every modal in this project is an absolutely positioned
+        // full-screen element with one translucent background and the window as its only child, so
+        // "the press landed on the backdrop itself" is exactly `target == the root`. A press inside
+        // the window bubbles up to that same root with the window as its target and is ignored here.
+        //
+        // POINTER DOWN, NOT CLICK, and that is the whole reason this is a helper rather than another
+        // RegisterCallback beside the close button's own. UI Toolkit sends a ClickEvent to the common
+        // ancestor of where the press went down and where it came up - so a drag that starts on a
+        // handle inside the window and ends past its edge (a curve point, a gradient stop, a slider)
+        // resolves to the backdrop and would close the modal in the middle of an edit. A press that
+        // goes down on the backdrop cannot be that drag.
+
+        /// <summary>
+        /// Closes a modal when the press lands on its dim backdrop rather than on the window inside
+        /// it - call this on the modal's own root with the same thing its close button does.
+        /// </summary>
+        public static IDisposable SubscribeBackdropClose(this VisualElement backdrop, Action close)
+        {
+            if (backdrop == null) throw new ArgumentNullException(nameof(backdrop));
+            if (close == null) throw new ArgumentNullException(nameof(close));
+
+            backdrop.RegisterCallback<PointerDownEvent>(Callback);
+            return Disposable.Create(() => backdrop.UnregisterCallback<PointerDownEvent>(Callback));
+
+            void Callback(PointerDownEvent evt)
+            {
+                if (!ReferenceEquals(evt.target, backdrop)) return;
+
+                evt.StopPropagation();
+                close();
+            }
+        }
+
         public static IDisposable SubscribeCallbackValue<TValue>(this INotifyValueChanged<TValue> control,
             EventCallback<ChangeEvent<TValue>> callback, TrickleDown useTrickleDown = TrickleDown.NoTrickleDown)
         {

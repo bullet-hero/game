@@ -81,7 +81,14 @@ namespace BH.Services.Root.Services
         public void Tick()
         {
             if (!_texture) return;
-            if (_texture.width == Screen.width && _texture.height == Screen.height) return;
+
+            // `Screen` reports a degenerate size for a frame or two while the window resolution is
+            // being switched (and while it is minimized): keep the texture that is already alive
+            // rather than rebuilding into a zero-sized one, which `RenderTexture` rejects outright.
+            var width = Screen.width;
+            var height = Screen.height;
+            if (width <= 0 || height <= 0) return;
+            if (_texture.width == width && _texture.height == height) return;
 
             Rebuild();
         }
@@ -106,8 +113,13 @@ namespace BH.Services.Root.Services
         private void Rebuild()
         {
             Release();
-            
-            var descriptor = new RenderTextureDescriptor(Screen.width, Screen.height)
+
+            // Clamped for the same reason `Tick` skips: the very first build can also land on a
+            // degenerate screen size, and `Tick` rebuilds at the real one as soon as it reports.
+            var width = Mathf.Max(1, Screen.width);
+            var height = Mathf.Max(1, Screen.height);
+
+            var descriptor = new RenderTextureDescriptor(width, height)
             {
                 graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm,
                 depthStencilFormat = GraphicsFormat.D24_UNorm_S8_UInt,

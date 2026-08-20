@@ -219,6 +219,15 @@ namespace BH.GamePlayer
             set => _postProcessingProvider.ForceDisabled = !value;
         }
 
+        /// <summary> Keeps URP's post-processing pass on the camera while the stack itself is off -
+        /// see PostProcessingProvider.RequireCameraPass. Set by whoever needs that pass for its own
+        /// reasons; today only camera anti-aliasing (FXAA) does. </summary>
+        public bool PostProcessingCameraPassRequired
+        {
+            get => _postProcessingProvider.RequireCameraPass;
+            set => _postProcessingProvider.RequireCameraPass = value;
+        }
+
         public void Simulate(ref LevelState state, FrameData data)
         {
             // Step 1 - build frame

@@ -1,8 +1,8 @@
-<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Game/GameStyle.uss?fileID=7433441132597879392&amp;guid=cdcb618c32557a1468ce001eb2c3ec9b&amp;type=3#GameStyle"/>
-    <ui:VisualElement name="overlay" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.2); position: absolute; left: 0; top: 0; right: 0; bottom: 0;"/>
-    <ui:VisualElement name="window-container" class="bg1" style="flex-grow: 1; position: absolute; width: 600px; height: 500px; left: 50%; right: 50%; top: 50%; bottom: 50%; translate: -50% -50%; max-width: 50%; max-height: 50%; padding-top: 16px; padding-right: 16px; padding-bottom: 16px; padding-left: 16px; justify-content: flex-start;">
+    <ui:VisualElement class="safe-area-bleed" name="overlay" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.2); position: absolute; left: 0; top: 0; right: 0; bottom: 0;"/>
+    <ui:VisualElement name="window-container" class="background bg1" style="flex-grow: 1; position: absolute; width: 600px; height: 500px; left: 50%; right: 50%; top: 50%; bottom: 50%; translate: -50% -50%; max-width: 50%; max-height: 50%; padding-top: 16px; padding-right: 16px; padding-bottom: 16px; padding-left: 16px; justify-content: flex-start;">
         <ui:Label text="Pause" name="pause-title" class="text1" style="font-size: 65px; -unity-text-align: upper-center;">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6761431429120)"/>

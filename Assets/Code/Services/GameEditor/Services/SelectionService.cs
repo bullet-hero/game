@@ -196,10 +196,13 @@ namespace BH.Services.GameEditor.Services
         {
             if (_gameData.ActivePrefabId != null) return;
 
-            // Every ACTIVE object whose rect contains the point, already ordered front to back by
-            // PickAll - the picker is AABB-only on purpose, see PickObjectsAABBJob.
+            // Every ACTIVE object under the point, already ordered front to back by PickAll - a
+            // shape answers with its own drawn shape and collider, everything else with its rect,
+            // see PickObjectsJob.
             using var picked = new NativeArray<PickResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
-            var pickedCount = OverlapDetectionProvider.PickAll(worldPosition, ref _player.LevelFrameState, picked);
+            var pickInvisibleAABB = _gameData.Settings.GameEditor.PickInvisibleAABB;
+            var pickedCount = OverlapDetectionProvider.PickAll(worldPosition, pickInvisibleAABB,
+                ref _gameData.LevelState, ref _player.LevelFrameState, picked);
 
             if (!_data.TryResolve(worldPosition, picked, pickedCount, out var result))
             {

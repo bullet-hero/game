@@ -30,14 +30,18 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         // The payload is the command's POSITION in the registry, not a hash of its id: a hash would
         // have to be collision-checked to be usable as an identity, and the registry's order is stable
         // for the screen's whole lifetime (it is append-only and never cleared until the scope goes).
+        //
+        // That same position is also the Order, so an empty query lists the commands in the order they
+        // were registered - which is grouped by what they do (playback, then editing, then creating)
+        // rather than alphabetically, where Add Rect sits between a toggle and an undo.
         public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
             var all = _commands.All;
             for (var i = 0; i < all.Count; i++)
             {
                 var command = all[i];
-                output.Add(SearchEntry.Of(Domain, SearchOrigin.Game, SearchPayload.FromInt(i),
-                    command.Label, command.Category));
+                output.Add(SearchEntry.Of(Domain, SearchPayload.FromInt(i),
+                    command.Label, command.Category, order: i));
             }
 
             return Completed;

@@ -91,6 +91,9 @@ namespace BH.Services.GameEditor
             // back (see its own header on the cycle that keeps it out of MultiSelectModeService).
             builder.Register<SelectionSummaryService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<DeleteSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The other selection-wide action: "show me this one". It reaches the timelines and the
+            // hierarchy through SelectionRevealService rather than through either of them directly.
+            builder.Register<PingSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ClipboardService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The search stack, bottom-up: navigation (what choosing a result does), one source per
@@ -109,12 +112,11 @@ namespace BH.Services.GameEditor
             builder.Register<PrefabSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ThemeSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EaseSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<MarkerSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<BeatSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioTrackSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchSourceRegistry>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchIndexService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ReferenceNameService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FrameSpanContextService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelResourcesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

@@ -8,9 +8,11 @@
    shade when focus moves elsewhere reads as the selection having changed. */
 #raw-list .unity-collection-view__item:hover {
     background-color: var(--color-background-hovered);
+    border-radius: var(--radius-small);
 }
 #raw-list .unity-collection-view__item--selected,
 #raw-list .unity-collection-view__item--selected:hover,
 #raw-list .unity-collection-view__item--selected:focus {
     background-color: var(--color-background-checked);
+    border-radius: var(--radius-small);
 }

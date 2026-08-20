@@ -47,6 +47,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly OperationPool _operationPool;
         private readonly RegistryManager _registryManager;
         private readonly SearchPickerView _picker;
+        private readonly ReferenceNameService _names;
         private readonly EditorAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
         private readonly FrameSpanContextService _spanContext;
@@ -103,9 +104,10 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         public InspectorAudioView(GameData gameData, AudioSelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, RegistryManager registryManager,
-            SearchPickerView picker, EditorAudioService editorAudio,
+            SearchPickerView picker, ReferenceNameService names, EditorAudioService editorAudio,
             FrameSpanContextService spanContext, VisualElement root) : base(root)
         {
+            _names = names;
             _spanContext = spanContext;
             _gameData = gameData;
             _selection = selection;
@@ -321,7 +323,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _spanFit.SetEnabled(anyFittable);
 
             MixedValueUI.Write(_audioId, !MixedValue.AllEqual(_tracks, t => t.AudioResourceId),
-                $"AudioResourceId={track.AudioResourceId.value}");
+                _names.Format("Audio", track.AudioResourceId));
             MixedValueUI.Write(_effectsActive, !MixedValue.AllEqual(_tracks, t => t.Effects.Active),
                 track.Effects.Active);
         }

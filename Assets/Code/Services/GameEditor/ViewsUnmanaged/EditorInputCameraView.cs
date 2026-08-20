@@ -68,6 +68,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// <summary>How far a press may travel and still count as a click, in panel units.</summary>
         private const float ClickTolerance = 8f;
 
+        /// <summary>How much bigger than the framed rect <see cref="FocusRect"/> leaves the
+        /// viewport, so a filled-screen object still shows its own border.</summary>
+        private const float FocusMargin = 1.08f;
+
         private bool _avatarOwnsTouch;
 
         private readonly ObjectPool<Entry> _pool;
@@ -162,14 +166,51 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _contextMenuRequested.OnNext(new ContextMenuAnchor(panelPosition.ToFloat2(), world));
         }
 
+        // CONTAINED, never fitted by the shorter axis: this viewport is full-screen while the game
+        // camera letterboxes itself into the level's authored aspect (CameraMath
+        // .CalculateCameraTargetRect), so anything less than "the whole camera rect is on screen"
+        // shows the author less than the player will see. It read the game camera's own size as a
+        // height for years and looked right the whole time, because a ScreenLimit of None makes that
+        // rect screen-shaped and the two answers identical - see CalculateContainHeight's own note.
+
+        /// <summary> Frames the level camera's own rect. </summary>
         public void FocusCamera(RectTransform2D cameraTransform)
         {
-            _camera.transform.position = cameraTransform.position.ToVector3();
-            _camera.orthographicSize = CameraMath.CalculateRealFitHeight(cameraTransform.size, _camera.aspect) * 0.5f;
-            
+            FocusRect(cameraTransform.position, cameraTransform.size, 1f);
+        }
+
+        // The object counterpart of the call above, and the only differences are its two arguments:
+        // an object is any shape at all, and it is framed with a MARGIN, which is what makes "fills
+        // the screen" readable rather than literal - an object framed edge to edge has its own
+        // selection border drawn off-screen, so the one thing confirming WHICH object was framed
+        // would be the thing cropped away. The camera rect takes no margin: it is a boundary the
+        // author judges by eye, and padding it would misreport where the edge of play is.
+
+        /// <summary> Frames an axis-aligned world rect, filling the viewport up to
+        /// <see cref="FocusMargin"/>. </summary>
+        public void FocusRect(float2 center, float2 size) => FocusRect(center, size, FocusMargin);
+
+        // The clamp is the same one every pan and pinch already obeys, and it is what keeps a
+        // degenerate target off the camera: ValueRules.MinZoom is 0, so a level CAN author a camera
+        // with no size at all, and an object with no size is ordinary authored data too.
+        private void FocusRect(float2 center, float2 size, float margin)
+        {
+            var height = CameraMath.CalculateContainHeight(size, _camera.aspect) * margin;
+
+            _camera.transform.position = new Vector3(center.x, center.y, _camera.transform.position.z);
+            _camera.orthographicSize = math.clamp(height * 0.5f, _settings.MinSize, _settings.MaxSize);
+
+            CommitFocus();
+        }
+
+        // Every jump has to re-anchor the drag state as well as move the camera: _cameraStart /
+        // _cameraSize are what an in-flight pan or pinch measures its delta against, and a pointer
+        // still down while the camera teleported would otherwise snap the view straight back.
+        private void CommitFocus()
+        {
             _cameraStart = _camera.transform.position.ToFloat2();
             _cameraSize = _camera.orthographicSize;
-            
+
             foreach (var remainingEntry in _entries.Values)
                 UpdateStart(remainingEntry);
         }

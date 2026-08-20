@@ -8,7 +8,7 @@
     background-color: var(--color-background2);
     color: var(--color-foreground2);
     border-color: var(--color-field-border);
-    border-radius: 4px;
+    border-radius: var(--radius-field);
     margin: 0;
     padding: 2px 4px;
     max-height: 60px;

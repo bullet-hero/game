@@ -84,6 +84,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _indexField.SubscribeCallbackValue(OnIndexFieldChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()

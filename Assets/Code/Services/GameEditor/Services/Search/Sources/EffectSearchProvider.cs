@@ -37,21 +37,25 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
+            // ONE running counter across both tiers, which is what keeps the game's own presets ahead
+            // of the level's own resources now that ranking has no origin tier left to do it with.
+            var order = 0;
+
             foreach (var preset in _gameResources.EffectDataPresets)
-                output.Add(Build(preset.EffectId, preset.name, SearchOrigin.Game));
+                output.Add(Build(preset.EffectId, preset.name, order++));
 
             if (_gameData.ValidLevel)
             {
                 foreach (var effectData in _gameData.Level.Resources.Effects.Values)
-                    output.Add(Build(effectData.EffectId, effectData.Name, SearchOrigin.User));
+                    output.Add(Build(effectData.EffectId, effectData.Name, order++));
             }
 
             return Completed;
         }
 
-        private SearchEntry Build(EffectId id, string name, SearchOrigin origin)
-            => SearchEntry.Of(Domain, origin, SearchPayload.Of(id),
-                string.IsNullOrEmpty(name) ? Unnamed : name, id.value.ToString());
+        private SearchEntry Build(EffectId id, string name, int order)
+            => SearchEntry.Of(Domain, SearchPayload.Of(id),
+                string.IsNullOrEmpty(name) ? Unnamed : name, id.value.ToString(), order: order);
 
         public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Effect);
     }

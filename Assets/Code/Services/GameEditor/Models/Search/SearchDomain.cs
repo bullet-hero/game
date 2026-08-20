@@ -5,12 +5,18 @@ namespace BH.Services.GameEditor.Models.Search
     // A domain is "what kind of thing this result is", and it is deliberately NOT the same axis as
     // ObjectType: every Rect/Shape/Text/Effect/Prefab object lives in Object, because the picker that
     // asks for one asks for an object, not for a subtype. What separates the domains is which
-    // COLLECTION the entry was collected from, since that is what a locked picker fixes and what a
-    // prefix selects.
+    // COLLECTION the entry was collected from, since that is what a locked picker fixes. The question
+    // ObjectType would have answered is SearchContentKind, a separate axis - see that file.
     //
     // The enum and the mask are kept as two types rather than one [Flags] enum used for both: an
     // entry belongs to exactly one domain (a value), a query accepts several (a set), and collapsing
     // them makes "SearchDomain.Shape | SearchDomain.Theme" assignable to an entry's own field.
+    //
+    // THREE DOMAINS WERE REMOVED AND SHOULD NOT COME BACK AS DOMAINS. Marker and Beat were reachable
+    // only from the mixed palette that no longer exists, and both are already navigable on the ruler
+    // they live on. Keyframe never had a source at all: a keyframe's identity is a track plus a frame,
+    // which SearchPayload's one int or one Guid cannot carry - a real gap, and one that has to be
+    // solved in the payload before a domain for it means anything.
 
     /// <summary> Which collection a search result came from. Exactly one per entry. </summary>
     public enum SearchDomain : byte
@@ -20,9 +26,6 @@ namespace BH.Services.GameEditor.Models.Search
         Command,
 
         Object,
-        Keyframe,
-        Marker,
-        Beat,
         AudioTrack,
 
         Shape,
@@ -44,25 +47,27 @@ namespace BH.Services.GameEditor.Models.Search
         Command = 1 << 0,
 
         Object = 1 << 1,
-        Keyframe = 1 << 2,
-        Marker = 1 << 3,
-        Beat = 1 << 4,
-        AudioTrack = 1 << 5,
+        AudioTrack = 1 << 2,
 
-        Shape = 1 << 6,
-        Texture = 1 << 7,
-        Font = 1 << 8,
-        Audio = 1 << 9,
-        Effect = 1 << 10,
-        Prefab = 1 << 11,
-        Theme = 1 << 12,
-        Ease = 1 << 13,
+        Shape = 1 << 3,
+        Texture = 1 << 4,
+        Font = 1 << 5,
+        Audio = 1 << 6,
+        Effect = 1 << 7,
+        Prefab = 1 << 8,
+        Theme = 1 << 9,
+        Ease = 1 << 10,
 
-        /// <summary> Everything the level itself contains - what the palette searches by default. </summary>
-        Content = Object | Keyframe | Marker | Beat | AudioTrack
-                  | Shape | Texture | Font | Audio | Effect | Prefab | Theme | Ease,
+        /// <summary>
+        /// What content search looks through: the things an author placed on the timeline. The eight
+        /// resource domains are NOT here - a resource is picked through the field that needs it, by a
+        /// picker that knows what it is filling, and "find a shape" answered with "here is the Level
+        /// Settings tab it lives on" was never what the author asked for.
+        /// </summary>
+        Content = Object | AudioTrack,
 
-        All = Command | Content,
+        All = Command | Content
+              | Shape | Texture | Font | Audio | Effect | Prefab | Theme | Ease,
     }
 
     public static class SearchDomainExtensions
@@ -72,9 +77,6 @@ namespace BH.Services.GameEditor.Models.Search
         {
             SearchDomain.Command => SearchDomainMask.Command,
             SearchDomain.Object => SearchDomainMask.Object,
-            SearchDomain.Keyframe => SearchDomainMask.Keyframe,
-            SearchDomain.Marker => SearchDomainMask.Marker,
-            SearchDomain.Beat => SearchDomainMask.Beat,
             SearchDomain.AudioTrack => SearchDomainMask.AudioTrack,
             SearchDomain.Shape => SearchDomainMask.Shape,
             SearchDomain.Texture => SearchDomainMask.Texture,

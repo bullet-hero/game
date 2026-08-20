@@ -1,4 +1,4 @@
-using Unity.Mathematics;
+﻿using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -55,6 +55,12 @@ namespace BH.Services.GameEditor.Utils
     // The three authored settings (Left/Right/Bottom) are fractions of the WHOLE screen, so the
     // left panel's own share has to be rescaled: its ratio is against container-panel, not against
     // the screen. Bottom needs no such rescale - main-panel is full height either way.
+    //
+    // main-panel's third child is the fixed-height timeline strip (timeline-panel), sitting between
+    // top-panel and bottom-panel. It is authored, never sized here: being a main-panel child is what
+    // makes it span under the left panel and be squeezed only by the right one, exactly like the
+    // bottom panel. Its 60px come off the top before either ratio resolves, so both vertical shares
+    // are really fractions of the screen minus the strip - a difference too small to author against.
 
     /// <summary>
     /// Turns "left/right/bottom take this percent of the screen" into the per-element flex-grow

@@ -3,7 +3,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyStyle.uss?fileID=7433441132597879392&amp;guid=4c1f8ba26d3e7f04ab52c9d17e6f30a8&amp;type=3#FrameHierarchyStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/SearchStyle.uss?fileID=7433441132597879392&amp;guid=add5840e3d0a6344c879d7daba2fb709&amp;type=3#SearchStyle"/>
-    <ui:VisualElement name="input-camera" class="control-surface" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+    <ui:VisualElement name="input-camera" class="control-surface safe-area-ignore" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:VisualElement name="container" picking-mode="Ignore" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="main-panel" picking-mode="Ignore" style="flex-grow: 60; flex-shrink: 1; flex-basis: 0; flex-direction: column; min-width: 0;">
             <ui:VisualElement name="top-panel" picking-mode="Ignore" style="flex-grow: 50; flex-shrink: 1; flex-basis: 0; flex-direction: row; min-height: 0;">
@@ -59,30 +59,12 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="container-panel" picking-mode="Ignore" style="flex-grow: 75; flex-shrink: 1; flex-basis: 0; min-width: 0;">
                     <ui:VisualElement name="preview-panel" picking-mode="Ignore" style="flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0;">
-                        <ui:VisualElement name="background-panel" picking-mode="Ignore" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
-                            <ui:VisualElement name="bottom-background-panel" picking-mode="Ignore" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: 0;">
-                                <ui:VisualElement name="timeline-panel-placeholder" picking-mode="Ignore" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;"/>
-                            </ui:VisualElement>
-                        </ui:VisualElement>
+                        <ui:VisualElement name="background-panel" picking-mode="Ignore" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
                         <ui:VisualElement name="input-panel" picking-mode="Ignore" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
                             <ui:VisualElement name="player-input-indicator" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; border-left-width: 3px; border-right-width: 3px; border-top-width: 3px; border-bottom-width: 3px; border-left-color: rgba(255, 214, 64, 0.75); border-right-color: rgba(255, 214, 64, 0.75); border-top-color: rgba(255, 214, 64, 0.75); border-bottom-color: rgba(255, 214, 64, 0.75); justify-content: center; align-items: center;">
                                 <ui:Label text="Player controls the viewport" name="player-input-indicator-label" picking-mode="Ignore" class="text1" style="position: absolute; top: 12px; font-size: 22px; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px; background-color: rgba(26, 26, 26, 0.75); color: rgb(255, 214, 64);"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
-                                <ui:VisualElement name="timeline-panel" style="align-self: center; flex-direction: row-reverse; height: 60px; background-color: rgb(26, 26, 26); width: 100%;">
-                                    <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
-                                    <ui:Button text="" name="bottom-panel-close" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Down.psd?fileID=2800000&amp;guid=445457406fcb87a4a96fd31c94d46d89&amp;type=3#Down&quot;); width: 50px; height: 50px; align-self: center;"/>
-                                    <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
-                                    <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
-                                        <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px;"/>
-                                    </ui:VisualElement>
-                                    <ui:VisualElement name="speed-panel" class="container1" style="width: 200px; flex-direction: row; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
-                                        <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); background-size: 100% auto; height: 100%;"/>
-                                        <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
-                                        <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
-                                    </ui:VisualElement>
-                                    <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px; min-height: 50px;"/>
-                                </ui:VisualElement>
                                 <ui:VisualElement name="console-panel" style="flex-grow: 1; width: 100%; flex-direction: column;"/>
                             </ui:VisualElement>
                             <ui:VisualElement style="flex-grow: 1; position: absolute; left: 0;">
@@ -101,7 +83,10 @@
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="editor-minimize-panels" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Minimize.psd?fileID=2800000&amp;guid=7cc0d185f022d8e449206291e3d1ab40&amp;type=3#Minimize&quot;);"/>
-                                        <ui:Button name="camera" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);"/>
+                                        <ui:Button name="camera" tooltip="Frame the level camera in the viewport" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);"/>
+                                        <ui:Button name="ping" tooltip="Ping the selection - fill the viewport with it and reveal it on the timeline and in the hierarchy (press again to walk a multi-selection)" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Object.psd?fileID=2800000&amp;guid=f7be050dd4df6f14a9c342595d818105&amp;type=3#Object&quot;);">
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                        </ui:Button>
                                         <ui:Button name="editor-mute" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Sound.psd?fileID=2800000&amp;guid=14556eed78a935746b7ff55001a2be1b&amp;type=3#Sound&quot;);"/>
                                         <ui:Button name="editor-postprocessing-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/PostProcessing.psd?fileID=2800000&amp;guid=65802d473814aeb4c878222d3acc3be0&amp;type=3#PostProcessing&quot;);"/>
                                         <ui:Button name="editor-player-active" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectPlayer.psd?fileID=2800000&amp;guid=7d8b19274e134654f876eda18390f2a1&amp;type=3#ObjectPlayer&quot;);"/>
@@ -170,7 +155,17 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
-                                        <ui:Button name="search" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);"/>
+                                        <!-- Two searches, not one: content and commands are
+                                             different questions and the author has already picked
+                                             which one before pressing anything. Both are the same
+                                             magnifier with a corner badge, the same way
+                                             editor-settings marks itself apart from settings. -->
+                                        <ui:Button name="search-content" tooltip="Search the level's objects and audio tracks (Ctrl+F)" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);">
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Object.psd?fileID=2800000&amp;guid=f7be050dd4df6f14a9c342595d818105&amp;type=3#Object&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                        </ui:Button>
+                                        <ui:Button name="search-commands" tooltip="Search the editor's commands (Ctrl+Shift+P)" class="btn-icon1" style="height: 50px; width: 50px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);">
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Other.psd?fileID=2800000&amp;guid=e3728df6519e0fb4f96d72f1ec895b7e&amp;type=3#Other&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                        </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
@@ -184,6 +179,23 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <!-- The strip is a child of main-panel, NOT of the preview: like bottom-panel it
+                 spans under the left panel and is squeezed only by the right one, instead of
+                 sitting between the two side panels as it did while it overlaid the preview. -->
+            <ui:VisualElement name="timeline-panel" style="flex-direction: row-reverse; height: 60px; flex-shrink: 0; background-color: rgb(26, 26, 26);">
+                <ui:Button text="" name="bottom-panel-open" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); width: 50px; height: 50px; align-self: center;"/>
+                <ui:Button text="" name="bottom-panel-close" class="btn1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Down.psd?fileID=2800000&amp;guid=445457406fcb87a4a96fd31c94d46d89&amp;type=3#Down&quot;); width: 50px; height: 50px; align-self: center;"/>
+                <ui:Button text="" name="toggle-play" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); width: 50px; height: 50px; align-self: center; background-size: 70% auto;"/>
+                <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
+                    <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px;"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="speed-panel" class="container1" style="width: 200px; flex-direction: row; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
+                    <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); background-size: 100% auto; height: 100%;"/>
+                    <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
+                    <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
+                </ui:VisualElement>
+                <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px; min-height: 50px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="flex-grow: 50; flex-shrink: 1; flex-basis: 0; min-height: 0;">
                 <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
@@ -795,7 +807,7 @@
     <!-- Sits BEFORE every contextual picker on purpose: sibling order is draw order here, and this
          modal is the one that opens the pickers below it (a generator parameter of an id/curve/text
          type routes straight into them). Declared after them it would cover whatever it opened. -->
-    <ui:VisualElement name="generators-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="generators-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 8%; right: 12%; bottom: 8%; left: 12%;">
             <ui:VisualElement name="top" style="height: 8%; flex-shrink: 0; flex-direction: row;">
                 <ui:Label text="Generators" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -834,7 +846,7 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="theme-ref-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="theme-ref-selector-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
                 <ui:Label text="Select Theme Color" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -864,7 +876,7 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="clipboard-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="clipboard-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 20%; right: 25%; bottom: 20%; left: 25%;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
                 <ui:Label text="Clipboard" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -889,7 +901,7 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="curve-editor-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="curve-editor-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
                 <ui:Label text="Curve" name="curve-editor-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -903,7 +915,7 @@
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="gradient-editor-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="gradient-editor-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
                 <ui:Label text="Gradient" name="gradient-editor-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -919,7 +931,7 @@
     </ui:VisualElement>
     <!-- Declared LAST on purpose: sibling order is draw order, and this one confirms an action
          started from another modal (the generators window), so it has to render above it. -->
-    <ui:VisualElement name="dangerous-action-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.4); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="dangerous-action-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 30%; right: 25%; bottom: 30%; left: 25%;">
             <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
                 <ui:Label text="Dangerous Action" name="dangerous-action-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -939,7 +951,7 @@
          with a search box and a ranked list needs room to show enough rows to be worth searching.
          Everything inside it beyond this frame is built in code (SearchPickerView + the domain's own
          provider), since which cells exist and what they draw is per-domain. -->
-    <ui:VisualElement name="search-picker-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="search-picker-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1 search-window">
             <ui:VisualElement name="header" class="search-header">
                 <ui:Label text="Select" name="search-picker-title" class="text1 search-title"/>
@@ -960,26 +972,26 @@
                 <ui:Label text="Nothing found" name="search-picker-empty" class="text1 search-empty" style="display: none;"/>
             </ui:VisualElement>
             <ui:VisualElement name="footer" class="search-footer">
-                <ui:Label text="Type to filter · tag:unused · origin:user · press Enter to choose" class="text1 search-hint"/>
+                <ui:Label text="Type to filter · tag:inactive · press Enter to choose" class="text1 search-hint"/>
                 <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 24px;"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <!-- The command palette. Declared after every modal but BEFORE the context menu, which has to stay
-         last of all - a menu is opened on something, the palette covers everything. Same frame as the
-         picker next door, because they are the same surface asking a different question. -->
-    <ui:VisualElement name="search-palette-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.35); display: none;">
+    <!-- The search palette, in either of its two modes. Declared after every modal but BEFORE the
+         context menu, which has to stay last of all - a menu is opened on something, the palette
+         covers everything. Same frame as the picker next door, because they are the same surface
+         asking a different question. The title is written from code per mode, so the text here is
+         only what UI Builder shows. -->
+    <ui:VisualElement class="safe-area-bleed" name="search-palette-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.35); display: none;">
         <ui:VisualElement name="window" class="background bg1 search-window">
             <ui:VisualElement name="header" class="search-header">
-                <ui:Label text="Search Everything" class="text1 search-title"/>
+                <ui:Label text="Search Content" name="search-palette-title" class="text1 search-title"/>
             </ui:VisualElement>
             <ui:VisualElement name="input-row" class="search-input-row">
                 <ui:TextField name="search-palette-input" class="field1 search-input"/>
             </ui:VisualElement>
-            <ui:VisualElement name="search-palette-filters" class="search-filters-row">
-                <ui:Label text="Everything" name="search-palette-scope" class="text1 search-chip"/>
-            </ui:VisualElement>
+            <ui:VisualElement name="search-palette-filters" class="search-filters-row"/>
             <ui:VisualElement name="body" class="search-body">
                 <ui:ListView name="search-palette-list" class="scrollview1 search-list" virtualization-method="DynamicHeight"/>
                 <ui:Label text="Nothing found" name="search-palette-empty" class="text1 search-empty" style="display: none;"/>
@@ -995,7 +1007,7 @@
          the answer to an action taken in them and has to render over whatever is still open.
          Its rows are built in code (InteropReportView): the count is per-conversion, and a row is a
          line of text rather than an arrangement worth laying out here. -->
-    <ui:VisualElement name="interop-report-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.4); display: none;">
+    <ui:VisualElement class="safe-area-bleed" name="interop-report-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 12%; right: 18%; bottom: 12%; left: 18%;">
             <ui:VisualElement name="top" style="height: 60px; flex-direction: row; align-items: center;">
                 <ui:Label text="Conversion Notes" name="interop-report-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 32px; -unity-text-align: middle-center;"/>
@@ -1015,7 +1027,7 @@
          was opened on has to stay under it. The backdrop is transparent rather than dimmed - this is
          not a modal, it is a menu that closes when the author looks elsewhere. Its items are built in
          code (ContextMenuView), since the count is per-surface and per-selection. -->
-    <ui:VisualElement name="context-menu-view" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+    <ui:VisualElement class="safe-area-ignore" name="context-menu-view" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
         <ui:VisualElement name="context-menu" class="background bg1" style="position: absolute; top: 0; left: 0; min-width: 260px; padding-top: 4px; padding-bottom: 4px;"/>
     </ui:VisualElement>
 </ui:UXML>

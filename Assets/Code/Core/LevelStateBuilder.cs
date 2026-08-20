@@ -330,7 +330,7 @@ namespace BH.Core
         private void AddCompositeShapes(Level srcLevel, ref CompositeShapeGroup compositeShapeGroup)
         {
             var presets = _gameResources.ShapePresets;
-            if (presets != null)
+            if (presets)
             {
                 foreach (var entry in presets.Entries)
                 {

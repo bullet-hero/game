@@ -39,6 +39,8 @@ namespace BH.GamePlayer.Providers
         private float _hueVsHue = float.NaN;
         private float _satVsSat = float.NaN;
 
+        private bool _requireCameraPass;
+
         // Weight alone only silences the EFFECTS, not the RENDERING: URP schedules its color-grading
         // LUT pass and the UberPost full-screen pass purely off UniversalCameraData.postProcessEnabled,
         // and every custom ScriptableRendererFeature gated on the same flag (the two URPGlitch ones)
@@ -61,9 +63,38 @@ namespace BH.GamePlayer.Providers
             set
             {
                 _volume.weight = value ? 1f : 0f;
-                if (_cameraData != null && _cameraData.renderPostProcessing != value)
-                    _cameraData.renderPostProcessing = value;
+                ApplyCameraPass(value);
             }
+        }
+
+        // The other half of the note above, now that the camera's own anti-aliasing is a real
+        // setting: FXAA is scheduled by renderPostProcessing exactly like UberPost is, so mirroring
+        // the stack's switch onto the camera would take the player's anti-aliasing away with it -
+        // on the levels that author post-processing off, and on the devices whose owners turned it
+        // off, which is precisely where FXAA is the method they picked. This keeps the pass alive
+        // without touching the volume's weight, so no EFFECT renders either way.
+
+        /// <summary> Keeps URP's post-processing pass scheduled on the camera even while the stack
+        /// itself is off, for whoever else needs that pass - today the FXAA path in
+        /// Services.Root's AntiAliasingApplier. </summary>
+        public bool RequireCameraPass
+        {
+            get => _requireCameraPass;
+            set
+            {
+                if (_requireCameraPass == value) return;
+                _requireCameraPass = value;
+                ApplyCameraPass(Enabled);
+            }
+        }
+
+        private void ApplyCameraPass(bool stackEnabled)
+        {
+            if (_cameraData == null) return;
+
+            var enabled = stackEnabled || _requireCameraPass;
+            if (_cameraData.renderPostProcessing != enabled)
+                _cameraData.renderPostProcessing = enabled;
         }
 
         /// <summary> Forces the whole stack off regardless of the level's own FramePostProcessing.Active

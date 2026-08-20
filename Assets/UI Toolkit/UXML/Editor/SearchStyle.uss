@@ -62,10 +62,7 @@
     padding-right: 16px;
     padding-left: 16px;
     font-size: 24px;
-    border-top-left-radius: 12px;
-    border-top-right-radius: 12px;
-    border-bottom-left-radius: 12px;
-    border-bottom-right-radius: 12px;
+    border-radius: var(--radius-panel);
     background-color: rgba(255, 255, 255, 0.12);
 }
 
@@ -104,6 +101,7 @@
     padding-left: 12px;
     font-size: 18px;
     opacity: 0.55;
+    border-radius: var(--radius-control);
 }
 
 .search-filter--require {
@@ -125,11 +123,11 @@
     padding-bottom: 8px;
 }
 
+/* The LIST layout's shelf for fixed options, and only that - in the grid they are the scroll view's
+   own first cells (SearchPickerView.RebuildFixedRow says why a ListView cannot hold them). */
 .search-fixed {
     flex-shrink: 0;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
     margin-bottom: 4px;
 }
 
@@ -140,12 +138,23 @@
 }
 
 /* Centred rather than left-packed: a wrapping grid whose last row is half empty reads as broken
-   when it is flush left, and the cells are large enough now that the ragged edge is obvious. */
-.search-grid > .unity-scroll-view__content-container {
+   when it is flush left, and the cells are large enough now that the ragged edge is obvious.
+
+   DESCENDANT, NOT CHILD. A ScrollView's content container is its GRANDchild - the viewport sits
+   between them - so `.search-grid > .unity-...__content-container` matches nothing at all, and the
+   whole rule silently did nothing: the container kept the theme's own column direction and the cells
+   came out one per row, which is exactly what a grid is not. Style.uss's own scroll-view rule is a
+   descendant selector for the same reason.
+
+   align-content: flex-start keeps the LINES packed at the top - without it a grid with fewer lines
+   than fit spreads them down the whole viewport. align-items stays at the default stretch, which is
+   what keeps a cell missing a row (the "None" option carries no origin badge) the same height as the
+   line it sits in rather than floating half a row tall. */
+.search-grid .unity-scroll-view__content-container {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    align-items: flex-start;
+    align-content: flex-start;
 }
 
 .search-list {
@@ -180,6 +189,7 @@
 /* --- one cell, two arrangements, two rows of content ---------------------------------------- */
 
 .search-cell {
+    border-radius: var(--radius-control);
     margin-top: 3px;
     margin-right: 3px;
     margin-bottom: 3px;
@@ -232,30 +242,63 @@
     border-left-color: rgba(255, 255, 255, 0.5);
 }
 
+/* THE PICTURE IS THE SQUARE, NOT THE CELL. Every shape is fitted to its own unit bounding box now
+   (root CLAUDE.md, "Shapes and the two render paths") and a texture preview scales to fit one, so
+   the preview is square and takes the cell's full width; the cell is that square plus the two text
+   rows under it. One fixed width and one line per row is the whole of what makes the wrap read as a
+   grid - the height then follows from the width and comes out the same for every cell, without a
+   fixed height that would cut the second row off.
+
+   NOTHING HERE CLIPS, deliberately. `overflow: hidden` on the cell opens a clipping context around
+   the Painter2D mesh the preview is drawn from, which left every shape as an empty square. The one
+   thing that has to be clipped is a long name, and that is clipped inside its own Label, which holds
+   text and nothing else - the full name is on the cell's tooltip (SearchPickerView.Bind). */
 .search-cell--grid {
-    width: 220px;
+    width: 180px;
+    flex-shrink: 0;
     align-items: center;
     padding-top: 8px;
+    padding-right: 8px;
     padding-bottom: 8px;
+    padding-left: 8px;
 }
 
+/* 158 = the cell's 180 minus its own 8px padding and 3px border on both sides, i.e. exactly the
+   content width - written out rather than expressed as `width: 100%; aspect-ratio: 1`, since a
+   preview that silently fails to resolve a height is an empty square and that is the one failure
+   this layout must not have twice. Change it with the width above, never on its own. */
 .search-cell--grid .search-preview {
-    width: 144px;
-    height: 144px;
+    width: 158px;
+    height: 158px;
+    flex-shrink: 0;
 }
 
 .search-cell--grid .search-cell__text {
     width: 100%;
+    flex-shrink: 0;
     align-items: center;
 }
 
+/* BEST-FIT NEEDS A DEFINITE WIDTH TO SHRINK AGAINST - the `width: 100%` above it is what makes it
+   work at all, since a Label left at an auto width simply grows to fit its text and the font never
+   moves (the same trap FrameTextDrawer documents for the ruler's frame numbers). The catalogue's own
+   names are long by construction ("Hexagon_S4_2_T8_I  (half, ring 8)"), so ellipsis alone cut the
+   half that says WHICH shape it is; the ellipsis stays as the floor for a name even 12px cannot
+   fit. */
 .search-cell--grid .search-cell__title {
-    font-size: 26px;
-    white-space: normal;
+    width: 100%;
+    font-size: 22px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
     -unity-text-align: upper-center;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 12px 22px;
 }
 
 .search-cell--grid .search-cell__meta {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
     justify-content: center;
 }
 
@@ -291,6 +334,8 @@
 .search-cell--list .search-cell__title {
     font-size: 28px;
     -unity-text-align: middle-left;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 14px 28px;
 }
 
 .search-preview {
@@ -308,12 +353,23 @@
     font-size: 18px;
     opacity: 0.85;
     margin-right: 8px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 10px 18px;
 }
 
+/* The one label on row two that can be long - an id, a frame range - so it is the one that shrinks
+   rather than pushing the badge off the row. */
 .search-cell__subtitle {
     font-size: 18px;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
     opacity: 0.6;
     margin-right: 8px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 10px 18px;
 }
 
 .search-cell__badge {

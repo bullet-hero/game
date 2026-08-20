@@ -130,6 +130,74 @@ namespace BH.Core.Tests
             AssertClose(new float2(HalfSize.x, 0f), Viewport(rightOfImage, Pillarboxed));
         }
 
+        // CalculateContainHeight is what the editor's Ping frames an object with, so "contained" is
+        // the whole assertion: whatever the target's shape, both of its axes have to end up inside
+        // the camera the returned height describes.
+
+        private static void AssertContains(float2 targetSize, float realAspect)
+        {
+            var height = CameraMath.CalculateContainHeight(targetSize, realAspect);
+            var width = height * realAspect;
+
+            Assert.GreaterOrEqual(height, targetSize.y - Tolerance, "height");
+            Assert.GreaterOrEqual(width, targetSize.x - Tolerance, "width");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ContainHeight_ScreenShapedTarget_IsItsOwnHeight()
+        {
+            Assert.AreEqual(9f, CameraMath.CalculateContainHeight(new float2(16f, 9f), 16f / 9f), Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ContainHeight_WiderThanScreen_GrowsToFitTheWidth()
+        {
+            // 32 wide on a 16:9 screen needs 18 of height, not the 9 the target itself asks for.
+            Assert.AreEqual(18f, CameraMath.CalculateContainHeight(new float2(32f, 9f), 16f / 9f), Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ContainHeight_TallerThanScreen_KeepsItsOwnHeight()
+        {
+            Assert.AreEqual(16f, CameraMath.CalculateContainHeight(new float2(1f, 16f), 16f / 9f), Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ContainHeight_ContainsTheTarget_OnEveryShape()
+        {
+            foreach (var aspect in new[] { 16f / 9f, 4f / 3f, 1f, 9f / 16f })
+            {
+                AssertContains(new float2(1f, 1f), aspect);
+                AssertContains(new float2(40f, 1f), aspect);
+                AssertContains(new float2(1f, 40f), aspect);
+                AssertContains(new float2(0.01f, 0.5f), aspect);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ContainHeight_ZeroAspect_FallsBackToTheHeight()
+        {
+            var height = CameraMath.CalculateContainHeight(new float2(4f, 3f), 0f);
+
+            Assert.AreEqual(3f, height, Tolerance);
+            Assert.IsFalse(float.IsNaN(height));
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
