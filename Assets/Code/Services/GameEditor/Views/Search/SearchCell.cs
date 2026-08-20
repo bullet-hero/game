@@ -136,7 +136,7 @@ namespace BH.Services.GameEditor.Views.Search
         }
 
         /// <summary> Everything cleared - what a recycled cell shows before it is filled again. </summary>
-        public void Clear()
+        public void ClearCell()
         {
             Preview.SetEmpty();
             SetTitle(string.Empty, SearchMatchRanges.None);

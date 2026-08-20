@@ -212,5 +212,148 @@ namespace BH.Core.Tests
             Assert.IsFalse(math.any(math.isnan(zeroResolution)));
             Assert.IsFalse(math.any(math.isnan(zeroViewport)));
         }
+
+        // The viewport-aware framing pair below is what Ping and Ping Camera actually call: the
+        // editor's camera is full-screen, but the part of it the author can see is only the hole the
+        // docked panels leave. So "contained" is asserted against that SUB-RECT, and the position is
+        // asserted to put the target at the sub-rect's centre rather than the screen's.
+
+        /// <summary> The editor's left panel taking half the width. </summary>
+        private static readonly Rect RightHalf = new(0.5f, 0f, 0.5f, 1f);
+
+        /// <summary> The bottom timelines taking the lower third. </summary>
+        private static readonly Rect UpperTwoThirds = new(0f, 1f / 3f, 1f, 2f / 3f);
+
+        private static void AssertContainsViewport(float2 targetSize, float realAspect, Rect viewport)
+        {
+            var height = CameraMath.CalculateContainHeightViewport(targetSize, realAspect, viewport);
+
+            Assert.GreaterOrEqual(height * viewport.height, targetSize.y - Tolerance, "height");
+            Assert.GreaterOrEqual(height * realAspect * viewport.width, targetSize.x - Tolerance, "width");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ContainHeightViewport_FullScreen_AgreesWithTheFullScreenMath()
+        {
+            foreach (var aspect in new[] { 16f / 9f, 4f / 3f, 1f, 9f / 16f })
+            {
+                var target = new float2(3f, 7f);
+                Assert.AreEqual(CameraMath.CalculateContainHeight(target, aspect),
+                    CameraMath.CalculateContainHeightViewport(target, aspect, FullScreen), Tolerance);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ContainHeightViewport_NarrowerPanel_NeedsATallerCamera()
+        {
+            var target = new float2(1f, 1f);
+            const float aspect = 16f / 9f;
+
+            var full = CameraMath.CalculateContainHeightViewport(target, aspect, FullScreen);
+            var half = CameraMath.CalculateContainHeightViewport(target, aspect, RightHalf);
+
+            Assert.AreEqual(1f, full, Tolerance);
+            Assert.AreEqual(1.125f, half, Tolerance);
+            Assert.Greater(half, full);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ContainHeightViewport_ContainsTheTarget_InsideThePanel()
+        {
+            foreach (var aspect in new[] { 16f / 9f, 4f / 3f, 1f, 9f / 16f })
+            foreach (var viewport in new[] { FullScreen, RightHalf, UpperTwoThirds, Letterboxed, Pillarboxed })
+            {
+                AssertContainsViewport(new float2(1f, 1f), aspect, viewport);
+                AssertContainsViewport(new float2(40f, 1f), aspect, viewport);
+                AssertContainsViewport(new float2(1f, 40f), aspect, viewport);
+                AssertContainsViewport(new float2(0.01f, 0.5f), aspect, viewport);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ContainHeightViewport_DegenerateRect_FallsBackToTheWholeScreen()
+        {
+            var target = new float2(4f, 3f);
+            const float aspect = 16f / 9f;
+            var expected = CameraMath.CalculateContainHeight(target, aspect);
+
+            Assert.AreEqual(expected,
+                CameraMath.CalculateContainHeightViewport(target, aspect, new Rect(0f, 0f, 0f, 0f)), Tolerance);
+            Assert.AreEqual(expected,
+                CameraMath.CalculateContainHeightViewport(target, aspect, new Rect(0.2f, 0.2f, 0.5f, 0f)), Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ViewportCenterPosition_FullScreen_IsTheTargetItself()
+        {
+            var target = new float2(3f, -7f);
+
+            AssertClose(target, CameraMath.CalculateViewportCenterPosition(target, HalfSize, FullScreen));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ViewportCenterPosition_PanelOnTheRight_PushesTheCameraLeft()
+        {
+            // The visible hole is the right half, so the camera has to sit LEFT of the target for the
+            // target to land in the middle of that half.
+            var camera = CameraMath.CalculateViewportCenterPosition(float2.zero, HalfSize, RightHalf);
+
+            AssertClose(new float2(-HalfSize.x * 0.5f, 0f), camera);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ViewportCenterPosition_TimelinesAtTheBottom_PushesTheCameraDown()
+        {
+            // The hole's centre sits at 2/3 of the screen height, i.e. 1/6 above the middle - so the
+            // camera drops by that much for the target to land there.
+            var camera = CameraMath.CalculateViewportCenterPosition(float2.zero, HalfSize, UpperTwoThirds);
+
+            AssertClose(new float2(0f, -HalfSize.y / 3f), camera);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ViewportCenterPosition_PutsTheTargetAtThePanelsCentre()
+        {
+            var target = new float2(12f, -4f);
+
+            foreach (var viewport in new[] { FullScreen, RightHalf, UpperTwoThirds, Pillarboxed })
+            {
+                var camera = CameraMath.CalculateViewportCenterPosition(target, HalfSize, viewport);
+
+                // Mapped back through the pointer math: the centre of the panel must resolve to the
+                // very point that was framed. The camera itself spans the WHOLE screen here - the
+                // panel is a window onto part of it, not a letterbox - so the mapping is the
+                // full-screen one, which is exactly the distinction this pair encodes.
+                var centerScreen = new float2(viewport.center.x * Resolution.x,
+                    (1f - viewport.center.y) * Resolution.y);
+                var local = CameraMath.ScreenToLocalViewport2D(centerScreen, Resolution, HalfSize, FullScreen);
+
+                AssertClose(target, camera + local, viewport.ToString());
+            }
+        }
     }
 }

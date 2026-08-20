@@ -27,6 +27,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Prefab;
         public override string PickerTitle => "Select Prefab";
         public override string ActionLabel => "Open";
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Level;
 
         public PrefabSearchProvider(GameData gameData, SearchNavigationService navigation)
         {
@@ -46,7 +47,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             {
                 output.Add(SearchEntry.Of(Domain, SearchPayload.Of(prefab.PrefabId),
                     string.IsNullOrEmpty(prefab.Name) ? Unnamed : prefab.Name,
-                    $"{prefab.Objects.Count} objects", order: order++));
+                    $"{prefab.Objects.Count} objects", order: order++, origin: SearchOrigin.Level));
             }
 
             return Completed;

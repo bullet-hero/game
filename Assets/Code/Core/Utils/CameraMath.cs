@@ -163,6 +163,41 @@ namespace BH.Core.Utils
             return math.max(targetSize.y, targetSize.x / realAspect);
         }
 
+        // The pair below is the framing counterpart of ScreenToLocalViewport2D above, and it exists for
+        // the mirror of that method's reason: the editor's camera IS full-screen, but the part of it an
+        // author can see is only the hole the docked panels leave (the `input-panel` element), so
+        // framing against the whole screen puts the framed thing behind the inspector as often as not.
+        // Feeding camera.rect the same sub-rect instead was rejected: the level's own content, the
+        // gizmo overlays and every pointer mapping already read a full-screen camera, and shrinking the
+        // rect would black out everything the panels are drawn ON TOP of - the viewport is a hole in the
+        // UI, not a letterbox.
+        //
+        // Two calls rather than one because the height is CLAMPED between them (CameraDragViewport
+        // Settings.Min/MaxSize), and the off-centre offset has to be measured against the half-size that
+        // survived that clamp, not against the one that was asked for.
+
+        /// <summary> Full-screen camera height that fits <paramref name="targetSize"/> whole inside
+        /// <paramref name="viewport"/> - a sub-rect of the screen in Unity's bottom-up normalized
+        /// viewport space. A degenerate rect falls back to the whole screen. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float CalculateContainHeightViewport(float2 targetSize, float realAspect, Rect viewport)
+        {
+            var width = math.abs(viewport.width);
+            var height = math.abs(viewport.height);
+            if (width <= math.EPSILON || height <= math.EPSILON) return CalculateContainHeight(targetSize, realAspect);
+
+            return CalculateContainHeight(targetSize, realAspect * width / height) / height;
+        }
+
+        /// <summary> Camera position that puts <paramref name="targetCenter"/> at the centre of
+        /// <paramref name="viewport"/> instead of at the centre of the screen. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 CalculateViewportCenterPosition(float2 targetCenter, float2 cameraHalfSize, Rect viewport)
+        {
+            var center = new float2(viewport.center.x, viewport.center.y);
+            return targetCenter - math.lerp(-cameraHalfSize, cameraHalfSize, center);
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
         

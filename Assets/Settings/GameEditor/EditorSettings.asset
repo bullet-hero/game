@@ -62,7 +62,7 @@ MonoBehaviour:
   _timelineConfig:
     minScale: 0.001
     maxScale: 16
-    defaultScale: 4
+    defaultScale: 0.04
     zoomWheelSensitivity: 0.01
     panWheelSensitivity: 10
     pixelsPerFrame: 20
@@ -146,7 +146,7 @@ MonoBehaviour:
   _eventsTimelineConfig:
     minScale: 0.001
     maxScale: 16
-    defaultScale: 4
+    defaultScale: 0.04
     zoomWheelSensitivity: 0.01
     panWheelSensitivity: 10
     pixelsPerFrame: 20
@@ -207,8 +207,8 @@ MonoBehaviour:
   _marchingLinePoolCapacity: 32
   _inframeCameraLineThickness: 0.25
   _inframeCameraLineStepLength: 0.5
-  _inframeSelectionLineThickness: 0.05
-  _inframeSelectionLineStepLength: 0.25
+  _inframeSelectionLineThickness: 0.08
+  _inframeSelectionLineStepLength: 0.4
   _shapePointHandleRadius: 6
   _shapeDimColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
   _shapeSelectedColor: {r: 1, g: 0.85, b: 0.2, a: 1}

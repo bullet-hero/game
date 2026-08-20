@@ -94,6 +94,66 @@ MonoBehaviour:
       rule:
         rid: 9170964346327531944
       defaultParameter: 
+    - modifier:
+        rid: 9170964346327531960
+      rule:
+        rid: 9170964346327531961
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531962
+      rule:
+        rid: 9170964346327531963
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531964
+      rule:
+        rid: 9170964346327531965
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531966
+      rule:
+        rid: 9170964346327531967
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531968
+      rule:
+        rid: 9170964346327531969
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531970
+      rule:
+        rid: 9170964346327531971
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531972
+      rule:
+        rid: 9170964346327531973
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531974
+      rule:
+        rid: 9170964346327531975
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531976
+      rule:
+        rid: 9170964346327531977
+      defaultParameter: 
+    - modifier:
+        rid: 9170964346327531978
+      rule:
+        rid: 9170964346327531979
+      defaultParameter: 
+    - modifier:
+        rid: -2
+      rule:
+        rid: 9170964346327531980
+      defaultParameter: 
+    - modifier:
+        rid: -2
+      rule:
+        rid: 9170964346327531981
+      defaultParameter: 
   references:
     version: 2
     RefIds:
@@ -236,3 +296,90 @@ MonoBehaviour:
       data:
         tagName: outline
         defaultParameter: 
+    - rid: 9170964346327531960
+      type: {class: AlignmentModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531961
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: align
+        defaultParameter: 
+    - rid: 9170964346327531962
+      type: {class: NoBreakModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531963
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: nobr
+        defaultParameter: 
+    - rid: 9170964346327531964
+      type: {class: WordSpacingModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531965
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: wspace
+        defaultParameter: 
+    - rid: 9170964346327531966
+      type: {class: ParagraphSpacingModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531967
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: pspace
+        defaultParameter: 
+    - rid: 9170964346327531968
+      type: {class: IndentModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531969
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: indent
+        defaultParameter: 
+    - rid: 9170964346327531970
+      type: {class: TruncateModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531971
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: truncate
+        defaultParameter: 
+    - rid: 9170964346327531972
+      type: {class: HighlightModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531973
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: mark
+        defaultParameter: 
+    - rid: 9170964346327531974
+      type: {class: ScriptPositionModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531975
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: sup
+        defaultParameter: 
+    - rid: 9170964346327531976
+      type: {class: ScriptPositionModifier, ns: LightSide, asm: LightSide.UniText}
+      data:
+        mode: 1
+    - rid: 9170964346327531977
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: sub
+        defaultParameter: Sub
+    - rid: 9170964346327531978
+      type: {class: DirectionModifier, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531979
+      type: {class: TagRule, ns: LightSide, asm: LightSide.UniText}
+      data:
+        tagName: dir
+        defaultParameter: 
+    - rid: 9170964346327531980
+      type: {class: LineBreakParseRule, ns: LightSide, asm: LightSide.UniText}
+      data: 
+    - rid: 9170964346327531981
+      type: {class: NoparseTagRule, ns: LightSide, asm: LightSide.UniText}
+      data: 

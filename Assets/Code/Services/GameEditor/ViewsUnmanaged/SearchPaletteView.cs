@@ -160,11 +160,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // list. Commands keep one tag, the only one anything sets for them.
         private void ConfigureFilters(SearchPaletteMode mode)
         {
+            // No origin chips on either palette: neither searches a resource domain, and an object,
+            // an audio track and a command are all the level author's own.
             if (mode == SearchPaletteMode.Commands)
-                _filters.Configure(SearchContentKindMask.None, SearchTag.Disabled);
+                _filters.Configure(SearchContentKindMask.None, SearchTag.Disabled,
+                    SearchOriginMask.None);
             else
                 _filters.Configure(SearchContentKindMask.All,
-                    SearchTag.InFrame | SearchTag.Inactive | SearchTag.Placement);
+                    SearchTag.InFrame | SearchTag.Inactive | SearchTag.Placement,
+                    SearchOriginMask.None);
 
             _filters.Reset();
         }
@@ -260,7 +264,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (element is not SearchCell cell || index >= _results.Count) return;
 
             var result = _results[index];
-            cell.Clear();
+            cell.ClearCell();
 
             if (_sources.TryGet(result.Entry.Domain, out var source) && source is ISearchProvider provider)
                 provider.BindCell(cell, result.Entry, result.Match.Ranges);

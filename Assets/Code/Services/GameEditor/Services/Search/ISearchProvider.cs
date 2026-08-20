@@ -22,6 +22,14 @@ namespace BH.Services.GameEditor.Services.Search
         /// <summary>What a picker locked to this domain is called ("Select Shape").</summary>
         string PickerTitle { get; }
 
+        /// <summary>
+        /// Which origins this domain can ever produce - see SearchOrigin. A domain with only one of
+        /// them says so rather than saying None: the chips and the badge are both hidden by the same
+        /// "fewer than two tiers" rule, so the day the game ships a resource of a kind it currently
+        /// does not, this one line is the whole change.
+        /// </summary>
+        SearchOriginMask OfferedOrigins { get; }
+
         /// <summary> Fills a cleared cell with one entry. </summary>
         void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges);
 

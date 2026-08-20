@@ -1,4 +1,4 @@
-using BH.Services.GameEditor.Services;
+﻿using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
@@ -233,7 +233,7 @@ namespace BH.Services.GameEditor.Settings
         // (every GameEvents/CameraEvents/PostProcessingEvents/PlayerEvents track, plus one
         // group-header/spacer lane per group) than Global/Local, so a smaller laneHeight keeps
         // the whole set reasonably scannable.
-        [SerializeField] private BaseTimelineView.Config _eventsTimelineConfig = new(0.1f, 4f, 1f, 0.01f, 10f, 20f, 18f);
+        [SerializeField] private BaseTimelineView.Config _eventsTimelineConfig = new(0.001f, 16f, 0.04f, 0.01f, 10f, 20f, 18f);
         public BaseTimelineView.Config EventsTimelineConfig => _eventsTimelineConfig;
         // allowVerticalDrag: false - lanes here are level-global tracks (CameraPosition/Marker/
         // Bloom/...), not something a keyframe can be dragged between, so dragging a point only
@@ -373,9 +373,20 @@ namespace BH.Services.GameEditor.Settings
         public int ColliderViewMaxObjects
             => _colliderViewMaxObjects > 0 ? _colliderViewMaxObjects : DefaultColliderViewMaxObjects;
 
-        [SerializeField] private float _inframeSelectionLineThickness = 0.25f;
+        // Both numbers are ON-SCREEN ones now, stated at CameraDragViewportSettings.DefaultSize:
+        // InframeSelectionService multiplies them by the camera's zoom and divides the selected
+        // object's own scale back out, so what they describe is a width in the viewport rather than
+        // a width in the level (see that service's own header). They are also bigger than the ones
+        // they replaced for exactly that reason - the old value had to stay thin enough not to
+        // swallow an object the author had zoomed in on, a compromise a screen-anchored weight no
+        // longer has to make.
+
+        /// <summary> Selection border weight, ~1/125 of the viewport height at the default zoom. </summary>
+        [SerializeField] private float _inframeSelectionLineThickness = 0.08f;
         public float InframeSelectionLineThickness => _inframeSelectionLineThickness;
-        [SerializeField] private float _inframeSelectionLineStepLength = 0.5f;
+        /// <summary> One dash cell of that border, kept at 5x its thickness so the ants read as
+        /// ants rather than as a dotted or a solid line. </summary>
+        [SerializeField] private float _inframeSelectionLineStepLength = 0.4f;
         public float InframeSelectionLineStepLength => _inframeSelectionLineStepLength;
 
         // Project-wide convention now, not a local choice: every serialized member is a plain

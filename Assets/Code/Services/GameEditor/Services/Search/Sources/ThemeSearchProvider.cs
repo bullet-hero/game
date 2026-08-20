@@ -21,6 +21,12 @@ namespace BH.Services.GameEditor.Services.Search.Sources
     //
     // "Null" is offered unconditionally, as it was: ThemeSelectorView built it as the first cell of
     // its game-defined section rather than behind an allowNone flag.
+    //
+    // A THEME CARRIES NO SUBTITLE, unlike every other resource domain, and the reason is the id's
+    // TYPE: a ThemeId is a Guid, so the line would be 36 characters inside a 158px grid cell - cut to
+    // "0123..." before it identifies anything, while taking the room the name and the origin badge
+    // need. The other domains put an int there, which fits whole. Nothing is lost: a theme whose name
+    // does not resolve falls back to that same id as its TITLE, which is the line the cell shows.
 
     /// <summary> Every theme the open level resolves - game-defined and level-authored alike. </summary>
     public class ThemeSearchProvider : BaseSearchProvider
@@ -34,6 +40,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Theme;
         public override string PickerTitle => "Select Theme";
         public override string ActionLabel => "Open";
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 
         public ThemeSearchProvider(GameData gameData, GameResources gameResources,
             SearchNavigationService navigation)
@@ -76,7 +83,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                     : themeId.value.ToString();
 
                 output.Add(SearchEntry.Of(Domain, SearchPayload.Of(themeId), name,
-                    themeId.value.ToString(), order: order++));
+                    order: order++,
+                    origin: levelAuthored ? SearchOrigin.Level : SearchOrigin.Game));
             }
         }
 

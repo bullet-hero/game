@@ -146,12 +146,24 @@ namespace BH.Services.GameEditor
             // the whole editor UI - see UIFocusUtils.DisableFocusNavigation.
             UIFocusUtils.DisableFocusNavigation(root);
 
+            // Two consumers, two unrelated questions - EditorAvatarService gates avatar input on this
+            // element having UI Toolkit focus (see UIFocusUtils.IsFocusInside), EditorInputCameraView
+            // frames Ping/Camera into the screen area it occupies. Queried once, up here, since the
+            // view registrations below already need it.
+            var inputPanelElement = root.Q<VisualElement>("input-panel");
+
             builder.RegisterView<EditorView>(root, "editor-screen");
             // Registered before everything that fills it: the viewport and every timeline take it,
             // and it takes nothing but its own element, so it can never close a dependency cycle.
             builder.RegisterViewUnmanaged<ContextMenuView>(root, "context-menu-view");
             builder.RegisterViewUnmanaged<LogView>(root, "console-tab");
-            builder.RegisterViewUnmanaged<EditorInputCameraView>(root, "input-camera");
+            // Registered by hand rather than through RegisterViewUnmanaged: it takes TWO
+            // VisualElements, and that helper's WithParameter(element) binds by TYPE, which the second
+            // one would collide with. Named parameters are what keep the two apart.
+            builder.Register<EditorInputCameraView>(Lifetime.Singleton)
+                .WithParameter("root", root.Q<VisualElement>("input-camera"))
+                .WithParameter("viewportPanel", inputPanelElement)
+                .AsSelf().AsImplementedInterfaces();
             builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
             builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
@@ -238,10 +250,9 @@ namespace BH.Services.GameEditor
             builder.Register<EditorPanelsService>(Lifetime.Singleton)
                 .WithParameter(editorScreenElement).AsImplementedInterfaces().AsSelf();
 
-            // EditorAvatarService gates avatar input on this element having UI Toolkit focus
-            // (see UIFocusUtils.IsFocusInside) - registered here rather than ConfigureChild since
-            // it needs the queried VisualElement, same reasoning as EditorPanelsService above.
-            var inputPanelElement = root.Q<VisualElement>("input-panel");
+            // Registered here rather than in ConfigureChild since it needs the queried VisualElement
+            // (`input-panel`, resolved at the top of this method), same reasoning as
+            // EditorPanelsService above.
             builder.Register<EditorAvatarService>(Lifetime.Singleton)
                 .WithParameter(inputPanelElement).AsImplementedInterfaces().AsSelf();
         }

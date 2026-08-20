@@ -1522,7 +1522,10 @@ namespace BH.Services.GameEditor.Timelines
             public float minScale;
             /// <summary> Максимальный Scale. </summary>
             public float maxScale;
-            /// <summary> Scale a timeline opens at, and the one its Reset button returns to. </summary>
+            /// <summary> Scale a timeline opens at, and the one its Reset button returns to. Well
+            /// under 1 on purpose: at pixelsPerFrame it is FRAMES that are counted, so a scale near
+            /// 1 opens the view on a fraction of a second and shows nothing an author can place
+            /// content against - the opening view has to be a stretch of the SONG. </summary>
             public float defaultScale;
             /// <summary> Мультипликативная чувствительность зума на единицу WheelEvent.delta.y (shift+wheel). </summary>
             public float zoomWheelSensitivity;
@@ -1569,7 +1572,7 @@ namespace BH.Services.GameEditor.Timelines
             {
                 minScale = 0.001f,
                 maxScale = 16f,
-                defaultScale = 4f,
+                defaultScale = 0.04f,
                 zoomWheelSensitivity = 0.01f,
                 panWheelSensitivity = 10f,
                 pixelsPerFrame = 20f,

@@ -32,7 +32,10 @@ namespace BH.Services.GameEditor.Models
 
         private readonly ObjectId[] _singleId = new ObjectId[1];
         private readonly List<ModificationKey> _keys = new();
-        private readonly HashSet<PrefabObject> _batchedPlacements = new();
+        // Batched by ObjectId rather than by the placement itself: a PrefabObject's own GetHashCode
+        // walks its whole Modifications/ObjectIds tables, which is a deep hash paid per revert for
+        // an identity a single int already answers.
+        private readonly HashSet<ObjectId> _batchedPlacements = new();
 
         // One entry per (placement, key) actually found across the bound objects. A multi-selection
         // can straddle several placements, so unchecking has to remove overrides from each of them -
@@ -106,8 +109,7 @@ namespace BH.Services.GameEditor.Models
             for (var i = 0; i < _found.Count; i++)
             {
                 var placement = _found[i].placement;
-                if (_batchedPlacements.Contains(placement)) continue;
-                _batchedPlacements.Add(placement);
+                if (!_batchedPlacements.Add(placement.ObjectId)) continue;
 
                 _keys.Clear();
                 for (var j = i; j < _found.Count; j++)

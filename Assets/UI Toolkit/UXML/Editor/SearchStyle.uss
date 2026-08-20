@@ -52,11 +52,18 @@
    Absolutely positioned against the filter row's right edge so the two share one band: it is a label
    of the row, not another item in it, and giving it a row of its own cost the list a strip of height
    for one short line. */
+/* IN THE FLOW, parked right by `margin-left: auto` rather than floated over the row. Absolutely
+   positioned it forced a fixed right padding on the bar beside it, which only ever worked while
+   there was exactly one such bar - see `.search-filters-row`. It is also the one thing on the row
+   that may give way when the panel is narrow: it repeats the picker's own title one line above it,
+   so an ellipsis here costs nothing, while a filter that cannot be read cannot be pressed. */
 .search-chip {
-    position: absolute;
-    top: 0;
-    right: 12px;
-    flex-shrink: 0;
+    margin-left: auto;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
     padding-top: 4px;
     padding-bottom: 4px;
     padding-right: 16px;
@@ -66,29 +73,35 @@
     background-color: rgba(255, 255, 255, 0.12);
 }
 
-/* No right padding HERE, deliberately: an absolutely positioned child is inset from its parent's
-   PADDING box, so reserving the chip's room on this element would push the chip inwards by exactly
-   the amount reserved. The reserve goes on the flowing bar inside instead. */
+/* ONE BAND, ALWAYS ONE ROW. What sits here is two sibling bars - the filter chips and, in the shape
+   picker alone, the facet buttons - plus the domain chip, and stacking them made the results below
+   jump down a line the moment a surface offered more than one of them. Laid out in a row, a picker
+   that offers everything is exactly as tall as one that offers nothing, so the grid never moves.
+   Nothing wraps here or in anything inside it, which is the whole point; on a panel too narrow for
+   the run, the chip gives way first (it can ellipsize) and the row overflows rather than growing -
+   wrapping is what was traded away, and it was traded on purpose. */
 .search-filters-row {
     flex-shrink: 0;
-    position: relative;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
     padding-left: 12px;
+    padding-right: 12px;
     padding-bottom: 6px;
 }
 
-/* Groups keep domain, origin and tag filters visually apart without a separator element. */
+/* Groups keep kind, origin and tag filters visually apart without a separator element. */
 .search-filter-group {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     margin-right: 18px;
 }
 
-/* Room kept clear on the right for the chip floating above this row - a long run of filters wraps
-   before it reaches the chip rather than sliding underneath it. */
+/* A bar keeps its size: the filters are what the author came to press. */
 .search-filters {
     flex-direction: row;
-    flex-wrap: wrap;
-    padding-right: 200px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
 }
 
 /* Three states, so the middle one has to look different from both neighbours rather than merely
@@ -296,7 +309,15 @@
     -unity-text-auto-size: best-fit 12px 22px;
 }
 
+/* `width: 100%` for the title's reason one rule up, and here it is what keeps the ORIGIN BADGE
+   inside the cell: the row is `nowrap` and the cell deliberately clips nothing, so a meta row left
+   at an auto width has nothing definite to shrink its subtitle against and pushes the badge out over
+   the neighbouring cell instead. With the width definite, the subtitle ellipsizes (it is the one
+   item on the row that may - see `.search-cell__subtitle`) and the badge keeps its place. It matters
+   from the day Shape and Theme started drawing one; every other grid domain holds a single tier and
+   shows no badge at all. `justify-content: center` still centres a short row inside the full width. */
 .search-cell--grid .search-cell__meta {
+    width: 100%;
     flex-shrink: 0;
     flex-wrap: nowrap;
     justify-content: center;

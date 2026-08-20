@@ -11,11 +11,11 @@ namespace BH.Services.GameEditor.Models.Search
     // domain with no time at all (a command, an ease preset) would otherwise claim to live on the
     // level's first frame and pass an author's frame filter.
     //
-    // THERE IS NO ORIGIN FIELD, and the axis it carried is gone rather than moved. Game-defined
-    // against user-defined only ever separated RESOURCES, which no palette searches any more; inside
-    // a picker it split one collection into two sections whose ordering is now carried by Order,
-    // where it belongs - a catalogue position is a fact about one collection, which is exactly what
-    // that tiebreak was standing in for.
+    // ORIGIN IS A FILTER AND A LABEL, NEVER A RANK. Game-defined against user-defined once sat in
+    // the ranking as a tier and was removed from it; what came back is the axis alone, read by the
+    // picker's own chips and by the cell's badge. Order still carries the catalogue position - each
+    // provider numbers both of its tiers with one running counter - so an untouched picker opens in
+    // exactly the order it always did, and nothing here can reorder it.
 
     /// <summary> One indexed, searchable thing. </summary>
     public readonly struct SearchEntry
@@ -26,6 +26,9 @@ namespace BH.Services.GameEditor.Models.Search
 
         /// <summary> Which kind of level content this is, or None for anything that is not - see SearchContentKind. </summary>
         public readonly SearchContentKind Kind;
+
+        /// <summary> Whose resource this is, or None for anything that is not one - see SearchOrigin. </summary>
+        public readonly SearchOrigin Origin;
 
         /// <summary> What the query text is matched against. </summary>
         public readonly string Title;
@@ -45,13 +48,14 @@ namespace BH.Services.GameEditor.Models.Search
         public readonly int Order;
 
         private SearchEntry(SearchDomain domain, SearchTag tags, SearchPayload payload,
-            SearchContentKind kind, string title, string subtitle, FrameSpan span, bool hasSpan,
-            int order)
+            SearchContentKind kind, SearchOrigin origin, string title, string subtitle,
+            FrameSpan span, bool hasSpan, int order)
         {
             Domain = domain;
             Tags = tags;
             Payload = payload;
             Kind = kind;
+            Origin = origin;
             Title = title;
             Subtitle = subtitle;
             Span = span;
@@ -62,17 +66,19 @@ namespace BH.Services.GameEditor.Models.Search
         /// <summary> An entry with no place on the timeline - a resource, a command, a preset. </summary>
         public static SearchEntry Of(SearchDomain domain, SearchPayload payload,
             string title, string subtitle = null, SearchTag tags = SearchTag.None, int order = 0,
-            SearchContentKind kind = SearchContentKind.None)
-            => new(domain, tags, payload, kind, title, subtitle, default, hasSpan: false, order);
+            SearchContentKind kind = SearchContentKind.None,
+            SearchOrigin origin = SearchOrigin.None)
+            => new(domain, tags, payload, kind, origin, title, subtitle, default, hasSpan: false, order);
 
         /// <summary> An entry that lives on a stretch of the timeline - an object, a track. </summary>
         public static SearchEntry OfSpanned(SearchDomain domain, SearchPayload payload,
             string title, FrameSpan span, string subtitle = null, SearchTag tags = SearchTag.None,
-            int order = 0, SearchContentKind kind = SearchContentKind.None)
-            => new(domain, tags, payload, kind, title, subtitle, span, hasSpan: true, order);
+            int order = 0, SearchContentKind kind = SearchContentKind.None,
+            SearchOrigin origin = SearchOrigin.None)
+            => new(domain, tags, payload, kind, origin, title, subtitle, span, hasSpan: true, order);
 
         /// <summary> The same entry with extra tags folded in - for tags resolved per query rather than indexed. </summary>
         public SearchEntry WithTags(SearchTag extra)
-            => new(Domain, Tags | extra, Payload, Kind, Title, Subtitle, Span, HasSpan, Order);
+            => new(Domain, Tags | extra, Payload, Kind, Origin, Title, Subtitle, Span, HasSpan, Order);
     }
 }

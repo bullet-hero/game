@@ -143,7 +143,8 @@ namespace BH.Services.GameEditor.Services.Search
         // A "game-defined before user-defined" tier used to sit between the first two, and removing it
         // is why every resource provider now numbers its two tiers with ONE running counter: an
         // untouched picker has to open in the order its grid used to draw, and the only honest place
-        // for that fact is the catalogue position itself. An origin is not a rank.
+        // for that fact is the catalogue position itself. An origin is not a rank - `SearchEntry
+        // .Origin` came back as a FILTER the picker's chips write, and nothing here reads it.
         //
         // SearchEntry.Order is compared WITHIN ONE DOMAIN only. A catalogue position is a fact about
         // one collection - shape 0 is the square because that is where the shape catalogue starts -

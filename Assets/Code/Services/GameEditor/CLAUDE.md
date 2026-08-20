@@ -426,10 +426,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 
 - `PingSelectionService` — the **Ping** action (`ping`, the input-panel button beside `camera`, and
   the `Ping Selection` command): "show me this object", on all three surfaces at once. The viewport is
-  framed on it (`EditorInputCameraView.FocusRect` — `CameraMath.CalculateContainHeight` plus the same
-  zoom clamp every pan/pinch obeys, so a zero-sized object cannot ask for an orthographic size of 0),
-  and the timeline and the hierarchy are reached through `SelectionRevealService.Reveal` rather than
-  by subscribing to either of them — one channel, so the two can never disagree about a ping.
+  framed on it (`EditorInputCameraView.FocusRect` — `CameraMath.CalculateContainHeightViewport` plus
+  the same zoom clamp every pan/pinch obeys, so a zero-sized object cannot ask for an orthographic
+  size of 0), and the timeline and the hierarchy are reached through `SelectionRevealService.Reveal`
+  rather than by subscribing to either of them — one channel, so the two can never disagree about a
+  ping. **It frames into `input-panel`, not into the screen** — see "Framing into the panel, not the
+  screen" below; the `camera` button beside it takes the same route.
   Two decisions worth keeping: the walk order is REMEMBERED (`Utils/PingCycle`, sorted by `ObjectId`
   so it does not depend on a `NativeHashSet`'s bucket layout) and invalidated from
   `SelectionService.OnChanged` alone — pressing Ping repeatedly walks a multi-selection, and only
@@ -590,7 +592,18 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `MarchingLinesPool` — shared "marching ants" dashed-line renderer both `InframeSelectionService`
   (object selection outline) and `InframeCameraRectService` (camera bounds overlay) build their
   overlays out of; owns the actual inframe render objects, callers only hold
-  `MarchingLineChildrenHandle`s.
+  `MarchingLineChildrenHandle`s. Thickness and dash step are **per line**, which is what lets the
+  selection border give its four edges four different ones.
+- `InframeSelectionService` — the selection border, at a **constant on-screen weight**: it multiplies
+  `EditorSettings.InframeSelectionLine[Thickness|StepLength]` by the camera's zoom (the same
+  `orthographicSize / CameraDragViewportSettings.DefaultSize` factor gizmos and the grid use) and
+  divides the selected object's own `scale` back out, per axis — the dashes are that object's
+  CHILDREN, so `RectTransform2D.Apply` would otherwise multiply their weight by it. Its `size` is
+  deliberately not divided out: the border has to describe the rect. Both settings therefore read as
+  "how wide on screen at the default zoom", not "how wide in the level". The geometry is
+  `Utils/SelectionBorderMath` (covered by `Tests/SelectionBorderMathTests`), including the
+  `MaxDashesPerStrip` cap — zooming in shrinks the world-space step, so a level-sized object would
+  otherwise be cut into unboundedly many dashes, each a real inframe object.
 
 ## Search (two surfaces, one engine)
 
@@ -617,17 +630,18 @@ Four things about the shape of this are decisions, and three of them are things 
   picker that knows what it is filling; "find a shape" answered with "here is the Level Settings tab
   it lives on" was never the question. The eight resource domains still exist - they are what the
   pickers search.
-- **There is no game-defined/user-defined axis.** `SearchOrigin` is gone from the entry, the query,
-  the filter row, the cell badge and the ranking. It only ever separated resources, and inside a
-  picker it was standing in for a catalogue position - so each provider now numbers BOTH of its
-  tiers with one running `SearchEntry.Order`, which is what keeps the game's own presets in front.
-  Adding a resource provider means remembering that counter.
+- **The game-defined/user-defined axis is a FILTER, never a rank.** `SearchOrigin` was removed
+  outright once and came back as one thing only: two chips in a picker plus a word on the cell's
+  badge. Nothing in `SearchService.IsBetter` reads it - each provider still numbers BOTH of its
+  tiers with one running `SearchEntry.Order`, which is what keeps the game's own presets in front of
+  an untouched picker. Adding a resource provider means remembering that counter *and* setting
+  `origin:` on both tiers.
 - **`SearchDomain` lost Marker, Beat and Keyframe.** The first two were reachable only from the
   mixed palette and are already navigable on the ruler they are drawn on. The third never had a
   source: a keyframe is a track plus a frame (`KeyId`) and `SearchPayload` holds one int **or** one
   Guid, so the payload has to grow before that domain means anything.
 
-Three filter axes, and they are three because they answer three different questions:
+Four filter axes, and they are four because they answer four different questions:
 
 - **Domain** - which collection an entry came from. One per entry, a mask per query, locked by a
   picker (`SearchQuery.LockedDomains`; a lock may only ever NARROW - see `SearchQueryParser`).
@@ -637,6 +651,15 @@ Three filter axes, and they are three because they answer three different questi
   `ObjectSearchProvider` and `AudioTrackSearchProvider` answer it; everything else leaves it `None`,
   and a NARROWED mask drops a `None` - outside the question, not the zeroth answer to it, the same
   rule `SpanFilter` applies to an entry with no span.
+- **`SearchOrigin`** - whose resource it is, `Game` or `Level`, two-state per chip like the kinds
+  (both on, narrow by switching one off; switching the last off turns both back on). Set by the
+  eight resource providers alone; a narrowed mask drops a `None` entry, the same rule as above. The
+  chips **and the badge** are offered only where `ISearchProvider.OfferedOrigins` holds both tiers -
+  `SearchFilterBar` hides a group of fewer than two chips, and `BaseSearchProvider.OriginBadge`
+  blanks the badge under the same condition, so "Level" never appears on every row of a domain that
+  has nothing else. A one-tier domain declares its real tier (`Prefab`/`Texture` → `Level`, `Ease` →
+  `Game`) rather than `None`: the day the game ships a texture of its own, that one line is the whole
+  change. Neither palette offers it - neither searches a resource.
 - **`SearchTag`** - what state it is in, three-state per chip (off / require / exclude). `InFrame`
   and `Disabled` are resolved per query rather than indexed (`ISearchLiveTagSource`) - baking
   "is it in the frame being simulated" would invalidate the index on every tick of playback. Four
@@ -930,6 +953,39 @@ render objects like the grid and the gizmos, and both drawing while playback is 
   are all the colliders" reads as a complete one. That cap sits inside
   `ResourceSettings.InframeCapacity`, which is shared with every other overlay here; raising one
   means raising the other.
+
+## Framing into the panel, not the screen (`EditorInputCameraView.FocusRect`)
+
+Every "show me this" jump — **Ping** (`PingSelectionService`) and **Ping Camera** (`EditorView
+.OnCameraClicked` → `FocusCamera`) — lands its target inside **`input-panel`**, the hole the docked
+panels leave, rather than inside the screen. Both go through the one private `FocusRect(center, size,
+margin)`, which is where the whole decision lives; nothing else in this folder moves the camera by
+jumping.
+
+- **The camera is still full-screen, and that is deliberate.** Level content keeps rendering
+  underneath the panels — they are drawn OVER it — so shrinking `camera.rect` to the panel would
+  black out everything behind the inspector and the timelines. This is a framing decision alone:
+  which world point sits at the panel's centre, and how much of the world fits across it.
+- **Two pure calls carry it**, both in `Core`'s `CameraMath`: `CalculateContainHeightViewport`
+  (full-screen camera height that fits a target whole inside a normalized sub-rect) and
+  `CalculateViewportCenterPosition` (the camera position that puts the target at that sub-rect's
+  centre). They are two calls rather than one because the height is **clamped** between them by
+  `CameraDragViewportSettings.Min/MaxSize`, and the off-centre offset has to be measured against the
+  half-size that survived the clamp. Covered by `Core.Tests/CameraMathTests`.
+- **`input-camera` and `input-panel` are separate elements answering separate questions.** The view's
+  own `Root` is `input-camera`: full-screen, `safe-area-ignore`, the surface pointers are read on (a
+  press behind an open panel never reaches it anyway). `input-panel` is injected alongside it and is
+  read for its `worldBound` alone — hence `EditorScope` registers this view by hand with **named**
+  parameters, since `RegisterViewUnmanaged`'s `WithParameter(element)` binds by type and the two
+  `VisualElement`s would collide.
+- **`ResolveViewportRect` normalizes against `PanelSettings.GetResolutionUI()`** — the same
+  full-screen reference every pointer mapping here uses — and flips Y exactly once (UI Toolkit
+  measures from the top, a viewport rect from the bottom). It falls back to the whole screen for any
+  answer it cannot trust: no element, a NaN `worldBound` (before the first layout pass), or a
+  zero-sized panel. That fallback IS the pre-panel behaviour, so a degenerate layout frames exactly
+  as it used to instead of putting the camera somewhere arbitrary.
+- Nothing is read per frame: the rect is resolved at the moment of the jump, so opening or minimizing
+  a panel needs no notification and the next press is already correct.
 
 ## Input ownership and the context menu (`EditorInputRoles` + `ContextMenuView`)
 

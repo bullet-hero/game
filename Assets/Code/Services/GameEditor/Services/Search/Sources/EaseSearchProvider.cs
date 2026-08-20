@@ -28,6 +28,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Ease;
         public override string PickerTitle => "Select Ease";
         public override string ActionLabel => "Open";
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game;
 
         public EaseSearchProvider(GameResources gameResources, EditorSettings editorSettings,
             SearchNavigationService navigation)
@@ -47,7 +48,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             foreach (var preset in _gameResources.EasePresets)
             {
                 output.Add(SearchEntry.Of(Domain, SearchPayload.FromInt((int)preset.Ease),
-                    preset.Ease.ToString(), order: order++));
+                    preset.Ease.ToString(), order: order++, origin: SearchOrigin.Game));
             }
 
             return Completed;

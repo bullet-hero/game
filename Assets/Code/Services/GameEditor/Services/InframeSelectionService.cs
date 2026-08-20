@@ -4,37 +4,60 @@ using BH.GamePlayer;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using UniRx;
-using Unity.Mathematics;
+using UnityEngine;
 
 namespace BH.Services.GameEditor.Services
 {
-    // Renders a plain rect border around each selected object's own bounds.
+    // The border is the one overlay whose SHAPE is the selected object's and whose WEIGHT is not:
+    // both of the object's own scalings are divided back out, so a dash is the same number of
+    // pixels around a 0.1-unit bullet and around a full-screen background.
+    //
+    // - the CAMERA's zoom is multiplied in, exactly as GizmosOverlayService/GridOverlayService do
+    //   it (EditorSettings' numbers are therefore read as "at CameraDragViewportSettings
+    //   .DefaultSize"). Without it the border is a hairline the moment the author pulls back to
+    //   look at a whole level - the case it is most needed in.
+    // - the OBJECT's own scale is divided out, per axis. The dashes are children of the object
+    //   (that is what makes them follow it for free), so RectTransform2D.Apply multiplies
+    //   everything they carry by the parent's scale - a thickness authored in world units reached
+    //   the screen already multiplied by it.
+    //
+    // What is NOT divided out is the object's size: the border has to describe the rect, so the
+    // endpoints stay exactly its bounds.
+
+    /// <summary> Renders a marching-ants rect border around each selected object's own bounds, at a
+    /// constant on-screen weight. </summary>
     public class InframeSelectionService : BaseInframeService
     {
         private readonly Dictionary<ObjectId, List<MarchingLineChildrenHandle>> _lines;
 
         private readonly List<ObjectId> _toRemoveBuffer;
-        private readonly List<(float2 pointA, float2 pointB)> _endpointBuffer;
+        private readonly List<SelectionBorderMath.Strip> _endpointBuffer;
 
         private readonly CompositeDisposable _disposables;
 
         private readonly SelectionService _selection;
         private readonly MarchingLinesPool _pool;
         private readonly EditorSettings _settings;
+        private readonly CameraDragViewportSettings _cameraSettings;
+        private readonly Camera _camera;
 
         public InframeSelectionService(SelectionService selection, MarchingLinesPool pool,
-            EditorSettings settings, GameData gameData, LevelPlayer player) : base(gameData, player)
+            EditorSettings settings, CameraDragViewportSettings cameraSettings, Camera camera,
+            GameData gameData, LevelPlayer player) : base(gameData, player)
         {
             _selection = selection;
             _pool = pool;
             _settings = settings;
+            _cameraSettings = cameraSettings;
+            _camera = camera;
 
             _lines = new Dictionary<ObjectId, List<MarchingLineChildrenHandle>>();
             _toRemoveBuffer = new List<ObjectId>();
-            _endpointBuffer = new List<(float2, float2)>();
+            _endpointBuffer = new List<SelectionBorderMath.Strip>();
             _disposables = new CompositeDisposable();
         }
 
@@ -71,12 +94,23 @@ namespace BH.Services.GameEditor.Services
             _lines.Clear();
             _disposables.Clear();
         }
+
+        /// <summary> Zoom factor every authored number is multiplied by, the same one every other
+        /// viewport overlay uses - 1 at the default zoom, so EditorSettings' values stay readable
+        /// as "what this looks like on screen". </summary>
+        private float ComputeSizeMultiplier()
+            => _camera.orthographicSize / _cameraSettings.DefaultSize;
+
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
-            Reconcile(ref levelState, ref levelFrameState);
+            var multiplier = ComputeSizeMultiplier();
+            var thickness = _settings.InframeSelectionLineThickness * multiplier;
+            var step = _settings.InframeSelectionLineStepLength * multiplier;
+
+            Reconcile(thickness, step, ref levelState, ref levelFrameState);
 
             foreach (var pair in _lines)
-                UpdateLines(pair.Key, pair.Value, ref levelState, ref levelFrameState);
+                UpdateLines(pair.Key, pair.Value, thickness, step, ref levelState, ref levelFrameState);
         }
 
         // Presence is asked per candidate id (Id2Index is exactly "which ids are in this frame", the
@@ -84,7 +118,7 @@ namespace BH.Services.GameEditor.Services
         // managed HashSet. That scan was O(objects in frame) with a GC-allocating set every tick,
         // and the overlay's own dashes are themselves objects in the frame - so a large selection
         // made the set it had to rebuild grow with the very thing it was there to manage.
-        private void Reconcile(ref LevelState levelState, ref LevelFrameState levelFrameState)
+        private void Reconcile(float thickness, float step, ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var frameIds = levelFrameState.FrameIds;
 
@@ -113,26 +147,24 @@ namespace BH.Services.GameEditor.Services
                 if (!frameIds.Id2Index.ContainsKey(objectId)) continue;
 
                 var lines = new List<MarchingLineChildrenHandle>();
-                CreateLines(objectId, lines, ref levelState, ref levelFrameState);
+                CreateLines(objectId, lines, thickness, step, ref levelState, ref levelFrameState);
                 _lines.Add(objectId, lines);
             }
         }
 
         private void CreateLines(ObjectId frameId, List<MarchingLineChildrenHandle> lines,
-            ref LevelState levelState, ref LevelFrameState levelFrameState)
+            float thickness, float step, ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
-            var thickness = _settings.InframeSelectionLineThickness;
-            var step = _settings.InframeSelectionLineStepLength;
-
             _endpointBuffer.Clear();
-            CollectEndpoints(frameId, thickness, ref levelFrameState, _endpointBuffer);
+            CollectEndpoints(frameId, thickness, step, ref levelFrameState, _endpointBuffer);
 
             var colorA = _settings.MarchingLineColorA;
             var colorB = _settings.MarchingLineColorB;
 
-            foreach (var (pointA, pointB) in _endpointBuffer)
+            foreach (var strip in _endpointBuffer)
             {
-                var handle = _pool.Create(frameId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                var handle = _pool.Create(frameId, strip.PointA, strip.PointB,
+                    strip.Thickness, strip.StepLength, colorA, colorB, ref levelState);
                 lines.Add(handle);
             }
         }
@@ -143,13 +175,10 @@ namespace BH.Services.GameEditor.Services
         // the existing lines. objectId is always a real LEVEL-scope id now (see Reconcile's own
         // comment) - no translation needed any more.
         private void UpdateLines(ObjectId objectId, List<MarchingLineChildrenHandle> lines,
-            ref LevelState levelState, ref LevelFrameState levelFrameState)
+            float thickness, float step, ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
-            var thickness = _settings.InframeSelectionLineThickness;
-            var step = _settings.InframeSelectionLineStepLength;
-
             _endpointBuffer.Clear();
-            CollectEndpoints(objectId, thickness, ref levelFrameState, _endpointBuffer);
+            CollectEndpoints(objectId, thickness, step, ref levelFrameState, _endpointBuffer);
 
             var colorA = _settings.MarchingLineColorA;
             var colorB = _settings.MarchingLineColorB;
@@ -158,9 +187,10 @@ namespace BH.Services.GameEditor.Services
             {
                 DestroyLines(lines, ref levelState);
                 lines.Clear();
-                foreach (var (pointA, pointB) in _endpointBuffer)
+                foreach (var strip in _endpointBuffer)
                 {
-                    var handle = _pool.Create(objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                    var handle = _pool.Create(objectId, strip.PointA, strip.PointB,
+                        strip.Thickness, strip.StepLength, colorA, colorB, ref levelState);
                     lines.Add(handle);
                 }
                 return;
@@ -168,9 +198,10 @@ namespace BH.Services.GameEditor.Services
 
             for (var i = 0; i < lines.Count; i++)
             {
-                var (pointA, pointB) = _endpointBuffer[i];
+                var strip = _endpointBuffer[i];
                 var handle = lines[i];
-                _pool.UpdateTransform(ref handle, objectId, pointA, pointB, thickness, step, colorA, colorB, ref levelState);
+                _pool.UpdateTransform(ref handle, objectId, strip.PointA, strip.PointB,
+                    strip.Thickness, strip.StepLength, colorA, colorB, ref levelState);
                 lines[i] = handle;
             }
         }
@@ -185,34 +216,23 @@ namespace BH.Services.GameEditor.Services
             lines.Clear();
         }
 
-        // Reads the object's already frame-resolved Size straight out of LevelFrameState instead
-        // of the raw keyframe list - a `slice[0]` read would only ever reflect the FIRST keyframe's
-        // value (as BuildInstancesJob's FrameMath.GetGlobalFloat2 evaluate does per-frame/time), so
-        // the border would stay frozen whenever an object has more than one Size keyframe or the
-        // edited keyframe isn't index 0. GlobalTransforms (not Local) is used so the border also
-        // tracks correctly for an object whose OWN Size is anchor-stretched by ITS parent - Apply()
-        // will use this exact same GlobalTransforms.size value as `parent.size` when composing our
-        // line children onto this object later this same tick.
-        private static void CollectEndpoints(ObjectId objectId, float thickness, ref LevelFrameState levelFrameState,
-            List<(float2, float2)> buffer)
+        // Reads the object's already frame-resolved Size/Scale straight out of LevelFrameState
+        // instead of the raw keyframe lists - a `slice[0]` read would only ever reflect the FIRST
+        // keyframe's value (as BuildInstancesJob's FrameMath.GetGlobalFloat2 evaluate does
+        // per-frame/time), so the border would stay frozen whenever an object has more than one
+        // Size keyframe or the edited keyframe isn't index 0. GlobalTransforms (not Local) is used
+        // so the border also tracks correctly for an object whose OWN Size is anchor-stretched by
+        // ITS parent, and so the scale divided back out is the WHOLE accumulated parent chain -
+        // Apply() will use these exact same GlobalTransforms values as `parent.size`/`parent.scale`
+        // when composing our line children onto this object later this same tick.
+        private static void CollectEndpoints(ObjectId objectId, float worldThickness, float worldStep,
+            ref LevelFrameState levelFrameState, List<SelectionBorderMath.Strip> buffer)
         {
             // Reconcile() only calls this for ids already confirmed present in the current frame.
             var frameIndex = levelFrameState.FrameIds.Id2Index[objectId];
-            var size = levelFrameState.FrameInstances.GlobalTransforms[frameIndex].size;
+            var transform = levelFrameState.FrameInstances.GlobalTransforms[frameIndex];
 
-            var half = size * 0.5f;
-            // `outer` pushes each edge's own endpoints a full `thickness` past the object's actual
-            // corner (along the edge's own direction), so the 4 separate strips overlap at the
-            // corners instead of leaving square notches. `mid` offsets each edge's centerline
-            // (perpendicular to its own direction) by half a thickness, so the whole border sits
-            // OUTSIDE the object's bounds instead of straddling it and covering its content.
-            var outer = half + thickness;
-            var mid = half + thickness * 0.5f;
-
-            buffer.Add((new float2(-outer.x, -mid.y), new float2(outer.x, -mid.y))); // bottom
-            buffer.Add((new float2(mid.x, -outer.y), new float2(mid.x, outer.y))); // right
-            buffer.Add((new float2(outer.x, mid.y), new float2(-outer.x, mid.y))); // top
-            buffer.Add((new float2(-mid.x, outer.y), new float2(-mid.x, -outer.y))); // left
+            SelectionBorderMath.CollectStrips(transform.size, transform.scale, worldThickness, worldStep, buffer);
         }
     }
 }

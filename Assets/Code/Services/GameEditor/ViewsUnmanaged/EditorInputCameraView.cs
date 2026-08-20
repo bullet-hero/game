@@ -51,6 +51,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly Camera _camera;
         private readonly PanelSettings _panelSettings;
+
+        // The `input-panel` element, i.e. the hole the docked panels leave in the UI. This view's own
+        // Root (`input-camera`) is full-screen and safe-area-ignored on purpose - it is the pointer
+        // surface, and a press behind an open panel never reaches it anyway - so the two are separate
+        // elements answering separate questions: where input is read, and where the author can SEE.
+        private readonly VisualElement _viewportPanel;
+
         private readonly CameraDragViewportSettings _settings;
         private readonly KeybindingsService _keybindings;
         private readonly MultiSelectModeService _multiSelectMode;
@@ -71,6 +78,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// <summary>How much bigger than the framed rect <see cref="FocusRect"/> leaves the
         /// viewport, so a filled-screen object still shows its own border.</summary>
         private const float FocusMargin = 1.08f;
+
+        /// <summary>What <see cref="ResolveViewportRect"/> answers when `input-panel` can't be
+        /// measured - the behaviour every focus call had before it was asked at all.</summary>
+        private static readonly Rect FullScreenViewport = new(0f, 0f, 1f, 1f);
 
         private bool _avatarOwnsTouch;
 
@@ -102,10 +113,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
             CameraDragViewportSettings settings, KeybindingsService keybindings,
-            MultiSelectModeService multiSelectMode, EditorSettings editorSettings, VisualElement root) : base(root)
+            MultiSelectModeService multiSelectMode, EditorSettings editorSettings,
+            VisualElement viewportPanel, VisualElement root) : base(root)
         {
             _camera = camera;
             _panelSettings = panelSettings;
+            _viewportPanel = viewportPanel;
             _settings = settings;
             _keybindings = keybindings;
             _multiSelectMode = multiSelectMode;
@@ -172,6 +185,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // shows the author less than the player will see. It read the game camera's own size as a
         // height for years and looked right the whole time, because a ScreenLimit of None makes that
         // rect screen-shaped and the two answers identical - see CalculateContainHeight's own note.
+        //
+        // "On screen" means INSIDE `input-panel`, not inside the screen: both calls below frame their
+        // target into the hole the docked panels leave, so nothing they promise to show ends up under
+        // the inspector or behind the timelines. The camera itself still spans the whole screen - the
+        // panels are drawn over level content that keeps rendering underneath them - so this is a
+        // framing decision alone, made in ResolveViewportRect + CameraMath's two viewport calls.
 
         /// <summary> Frames the level camera's own rect. </summary>
         public void FocusCamera(RectTransform2D cameraTransform)
@@ -192,15 +211,45 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // The clamp is the same one every pan and pinch already obeys, and it is what keeps a
         // degenerate target off the camera: ValueRules.MinZoom is 0, so a level CAN author a camera
-        // with no size at all, and an object with no size is ordinary authored data too.
+        // with no size at all, and an object with no size is ordinary authored data too. The offset
+        // that pushes the target off the screen's centre and onto the panel's is measured against the
+        // half-size that SURVIVED that clamp - measuring it against the height asked for would leave
+        // a clamped frame centred on nothing in particular.
         private void FocusRect(float2 center, float2 size, float margin)
         {
-            var height = CameraMath.CalculateContainHeight(size, _camera.aspect) * margin;
+            var viewport = ResolveViewportRect();
+            var height = CameraMath.CalculateContainHeightViewport(size, _camera.aspect, viewport) * margin;
 
-            _camera.transform.position = new Vector3(center.x, center.y, _camera.transform.position.z);
-            _camera.orthographicSize = math.clamp(height * 0.5f, _settings.MinSize, _settings.MaxSize);
+            var orthographicSize = math.clamp(height * 0.5f, _settings.MinSize, _settings.MaxSize);
+            var halfSize = new float2(orthographicSize * _camera.aspect, orthographicSize);
+            var position = CameraMath.CalculateViewportCenterPosition(center, halfSize, viewport);
+
+            _camera.orthographicSize = orthographicSize;
+            _camera.transform.position = new Vector3(position.x, position.y, _camera.transform.position.z);
 
             CommitFocus();
+        }
+
+        /// <summary> The screen fraction `input-panel` occupies, in Unity's bottom-up normalized
+        /// viewport space. Falls back to the whole screen whenever the answer can't be trusted -
+        /// before the first layout pass a worldBound is NaN, and a collapsed panel is zero-sized.
+        /// </summary>
+        private Rect ResolveViewportRect()
+        {
+            if (_viewportPanel == null) return FullScreenViewport;
+
+            var resolution = _panelSettings.GetResolutionUI();
+            if (resolution.x <= math.EPSILON || resolution.y <= math.EPSILON) return FullScreenViewport;
+
+            var bounds = _viewportPanel.worldBound;
+            if (float.IsNaN(bounds.width) || float.IsNaN(bounds.height) ||
+                float.IsNaN(bounds.xMin) || float.IsNaN(bounds.yMax)) return FullScreenViewport;
+            if (bounds.width <= math.EPSILON || bounds.height <= math.EPSILON) return FullScreenViewport;
+
+            // A UI Toolkit rect is measured from the TOP, a viewport rect from the bottom - the same
+            // single flip CameraMath.ScreenToLocalViewport2D makes, for the same reason.
+            return new Rect(bounds.xMin / resolution.x, 1f - bounds.yMax / resolution.y,
+                bounds.width / resolution.x, bounds.height / resolution.y);
         }
 
         // Every jump has to re-anchor the drag state as well as move the camera: _cameraStart /

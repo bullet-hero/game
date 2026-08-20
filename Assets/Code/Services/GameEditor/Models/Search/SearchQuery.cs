@@ -28,6 +28,7 @@ namespace BH.Services.GameEditor.Models.Search
 
         public readonly SearchDomainMask Domains;
         public readonly SearchContentKindMask Kinds;
+        public readonly SearchOriginMask Origins;
         public readonly SearchTag RequiredTags;
         public readonly SearchTag ExcludedTags;
 
@@ -45,6 +46,7 @@ namespace BH.Services.GameEditor.Models.Search
 
         public SearchQuery(string text, SearchDomainMask domains,
             SearchContentKindMask kinds = SearchContentKindMask.All,
+            SearchOriginMask origins = SearchOriginMask.All,
             SearchTag requiredTags = SearchTag.None, SearchTag excludedTags = SearchTag.None,
             FrameSpan? spanFilter = null, ObjectId excludeSubtreeRoot = default,
             ShapeFacetFilter? shapeFacets = null,
@@ -53,6 +55,7 @@ namespace BH.Services.GameEditor.Models.Search
             Text = text ?? string.Empty;
             Domains = domains;
             Kinds = kinds;
+            Origins = origins;
             RequiredTags = requiredTags;
             ExcludedTags = excludedTags;
             SpanFilter = spanFilter;
@@ -74,35 +77,39 @@ namespace BH.Services.GameEditor.Models.Search
             => new(text, domain.ToMask(), lockedDomains: domain.ToMask());
 
         public SearchQuery WithText(string text)
-            => new(text, Domains, Kinds, RequiredTags, ExcludedTags, SpanFilter, ExcludeSubtreeRoot,
-                ShapeFacets, LockedDomains);
+            => new(text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
+                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithDomains(SearchDomainMask domains)
-            => new(Text, Narrow(domains), Kinds, RequiredTags, ExcludedTags, SpanFilter,
+            => new(Text, Narrow(domains), Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
                 ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithKinds(SearchContentKindMask kinds)
-            => new(Text, Domains, kinds, RequiredTags, ExcludedTags, SpanFilter, ExcludeSubtreeRoot,
-                ShapeFacets, LockedDomains);
+            => new(Text, Domains, kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
+                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
+
+        public SearchQuery WithOrigins(SearchOriginMask origins)
+            => new(Text, Domains, Kinds, origins, RequiredTags, ExcludedTags, SpanFilter,
+                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithTags(SearchTag required, SearchTag excluded)
-            => new(Text, Domains, Kinds, required, excluded, SpanFilter, ExcludeSubtreeRoot,
-                ShapeFacets, LockedDomains);
+            => new(Text, Domains, Kinds, Origins, required, excluded, SpanFilter,
+                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithSpanFilter(FrameSpan? spanFilter)
-            => new(Text, Domains, Kinds, RequiredTags, ExcludedTags, spanFilter, ExcludeSubtreeRoot,
-                ShapeFacets, LockedDomains);
+            => new(Text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, spanFilter,
+                ExcludeSubtreeRoot, ShapeFacets, LockedDomains);
 
         public SearchQuery WithFrameFilter(int frame)
             => WithSpanFilter(new FrameSpan(frame, 1));
 
         public SearchQuery WithExcludedSubtree(ObjectId root)
-            => new(Text, Domains, Kinds, RequiredTags, ExcludedTags, SpanFilter, root,
+            => new(Text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter, root,
                 ShapeFacets, LockedDomains);
 
         public SearchQuery WithShapeFacets(ShapeFacetFilter? facets)
-            => new(Text, Domains, Kinds, RequiredTags, ExcludedTags, SpanFilter, ExcludeSubtreeRoot,
-                facets, LockedDomains);
+            => new(Text, Domains, Kinds, Origins, RequiredTags, ExcludedTags, SpanFilter,
+                ExcludeSubtreeRoot, facets, LockedDomains);
 
         /// <summary> Requested domains clipped to what the lock allows - a lock can only ever narrow. </summary>
         public SearchDomainMask Narrow(SearchDomainMask requested)
@@ -119,6 +126,9 @@ namespace BH.Services.GameEditor.Models.Search
             // drops an entry with no span: it is outside the question, not the zeroth answer to it.
             // An untouched mask is All, so a command or a resource passes exactly as before.
             if (Kinds != SearchContentKindMask.All && !Kinds.Accepts(entry.Kind)) return false;
+
+            // Same rule for the origin axis, which only a resource answers - see SearchOrigin.
+            if (Origins != SearchOriginMask.All && !Origins.Accepts(entry.Origin)) return false;
 
             if (SpanFilter.HasValue && (!entry.HasSpan || !entry.Span.Overlaps(SpanFilter.Value)))
                 return false;

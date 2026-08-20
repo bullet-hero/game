@@ -20,6 +20,9 @@ namespace BH.Services.GameEditor.Tests
         private static SearchEntry Command(string title, SearchTag tags = SearchTag.None)
             => SearchEntry.Of(SearchDomain.Command, SearchPayload.FromInt(0), title, tags: tags);
 
+        private static SearchEntry Resource(string title, SearchOrigin origin)
+            => SearchEntry.Of(SearchDomain.Shape, SearchPayload.FromInt(3), title, origin: origin);
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -77,6 +80,57 @@ namespace BH.Services.GameEditor.Tests
 
             var narrowed = SearchQuery.Commands().WithKinds(SearchContentKindMask.Objects);
             Assert.IsFalse(narrowed.Accepts(Command("play")));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Accepts_FiltersByOrigin()
+        {
+            var onlyLevel = SearchQuery.Locked(SearchDomain.Shape).WithOrigins(SearchOriginMask.Level);
+
+            Assert.IsTrue(onlyLevel.Accepts(Resource("my blob", SearchOrigin.Level)));
+            Assert.IsFalse(onlyLevel.Accepts(Resource("Square", SearchOrigin.Game)));
+        }
+
+        // The kind axis' rule, on the axis that came back after it: an entry with no origin - an
+        // object, a track, a command - is outside the question rather than the game's by default.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Accepts_OriginlessEntryPassesAnUntouchedMaskAndFailsANarrowedOne()
+        {
+            Assert.IsTrue(SearchQuery.Commands().Accepts(Command("play")));
+
+            var narrowed = SearchQuery.Commands().WithOrigins(SearchOriginMask.Game);
+            Assert.IsFalse(narrowed.Accepts(Command("play")));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ToMask_RoundTripsEveryOrigin()
+        {
+            foreach (SearchOrigin origin in System.Enum.GetValues(typeof(SearchOrigin)))
+            {
+                var mask = origin.ToMask();
+
+                if (origin == SearchOrigin.None)
+                {
+                    Assert.AreEqual(SearchOriginMask.None, mask);
+                    Assert.IsFalse(SearchOriginMask.All.Accepts(origin));
+                    Assert.IsNull(origin.GetLabel(), "None has no word to put on a chip");
+                    continue;
+                }
+
+                Assert.AreNotEqual(SearchOriginMask.None, mask, $"{origin} has no mask bit");
+                Assert.IsTrue(mask.Accepts(origin));
+                Assert.IsTrue(SearchOriginMask.All.Accepts(origin), $"{origin} is missing from All");
+                Assert.IsNotEmpty(origin.GetLabel(), $"{origin} has no chip label");
+            }
         }
 
         [Test]

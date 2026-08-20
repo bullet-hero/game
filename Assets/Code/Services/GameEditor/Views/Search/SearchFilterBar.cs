@@ -5,12 +5,14 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Views.Search
 {
-    // Two filter groups, and they are two because they answer two different questions rather than
-    // because they looked tidy split up:
+    // Three filter groups, and they are three because they answer three different questions rather
+    // than because they looked tidy split up. They sit in the order those questions are asked:
     //
     // - KIND ("what am I looking for") is a plain two-state toggle per chip. Every kind starts ON, so
     //   an author narrows by switching things OFF, which is how they think about a list they can
     //   already see - "not the effects" rather than "rects and shapes and texts and prefabs".
+    // - ORIGIN ("whose is it") is the same two-state toggle, for the same reason: a picker opens on
+    //   both tiers and the author narrows to one of them.
     // - TAGS ("what state is it in") are three-state: OFF, REQUIRE, EXCLUDE. Two would make "hide what
     //   is inactive" unreachable, and that is the more common of the two questions.
     //
@@ -21,8 +23,13 @@ namespace BH.Services.GameEditor.Views.Search
     // teaches the author that the search is broken.
     //
     // A DOMAIN GROUP USED TO LIVE HERE and is gone with the prefixes it wrote: which half of the
-    // editor is being searched is now which button opened the palette. So is an ORIGIN group - see
-    // SearchEntry on why game-defined against user-defined stopped being an axis at all.
+    // editor is being searched is now which button opened the palette.
+    //
+    // THE ORIGIN GROUP HIDES ITSELF BELOW TWO CHIPS, which is what lets every picker ask for it
+    // without every picker showing it: a prefab is always the level's and an ease always the game's,
+    // so one chip there would be a control that can only ever empty the list - the same rule that
+    // keeps a tag no provider sets off every surface, and the same call a Selection-only timeline
+    // makes when it draws no tool buttons at all.
 
     /// <summary> Content-kind and tag filters as one row of buttons, built per opening. </summary>
     public class SearchFilterBar : VisualElement
@@ -43,6 +50,18 @@ namespace BH.Services.GameEditor.Views.Search
             public KindChip(SearchContentKind kind, Button button)
             {
                 Kind = kind;
+                Button = button;
+            }
+        }
+
+        private readonly struct OriginChip
+        {
+            public readonly SearchOrigin Origin;
+            public readonly Button Button;
+
+            public OriginChip(SearchOrigin origin, Button button)
+            {
+                Origin = origin;
                 Button = button;
             }
         }
@@ -72,6 +91,13 @@ namespace BH.Services.GameEditor.Views.Search
             SearchContentKind.AudioTrack,
         };
 
+        // The game's own tier first, which is the order every resource domain collects in.
+        private static readonly SearchOrigin[] OriginOrder =
+        {
+            SearchOrigin.Game,
+            SearchOrigin.Level,
+        };
+
         // Only tags a provider actually sets. Unused, HasOverrides, Opaque and Transparent are
         // declared facts nothing answers yet, and a chip for one is a button that empties the list.
         private static readonly (SearchTag Tag, string Label)[] TagOrder =
@@ -83,13 +109,16 @@ namespace BH.Services.GameEditor.Views.Search
         };
 
         private readonly List<KindChip> _kinds = new();
+        private readonly List<OriginChip> _origins = new();
         private readonly List<TagChip> _tags = new();
         private readonly Dictionary<SearchTag, State> _states = new();
 
         private readonly VisualElement _kindGroup;
+        private readonly VisualElement _originGroup;
         private readonly VisualElement _tagGroup;
 
         private SearchContentKindMask _kindMask = SearchContentKindMask.All;
+        private SearchOriginMask _originMask = SearchOriginMask.All;
 
         /// <summary>Raised whenever a filter changes, so the owner can re-run its query.</summary>
         public event Action Changed;
@@ -99,19 +128,22 @@ namespace BH.Services.GameEditor.Views.Search
             AddToClassList(UssClassName);
 
             _kindGroup = AddGroup();
+            _originGroup = AddGroup();
             _tagGroup = AddGroup();
         }
 
         /// <summary>
-        /// Rebuilds the bar for one opening: which kinds may be filtered on, and which tags. Either
-        /// argument may be None, which hides that group; both None hides the bar itself.
+        /// Rebuilds the bar for one opening: which kinds may be filtered on, which origins and which
+        /// tags. Any argument may be None, which hides that group; all None hides the bar itself.
         /// </summary>
-        public void Configure(SearchContentKindMask kindChips, SearchTag tagChips)
+        public void Configure(SearchContentKindMask kindChips, SearchTag tagChips,
+            SearchOriginMask originChips)
         {
             BuildKinds(kindChips);
+            BuildOrigins(originChips);
             BuildTags(tagChips);
 
-            var anything = _kinds.Count > 0 || _tags.Count > 0;
+            var anything = _kinds.Count > 0 || _origins.Count > 0 || _tags.Count > 0;
             style.display = anything ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
@@ -147,6 +179,43 @@ namespace BH.Services.GameEditor.Views.Search
             }
 
             RefreshKinds();
+        }
+
+        // Counted before anything is built, since one chip is not a narrower version of two - it is a
+        // control with nothing to answer, and hiding it is why a domain may declare its single tier
+        // honestly (see ISearchProvider.OfferedOrigins) instead of pretending it has none.
+        private void BuildOrigins(SearchOriginMask offered)
+        {
+            _origins.Clear();
+            _originGroup.Clear();
+            _originMask = SearchOriginMask.All;
+
+            var count = 0;
+            for (var i = 0; i < OriginOrder.Length; i++)
+            {
+                if (offered.Accepts(OriginOrder[i])) count++;
+            }
+
+            var none = count < 2;
+            _originGroup.style.display = none ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (none) return;
+
+            _originMask = offered;
+
+            for (var i = 0; i < OriginOrder.Length; i++)
+            {
+                var origin = OriginOrder[i];
+                if (!offered.Accepts(origin)) continue;
+
+                var button = NewChip(origin.GetLabel());
+                button.clicked += () => ToggleOrigin(origin);
+
+                _origins.Add(new OriginChip(origin, button));
+                _originGroup.Add(button);
+            }
+
+            RefreshOrigins();
         }
 
         private void BuildTags(SearchTag offered)
@@ -213,6 +282,33 @@ namespace BH.Services.GameEditor.Views.Search
             }
         }
 
+        // ToggleKind's rule, and deliberately the same one: turning the last tier off turns both back
+        // on, since an empty mask matches nothing and reads as the picker being broken.
+        private void ToggleOrigin(SearchOrigin origin)
+        {
+            var next = _originMask ^ origin.ToMask();
+            _originMask = next == SearchOriginMask.None ? OfferedOrigins() : next;
+
+            RefreshOrigins();
+            Changed?.Invoke();
+        }
+
+        private SearchOriginMask OfferedOrigins()
+        {
+            var mask = SearchOriginMask.None;
+            for (var i = 0; i < _origins.Count; i++) mask |= _origins[i].Origin.ToMask();
+            return mask;
+        }
+
+        private void RefreshOrigins()
+        {
+            for (var i = 0; i < _origins.Count; i++)
+            {
+                var chip = _origins[i];
+                chip.Button.EnableInClassList(RequireUssClassName, _originMask.Accepts(chip.Origin));
+            }
+        }
+
         private void CycleTag(SearchTag tag)
         {
             _states[tag] = _states[tag] switch
@@ -231,9 +327,11 @@ namespace BH.Services.GameEditor.Views.Search
         {
             for (var i = 0; i < _tags.Count; i++) _states[_tags[i].Tag] = State.Off;
             _kindMask = _kinds.Count > 0 ? OfferedKinds() : SearchContentKindMask.All;
+            _originMask = _origins.Count > 0 ? OfferedOrigins() : SearchOriginMask.All;
 
             RefreshTags();
             RefreshKinds();
+            RefreshOrigins();
         }
 
         private void RefreshTags()
@@ -266,9 +364,11 @@ namespace BH.Services.GameEditor.Views.Search
 
             query = query.WithTags(required, excluded);
 
-            // A bar with no kind chips must not narrow the kinds - a picker's own domain already
-            // decided what it is offering, and writing a mask there would drop every entry whose kind
-            // is None, which is every resource in the project.
+            // A bar with no chips of an axis must not narrow that axis - a picker's own domain
+            // already decided what it is offering, and writing a mask there would drop every entry
+            // with no answer to it: every resource for the kind axis, every object for the origin one.
+            if (_origins.Count > 0) query = query.WithOrigins(_originMask);
+
             return _kinds.Count == 0 ? query : query.WithKinds(_kindMask);
         }
     }

@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override string PickerTitle => "Select Effect";
         public override string ActionLabel => "Open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 
         public EffectSearchProvider(GameData gameData, GameResources gameResources,
             SearchNavigationService navigation)
@@ -42,20 +43,21 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             var order = 0;
 
             foreach (var preset in _gameResources.EffectDataPresets)
-                output.Add(Build(preset.EffectId, preset.name, order++));
+                output.Add(Build(preset.EffectId, preset.name, order++, SearchOrigin.Game));
 
             if (_gameData.ValidLevel)
             {
                 foreach (var effectData in _gameData.Level.Resources.Effects.Values)
-                    output.Add(Build(effectData.EffectId, effectData.Name, order++));
+                    output.Add(Build(effectData.EffectId, effectData.Name, order++, SearchOrigin.Level));
             }
 
             return Completed;
         }
 
-        private SearchEntry Build(EffectId id, string name, int order)
+        private SearchEntry Build(EffectId id, string name, int order, SearchOrigin origin)
             => SearchEntry.Of(Domain, SearchPayload.Of(id),
-                string.IsNullOrEmpty(name) ? Unnamed : name, id.value.ToString(), order: order);
+                string.IsNullOrEmpty(name) ? Unnamed : name, id.value.ToString(),
+                order: order, origin: origin);
 
         public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Effect);
     }

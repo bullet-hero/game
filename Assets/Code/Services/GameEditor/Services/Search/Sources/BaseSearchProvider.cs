@@ -11,9 +11,12 @@ namespace BH.Services.GameEditor.Services.Search.Sources
     // "this is the current value" border, a game-defined and a user-defined section - and the drift
     // between those copies is exactly what one base removes.
     //
-    // THE BADGE IS LEFT EMPTY HERE. It carried "Game"/"Level" on every row of every domain, which
-    // said the same word for every row of most of them; the one provider with something to put there
-    // is CommandSearchProvider, whose badge is the key that runs the command. A cell keeps the slot.
+    // THE BADGE CARRIES THE ORIGIN, BUT ONLY WHERE THE DOMAIN HAS TWO. It once carried "Game"/"Level"
+    // on every row of every domain, which said the same word for every row of most of them - a prefab
+    // is always the level's, an ease is always the game's - and that is why it was emptied. Tying it
+    // to OfferedOrigins is what brings it back without bringing that back: one condition drives both
+    // the badge and the picker's chips, so a domain never shows one without the other.
+    // CommandSearchProvider overrides BindCell wholesale and puts the command's key there instead.
     //
     // BindCell is deliberately NOT the extension point. A leaf overrides BindPreview, which is the
     // only part that is genuinely per-domain; title, subtitle and badge come out of the entry, which
@@ -28,6 +31,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public virtual SearchCellLayout Layout => SearchCellLayout.Grid;
 
+        /// <summary>Nothing but a resource has an origin, so a domain that has one says so itself.</summary>
+        public virtual SearchOriginMask OfferedOrigins => SearchOriginMask.None;
+
         /// <summary>Most domains hand a value back or open a screen; each says which.</summary>
         public abstract string ActionLabel { get; }
 
@@ -41,10 +47,14 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             cell.SetTitle(entry.Title, ranges);
             cell.SetType(TypeLabel);
             cell.SetSubtitle(entry.Subtitle);
-            cell.SetBadge(null);
+            cell.SetBadge(OriginBadge(entry.Origin));
             cell.SetActionLabel(ActionLabel);
             BindPreview(cell, entry);
         }
+
+        /// <summary> The origin's own word, or null where every row of this domain would say it. </summary>
+        protected string OriginBadge(SearchOrigin origin)
+            => OfferedOrigins == SearchOriginMask.All ? origin.GetLabel() : null;
 
         /// <summary> The one genuinely per-domain part - what this entry looks like. </summary>
         protected virtual void BindPreview(SearchCell cell, in SearchEntry entry) => cell.Preview.SetEmpty();

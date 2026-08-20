@@ -33,6 +33,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override string PickerTitle => "Select Font";
         public override string ActionLabel => "Open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 
         public FontSearchProvider(GameData gameData, GameResources gameResources,
             RegistryManager registryManager, ResourceManager resourceManager,
@@ -52,21 +53,21 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             var order = 0;
 
             foreach (var preset in _gameResources.FontPresets)
-                output.Add(Build(preset.FontResourceId, order++));
+                output.Add(Build(preset.FontResourceId, order++, SearchOrigin.Game));
 
             if (_gameData.ValidLevel)
             {
                 foreach (var resource in _gameData.Level.Resources.Fonts.Values)
-                    output.Add(Build(resource.FontResourceId, order++));
+                    output.Add(Build(resource.FontResourceId, order++, SearchOrigin.Level));
             }
 
             return Completed;
         }
 
-        private SearchEntry Build(FontResourceId id, int order)
+        private SearchEntry Build(FontResourceId id, int order, SearchOrigin origin)
             => SearchEntry.Of(Domain, SearchPayload.Of(id),
                 SearchResourceTitles.ForFont(_registryManager, _resourceManager, id),
-                id.value.ToString(), order: order);
+                id.value.ToString(), order: order, origin: origin);
 
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
         {

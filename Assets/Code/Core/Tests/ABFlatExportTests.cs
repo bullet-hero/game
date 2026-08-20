@@ -35,9 +35,11 @@ namespace BH.Core.Tests
             var ids = exported.Level.Objects.Select(o => o.Id).ToArray();
             CollectionAssert.AllItemsAreUnique(ids);
 
-            // Exactly the copies the placement owns - not the placement, and not the template's own
-            // objects, which live in prefabs[] as a library.
-            Assert.AreEqual(placement.ObjectIds.Count, ids.Length);
+            // The copies the placement owns, plus the placement itself written as an EMPTY - it is
+            // the transform they hang off, so dropping it would leave their parent naming nothing.
+            // Not the template's own objects, which live in prefabs[] as a library.
+            Assert.AreEqual(placement.ObjectIds.Count + 1, ids.Length);
+            CollectionAssert.Contains(ids, placement.ObjectId.value.ToString());
             foreach (var outerId in placement.ObjectIds.Values)
                 CollectionAssert.Contains(ids, outerId.value.ToString());
 
@@ -54,16 +56,20 @@ namespace BH.Core.Tests
         public void Export_UnmaterializedPlacement_IsReported()
         {
             var level = CreateLevelWithTemplate(out var prefabId);
-            level.Game.Objects.Add(new ObjectId(1), new PrefabObject
+            var placement = new PrefabObject
             {
                 ObjectId = new ObjectId(1),
                 PrefabId = prefabId,
                 Active = true,
-            });
+            };
+            level.Game.Objects.Add(placement.ObjectId, placement);
 
             var exported = ABLevelExporter.Export(level, null);
 
-            Assert.IsEmpty(exported.Level.Objects);
+            // The placement's own empty still crosses; what is missing is everything it would have
+            // owned, so the exported level holds that one object and nothing else.
+            CollectionAssert.AreEquivalent(new[] { placement.ObjectId.value.ToString() },
+                exported.Level.Objects.Select(o => o.Id).ToArray());
             CollectionAssert.Contains(exported.Report.Issues.Select(i => i.Code).ToArray(),
                 "placement_not_materialized");
         }

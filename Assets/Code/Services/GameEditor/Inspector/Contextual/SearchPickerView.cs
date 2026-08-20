@@ -26,7 +26,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     // grids drew: once a query can reorder the list by relevance, a section that splits the best two
     // matches apart is working against the search. An untouched picker still opens in the order those
     // sections used to draw, because each provider numbers both of its tiers with one running
-    // SearchEntry.Order - see SearchService.IsBetter.
+    // SearchEntry.Order - see SearchService.IsBetter. What those sections were FOR is answered by the
+    // Game/Level chips instead: the author narrows to one tier and the ranking inside it is untouched,
+    // which a section header can never do.
     //
     // The one domain with a filter of its own is Shape, and it is here rather than in the palette for
     // the same reason: 497 built-in shapes is the only collection in the project big enough that
@@ -86,6 +88,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _filtersRow.Add(_filters);
             _filtersRow.Add(_shapeFacets);
+
+            // The chip is declared in the UXML and the two bars are added here, so it starts as the
+            // row's FIRST child - and the row is laid out left to right with the chip parked right by
+            // `margin-left: auto`, which absorbs the free space to the LEFT of whatever carries it.
+            // First in the order, that would push the bars right along with it.
+            _chip.BringToFront();
 
             _filters.Changed += () => Refresh(_search.value).Forget();
             _shapeFacets.Changed += () => Refresh(_search.value).Forget();
@@ -174,7 +182,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 ? SearchTag.InFrame | SearchTag.Inactive | SearchTag.Placement
                 : SearchTag.None;
 
-            _filters.Configure(SearchContentKindMask.None, tags);
+            // The origin axis is the provider's own answer, not a domain table repeated here: a
+            // domain holding one tier declares it and the bar hides the group, so nothing in this
+            // view knows that prefabs are always the level's and eases always the game's.
+            _filters.Configure(SearchContentKindMask.None, tags, _provider.OfferedOrigins);
             _filters.Reset();
 
             var shapes = domain == SearchDomain.Shape;
@@ -323,7 +334,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // a source it does not have.
         private void BindOption(SearchCell cell, in SearchFixedOption option)
         {
-            cell.Clear();
+            cell.ClearCell();
             cell.SetTitle(option.Label, SearchMatchRanges.None);
             cell.SetSubtitle(option.Subtitle);
             cell.SetBadge(null);
@@ -358,7 +369,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         private void Bind(SearchCell cell, in SearchService.Result result)
         {
-            cell.Clear();
+            cell.ClearCell();
             _provider.BindCell(cell, result.Entry, result.Match.Ranges);
             cell.SetCurrent(result.Entry.Payload == _request.Current);
 

@@ -30,6 +30,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Shape;
         public override string PickerTitle => "Select Shape";
         public override string ActionLabel => "Open";
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 
         public ShapeSearchProvider(GameData gameData, GameResources gameResources,
             EditorSettings editorSettings, SearchNavigationService navigation)
@@ -69,14 +70,14 @@ namespace BH.Services.GameEditor.Services.Search.Sources
                     if (entry == null) continue;
 
                     var slot = IsPinned(entry.ShapeId) ? pinned++ : order++;
-                    output.Add(Build(entry.ShapeId, slot));
+                    output.Add(Build(entry.ShapeId, slot, SearchOrigin.Game));
                 }
             }
 
             if (_gameData.ValidLevel)
             {
                 foreach (var shape in _gameData.Level.Resources.CompositeShapes.Values)
-                    output.Add(Build(shape.ShapeId, order++));
+                    output.Add(Build(shape.ShapeId, order++, SearchOrigin.Level));
             }
 
             return Completed;
@@ -114,14 +115,15 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         // No SearchTag is added for any of it. Tags are a 32-bit mask with eight bits already spent,
         // and what a shape IS is not a fact about its current state - which is the line SearchTag's
         // own header draws.
-        private SearchEntry Build(ShapeId shapeId, int order)
+        private SearchEntry Build(ShapeId shapeId, int order, SearchOrigin origin)
         {
             var name = ShapePreviewUtils.GetDisplayName(_gameResources, _gameData, shapeId);
             var title = ShapeCatalogService.TryDecode(shapeId, out var parameters)
                 ? DescribeBuiltIn(name, parameters)
                 : name;
 
-            return SearchEntry.Of(Domain, SearchPayload.Of(shapeId), title, order: order);
+            return SearchEntry.Of(Domain, SearchPayload.Of(shapeId), title,
+                order: order, origin: origin);
         }
 
         private static string DescribeBuiltIn(string name, ShapeParameters parameters)

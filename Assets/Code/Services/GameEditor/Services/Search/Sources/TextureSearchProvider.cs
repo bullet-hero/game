@@ -36,6 +36,11 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override string PickerTitle => "Select Texture";
         public override string ActionLabel => "Open";
 
+        // Level alone, which is what hides the origin chips and the badge here: with an empty game
+        // tier a "Game" chip could only ever empty the list. Flipping this to All is the whole change
+        // the day the game ships a texture of its own.
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Level;
+
         public TextureSearchProvider(GameData gameData, RegistryManager registryManager,
             ResourceManager resourceManager, GameResourceMetaRegistry gameResourceMeta,
             SearchNavigationService navigation)
@@ -62,7 +67,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
                 output.Add(SearchEntry.Of(Domain, SearchPayload.Of(id),
                     SearchResourceTitles.ForTexture(_registryManager, _resourceManager, id),
-                    id.value.ToString(), order: order++));
+                    id.value.ToString(), order: order++, origin: SearchOrigin.Level));
             }
 
             return Completed;

@@ -52,6 +52,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override string PickerTitle => "Select Audio";
         public override string ActionLabel => "Open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 
         public AudioSearchProvider(GameData gameData, GameResources gameResources,
             RegistryManager registryManager, ResourceManager resourceManager,
@@ -105,21 +106,21 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             var order = 0;
 
             foreach (var preset in _gameResources.AudioPresets)
-                output.Add(Build(preset.AudioResourceId, order++));
+                output.Add(Build(preset.AudioResourceId, order++, SearchOrigin.Game));
 
             if (_gameData.ValidLevel)
             {
                 foreach (var resource in _gameData.Level.Resources.Audios.Values)
-                    output.Add(Build(resource.AudioResourceId, order++));
+                    output.Add(Build(resource.AudioResourceId, order++, SearchOrigin.Level));
             }
 
             return Completed;
         }
 
-        private SearchEntry Build(AudioResourceId id, int order)
+        private SearchEntry Build(AudioResourceId id, int order, SearchOrigin origin)
             => SearchEntry.Of(Domain, SearchPayload.Of(id),
                 SearchResourceTitles.ForAudio(_registryManager, _resourceManager, id),
-                id.value.ToString(), order: order);
+                id.value.ToString(), order: order, origin: origin);
 
         public override void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
         {
