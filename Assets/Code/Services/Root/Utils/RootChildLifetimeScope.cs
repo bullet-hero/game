@@ -66,6 +66,17 @@ namespace BH.Services.Root.Utils
             // if it doesn't, which is the loud failure this deserves.
             builder.RegisterViewUnmanaged<StatsOverlayView>(_panel.Root, "stats-overlay");
 
+            // The hint surfaces follow StatsOverlayView's reasoning exactly, and pay the same price:
+            // a help affordance missing from the one screen someone is trying to learn is the worst
+            // place for it to be missing, so both are registered once here and every screen root
+            // asset MUST carry "hint-window-view" and "hint-tooltip-view".
+            //
+            // HintRouter is what makes a `?` work anywhere on the screen without any view opting in
+            // - it listens on the panel root, which every screen and every modal is a sibling under.
+            builder.RegisterViewUnmanaged<HintWindowView>(_panel.Root, "hint-window-view");
+            builder.RegisterViewUnmanaged<HintTooltipView>(_panel.Root, "hint-tooltip-view");
+            builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
             ConfigureChild(builder, _panel);
         }
 

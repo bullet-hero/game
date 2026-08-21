@@ -1,12 +1,12 @@
-using BH.Services.GameEditor.Utils;
+using BH.Services.Shared.Utils;
 using NUnit.Framework;
 using Unity.Mathematics;
 
-namespace BH.Services.GameEditor.Tests
+namespace BH.Services.Shared.Tests
 {
     // Every branch here is a real screen position an author reaches by right-clicking near an edge,
     // which is exactly where the old timeline-local menu went off screen.
-    public class ContextMenuLayoutMathTests
+    public class AnchoredPopupLayoutMathTests
     {
         private static readonly float2 Panel = new(1000f, 800f);
         private static readonly float2 Menu = new(260f, 200f);
@@ -17,7 +17,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Resolve_WithRoomAhead_OpensAtThePress()
         {
-            var position = ContextMenuLayoutMath.Resolve(new float2(100f, 100f), Menu, Panel);
+            var position = AnchoredPopupLayoutMath.Resolve(new float2(100f, 100f), Menu, Panel);
 
             Assert.AreEqual(100f, position.x, 0.001f);
             Assert.AreEqual(100f, position.y, 0.001f);
@@ -30,7 +30,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Resolve_NearRightEdge_FlipsLeftOfThePress()
         {
-            var position = ContextMenuLayoutMath.Resolve(new float2(900f, 100f), Menu, Panel);
+            var position = AnchoredPopupLayoutMath.Resolve(new float2(900f, 100f), Menu, Panel);
 
             Assert.AreEqual(900f - Menu.x, position.x, 0.001f);
             Assert.AreEqual(100f, position.y, 0.001f);
@@ -42,7 +42,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Resolve_NearBottomEdge_FlipsAboveThePress()
         {
-            var position = ContextMenuLayoutMath.Resolve(new float2(100f, 750f), Menu, Panel);
+            var position = AnchoredPopupLayoutMath.Resolve(new float2(100f, 750f), Menu, Panel);
 
             Assert.AreEqual(100f, position.x, 0.001f);
             Assert.AreEqual(750f - Menu.y, position.y, 0.001f);
@@ -54,7 +54,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Resolve_InTheBottomRightCorner_FlipsOnBothAxes()
         {
-            var position = ContextMenuLayoutMath.Resolve(new float2(990f, 790f), Menu, Panel);
+            var position = AnchoredPopupLayoutMath.Resolve(new float2(990f, 790f), Menu, Panel);
 
             Assert.AreEqual(990f - Menu.x, position.x, 0.001f);
             Assert.AreEqual(790f - Menu.y, position.y, 0.001f);
@@ -68,7 +68,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Resolve_MenuLargerThanPanel_PinsToTheOrigin()
         {
-            var position = ContextMenuLayoutMath.Resolve(new float2(50f, 50f),
+            var position = AnchoredPopupLayoutMath.Resolve(new float2(50f, 50f),
                 new float2(1200f, 900f), Panel);
 
             Assert.AreEqual(0f, position.x, 0.001f);
@@ -81,7 +81,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void Resolve_NegativePress_NeverPlacesTheMenuOffTheTopLeft()
         {
-            var position = ContextMenuLayoutMath.Resolve(new float2(-30f, -30f), Menu, Panel);
+            var position = AnchoredPopupLayoutMath.Resolve(new float2(-30f, -30f), Menu, Panel);
 
             Assert.AreEqual(0f, position.x, 0.001f);
             Assert.AreEqual(0f, position.y, 0.001f);

@@ -161,7 +161,11 @@ namespace BH.Services.GameEditor.Timelines
 
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             _laneLinesDrawer = new LaneLinesDrawer(settings.LocalLaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.LocalTimelineItemsDrawerConfig, this);
+            _itemsDrawer = new TimelineItemsDrawer(settings.LocalTimelineItemsDrawerConfig, this)
+            {
+                // Every item here is a point, so no IsPointItem predicate - see PointWidthPx.
+                PointWidthPx = settings.LocalTimelineItemsDrawerConfig.laneHeight,
+            };
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.LocalLaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);

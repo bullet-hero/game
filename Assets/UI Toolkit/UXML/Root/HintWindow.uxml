@@ -1,0 +1,23 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/HintStyle.uss"/>
+    <!-- The project's modal shape, unchanged: the root IS the dim backdrop, its only child is the
+         `background bg1` window, and safe-area-bleed lets the dim reach the physical edge while the
+         card inside it takes the inset. -->
+    <ui:VisualElement name="hint-window-view" class="safe-area-bleed bg-transparency" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+        <ui:VisualElement name="window" class="background bg1 hint-window">
+            <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
+                <ui:Label text="" name="hint-window-title" class="text1 hint-window-title"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:ScrollView name="hint-window-scroll" class="scrollview1" style="flex-grow: 1;">
+                    <ui:Label text="" name="hint-window-body" class="text1 hint-window-body"/>
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 18%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Close" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

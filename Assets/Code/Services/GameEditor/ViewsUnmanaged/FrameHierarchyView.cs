@@ -8,6 +8,7 @@ using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
+using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
@@ -59,11 +60,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly List<SecondaryPressGesture> _rowSecondaryPresses = new();
         private readonly List<ContextMenuItem> _rowMenuItems = new(6);
         
-        private readonly Button _options;
-        private readonly VisualElement _optionsWindow;
-        private readonly Toggle _renderInframes;
-        private readonly Button _optionsClose;
-
         private readonly TreeView _treeView;
         private readonly List<ItemData> _treeSource;
         private readonly Dictionary<ObjectId, Bind> _childrenRegistry;
@@ -133,12 +129,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _rowOrder = CompareRows;
             _disposables = new CompositeDisposable(8);
 
-            _options = Root.Q<Button>("options");
-            _optionsWindow = Root.Q<VisualElement>("options-window");
-            _renderInframes = Root.Q<Toggle>("render-inframes");
-            _optionsClose = Root.Q<Button>("close-options-window");
-            CloseWindowOptions();
-            
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
 
             // A TreeView builds its own ScrollView, so the shared scrollview1 class cannot be
@@ -400,10 +390,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // previous level happened to have.
             _editor.AnyApplied.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
             _playerService.LevelInitialized.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
-
-            _options.SubscribeCallback<ClickEvent>(ToggleWindowOptions).AddTo(_disposables);
-            _optionsClose.SubscribeCallback<ClickEvent>(CloseWindowOptions).AddTo(_disposables);
-            _renderInframes.SubscribeCallback<ClickEvent>(OnRenderInframesUpdated).AddTo(_disposables);
+            // The inframe filter is a preference now (Editor Settings), and nothing simulates a frame
+            // while a settings screen is open - without this the tree keeps the rows it was built
+            // with until the playhead next moves.
+            _gameData.OnSettingsChanged += OnSettingsChanged;
 
             _selection.OnAdd.Subscribe(OnAdd).AddTo(_disposables);
             _selection.OnRemove.Subscribe(OnRemove).AddTo(_disposables);
@@ -566,13 +556,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _rowSecondaryPresses.Clear();
 
             _treeView.UnregisterCallback<PointerDownEvent>(SuppressRangeSelect, TrickleDown.TrickleDown);
+            _gameData.OnSettingsChanged -= OnSettingsChanged;
 
             _disposables.Dispose();
         }
         protected override void HideImpl()
         {
             base.HideImpl();
-            CloseWindowOptions();
             _suppressSelectionSync = true;
             _treeView.ClearSelection();
             _suppressSelectionSync = false;
@@ -637,16 +627,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _suppressSelectionSync = false;
         }
 
-        private void ToggleWindowOptions(ClickEvent evt)
-        {
-            _optionsWindow.style.display = _optionsWindow.style.display.value == DisplayStyle.None
-                ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-        private void OpenWindowOptions(ClickEvent evt) => _optionsWindow.style.display = DisplayStyle.Flex;
-        private void CloseWindowOptions(ClickEvent evt) => _optionsWindow.style.display = DisplayStyle.None;
-        private void OpenWindowOptions() => _optionsWindow.style.display = DisplayStyle.Flex;
-        private void CloseWindowOptions() => _optionsWindow.style.display = DisplayStyle.None;
-        private void OnRenderInframesUpdated(ClickEvent evt) => ForceUpdateFrame();
+        // Whether inframes - the objects an effect spawns while it plays - get rows of their own.
+        // A per-device preference (BH.SDK's GameEditorSettings, Editor Settings > Home), off by
+        // default: those rows are engine-owned, cannot be selected or edited, and appear and vanish
+        // on their own as the playhead moves. It used to be a Toggle inside this panel's own options
+        // window, which was the only thing that window - and the tab's whole header - existed for.
+        private bool RenderInframes => _gameData.Settings.GameEditor.RenderInframes;
+
+        private void OnSettingsChanged(UserSettings settings) => ForceUpdateFrame();
+
         // Only visually clears the TreeView's own highlight when focus moves elsewhere - must NOT
         // flow back into SelectionService.Deselect (see _suppressSelectionSync), otherwise clicking
         // ANY unrelated UI (an Inspector field, a preset button, ...) would silently deselect
@@ -800,7 +789,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var hash = offsetBasis;
             unchecked
             {
-                hash = (hash ^ (_renderInframes.value ? 1ul : 0ul)) * prime;
+                hash = (hash ^ (RenderInframes ? 1ul : 0ul)) * prime;
                 hash = (hash ^ (uint)instanceCount) * prime;
 
                 for (var i = FrameIndex.Reserved; i < instanceCount; i++)
@@ -851,7 +840,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
             var objectTypes = _gameData.LevelState.Instances.ObjectTypes;
 
-            var renderInframes = _renderInframes.value;
+            var renderInframes = RenderInframes;
             for (var i = FrameIndex.Reserved; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];

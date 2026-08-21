@@ -108,6 +108,14 @@ namespace BH.Services.Root
             builder.Register<AntiAliasingApplier>(Lifetime.Singleton).AsSelf();
 
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // Plain singleton, no interfaces, same call as AntiAliasingApplier above: it owns no
+            // lifecycle, it answers a question. App-wide rather than per screen because the answer
+            // does not change with the screen and the missing-key warnings it dedupes should be one
+            // per key per session, not one per key per screen swap. The per-screen half of the hint
+            // system (the two surfaces and HintRouter) is registered in RootChildLifetimeScope.
+            builder.Register<HintService>(Lifetime.Singleton).AsSelf();
+
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
         }
     }

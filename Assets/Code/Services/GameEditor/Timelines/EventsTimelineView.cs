@@ -178,7 +178,12 @@ namespace BH.Services.GameEditor.Timelines
             _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
             // `this` as ITimelineLaneSource - lets LaneLinesDrawer skip the center line on header/spacer lanes.
             _laneLinesDrawer = new LaneLinesDrawer(settings.EventsLaneLinesDrawerConfig, this);
-            _itemsDrawer = new TimelineItemsDrawer(settings.EventsTimelineItemsDrawerConfig, this);
+            // Beat segments are the one thing here with a real span, so they alone keep their width
+            // in frames; every keyframe point keeps its width in pixels (see IsPointItem there).
+            _itemsDrawer = new TimelineItemsDrawer(settings.EventsTimelineItemsDrawerConfig, this)
+            {
+                PointWidthPx = settings.EventsTimelineItemsDrawerConfig.laneHeight,
+            };
             _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
             _laneTextDrawer = new LaneTextDrawer(settings.EventsLaneTextDrawerConfig, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
@@ -545,6 +550,7 @@ namespace BH.Services.GameEditor.Timelines
             // those, so the buttons stay honest instead of doing nothing on 25 of 26 lanes.
             _itemsDrawer.SpanToolsAllowed = IsBeatItem;
             _itemsDrawer.ItemClass = id => IsBeatItem(id) ? BeatItemClass : null;
+            _itemsDrawer.IsPointItem = id => !IsBeatItem(id);
             _itemsDrawer.ToolMode = ActiveTool;
 
             _itemsDrawer.GestureStarted = RebuildSnapCandidates;

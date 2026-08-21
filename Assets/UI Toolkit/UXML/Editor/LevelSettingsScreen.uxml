@@ -46,6 +46,9 @@
         </ui:VisualElement>
         <ui:VisualElement name="container" style="flex-grow: 1;">
             <ui:VisualElement name="play-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_play"/>
+                </ui:VisualElement>
                 <ui:Label text="Play" class="text1"/>
                 <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Button text="Play" name="play" class="btn1" style="margin-top: 8px;"/>
@@ -87,6 +90,9 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="core-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_core"/>
+                </ui:VisualElement>
                 <ui:Label text="Core" class="text1"/>
                 <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Label text="Frame Length" class="text1"/>
@@ -128,6 +134,9 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="metadata-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_metadata"/>
+                </ui:VisualElement>
                 <ui:Label text="Metadata" class="text1"/>
                 <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1;">
                     <ui:Label text="Level Name" class="text1"/>
@@ -190,6 +199,9 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="textures-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-textures"/>
+                </ui:VisualElement>
                 <ui:Label text="Textures" class="text1"/>
                 <ui:ListView name="resources-textures-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
@@ -200,6 +212,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="fonts-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_resources-fonts"/>
+                </ui:VisualElement>
                 <ui:Label text="Fonts" class="text1"/>
                 <ui:ListView name="resources-fonts-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
@@ -210,6 +225,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="audios-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_resources-audios"/>
+                </ui:VisualElement>
                 <ui:Label text="Audios" class="text1"/>
                 <ui:ListView name="resources-audios-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
@@ -220,6 +238,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="shapes-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-shapes"/>
+                </ui:VisualElement>
                 <ui:Label text="Shapes" class="text1"/>
                 <ui:ListView name="resources-shapes-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
@@ -228,6 +249,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="themes-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-themes"/>
+                </ui:VisualElement>
                 <ui:Label text="Themes" class="text1"/>
                 <ui:ListView name="resources-themes-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
@@ -238,6 +262,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="effects-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-effects"/>
+                </ui:VisualElement>
                 <ui:Label text="Effects" class="text1"/>
                 <ui:ListView name="resources-effects-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
@@ -246,6 +273,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="prefabs-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-prefabs"/>
+                </ui:VisualElement>
                 <ui:Label text="Prefabs" class="text1"/>
                 <ui:ListView name="resources-prefabs-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
@@ -257,6 +287,9 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="rules-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_rules"/>
+                </ui:VisualElement>
                 <ui:Label text="Rules" class="text1" style="-unity-text-align: middle-center;"/>
                 <ui:VisualElement style="flex-direction: row; margin-bottom: 4px;">
                     <ui:Button text="Analyze" name="rules-analyze" class="btn1" style="flex-grow: 1;"/>
@@ -270,6 +303,9 @@
                 <ui:ListView name="rules-fixes-list" fixed-item-height="48" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="fontcache-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_font-cache"/>
+                </ui:VisualElement>
                 <ui:Label text="Font Cache" class="text1" style="-unity-text-align: middle-center;"/>
                 <ui:Label text="Read-only. Which glyphs each font is warmed with, per language - an advisory hint the player preloads a glyph atlas from. Build it with the font cache generator; nothing here edits it." name="fontcache-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;"/>
                 <ui:VisualElement style="flex-direction: row; margin-bottom: 4px;">
@@ -279,6 +315,9 @@
                 <ui:ListView name="fontcache-list" virtualization-method="DynamicHeight" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="raw-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_raw"/>
+                </ui:VisualElement>
                 <ui:Label text="Raw" class="text1" style="-unity-text-align: middle-center;"/>
                 <ui:Label text="Direct access to the level file. Nothing here is validated, clamped or checked - a value written here is written exactly as typed, and a level can be broken beyond loading. That is intentional: this is also how the editor and the runtime get tested against bad data." name="raw-disclaimer" class="text1" style="font-size: 34px; white-space: normal; -unity-text-align: middle-left; color: rgb(255, 150, 150);"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-bottom: 4px;">
@@ -290,6 +329,9 @@
                 <ui:ListView name="raw-list" fixed-item-height="56" selection-type="Single" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="dangerous-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_dangerous"/>
+                </ui:VisualElement>
                 <ui:Label text="Dangerous Zone" class="text1" style="-unity-text-align: middle-center;"/>
                 <ui:Button text="Delete level" name="delete-level-open" class="btn-dangerous1"/>
                 <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
@@ -335,6 +377,7 @@
     <ui:VisualElement class="safe-area-bleed" name="shape-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 5%; bottom: 5%; left: 5%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_shape-editor"/>
                 <ui:Label text="Shape Editor" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
@@ -372,6 +415,7 @@
     <ui:VisualElement class="safe-area-bleed" name="theme-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_theme-editor"/>
                 <ui:Label text="Theme Editor" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; flex-direction: row; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
@@ -396,6 +440,7 @@
     <ui:VisualElement class="safe-area-bleed" name="effect-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_effect-editor"/>
                 <ui:Label text="Effect Editor" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
@@ -490,6 +535,7 @@
     <ui:VisualElement class="safe-area-bleed" name="theme-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_library-browser"/>
                 <ui:Label text="Theme Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:ListView name="theme-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
@@ -503,6 +549,7 @@
     <ui:VisualElement class="safe-area-bleed" name="effect-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_library-browser"/>
                 <ui:Label text="Effect Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:ListView name="effect-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
@@ -516,6 +563,7 @@
     <ui:VisualElement class="safe-area-bleed" name="shape-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_library-browser"/>
                 <ui:Label text="Shape Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:ListView name="shape-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
@@ -529,6 +577,7 @@
     <ui:VisualElement class="safe-area-bleed" name="prefab-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_library-browser"/>
                 <ui:Label text="Prefab Library" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:ListView name="prefab-library-browser-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;"/>
@@ -542,6 +591,7 @@
     <ui:VisualElement class="safe-area-bleed" name="resource-meta-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resource-meta"/>
                 <ui:Label text="Resource Metadata" name="resource-meta-header" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
@@ -604,6 +654,7 @@
     <ui:VisualElement class="safe-area-bleed" name="raw-add-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_raw-add"/>
                 <ui:Label text="Add Element" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">

@@ -1,0 +1,123 @@
+using System;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using BH.Shared.Extensions;
+using SimpleUITK;
+using UniRx;
+using UnityEngine.UIElements;
+using VContainer.Unity;
+
+namespace BH.Services.Root.ViewsUnmanaged
+{
+    // The long half of the hint system: a header and a scrolling body, for the things that cannot
+    // be said in a tooltip - spans and anchors, the seed tiers, the beat grid, the timeline tools,
+    // Raw, Rules, Prefab Mode. It is the project's ordinary modal, shape for shape, so it dismisses
+    // three ways plus Escape and needs no explanation of its own.
+    //
+    // It is a SEPARATE VIEW from the tooltip rather than one view with two layouts, which is what
+    // was asked for and is also what keeps either one free to change: a tooltip is placed and
+    // transient, a window is centred and modal, and the only thing they share is where the text
+    // came from.
+    //
+    // Registered in RootChildLifetimeScope, not in a screen's scope, so a help affordance can never
+    // be missing from exactly the screen someone is trying to learn.
+
+    /// <summary> Full-screen modal showing one hint's header and body. </summary>
+    // IInitializable is load-bearing, not decoration: an unmanaged view is normally initialized by
+    // the ViewParent that AddChild's it, and nothing AddChild's these two - they belong to the
+    // screen rather than to any one of its views. Implementing it makes VContainer call
+    // View.Initialize() (the signatures match), which is the only thing that runs InitializeImpl
+    // and therefore the only thing that wires the close button, the cancel button and the
+    // backdrop. StatsOverlayView is registered here for the same reason and uses the same trick.
+    public class HintWindowView : View, IInitializable
+    {
+        private readonly HintService _hints;
+        private readonly KeybindingsService _keybindings;
+
+        private readonly Label _title;
+        private readonly Label _body;
+        private readonly ScrollView _scroll;
+        private readonly Button _cancel;
+        private readonly Button _close;
+
+        private readonly CompositeDisposable _disposables = new(4);
+        private IDisposable _cancelDisposable;
+
+        public HintWindowView(VisualElement root, HintService hints, KeybindingsService keybindings)
+            : base(root)
+        {
+            _hints = hints;
+            _keybindings = keybindings;
+
+            _title = Root.Q<Label>("hint-window-title");
+            _body = Root.Q<Label>("hint-window-body");
+            _scroll = Root.Q<ScrollView>("hint-window-scroll");
+            _cancel = Root.Q<Button>("cancel");
+            _close = Root.Q<Button>("close");
+
+            // Every hint is rich text - the first localized strings in this project that carry
+            // markup at all - and enableRichText cannot be set from USS.
+            _title.enableRichText = true;
+            _body.enableRichText = true;
+
+            // A hint is reference text, so it has to be copyable - a Label is not selectable by
+            // default and swallows the Ctrl+C that would otherwise work. Focusable as well, because
+            // the copy shortcut is delivered to the focused element.
+            _body.focusable = true;
+            _body.selection.isSelectable = true;
+        }
+
+        protected override void InitializeImpl()
+        {
+            base.InitializeImpl();
+            _cancel.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
+            _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
+            Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _cancelDisposable?.Dispose();
+            _disposables.Dispose();
+        }
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings.SubscribeCancel(_ => Hide());
+        }
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
+
+            _title.text = string.Empty;
+            _body.text = string.Empty;
+        }
+
+        /// <summary> Resolves <paramref name="key"/>'s header/body pair and shows them. </summary>
+        public void Open(string key)
+        {
+            if (_hints.TryResolveWindow(key, out var header, out var body))
+            {
+                _title.text = header;
+                _body.text = body;
+            }
+            else
+            {
+                // Shown rather than swallowed: an empty window says nothing about which hint is
+                // missing, and the key is what whoever fixes it needs. HintService has already
+                // warned to the console, once.
+                _title.text = "Missing hint";
+                _body.text = key;
+            }
+
+            // A window reopened after being scrolled must start at the top, or the second hint
+            // opens halfway down its own text.
+            _scroll.scrollOffset = UnityEngine.Vector2.zero;
+            Show();
+        }
+
+        private void OnCloseClicked(ClickEvent evt) => Hide();
+    }
+}

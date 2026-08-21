@@ -496,6 +496,67 @@
 }
 
 /* ============================================================
+   btn-hint
+   ============================================================ */
+
+/* The round `?` that opens a hint. Two element types raise them - HintTooltipButton and
+   HintWindowButton (BH.Services.Shared.Elements) - and they share everything but the glyph, which
+   is why the icon is the only thing the modifier classes carry.
+
+   The glyph lives in the CLASS rather than inline at every call site. Every other icon button in
+   this project spells its own `background-image` out in the uxml because each one is a different
+   picture; a hint button is always the same picture, roughly a hundred times over, so one rule here
+   is one place to change it later instead of a hundred.
+
+   A CIRCLE IS NOT A RUNG. The five --radius-* rungs name roles that draw a box with corners, and a
+   round button has none, so no rung can name it - a literal 20px here would read as a mistaken
+   --radius-window. It is written as half of --size-image-width instead, so the button stays a
+   circle if that size ever moves. The min-width/min-height resets matter for the same reason: the
+   runtime theme gives .unity-button a min-height that would flatten it into a lozenge. */
+.hint-btn {
+    transition-duration: var(--transition-duration);
+    width: var(--size-image-width);
+    height: var(--size-image-width);
+    min-width: 0;
+    min-height: 0;
+    border-radius: 50%;
+    border-width: 0;
+    padding: 0;
+    margin: 4px;
+    flex-shrink: 0;
+    align-self: center;
+    background-color: var(--color-btn-background);
+    -unity-background-image-tint-color: var(--color-foreground1);
+    -unity-background-scale-mode: scale-to-fit;
+    background-size: 60%;
+}
+.hint-btn:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-hovered);
+    -unity-background-image-tint-color: var(--color-foreground3);
+}
+.hint-btn:enabled:focus {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-focused);
+}
+
+/* Where a panel's own `?` sits: its own row at the top of the panel, pushed to the right edge.
+   Right rather than left because every panel here already opens with its content flush left, and a
+   help affordance that shares that edge reads as part of the content instead of as chrome. */
+.hint-row {
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.hint-btn--tooltip {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Question.psd?fileID=2800000&guid=7ff9dd044c347334d8a15be890e5f62b&type=3#Question");
+}
+.hint-btn--window {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Help.psd?fileID=2800000&guid=a2f4d979bab2ae44dbd2558cd3ea9c76&type=3#Help");
+}
+
+/* ============================================================
    btngroup
    ============================================================ */
 

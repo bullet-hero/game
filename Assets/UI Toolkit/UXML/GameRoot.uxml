@@ -5,10 +5,14 @@
     <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
     <ui:Template name="ErrorScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorScreen.uxml?fileID=9197481963319205126&amp;guid=fde02f0932c18de438de7fd3079568bb&amp;type=3#ErrorScreen"/>
     <ui:Template name="StatsOverlay" src="project://database/Assets/UI%20Toolkit/UXML/Root/StatsOverlay.uxml"/>
+    <ui:Template name="HintWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintWindow.uxml"/>
+    <ui:Template name="HintTooltip" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintTooltip.uxml"/>
     <ui:Instance template="GameScreen" name="game-screen" class="control-surface safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance class="safe-area-bleed" template="GamePauseScreen" name="game-pause-view" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance class="safe-area-bleed" template="GameResultScreen" name="game-result-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance class="safe-area-bleed" template="SettingsScreen" name="settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <ui:Instance template="HintWindow" name="hint-window-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+    <ui:Instance template="HintTooltip" name="hint-tooltip-container" picking-mode="Ignore" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:Instance class="safe-area-bleed" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance template="StatsOverlay" name="stats-overlay" picking-mode="Ignore" style="position: absolute; display: none;"/>
 </ui:UXML>

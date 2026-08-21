@@ -222,7 +222,7 @@ MonoBehaviour:
     m_Localized: Fixed Framerate
     m_Metadata:
       m_Items: []
-  - m_Id: 73112971898880
+  - m_Id: 23596229509242880
     m_Localized: Max Scrub Time
     m_Metadata:
       m_Items: []
@@ -344,6 +344,650 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 86089343168512
     m_Localized: Graphics PostProcessing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991616
+    m_Localized: Hierarchy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991617
+    m_Localized: "Every object alive on the <b>current frame</b>, nested by parent.\n\nAn
+      object appears here only while the playhead is inside its span, so the list
+      changes as you scrub \u2014 an empty hierarchy usually means the playhead is
+      past the end of your content.\n\n<b>Parenting</b> composes transforms, and
+      layers add up along the chain: a child's draw order is its own layer plus every
+      ancestor's. Reparenting therefore moves an object in draw order too \u2014
+      and rerolls any random values under it, because randomness is addressed by
+      the effective layer.\n\nRight-click a row for its actions; hold a row on touch
+      for the same menu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991618
+    m_Localized: "Everything the editor has logged this session \u2014 level load
+      reports, generator results, import warnings. <b>Clear</b> empties it; the gear
+      filters which severities are shown."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991619
+    m_Localized: Beat grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991620
+    m_Localized: "Authoring metadata, not a game mechanic \u2014 <b>nothing in playback
+      reads it</b>. It exists so you can place content on the music and so generators
+      can act on the beats you actually see.\n\nThe map is a list of <b>segments</b>,
+      each a stretch of constant tempo (BPM, phase offset, beats per bar). Segments
+      never overlap, and the gaps are the point: an intro with no percussion, a break,
+      the tail after the song \u2014 a single tempo track could not express any of
+      those.\n\n<b>TAP</b> (hotkey T) records taps at the playhead; <b>Create from
+      taps</b> turns them into one segment spanning the first tap to the last. Where
+      the beats fall is always derived from the segment's own start, never accumulated,
+      so the error stays under half a frame instead of drifting."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991621
+    m_Localized: Level timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991622
+    m_Localized: "One clip per object; the lane it sits in is its <b>layer</b>.\n\nA
+      clip is a <b>span</b>: half-open, so an object covering frames 10-19 ends exactly
+      where one starting at 20 begins, and the two never both draw on the shared
+      frame.\n\nA child's span must lie inside its parent's, but that is <b>resolved
+      on read, never stored</b> \u2014 shrinking a parent clips what its children
+      play without touching what you authored, so growing it back restores them.
+      A root object running past the end of the level is legal; it simply never plays.\n\nThe
+      three tools live in the button strip: <b>Selection</b> picks and drags, <b>Trim</b>
+      reshapes an edge, <b>Blade</b> splits a clip at the cursor. Right-clicking
+      <i>empty space</i> opens the menu \u2014 a press on a clip belongs to the drag
+      you came for."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991623
+    m_Localized: Local timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991624
+    m_Localized: "The keyframes of the <b>selected object</b>, one lane per animatable
+      track \u2014 position, rotation, scale, size, anchors, pivot, colour, UV, font
+      size.\n\nFrames here are <b>local to the object's span</b>, so moving the object
+      moves its whole animation with it.\n\nAn <b>empty track is valid data</b>,
+      not missing data: a track with no keyframes uses the project default for that
+      field, which is why a brand-new object animates nothing until you add a key.\n\nBlending
+      happens between neighbouring keyframes only; the span decides which frames
+      exist, never how they interpolate."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991625
+    m_Localized: Audio timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991626
+    m_Localized: "The level's audio tracks, drawn with their waveforms so you can
+      line content up with what you hear.\n\n<b>Span Fit</b> in the inspector resizes
+      a track to its clip's real length \u2014 it is disabled without a resolvable
+      clip, and at speed 0, because a frozen track has no length to fit.\n\nThe inspector's
+      <b>Volume</b> slider is the track's fader. It is not the keyframed volume:
+      that one is authored on the Local timeline's Volume track, and the two multiply
+      at playback."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991627
+    m_Localized: Events timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185920
+    m_Localized: 'Level-wide keyframes that belong to no object: camera position,
+      rotation, zoom, pivot and shake; markers and checkpoints; the screen limit;
+      background and theme; every post-processing effect; and the player''s visibility,
+      control, collision, size and speed.
+
+
+      The <b>Beat</b> lane is the exception
+      on this screen: its items carry a span, which makes it the only lane Trim and
+      Blade act on.
+
+
+      A themeable colour can reference the level''s theme instead
+      of holding a literal, so changing the theme restyles everything that points
+      at it at once.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185921
+    m_Localized: Prefab timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185922
+    m_Localized: "Prefab Mode's own timeline, over the <b>template's</b> objects.\n\nIt
+      is bounded by the template's own frame length, not by any placement's span
+      \u2014 a template is edited as a self-contained little level, and one template
+      can be placed many times at different lengths.\n\nIt shares no selection with
+      the rest of the editor and shows no live preview tied to a specific placement.
+      Editing here changes the template, and the change propagates to every placement
+      that references it."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185923
+    m_Localized: Object inspector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185924
+    m_Localized: "The selected object's own fields. Every type shows the shared rect
+      fields; Shape, Effect, Text and Prefab objects add their own below them.\n\n<b>Active</b>
+      gates rendering <i>and</i> collision, and is inherited by children \u2014 an
+      object hidden here cannot kill the player, which the old visibility flag got
+      wrong.\n\n<b>Layer</b> is relative to the parent, never absolute. The read-only
+      global layer beside it is what the renderer actually uses: your layer plus
+      every ancestor's.\n\nA field edited on an object that came from a prefab records
+      a <b>per-instance override</b> \u2014 the checkbox beside it shows and reverts
+      one."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185925
+    m_Localized: Keyframe inspector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185926
+    m_Localized: "<b>Every track the selection touches is shown at once</b>, not
+      just the last one you clicked \u2014 a selection can hold position and rotation
+      keys, keys of several objects, and object, audio and event keys together.\n\nThe
+      <b>Ease</b> picker works across tracks and commits as a <b>single undo step</b>:
+      a selection spanning position and rotation becomes one operation, not two.\n\nThe
+      <b>Frame</b> field is disabled while several keys are selected. A frame is
+      unique per track, so typing one number for many keys would collapse them onto
+      each other and silently drop all but one \u2014 moving several at once is the
+      timeline drag's job.\n\nA value shown blank means the selected keys <b>disagree</b>
+      on it."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185927
+    m_Localized: Effect inspector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185928
+    m_Localized: "A VFX Graph effect's parameters, grouped: config, core, forces,
+      shape, angle, scale and colour. Every group is visible at once rather than
+      one at a time.\n\nEffects are <b>seeded the same way everything else is</b>
+      \u2014 from numbers you edit rather than from generator state \u2014 so the
+      same level plays back identically on any device.\n\nColours can reference the
+      level theme instead of holding a literal; gradient types open the shared gradient
+      editor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185929
+    m_Localized: Audio track inspector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185930
+    m_Localized: "The selected audio track's clip, speed, fader volume and its chain
+      of audio effects \u2014 lowpass, highpass, echo, reverb, chorus, pitch shifter,
+      distortion, flange, compressor, normalize and parametric EQ.\n\nSpeed and volume
+      are sliders rather than plain number fields so their legal range is visible.\n\n<b>Volume
+      here is the fader.</b> Keyframed volume is a separate track on the Local timeline;
+      the two multiply at playback."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185931
+    m_Localized: Prefab Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185932
+    m_Localized: "You are editing a prefab <b>template</b>, not one placement of
+      it. Saving propagates the change to every placement that references this template.\n\nA
+      placement is <b>materialised</b>, not resolved at load time: the moment you
+      point a placement at a template, real, permanently-numbered copies of its objects
+      are written into the level. By the time a level loads, a prefab child is an
+      entirely ordinary object.\n\nA placement can then diverge through <b>per-instance
+      overrides</b>, recorded whenever you edit a materialised child <i>outside</i>
+      this mode. Editing the template in here records none \u2014 that is a template
+      change, not an override.\n\nNested Prefab Mode is not supported yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185933
+    m_Localized: Beat segment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185934
+    m_Localized: "One stretch of constant tempo: BPM, phase offset in fractional
+      frames, beats per bar, plus a name and colour.\n\nExactly one segment is shown
+      even when several are selected \u2014 every field but the name is unique to
+      one segment, so editing them together would collapse them onto each other.\n\nA
+      segment is addressed by its own start frame, so <b>moving it changes its identity</b>:
+      after a move, reselect it at its new start.\n\nThe tapper here re-phases the
+      selected segment (BPM and offset in one undo step) instead of creating a new
+      one."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185935
+    m_Localized: Generators
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185936
+    m_Localized: "Procedural content, run against the level as one undoable operation.\n\nThere
+      are two families. <b>Generators</b> (<i>gen_</i>) create content \u2014 bullet
+      waves, radial patterns, the font cache, an Afterbeat level import. <b>Modifiers</b>
+      (<i>mod_</i>) rewrite what is already there \u2014 fitting spans, quantising
+      keyframes.\n\nEach generator declares its own fields and the form is built
+      from them, so no interface is written per generator.\n\nAnything that rewrites
+      or deletes existing content asks for confirmation first."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185937
+    m_Localized: Theme colour reference
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185938
+    m_Localized: "Point this colour at a <b>slot in the level's theme</b> instead
+      of giving it a literal value.\n\nEverything referencing a slot restyles at
+      once when the theme changes, and themes can be animated on the Events timeline
+      \u2014 which is how a level changes its whole palette mid-song without touching
+      a single object.\n\nThe swatches show the theme active at the current frame,
+      so scrub first if you want to pick against a later look."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185939
+    m_Localized: Clipboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185940
+    m_Localized: "One buffer per timeline, with a status line each.\n\n<b>Serialize
+      Copy</b> writes every buffer into the system clipboard as text, so a selection
+      can travel to another level or another machine. <b>Deserialize Paste</b> reads
+      it back into the buffers \u2014 and <b>stops there</b>.\n\nThat stop is deliberate:
+      deserialising and pasting are two decisions, and where a section lands depends
+      on the playhead and the active scope. <b>Ctrl+V on the timeline you actually
+      chose</b> is what places anything.\n\nDeserialising text that is not ours reports
+      rather than throws \u2014 the system clipboard holds whatever you last copied
+      anywhere."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185941
+    m_Localized: "Edits a curve by dragging its points. Changes apply <b>live</b>
+      as you drag, so what you see is already what the level holds \u2014 closing
+      the window keeps them."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185942
+    m_Localized: Edits a gradient by dragging its stops. Like the curve editor, changes
+      apply <b>live</b> rather than on a commit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185943
+    m_Localized: The one picker every resource field uses. Type to rank the list;
+      the filters narrow it by kind, and the chip on the right appears when a field
+      accepts only one domain.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185944
+    m_Localized: Command palette
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185945
+    m_Localized: "Everything the editor can do, by name (<b>Ctrl+Shift+P</b>).\n\nIt
+      lists commands rather than content: the same actions the toolbar and the context
+      menus run, with their shortcuts shown beside them \u2014 which makes it the
+      fastest way to <b>learn</b> a shortcut, not just to run the command once.\n\nThe
+      content search (<b>Ctrl+F</b>) is its sibling and searches objects, keyframes
+      and resources instead."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185946
+    m_Localized: 'What did and did not survive a conversion from another game''s
+      format. Entries are informational: the level already loaded, this says where
+      it differs from the original.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185947
+    m_Localized: Play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185948
+    m_Localized: "Launch options for <b>this run only</b> \u2014 nothing here is
+      saved into the level.\n\nLives, speed, checkpoints and auto-level let you rehearse
+      a section without editing it. The <b>seed</b> here outranks the level's own:
+      it is the top of the three tiers, and it is the one to use when you want to
+      replay the exact run you just saw."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185949
+    m_Localized: Core
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185950
+    m_Localized: "Frame length, framerate and the level's two seeds.\n\n<b>A frame
+      is a cell, and time is a boundary.</b> Frame <i>f</i> covers the interval from
+      <i>f</i>/fps up to but not including (<i>f</i>+1)/fps. A level of N frames
+      holds 0 to N-1; N itself is the end boundary, not a frame.\n\n<b>Seed</b> is
+      the level's own, and it is undoable content. 0 means \"reroll every run\" and
+      is the default, so an ordinary level plays differently each time.\n\n<b>Runtime
+      Seed</b> is read-only and shows what this editor session actually resolved.
+      <i>Regenerate</i> rolls a new one for the session only \u2014 no operation,
+      no undo, nothing written \u2014 and reloading the level resolves it from scratch
+      again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185951
+    m_Localized: Metadata
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185952
+    m_Localized: "Everything about the level that is not the level: name, description,
+      logo, licence, age rating and authors.\n\nName and description are <b>localized
+      strings</b> \u2014 you author the text per language inline, with no keys involved,
+      because a level is content rather than part of the game's interface. A player
+      whose language you did not author falls back to the first entry you did.\n\nLicence
+      and authors travel with the level wherever it is shared, which is what makes
+      credit survive a re-upload."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185953
+    m_Localized: Textures
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380224
+    m_Localized: "Images this level carries. <b>The game itself ships no texture</b>
+      \u2014 every texture a level sees is its own, added here.\n\nA level is just
+      a folder of files the game interprets, so a texture lives beside the level
+      and travels with it: zip the folder, send it, unzip, play.\n\nShapes are <b>not</b>
+      textures any more. They are real geometry, so a shape needs nothing from this
+      tab."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380225
+    m_Localized: Fonts this level carries, for its Text objects. Like every other
+      resource, a font lives beside the level and travels with it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380226
+    m_Localized: Audio files this level carries. Add one here first, then place it
+      as a track on the Audio timeline.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380227
+    m_Localized: Shapes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380228
+    m_Localized: 'The level''s own shapes, on top of the ~500 the game generates.
+
+
+      A
+      shape is <b>real geometry</b>, not a picture: it is fitted to its bounding
+      box, so it measures exactly 1 across its longer axis and the object''s rect
+      really is what it draws.
+
+
+      <b>A shape and a hitbox are the same kind
+      of data</b>, and an object carries two references: one for what is drawn, one
+      for what is hit. Neither derives from the other, which is what makes a harmless
+      telegraph beam, a hitbox simpler than its art, and an invisible wall all ordinary
+      content.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380229
+    m_Localized: Themes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380230
+    m_Localized: "A theme is a <b>palette the level's colours can point at</b> instead
+      of holding literal values.\n\nBecause a colour can be a reference, swapping
+      the active theme restyles everything pointing at it at once \u2014 and the
+      active theme is itself animatable on the Events timeline, which is how a level
+      changes its whole look mid-song.\n\nThemes can be saved to the device-wide
+      library and reused across levels."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380231
+    m_Localized: Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380232
+    m_Localized: 'VFX Graph particle effects the level can place.
+
+
+      They are
+      <b>optional enrichment</b>, not load-bearing: a level that never uses one plays
+      exactly as designed.
+
+
+      An effect is seeded from the same addressed randomness
+      everything else uses, so it replays identically on any device. Effects can
+      be saved to the device-wide library and reused.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380233
+    m_Localized: Prefabs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380234
+    m_Localized: "Reusable groups of objects. A prefab holds its own template objects;
+      placing one writes real copies of them into the level.\n\nEditing the template
+      later re-propagates to every placement, and a placement can still diverge through
+      per-instance overrides.\n\nPrefabs have <b>no game-defined presets</b>, unlike
+      themes, effects and colliders \u2014 the device-wide library is the only way
+      to share one between levels."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380235
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380236
+    m_Localized: "What validation found in this level: broken references, duplicate
+      ids, parent cycles, prefabs nested too deep, overlapping beat segments.\n\n<b>No
+      finding carries a repair, and that is deliberate.</b> Every one of them is
+      a content decision only you can make \u2014 an automatic fix would quietly
+      pick one of several valid answers.\n\nAn overhanging child span is <b>not</b>
+      reported: that is legal authored data behaving as designed. If you do want
+      lifetimes fitted, run the span-fit modifier from Generators, which either clamps
+      children in or expands parents out."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380237
+    m_Localized: Which glyphs the level pre-bakes, so text does not stall the first
+      time a character appears. The font-cache generator fills this from the text
+      the level actually contains.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380238
+    m_Localized: Raw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380239
+    m_Localized: "The whole persisted level model as one tree of fields \u2014 the
+      file itself, before any of the editor's opinions about it.\n\n<b>Nothing here
+      validates anything.</b> This is the escape hatch for what no purpose-built
+      screen covers yet, and it will happily write a value the rest of the editor
+      considers impossible.\n\nA filled dot beside a field means you rewrote it this
+      session; a hollow one means something under it changed \u2014 without which
+      a change three levels down a collapsed branch would be invisible.\n\n<b>Apply</b>
+      is absent rather than disabled when there is nothing to commit: an empty commit
+      is a level swap pushed onto the undo stack for no reason."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380240
+    m_Localized: Dangerous Zone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380241
+    m_Localized: 'Actions that destroy or rewrite files rather than content.
+
+
+      The
+      <b>file format</b> dropdowns rewrite the level and its metadata on disk. Rewriting
+      in another format <b>deletes the file the old one left behind</b>. Nothing
+      else happens: no reload, no resimulation, no reset of your selection or undo
+      stack, because the model in memory is already exactly what gets written.
+
+
+      <b>Delete</b>
+      removes the level''s folder from disk. There is no undo for that one.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380242
+    m_Localized: Shape editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380243
+    m_Localized: "Build a shape from points and the edges between them.\n\nYou edit
+      points and edges; <b>triangles are derived, never edited</b>. That is what
+      makes a corner shared by three triangles one thing to drag instead of three
+      that come apart.\n\nEdges are an editor concept \u2014 the format stores triangles
+      \u2014 so an edge that closes no loop is dropped on save and reported rather
+      than silently swallowed."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380244
+    m_Localized: Theme editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380245
+    m_Localized: "The slots a theme provides and the colours filling them.\n\nSlots
+      are what level content points at, so <b>renumbering them restyles everything
+      that references them</b> \u2014 a slot's position is its identity.\n\nSave
+      a finished theme to the device-wide library to reuse it in other levels."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380246
+    m_Localized: Effect editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380247
+    m_Localized: 'Author a particle effect and preview it on the canvas.
+
+
+      The
+      parameter groups are the same ones the Effect inspector shows, edited here
+      as a <b>draft</b>: nothing reaches the level until you save.
+
+
+      Save to
+      the device-wide library to reuse the effect across levels.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380248
+    m_Localized: Library
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380249
+    m_Localized: 'Resources saved on <b>this device</b>, shared by every level you
+      open here.
+
+
+      Importing copies the resource <i>into the level</i>, which
+      is what keeps a level portable: it is a folder of files, and it has to carry
+      everything it needs.
+
+
+      The library is therefore a convenience for you,
+      never a dependency for whoever plays your level.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380250
+    m_Localized: Resource metadata
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380251
+    m_Localized: "Title, description, sources, licence and authors for one resource.\n\nThis
+      is how attribution survives: a texture, font or audio file taken from somewhere
+      carries where it came from and under what terms, inside the level, wherever
+      the level goes.\n\nFill it in when you add the resource \u2014 that is the
+      only moment you still remember."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380252
+    m_Localized: Adds one element to the slot you opened this from. Only the new
+      element's own leaf fields are offered here; anything nested keeps its default
+      and is edited in the tree afterwards.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380253
+    m_Localized: "Levels found on this device. A level is a folder \u2014 put one
+      beside the others and it appears here."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380254
+    m_Localized: Create a level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380255
+    m_Localized: "A <b>preset</b> decides what the new level starts with \u2014 an
+      empty one, or a small amount of scaffolding you would otherwise build by hand
+      every time.\n\n<b>Parameters</b> set the things that are awkward to change
+      later: frame length and framerate.\n\nThe two file-format dropdowns pick how
+      the level and its metadata are written to disk. Both can be changed afterwards
+      from the level's Dangerous Zone."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380256
+    m_Localized: Language, and how many resources the game loads at once. <b>Language</b>
+      left empty follows the device.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380257
+    m_Localized: Controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380258
+    m_Localized: "How you steer the player, per device kind \u2014 keyboard and mouse,
+      touchscreen, gamepad and device gyro.\n\nSeveral kinds can be active at once
+      and the <b>priority</b> list decides which one wins when two are, which matters
+      on a laptop with a controller plugged in.\n\nThe summary at the top shows what
+      is active <i>right now</i>, so a control scheme that seems to do nothing is
+      usually one that lost the priority race."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380259
+    m_Localized: Master, game and interface volumes. The game volume scales what
+      a level plays; the interface one scales menu sounds only.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380260
+    m_Localized: Graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380261
+    m_Localized: "<b>Anti-aliasing.</b> MSAA is the default because every shape in
+      this game is real geometry, so every edge that aliases is a real geometric
+      edge \u2014 the one case multisampling resolves exactly, at full sharpness,
+      on every platform. <b>FXAA</b> is the alternative for weaker phones: it costs
+      one full-screen pass no matter how much the level overdraws, while MSAA's cost
+      grows with transparent overdraw. <b>TAA is deliberately not offered</b> \u2014
+      ghosting behind fast bullets is a readability problem in this genre, and its
+      jitter fights the glitch effects.\n\n<b>Framerate.</b> The target is applied
+      manually rather than through vsync. Fixed framerate decouples simulation from
+      display, which is what keeps a level's timing identical on a 60 Hz and a 144
+      Hz screen.\n\n<b>Render scale</b> below 1 is the cheapest thing to give up
+      when a device struggles: it costs sharpness and nothing else."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574528
+    m_Localized: The statistics overlay and where it sits. It draws over every screen
+      and is meant for diagnosing performance, not for playing with.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574529
+    m_Localized: Game Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574530
+    m_Localized: "<b>Autosave</b> writes a copy on a timer and keeps a bounded number
+      of them. It never overwrites your saved level \u2014 the copies are a safety
+      net, not a save.\n\n<b>Camera bounds</b> cap how far the editor viewport may
+      zoom.\n\n<b>Multi-select requires hold</b> and <b>pick invisible</b> change
+      what a click in the viewport means, which is worth knowing when selection suddenly
+      behaves differently than you remember.\n\nThe <b>serialize modes</b> decide
+      how levels are written to disk by default."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574531
+    m_Localized: "<b>Reset</b> restores every setting on every tab to its default.
+      It touches settings only \u2014 your levels are files on disk and are not affected."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23598862156423168
+    m_Localized: Every long-form hint in the editor, in one list. Each row opens
+      the same window the <b>?</b> beside that panel opens.
     m_Metadata:
       m_Items: []
   references:

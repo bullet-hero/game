@@ -112,6 +112,24 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// and a second pool. </summary>
         public Func<int, string> ItemClass { get; set; }
 
+        // A POINT item is one frame wide in the tree and would therefore be drawn one frame wide in
+        // pixels - sub-pixel and unclickable zoomed out, stretched zoomed in. Pinning its screen
+        // width breaks that tie without touching the tree: frames stay the unit of every query,
+        // snap and drag delta, pixels become the unit of the marker itself (TimelineItemGeometry).
+        // The hit test is padded by the same number, so what is drawn is exactly what is clickable.
+        //
+        // Two members rather than one "id -> width" delegate: the hit test has to know the padding
+        // BEFORE it knows which item it hit. Properties rather than Config fields, like
+        // SpanToolsAllowed/ItemClass above - Config is a serialized struct on EditorSettings and a
+        // new field there reads back as 0 out of every existing asset.
+
+        /// <summary> On-screen width of a point item, in pixels, whatever the zoom. 0 = off, every
+        /// item is sized in frame space. </summary>
+        public float PointWidthPx { get; set; }
+        /// <summary> Item id -&gt; is this item a point. Null = every item is one (when
+        /// PointWidthPx &gt; 0), which is what a timeline holding nothing but keyframes wants. </summary>
+        public Func<int, bool> IsPointItem { get; set; }
+
         /// <summary> Optional snapping hooks installed by the owning view. Null = raw frames. They
         /// take the DESIRED result and hand back the frame to actually use, so preview and commit
         /// cannot disagree. </summary>
@@ -245,15 +263,19 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
                 element.CurrentId = id; // kept in sync every Draw so the drag handlers below always know their current id
 
+                var widthPx = ResolveWidthPx(id, item, frameWidth);
+
                 // Position — every Draw, cheap (transform, layout not touched). +startPad shifts
                 // from real frame space into content-local pixel space (see BaseTimelineView.StartPadFrames).
-                element.style.translate = new Translate((item.StartX + startPad) * frameWidth, (item.Lane - _view.MinLane) * laneHeight);
+                element.style.translate = new Translate(
+                    TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth, startPad, widthPx),
+                    (item.Lane - _view.MinLane) * laneHeight);
 
                 // width/height/text INVALIDATE layout — we touch only when there is a reason:
                 // new rental, zoom or data version change (geometry/text/bindings mutation)
                 if (isNew || scaleChanged || sourceChanged)
                 {
-                    element.style.width = item.Width * frameWidth;
+                    element.style.width = widthPx;
                     element.style.height = laneHeight;
                 }
                 if (isNew || sourceChanged)
@@ -320,15 +342,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (e.Area != BaseTimelineView.TimelineArea.Main) return;
             if (!TryContentToFrameLane(e.ContentPosition, out var frame, out var lane)) return;
 
-            _view.QueryTimeline(new TimelineViewport(frame, lane, 0f, 1), _queryResults);
-            if (_queryResults.Length == 0)
+            if (!TryResolveItemAt(e.ContentPosition, lane, out var itemId))
             {
-                // === (new) === клик по пустому месту — ничего не резолвилось под курсором
+                // a click on empty space - nothing resolved under the cursor
                 _emptyAreaClicked.OnNext((frame, lane));
                 return;
             }
 
-            _itemClicked.OnNext(_queryResults[0]);
+            _itemClicked.OnNext(itemId);
         }
 
         // The same point-query OnViewClicked runs, exposed so the view can ask "was there an item
@@ -340,13 +361,53 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public bool TryGetItemAt(float2 contentPosition, out int itemId)
         {
             itemId = 0;
-            if (!TryContentToFrameLane(contentPosition, out var frame, out var lane)) return false;
+            return TryContentToFrameLane(contentPosition, out _, out var lane) &&
+                   TryResolveItemAt(contentPosition, lane, out itemId);
+        }
 
-            _view.QueryTimeline(new TimelineViewport(frame, lane, 0f, 1), _queryResults);
-            if (_queryResults.Length == 0) return false;
+        // The query reaches half a point's width around the clicked frame (nothing pinned - nothing
+        // added, the old zero-width point query), and every candidate is then measured against the
+        // box it is actually DRAWN in: the widened query only offers more candidates, it never
+        // resolves a click onto something the author cannot see under the cursor. Nearest centre
+        // wins, since zoomed far enough out several markers' boxes genuinely overlap.
+        private bool TryResolveItemAt(float2 contentPosition, int lane, out int itemId)
+        {
+            itemId = 0;
 
-            itemId = _queryResults[0];
-            return true;
+            var frameWidth = _config.pixelsPerFrame * _view.Scale;
+            if (frameWidth < 1e-3f) return false;
+
+            var frame = contentPosition.x / frameWidth - _view.StartPadFrames;
+            var tolerance = TimelineItemGeometry.ResolveHitToleranceFrames(PointWidthPx, frameWidth);
+
+            _view.QueryTimeline(new TimelineViewport(frame - tolerance, lane, tolerance * 2f, 1), _queryResults);
+
+            var found = false;
+            var bestDistance = float.MaxValue;
+            for (var i = 0; i < _queryResults.Length; i++)
+            {
+                var id = _queryResults[i];
+                if (!_source.TryGetItem(id, out var item)) continue;
+
+                var widthPx = ResolveWidthPx(id, item, frameWidth);
+                var leftPx = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
+                    _view.StartPadFrames, widthPx);
+                if (!TimelineItemGeometry.TryGetDistanceToCenter(contentPosition.x, leftPx, widthPx, out var distance))
+                    continue;
+                if (found && distance >= bestDistance) continue;
+
+                bestDistance = distance;
+                itemId = id;
+                found = true;
+            }
+
+            return found;
+        }
+
+        private float ResolveWidthPx(int id, in TimelineItem item, float frameWidth)
+        {
+            var isPoint = PointWidthPx > 0f && (IsPointItem == null || IsPointItem(id));
+            return TimelineItemGeometry.ResolveWidthPx(item.Width, frameWidth, isPoint ? PointWidthPx : 0f);
         }
 
         /// <summary>
@@ -457,7 +518,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 if (!_active.TryGetValue(id, out var activeElement)) continue;
                 if (!_source.TryGetItem(id, out var item)) continue;
 
-                var baseX = (item.StartX + _view.StartPadFrames) * frameWidth;
+                var baseX = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
+                    _view.StartPadFrames, ResolveWidthPx(id, item, frameWidth));
                 var baseY = (item.Lane - _view.MinLane) * laneHeight;
                 activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
             }
@@ -618,7 +680,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private void ClearGesturePreview(ItemElement element)
         {
             if (_dragEdge != TimelineItemEdge.None && _source.TryGetItem(_dragItemId, out var item))
-                element.style.width = item.Width * (_config.pixelsPerFrame * _view.Scale);
+                element.style.width = ResolveWidthPx(_dragItemId, item, _config.pixelsPerFrame * _view.Scale);
 
             if (element.Content != null) element.Content.style.translate = new Translate(0f, 0f);
         }

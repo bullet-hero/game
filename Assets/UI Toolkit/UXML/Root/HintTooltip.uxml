@@ -1,0 +1,21 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/HintStyle.uss"/>
+    <!-- safe-area-ignore is MANDATORY here, not cosmetic. This element's own resolvedStyle is read
+         back as the panel size, and Root.WorldToLocal converts the button's rect against it - a
+         safe-area margin would desync both and the tooltip would sit off its button by the inset.
+         Same call the context menu's backdrop makes, for the same reason.
+
+         Unlike the context menu's backdrop this one does NOT pick, and that is the whole difference
+         between a menu and a tooltip. A menu is modal - it earns the right to swallow the press
+         that closes it. A tooltip is not: swallowing the next press would mean that hovering a `?`
+         on the way to a button costs that button its click. Dismissal is driven from the panel root
+         by HintRouter instead, which watches presses and pointer moves without consuming either.
+         The tooltip INSIDE still picks (an Ignore parent does not disable its children), so the
+         pointer can travel onto it to read a long hint. -->
+    <ui:VisualElement name="hint-tooltip-view" class="safe-area-ignore" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+        <ui:VisualElement name="hint-tooltip" class="background bg1 hint-tooltip">
+            <ui:Label name="hint-tooltip-text" class="text1 hint-tooltip-text"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

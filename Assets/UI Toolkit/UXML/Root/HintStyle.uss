@@ -1,0 +1,50 @@
+/* Geometry of the two hint surfaces. The `?` BUTTON itself is not here - it is a control every
+   screen shares, so it lives in Style.uss beside .btn-icon1, which is the same split
+   StatsStyle.uss makes against the shared classes its overlay reuses. */
+
+/* ============================================================
+   tooltip
+   ============================================================ */
+
+/* Placed from code (left/top), so it must not be laid out by the backdrop's flex flow. The max
+   width is what makes a paragraph wrap into a readable column instead of one line as wide as its
+   text - see .hint-tooltip-text for the other half of that. */
+.hint-tooltip {
+    position: absolute;
+    max-width: 720px;
+    padding: 12px;
+}
+
+/* UI Toolkit's Label defaults to WhiteSpace.NoWrap, so without this every hint draws as a single
+   line and max-width above does nothing at all. */
+.hint-tooltip-text {
+    white-space: normal;
+    font-size: 26px;
+}
+
+/* ============================================================
+   window
+   ============================================================ */
+
+.hint-window {
+    position: absolute;
+    top: 12%;
+    right: 18%;
+    bottom: 12%;
+    left: 18%;
+}
+
+.hint-window-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 36px;
+    -unity-text-align: middle-center;
+}
+
+/* Same NoWrap default as the tooltip's text. This one also grows rather than shrinking, so the
+   ScrollView above it has something taller than itself to scroll. */
+.hint-window-body {
+    white-space: normal;
+    flex-shrink: 0;
+    font-size: 26px;
+}

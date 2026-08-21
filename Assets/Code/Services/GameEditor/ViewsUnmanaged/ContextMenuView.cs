@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using BH.Services.GameEditor.Models;
-using BH.Services.GameEditor.Utils;
+using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -61,7 +61,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.SubscribeCallback<PointerDownEvent>(OnBackdropPointerDown).AddTo(_disposables);
 
             // The menu's own size is unknown until UI Toolkit has laid the new items out, and the
-            // placement depends on that size (ContextMenuLayoutMath flips it at an edge). So it opens
+            // placement depends on that size (AnchoredPopupLayoutMath flips it at an edge). So it opens
             // at the press and is corrected on the first geometry pass that follows.
             _menu.RegisterCallback<GeometryChangedEvent>(OnMenuGeometryChanged);
         }
@@ -114,7 +114,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!_pendingPlacement) return;
             _pendingPlacement = false;
 
-            var placed = ContextMenuLayoutMath.Resolve(_anchor.PanelPosition,
+            var placed = AnchoredPopupLayoutMath.Resolve(_anchor.PanelPosition,
                 new float2(_menu.resolvedStyle.width, _menu.resolvedStyle.height),
                 new float2(Root.resolvedStyle.width, Root.resolvedStyle.height));
 

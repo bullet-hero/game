@@ -161,6 +161,22 @@ gets its own instance:
   a `Mathf.Max` against the resolved cutout, never a term added to it, which is the whole of the PC
   story. What the insets are then written to is always a MARGIN, never a padding — see root
   CLAUDE.md, "Safe area".
+- **`Elements/`** — the project's UXML custom controls, and currently only the hint system's:
+  `HintTooltipButton`/`HintWindowButton` (`[UxmlElement]`, one `key` attribute carrying the FULL
+  localization key), `IHintButton`/`HintKind`, the bubbling `HintRequestEvent` they raise, and
+  `LongHoverGesture`. They sit in this assembly rather than in `Services.Root` (which owns the
+  service and both surfaces) because every screen's `.uxml` must be able to instantiate them and
+  `Services.Root` must be able to see them — this is the assembly both sides already reference, so
+  no asmdef changes. `LongHoverGesture` is the hover twin of `Services.GameEditor`'s
+  `LongPressGesture` and a separate type on purpose: the rules INVERT (there `PointerLeave` is
+  deliberately not a cancel, here it IS the cancel; there `PointerDown` arms, here it cancels), and
+  touch refuses to arm at all since a finger has no hover. Read `Services.Root`'s CLAUDE.md,
+  "Hints", for the whole design.
+- **`Utils/AnchoredPopupLayoutMath.cs`** — where a popup of a known size may sit so all of it stays
+  on screen; it FLIPS at an edge rather than sliding, so no item lands under the cursor that opened
+  it. Pure `float2` math, covered by `Tests/AnchoredPopupLayoutMathTests`. It used to be
+  `Services.GameEditor`'s `ContextMenuLayoutMath` and moved here when a second caller appeared —
+  `Services.Root`'s hint tooltip, which that assembly could never have lent it downwards.
 - **`UI/ToggleImageButtonWrapper.cs`** — wraps a `Button` + two `Texture2D`s (enabled/disabled) into a
   boolean toggle: `Value` is a `ReactiveProperty<bool>`, clicking flips it, `SetValue` swaps
   `backgroundImage` and the `:checked` pseudo-state. Used standalone (`new`, not DI) wherever a screen

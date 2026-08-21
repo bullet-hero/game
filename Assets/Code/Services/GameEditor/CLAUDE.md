@@ -271,8 +271,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   boundary), `GizmosMath`/`GizmosShapeFactory` (see "Viewport gizmos" below),
   **`EditorInputRoles`** (the editor's ONE input-ownership table — see its own section below;
   covered by `Tests/EditorInputRolesTests`), `ViewportPointerRoles` (the three-flag result that table
-  hands the viewport — data only, no logic), `ContextMenuLayoutMath` (where an open menu fits, pure,
-  `Tests/ContextMenuLayoutMathTests`), `LongPressGesture`/`SecondaryPressGesture` (the touch and
+  hands the viewport — data only, no logic), `LongPressGesture`/`SecondaryPressGesture` (the touch and
   desktop halves of "open the context menu here"),
   `GridMath` (the viewport grid's virtualization + its half-cell snap step, pure,
   `Tests/GridMathTests`),
@@ -327,7 +326,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   unwrapped - plus scope pinning and the release-on-abandon path), `EditorInputRolesTests` (every
   row of the input-ownership table: viewport roles, the secondary press, the hold, the selection
   click, the shortcut guards, Delete's priority chain and the clipboard's tab routing - it absorbed
-  the old `ViewportPointerRolesTests`/`SelectionClickPolicyTests`), `ContextMenuLayoutMathTests`,
+  the old `ViewportPointerRolesTests`/`SelectionClickPolicyTests`),
   `MultiSelectModeServiceTests` (transitions only: `KeybindingsService` resolves its InputActions at
   field-init, so anything touching `AdditiveClick` or `Initialize` is out of reach in EditMode) and
   `KeySelectionGroupingTests` and `ClipboardDomainPolicyTests` (what a buffer HOLDS - content flags,
@@ -727,6 +726,17 @@ supports.
   and `GetItemTint` deliberately returns **null** for a beat item: the grid's lines already carry the
   segment's colour, and an inline colour outranks any `:checked` rule, which is precisely what made a
   selected segment look unselected.
+- **A keyframe point keeps its size in PIXELS, not in frames** (`TimelineItemsDrawer.PointWidthPx`
+  + its per-item `IsPointItem`, math in `Utils/TimelineItemGeometry`). A point is one frame wide in
+  the segment tree, which is what keeps every query, snap and drag delta in frames - but drawing it
+  one frame wide made the marker sub-pixel and unclickable zoomed out and a stretched bar zoomed in.
+  The pinned box is CENTERED on the item's frame-space centre, so the marker never drifts off the
+  frame it stands for, and the hit test is padded by exactly half that width and then measured
+  against the box each candidate is actually DRAWN in - a widened query only offers more candidates,
+  it never resolves a click onto something the author cannot see under the cursor (nearest centre
+  wins, since zoomed far enough out several markers genuinely overlap). Events pins its keyframe
+  lanes alone: its Beat lane holds real spans, which are still sized in frames. Same reasoning as
+  `InframeSelectionService`'s constant on-screen line weight - a handle's job is to be grabbable.
 - **There is no "focus the playhead" button.** Pressing the frame readout centres the viewport on
   the playhead, holding it keeps the view following (`ConfigData.focusMarkerHoldDelay` before the
   follow engages). A number that already means the playhead needs no icon beside it to say so. The
@@ -1018,7 +1028,9 @@ adding any gesture to this screen.
   once at the press. The editor keeps running under an open menu - the level plays, so the camera
   moves; a timeline scrolls - so resolving "here" when the item is finally clicked would create the
   object somewhere the author never pointed. The surface converts, since only it holds the camera or
-  the scrollers; the menu never interprets it. `Utils/ContextMenuLayoutMath` then flips the menu at a
+  the scrollers; the menu never interprets it. `Services.Shared`'s `AnchoredPopupLayoutMath` (moved
+  out of this folder once `Services.Root`'s hint tooltip needed the same placement, and Root sits
+  BELOW this assembly; tests moved with it to `Services.Shared.Tests`) then flips the menu at a
   screen edge rather than sliding it, so no item ends up under the cursor that opened it.
 - **A timeline's menu belongs to EMPTY SPACE only.** A press landing on a clip, a keyframe or a beat
   segment opens nothing at all (`BaseTimelineView.OpenContextMenu` asks `IsOverItem` →
@@ -1357,6 +1369,17 @@ adding a generator means adding a class in the SDK and nothing at all here.
   parenting, the inframe filter); anything else a row shows (the `Active` checkbox, and object names once they
   stop being derived from the id) is invisible to it and is covered by the `LevelEditor.AnyApplied` /
   `PlayerService.LevelInitialized` subscriptions that invalidate it outright. Extend both together.
+- **Inframes are OFF, and it is a preference rather than a panel toggle.**
+  `GameEditorSettings.RenderInframes` (SDK, per-device `settings.json`, default false) decides
+  whether the objects an effect SPAWNS get rows of their own - engine-owned rows that cannot be
+  selected or edited and that appear and vanish on their own as the playhead moves, i.e. a
+  diagnostic view of the simulation rather than the content the tree exists to navigate. It used to
+  be a `Toggle` inside this panel's own options window, reached by a `…` button beside a
+  "Frame Hierarchy" title - a menu, a title and a header row for one checkbox, all three now gone.
+  It is edited on the **Editor Settings** screen (Home), which writes it through the same
+  `FileLoaderService.DebounceSave` + `GameData.SettingsChanged` pair `SettingsView` uses; the
+  hierarchy reads it live and additionally rebuilds on `OnSettingsChanged`, since nothing simulates
+  a frame while a settings screen is open.
 - **The hierarchy's own styling lives in `UXML/Utils/FrameHierarchyStyle.uss`**, referenced by BOTH
   `FrameHierarchyButton.uxml` (one row: the Active checkbox's size and centring) and
   `EditorScreen.uxml` (the `TreeView` those rows sit in: the muted grey selection, the label-coloured
@@ -1399,9 +1422,9 @@ adding a generator means adding a class in the SDK and nothing at all here.
   the overlay UI. Those calls are gone with the real fix — the UI now renders into its own texture
   (`Services.Root`'s `OverlayUIPanelService` + `Shared`'s `OverlayUICompositeFeature`). If a timeline
   ever draws nothing again, those two are the first thing to check, not this file.
-- `Timelines/Drawers/TimelineItemsDrawer.cs` — clip/point rendering, click resolution via
-  point-query against the same spatial tree, and the drag-to-move gesture (threshold, cosmetic
-  live-preview, commit as `ItemsDragged`).
+- `Timelines/Drawers/TimelineItemsDrawer.cs` — clip/point rendering (points at a pinned pixel width,
+  see `PointWidthPx`), click resolution via a point-query against the same spatial tree, and the
+  drag-to-move gesture (threshold, cosmetic live-preview, commit as `ItemsDragged`).
 - `Timelines/LevelTimelineView.cs` / `LocalTimelineView.cs` — how real level data feeds the
   generic timeline framework (`RebuildFromLevelState`/`RebuildTracks`, full-rebuild-not-diff policy
   on every `LevelEditor.AnyApplied`).

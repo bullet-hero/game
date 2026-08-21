@@ -18,3 +18,16 @@
     width: 30px;
     height: 30px;
 }
+
+/* Guidelines: an area heading and the hint rows under it. The rows are full-width and left-aligned
+   because they are a table of contents, not a row of controls - a centred button label makes a
+   list of thirty of them unreadable. */
+.guidelines-area {
+    -unity-font-style: bold;
+    margin-top: 12px;
+    margin-left: 4px;
+}
+.guidelines-row {
+    -unity-text-align: middle-left;
+    white-space: normal;
+}

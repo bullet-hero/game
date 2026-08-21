@@ -79,6 +79,70 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   This is what makes tearing down a screen (e.g. `ScopeManager.Unload()`) clean up its whole UI tree
   without each screen having to do it manually.
 
+## Hints (the `?` buttons)
+
+A help affordance that reaches every screen, including the shared Settings screen. Three pieces,
+split across two assemblies for one reason each:
+
+- **`Services.Shared`'s `Elements/`** owns the two UXML controls, `HintTooltipButton` and
+  `HintWindowButton` (`[UxmlElement]`, one `key` attribute holding the FULL localization key), the
+  bubbling `HintRequestEvent` they raise, and `LongHoverGesture`. They live there rather than here
+  because both this assembly and every screen's uxml must reach them, and `Services.Shared` is what
+  everything already references - no new asmdef, no asmdef edit.
+- **`Services/HintService.cs`** (registered in `RootScope`, app-wide) resolves a key to text.
+- **`Services/HintRouter.cs`** + **`ViewsUnmanaged/HintTooltipView.cs`/`HintWindowView.cs`**
+  (registered in `RootChildLifetimeScope`, per screen) show it.
+
+**Two element types rather than one with a `kind` attribute**, because the two surfaces were asked
+for as two things that never turn into each other. The split also makes which surface a `?` opens
+readable in the UXML tag, and lets each type carry its own icon through its own USS class.
+
+**The request BUBBLES; the service never queries the tree.** The editor is full of pooled and
+per-opening-cloned subtrees (`RawFieldFactory` rows, `RawAddView`'s regenerated fields, every
+`UXML/Utils/*Item.uxml` row, the timeline drawers' pools, `ContextMenuView`'s rented buttons, every
+search cell). A one-shot `root.Query<...>()` at `Initialize` sees none of them, and re-querying per
+rebind would push hint wiring into every view's bind path. A button registers one handler on ITSELF
+in its own constructor, so it works the instant it exists; the event then reaches the panel root,
+where ONE registration covers every screen and all 22+ modals, since they are all siblings there.
+
+**`GetTableEntry`, never `GetLocalizedString`** - this is the project's first key-name-to-string
+path in C# at all, every other UI string being bound in UXML by numeric entry id.
+`LocalizedStringDatabase` substitutes its `NoTranslationFoundMessage` for a missing key and NEVER
+returns null, so an `IsNullOrEmpty` check would ship "No translation found for '...'" as if it were
+the hint. `result.Entry == null` is the only honest miss. `GetTableEntry` is synchronous and returns
+a `TableEntryResult` rather than an `AsyncOperationHandle`, which is what keeps it compiling without
+the `Unity.ResourceManager` reference this assembly deliberately lacks - the same constraint
+`SettingsApplier.ApplyUnityLocale` documents. Missing keys warn once per key and show
+`missing hint: <key>` rather than an empty surface.
+
+**Nothing is cached.** A cache would need invalidating whenever `SettingsApplier` moves
+`SelectedLocale`, and the language dropdown sits on the very screen a hint can be open over. The
+visible consequence: change language with a hint window open and its text stays stale until it is
+reopened.
+
+**Registered in `RootChildLifetimeScope`, so every screen root asset MUST carry the hint elements**
+- exactly `StatsOverlayView`'s bargain, and the same loud failure if one doesn't.
+`UXML/Root/HintWindow.uxml` and `HintTooltip.uxml` are instanced in `EditorRoot`/`MenuRoot`/
+`GameRoot` as `hint-window-container`/`hint-tooltip-container`. The containers are named `*-container`
+on purpose: `<ui:Instance name="x">` names the TemplateContainer, and `Q("x")` would then hand each
+view the container instead of the backdrop inside it, breaking every `evt.target == Root` dismissal
+check. They sit above every screen and modal but BELOW `error-screen`.
+
+**The tooltip's backdrop does not pick, and the window's does.** That is the whole difference between
+a menu and a tooltip: a modal earns the right to swallow the press that closes it, a tooltip does
+not - hovering a `?` on the way to a button must not cost that button its click. `HintRouter` watches
+presses and pointer moves on the panel root instead, in TrickleDown, consuming nothing.
+
+Placement is `Services.Shared`'s `AnchoredPopupLayoutMath` (moved out of `Services.GameEditor` when
+this needed it, since Root sits below that assembly). It flips at a screen edge rather than sliding;
+`HintTooltipView` then lifts a vertical flip by the anchor's own height, because the shared math
+flips around a POINT and a tooltip is anchored to a RECT.
+
+Keys follow `LocalizationKeyFormat` (`BH.Shared.Utils`): `<scope>_<domain>_<key>`, at least three
+segments, single `_`, kebab-case inside one. A window derives `_header`/`_body` from its base key; a
+tooltip is the key itself. `Services.Editor`'s `HintKeyValidator` (`Tools/Localization/Validate Hint
+Keys`) checks every authored key and catches a key used as both kinds.
+
 ## Views/
 
 New folder, `Assets/Code/Services/Root/Views/` — two screens shared by every `Services.*` scope,

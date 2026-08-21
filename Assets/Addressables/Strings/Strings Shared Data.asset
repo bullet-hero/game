@@ -16,331 +16,687 @@ MonoBehaviour:
   m_TableCollectionNameGuidString: e8e08775e57045841a1ff26de2b75100
   m_Entries:
   - m_Id: 669745934336
-    m_Key: game-name
+    m_Key: root_common_game-name
     m_Metadata:
       m_Items: []
   - m_Id: 1121040461824
-    m_Key: menu__story-btn
+    m_Key: menu_main_story-btn
     m_Metadata:
       m_Items: []
   - m_Id: 1492752265216
-    m_Key: menu__levels-btn
+    m_Key: menu_main_levels-btn
     m_Metadata:
       m_Items: []
   - m_Id: 1633685073920
-    m_Key: menu__multiplayer-btn
+    m_Key: menu_main_multiplayer-btn
     m_Metadata:
       m_Items: []
   - m_Id: 1691163815936
-    m_Key: menu__editor-btn
+    m_Key: menu_main_editor-btn
     m_Metadata:
       m_Items: []
   - m_Id: 1765172310016
-    m_Key: menu__settings-btn
+    m_Key: menu_main_settings-btn
     m_Metadata:
       m_Items: []
   - m_Id: 2062250668032
-    m_Key: menu__quit-window__title
+    m_Key: menu_quit-window_title
     m_Metadata:
       m_Items: []
   - m_Id: 2234493956096
-    m_Key: menu__quit-window__description
+    m_Key: menu_quit-window_description
     m_Metadata:
       m_Items: []
   - m_Id: 2384343855104
-    m_Key: menu__quit-window__quit-btn
+    m_Key: menu_quit-window_quit-btn
     m_Metadata:
       m_Items: []
   - m_Id: 2453537288192
-    m_Key: menu__quit-window__cancel-btn
+    m_Key: menu_quit-window_cancel-btn
     m_Metadata:
       m_Items: []
   - m_Id: 2577801932800
-    m_Key: menu__levels_searchfield__placeholder-text
+    m_Key: menu_levels_searchfield_placeholder-text
     m_Metadata:
       m_Items: []
   - m_Id: 2838146576384
-    m_Key: menu__levels__back-btn
+    m_Key: menu_levels_back-btn
     m_Metadata:
       m_Items: []
   - m_Id: 2974172049408
-    m_Key: menu__levelview__back-btn
+    m_Key: menu_levelview_back-btn
     m_Metadata:
       m_Items: []
   - m_Id: 3013351043072
-    m_Key: menu__levelview__play-btn
+    m_Key: menu_levelview_play-btn
     m_Metadata:
       m_Items: []
   - m_Id: 3077603586048
-    m_Key: menu__levelview__options__title
+    m_Key: menu_levelview_options_title
     m_Metadata:
       m_Items: []
   - m_Id: 3461780860928
-    m_Key: menu__levelview__options-lifes__title
+    m_Key: menu_levelview_options-lifes_title
     m_Metadata:
       m_Items: []
   - m_Id: 3526448640000
-    m_Key: menu__levelview__options-lifes__option-zen
+    m_Key: menu_levelview_options-lifes_option-zen
     m_Metadata:
       m_Items: []
   - m_Id: 4455948349440
-    m_Key: 
+    m_Key: menu_levelview_options-lifes_option-one
     m_Metadata:
       m_Items: []
   - m_Id: 4599473238016
-    m_Key: menu__levelview__options-lifes__option-three
+    m_Key: menu_levelview_options-lifes_option-three
     m_Metadata:
       m_Items: []
   - m_Id: 5052143497216
-    m_Key: menu__levelview__options-lifes__option-custom
+    m_Key: menu_levelview_options-lifes_option-custom
     m_Metadata:
       m_Items: []
   - m_Id: 4669207736320
-    m_Key: menu__levelview__options-speed__title
+    m_Key: menu_levelview_options-speed_title
     m_Metadata:
       m_Items: []
   - m_Id: 4792373473280
-    m_Key: menu__levelview__options-speed__option-half
+    m_Key: menu_levelview_options-speed_option-half
     m_Metadata:
       m_Items: []
   - m_Id: 4866558128128
-    m_Key: menu__levelview__options-speed__option-one
+    m_Key: menu_levelview_options-speed_option-one
     m_Metadata:
       m_Items: []
   - m_Id: 4897004580864
-    m_Key: menu__levelview__options-speed__option-two
+    m_Key: menu_levelview_options-speed_option-two
     m_Metadata:
       m_Items: []
   - m_Id: 4943531995136
-    m_Key: menu__levelview__options-speed__option-custom
+    m_Key: menu_levelview_options-speed_option-custom
     m_Metadata:
       m_Items: []
   - m_Id: 5695797194752
-    m_Key: menu__levelview__options-checkpoints__title
+    m_Key: menu_levelview_options-checkpoints_title
     m_Metadata:
       m_Items: []
   - m_Id: 5813158014976
-    m_Key: menu__levelview__options-autolevel__title
+    m_Key: menu_levelview_options-autolevel_title
     m_Metadata:
       m_Items: []
   - m_Id: 6761431429120
-    m_Key: game__pause-window__title
+    m_Key: game_pause-window_title
     m_Metadata:
       m_Items: []
   - m_Id: 6921142136832
-    m_Key: game__pause-window__continue-btn
+    m_Key: game_pause-window_continue-btn
     m_Metadata:
       m_Items: []
   - m_Id: 7155356266496
-    m_Key: game__pause-window__restart-btn
+    m_Key: game_pause-window_restart-btn
     m_Metadata:
       m_Items: []
   - m_Id: 7232837644288
-    m_Key: game__pause-window__settings-btn
+    m_Key: game_pause-window_settings-btn
     m_Metadata:
       m_Items: []
   - m_Id: 7289259421696
-    m_Key: game__pause-window__exit-btn
+    m_Key: game_pause-window_exit-btn
     m_Metadata:
       m_Items: []
   - m_Id: 65557449142272
-    m_Key: game__result-window__exit-btn
+    m_Key: game_result-window_exit-btn
     m_Metadata:
       m_Items: []
   - m_Id: 65675522994176
-    m_Key: game__result-window__settings-btn
+    m_Key: game_result-window_settings-btn
     m_Metadata:
       m_Items: []
   - m_Id: 65740979302400
-    m_Key: game__result-window__restart-btn
+    m_Key: game_result-window_restart-btn
     m_Metadata:
       m_Items: []
   - m_Id: 74730647842816
-    m_Key: settings__name
+    m_Key: settings_common_title
     m_Metadata:
       m_Items: []
   - m_Id: 74684187537408
-    m_Key: settings__back
+    m_Key: settings_common_back
     m_Metadata:
       m_Items: []
   - m_Id: 82159204823040
-    m_Key: settings__general__title
+    m_Key: settings_general_title
     m_Metadata:
       m_Items: []
   - m_Id: 71510642913280
-    m_Key: settings__general__resource-parallel-load-count
+    m_Key: settings_general_resource-parallel-load-count
     m_Metadata:
       m_Items: []
   - m_Id: 71607652970496
-    m_Key: settings__general__resource-web-timeout
+    m_Key: settings_general_resource-web-timeout
     m_Metadata:
       m_Items: []
   - m_Id: 82217228824576
-    m_Key: settings__controls__title
+    m_Key: settings_controls_title
     m_Metadata:
       m_Items: []
   - m_Id: 71718667808768
-    m_Key: settings__controls__classic-controls-type
+    m_Key: settings_controls_classic-controls-type
     m_Metadata:
       m_Items: []
   - m_Id: 82245401964544
-    m_Key: settings__audio__title
+    m_Key: settings_audio_title
     m_Metadata:
       m_Items: []
   - m_Id: 71776582758400
-    m_Key: settings__audio__volume
+    m_Key: settings_audio_volume
     m_Metadata:
       m_Items: []
   - m_Id: 71836657774592
-    m_Key: settings__audio__game
+    m_Key: settings_audio_game
     m_Metadata:
       m_Items: []
   - m_Id: 71861727129600
-    m_Key: settings__audio__ui
+    m_Key: settings_audio_ui
     m_Metadata:
       m_Items: []
   - m_Id: 82306785603584
-    m_Key: settings__graphics__title
+    m_Key: settings_graphics_title
     m_Metadata:
       m_Items: []
   - m_Id: 72023375605760
-    m_Key: settings__graphics__framerate-target
+    m_Key: settings_graphics_framerate-target
     m_Metadata:
       m_Items: []
   - m_Id: 72077217886208
-    m_Key: settings__graphics__fixed-framerate
+    m_Key: settings_graphics_fixed-framerate
     m_Metadata:
       m_Items: []
   - m_Id: 85869465169920
-    m_Key: settings__graphics__audio__title
+    m_Key: settings_graphics_audio_title
     m_Metadata:
       m_Items: []
   - m_Id: 72209137135616
-    m_Key: settings__graphics__audio__render
+    m_Key: settings_graphics_audio_render
     m_Metadata:
       m_Items: []
   - m_Id: 72274807353344
-    m_Key: settings__graphics__audio__scrub-time
+    m_Key: settings_graphics_audio_scrub-time
     m_Metadata:
       m_Items: []
   - m_Id: 72351210795008
-    m_Key: settings__graphics__audio__use-scrub
+    m_Key: settings_graphics_audio_use-scrub
     m_Metadata:
       m_Items: []
   - m_Id: 72473898381312
-    m_Key: settings__graphics__audio__render-effects
+    m_Key: settings_graphics_audio_render-effects
     m_Metadata:
       m_Items: []
   - m_Id: 72589522759680
-    m_Key: settings__graphics__audio__max-diff-time
+    m_Key: settings_graphics_audio_max-diff-time
     m_Metadata:
       m_Items: []
   - m_Id: 85935756144640
-    m_Key: settings__graphics__effects__title
+    m_Key: settings_graphics_effects_title
     m_Metadata:
       m_Items: []
   - m_Id: 72891428761600
-    m_Key: settings__graphics__effects__render
+    m_Key: settings_graphics_effects_render
     m_Metadata:
       m_Items: []
   - m_Id: 72943635263488
-    m_Key: settings__graphics__effects__framerate-target
+    m_Key: settings_graphics_effects_framerate-target
     m_Metadata:
       m_Items: []
   - m_Id: 73012719644672
-    m_Key: settings__graphics__effects__fixed-framerate
+    m_Key: settings_graphics_effects_fixed-framerate
     m_Metadata:
       m_Items: []
   - m_Id: 73112971898880
-    m_Key: settings__graphics__postprocessing__title
-    m_Metadata:
-      m_Items: []
-  - m_Id: 86089343168512
-    m_Key: settings__graphics__postprocessing__title
+    m_Key: settings_graphics_postprocessing_title
     m_Metadata:
       m_Items: []
   - m_Id: 73306690023424
-    m_Key: settings__graphics__postprocessing__render
+    m_Key: settings_graphics_postprocessing_render
     m_Metadata:
       m_Items: []
   - m_Id: 73354559614976
-    m_Key: settings__graphics__postprocessing__render-bloom
+    m_Key: settings_graphics_postprocessing_render-bloom
     m_Metadata:
       m_Items: []
   - m_Id: 73387291963392
-    m_Key: settings__graphics__postprocessing__render-chroma
+    m_Key: settings_graphics_postprocessing_render-chroma
     m_Metadata:
       m_Items: []
   - m_Id: 73438542163968
-    m_Key: settings__graphics__postprocessing__render-vignette
+    m_Key: settings_graphics_postprocessing_render-vignette
     m_Metadata:
       m_Items: []
   - m_Id: 73508016615424
-    m_Key: settings__graphics__postprocessing__render-lens
+    m_Key: settings_graphics_postprocessing_render-lens
     m_Metadata:
       m_Items: []
   - m_Id: 73576610263040
-    m_Key: settings__graphics__postprocessing__render-grain
+    m_Key: settings_graphics_postprocessing_render-grain
     m_Metadata:
       m_Items: []
   - m_Id: 73618263896064
-    m_Key: settings__graphics__postprocessing__render-motion-blur
+    m_Key: settings_graphics_postprocessing_render-motion-blur
     m_Metadata:
       m_Items: []
   - m_Id: 73688199720960
-    m_Key: settings__graphics__postprocessing__render-color-curves
+    m_Key: settings_graphics_postprocessing_render-color-curves
     m_Metadata:
       m_Items: []
   - m_Id: 73747914027008
-    m_Key: settings__graphics__postprocessing__render-lift-gamma-gain
+    m_Key: settings_graphics_postprocessing_render-lift-gamma-gain
     m_Metadata:
       m_Items: []
   - m_Id: 73819837952000
-    m_Key: settings__graphics__postprocessing__render-shadows-midtones-highlights
+    m_Key: settings_graphics_postprocessing_render-shadows-midtones-highlights
     m_Metadata:
       m_Items: []
   - m_Id: 73941619568640
-    m_Key: settings__graphics__postprocessing__render-white-balance
+    m_Key: settings_graphics_postprocessing_render-white-balance
     m_Metadata:
       m_Items: []
   - m_Id: 73994664931328
-    m_Key: settings__graphics__postprocessing__render-analog-glitch
+    m_Key: settings_graphics_postprocessing_render-analog-glitch
     m_Metadata:
       m_Items: []
   - m_Id: 74043113336832
-    m_Key: settings__graphics__postprocessing__render-digital-glitch
+    m_Key: settings_graphics_postprocessing_render-digital-glitch
     m_Metadata:
       m_Items: []
   - m_Id: 81537822879744
-    m_Key: settings__game-editor__title
+    m_Key: settings_game-editor_title
     m_Metadata:
       m_Items: []
   - m_Id: 74339881316352
-    m_Key: settings__game-editor__autosave
+    m_Key: settings_game-editor_autosave
     m_Metadata:
       m_Items: []
   - m_Id: 74396324065280
-    m_Key: settings__game-editor__autosave-rate
+    m_Key: settings_game-editor_autosave-rate
     m_Metadata:
       m_Items: []
   - m_Id: 74492147134464
-    m_Key: settings__game-editor__max-autosave-files
+    m_Key: settings_game-editor_max-autosave-files
     m_Metadata:
       m_Items: []
   - m_Id: 74544710152192
-    m_Key: settings__game-editor__camera-min-size
+    m_Key: settings_game-editor_camera-min-size
     m_Metadata:
       m_Items: []
   - m_Id: 74585495564288
-    m_Key: settings__game-editor__camera-max-size
+    m_Key: settings_game-editor_camera-max-size
     m_Metadata:
       m_Items: []
   - m_Id: 81597491048448
-    m_Key: settings__other__title
+    m_Key: settings_other_title
     m_Metadata:
       m_Items: []
   - m_Id: 74651455188992
-    m_Key: settings__other__reset
+    m_Key: settings_other_reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229509242880
+    m_Key: settings_graphics_effects_max-scrub-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991616
+    m_Key: hint_editor_hierarchy_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991617
+    m_Key: hint_editor_hierarchy_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991618
+    m_Key: hint_editor_console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991619
+    m_Key: hint_editor_beat-panel_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991620
+    m_Key: hint_editor_beat-panel_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991621
+    m_Key: hint_editor_timeline-level_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991622
+    m_Key: hint_editor_timeline-level_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991623
+    m_Key: hint_editor_timeline-local_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991624
+    m_Key: hint_editor_timeline-local_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991625
+    m_Key: hint_editor_timeline-audio_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991626
+    m_Key: hint_editor_timeline-audio_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229546991627
+    m_Key: hint_editor_timeline-events_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185920
+    m_Key: hint_editor_timeline-events_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185921
+    m_Key: hint_editor_timeline-prefab_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185922
+    m_Key: hint_editor_timeline-prefab_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185923
+    m_Key: hint_editor_inspector-object_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185924
+    m_Key: hint_editor_inspector-object_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185925
+    m_Key: hint_editor_inspector-keyframe_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185926
+    m_Key: hint_editor_inspector-keyframe_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185927
+    m_Key: hint_editor_inspector-effect_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185928
+    m_Key: hint_editor_inspector-effect_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185929
+    m_Key: hint_editor_inspector-audio_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185930
+    m_Key: hint_editor_inspector-audio_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185931
+    m_Key: hint_editor_prefab-mode_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185932
+    m_Key: hint_editor_prefab-mode_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185933
+    m_Key: hint_editor_beat-segment_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185934
+    m_Key: hint_editor_beat-segment_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185935
+    m_Key: hint_editor_generators_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185936
+    m_Key: hint_editor_generators_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185937
+    m_Key: hint_editor_theme-ref_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185938
+    m_Key: hint_editor_theme-ref_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185939
+    m_Key: hint_editor_clipboard_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185940
+    m_Key: hint_editor_clipboard_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185941
+    m_Key: hint_editor_curve-editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185942
+    m_Key: hint_editor_gradient-editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185943
+    m_Key: hint_editor_search-picker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185944
+    m_Key: hint_editor_search-palette_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185945
+    m_Key: hint_editor_search-palette_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185946
+    m_Key: hint_editor_interop-report
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185947
+    m_Key: hint_level_play_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185948
+    m_Key: hint_level_play_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185949
+    m_Key: hint_level_core_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185950
+    m_Key: hint_level_core_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185951
+    m_Key: hint_level_metadata_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185952
+    m_Key: hint_level_metadata_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229551185953
+    m_Key: hint_level_resources-textures_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380224
+    m_Key: hint_level_resources-textures_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380225
+    m_Key: hint_level_resources-fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380226
+    m_Key: hint_level_resources-audios
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380227
+    m_Key: hint_level_resources-shapes_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380228
+    m_Key: hint_level_resources-shapes_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380229
+    m_Key: hint_level_resources-themes_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380230
+    m_Key: hint_level_resources-themes_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380231
+    m_Key: hint_level_resources-effects_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380232
+    m_Key: hint_level_resources-effects_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380233
+    m_Key: hint_level_resources-prefabs_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380234
+    m_Key: hint_level_resources-prefabs_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380235
+    m_Key: hint_level_rules_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380236
+    m_Key: hint_level_rules_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380237
+    m_Key: hint_level_font-cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380238
+    m_Key: hint_level_raw_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380239
+    m_Key: hint_level_raw_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380240
+    m_Key: hint_level_dangerous_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380241
+    m_Key: hint_level_dangerous_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380242
+    m_Key: hint_level_shape-editor_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380243
+    m_Key: hint_level_shape-editor_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380244
+    m_Key: hint_level_theme-editor_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380245
+    m_Key: hint_level_theme-editor_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380246
+    m_Key: hint_level_effect-editor_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380247
+    m_Key: hint_level_effect-editor_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380248
+    m_Key: hint_level_library-browser_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380249
+    m_Key: hint_level_library-browser_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380250
+    m_Key: hint_level_resource-meta_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380251
+    m_Key: hint_level_resource-meta_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380252
+    m_Key: hint_level_raw-add
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380253
+    m_Key: hint_editor-settings_open-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380254
+    m_Key: hint_editor-settings_create-level_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380255
+    m_Key: hint_editor-settings_create-level_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380256
+    m_Key: hint_settings_general
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380257
+    m_Key: hint_settings_controls_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380258
+    m_Key: hint_settings_controls_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380259
+    m_Key: hint_settings_audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380260
+    m_Key: hint_settings_graphics_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229555380261
+    m_Key: hint_settings_graphics_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574528
+    m_Key: hint_settings_interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574529
+    m_Key: hint_settings_game-editor_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574530
+    m_Key: hint_settings_game-editor_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23596229559574531
+    m_Key: hint_settings_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23598862156423168
+    m_Key: hint_editor-settings_guidelines
     m_Metadata:
       m_Items: []
   m_Metadata:

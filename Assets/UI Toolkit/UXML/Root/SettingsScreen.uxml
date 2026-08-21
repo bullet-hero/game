@@ -17,6 +17,9 @@
         </ui:VisualElement>
         <ui:TabView name="" class="tabview1" style="width: 70%; font-size: 32px;">
             <ui:Tab label="General">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general"/>
+                </ui:VisualElement>
                 <ui:ScrollView name="" class="scrollview1">
                     <ui:IntegerField label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count" class="field1">
                         <Bindings>
@@ -36,6 +39,9 @@
                 </Bindings>
             </ui:Tab>
             <ui:Tab label="Controls">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_controls"/>
+                </ui:VisualElement>
                 <ui:ScrollView class="scrollview1">
                     <ui:Button text="Reset Controls" name="controls-reset" class="btn1" style="width: 100%;"/>
                     <ui:Instance template="ControlsActivePanel" name="controls-active-summary"/>
@@ -49,6 +55,9 @@
                 </Bindings>
             </ui:Tab>
             <ui:Tab label="Audio">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio"/>
+                </ui:VisualElement>
                 <ui:ScrollView class="scrollview1">
                     <ui:Slider label="Volume" value="42" high-value="1" name="audio-volume" class="slider1">
                         <Bindings>
@@ -71,6 +80,9 @@
                 </Bindings>
             </ui:Tab>
             <ui:Tab label="Graphics">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_graphics"/>
+                </ui:VisualElement>
                 <ui:ScrollView class="scrollview1">
                     <ui:DropdownField label="Framerate Target" name="graphics-framerate-target" choices="Default,Screen Hz,Fixed" index="1" class="dropdown2">
                         <Bindings>
@@ -136,7 +148,7 @@
                     </ui:IntegerField>
                     <ui:FloatField label="Max Scrub Time" value="0.5" name="graphics-effects-max-scrub-time" class="field1">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73112971898880)"/>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(23596229509242880)"/>
                         </Bindings>
                     </ui:FloatField>
                     <ui:IntegerField label="Replay Step Budget" value="32" name="graphics-effects-replay-step-budget" class="field1"/>
@@ -217,6 +229,9 @@
                 </Bindings>
             </ui:Tab>
             <ui:Tab label="Interface">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface"/>
+                </ui:VisualElement>
                 <ui:ScrollView class="scrollview1">
                     <ui:Label text="Statistics Overlay" class="header text1" style="-unity-font-style: bold;"/>
                     <ui:Toggle label="Show Statistics" name="interface-stats-active" tooltip="Draws a diagnostics readout over every screen: frame timings, per-frame buffer usage, level size and process memory. Never interactive - clicks pass through it." class="toggle1"/>
@@ -243,6 +258,9 @@
                 </ui:ScrollView>
             </ui:Tab>
             <ui:Tab label="Game Editor">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_game-editor"/>
+                </ui:VisualElement>
                 <ui:ScrollView class="scrollview1">
                     <ui:Toggle label="Auto Save" name="game-editor-autosave" value="true" class="toggle1">
                         <Bindings>
@@ -283,6 +301,9 @@
                 </Bindings>
             </ui:Tab>
             <ui:Tab label="Other">
+                <ui:VisualElement class="hint-row">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_other"/>
+                </ui:VisualElement>
                 <ui:ScrollView class="scrollview1">
                     <ui:Button text="Reset Settings To Default" name="reset" class="btn1" style="margin-top: 6px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px;">
                         <Bindings>

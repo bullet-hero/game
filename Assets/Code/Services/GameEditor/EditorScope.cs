@@ -195,6 +195,7 @@ namespace BH.Services.GameEditor
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");
             builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
+            builder.RegisterViewUnmanaged<GuidelinesView>(root, "guidelines-view");
             
             builder.RegisterView<LevelSettingsView>(root, "level-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelView>(root, "play-view");
