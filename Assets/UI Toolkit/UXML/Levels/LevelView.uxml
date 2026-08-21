@@ -118,14 +118,20 @@
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
-            <ui:Label text="Authors" class="text1" style="font-size: 36px; -unity-text-align: middle-center;"/>
+            <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:Label text="Authors" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_level-preview_authors" class="hint-btn--fill"/>
+            </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="authors-list" class="scrollview1" style="flex-grow: 1;"/>
             <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="level-licenses-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
-            <ui:Label text="Licenses" class="text1" style="font-size: 36px; -unity-text-align: middle-center;"/>
+            <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:Label text="Licenses" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+                <BH.Services.Shared.Elements.HintWindowButton key="hint_level-preview_licenses" class="hint-btn--fill"/>
+            </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="licenses-list" class="scrollview1" style="flex-grow: 1;"/>
             <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>
         </ui:VisualElement>

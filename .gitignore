@@ -106,8 +106,3 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
-
-# Local tooling for the localization Google Sheet: a virtualenv and the service account key.
-# The key is a password to the sheet and must never be committed.
-Localization/.venv/
-Localization/*.credentials.json

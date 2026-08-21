@@ -17,20 +17,29 @@ namespace BH.Services.GameEditor.Utils
         /// </summary>
         public static int GetActiveFrame(EditorPanelsService panels, PrefabModeService prefabMode, PlayData playData)
         {
-            if (!panels.IsPrefabTimelineActive || prefabMode.ActivePlacement is not { } placement)
+            if (!panels.IsPrefabTimelineActive || !prefabMode.IsActive)
                 return playData.frameLevel;
 
             return GetPrefabLocalFrame(prefabMode, playData);
         }
 
+        // A session opened from the resource list has no placement at all (see PrefabModeService
+        // .EnterPrefabMode(PrefabId)), and then NOTHING maps the level's clock onto the template's
+        // own time - the level's playhead is a number from an unrelated timeline, so handing it over
+        // would drop the object at whatever frame the level happened to be paused on, routinely past
+        // the template's own FrameDuration. The template's own start is the one answer that is
+        // always inside it.
+
         /// <summary>
         /// The playhead converted into the active placement's own local frames, regardless of which
         /// tab is up - for callers writing into a template while looking elsewhere. Falls back to
-        /// the global frame when Prefab Mode is not active.
+        /// the global frame when Prefab Mode is not active, and to the template's first frame when
+        /// it is active without a placement.
         /// </summary>
         public static int GetPrefabLocalFrame(PrefabModeService prefabMode, PlayData playData)
         {
-            if (prefabMode.ActivePlacement is not { } placement) return playData.frameLevel;
+            if (!prefabMode.IsActive) return playData.frameLevel;
+            if (prefabMode.ActivePlacement is not { } placement) return 0;
 
             var clampedGlobalFrame = math.max(playData.frameLevel, placement.Span.StartFrame);
             return math.clamp(placement.Span.ToLocalFrame(clampedGlobalFrame),

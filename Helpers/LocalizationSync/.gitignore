@@ -1,0 +1,9 @@
+# Everything in this folder that is a secret or a local artefact.
+#
+# .token.json is the cached OAuth refresh token - it grants the same access the consent screen did,
+# so it is a credential and never belongs in the repository.
+# Backups/ is written on every pull, so it grows without bound and is worth nothing to anyone else.
+.venv/
+__pycache__/
+.token.json
+Backups/

@@ -15,6 +15,22 @@ namespace BH.Services.GameEditor.Utils
     /// <summary> Turns a generator's NameKey / field key into the text a form shows. </summary>
     public static class GeneratorTextService
     {
+        // A hint key is the generator's OWN key with one prefix in front of it, and that is the whole
+        // mechanism: the key lives in code, the text lives in the string table, and a generator added
+        // later gets a hint by existing rather than by anyone remembering to register it. The same
+        // rule covers a form section, since a section key is already snake_case too.
+        //
+        // "gen_bullet_wave" -> "hint_gen_bullet_wave", which satisfies the project's key grammar
+        // (>= 3 segments, single underscores, lower case) without any rewriting.
+
+        /// <summary> The localization key of a generator's own hint. </summary>
+        public static string HintKey(IGenerator generator) => HintPrefix + generator.NameKey;
+
+        /// <summary> The localization key of a form section's hint. </summary>
+        public static string SectionHintKey(string sectionKey) => HintPrefix + sectionKey;
+
+        private const string HintPrefix = "hint_";
+
         /// <summary> "gen_bullet_wave" -> "Bullet Wave", "mod_stagger" -> "Stagger". The kind
         /// prefix is dropped: the UI already groups by kind, so repeating it in every row is noise. </summary>
         public static string GeneratorLabel(IGenerator generator) => Humanize(StripKindPrefix(generator.NameKey));

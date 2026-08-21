@@ -516,7 +516,7 @@
 .hint-btn {
     transition-duration: var(--transition-duration);
     width: var(--size-image-width);
-    height: var(--size-image-width);
+    aspect-ratio: 1;
     min-width: 0;
     min-height: 0;
     border-radius: 50%;
@@ -529,6 +529,33 @@
     -unity-background-image-tint-color: var(--color-foreground1);
     -unity-background-scale-mode: scale-to-fit;
     background-size: 60%;
+}
+
+/* A hint button is embedded into rows of wildly different heights - a 50px toolbar strip, a 60px
+   field row, a modal title bar, a 30px list row - so it takes its size from WHERE IT IS rather than
+   carrying one. `aspect-ratio: 1` above is what keeps it round however it is sized, so a call site
+   sets ONE dimension and never both; the same bargain `.btn-icon1` already makes with its own call
+   sites, which all supply their own height.
+
+   `--fill` is the common case: square, as tall as the row it sits in. `--small` is for a row that
+   is shorter than the default and has no fixed height to fill. */
+.hint-btn--fill {
+    height: 100%;
+    width: auto;
+    margin: 1px;
+}
+.hint-btn--small {
+    width: 28px;
+    margin: 2px;
+}
+
+/* A settings row. The size is written out rather than taken as `height: 100%` because a percentage
+   height needs a parent whose height is DEFINITE, and these rows are sized by the field inside them
+   - so the percentage would resolve against nothing and collapse. `--size-field-min-height` is that
+   field's own height, which is what makes the button fill the row it sits in. */
+.hint-btn--field {
+    width: var(--size-field-min-height);
+    margin: 0 4px;
 }
 .hint-btn:enabled:hover {
     transition-duration: var(--transition-duration);

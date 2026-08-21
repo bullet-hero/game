@@ -378,8 +378,9 @@ one whenever a direct edit lands on a materialized child outside Prefab Mode. Ed
 (inside Prefab Mode) records nothing — that's a template change, not an override.
 
 The in-game editor exposes this as **Prefab Mode**: `Services.GameEditor`'s `PrefabModeService`
-repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at a placement's referenced template (no
-synthetic `Level`/isolated undo stack) so every existing operation/view keeps working against
+repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at a template — reached either through a
+placement that references it or straight off the level's prefab list (no
+synthetic `Level`/isolated undo stack) — so every existing operation/view keeps working against
 whichever scope is currently active — see `GameEditor`'s own CLAUDE.md ("Prefab Mode /
 `TargetScope`" section) for how `LevelEditorOperation.TargetScope`/`TargetCounter` thread this
 through the operation/undo-redo layer, and `Services.GameEditor`'s CLAUDE.md for the UI side
@@ -390,6 +391,17 @@ template while already inside another Prefab Mode session) isn't supported yet.
 ### Level data / SDK
 
 Level format models, serialization, validation rules, and Roslyn source generators live in `Assets/Plugins/BulletHeroSDK` (namespace `BH.SDK.*`), a separate git submodule/repo (`vertoker/bullet-hero-sdk`) — see Rule 4. Check its own README/TODO before making structural changes, and prefer editing the submodule's repo directly over patching it in place here.
+
+### Localization
+
+**Any task touching UI strings, localization keys, the string table, the localization CSV or the
+Google Sheet starts by reading `Assets/Addressables/CLAUDE.md`.** It carries the key grammar, which
+of the three copies is authoritative, the sync tool, and a list of traps that have already cost a
+session each — including two (`GetLocalizedString` never returning null for a missing key, and
+`Csv.Export` silently corrupting an entry whose key is empty) that fail quietly rather than loudly.
+
+Note that a LEVEL's own strings are a different system entirely — inline per-language text with no
+keys, resolved through `BH.Core.Services.LocalizationService`. That file explains the split.
 
 ### Third-party & vendored code
 

@@ -72,6 +72,7 @@ namespace BH.Services.GameEditor.Inspector
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(BindDisposables);
         }
+
         protected override void UnbindImpl()
         {
         }
@@ -84,7 +85,10 @@ namespace BH.Services.GameEditor.Inspector
             if (objects.Count == 0) return;
 
             var template = GameData.ValidLevel && Object.PrefabId.IsEnabled()
-                && GameData.Level.Resources.Prefabs.TryGetValue(Object.PrefabId, out var found) ? found : null;
+                                               && GameData.Level.Resources.Prefabs.TryGetValue(Object.PrefabId,
+                                                   out var found)
+                ? found
+                : null;
 
             // A dangling id shows the id rather than "Select prefab object": the placement DOES
             // reference a template, it is the template that is gone, and the two states are not the
@@ -102,8 +106,14 @@ namespace BH.Services.GameEditor.Inspector
             // Prefab" stays disabled (not hidden) while ANY OTHER placement is being edited.
             // Prefab Mode edits ONE template through ONE placement, so both buttons are single-
             // target by nature - a multi-selection has no answer for "which one am I editing".
+            //
+            // ActivePlacement is null-checked rather than assumed present while active: a session
+            // opened from the resource list has no placement to attribute itself to (see
+            // PrefabModeService.EnterPrefabMode(PrefabId)), and a nested placement selected inside
+            // that session binds this view with IsActive already true.
             var isEditingThis = !IsMulti && _prefabModeService.IsActive
-                && _prefabModeService.ActivePlacement.ObjectId == Object.ObjectId;
+                                         && _prefabModeService.ActivePlacement is { } activePlacement
+                                         && activePlacement.ObjectId == Object.ObjectId;
             _editPrefab.style.display = isEditingThis ? DisplayStyle.None : DisplayStyle.Flex;
             _editPrefab.SetEnabled(!IsMulti && template != null && !_prefabModeService.IsActive);
             _saveClosePrefab.style.display = isEditingThis ? DisplayStyle.Flex : DisplayStyle.None;
@@ -127,7 +137,8 @@ namespace BH.Services.GameEditor.Inspector
             foreach (var pair in Object.ObjectIds)
             {
                 var innerName = template != null && template.Objects.TryGetValue(pair.Key, out var innerObj)
-                    ? innerObj.Name : "?";
+                    ? innerObj.Name
+                    : "?";
                 _objectIdsList.Add(CreateRow($"{innerName} ({pair.Key.value}) -> {pair.Value.value}"));
             }
 
@@ -136,7 +147,8 @@ namespace BH.Services.GameEditor.Inspector
             foreach (var pair in Object.Modifications)
             {
                 var innerName = template != null && template.Objects.TryGetValue(pair.Key.ObjectId, out var innerObj)
-                    ? innerObj.Name : "?";
+                    ? innerObj.Name
+                    : "?";
                 var mod = pair.Value;
                 var text = $"{innerName} ({pair.Key.ObjectId.value}) . {mod.Key.Path} = {mod.Value}";
                 _modificationsList.Add(CreateModificationRow(text, pair.Key));
@@ -178,14 +190,17 @@ namespace BH.Services.GameEditor.Inspector
                 SearchPayload.Of(Object.PrefabId),
                 payload => OnPrefabPicked(payload.AsPrefabId())));
         }
+
         private void OnEditPrefabClicked(ClickEvent evt)
         {
             _prefabModeService.EnterPrefabMode(Object);
         }
+
         private void OnSaveClosePrefabClicked(ClickEvent evt)
         {
             _prefabModeService.ExitPrefabMode();
         }
+
         private void OnClearModificationsClicked(ClickEvent evt)
         {
             ExecuteForAll<OpLevelObjectClearModifications>((operation, obj) =>
@@ -195,12 +210,14 @@ namespace BH.Services.GameEditor.Inspector
                 return true;
             });
         }
+
         private void OnDeleteModificationClicked(ModificationKey key)
         {
             var operation = OperationPool.Get<OpLevelObjectRemoveModifications>();
             operation.Init(Object.ObjectId, new[] { key });
             Editor.Execute(operation, GameData);
         }
+
         private void OnPrefabPicked(PrefabId prefabId)
         {
             ExecuteForAll<OpLevelObjectPrefabId>((operation, obj) =>

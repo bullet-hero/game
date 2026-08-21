@@ -58,7 +58,7 @@
 "settings_graphics_effects_render","72891428761600","","Render","","Отрисовка",""
 "settings_graphics_effects_framerate-target","72943635263488","","Framerate Target","","Тип целевой частоты обновления симуляции",""
 "settings_graphics_effects_fixed-framerate","73012719644672","","Fixed Framerate","","Фиксированная частота обновления симуляции",""
-"settings_graphics_postprocessing_title","73112971898880","","","","",""
+"settings_graphics_postprocessing_title","73112971898880","","Graphics Post Processing","","Графика Постобработка",""
 "settings_graphics_postprocessing_render","73306690023424","","Render","","Отрисовка всех эффектов",""
 "settings_graphics_postprocessing_render-bloom","73354559614976","","Render ""Bloom""","","Отрисовка эффекта ""Свечение""",""
 "settings_graphics_postprocessing_render-chroma","73387291963392","","Render ""Chroma""","","Отрисовка эффекта ""Хроматическая аберрация""",""
@@ -80,9 +80,9 @@
 "settings_game-editor_camera-max-size","74585495564288","","Camera Max Size","","Максимальный размер камеры редактора",""
 "settings_other_title","81597491048448","","Other","","Прочее",""
 "settings_other_reset","74651455188992","","Reset Settings To Default","","Сбросить настройки до значений по умолчанию",""
-"settings_graphics_effects_max-scrub-time","","","Max Scrub Time","","Макс. время перемотки",""
-"hint_editor_hierarchy_header","","","Hierarchy","","Иерархия",""
-"hint_editor_hierarchy_body","","","Every object alive on the <b>current frame</b>, nested by parent.
+"settings_graphics_effects_max-scrub-time","23596229509242880","","Max Scrub Time","","Макс. время перемотки",""
+"hint_editor_hierarchy_header","23596229546991616","","Hierarchy","","Иерархия",""
+"hint_editor_hierarchy_body","23596229546991617","","Every object alive on the <b>current frame</b>, nested by parent.
 
 An object appears here only while the playhead is inside its span, so the list changes as you scrub — an empty hierarchy usually means the playhead is past the end of your content.
 
@@ -95,19 +95,19 @@ Right-click a row for its actions; hold a row on touch for the same menu.","","�
 <b>Родительство</b> составляет трансформы, а слои складываются по цепочке: порядок отрисовки потомка — его собственный слой плюс слои всех предков. Поэтому смена родителя двигает объект и в порядке отрисовки, и перебрасывает случайные значения под ним: случайность адресуется эффективным слоем.
 
 Правый клик по строке — её действия; на тач-экране то же меню открывается удержанием.",""
-"hint_editor_console","","","Everything the editor has logged this session — level load reports, generator results, import warnings. <b>Clear</b> empties it; the gear filters which severities are shown.","","Всё, что редактор записал за сессию: отчёты загрузки уровня, результаты генераторов, предупреждения импорта. <b>Clear</b> очищает список, шестерёнка фильтрует по важности.",""
-"hint_editor_beat-panel_header","","","Beat grid","","Сетка долей",""
-"hint_editor_beat-panel_body","","","Authoring metadata, not a game mechanic — <b>nothing in playback reads it</b>. It exists so you can place content on the music and so generators can act on the beats you actually see.
+"hint_editor_console","23596229546991618","","Everything the editor has logged this session — level load reports, generator results, import warnings. <b>Clear</b> empties it; the gear filters which severities are shown.","","Всё, что редактор записал за сессию: отчёты загрузки уровня, результаты генераторов, предупреждения импорта. <b>Clear</b> очищает список, шестерёнка фильтрует по важности.",""
+"hint_editor_beat-panel_header","23596229546991619","","Beat grid","","Сетка долей",""
+"hint_editor_beat-panel_body","23596229546991620","","Authoring metadata, not a game mechanic — <b>nothing in playback reads it</b>. It exists so you can place content on the music and so generators can act on the beats you actually see.
 
 The map is a list of <b>segments</b>, each a stretch of constant tempo (BPM, phase offset, beats per bar). Segments never overlap, and the gaps are the point: an intro with no percussion, a break, the tail after the song — a single tempo track could not express any of those.
 
-<b>TAP</b> (hotkey T) records taps at the playhead; <b>Create from taps</b> turns them into one segment spanning the first tap to the last. Where the beats fall is always derived from the segment's own start, never accumulated, so the error stays under half a frame instead of drifting.","","Это метаданные для авторинга, а не механика — <b>воспроизведение их не читает</b>. Они нужны, чтобы класть контент на музыку и чтобы генераторы работали по тем же долям, что видите вы.
+<b>TAP</b> records taps at the playhead; <b>Create from taps</b> turns them into one segment spanning the first tap to the last. Where the beats fall is always derived from the segment's own start, never accumulated, so the error stays under half a frame instead of drifting.","","Это метаданные для авторинга, а не механика — <b>воспроизведение их не читает</b>. Они нужны, чтобы класть контент на музыку и чтобы генераторы работали по тем же долям, что видите вы.
 
 Карта — список <b>сегментов</b>, каждый с постоянным темпом (BPM, смещение фазы, долей в такте). Сегменты не пересекаются, и дыры между ними — смысл конструкции: вступление без ударных, брейк, хвост после трека. Одна дорожка ключей ничего из этого выразить не смогла бы.
 
-<b>TAP</b> (горячая клавиша T) записывает отбивку на плейхеде, <b>Create from taps</b> превращает её в сегмент от первого тапа до последнего. Положение долей всегда считается от начала самого сегмента и не накапливается, поэтому ошибка не превышает половины кадра.",""
-"hint_editor_timeline-level_header","","","Level timeline","","Таймлайн уровня",""
-"hint_editor_timeline-level_body","","","One clip per object; the lane it sits in is its <b>layer</b>.
+<b>TAP</b> записывает отбивку на плейхеде, <b>Create from taps</b> превращает её в сегмент от первого тапа до последнего. Положение долей всегда считается от начала самого сегмента и не накапливается, поэтому ошибка не превышает половины кадра.",""
+"hint_editor_timeline-level_header","23596229546991621","","Level timeline","","Таймлайн уровня",""
+"hint_editor_timeline-level_body","23596229546991622","","One clip per object; the lane it sits in is its <b>layer</b>.
 
 A clip is a <b>span</b>: half-open, so an object covering frames 10-19 ends exactly where one starting at 20 begins, and the two never both draw on the shared frame.
 
@@ -120,8 +120,8 @@ The three tools live in the button strip: <b>Selection</b> picks and drags, <b>T
 Отрезок потомка обязан лежать внутри родительского, но это <b>вычисляется при чтении, а не записывается</b>: сжатие родителя обрезает то, что играют потомки, не трогая авторские значения, поэтому обратное растягивание всё возвращает. Корневой объект за концом уровня — легальные данные, он просто не играет.
 
 Три инструмента в полосе кнопок: <b>Selection</b> выделяет и двигает, <b>Trim</b> тянет край, <b>Blade</b> режет клип под курсором. Меню открывается правым кликом по <i>пустому месту</i>: нажатие на клип принадлежит перетаскиванию, ради которого вы туда и целились.",""
-"hint_editor_timeline-local_header","","","Local timeline","","Локальный таймлайн",""
-"hint_editor_timeline-local_body","","","The keyframes of the <b>selected object</b>, one lane per animatable track — position, rotation, scale, size, anchors, pivot, colour, UV, font size.
+"hint_editor_timeline-local_header","23596229546991623","","Local timeline","","Локальный таймлайн",""
+"hint_editor_timeline-local_body","23596229546991624","","The keyframes of the <b>selected object</b>, one lane per animatable track — position, rotation, scale, size, anchors, pivot, colour, UV, font size.
 
 Frames here are <b>local to the object's span</b>, so moving the object moves its whole animation with it.
 
@@ -134,8 +134,8 @@ Blending happens between neighbouring keyframes only; the span decides which fra
 <b>Пустая дорожка — это корректные данные</b>, а не пропуск: дорожка без ключей использует значение по умолчанию, поэтому новый объект ничего не анимирует, пока вы не поставите ключ.
 
 Интерполяция идёт только между соседними ключами; отрезок решает, какие кадры существуют, но не то, как они смешиваются.",""
-"hint_editor_timeline-audio_header","","","Audio timeline","","Аудио-таймлайн",""
-"hint_editor_timeline-audio_body","","","The level's audio tracks, drawn with their waveforms so you can line content up with what you hear.
+"hint_editor_timeline-audio_header","23596229546991625","","Audio timeline","","Аудио-таймлайн",""
+"hint_editor_timeline-audio_body","23596229546991626","","The level's audio tracks, drawn with their waveforms so you can line content up with what you hear.
 
 <b>Span Fit</b> in the inspector resizes a track to its clip's real length — it is disabled without a resolvable clip, and at speed 0, because a frozen track has no length to fit.
 
@@ -144,8 +144,8 @@ The inspector's <b>Volume</b> slider is the track's fader. It is not the keyfram
 <b>Span Fit</b> в инспекторе подгоняет дорожку под реальную длину клипа. Кнопка недоступна без разрешимого клипа и при скорости 0: у замороженной дорожки нет длины.
 
 Ползунок <b>Volume</b> в инспекторе — это фейдер дорожки, а не её ключевая громкость. Ключевая живёт на дорожке Volume локального таймлайна, и при воспроизведении они перемножаются.",""
-"hint_editor_timeline-events_header","","","Events timeline","","Таймлайн событий",""
-"hint_editor_timeline-events_body","","","Level-wide keyframes that belong to no object: camera position, rotation, zoom, pivot and shake; markers and checkpoints; the screen limit; background and theme; every post-processing effect; and the player's visibility, control, collision, size and speed.
+"hint_editor_timeline-events_header","23596229546991627","","Events timeline","","Таймлайн событий",""
+"hint_editor_timeline-events_body","23596229551185920","","Level-wide keyframes that belong to no object: camera position, rotation, zoom, pivot and shake; markers and checkpoints; the screen limit; background and theme; every post-processing effect; and the player's visibility, control, collision, size and speed.
 
 The <b>Beat</b> lane is the exception on this screen: its items carry a span, which makes it the only lane Trim and Blade act on.
 
@@ -154,8 +154,8 @@ A themeable colour can reference the level's theme instead of holding a literal,
 Дорожка <b>Beat</b> — исключение на этом экране: её элементы имеют отрезок, и только на неё действуют Trim и Blade.
 
 Цвет может ссылаться на тему уровня вместо литерала, поэтому смена темы перекрашивает всё, что на неё ссылается, разом.",""
-"hint_editor_timeline-prefab_header","","","Prefab timeline","","Таймлайн префаба",""
-"hint_editor_timeline-prefab_body","","","Prefab Mode's own timeline, over the <b>template's</b> objects.
+"hint_editor_timeline-prefab_header","23596229551185921","","Prefab timeline","","Таймлайн префаба",""
+"hint_editor_timeline-prefab_body","23596229551185922","","Prefab Mode's own timeline, over the <b>template's</b> objects.
 
 It is bounded by the template's own frame length, not by any placement's span — a template is edited as a self-contained little level, and one template can be placed many times at different lengths.
 
@@ -164,8 +164,8 @@ It shares no selection with the rest of the editor and shows no live preview tie
 Он ограничен длиной самого шаблона, а не отрезком какой-либо его установки: шаблон правится как маленький самостоятельный уровень, а поставить его можно много раз и с разной длиной.
 
 Выделение с остальным редактором не разделяется, живого предпросмотра конкретной установки нет. Правки здесь меняют шаблон, и изменение расходится по всем установкам, которые на него ссылаются.",""
-"hint_editor_inspector-object_header","","","Object inspector","","Инспектор объекта",""
-"hint_editor_inspector-object_body","","","The selected object's own fields. Every type shows the shared rect fields; Shape, Effect, Text and Prefab objects add their own below them.
+"hint_editor_inspector-object_header","23596229551185923","","Object inspector","","Инспектор объекта",""
+"hint_editor_inspector-object_body","23596229551185924","","The selected object's own fields. Every type shows the shared rect fields; Shape, Effect, Text and Prefab objects add their own below them.
 
 <b>Active</b> gates rendering <i>and</i> collision, and is inherited by children — an object hidden here cannot kill the player, which the old visibility flag got wrong.
 
@@ -178,8 +178,8 @@ A field edited on an object that came from a prefab records a <b>per-instance ov
 <b>Layer</b> задаётся относительно родителя, а не абсолютно. Рядом показан глобальный слой только для чтения — именно его использует рендер: ваш слой плюс слои всех предков.
 
 Правка поля у объекта, пришедшего из префаба, записывает <b>переопределение экземпляра</b>; галочка рядом показывает его и откатывает.",""
-"hint_editor_inspector-keyframe_header","","","Keyframe inspector","","Инспектор ключа",""
-"hint_editor_inspector-keyframe_body","","","<b>Every track the selection touches is shown at once</b>, not just the last one you clicked — a selection can hold position and rotation keys, keys of several objects, and object, audio and event keys together.
+"hint_editor_inspector-keyframe_header","23596229551185925","","Keyframe inspector","","Инспектор ключа",""
+"hint_editor_inspector-keyframe_body","23596229551185926","","<b>Every track the selection touches is shown at once</b>, not just the last one you clicked — a selection can hold position and rotation keys, keys of several objects, and object, audio and event keys together.
 
 The <b>Ease</b> picker works across tracks and commits as a <b>single undo step</b>: a selection spanning position and rotation becomes one operation, not two.
 
@@ -192,8 +192,8 @@ A value shown blank means the selected keys <b>disagree</b> on it.","","<b>По�
 Поле <b>Frame</b> заблокировано, когда выделено несколько ключей. Кадр уникален в пределах дорожки, поэтому одно число на все ключи схлопнуло бы их друг в друга и молча потеряло все, кроме одного. Двигать несколько сразу — задача перетаскивания на таймлайне.
 
 Пустое значение означает, что выделенные ключи <b>расходятся</b> в нём.",""
-"hint_editor_inspector-effect_header","","","Effect inspector","","Инспектор эффекта",""
-"hint_editor_inspector-effect_body","","","A VFX Graph effect's parameters, grouped: config, core, forces, shape, angle, scale and colour. Every group is visible at once rather than one at a time.
+"hint_editor_inspector-effect_header","23596229551185927","","Effect inspector","","Инспектор эффекта",""
+"hint_editor_inspector-effect_body","23596229551185928","","A VFX Graph effect's parameters, grouped: config, core, forces, shape, angle, scale and colour. Every group is visible at once rather than one at a time.
 
 Effects are <b>seeded the same way everything else is</b> — from numbers you edit rather than from generator state — so the same level plays back identically on any device.
 
@@ -202,8 +202,8 @@ Colours can reference the level theme instead of holding a literal; gradient typ
 Эффекты <b>сидируются так же, как всё остальное</b> — от чисел, которые вы правите, а не от состояния генератора, — поэтому уровень воспроизводится одинаково на любом устройстве.
 
 Цвета могут ссылаться на тему уровня вместо литерала; для градиентных типов открывается общий редактор градиента.",""
-"hint_editor_inspector-audio_header","","","Audio track inspector","","Инспектор аудио-дорожки",""
-"hint_editor_inspector-audio_body","","","The selected audio track's clip, speed, fader volume and its chain of audio effects — lowpass, highpass, echo, reverb, chorus, pitch shifter, distortion, flange, compressor, normalize and parametric EQ.
+"hint_editor_inspector-audio_header","23596229551185929","","Audio track inspector","","Инспектор аудио-дорожки",""
+"hint_editor_inspector-audio_body","23596229551185930","","The selected audio track's clip, speed, fader volume and its chain of audio effects — lowpass, highpass, echo, reverb, chorus, pitch shifter, distortion, flange, compressor, normalize and parametric EQ.
 
 Speed and volume are sliders rather than plain number fields so their legal range is visible.
 
@@ -212,8 +212,8 @@ Speed and volume are sliders rather than plain number fields so their legal rang
 Скорость и громкость сделаны ползунками, а не полями ввода, чтобы допустимый диапазон был виден.
 
 <b>Громкость здесь — это фейдер.</b> Ключевая громкость живёт отдельной дорожкой на локальном таймлайне, и при воспроизведении они перемножаются.",""
-"hint_editor_prefab-mode_header","","","Prefab Mode","","Режим префаба",""
-"hint_editor_prefab-mode_body","","","You are editing a prefab <b>template</b>, not one placement of it. Saving propagates the change to every placement that references this template.
+"hint_editor_prefab-mode_header","23596229551185931","","Prefab Mode","","Режим префаба",""
+"hint_editor_prefab-mode_body","23596229551185932","","You are editing a prefab <b>template</b>, not one placement of it. Saving propagates the change to every placement that references this template.
 
 A placement is <b>materialised</b>, not resolved at load time: the moment you point a placement at a template, real, permanently-numbered copies of its objects are written into the level. By the time a level loads, a prefab child is an entirely ordinary object.
 
@@ -226,8 +226,8 @@ Nested Prefab Mode is not supported yet.","","Вы правите <b>шабло�
 Дальше установка может расходиться с шаблоном через <b>переопределения экземпляра</b>, которые записываются при правке материализованного потомка <i>вне</i> этого режима. Правки шаблона здесь не записывают ничего — это изменение шаблона, а не переопределение.
 
 Вложенный режим префаба пока не поддерживается.",""
-"hint_editor_beat-segment_header","","","Beat segment","","Сегмент долей",""
-"hint_editor_beat-segment_body","","","One stretch of constant tempo: BPM, phase offset in fractional frames, beats per bar, plus a name and colour.
+"hint_editor_beat-segment_header","23596229551185933","","Beat segment","","Сегмент долей",""
+"hint_editor_beat-segment_body","23596229551185934","","One stretch of constant tempo: BPM, phase offset in fractional frames, beats per bar, plus a name and colour.
 
 Exactly one segment is shown even when several are selected — every field but the name is unique to one segment, so editing them together would collapse them onto each other.
 
@@ -240,8 +240,8 @@ The tapper here re-phases the selected segment (BPM and offset in one undo step)
 Сегмент адресуется собственным начальным кадром, поэтому <b>сдвиг меняет его идентичность</b>: после сдвига выделите его заново на новом начале.
 
 Отбивка здесь перефазирует выделенный сегмент (BPM и смещение одним шагом отмены), а не создаёт новый.",""
-"hint_editor_generators_header","","","Generators","","Генераторы",""
-"hint_editor_generators_body","","","Procedural content, run against the level as one undoable operation.
+"hint_editor_generators_header","23596229551185935","","Generators","","Генераторы",""
+"hint_editor_generators_body","23596229551185936","","Procedural content, run against the level as one undoable operation.
 
 There are two families. <b>Generators</b> (<i>gen_</i>) create content — bullet waves, radial patterns, the font cache, an Afterbeat level import. <b>Modifiers</b> (<i>mod_</i>) rewrite what is already there — fitting spans, quantising keyframes.
 
@@ -254,8 +254,8 @@ Anything that rewrites or deletes existing content asks for confirmation first."
 Каждый генератор объявляет свои поля сам, и форма строится по ним, поэтому под генератор не пишется отдельный интерфейс.
 
 Всё, что переписывает или удаляет существующий контент, сначала спрашивает подтверждение.",""
-"hint_editor_theme-ref_header","","","Theme colour reference","","Ссылка на цвет темы",""
-"hint_editor_theme-ref_body","","","Point this colour at a <b>slot in the level's theme</b> instead of giving it a literal value.
+"hint_editor_theme-ref_header","23596229551185937","","Theme colour reference","","Ссылка на цвет темы",""
+"hint_editor_theme-ref_body","23596229551185938","","Point this colour at a <b>slot in the level's theme</b> instead of giving it a literal value.
 
 Everything referencing a slot restyles at once when the theme changes, and themes can be animated on the Events timeline — which is how a level changes its whole palette mid-song without touching a single object.
 
@@ -264,42 +264,42 @@ The swatches show the theme active at the current frame, so scrub first if you w
 Всё, что ссылается на слот, перекрашивается разом при смене темы, а темы анимируются на таймлайне событий — так уровень меняет всю палитру посреди трека, не трогая ни одного объекта.
 
 Образцы показывают тему, активную на текущем кадре, поэтому сначала перемотайте, если выбираете под более поздний вид.",""
-"hint_editor_clipboard_header","","","Clipboard","","Буфер обмена",""
-"hint_editor_clipboard_body","","","One buffer per timeline, with a status line each.
+"hint_editor_clipboard_header","23596229551185939","","Clipboard","","Буфер обмена",""
+"hint_editor_clipboard_body","23596229551185940","","One buffer per timeline, with a status line each.
 
 <b>Serialize Copy</b> writes every buffer into the system clipboard as text, so a selection can travel to another level or another machine. <b>Deserialize Paste</b> reads it back into the buffers — and <b>stops there</b>.
 
-That stop is deliberate: deserialising and pasting are two decisions, and where a section lands depends on the playhead and the active scope. <b>Ctrl+V on the timeline you actually chose</b> is what places anything.
+That stop is deliberate: deserialising and pasting are two decisions, and where a section lands depends on the playhead and the active scope. <b>Pasting into the timeline you actually chose</b> is what places anything.
 
 Deserialising text that is not ours reports rather than throws — the system clipboard holds whatever you last copied anywhere.","","По буферу на каждый таймлайн, у каждого — своя строка состояния.
 
 <b>Serialize Copy</b> пишет все буферы в системный буфер обмена текстом, чтобы выделение можно было перенести в другой уровень или на другую машину. <b>Deserialize Paste</b> читает его обратно в буферы — и <b>на этом останавливается</b>.
 
-Остановка намеренная: десериализация и вставка — два разных решения, а место вставки зависит от плейхеда и активной области. Вставляет только <b>Ctrl+V на том таймлайне, который выбрали вы</b>.
+Остановка намеренная: десериализация и вставка — два разных решения, а место вставки зависит от плейхеда и активной области. Вставляет только <b>вставка в тот таймлайн, который выбрали вы</b>.
 
 Десериализация чужого текста сообщает об ошибке, а не падает: в системном буфере лежит всё, что вы копировали последним где угодно.",""
-"hint_editor_curve-editor","","","Edits a curve by dragging its points. Changes apply <b>live</b> as you drag, so what you see is already what the level holds — closing the window keeps them.","","Правит кривую перетаскиванием точек. Изменения применяются <b>сразу</b> во время перетаскивания, поэтому увиденное уже записано в уровень: закрытие окна их сохраняет.",""
-"hint_editor_gradient-editor","","","Edits a gradient by dragging its stops. Like the curve editor, changes apply <b>live</b> rather than on a commit.","","Правит градиент перетаскиванием опорных точек. Как и в редакторе кривой, изменения применяются <b>сразу</b>, а не по кнопке подтверждения.",""
-"hint_editor_search-picker","","","The one picker every resource field uses. Type to rank the list; the filters narrow it by kind, and the chip on the right appears when a field accepts only one domain.","","Единый выбор для всех полей ресурсов. Печатайте, чтобы отранжировать список; фильтры сужают его по типу, а плашка справа появляется, когда поле принимает только один домен.",""
-"hint_editor_search-palette_header","","","Command palette","","Палитра команд",""
-"hint_editor_search-palette_body","","","Everything the editor can do, by name (<b>Ctrl+Shift+P</b>).
+"hint_editor_curve-editor","23596229551185941","","Edits a curve by dragging its points. Changes apply <b>live</b> as you drag, so what you see is already what the level holds — closing the window keeps them.","","Правит кривую перетаскиванием точек. Изменения применяются <b>сразу</b> во время перетаскивания, поэтому увиденное уже записано в уровень: закрытие окна их сохраняет.",""
+"hint_editor_gradient-editor","23596229551185942","","Edits a gradient by dragging its stops. Like the curve editor, changes apply <b>live</b> rather than on a commit.","","Правит градиент перетаскиванием опорных точек. Как и в редакторе кривой, изменения применяются <b>сразу</b>, а не по кнопке подтверждения.",""
+"hint_editor_search-picker","23596229551185943","","The one picker every resource field uses. Type to rank the list; the filters narrow it by kind, and the chip on the right appears when a field accepts only one domain.","","Единый выбор для всех полей ресурсов. Печатайте, чтобы отранжировать список; фильтры сужают его по типу, а плашка справа появляется, когда поле принимает только один домен.",""
+"hint_editor_search-palette_header","23596229551185944","","Command palette","","Палитра команд",""
+"hint_editor_search-palette_body","23596229551185945","","Everything the editor can do, by name.
 
-It lists commands rather than content: the same actions the toolbar and the context menus run, with their shortcuts shown beside them — which makes it the fastest way to <b>learn</b> a shortcut, not just to run the command once.
+It lists commands rather than content: the same actions the toolbar and the context menus run.
 
-The content search (<b>Ctrl+F</b>) is its sibling and searches objects, keyframes and resources instead.","","Всё, что умеет редактор, по имени (<b>Ctrl+Shift+P</b>).
+The content search is its sibling and searches objects, keyframes and resources instead.","","Всё, что умеет редактор, по имени.
 
-Здесь перечислены команды, а не контент: те же действия, что запускают панель инструментов и контекстные меню, с показанными рядом горячими клавишами — поэтому это самый быстрый способ <b>выучить</b> сочетание, а не только один раз выполнить команду.
+Здесь перечислены команды, а не контент: те же действия, что запускают панель инструментов и контекстные меню.
 
-Поиск по контенту (<b>Ctrl+F</b>) — её близнец, он ищет объекты, ключи и ресурсы.",""
-"hint_editor_interop-report","","","What did and did not survive a conversion from another game's format. Entries are informational: the level already loaded, this says where it differs from the original.","","Что пережило конвертацию из формата другой игры, а что нет. Записи информационные: уровень уже загружен, здесь сказано, чем он отличается от оригинала.",""
-"hint_level_play_header","","","Play","","Запуск",""
-"hint_level_play_body","","","Launch options for <b>this run only</b> — nothing here is saved into the level.
+Поиск по контенту — её близнец, он ищет объекты, ключи и ресурсы.",""
+"hint_editor_interop-report","23596229551185946","","What did and did not survive a conversion from another game's format. Entries are informational: the level already loaded, this says where it differs from the original.","","Что пережило конвертацию из формата другой игры, а что нет. Записи информационные: уровень уже загружен, здесь сказано, чем он отличается от оригинала.",""
+"hint_level_play_header","23596229551185947","","Play","","Запуск",""
+"hint_level_play_body","23596229551185948","","Launch options for <b>this run only</b> — nothing here is saved into the level.
 
 Lives, speed, checkpoints and auto-level let you rehearse a section without editing it. The <b>seed</b> here outranks the level's own: it is the top of the three tiers, and it is the one to use when you want to replay the exact run you just saw.","","Параметры запуска <b>только для этого прогона</b> — ничего отсюда не пишется в уровень.
 
 Жизни, скорость, чекпоинты и авто-уровень позволяют отрепетировать участок, не правя его. <b>Сид</b> здесь важнее собственного сида уровня: это верхний из трёх уровней приоритета, и именно им повторяют ровно тот прогон, который вы только что видели.",""
-"hint_level_core_header","","","Core","","Ядро",""
-"hint_level_core_body","","","Frame length, framerate and the level's two seeds.
+"hint_level_core_header","23596229551185949","","Core","","Ядро",""
+"hint_level_core_body","23596229551185950","","Frame length, framerate and the level's two seeds.
 
 <b>A frame is a cell, and time is a boundary.</b> Frame <i>f</i> covers the interval from <i>f</i>/fps up to but not including (<i>f</i>+1)/fps. A level of N frames holds 0 to N-1; N itself is the end boundary, not a frame.
 
@@ -312,8 +312,8 @@ Lives, speed, checkpoints and auto-level let you rehearse a section without edit
 <b>Seed</b> — собственный сид уровня, это отменяемый контент. 0 значит «перебрасывать каждый прогон» и стоит по умолчанию, поэтому обычный уровень каждый раз играет иначе.
 
 <b>Runtime Seed</b> — только для чтения, показывает, что фактически выпало этой сессии редактора. <i>Regenerate</i> перебрасывает его только для сессии: без операции, без отмены, ничего не записывается, а перезагрузка уровня разрешает его заново.",""
-"hint_level_metadata_header","","","Metadata","","Метаданные",""
-"hint_level_metadata_body","","","Everything about the level that is not the level: name, description, logo, licence, age rating and authors.
+"hint_level_metadata_header","23596229551185951","","Metadata","","Метаданные",""
+"hint_level_metadata_body","23596229551185952","","Everything about the level that is not the level: name, description, logo, licence, age rating and authors.
 
 Name and description are <b>localized strings</b> — you author the text per language inline, with no keys involved, because a level is content rather than part of the game's interface. A player whose language you did not author falls back to the first entry you did.
 
@@ -322,8 +322,8 @@ Licence and authors travel with the level wherever it is shared, which is what m
 Имя и описание — <b>локализованные строки</b>: текст пишется по языкам прямо здесь, без всяких ключей, потому что уровень — это контент, а не часть интерфейса игры. Игроку с языком, который вы не заполнили, покажут первую заполненную запись.
 
 Лицензия и авторы путешествуют вместе с уровнем везде, где им делятся, — именно это сохраняет авторство при перезаливке.",""
-"hint_level_resources-textures_header","","","Textures","","Текстуры",""
-"hint_level_resources-textures_body","","","Images this level carries. <b>The game itself ships no texture</b> — every texture a level sees is its own, added here.
+"hint_level_resources-textures_header","23596229551185953","","Textures","","Текстуры",""
+"hint_level_resources-textures_body","23596229555380224","","Images this level carries. <b>The game itself ships no texture</b> — every texture a level sees is its own, added here.
 
 A level is just a folder of files the game interprets, so a texture lives beside the level and travels with it: zip the folder, send it, unzip, play.
 
@@ -332,10 +332,10 @@ Shapes are <b>not</b> textures any more. They are real geometry, so a shape need
 Уровень — это просто папка файлов, которую игра интерпретирует, поэтому текстура лежит рядом с уровнем и переносится вместе с ним: заархивировали папку, отправили, распаковали, играете.
 
 Фигуры больше <b>не</b> текстуры: это настоящая геометрия, и из этой вкладки им ничего не нужно.",""
-"hint_level_resources-fonts","","","Fonts this level carries, for its Text objects. Like every other resource, a font lives beside the level and travels with it.","","Шрифты, которые несёт уровень, для его текстовых объектов. Как и любой другой ресурс, шрифт лежит рядом с уровнем и переносится вместе с ним.",""
-"hint_level_resources-audios","","","Audio files this level carries. Add one here first, then place it as a track on the Audio timeline.","","Аудиофайлы, которые несёт уровень. Сначала добавьте файл здесь, затем поставьте его дорожкой на аудио-таймлайне.",""
-"hint_level_resources-shapes_header","","","Shapes","","Фигуры",""
-"hint_level_resources-shapes_body","","","The level's own shapes, on top of the ~500 the game generates.
+"hint_level_resources-fonts","23596229555380225","","Fonts this level carries, for its Text objects. Like every other resource, a font lives beside the level and travels with it.","","Шрифты, которые несёт уровень, для его текстовых объектов. Как и любой другой ресурс, шрифт лежит рядом с уровнем и переносится вместе с ним.",""
+"hint_level_resources-audios","23596229555380226","","Audio files this level carries. Add one here first, then place it as a track on the Audio timeline.","","Аудиофайлы, которые несёт уровень. Сначала добавьте файл здесь, затем поставьте его дорожкой на аудио-таймлайне.",""
+"hint_level_resources-shapes_header","23596229555380227","","Shapes","","Фигуры",""
+"hint_level_resources-shapes_body","23596229555380228","","The level's own shapes, on top of the ~500 the game generates.
 
 A shape is <b>real geometry</b>, not a picture: it is fitted to its bounding box, so it measures exactly 1 across its longer axis and the object's rect really is what it draws.
 
@@ -344,8 +344,8 @@ A shape is <b>real geometry</b>, not a picture: it is fitted to its bounding box
 Фигура — это <b>настоящая геометрия</b>, а не картинка: она вписана в свой габаритный прямоугольник, поэтому её длинная сторона равна ровно 1, а прямоугольник объекта и есть то, что он рисует.
 
 <b>Фигура и хитбокс — данные одного вида</b>, и объект хранит две ссылки: на то, что рисуется, и на то, во что попадают. Одна из другой не выводится — именно поэтому безобидный луч-предупреждение, хитбокс проще своей графики и невидимая стена одинаково являются обычным контентом.",""
-"hint_level_resources-themes_header","","","Themes","","Темы",""
-"hint_level_resources-themes_body","","","A theme is a <b>palette the level's colours can point at</b> instead of holding literal values.
+"hint_level_resources-themes_header","23596229555380229","","Themes","","Темы",""
+"hint_level_resources-themes_body","23596229555380230","","A theme is a <b>palette the level's colours can point at</b> instead of holding literal values.
 
 Because a colour can be a reference, swapping the active theme restyles everything pointing at it at once — and the active theme is itself animatable on the Events timeline, which is how a level changes its whole look mid-song.
 
@@ -354,8 +354,8 @@ Themes can be saved to the device-wide library and reused across levels.","","Т
 Раз цвет может быть ссылкой, смена активной темы перекрашивает всё, что на неё указывает, разом, а сама активная тема анимируется на таймлайне событий — так уровень меняет весь свой облик посреди трека.
 
 Темы можно сохранять в общую библиотеку устройства и переиспользовать между уровнями.",""
-"hint_level_resources-effects_header","","","Effects","","Эффекты",""
-"hint_level_resources-effects_body","","","VFX Graph particle effects the level can place.
+"hint_level_resources-effects_header","23596229555380231","","Effects","","Эффекты",""
+"hint_level_resources-effects_body","23596229555380232","","VFX Graph particle effects the level can place.
 
 They are <b>optional enrichment</b>, not load-bearing: a level that never uses one plays exactly as designed.
 
@@ -364,8 +364,8 @@ An effect is seeded from the same addressed randomness everything else uses, so 
 Это <b>необязательное обогащение</b>, а не несущая конструкция: уровень, ни разу их не использующий, играет ровно так, как задуман.
 
 Эффект сидируется той же адресуемой случайностью, что и всё остальное, поэтому воспроизводится одинаково на любом устройстве. Эффекты можно сохранять в общую библиотеку устройства и переиспользовать.",""
-"hint_level_resources-prefabs_header","","","Prefabs","","Префабы",""
-"hint_level_resources-prefabs_body","","","Reusable groups of objects. A prefab holds its own template objects; placing one writes real copies of them into the level.
+"hint_level_resources-prefabs_header","23596229555380233","","Prefabs","","Префабы",""
+"hint_level_resources-prefabs_body","23596229555380234","","Reusable groups of objects. A prefab holds its own template objects; placing one writes real copies of them into the level.
 
 Editing the template later re-propagates to every placement, and a placement can still diverge through per-instance overrides.
 
@@ -374,8 +374,8 @@ Prefabs have <b>no game-defined presets</b>, unlike themes, effects and collider
 Последующая правка шаблона расходится по всем установкам, но установка всё равно может расходиться с ним через переопределения экземпляра.
 
 У префабов <b>нет заготовок от игры</b>, в отличие от тем, эффектов и коллайдеров: общая библиотека устройства — единственный способ поделиться префабом между уровнями.",""
-"hint_level_rules_header","","","Rules","","Правила",""
-"hint_level_rules_body","","","What validation found in this level: broken references, duplicate ids, parent cycles, prefabs nested too deep, overlapping beat segments.
+"hint_level_rules_header","23596229555380235","","Rules","","Правила",""
+"hint_level_rules_body","23596229555380236","","What validation found in this level: broken references, duplicate ids, parent cycles, prefabs nested too deep, overlapping beat segments.
 
 <b>No finding carries a repair, and that is deliberate.</b> Every one of them is a content decision only you can make — an automatic fix would quietly pick one of several valid answers.
 
@@ -384,9 +384,9 @@ An overhanging child span is <b>not</b> reported: that is legal authored data be
 <b>Ни одна находка не несёт автоисправления, и это намеренно.</b> Каждая из них — решение о контенте, которое можете принять только вы: автоправка молча выбрала бы один из нескольких допустимых ответов.
 
 Выход отрезка потомка за пределы родителя <b>не</b> считается проблемой: это легальные авторские данные, работающие как задумано. Если подогнать времена жизни всё-таки нужно, запустите модификатор подгонки отрезков из «Генераторов» — он либо вожмёт потомков внутрь, либо растянет родителей.",""
-"hint_level_font-cache","","","Which glyphs the level pre-bakes, so text does not stall the first time a character appears. The font-cache generator fills this from the text the level actually contains.","","Какие глифы уровень запекает заранее, чтобы текст не подвисал при первом появлении символа. Генератор кэша шрифтов заполняет это по тексту, который в уровне реально есть.",""
-"hint_level_raw_header","","","Raw","","Сырые данные",""
-"hint_level_raw_body","","","The whole persisted level model as one tree of fields — the file itself, before any of the editor's opinions about it.
+"hint_level_font-cache","23596229555380237","","Which glyphs the level pre-bakes, so text does not stall the first time a character appears. The font-cache generator fills this from the text the level actually contains.","","Какие глифы уровень запекает заранее, чтобы текст не подвисал при первом появлении символа. Генератор кэша шрифтов заполняет это по тексту, который в уровне реально есть.",""
+"hint_level_raw_header","23596229555380238","","Raw","","Сырые данные",""
+"hint_level_raw_body","23596229555380239","","The whole persisted level model as one tree of fields — the file itself, before any of the editor's opinions about it.
 
 <b>Nothing here validates anything.</b> This is the escape hatch for what no purpose-built screen covers yet, and it will happily write a value the rest of the editor considers impossible.
 
@@ -399,8 +399,8 @@ A filled dot beside a field means you rewrote it this session; a hollow one mean
 Закрашенная точка у поля означает, что вы переписали его в этой сессии; полая — что изменилось что-то внутри. Без второй правка тремя уровнями ниже в свёрнутой ветке была бы невидимой.
 
 <b>Apply</b> не заблокирована, а отсутствует, когда коммитить нечего: пустой коммит — это подмена уровня, положенная в стек отмены просто так.",""
-"hint_level_dangerous_header","","","Dangerous Zone","","Опасная зона",""
-"hint_level_dangerous_body","","","Actions that destroy or rewrite files rather than content.
+"hint_level_dangerous_header","23596229555380240","","Dangerous Zone","","Опасная зона",""
+"hint_level_dangerous_body","23596229555380241","","Actions that destroy or rewrite files rather than content.
 
 The <b>file format</b> dropdowns rewrite the level and its metadata on disk. Rewriting in another format <b>deletes the file the old one left behind</b>. Nothing else happens: no reload, no resimulation, no reset of your selection or undo stack, because the model in memory is already exactly what gets written.
 
@@ -409,8 +409,8 @@ The <b>file format</b> dropdowns rewrite the level and its metadata on disk. Rew
 Выпадающие списки <b>формата файла</b> перезаписывают уровень и его метаданные на диске. Перезапись в другом формате <b>удаляет файл, оставшийся от прежнего</b>. Больше не происходит ничего: ни перезагрузки, ни пересимуляции, ни сброса выделения и стека отмены — модель в памяти и есть ровно то, что записывается.
 
 <b>Delete</b> удаляет папку уровня с диска. Вот это уже не отменяется.",""
-"hint_level_shape-editor_header","","","Shape editor","","Редактор фигур",""
-"hint_level_shape-editor_body","","","Build a shape from points and the edges between them.
+"hint_level_shape-editor_header","23596229555380242","","Shape editor","","Редактор фигур",""
+"hint_level_shape-editor_body","23596229555380243","","Build a shape from points and the edges between them.
 
 You edit points and edges; <b>triangles are derived, never edited</b>. That is what makes a corner shared by three triangles one thing to drag instead of three that come apart.
 
@@ -419,8 +419,8 @@ Edges are an editor concept — the format stores triangles — so an edge that 
 Вы правите точки и рёбра; <b>треугольники выводятся автоматически и не редактируются</b>. Именно поэтому угол, общий для трёх треугольников, — это одна точка для перетаскивания, а не три, которые разъезжаются.
 
 Рёбра существуют только в редакторе: формат хранит треугольники. Поэтому ребро, не замыкающее контур, отбрасывается при сохранении и об этом сообщается, а не проглатывается молча.",""
-"hint_level_theme-editor_header","","","Theme editor","","Редактор тем",""
-"hint_level_theme-editor_body","","","The slots a theme provides and the colours filling them.
+"hint_level_theme-editor_header","23596229555380244","","Theme editor","","Редактор тем",""
+"hint_level_theme-editor_body","23596229555380245","","The slots a theme provides and the colours filling them.
 
 Slots are what level content points at, so <b>renumbering them restyles everything that references them</b> — a slot's position is its identity.
 
@@ -429,8 +429,8 @@ Save a finished theme to the device-wide library to reuse it in other levels.","
 На слоты ссылается контент уровня, поэтому <b>их перенумерация перекрашивает всё, что на них ссылается</b>: позиция слота и есть его идентичность.
 
 Готовую тему сохраните в общую библиотеку устройства, чтобы переиспользовать в других уровнях.",""
-"hint_level_effect-editor_header","","","Effect editor","","Редактор эффектов",""
-"hint_level_effect-editor_body","","","Author a particle effect and preview it on the canvas.
+"hint_level_effect-editor_header","23596229555380246","","Effect editor","","Редактор эффектов",""
+"hint_level_effect-editor_body","23596229555380247","","Author a particle effect and preview it on the canvas.
 
 The parameter groups are the same ones the Effect inspector shows, edited here as a <b>draft</b>: nothing reaches the level until you save.
 
@@ -439,8 +439,8 @@ Save to the device-wide library to reuse the effect across levels.","","Собе
 Группы параметров те же, что показывает инспектор эффекта, но правятся здесь как <b>черновик</b>: до сохранения в уровень ничего не попадает.
 
 Сохраните в общую библиотеку устройства, чтобы переиспользовать эффект между уровнями.",""
-"hint_level_library-browser_header","","","Library","","Библиотека",""
-"hint_level_library-browser_body","","","Resources saved on <b>this device</b>, shared by every level you open here.
+"hint_level_library-browser_header","23596229555380248","","Library","","Библиотека",""
+"hint_level_library-browser_body","23596229555380249","","Resources saved on <b>this device</b>, shared by every level you open here.
 
 Importing copies the resource <i>into the level</i>, which is what keeps a level portable: it is a folder of files, and it has to carry everything it needs.
 
@@ -449,8 +449,8 @@ The library is therefore a convenience for you, never a dependency for whoever p
 Импорт копирует ресурс <i>внутрь уровня</i> — именно это сохраняет переносимость: уровень есть папка файлов и обязан нести с собой всё, что ему нужно.
 
 Поэтому библиотека — удобство для вас, а не зависимость для того, кто будет играть в ваш уровень.",""
-"hint_level_resource-meta_header","","","Resource metadata","","Метаданные ресурса",""
-"hint_level_resource-meta_body","","","Title, description, sources, licence and authors for one resource.
+"hint_level_resource-meta_header","23596229555380250","","Resource metadata","","Метаданные ресурса",""
+"hint_level_resource-meta_body","23596229555380251","","Title, description, sources, licence and authors for one resource.
 
 This is how attribution survives: a texture, font or audio file taken from somewhere carries where it came from and under what terms, inside the level, wherever the level goes.
 
@@ -459,10 +459,10 @@ Fill it in when you add the resource — that is the only moment you still remem
 Так сохраняется атрибуция: взятая откуда-то текстура, шрифт или аудиофайл несёт внутри уровня сведения о том, откуда он и на каких условиях, — везде, куда попадёт уровень.
 
 Заполняйте это при добавлении ресурса: это единственный момент, когда вы ещё помните.",""
-"hint_level_raw-add","","","Adds one element to the slot you opened this from. Only the new element's own leaf fields are offered here; anything nested keeps its default and is edited in the tree afterwards.","","Добавляет один элемент в слот, из которого вы это открыли. Здесь предлагаются только собственные простые поля нового элемента; всё вложенное остаётся со значениями по умолчанию и правится потом в дереве.",""
-"hint_editor-settings_open-level","","","Levels found on this device. A level is a folder — put one beside the others and it appears here.","","Уровни, найденные на этом устройстве. Уровень — это папка: положите её рядом с остальными, и она появится здесь.",""
-"hint_editor-settings_create-level_header","","","Create a level","","Создание уровня",""
-"hint_editor-settings_create-level_body","","","A <b>preset</b> decides what the new level starts with — an empty one, or a small amount of scaffolding you would otherwise build by hand every time.
+"hint_level_raw-add","23596229555380252","","Adds one element to the slot you opened this from. Only the new element's own leaf fields are offered here; anything nested keeps its default and is edited in the tree afterwards.","","Добавляет один элемент в слот, из которого вы это открыли. Здесь предлагаются только собственные простые поля нового элемента; всё вложенное остаётся со значениями по умолчанию и правится потом в дереве.",""
+"hint_editor-settings_open-level","23596229555380253","","Levels found on this device. A level is a folder — put one beside the others and it appears here.","","Уровни, найденные на этом устройстве. Уровень — это папка: положите её рядом с остальными, и она появится здесь.",""
+"hint_editor-settings_create-level_header","23596229555380254","","Create a level","","Создание уровня",""
+"hint_editor-settings_create-level_body","23596229555380255","","A <b>preset</b> decides what the new level starts with — an empty one, or a small amount of scaffolding you would otherwise build by hand every time.
 
 <b>Parameters</b> set the things that are awkward to change later: frame length and framerate.
 
@@ -471,9 +471,9 @@ The two file-format dropdowns pick how the level and its metadata are written to
 <b>Параметры</b> задают то, что неудобно менять потом: длину в кадрах и частоту кадров.
 
 Два списка формата файлов выбирают, как уровень и его метаданные пишутся на диск. Оба потом меняются из «Опасной зоны» уровня.",""
-"hint_settings_general","","","Language, and how many resources the game loads at once. <b>Language</b> left empty follows the device.","","Язык и то, сколько ресурсов игра грузит одновременно. Пустой <b>язык</b> означает «как на устройстве».",""
-"hint_settings_controls_header","","","Controls","","Управление",""
-"hint_settings_controls_body","","","How you steer the player, per device kind — keyboard and mouse, touchscreen, gamepad and device gyro.
+"hint_settings_general","23596229555380256","","Language, and how many resources the game loads at once. <b>Language</b> left empty follows the device.","","Язык и то, сколько ресурсов игра грузит одновременно. Пустой <b>язык</b> означает «как на устройстве».",""
+"hint_settings_controls_header","23596229555380257","","Controls","","Управление",""
+"hint_settings_controls_body","23596229555380258","","How you steer the player, per device kind — keyboard and mouse, touchscreen, gamepad and device gyro.
 
 Several kinds can be active at once and the <b>priority</b> list decides which one wins when two are, which matters on a laptop with a controller plugged in.
 
@@ -482,9 +482,9 @@ The summary at the top shows what is active <i>right now</i>, so a control schem
 Активными могут быть сразу несколько видов, и список <b>приоритета</b> решает, чей ввод побеждает, — это важно на ноутбуке с подключённым контроллером.
 
 Сводка сверху показывает, что активно <i>прямо сейчас</i>, поэтому схема управления, которая будто ничего не делает, обычно просто проиграла в приоритете.",""
-"hint_settings_audio","","","Master, game and interface volumes. The game volume scales what a level plays; the interface one scales menu sounds only.","","Общая громкость, громкость игры и интерфейса. Громкость игры масштабирует то, что играет уровень, громкость интерфейса — только звуки меню.",""
-"hint_settings_graphics_header","","","Graphics","","Графика",""
-"hint_settings_graphics_body","","","<b>Anti-aliasing.</b> MSAA is the default because every shape in this game is real geometry, so every edge that aliases is a real geometric edge — the one case multisampling resolves exactly, at full sharpness, on every platform. <b>FXAA</b> is the alternative for weaker phones: it costs one full-screen pass no matter how much the level overdraws, while MSAA's cost grows with transparent overdraw. <b>TAA is deliberately not offered</b> — ghosting behind fast bullets is a readability problem in this genre, and its jitter fights the glitch effects.
+"hint_settings_audio","23596229555380259","","Master, game and interface volumes. The game volume scales what a level plays; the interface one scales menu sounds only.","","Общая громкость, громкость игры и интерфейса. Громкость игры масштабирует то, что играет уровень, громкость интерфейса — только звуки меню.",""
+"hint_settings_graphics_header","23596229555380260","","Graphics","","Графика",""
+"hint_settings_graphics_body","23596229555380261","","<b>Anti-aliasing.</b> MSAA is the default because every shape in this game is real geometry, so every edge that aliases is a real geometric edge — the one case multisampling resolves exactly, at full sharpness, on every platform. <b>FXAA</b> is the alternative for weaker phones: it costs one full-screen pass no matter how much the level overdraws, while MSAA's cost grows with transparent overdraw. <b>TAA is deliberately not offered</b> — ghosting behind fast bullets is a readability problem in this genre, and its jitter fights the glitch effects.
 
 <b>Framerate.</b> The target is applied manually rather than through vsync. Fixed framerate decouples simulation from display, which is what keeps a level's timing identical on a 60 Hz and a 144 Hz screen.
 
@@ -493,9 +493,9 @@ The summary at the top shows what is active <i>right now</i>, so a control schem
 <b>Частота кадров.</b> Целевая применяется вручную, а не через вертикальную синхронизацию. Фиксированная частота отвязывает симуляцию от дисплея — именно это сохраняет тайминг уровня одинаковым на экране 60 и 144 Гц.
 
 <b>Масштаб рендера</b> ниже 1 — самое дешёвое, чем стоит пожертвовать на слабом устройстве: он стоит резкости и больше ничего.",""
-"hint_settings_interface","","","The statistics overlay and where it sits. It draws over every screen and is meant for diagnosing performance, not for playing with.","","Оверлей статистики и его положение. Он рисуется поверх любого экрана и нужен для диагностики производительности, а не для игры.",""
-"hint_settings_game-editor_header","","","Game Editor","","Редактор уровней",""
-"hint_settings_game-editor_body","","","<b>Autosave</b> writes a copy on a timer and keeps a bounded number of them. It never overwrites your saved level — the copies are a safety net, not a save.
+"hint_settings_interface","23596229559574528","","The statistics overlay and where it sits. It draws over every screen and is meant for diagnosing performance, not for playing with.","","Оверлей статистики и его положение. Он рисуется поверх любого экрана и нужен для диагностики производительности, а не для игры.",""
+"hint_settings_game-editor_header","23596229559574529","","Game Editor","","Редактор уровней",""
+"hint_settings_game-editor_body","23596229559574530","","<b>Autosave</b> writes a copy on a timer and keeps a bounded number of them. It never overwrites your saved level — the copies are a safety net, not a save.
 
 <b>Camera bounds</b> cap how far the editor viewport may zoom.
 
@@ -508,5 +508,235 @@ The <b>serialize modes</b> decide how levels are written to disk by default.",""
 <b>Множественное выделение через удержание</b> и <b>выбор невидимого</b> меняют смысл клика во вьюпорте — это стоит знать, когда выделение вдруг ведёт себя не так, как вы помните.
 
 <b>Режимы сериализации</b> задают формат записи уровней на диск по умолчанию.",""
-"hint_settings_other","","","<b>Reset</b> restores every setting on every tab to its default. It touches settings only — your levels are files on disk and are not affected.","","<b>Сброс</b> возвращает все настройки на всех вкладках к значениям по умолчанию. Он трогает только настройки: ваши уровни — это файлы на диске, их он не затрагивает.",""
-"hint_editor-settings_guidelines","","","Every long-form hint in the editor, in one list. Each row opens the same window the <b>?</b> beside that panel opens.","","Все развёрнутые подсказки редактора одним списком. Каждая строка открывает то же окно, что и <b>?</b> рядом с соответствующей панелью.",""
+"hint_settings_other","23596229559574531","","<b>Reset</b> restores every setting on every tab to its default. It touches settings only — your levels are files on disk and are not affected.","","<b>Сброс</b> возвращает все настройки на всех вкладках к значениям по умолчанию. Он трогает только настройки: ваши уровни — это файлы на диске, их он не затрагивает.",""
+"hint_editor-settings_guidelines","23598862156423168","","Every long-form hint in the editor, in one list. Each row opens the same window the <b>?</b> beside that panel opens.","","Все развёрнутые подсказки редактора одним списком. Каждая строка открывает то же окно, что и <b>?</b> рядом с соответствующей панелью.",""
+"hint_common_string-localized_header","","","Localized text","","Локализованный текст",""
+"hint_common_string-localized_body","","","Text a level carries in several languages.
+
+There are <b>no keys here</b>. A level is content rather than part of the game's interface, so you write the text itself once per language and it travels inside the level folder — no table, nothing to register, nothing that can go missing on someone else's machine.
+
+A player whose language you did not fill in sees the first entry you did, so the order you add them in decides the fallback.","","Текст, который уровень несёт на нескольких языках.
+
+<b>Никаких ключей здесь нет</b>. Уровень — это контент, а не часть интерфейса игры, поэтому текст пишется по одному разу на язык и путешествует внутри папки уровня: ни таблицы, ни регистрации, ни чего-либо, что может потеряться на чужой машине.
+
+Игроку с языком, который вы не заполнили, покажут первую заполненную запись, так что порядок добавления определяет запасной вариант.",""
+"hint_level-preview_authors","","","Everyone credited on this level. Authorship travels inside the level folder, so it survives being zipped, sent on and re-uploaded by someone else.","","Все, кто указан как авторы уровня. Авторство лежит внутри папки уровня, поэтому переживает упаковку, пересылку и перезаливку кем-то другим.",""
+"hint_level-preview_licenses_header","","","Licences","","Лицензии",""
+"hint_level-preview_licenses_body","","","The terms this level and its resources come under.
+
+A level carries every file it needs — images, fonts, audio — and each of those can come from somewhere with its own conditions. <b>Those conditions are recorded per resource</b>, not just for the level as a whole, which is what lets a level made of borrowed parts still say exactly what was borrowed and under what terms.
+
+Worth reading before reusing anything from a level someone else made.","","Условия, на которых распространяется уровень и его ресурсы.
+
+Уровень несёт с собой все нужные ему файлы — изображения, шрифты, звук, — и каждый из них может быть откуда-то со своими условиями. <b>Эти условия записаны у каждого ресурса отдельно</b>, а не только у уровня целиком: именно поэтому уровень, собранный из заимствованных частей, всё равно может точно сказать, что именно заимствовано и на каких условиях.
+
+Стоит прочитать, прежде чем переиспользовать что-то из чужого уровня.",""
+"hint_settings_general-resource-parallel-load-count","","","How many of a level's files load at once. Higher finishes sooner on a fast disk and can stutter on a slow one.","","Сколько файлов уровня грузится одновременно. Больше — быстрее на быстром диске и возможные подтормаживания на медленном.",""
+"hint_settings_general-resource-web-timeout","","","How long to wait for a file fetched over the network before giving up, in seconds.","","Сколько секунд ждать файл, который тянется по сети, прежде чем сдаться.",""
+"hint_settings_general-language","","","Interface language. Left empty it follows the device. It does not affect a level's own text, which the level carries itself.","","Язык интерфейса. Пустое значение — как на устройстве. На собственный текст уровня не влияет: его уровень несёт сам.",""
+"hint_settings_audio-volume","","","Master volume. Everything else is scaled by it.","","Общая громкость. Все остальные масштабируются от неё.",""
+"hint_settings_audio-game","","","Volume of what a level plays — its music and its sounds.","","Громкость того, что играет уровень: его музыки и звуков.",""
+"hint_settings_audio-ui","","","Volume of the interface itself: menus, buttons, the editor.","","Громкость самого интерфейса: меню, кнопок, редактора.",""
+"hint_settings_graphics-framerate-target","","","Frames per second the game aims for. Applied directly rather than through vertical sync.","","Сколько кадров в секунду игра держит. Задаётся напрямую, а не через вертикальную синхронизацию.",""
+"hint_settings_graphics-fixed-framerate","","","The rate the level is <b>simulated</b> at, independent of the display. This is what keeps timing identical on a 60 and a 144 Hz screen.","","Частота, с которой уровень <b>симулируется</b>, независимо от дисплея. Именно она сохраняет тайминг одинаковым на экране 60 и 144 Гц.",""
+"hint_settings_graphics-antialiasing-type","","","How edges are smoothed. <b>MSAA</b> resolves them exactly, because every shape here is real geometry. <b>FXAA</b> costs one pass whatever the scene does, which is the trade a weak phone faces.","","Как сглаживаются края. <b>MSAA</b> разрешает их точно, потому что каждая фигура здесь — настоящая геометрия. <b>FXAA</b> стоит один проход независимо от сцены — это компромисс для слабого телефона.",""
+"hint_settings_graphics-antialiasing-msaa","","","How many samples MSAA takes per pixel. More is smoother and costs more, and the cost grows with how much transparent content overlaps.","","Сколько выборок MSAA берёт на пиксель. Больше — глаже и дороже, причём цена растёт вместе с наложением прозрачного контента.",""
+"hint_settings_graphics-antialiasing-hdr","","","Colour values above 1. Nothing here needs them, and it doubles the memory bandwidth, so it ships off.","","Значения цвета выше 1. Здесь они не нужны ничему, а пропускную способность памяти удваивают, поэтому выключено.",""
+"hint_settings_graphics-audio-render","","","Draw the audio waveform in the editor's timeline. Turning it off saves work on long tracks.","","Рисовать волновую форму звука на таймлайне редактора. Выключение экономит работу на длинных треках.",""
+"hint_settings_graphics-audio-scrub-time","","","How long a fragment is heard when you drag the playhead across the track.","","Какой длины фрагмент слышно, когда вы тащите плейхед по треку.",""
+"hint_settings_graphics-audio-use-scrub","","","Play the audio under the playhead while dragging it, so you can find a moment by ear.","","Проигрывать звук под плейхедом во время перетаскивания, чтобы искать момент на слух.",""
+"hint_settings_graphics-audio-render-effects","","","Apply the track's audio effects while editing. Off means you hear the raw clip.","","Применять эффекты дорожки во время редактирования. Выключено — слышен исходный клип.",""
+"hint_settings_graphics-audio-resync-jump-time","","","How far audio and simulation may drift apart before the audio is jumped back into place instead of nudged.","","Насколько звук и симуляция могут разойтись, прежде чем звук перепрыгнет на место вместо плавной подгонки.",""
+"hint_settings_graphics-audio-sync-dead-zone","","","Drift smaller than this is ignored. Without a dead zone the audio would be corrected constantly and audibly.","","Расхождение меньше этого игнорируется. Без мёртвой зоны звук правился бы постоянно и на слух.",""
+"hint_settings_graphics-audio-pitch-correction","","","How hard the audio speed is bent to catch up with the simulation. Higher corrects sooner and is easier to hear.","","Насколько сильно скорость звука подгибается, чтобы догнать симуляцию. Больше — быстрее исправляется и заметнее на слух.",""
+"hint_settings_graphics-effects-render","","","Draw particle effects at all. They enrich a level but no level depends on them, so this is a safe thing to give up.","","Рисовать эффекты частиц вообще. Они обогащают уровень, но ни один уровень от них не зависит, поэтому этим можно жертвовать без потерь.",""
+"hint_settings_graphics-effects-framerate-target","","","How often effects are drawn. Lower than the game's own rate is a cheap saving, because particles read fine at a coarser step.","","Как часто рисуются эффекты. Ниже частоты самой игры — дешёвая экономия: частицы нормально читаются и с более грубым шагом.",""
+"hint_settings_graphics-effects-fixed-framerate","","","The rate effects are simulated at, independent of how often they are drawn.","","Частота, с которой эффекты симулируются, независимо от того, как часто их рисуют.",""
+"hint_settings_graphics-effects-max-scrub-time","","","How much effect history the editor will replay when you jump the playhead. Longer is more accurate and slower.","","Сколько истории эффектов редактор проигрывает заново при прыжке плейхеда. Дольше — точнее и медленнее.",""
+"hint_settings_graphics-effects-replay-step-budget","","","How many simulation steps one replay may spend. The cap is what stops a jump into a dense section from freezing the editor.","","Сколько шагов симуляции может потратить один пересчёт. Ограничение не даёт прыжку в плотный участок заморозить редактор.",""
+"hint_settings_graphics-effects-frame-step-budget","","","How many effect steps a single frame may spend, so catching up never costs a visible stall.","","Сколько шагов эффектов можно потратить за один кадр, чтобы догон никогда не стоил заметного зависания.",""
+"hint_settings_graphics-postprocessing-render","","","The master switch for every camera effect below. Off skips the whole stack.","","Общий выключатель для всех эффектов камеры ниже. Выключено — весь стек пропускается.",""
+"hint_settings_graphics-postprocessing-render-bloom","","","Bright areas bleed light into what surrounds them.","","Яркие области подсвечивают то, что вокруг них.",""
+"hint_settings_graphics-postprocessing-render-chroma","","","Colour channels separate towards the edges of the screen, like a cheap lens.","","Цветовые каналы расходятся к краям экрана, как у дешёвой линзы.",""
+"hint_settings_graphics-postprocessing-render-vignette","","","The edges of the screen darken, pulling attention to the middle.","","Края экрана темнеют, стягивая внимание к центру.",""
+"hint_settings_graphics-postprocessing-render-lens","","","The picture is bent as a real lens would bend it.","","Изображение искривляется так, как искривила бы настоящая линза.",""
+"hint_settings_graphics-postprocessing-render-grain","","","Film grain over the picture.","","Плёночное зерно поверх изображения.",""
+"hint_settings_graphics-postprocessing-render-motion-blur","","","Fast movement smears. Worth turning off if it makes bullets harder to read.","","Быстрое движение смазывается. Стоит выключить, если из-за этого хуже читаются пули.",""
+"hint_settings_graphics-postprocessing-render-color-curves","","","Per-channel colour curves, for fine grading.","","Кривые цвета по каналам, для тонкой цветокоррекции.",""
+"hint_settings_graphics-postprocessing-render-lift-gamma-gain","","","Grading split three ways: shadows, midtones and highlights.","","Цветокоррекция по трём зонам: тени, средние тона и света.",""
+"hint_settings_graphics-postprocessing-render-shadows-midtones-highlights","","","The same three zones again, tinted separately rather than lifted.","","Те же три зоны, но подкрашиваемые по отдельности, а не сдвигаемые.",""
+"hint_settings_graphics-postprocessing-render-white-balance","","","Shifts what counts as white, warming or cooling the whole picture.","","Сдвигает то, что считается белым, делая всю картинку теплее или холоднее.",""
+"hint_settings_graphics-postprocessing-render-analog-glitch","","","Analogue interference: rolling bands, torn scanlines, colour bleed.","","Аналоговые помехи: плывущие полосы, рваные строки, растекание цвета.",""
+"hint_settings_graphics-postprocessing-render-digital-glitch","","","Digital corruption: displaced blocks, as if frames were damaged.","","Цифровое повреждение: смещённые блоки, как будто кадры побиты.",""
+"hint_settings_interface-stats-active","","","Show the diagnostics readout over every screen. It is for measuring performance, not for playing with.","","Показывать диагностическую сводку поверх любого экрана. Она для замеров производительности, а не для игры.",""
+"hint_settings_interface-stats-alignment-x","","","Where the readout sits horizontally: 0 is the left edge, 1 the right.","","Где сводка стоит по горизонтали: 0 — левый край, 1 — правый.",""
+"hint_settings_interface-stats-alignment-y","","","Where the readout sits vertically: 0 is the top edge, 1 the bottom.","","Где сводка стоит по вертикали: 0 — верхний край, 1 — нижний.",""
+"hint_settings_game-editor-autosave","","","Write a copy of the level on a timer. It never overwrites your saved level — the copies are a safety net, not a save.","","Писать копию уровня по таймеру. Ваш сохранённый уровень она не перезаписывает: копии — это страховка, а не сохранение.",""
+"hint_settings_game-editor-autosave-rate","","","Minutes between automatic copies.","","Сколько минут между автоматическими копиями.",""
+"hint_settings_game-editor-max-autosave-files","","","How many copies are kept. The oldest is dropped when the limit is reached.","","Сколько копий хранится. При достижении предела самая старая удаляется.",""
+"hint_settings_game-editor-camera-min-size","","","How far the editor viewport may zoom in.","","Насколько близко можно приблизить вьюпорт редактора.",""
+"hint_settings_game-editor-camera-max-size","","","How far the editor viewport may zoom out.","","Насколько далеко можно отдалить вьюпорт редактора.",""
+"hint_settings_game-editor-multi-select-requires-hold","","","Whether adding to a selection needs a deliberate hold. On is safer on touch, where a stray tap otherwise changes what is selected.","","Требует ли добавление к выделению осознанного удержания. Включено безопаснее на тач-экране, где иначе случайный тап меняет выделение.",""
+"hint_settings_game-editor-preview-collider-on-select","","","Show a selected object's hitbox. What is drawn and what is hit are separate things here, so they can differ.","","Показывать хитбокс выделенного объекта. Здесь то, что рисуется, и то, во что попадают, — разные вещи, поэтому они могут не совпадать.",""
+"hint_settings_game-editor-pick-invisible-aabb","","","Let a click select an object that draws nothing. Needed for invisible walls, which have a hitbox and no shape.","","Разрешать клику выделять объект, который ничего не рисует. Нужно для невидимых стен: у них есть хитбокс и нет фигуры.",""
+"hint_settings_game-editor-grid-size","","","The spacing of the viewport grid, in level units.","","Шаг сетки во вьюпорте, в единицах уровня.",""
+"hint_settings_game-editor-grid-opacity","","","How visible the grid is. A grid too faint to read is not drawn at all.","","Насколько сетка заметна. Слишком бледную, чтобы её читать, не рисуют вовсе.",""
+"hint_settings_game-editor-level-serialize-mode","","","The file format a level is written in. <b>Json</b> is readable, <b>Bson</b> is smaller and faster, <b>Json Pretty</b> is readable and diffs well.","","Формат, в котором пишется уровень. <b>Json</b> читаем, <b>Bson</b> компактнее и быстрее, <b>Json Pretty</b> читаем и хорошо ложится в diff.",""
+"hint_settings_game-editor-resources-serialize-mode","","","The same choice for the resources a level carries.","","Тот же выбор для ресурсов, которые несёт уровень.",""
+"hint_settings_game-editor-copy-serialize-mode","","","The format used when a selection is copied out as text, to be pasted into another level.","","Формат, в котором выделение копируется текстом, чтобы вставить его в другой уровень.",""
+"hint_gen_audio_waveform_header","","","Audio Waveform","","Волна звука",""
+"hint_gen_audio_waveform_body","","","Builds objects that trace the shape of an audio track, so the level visibly follows what is heard.","","Строит объекты по форме аудиодорожки, чтобы уровень зримо следовал за тем, что слышно.",""
+"hint_gen_beat_flash_header","","","Beat Flash","","Вспышка на долю",""
+"hint_gen_beat_flash_body","","","Places a flash on every beat. The beats come from the level's beat map, and from its markers when there is no map — so what flashes is exactly what you see on the grid.","","Ставит вспышку на каждую долю. Доли берутся из карты долей уровня, а если её нет — из маркеров, поэтому мигает ровно то, что вы видите на сетке.",""
+"hint_gen_bullet_homing_header","","","Homing Bullets","","Самонаводящиеся пули",""
+"hint_gen_bullet_homing_body","","","Bullets that curve towards where the player is expected to be. The curve is authored, not computed at playback: the result stays identical on every device.","","Пули, которые подгибаются туда, где ожидается игрок. Кривая записывается заранее, а не считается при воспроизведении: результат одинаков на любом устройстве.",""
+"hint_gen_bullet_laser_sweep_header","","","Laser Sweep","","Развёртка лазера",""
+"hint_gen_bullet_laser_sweep_body","","","A beam that sweeps across the field. Its telegraph and its lethal phase are separate objects, so the warning can be drawn without being able to kill.","","Луч, проходящий по полю. Предупреждение и поражающая фаза — разные объекты, поэтому предупреждение можно рисовать, не делая его смертельным.",""
+"hint_gen_bullet_rain_header","","","Bullet Rain","","Дождь из пуль",""
+"hint_gen_bullet_rain_body","","","Bullets falling across an area over a stretch of time. Density and spread are parameters; where each one lands is drawn from the level's seed, so a run is reproducible.","","Пули, падающие по области в течение промежутка времени. Плотность и разброс — параметры, а место падения каждой берётся из сида уровня, поэтому прогон воспроизводим.",""
+"hint_gen_bullet_spiral_header","","","Bullet Spiral","","Спираль из пуль",""
+"hint_gen_bullet_spiral_body","","","Bullets emitted along a rotating arm, producing the classic spiral wall.","","Пули, выпускаемые вдоль вращающегося луча, — классическая спиральная стена.",""
+"hint_gen_bullet_wave_header","","","Bullet Wave","","Волна пуль",""
+"hint_gen_bullet_wave_body","","","A row of bullets advancing together. The staple pattern, and the one worth reading first: its parameters name the ideas the other bullet generators reuse.","","Ряд пуль, идущих вместе. Базовый паттерн, и с него стоит начать: его параметры называют идеи, которые переиспользуют остальные генераторы пуль.",""
+"hint_gen_capacity_hint_header","","","Capacity Hint","","Подсказка ёмкости",""
+"hint_gen_capacity_hint_body","","","Writes the level's advisory limits — how many objects and effects it expects to need at once.
+
+It changes nothing you can see. The runtime uses it to reserve buffers up front instead of growing them mid-level, which is where a stutter would otherwise come from.","","Записывает рекомендательные лимиты уровня: сколько объектов и эффектов он рассчитывает держать одновременно.
+
+Видимого не меняет ничего. Рантайм использует их, чтобы заранее зарезервировать буферы, а не растить их посреди уровня — именно оттуда иначе берётся рывок.",""
+"hint_gen_font_cache_header","","","Font Cache","","Кэш шрифтов",""
+"hint_gen_font_cache_body","","","Collects every character the level's text actually uses and bakes it, so no glyph has to be prepared the first time it appears.
+
+Run it after the text is final. A character added later and not re-baked costs a hitch the moment it is first shown.","","Собирает все символы, которые реально использует текст уровня, и запекает их, чтобы ни один глиф не готовился в момент первого появления.
+
+Запускайте, когда текст окончателен. Символ, добавленный позже и не перезапечённый, стоит рывка при первом показе.",""
+"hint_gen_fractal_header","","","Fractal","","Фрактал",""
+"hint_gen_fractal_body","","","Repeats a shape into itself at shrinking scales. Depth costs objects exponentially, so raise it a step at a time.","","Повторяет фигуру внутри себя во всё меньшем масштабе. Глубина стоит объектов экспоненциально, поэтому поднимайте её по шагу.",""
+"hint_gen_grid_header","","","Grid","","Сетка",""
+"hint_gen_grid_body","","","Fills a rectangle with evenly spaced copies of a shape.","","Заполняет прямоугольник равномерно расставленными копиями фигуры.",""
+"hint_gen_level_afterbeat_header","","","Import Afterbeat Level","","Импорт уровня Afterbeat",""
+"hint_gen_level_afterbeat_body","","","Converts a level from Afterbeat (formerly Project Arrhythmia) into this format.
+
+Not everything crosses. What did not is listed in the conversion report afterwards — the level loads either way, and the report says where it differs from the original.","","Конвертирует уровень Afterbeat (бывшая Project Arrhythmia) в этот формат.
+
+Переносится не всё. Что не перенеслось, перечислено в отчёте о конвертации: уровень загрузится в любом случае, а отчёт скажет, чем он отличается от оригинала.",""
+"hint_gen_level_audio_file_header","","","Level From Audio File","","Уровень из аудиофайла",""
+"hint_gen_level_audio_file_body","","","Starts a level from a track: brings the audio in, sizes the level to its length and leaves you at the beginning of an empty timeline.","","Начинает уровень с трека: подключает аудио, подгоняет длину уровня под него и оставляет вас в начале пустого таймлайна.",""
+"hint_gen_level_empty_header","","","Empty Level","","Пустой уровень",""
+"hint_gen_level_empty_body","","","Clears the level to nothing. Everything authored is removed, which is what makes it the one to reach for when starting over rather than editing.","","Полностью очищает уровень. Всё созданное удаляется — поэтому его берут, когда начинают заново, а не правят.",""
+"hint_gen_polygon_header","","","Polygon","","Многоугольник",""
+"hint_gen_polygon_body","","","Places shapes around the vertices or edges of a regular polygon.","","Расставляет фигуры по вершинам или рёбрам правильного многоугольника.",""
+"hint_gen_radial_header","","","Radial","","Радиально",""
+"hint_gen_radial_body","","","Distributes copies around a circle. The base of most symmetric patterns.","","Распределяет копии по окружности. Основа большинства симметричных паттернов.",""
+"hint_gen_spiral_header","","","Spiral","","Спираль",""
+"hint_gen_spiral_body","","","Distributes copies along a spiral, with radius and angle advancing together.","","Распределяет копии вдоль спирали: радиус и угол растут вместе.",""
+"hint_gen_texture_objects_header","","","Texture Objects","","Объекты из текстуры",""
+"hint_gen_texture_objects_body","","","Turns an image into objects, one per cell, so a picture becomes level content that can be animated like anything else.","","Превращает изображение в объекты, по одному на ячейку, — картинка становится контентом уровня, который анимируется как всё остальное.",""
+"hint_gen_test_camera_flash_header","","","Camera Flash (test)","","Вспышка камеры (тест)",""
+"hint_gen_test_camera_flash_body","","","A development generator, kept for testing the camera event tracks. Not meant for authoring content.","","Служебный генератор для проверки дорожек событий камеры. Для создания контента не предназначен.",""
+"hint_gen_test_form_header","","","Form (test)","","Форма (тест)",""
+"hint_gen_test_form_body","","","A development generator that exercises every parameter control the form can build. Not meant for authoring content.","","Служебный генератор, прогоняющий все виды полей, которые умеет строить форма. Для создания контента не предназначен.",""
+"hint_gen_test_odd_header","","","Odd (test)","","Странный (тест)",""
+"hint_gen_test_odd_body","","","A development generator holding deliberately awkward parameter cases. Not meant for authoring content.","","Служебный генератор с намеренно неудобными случаями параметров. Для создания контента не предназначен.",""
+"hint_gen_test_partial_order_header","","","Partial Order (test)","","Частичный порядок (тест)",""
+"hint_gen_test_partial_order_body","","","A development generator that checks how fields the ordering hint does not mention are laid out. Not meant for authoring content.","","Служебный генератор: проверяет, как раскладываются поля, не упомянутые в подсказке порядка. Для создания контента не предназначен.",""
+"hint_gen_test_scatter_header","","","Scatter (test)","","Разброс (тест)",""
+"hint_gen_test_scatter_body","","","A development generator for the addressed-randomness paths. Not meant for authoring content.","","Служебный генератор для проверки адресуемой случайности. Для создания контента не предназначен.",""
+"hint_gen_test_sections_header","","","Sections (test)","","Секции (тест)",""
+"hint_gen_test_sections_body","","","A development generator that produces a multi-section form. Not meant for authoring content.","","Служебный генератор, дающий форму из нескольких секций. Для создания контента не предназначен.",""
+"hint_gen_test_spawn_header","","","Spawn (test)","","Спавн (тест)",""
+"hint_gen_test_spawn_body","","","A development generator for object creation paths. Not meant for authoring content.","","Служебный генератор для путей создания объектов. Для создания контента не предназначен.",""
+"hint_mod_content_remover_header","","","Remove Content","","Удаление контента",""
+"hint_mod_content_remover_body","","","Deletes level content matching what you select here.
+
+It rewrites what already exists rather than adding to it, so read the parameters before running: the undo step is one, but it is the only way back.","","Удаляет контент уровня, подходящий под заданные условия.
+
+Он переписывает существующее, а не добавляет, поэтому сначала прочитайте параметры: шаг отмены один, и он же единственный путь назад.",""
+"hint_mod_framerate_remap_header","","","Remap Framerate","","Пересчёт частоты кадров",""
+"hint_mod_framerate_remap_body","","","Rescales every frame number in the level to a different framerate, so timings land in the same place in seconds as before.
+
+Frames are whole numbers, so anything that does not divide evenly is rounded — a level remapped twice is not guaranteed to return to where it started.","","Пересчитывает все номера кадров под другую частоту, чтобы тайминги остались на тех же секундах.
+
+Кадры целые, поэтому всё, что не делится нацело, округляется: уровень, пересчитанный дважды, не обязан вернуться в исходное состояние.",""
+"hint_mod_quantize_keyframes_header","","","Quantize Keyframes","","Квантование ключей",""
+"hint_mod_quantize_keyframes_body","","","Snaps keyframes onto a regular step, which is how loose hand-placed animation is pulled onto the beat.
+
+Two keyframes landing on the same frame collapse into one, so quantizing coarsely loses detail rather than compressing it.","","Притягивает ключевые кадры к регулярному шагу — так расхлябанная ручная анимация садится на долю.
+
+Два ключа, попавшие на один кадр, схлопываются в один, поэтому грубое квантование теряет детали, а не сжимает их.",""
+"hint_mod_span_fit_header","","","Fit Spans","","Подгонка отрезков",""
+"hint_mod_span_fit_body","","","Makes child lifetimes fit inside their parents', either by clamping the children in or by expanding the parents out.
+
+An overhanging child is legal data that simply plays clipped, so this is a content decision rather than a repair — which is why nothing runs it for you. Anchors are left untouched either way.","","Приводит времена жизни потомков внутрь родительских: либо вжимает потомков, либо растягивает родителей.
+
+Выход за пределы родителя — легальные данные, которые просто играют обрезанными, поэтому это решение о контенте, а не починка: сам по себе он не запускается. Якоря не трогаются в обоих случаях.",""
+"hint_mod_stagger_header","","","Stagger","","Каскад",""
+"hint_mod_stagger_body","","","Offsets a selection in time so objects that started together arrive one after another.","","Смещает выделение во времени, чтобы объекты, начинавшиеся вместе, приходили один за другим.",""
+"hint_mod_test_rename_header","","","Rename (test)","","Переименование (тест)",""
+"hint_mod_test_rename_body","","","A development generator for the renaming paths. Not meant for authoring content.","","Служебный генератор для путей переименования. Для создания контента не предназначен.",""
+"hint_gen_section_main","","","The parameters that decide what this generator produces. Start here.","","Параметры, определяющие, что генератор создаёт. Начинайте отсюда.",""
+"hint_gen_section_additional","","","Refinements on top of the main parameters. Defaults here are usually fine.","","Уточнения поверх основных параметров. Значения по умолчанию здесь обычно подходят.",""
+"hint_editor_inspector_parent","","","Which object this one follows. A parent composes its transform onto the child, and layers add up along the chain, so reparenting moves an object in draw order too.","","За каким объектом следует этот. Родитель накладывает свой трансформ на потомка, а слои складываются по цепочке, поэтому смена родителя двигает объект и в порядке отрисовки.",""
+"hint_editor_inspector_object-type","","","What kind of object this is. Changing it REPLACES the object, keeping the shared fields and dropping what the new type has no place for.","","Какого рода этот объект. Смена типа ЗАМЕНЯЕТ объект: общие поля сохраняются, а то, чему в новом типе места нет, теряется.",""
+"hint_editor_inspector_global-layer","","","The draw order the renderer actually uses: this object's own layer plus every ancestor's. Read-only, because it is computed rather than stored.","","Порядок отрисовки, который реально использует рендер: собственный слой плюс слои всех предков. Только для чтения — он вычисляется, а не хранится.",""
+"hint_editor_inspector_audio-span-fit","","","Resize the track to its clip's real length. Unavailable without a resolvable clip, and at speed zero, because a frozen track has no length to fit.","","Подогнать дорожку под реальную длину клипа. Недоступно без разрешимого клипа и при нулевой скорости: у замороженной дорожки нет длины.",""
+"hint_editor_inspector_span_header","","","Span","","Отрезок",""
+"hint_editor_inspector_span_body","","","When this object exists, as a half-open range: it covers its start frame up to but not including its end, so an object ending at 20 and one starting at 20 never both draw on that frame.
+
+<b>A child's span must lie inside its parent's — but that is resolved on read, never stored.</b> Shrinking a parent clips what its children play without touching what you authored here, so growing it back restores them. A root object running past the end of the level is legal; it simply never plays.
+
+<b>Anchors</b> mean ""this edge follows the parent's"". They are authoring intent only and change nothing at playback.","","Когда объект существует. Диапазон полуоткрытый: он покрывает свой начальный кадр и не включает конечный, поэтому объект, заканчивающийся на 20, и объект, начинающийся с 20, никогда не рисуются оба на этом кадре.
+
+<b>Отрезок потомка обязан лежать внутри родительского — но это вычисляется при чтении, а не записывается.</b> Сжатие родителя обрезает то, что играют потомки, не трогая записанное здесь, поэтому обратное растягивание всё возвращает. Корневой объект за концом уровня — легальные данные, он просто не играет.
+
+<b>Якоря</b> означают «этот край следует за родительским». Это только авторское намерение, на воспроизведение они не влияют.",""
+"hint_editor_inspector_layer_header","","","Layer","","Слой",""
+"hint_editor_inspector_layer_body","","","Draw order, and it is <b>relative to the parent</b> rather than absolute.
+
+What the renderer uses is this number plus every ancestor's, shown read-only in the Global field below. So the same layer means different things under different parents, and reparenting changes where an object draws.
+
+It also feeds randomness: a random value is addressed by the effective layer, so moving an object in the hierarchy rerolls what it drew. Two objects sharing an effective layer AND a start frame therefore draw the same numbers.","","Порядок отрисовки, причём <b>относительно родителя</b>, а не абсолютный.
+
+Рендер использует это число плюс слои всех предков — оно показано только для чтения в поле Global ниже. Поэтому один и тот же слой под разными родителями значит разное, а смена родителя меняет место отрисовки.
+
+Он же участвует в случайности: случайное значение адресуется эффективным слоем, поэтому перемещение объекта по иерархии перебрасывает выпавшие ему числа. Два объекта с одинаковым эффективным слоем И одинаковым начальным кадром получат одни и те же числа.",""
+"hint_editor_inspector_shape-id_header","","","Shape","","Фигура",""
+"hint_editor_inspector_shape-id_body","","","What this object <b>draws</b>.
+
+A shape is real geometry, not a picture: it is fitted to its bounding box, so it measures exactly 1 across its longer axis and the object's rect really is what appears on screen.
+
+The game generates around 500 of them from four axes — a form, a sector, a thickness and an invert flag — and a level can add its own on top. Setting this to nothing is valid: an object that draws nothing but still has a hitbox is an invisible wall.","","То, что объект <b>рисует</b>.
+
+Фигура — это настоящая геометрия, а не картинка: она вписана в свой габаритный прямоугольник, поэтому её длинная сторона равна ровно 1, а прямоугольник объекта и есть то, что видно на экране.
+
+Игра генерирует около 500 фигур из четырёх осей — форма, сектор, толщина и инверсия, — а уровень может добавить свои. Пустое значение допустимо: объект, который ничего не рисует, но имеет хитбокс, — это невидимая стена.",""
+"hint_editor_inspector_collider-id_header","","","Collider","","Коллайдер",""
+"hint_editor_inspector_collider-id_body","","","What this object <b>hits</b> — and it is a separate choice from what it draws.
+
+Neither derives from the other, and that is deliberate: a telegraph beam that is drawn but harmless, a hitbox simpler than the art it guards, and an invisible wall are all ordinary content rather than tricks.
+
+Both fields pick from the same two collections, so a shape a level authored can serve as either or both.","","То, во что объект <b>попадает</b>, — и это выбор, отдельный от того, что он рисует.
+
+Одно из другого не выводится, и это намеренно: безобидный луч-предупреждение, хитбокс проще своей графики и невидимая стена — обычный контент, а не трюки.
+
+Оба поля выбирают из одних и тех же двух коллекций, поэтому фигура, созданная уровнем, годится и туда, и туда.",""
+"hint_editor_inspector_shader-type_header","","","Shader Type","","Тип шейдера",""
+"hint_editor_inspector_shader-type_body","","","Which render path this object takes.
+
+<b>Auto</b> decides once when the level loads, under a hard rule: it must never change how the level looks, so anything it cannot prove is opaque resolves to transparent. Geometry is not an input — it reasons about alpha only.
+
+The label beside this field shows what Auto actually resolved to. It is read straight from what the renderer consumes rather than worked out again, because a label that disagrees with the pixels is the exact bug it exists to prevent.","","По какому пути рендерится объект.
+
+<b>Auto</b> решает один раз при загрузке уровня, по жёсткому правилу: он никогда не должен менять внешний вид уровня, поэтому всё, что нельзя доказать непрозрачным, становится прозрачным. Геометрия во внимание не принимается — рассуждение идёт только про альфу.
+
+Подпись рядом показывает, во что Auto разрешился на самом деле. Она читается прямо из того, что потребляет рендер, а не вычисляется заново: подпись, расходящаяся с пикселями, — ровно та ошибка, ради предотвращения которой она и существует.",""
+"hint_editor_inspector_ease_header","","","Easing","","Сглаживание",""
+"hint_editor_inspector_ease_body","","","How the value moves between this keyframe and the next.
+
+It belongs to the <b>outgoing</b> side of a keyframe, so the last keyframe of a track has nothing to ease into and its choice does not show.
+
+Picking an ease with several keyframes selected applies to all of them as a <b>single undo step</b>, even when they span different tracks and different objects. A blank choice means the selected keyframes disagree.","","Как значение движется между этим ключом и следующим.
+
+Сглаживание принадлежит <b>исходящей</b> стороне ключа, поэтому последнему ключу дорожки сглаживать не во что и его выбор ни на что не влияет.
+
+Выбор при нескольких выделенных ключах применяется ко всем сразу <b>одним шагом отмены</b>, даже если они лежат на разных дорожках и у разных объектов. Пустой выбор означает, что выделенные ключи расходятся.",""

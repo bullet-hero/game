@@ -79,7 +79,8 @@ namespace BH.Services.GameEditor.Views
             ShapeEditorView shapeEditorView, ShapeLibraryBrowserView shapeLibraryBrowserView,
             LevelThemesView themesView,
             ThemeEditorView themeEditorView, ThemeLibraryBrowserView themeLibraryBrowserView,
-            LevelEffectsView effectsView, EffectEditorView effectEditorView, EffectLibraryBrowserView effectLibraryBrowserView,
+            LevelEffectsView effectsView, EffectEditorView effectEditorView,
+            EffectLibraryBrowserView effectLibraryBrowserView,
             LevelPrefabsView prefabsView, PrefabLibraryBrowserView prefabLibraryBrowserView,
             LevelRulesView rulesView, LevelFontCacheView fontCacheView,
             RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
@@ -149,11 +150,11 @@ namespace BH.Services.GameEditor.Views
             // the library browser modals above.
             AddChild(_rawAddView);
             AddChild(_dangerousView);
-            
+
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
             _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
-            
+
             _disposables = new CompositeDisposable(8);
         }
 
@@ -174,7 +175,7 @@ namespace BH.Services.GameEditor.Views
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
             _openLevelFolder.SubscribeCallback<ClickEvent>(OnOpenLevelFolderClicked).AddTo(_disposables);
-            
+
             _buttonGroupWrapper.Add(Root, "play", _levelView);
             _buttonGroupWrapper.Add(Root, "core", _coreView);
             _buttonGroupWrapper.Add(Root, "metadata", _metadataView);
@@ -192,6 +193,7 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.AddTo(_disposables);
 
             _coreView.OpenGeneratorRequested.Subscribe(OnOpenGeneratorRequested).AddTo(_disposables);
+            _prefabsView.EditRequested.Subscribe(OnEditPrefabRequested).AddTo(_disposables);
         }
 
         // The generators modal lives inside EditorView, which this screen covers completely, so it
@@ -202,6 +204,15 @@ namespace BH.Services.GameEditor.Views
             Hide();
             _generatorsView.Open(nameKey);
         }
+
+        // Prefab Mode is already open by the time this arrives (LevelPrefabsView entered it) - all
+        // that is left is to uncover the editor, whose Prefab timeline/inspector tabs are what the
+        // author actually came for. Same reason as the generators modal above.
+        private void OnEditPrefabRequested(Unit _)
+        {
+            Hide();
+        }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -209,11 +220,13 @@ namespace BH.Services.GameEditor.Views
         }
 
         private IDisposable _cancelDisposable;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancel(Close);
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -224,21 +237,25 @@ namespace BH.Services.GameEditor.Views
         {
             Hide();
         }
+
         private void Close(ClickEvent evt)
         {
             Hide();
         }
+
         private async void Quit(ClickEvent evt)
         {
             await _editor.Save();
             _scopeManager.Load("Menu");
         }
+
         // Saving without leaving: Quit below saves too, but an author who just filled in a page of
         // metadata wants it on disk before continuing, not after closing the screen.
         private async void OnSaveClicked(ClickEvent evt)
         {
             await _editor.Save();
         }
+
         // The level's OWN folder, not the save root: this screen is scoped to one level, and its
         // resources (images, audio) sit next to level.json rather than anywhere above it - the save
         // root is one click up from here and is what Settings' "Open Game Folder" answers instead.

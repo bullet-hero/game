@@ -14,14 +14,15 @@ using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using VContainer;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     /// <summary>
     /// Lists the current level's Prefabs (Level.Resources.Prefabs). Same shape as LevelThemesView,
     /// except there is no Tier B editor view - a Prefab's content (Objects/ObjectIdCounter) is
-    /// edited through Prefab Mode (opened from a placed instance, see InspectorPrefabView), not
-    /// from this list. Creating a new (empty) Prefab needs a name up front, unlike Theme/Effect/
+    /// edited through Prefab Mode, which each row's own "Edit" button opens directly on that
+    /// template. Creating a new (empty) Prefab needs a name up front, unlike Theme/Effect/
     /// Collider whose "Create" hands off to their own editor for that - so this row has its own
     /// name TextField next to the Create button.
     /// </summary>
@@ -49,7 +50,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private readonly CompositeDisposable _disposables = new(8);
 
+        // Entering Prefab Mode is this view's own business, but LEAVING this screen is not: it is a
+        // full-screen overlay drawn over the editor it would return the author to, so the request
+        // travels up to LevelSettingsView, which hides itself - exactly the shape its own
+        // OnOpenGeneratorRequested already has, and for the same reason.
+        private readonly Subject<Unit> _editRequested = new();
+        public IObservable<Unit> EditRequested => _editRequested;
+
+        // PrefabModeService is resolved on demand rather than constructor-injected, and that is a
+        // CYCLE BREAK rather than a style choice: it takes EditorPanelsService, which holds
+        // LevelSettingsView, which holds this view - taking it here closes the loop and VContainer
+        // refuses to build the scope at all. Same reason RawEditService reads GameData.ActivePrefabId
+        // instead of asking this service, and the same call SearchNavigationService makes for
+        // LevelSettingsView. By the time a row's button can be pressed the scope is long since up.
+        private readonly IObjectResolver _resolver;
+        private PrefabModeService _prefabModeCache;
+        private PrefabModeService PrefabMode => _prefabModeCache ??= _resolver.Resolve<PrefabModeService>();
+
         public LevelPrefabsView(GameData gameData, LevelPrefabsService prefabsService,
+            IObjectResolver resolver,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
             UserLogger logger, ABFolderService afterBeatFolders,
             InteropReportView interopReport, VisualElement root) : base(root)
@@ -58,6 +77,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _interopReport = interopReport;
             _gameData = gameData;
             _prefabsService = prefabsService;
+            _resolver = resolver;
             _libraryBrowser = libraryBrowser;
             _editorSettings = editorSettings;
             _logger = logger;
@@ -83,11 +103,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportABClicked).AddTo(_disposables);
             _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportABClicked).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
+            _editRequested.Dispose();
         }
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
@@ -110,6 +133,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var element = _editorSettings.LevelPrefabItemTemplate.Instantiate();
             var state = new ItemState();
             element.userData = state;
+            element.Q<Button>("edit").RegisterCallback<ClickEvent>(evt =>
+            {
+                evt.StopPropagation();
+                state.OnEdit?.Invoke();
+            });
             element.Q<Button>("export").RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
@@ -122,11 +150,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             });
             return element;
         }
+
         private sealed class ItemState
         {
+            public Action OnEdit;
             public Action OnExport;
             public Action OnRemove;
         }
+
         private void BindItem(VisualElement element, int index)
         {
             var prefab = _prefabs[index];
@@ -134,12 +165,29 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             element.Q<Label>("name").text = $"{name} ({prefab.Objects.Count} objects)";
 
             var state = (ItemState)element.userData;
+            state.OnEdit = () => EditPrefab(prefab.PrefabId);
             state.OnExport = () => ExportPrefab(prefab.PrefabId);
             state.OnRemove = () =>
             {
                 _prefabsService.RemovePrefab(prefab.PrefabId);
                 Refresh();
             };
+
+            // Disabled rather than hidden while a session is already open, the same call
+            // InspectorPrefabView's own "Edit Prefab" makes: nested Prefab Mode is what
+            // PrefabModeService.CanEnter refuses, and a row that loses its button reads as the
+            // prefab having become unopenable.
+            element.Q<Button>("edit").SetEnabled(PrefabMode.CanEnter(prefab.PrefabId));
+        }
+
+        // The screen closes itself (see EditRequested) - Prefab Mode's own timeline and inspector
+        // tabs live in EditorView, which this screen covers completely.
+        private void EditPrefab(PrefabId prefabId)
+        {
+            if (!PrefabMode.CanEnter(prefabId)) return;
+
+            PrefabMode.EnterPrefabMode(prefabId);
+            _editRequested.OnNext(Unit.Default);
         }
 
         private void OnAddClicked(ClickEvent evt)
@@ -148,6 +196,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _newName.value = string.Empty;
             Refresh();
         }
+
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
         // A .vgp is one prefab shared outside a level. Shapes it needs that this game has no preset
@@ -217,7 +266,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 if (_afterBeatFolders.WriteDocument(folder, name + ".vgp", json)) written++;
             }
 
-            _logger.Info($"{InteropTextService.Summary(report, PrefabExportName)} Wrote {written} file(s) to '{folder}'.");
+            _logger.Info(
+                $"{InteropTextService.Summary(report, PrefabExportName)} Wrote {written} file(s) to '{folder}'.");
             _interopReport.Open(report, PrefabExportName);
         }
 

@@ -143,7 +143,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   editor-with-canvas: `LevelEffectsView`/`EffectEditorView`/`EffectLibraryBrowserView`,
   `LevelThemesView`/`ThemeEditorView`/`ThemeLibraryBrowserView`, `LevelPrefabsView`/
   `PrefabLibraryBrowserView` (no editor view — a Prefab's content is edited through Prefab Mode
-  itself, not a resource-tab editor), `ShapeEditorView`/`ShapeLibraryBrowserView`.
+  itself, not a resource-tab editor; each row's "Edit" opens it there and closes this screen, since
+  the tabs Prefab Mode uses live in `EditorView` underneath it), `ShapeEditorView`/`ShapeLibraryBrowserView`.
   Plus the shared canvases: `ShapePreviewCanvas`, `ShapeMeshCanvas`, `EasePreviewCanvas`,
   and two newer ones, `CurveEditCanvas`/`GradientEditCanvas` (backing `Inspector/Contextual/
   CurveEditorView`/`GradientEditorView`) — all draw directly via `Painter2D`/`generateVisualContent`.
@@ -311,7 +312,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
     or an event track means touching these alongside `KeyOperationTypes`/`LevelKeyOperationTypes` and
     their `*Value` twins — the same "one track, several tables" bookkeeping that family already carries.
   - **`EditorFrameUtils`** owns the one place that decides which coordinate system the playhead is
-    read in: local to the active placement while the Prefab tab is up, global everywhere else. Both
+    read in: local to the active placement while the Prefab tab is up, the template's own first
+    frame when Prefab Mode was opened without a placement, global everywhere else. Both
     "create an object here" (`EditorView`) and "paste here" (`ClipboardService`) need that same
     answer, which is why it is not re-derived per caller.
   - **`KeyOperationTypes.GetValue`/`AudioKeyOperationTypes.GetValue` now mirror their `GetStructural`
@@ -474,15 +476,30 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
     operation a problem outranks the summary that follows it (`BeginOperation`/`ReportOutcome`): a
     paste that placed most of its keyframes and skipped three is a partial success, and "Pasted into
     Local." arriving last would bury the only half the author can act on.
-- `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content through
-  a specific placed `PrefabObject` instance. Doesn't build a synthetic `Level` or an isolated undo
-  stack — it just repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at the referenced `Prefab`
+- `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
+  build a synthetic `Level` or an isolated undo
+  stack — it just repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at the `Prefab`
   (see `Services.Shared`'s `GameData` "Prefab Mode surface" and `GameEditor`'s "Prefab Mode /
   `TargetScope`" section), so every existing operation/view keeps working unmodified. Selection is
   cleared on both `EnterPrefabMode`/`ExitPrefabMode` rather than saved/restored. Nested Prefab Mode
   (editing a nested placement's own template while already inside another Prefab Mode session) isn't
   supported — `CanEnter` refuses to re-enter while already active rather than silently losing the
   outer context.
+  **A `PrefabId` is the whole entry condition; a placement is not part of it.** There are two ways
+  in — through a placed `PrefabObject` (`InspectorPrefabView`'s "Edit Prefab", `InspectorRectView`'s
+  "Open Parent Prefab"), which remembers it as `ActivePlacement` **for labelling only**, and
+  `EnterPrefabMode(PrefabId)` straight off the resource list (`LevelPrefabsView`'s per-row "Edit"),
+  which leaves `ActivePlacement` null. The second exists because a template referenced by ZERO
+  placements is ordinary editable content — Prefab Mode derives its range from
+  `Prefab.FrameDuration` and never reads a placement's `Span` — and because a template placed only
+  INSIDE another template was otherwise unreachable: its one placement lives in a scope that can be
+  opened only by entering Prefab Mode first, which `CanEnter` refuses.
+  **Anything reading `ActivePlacement` must therefore null-check it while `IsActive` is true.** Two
+  places do: `InspectorPrefabView`'s "am I the one being edited" comparison, and
+  `Utils/EditorFrameUtils`, which answers the template's **first frame** rather than the level's
+  playhead when there is no placement to convert through — the level's clock means nothing in a
+  template's own time, and handing it over dropped created/pasted objects past the template's own
+  `FrameDuration`.
 - `RawEditService` — the **Raw** tab's session, and deliberately `LevelRulesService`'s shape exactly
   (read that one first; every trap it documents applies here). Three states: `ReadOnly` (the tree reads
   the live model, nothing here has touched it), `Preparing` (a draft copy is being taken off the main

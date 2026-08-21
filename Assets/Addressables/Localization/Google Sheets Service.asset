@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Google Sheets Service
   m_EditorClassIdentifier: Unity.Localization.Editor::UnityEditor.Localization.Plugins.Google.SheetsServiceProvider
   m_ApiKey: 
-  m_ClientId: 
-  m_ClientSecret: 
-  m_AuthenticationType: 0
+  m_ClientId: 213733652166-p90724o7msma1iblcu9d8ahe4bqtoblb.apps.googleusercontent.com
+  m_ClientSecret: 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
+  m_AuthenticationType: 1
   m_ApplicationName: Bullet Hero
   m_NewSheetProperties:
     m_HeaderForegroundColor: {r: 0.8941177, g: 0.8941177, b: 0.8941177, a: 1}

@@ -342,10 +342,6 @@ MonoBehaviour:
     m_Localized: Graphics Effects
     m_Metadata:
       m_Items: []
-  - m_Id: 86089343168512
-    m_Localized: Graphics PostProcessing
-    m_Metadata:
-      m_Items: []
   - m_Id: 23596229546991616
     m_Localized: Hierarchy
     m_Metadata:
@@ -379,10 +375,10 @@ MonoBehaviour:
       each a stretch of constant tempo (BPM, phase offset, beats per bar). Segments
       never overlap, and the gaps are the point: an intro with no percussion, a break,
       the tail after the song \u2014 a single tempo track could not express any of
-      those.\n\n<b>TAP</b> (hotkey T) records taps at the playhead; <b>Create from
-      taps</b> turns them into one segment spanning the first tap to the last. Where
-      the beats fall is always derived from the segment's own start, never accumulated,
-      so the error stays under half a frame instead of drifting."
+      those.\n\n<b>TAP</b> records taps at the playhead; <b>Create from taps</b>
+      turns them into one segment spanning the first tap to the last. Where the beats
+      fall is always derived from the segment's own start, never accumulated, so
+      the error stays under half a frame instead of drifting."
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991621
@@ -595,7 +591,7 @@ MonoBehaviour:
       can travel to another level or another machine. <b>Deserialize Paste</b> reads
       it back into the buffers \u2014 and <b>stops there</b>.\n\nThat stop is deliberate:
       deserialising and pasting are two decisions, and where a section lands depends
-      on the playhead and the active scope. <b>Ctrl+V on the timeline you actually
+      on the playhead and the active scope. <b>Pasting into the timeline you actually
       chose</b> is what places anything.\n\nDeserialising text that is not ours reports
       rather than throws \u2014 the system clipboard holds whatever you last copied
       anywhere."
@@ -623,12 +619,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185945
-    m_Localized: "Everything the editor can do, by name (<b>Ctrl+Shift+P</b>).\n\nIt
-      lists commands rather than content: the same actions the toolbar and the context
-      menus run, with their shortcuts shown beside them \u2014 which makes it the
-      fastest way to <b>learn</b> a shortcut, not just to run the command once.\n\nThe
-      content search (<b>Ctrl+F</b>) is its sibling and searches objects, keyframes
-      and resources instead."
+    m_Localized: 'Everything the editor can do, by name.
+
+
+      It lists commands
+      rather than content: the same actions the toolbar and the context menus run.
+
+
+      The
+      content search is its sibling and searches objects, keyframes and resources
+      instead.'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229551185946
@@ -988,6 +988,719 @@ MonoBehaviour:
   - m_Id: 23598862156423168
     m_Localized: Every long-form hint in the editor, in one list. Each row opens
       the same window the <b>?</b> beside that panel opens.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73112971898880
+    m_Localized: Graphics Post Processing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23637246975401984
+    m_Localized: Localized text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23637247000567808
+    m_Localized: "Text a level carries in several languages.\n\nThere are <b>no keys
+      here</b>. A level is content rather than part of the game's interface, so you
+      write the text itself once per language and it travels inside the level folder
+      \u2014 no table, nothing to register, nothing that can go missing on someone
+      else's machine.\n\nA player whose language you did not fill in sees the first
+      entry you did, so the order you add them in decides the fallback."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23637247000567809
+    m_Localized: Everyone credited on this level. Authorship travels inside the level
+      folder, so it survives being zipped, sent on and re-uploaded by someone else.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23637247000567810
+    m_Localized: Licences
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23637247000567811
+    m_Localized: "The terms this level and its resources come under.\n\nA level carries
+      every file it needs \u2014 images, fonts, audio \u2014 and each of those can
+      come from somewhere with its own conditions. <b>Those conditions are recorded
+      per resource</b>, not just for the level as a whole, which is what lets a level
+      made of borrowed parts still say exactly what was borrowed and under what terms.\n\nWorth
+      reading before reusing anything from a level someone else made."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127284314112
+    m_Localized: How many of a level's files load at once. Higher finishes sooner
+      on a fast disk and can stutter on a slow one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508416
+    m_Localized: How long to wait for a file fetched over the network before giving
+      up, in seconds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508417
+    m_Localized: Interface language. Left empty it follows the device. It does not
+      affect a level's own text, which the level carries itself.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508418
+    m_Localized: Master volume. Everything else is scaled by it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508419
+    m_Localized: "Volume of what a level plays \u2014 its music and its sounds."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508420
+    m_Localized: 'Volume of the interface itself: menus, buttons, the editor.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508421
+    m_Localized: Frames per second the game aims for. Applied directly rather than
+      through vertical sync.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508422
+    m_Localized: The rate the level is <b>simulated</b> at, independent of the display.
+      This is what keeps timing identical on a 60 and a 144 Hz screen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508423
+    m_Localized: How edges are smoothed. <b>MSAA</b> resolves them exactly, because
+      every shape here is real geometry. <b>FXAA</b> costs one pass whatever the
+      scene does, which is the trade a weak phone faces.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508424
+    m_Localized: How many samples MSAA takes per pixel. More is smoother and costs
+      more, and the cost grows with how much transparent content overlaps.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508425
+    m_Localized: Colour values above 1. Nothing here needs them, and it doubles the
+      memory bandwidth, so it ships off.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508426
+    m_Localized: Draw the audio waveform in the editor's timeline. Turning it off
+      saves work on long tracks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508427
+    m_Localized: How long a fragment is heard when you drag the playhead across the
+      track.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508428
+    m_Localized: Play the audio under the playhead while dragging it, so you can
+      find a moment by ear.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508429
+    m_Localized: Apply the track's audio effects while editing. Off means you hear
+      the raw clip.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508430
+    m_Localized: How far audio and simulation may drift apart before the audio is
+      jumped back into place instead of nudged.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508431
+    m_Localized: Drift smaller than this is ignored. Without a dead zone the audio
+      would be corrected constantly and audibly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508432
+    m_Localized: How hard the audio speed is bent to catch up with the simulation.
+      Higher corrects sooner and is easier to hear.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508433
+    m_Localized: Draw particle effects at all. They enrich a level but no level depends
+      on them, so this is a safe thing to give up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508434
+    m_Localized: How often effects are drawn. Lower than the game's own rate is a
+      cheap saving, because particles read fine at a coarser step.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508435
+    m_Localized: The rate effects are simulated at, independent of how often they
+      are drawn.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508436
+    m_Localized: How much effect history the editor will replay when you jump the
+      playhead. Longer is more accurate and slower.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508437
+    m_Localized: How many simulation steps one replay may spend. The cap is what
+      stops a jump into a dense section from freezing the editor.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508438
+    m_Localized: How many effect steps a single frame may spend, so catching up never
+      costs a visible stall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508439
+    m_Localized: The master switch for every camera effect below. Off skips the whole
+      stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508440
+    m_Localized: Bright areas bleed light into what surrounds them.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508441
+    m_Localized: Colour channels separate towards the edges of the screen, like a
+      cheap lens.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508442
+    m_Localized: The edges of the screen darken, pulling attention to the middle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508443
+    m_Localized: The picture is bent as a real lens would bend it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508444
+    m_Localized: Film grain over the picture.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508445
+    m_Localized: Fast movement smears. Worth turning off if it makes bullets harder
+      to read.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508446
+    m_Localized: Per-channel colour curves, for fine grading.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508447
+    m_Localized: 'Grading split three ways: shadows, midtones and highlights.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508448
+    m_Localized: The same three zones again, tinted separately rather than lifted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508449
+    m_Localized: Shifts what counts as white, warming or cooling the whole picture.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508450
+    m_Localized: 'Analogue interference: rolling bands, torn scanlines, colour bleed.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508451
+    m_Localized: 'Digital corruption: displaced blocks, as if frames were damaged.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508452
+    m_Localized: Show the diagnostics readout over every screen. It is for measuring
+      performance, not for playing with.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508453
+    m_Localized: 'Where the readout sits horizontally: 0 is the left edge, 1 the
+      right.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508454
+    m_Localized: 'Where the readout sits vertically: 0 is the top edge, 1 the bottom.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508455
+    m_Localized: "Write a copy of the level on a timer. It never overwrites your
+      saved level \u2014 the copies are a safety net, not a save."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508456
+    m_Localized: Minutes between automatic copies.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508457
+    m_Localized: How many copies are kept. The oldest is dropped when the limit is
+      reached.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508458
+    m_Localized: How far the editor viewport may zoom in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508459
+    m_Localized: How far the editor viewport may zoom out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508460
+    m_Localized: Whether adding to a selection needs a deliberate hold. On is safer
+      on touch, where a stray tap otherwise changes what is selected.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508461
+    m_Localized: Show a selected object's hitbox. What is drawn and what is hit are
+      separate things here, so they can differ.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508462
+    m_Localized: Let a click select an object that draws nothing. Needed for invisible
+      walls, which have a hitbox and no shape.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508463
+    m_Localized: The spacing of the viewport grid, in level units.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508464
+    m_Localized: How visible the grid is. A grid too faint to read is not drawn at
+      all.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508465
+    m_Localized: The file format a level is written in. <b>Json</b> is readable,
+      <b>Bson</b> is smaller and faster, <b>Json Pretty</b> is readable and diffs
+      well.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508466
+    m_Localized: The same choice for the resources a level carries.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23638127288508467
+    m_Localized: The format used when a selection is copied out as text, to be pasted
+      into another level.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983460966400
+    m_Localized: Audio Waveform
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326528
+    m_Localized: Builds objects that trace the shape of an audio track, so the level
+      visibly follows what is heard.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326529
+    m_Localized: Beat Flash
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326530
+    m_Localized: "Places a flash on every beat. The beats come from the level's beat
+      map, and from its markers when there is no map \u2014 so what flashes is exactly
+      what you see on the grid."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326531
+    m_Localized: Homing Bullets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326532
+    m_Localized: 'Bullets that curve towards where the player is expected to be.
+      The curve is authored, not computed at playback: the result stays identical
+      on every device.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326533
+    m_Localized: Laser Sweep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326534
+    m_Localized: A beam that sweeps across the field. Its telegraph and its lethal
+      phase are separate objects, so the warning can be drawn without being able
+      to kill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326535
+    m_Localized: Bullet Rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326536
+    m_Localized: Bullets falling across an area over a stretch of time. Density and
+      spread are parameters; where each one lands is drawn from the level's seed,
+      so a run is reproducible.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326537
+    m_Localized: Bullet Spiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326538
+    m_Localized: Bullets emitted along a rotating arm, producing the classic spiral
+      wall.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326539
+    m_Localized: Bullet Wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326540
+    m_Localized: 'A row of bullets advancing together. The staple pattern, and the
+      one worth reading first: its parameters name the ideas the other bullet generators
+      reuse.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326541
+    m_Localized: Capacity Hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326542
+    m_Localized: "Writes the level's advisory limits \u2014 how many objects and
+      effects it expects to need at once.\n\nIt changes nothing you can see. The
+      runtime uses it to reserve buffers up front instead of growing them mid-level,
+      which is where a stutter would otherwise come from."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326543
+    m_Localized: Font Cache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326544
+    m_Localized: 'Collects every character the level''s text actually uses and bakes
+      it, so no glyph has to be prepared the first time it appears.
+
+
+      Run it
+      after the text is final. A character added later and not re-baked costs a hitch
+      the moment it is first shown.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326545
+    m_Localized: Fractal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326546
+    m_Localized: Repeats a shape into itself at shrinking scales. Depth costs objects
+      exponentially, so raise it a step at a time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326547
+    m_Localized: Grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326548
+    m_Localized: Fills a rectangle with evenly spaced copies of a shape.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326549
+    m_Localized: Import Afterbeat Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326550
+    m_Localized: "Converts a level from Afterbeat (formerly Project Arrhythmia) into
+      this format.\n\nNot everything crosses. What did not is listed in the conversion
+      report afterwards \u2014 the level loads either way, and the report says where
+      it differs from the original."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326551
+    m_Localized: Level From Audio File
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326552
+    m_Localized: 'Starts a level from a track: brings the audio in, sizes the level
+      to its length and leaves you at the beginning of an empty timeline.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326553
+    m_Localized: Empty Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326554
+    m_Localized: Clears the level to nothing. Everything authored is removed, which
+      is what makes it the one to reach for when starting over rather than editing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326555
+    m_Localized: Polygon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326556
+    m_Localized: Places shapes around the vertices or edges of a regular polygon.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326557
+    m_Localized: Radial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326558
+    m_Localized: Distributes copies around a circle. The base of most symmetric patterns.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326559
+    m_Localized: Spiral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326560
+    m_Localized: Distributes copies along a spiral, with radius and angle advancing
+      together.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326561
+    m_Localized: Texture Objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326562
+    m_Localized: Turns an image into objects, one per cell, so a picture becomes
+      level content that can be animated like anything else.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326563
+    m_Localized: Camera Flash (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326564
+    m_Localized: A development generator, kept for testing the camera event tracks.
+      Not meant for authoring content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326565
+    m_Localized: Form (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326566
+    m_Localized: A development generator that exercises every parameter control the
+      form can build. Not meant for authoring content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326567
+    m_Localized: Odd (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326568
+    m_Localized: A development generator holding deliberately awkward parameter cases.
+      Not meant for authoring content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326569
+    m_Localized: Partial Order (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326570
+    m_Localized: A development generator that checks how fields the ordering hint
+      does not mention are laid out. Not meant for authoring content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326571
+    m_Localized: Scatter (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326572
+    m_Localized: A development generator for the addressed-randomness paths. Not
+      meant for authoring content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326573
+    m_Localized: Sections (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326574
+    m_Localized: A development generator that produces a multi-section form. Not
+      meant for authoring content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326575
+    m_Localized: Spawn (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326576
+    m_Localized: A development generator for object creation paths. Not meant for
+      authoring content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326577
+    m_Localized: Remove Content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326578
+    m_Localized: 'Deletes level content matching what you select here.
+
+
+      It
+      rewrites what already exists rather than adding to it, so read the parameters
+      before running: the undo step is one, but it is the only way back.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326579
+    m_Localized: Remap Framerate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326580
+    m_Localized: "Rescales every frame number in the level to a different framerate,
+      so timings land in the same place in seconds as before.\n\nFrames are whole
+      numbers, so anything that does not divide evenly is rounded \u2014 a level
+      remapped twice is not guaranteed to return to where it started."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326581
+    m_Localized: Quantize Keyframes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326582
+    m_Localized: 'Snaps keyframes onto a regular step, which is how loose hand-placed
+      animation is pulled onto the beat.
+
+
+      Two keyframes landing on the same
+      frame collapse into one, so quantizing coarsely loses detail rather than compressing
+      it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326583
+    m_Localized: Fit Spans
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326584
+    m_Localized: "Makes child lifetimes fit inside their parents', either by clamping
+      the children in or by expanding the parents out.\n\nAn overhanging child is
+      legal data that simply plays clipped, so this is a content decision rather
+      than a repair \u2014 which is why nothing runs it for you. Anchors are left
+      untouched either way."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326585
+    m_Localized: Stagger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326586
+    m_Localized: Offsets a selection in time so objects that started together arrive
+      one after another.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326587
+    m_Localized: Rename (test)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326588
+    m_Localized: A development generator for the renaming paths. Not meant for authoring
+      content.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326589
+    m_Localized: The parameters that decide what this generator produces. Start here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23639983490326590
+    m_Localized: Refinements on top of the main parameters. Defaults here are usually
+      fine.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474183053312
+    m_Localized: Which object this one follows. A parent composes its transform onto
+      the child, and layers add up along the chain, so reparenting moves an object
+      in draw order too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219136
+    m_Localized: What kind of object this is. Changing it REPLACES the object, keeping
+      the shared fields and dropping what the new type has no place for.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219137
+    m_Localized: 'The draw order the renderer actually uses: this object''s own layer
+      plus every ancestor''s. Read-only, because it is computed rather than stored.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219138
+    m_Localized: Resize the track to its clip's real length. Unavailable without
+      a resolvable clip, and at speed zero, because a frozen track has no length
+      to fit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219139
+    m_Localized: Span
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219140
+    m_Localized: "When this object exists, as a half-open range: it covers its start
+      frame up to but not including its end, so an object ending at 20 and one starting
+      at 20 never both draw on that frame.\n\n<b>A child's span must lie inside its
+      parent's \u2014 but that is resolved on read, never stored.</b> Shrinking a
+      parent clips what its children play without touching what you authored here,
+      so growing it back restores them. A root object running past the end of the
+      level is legal; it simply never plays.\n\n<b>Anchors</b> mean \"this edge follows
+      the parent's\". They are authoring intent only and change nothing at playback."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219141
+    m_Localized: Layer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219142
+    m_Localized: 'Draw order, and it is <b>relative to the parent</b> rather than
+      absolute.
+
+
+      What the renderer uses is this number plus every ancestor''s,
+      shown read-only in the Global field below. So the same layer means different
+      things under different parents, and reparenting changes where an object draws.
+
+
+      It
+      also feeds randomness: a random value is addressed by the effective layer,
+      so moving an object in the hierarchy rerolls what it drew. Two objects sharing
+      an effective layer AND a start frame therefore draw the same numbers.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219143
+    m_Localized: Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219144
+    m_Localized: "What this object <b>draws</b>.\n\nA shape is real geometry, not
+      a picture: it is fitted to its bounding box, so it measures exactly 1 across
+      its longer axis and the object's rect really is what appears on screen.\n\nThe
+      game generates around 500 of them from four axes \u2014 a form, a sector, a
+      thickness and an invert flag \u2014 and a level can add its own on top. Setting
+      this to nothing is valid: an object that draws nothing but still has a hitbox
+      is an invisible wall."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219145
+    m_Localized: Collider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219146
+    m_Localized: "What this object <b>hits</b> \u2014 and it is a separate choice
+      from what it draws.\n\nNeither derives from the other, and that is deliberate:
+      a telegraph beam that is drawn but harmless, a hitbox simpler than the art
+      it guards, and an invisible wall are all ordinary content rather than tricks.\n\nBoth
+      fields pick from the same two collections, so a shape a level authored can
+      serve as either or both."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219147
+    m_Localized: Shader Type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219148
+    m_Localized: "Which render path this object takes.\n\n<b>Auto</b> decides once
+      when the level loads, under a hard rule: it must never change how the level
+      looks, so anything it cannot prove is opaque resolves to transparent. Geometry
+      is not an input \u2014 it reasons about alpha only.\n\nThe label beside this
+      field shows what Auto actually resolved to. It is read straight from what the
+      renderer consumes rather than worked out again, because a label that disagrees
+      with the pixels is the exact bug it exists to prevent."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219149
+    m_Localized: Easing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23643474208219150
+    m_Localized: 'How the value moves between this keyframe and the next.
+
+
+      It
+      belongs to the <b>outgoing</b> side of a keyframe, so the last keyframe of
+      a track has nothing to ease into and its choice does not show.
+
+
+      Picking
+      an ease with several keyframes selected applies to all of them as a <b>single
+      undo step</b>, even when they span different tracks and different objects.
+      A blank choice means the selected keyframes disagree.'
     m_Metadata:
       m_Items: []
   references:

@@ -2,31 +2,38 @@
    `Editor/EditorScreen.uxml` (the TreeView those rows live in) - the row is its own `.uxml`, and the
    tree that hosts it is not, so neither file can carry all of these on its own. */
 
-/* A row is 60 panel points tall (`fixed-item-height` on the TreeView in `Editor/EditorScreen.uxml`),
-   twice what it was, and every number in this file follows from that one. The reason is the phone:
-   a row is the editor's densest tap target, and 30 points is under what a finger can reliably hit
+/* A row is 45 panel points tall (`fixed-item-height` on the TreeView in `Editor/EditorScreen.uxml`),
+   and every number in this file follows from that one. The reason is the phone: a row is the
+   editor's densest tap target, and the theme's own 30 points is under what a finger can reliably hit
    while the panel is also the thing being scrolled. Panel points scale with the screen, so the same
-   doubling reads as a comfortable list on a desktop rather than as a phone layout leaking into it.
+   height reads as a comfortable list on a desktop rather than as a phone layout leaking into it.
    Nothing here is a media query - there is one layout, sized for the smaller target.
 
    Anything inside a row that is NOT sized in points scales on its own: the logo is `aspect-ratio: 1`
    with `width: auto`, so it takes the row's height, and the name label is
    `-unity-text-auto-size: best-fit` (with the advanced text generator, which that mode requires), so
    its size follows the box rather than `--size-text-min`. The three things below cannot: a checkbox,
-   the expand arrow and the indent step are all authored in pixels by the theme. */
+   the expand arrow and the indent step are all authored in pixels by the theme.
 
-/* The per-row Active checkbox. Shares toggle1's colours and keeps its own geometry: 30% off the
-   shared checkmark (64px -> 44px at this row height), so a row of them reads as a column of marks
-   rather than a column of boxes, and centred in its own fixed-width slot instead of sitting wherever
-   the toggle's input row leaves it. */
+   That label also carries `min-width: 0` (plus nowrap/ellipsis), and it is a correctness fix rather
+   than polish: a flex item defaults to `min-width: auto`, which for a text element is the width its
+   text wants, so a long object name refused to shrink below its own measurement and pushed the
+   Active toggle off the right edge of the row - auto-sizing the FONT does nothing about that,
+   because the box never got smaller in the first place. With the floor lifted the box shrinks, and
+   only then does best-fit have a smaller box to fit into. */
+
+/* The per-row Active checkbox. Shares toggle1's colours and keeps its own geometry: 33px, about
+   three quarters of the row, so a row of them reads as a column of marks rather than a column of
+   boxes, and centred in its own fixed-width slot instead of sitting wherever the toggle's input row
+   leaves it. */
 .hierarchy-active-toggle.toggle1 {
     min-height: 0;
-    width: 68px;
+    width: 51px;
     flex-shrink: 0;
     flex-grow: 0;
     align-self: center;
     justify-content: center;
-    margin: 0 8px 0 4px;
+    margin: 0 6px 0 3px;
     padding: 0;
 }
 .hierarchy-active-toggle.toggle1 > .unity-toggle__input {
@@ -35,8 +42,8 @@
     align-items: center;
 }
 .hierarchy-active-toggle.toggle1 > .unity-toggle__input > .unity-toggle__checkmark {
-    width: 44px;
-    height: 44px;
+    width: 33px;
+    height: 33px;
     margin: 0;
 }
 
@@ -61,21 +68,23 @@
 /* The expand arrow belongs to the label it precedes, so it takes the label's colour rather than the
    theme's own. Its toggle is not a checkbox - the box and border toggle1 draws are wrong here. Its
    size and the indent step are the theme's own pixel constants (~16px / 15px), which is why they are
-   restated here rather than inherited: at a 60pt row an arrow that stayed 16pt is a target no finger
-   can hit, and an indent that stayed 15pt stops reading as a hierarchy at all. */
+   restated here rather than inherited: at a 45pt row an arrow that stayed 16pt is a target no finger
+   can hit, and an indent that stayed 15pt stops reading as a hierarchy at all. The arrow is the one
+   thing here that did NOT shrink with the row - it is the smallest hit target of the three, so it
+   holds its size while everything around it gets denser. */
 #frame-hierarchy-tree .unity-tree-view__item-toggle {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     align-self: center;
     flex-shrink: 0;
 }
 #frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input > .unity-toggle__checkmark {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     -unity-background-image-tint-color: var(--color-foreground1);
 }
 #frame-hierarchy-tree .unity-tree-view__item-indent {
-    width: 30px;
+    width: 22px;
 }

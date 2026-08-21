@@ -16,6 +16,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Services.Shared.Elements;
 
 namespace BH.Services.GameEditor.Timelines
 {
@@ -639,7 +640,17 @@ namespace BH.Services.GameEditor.Timelines
         protected void SetChromeVisible(bool visible, params VisualElement[] extra)
         {
             var display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (Toolbar != null) Toolbar.style.display = display;
+
+            // THE HINT IS THE ONE THING THAT OUTLIVES HIDDEN CHROME. A timeline hides its tools when
+            // it has nothing to work on and shows a placeholder instead - which is precisely the
+            // moment someone needs to be told what this timeline is and how to get content onto it.
+            // So the strip itself stays, and every child of it hides EXCEPT the hint.
+            if (Toolbar != null)
+            {
+                Toolbar.style.display = DisplayStyle.Flex;
+                foreach (var child in Toolbar.Children())
+                    child.style.display = child is IHintButton ? DisplayStyle.Flex : display;
+            }
 
             if (extra == null) return;
             for (var i = 0; i < extra.Length; i++)

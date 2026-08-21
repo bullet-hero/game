@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using BH.Services.Root.Models;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
 using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
 
 namespace BH.Services.Root.Services
 {
@@ -36,8 +38,18 @@ namespace BH.Services.Root.Services
     public class HintService
     {
         // The one string table collection in the project - the same GUID every UXML LocalizedString
-        // binding names. Written in the "GUID:" form TableReference parses.
-        private const string TableReference = "GUID:e8e08775e57045841a1ff26de2b75100";
+        // binding names.
+        //
+        // IT IS ADDRESSED BY Guid, AND PASSING THE STRING WOULD BE A SILENT BUG. TableReference's
+        // implicit conversion FROM STRING takes the whole string as a collection NAME; the "GUID:"
+        // prefix that the uxml attribute carries is parsed by TableReferenceFromString, which is
+        // internal and reachable only from the serialization path. So handing this the
+        // "GUID:e8e0..." form looks right, compiles, and then looks up a collection literally named
+        // "GUID:e8e0..." forever - every key resolves to nothing, hint or otherwise. The Guid
+        // overload is public and unambiguous, so the id is stored raw and converted once.
+        private const string TableGuid = "e8e08775e57045841a1ff26de2b75100";
+
+        private static readonly TableReference Table = new Guid(TableGuid);
 
         /// <summary> The scope every hint key carries, and what the Guidelines index selects on. </summary>
         public const string HintKeyPrefix = "hint_";
@@ -66,7 +78,7 @@ namespace BH.Services.Root.Services
             var found = new List<HintIndexEntry>();
             if (!LocalizationSettings.HasSettings) return found;
 
-            var table = LocalizationSettings.StringDatabase.GetTable(TableReference);
+            var table = LocalizationSettings.StringDatabase.GetTable(Table);
             if (table?.SharedData == null) return found;
 
             foreach (var entry in table.SharedData.Entries)
@@ -107,7 +119,7 @@ namespace BH.Services.Root.Services
             // no database to ask, and asking throws rather than returning nothing.
             if (!LocalizationSettings.HasSettings) return false;
 
-            var result = LocalizationSettings.StringDatabase.GetTableEntry(TableReference, entryKey);
+            var result = LocalizationSettings.StringDatabase.GetTableEntry(Table, entryKey);
             if (result.Entry == null)
             {
                 ReportMissing(entryKey);
@@ -118,9 +130,22 @@ namespace BH.Services.Root.Services
             return !string.IsNullOrEmpty(text);
         }
 
+        // The two ways a hint comes back empty look identical from the outside and are fixed in
+        // completely different places, so the message has to say which one happened: a key that is
+        // genuinely absent is an authoring mistake, while a table that did not load is a loading or
+        // Addressables problem in which EVERY key fails, hint or not. Reporting both as
+        // "no entry for X" once sent a whole session looking for the wrong thing.
         private void ReportMissing(string entryKey)
         {
             if (!_reportedMissing.Add(entryKey)) return;
+
+            if (LocalizationSettings.StringDatabase.GetTable(Table) == null)
+            {
+                BHLogger.LogWarning<HintService>(
+                    $"The '{TableGuid}' string table did not load, so NO key resolves - " +
+                    $"'{entryKey}' is a symptom, not the cause.");
+                return;
+            }
 
             var suffix = LocalizationKeyFormat.IsValid(entryKey, out var reason) ? string.Empty : $" ({reason})";
             BHLogger.LogWarning<HintService>($"No localization entry for '{entryKey}'{suffix}");

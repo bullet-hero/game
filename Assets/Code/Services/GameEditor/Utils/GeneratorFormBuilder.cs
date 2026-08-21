@@ -24,6 +24,7 @@ using System.Reflection;
 using UniRx;
 using UnityEngine.UIElements;
 using UnityEngine;
+using BH.Services.Shared.Elements;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -125,13 +126,22 @@ namespace BH.Services.GameEditor.Utils
             return sections;
         }
 
+        // The header is a ROW rather than a bare label so the section's own hint can sit on it. The
+        // element AddHeader is handed stays this row, which is what the form shows and hides - a
+        // section whose fields are all hidden must take its hint with it.
         private static VisualElement CreateHeader(string sectionKey)
         {
             var header = new Label(GeneratorTextService.SectionLabel(sectionKey));
             header.AddToClassList("text1");
             header.style.unityFontStyleAndWeight = FontStyle.Bold;
-            header.style.marginTop = 8;
-            return header;
+            header.style.flexGrow = 1;
+
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.marginTop = 8;
+            row.Add(header);
+            row.Add(new HintTooltipButton { HintKey = GeneratorTextService.SectionHintKey(sectionKey) });
+            return row;
         }
 
         // Hints.Order first, then anything it forgot, in reflection order.

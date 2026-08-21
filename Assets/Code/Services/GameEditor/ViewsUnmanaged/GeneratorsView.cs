@@ -17,6 +17,7 @@ using SimpleUITK;
 using UniRx;
 using Unity.Collections;
 using UnityEngine.UIElements;
+using BH.Services.Shared.Elements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -50,6 +51,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ScrollView _list;
         private readonly ScrollView _parameters;
         private readonly Label _title;
+        private readonly HintWindowButton _titleHint;
         private readonly Label _estimate;
         private readonly Toggle _wholeLevel;
         private readonly IntegerField _startFrame;
@@ -100,6 +102,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _list = Root.Q<ScrollView>("generators-list");
             _parameters = Root.Q<ScrollView>("generators-parameters");
             _title = Root.Q<Label>("generators-title");
+            _titleHint = Root.Q<HintWindowButton>("generators-title-hint");
             _estimate = Root.Q<Label>("generators-estimate");
             _wholeLevel = Root.Q<Toggle>("generators-whole-level");
             _startFrame = Root.Q<IntegerField>("generators-start-frame");
@@ -314,6 +317,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 ClearForm();
                 _current = null;
                 _title.text = "No generators available";
+                SetTitleHint(null);
                 RefreshEstimate();
                 return;
             }
@@ -336,6 +340,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     any = true;
                 }
 
+                // No hint on the list row on purpose: picking a generator is what the row is for, and
+                // the same generator's hint already sits on the title the moment it is selected.
+                // Two `?` for one thing is noise, and the one in the list would be the one that has
+                // to compete with the click that selects it.
                 var button = new Button { text = GeneratorTextService.GeneratorLabel(generator) };
                 button.AddToClassList("btn1");
                 button.clicked += () => Select(scoped);
@@ -353,11 +361,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return null;
         }
 
+        // Nothing is selected until the author picks something, and a hint button with no key would
+        // report a missing entry the moment it was hovered - so it is hidden rather than left blank.
+        private void SetTitleHint(IGenerator generator)
+        {
+            if (_titleHint == null) return;
+
+            _titleHint.HintKey = generator == null ? null : GeneratorTextService.HintKey(generator);
+            _titleHint.style.display = generator == null ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
         private void Select(IScopeGenerator generator)
         {
             ClearForm();
             _current = generator;
             _title.text = GeneratorTextService.GeneratorLabel(generator);
+            SetTitleHint(generator);
 
             if (!_parametersByKey.TryGetValue(generator.NameKey, out var parameters))
             {
