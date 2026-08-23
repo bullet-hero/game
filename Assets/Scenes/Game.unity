@@ -367,7 +367,6 @@ MonoBehaviour:
     loopStartFrame: 0
     loopEndFrame: 0
   _serializationSettings:
-    formatting: 1
     typeNameHandling: 0
     memberSerialization: 1
   _viewManagerConfig:
@@ -386,6 +385,7 @@ MonoBehaviour:
   _resourceSettings: {fileID: 11400000, guid: 792cb68e21d12cb48a8214fc00524d12, type: 2}
   _gameResources: {fileID: 11400000, guid: da66b22c740589147ab2bb49a5db19aa, type: 2}
   _avatarSettings: {fileID: 11400000, guid: a99680e39bf6ce14ba4acac4f47337cb, type: 2}
+  _buildSpec: {fileID: 11400000, guid: 2973c8e9f60d9d54e94503ab2113ee95, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

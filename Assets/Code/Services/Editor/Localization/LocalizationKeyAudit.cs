@@ -37,12 +37,15 @@ namespace BH.Services.Editor.Localization
 
         private const string UxmlRoot = "Assets/UI Toolkit";
 
+        private const string GuideKeyPrefix = "guide_";
+        private const string GuideSectionPrefix = "guide_section_";
+
         // The scopes a key literal can start with. Anything else in quotes is ordinary text, so the
         // prefix list is what keeps a scan of 1200 source files from reporting every string in them.
         private static readonly string[] Scopes =
         {
             "root_", "menu_", "game_", "settings_", "editor_", "editor-settings_", "level_",
-            "hint_", "gen_", "mod_", "op_", "cmd_", "rule_", "graph_", "publish_", "enum_",
+            "hint_", "guide_", "gen_", "mod_", "op_", "cmd_", "rule_", "graph_", "publish_", "enum_",
 
             // Field captions built in C# rather than authored in markup - "Active", "Intensity",
             // "Type". They are a scope of their own because the same word captions a field on
@@ -200,6 +203,29 @@ namespace BH.Services.Editor.Localization
 
             foreach (var pair in CollectWindowHintKeys())
                 derived.TryAdd(pair.Key, pair.Value);
+
+            // A GUIDE ARTICLE is three entries and its key is spelled once, in GuideCatalog: the
+            // header, the one-line summary the list prints under it, and the body the window shows.
+            // The bare key itself resolves to nothing and must not be asked for - the same shape a
+            // window hint has, plus the summary a hint has no use for.
+            //
+            // `guide_section_<name>` is the exception and the only bare entry in the scope: a
+            // section heading is one string with no window behind it.
+            var articles = new List<string>();
+            foreach (var pair in found)
+            {
+                if (!pair.Key.StartsWith(GuideKeyPrefix, StringComparison.Ordinal)) continue;
+                if (pair.Key.StartsWith(GuideSectionPrefix, StringComparison.Ordinal)) continue;
+                articles.Add(pair.Key);
+            }
+            foreach (var key in articles)
+            {
+                var shown = found[key];
+                found.Remove(key);
+                derived.TryAdd(LocalizationKeyFormat.Header(key), shown);
+                derived.TryAdd(LocalizationKeyFormat.Summary(key), shown);
+                derived.TryAdd(LocalizationKeyFormat.Body(key), shown);
+            }
 
             foreach (var pair in derived) found.TryAdd(pair.Key, pair.Value);
             return found;

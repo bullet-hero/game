@@ -13,6 +13,12 @@
     --color-foreground1: rgb(154, 160, 174);
     --color-foreground2: rgb(188, 195, 200);
     --color-foreground3: rgb(220, 228, 229);
+
+    /* An openable address. It is a token rather than a literal on the two places that draw one
+       because runtime UI Toolkit has neither text-decoration nor cursors: colour is the ONLY thing
+       carrying "this is a link", so it cannot be allowed to differ between the credits modals and
+       the Community tab. */
+    --color-link: rgb(89, 166, 255);
     
     --color-btn-background: rgb(37, 37, 38);
     --color-btn-background-hovered: rgb(58, 58, 58);
@@ -259,6 +265,13 @@
     font-size: var(--size-text-min);
     margin: 2px;
     padding: 4px;
+}
+
+/* A url the player can click. Wraps by default - an address is long, and one clipped mid-path is
+   both unreadable and unverifiable. */
+.link1 {
+    color: var(--color-link);
+    white-space: normal;
 }
 
 /* ============================================================

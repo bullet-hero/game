@@ -12,10 +12,6 @@ namespace BH.Services.Menu.Views
     /// <summary> The visual vocabulary of the credits modals. </summary>
     public static class CreditRowFactory
     {
-        // Runtime UI Toolkit has neither text-decoration nor cursors, so "this is a link" has to be
-        // carried by color alone.
-        private static readonly Color LinkColor = new(0.35f, 0.65f, 1f);
-
         public static Label CreateHeader(string text, int fontSize)
         {
             var label = new Label(text);
@@ -56,13 +52,15 @@ namespace BH.Services.Menu.Views
 
         // The url is its own element rather than one more segment of the details line, because that
         // is what makes it clickable: attribution is only actionable if a player can reach the page.
+        // Runtime UI Toolkit has neither text-decoration nor cursors, so colour is the only thing
+        // saying "this is a link" - which is why it is `link1` in the shared stylesheet rather than
+        // a Color here: the Community tab draws the same thing and the two must not drift.
         public static Label CreateLink(string url)
         {
             var label = new Label(url);
             label.AddToClassList("text1");
+            label.AddToClassList("link1");
             label.style.fontSize = 24;
-            label.style.whiteSpace = WhiteSpace.Normal;
-            label.style.color = LinkColor;
             label.RegisterCallback<ClickEvent>(_ => Application.OpenURL(url));
             return label;
         }

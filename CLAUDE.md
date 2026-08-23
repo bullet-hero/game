@@ -175,6 +175,41 @@ else subscribes to input.
 - `UserSettings`' `DataVersion` did **not** bump for the new group — the same additive call
   `InterfaceSettings` and `AntiAliasingGraphicsSettings` made.
 
+### Build specifications
+
+`Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` is the specification: five platforms, six
+distribution channels, and **three scripting symbols per build** — `BH_BUILD_<PLATFORM>`,
+`BH_BUILD_<CHANNEL>`, `BH_BUILD_<PLATFORM>_<CHANNEL>`, set by the Unity 6 Build Profile that produces
+the binary. There is no all-in-one build, so nothing here may assume one.
+
+- **`Services.Shared`'s `Build/` owns the runtime half**: `GamePlatform`/`GameDistributionChannel`
+  (the two axes), `BuildSpecifications` (the ONE `#if` block that reads the symbols), `BuildSpec`
+  (the config asset), and `BuildSpecService` (the only thing screens ask). The platform falls back to
+  Unity's own defines when ours are absent, since Unity cannot be wrong about it; the channel falls
+  back to `Independent`, because a build with no channel symbol *is* the free one.
+- **One `BuildSpec` asset per platform-channel PAIR**, named as the specification names it —
+  `Spec_WIN_STEAM`, `Spec_ANDROID_RUSTORE`, in `Assets/Settings/Build/`. It carries what differs
+  between builds: `CommunityLinks`, `Texts` (localization keys this build answers itself) and
+  `Assets` (named objects — a store badge, a rating mark). Three generic collections rather than a
+  field per store, which is the shape this refuses.
+- **The scene references exactly ONE spec, never a registry of them**, and that is the whole asset
+  exclusion mechanism: Unity packs an asset because something reachable from a built scene points at
+  it, so eleven of the twelve specs — and every link, icon and text only they reference — are
+  reachable from nothing and are never packed. `Services.Editor`'s `BuildSpecSceneProcessor` rewrites
+  `RootScope._buildSpec` on the temporary scene copy at build time (the scene on disk is never
+  touched) and **fails the build** when zero or two specs claim the pair. It addresses the field by
+  NAME, so Editor tooling pulls in neither `Services.Root` nor VContainer.
+- **A spec's `Texts` are the one text that can be kept out of other builds.** The string table is
+  Addressable and ships whole no matter who references it, so a key that must not exist in another
+  build cannot live there. `LocalizationTextService` consults `BuildSpecService` first and the table
+  second. The cost is stated where it is paid: that text does not go through `Strings.csv`, the sheet
+  or a translator.
+- **Per-build CODE is gated by the symbols**, and a whole integration (a store SDK wrapper) belongs
+  in its own assembly with `defineConstraints` rather than in `#if` blocks scattered across screens.
+- Editor commands: `Tools/Build/Assign Active Build Spec` (points the open scene at the active
+  target's spec, for Play mode) and `Tools/Build/Audit Build Specs` (duplicates, undefined platforms,
+  which spec the active target resolves to, which required symbols are missing).
+
 ## Rules
 
 ### 1. Code and text first; other files only in small, reported edits

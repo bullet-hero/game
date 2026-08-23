@@ -48,3 +48,28 @@
     flex-shrink: 0;
     font-size: 26px;
 }
+
+/* THE BODY IS FOCUSABLE AND SELECTABLE, which is what makes a hint copyable - and it is the only
+   text in the project that is. That puts it through the same :hover/:focus/:active states every
+   control here spells out, except that a paragraph must not react to any of them: a colour that
+   shifts under the cursor reads as the text having been clicked into rather than as text. So all
+   three states are pinned back to the resting appearance, the way `.btn1` pins each of its own.
+
+   The SELECTION tint itself cannot be written here - UI Toolkit exposes no USS property for it in
+   this version (`StylePropertyId` carries `Cursor` and nothing else of the kind), so it is set from
+   `HintWindowView`, and this block is what keeps everything around it still. */
+.hint-window-body:hover,
+.hint-window-body:focus,
+.hint-window-body:active,
+.hint-window-body:focus:hover {
+    color: var(--color-foreground1);
+    background-color: var(--color-transparent);
+    border-color: var(--color-transparent);
+}
+
+.hint-window-title:hover,
+.hint-window-title:focus,
+.hint-window-title:active {
+    color: var(--color-foreground1);
+    background-color: var(--color-transparent);
+}

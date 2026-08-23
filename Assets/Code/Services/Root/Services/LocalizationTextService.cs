@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.Services.Shared.Build;
 using BH.Shared.Localization;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
@@ -47,12 +48,26 @@ namespace BH.Services.Root.Services
 
         private readonly Subject<Unit> _languageChanged = new();
 
+        // The build's own answers come FIRST, and only for the handful of keys a spec names. A key
+        // that belongs to the BUILD - a store's wording, a line one channel demands - cannot live in
+        // the string table and still be kept out of the other builds, since the table is Addressable
+        // and ships whole; so it lives in the spec asset and is consulted here, in the one place
+        // every code path already goes through.
+        private readonly BuildSpecService _build;
+
+        public LocalizationTextService(BuildSpecService build)
+        {
+            _build = build;
+        }
+
         /// <inheritdoc/>
         public IObservable<Unit> LanguageChanged => _languageChanged;
 
         /// <inheritdoc/>
         public bool TryGet(string key, out string text)
         {
+            if (_build != null && _build.TryGetText(key, out text)) return true;
+
             text = null;
             if (!TryGetEntry(key, out var entry)) return false;
 
@@ -69,6 +84,10 @@ namespace BH.Services.Root.Services
         /// <inheritdoc/>
         public string Get(string key, params object[] args)
         {
+            // An override is plain text, so the arguments are dropped rather than substituted: Smart
+            // Format is a property of a table ENTRY, and a spec asset carries none.
+            if (_build != null && _build.TryGetText(key, out var overridden)) return overridden;
+
             if (!TryGetEntry(key, out var entry)) return key;
 
             // Smart Format runs only for an entry flagged IsSmart; for anything else this is the

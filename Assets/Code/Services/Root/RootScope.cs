@@ -1,4 +1,4 @@
-using BH.Core;
+﻿using BH.Core;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.GamePlayer;
@@ -9,6 +9,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Controls;
 using BH.Shared.Localization;
 using BH.Services.Shared.Avatars;
+using BH.Services.Shared.Build;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -32,6 +33,7 @@ namespace BH.Services.Root
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
         [SerializeField] private AvatarSettings _avatarSettings;
+        [SerializeField] private BuildSpec _buildSpec;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -65,6 +67,7 @@ namespace BH.Services.Root
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameResourceMetaRegistry>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalizationService>(Lifetime.Singleton).AsSelf();
+            builder.Register<BuildSpecService>(Lifetime.Singleton).WithParameter(_buildSpec).AsSelf();
 
             var gameData = new GameData();
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

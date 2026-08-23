@@ -70,6 +70,18 @@ gets its own instance:
 - **`GameSettings.cs`** — tiny gameplay-tuning `ScriptableObject` (currently just `DamageTimeout`).
   Not to be confused with `GameData.Settings` (`UserSettings`, the persisted player-facing options) —
   this is designer-facing/build-time tuning, that is player-facing/save-file data.
+- **`Build/`** — WHICH build this is and what that build carries: `GamePlatform`/
+  `GameDistributionChannel` (the two axes of `BUILD_CLIENT.md`), `BuildSpecifications` (the one `#if`
+  block reading the `BH_BUILD_*` symbols a Build Profile sets), `BuildSpec` (one asset per
+  platform-channel pair, in `Assets/Settings/Build/`), its `BuildSpecText`/`BuildSpecAssetEntry`
+  rows, `CommunityLinkAsset`/`CommunityKeys`, and `BuildSpecService`. The service is one of the FEW
+  types here registered in `RootScope` rather than per screen — a build has exactly one spec, and two
+  screens disagreeing about it would be a defect. It VALIDATES rather than resolves: which spec ships
+  is decided before the game runs, since `RootScope` holds a single reference that
+  `Services.Editor`'s `BuildSpecSceneProcessor` rewrites at build time — that single reference IS how
+  the other eleven specs stay out of the build. Its second constructor takes the pair explicitly and
+  exists for the tests alone: a scripting symbol cannot be varied inside a test run. See root
+  CLAUDE.md, "Build specifications".
 - **`GameCycleService.cs`** — life/damage/death state machine for whichever screen owns gameplay
   simulation (`Services.Game` today). Subscribes to `LevelPlayer.OverlapDetectionProvider.IsCollided`;
   exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one *does* follow the

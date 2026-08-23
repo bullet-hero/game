@@ -4,7 +4,9 @@ using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.UIElements.Experimental;
 using VContainer.Unity;
 
 namespace BH.Services.Root.ViewsUnmanaged
@@ -65,13 +67,24 @@ namespace BH.Services.Root.ViewsUnmanaged
             // the copy shortcut is delivered to the focused element.
             _body.focusable = true;
             _body.selection.isSelectable = true;
+
+            // The stock selection colour is an opaque-ish blue that swallows the text under it, and
+            // a selectable Label selects a word on the first click - so an ordinary tap on the body
+            // made a line unreadable. The tint is the project's own focus blue at a third of its
+            // strength, which marks the range without covering the glyphs.
+            _body.selection.selectionColor = SelectionTint;
         }
+
+        /// <summary> Selection highlight for the body, `--color-btn-background-focused` at a third
+        /// of its strength. Set from code because UI Toolkit exposes no USS property for it. </summary>
+        private static readonly Color SelectionTint = new Color32(55, 93, 138, 90);
 
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
             _cancel.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
+            _body.SubscribeCallback<PointerUpLinkTagEvent>(OnLinkClicked).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
         protected override void DisposeImpl()
@@ -117,6 +130,37 @@ namespace BH.Services.Root.ViewsUnmanaged
             _scroll.scrollOffset = UnityEngine.Vector2.zero;
             Show();
         }
+
+        // A `<link=...>` in a body is one of two things, told apart by the scheme and nothing else:
+        // an ADDRESS, which opens in the player's browser, or another hint's BASE key, which opens
+        // here. One tag for both because they are one thing to a reader - a coloured run of text
+        // that goes somewhere - and colour is the only affordance available either way, runtime UI
+        // Toolkit having neither cursors nor text decoration (`--color-link`, Style.uss).
+        //
+        // Opening a KEY is deferred by one frame on purpose: the click arrives while the text
+        // element is still laid out around the link that produced it, and replacing that text
+        // inside its own event is how a pointer event ends up resolved against geometry that no
+        // longer exists. An address does not touch this window at all, so it needs no deferral.
+        private void OnLinkClicked(PointerUpLinkTagEvent evt)
+        {
+            var target = evt.linkID;
+            if (string.IsNullOrEmpty(target)) return;
+
+            if (IsAddress(target))
+            {
+                Application.OpenURL(target);
+                return;
+            }
+
+            Root.schedule.Execute(() => Open(target));
+        }
+
+        // Only the two schemes a browser is asked to open. A localization key cannot start with
+        // either - the grammar is lowercase segments joined by `_` and carries no `:` at all - so
+        // this can never mistake one for the other.
+        private static bool IsAddress(string target)
+            => target.StartsWith("https://", StringComparison.Ordinal)
+               || target.StartsWith("http://", StringComparison.Ordinal);
 
         private void OnCloseClicked(ClickEvent evt) => Hide();
     }

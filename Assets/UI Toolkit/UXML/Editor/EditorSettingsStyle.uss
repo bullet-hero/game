@@ -19,15 +19,67 @@
     height: 30px;
 }
 
-/* Guidelines: an area heading and the hint rows under it. The rows are full-width and left-aligned
-   because they are a table of contents, not a row of controls - a centred button label makes a
-   list of thirty of them unreadable. */
+/* Guidelines: a section heading and the article rows under it. The rows are full-width and
+   left-aligned because they are a table of contents, not a row of controls - a centred button label
+   makes a list of thirty of them unreadable. */
 .guidelines-area {
     -unity-font-style: bold;
     margin-top: 12px;
     margin-left: 4px;
 }
+/* A row stacks its title and its summary, so the Button lays out as a column and the labels inside
+   it ignore picking - the whole row is the target, not the strip of padding around the text. Same
+   shape as .community-card one block down, for the same reason. */
 .guidelines-row {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+}
+.guidelines-row__title {
+    -unity-font-style: bold;
     -unity-text-align: middle-left;
     white-space: normal;
 }
+/* One rung under the title, the same pair of numbers .community-card__description uses: those two
+   lists are the only controls in the project that stack a caption under a name. */
+.guidelines-row__summary {
+    font-size: 24px;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+
+/* Community: one card per link. A Button rather than a container, because every state that says
+   "this is clickable" - hover, focus, the press tint - already lives on .btn1, and a hand-built row
+   would have to restate all three. The labels inside it ignore picking so the whole card is the
+   target, not the strip of padding around the text. */
+.community-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px;
+}
+.community-card__icon {
+    width: 64px;
+    height: 64px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+.community-card__texts {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+.community-card__title {
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+/* Under the title, so both step down from --size-text-min. The two numbers are this screen's own:
+   nothing else in the project stacks three sizes inside one control. */
+.community-card__description {
+    font-size: 24px;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+.community-card__url {
+    font-size: 22px;
+    -unity-text-align: middle-left;
+}
+

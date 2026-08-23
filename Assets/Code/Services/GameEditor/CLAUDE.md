@@ -1428,6 +1428,36 @@ adding a generator means adding a class in the SDK and nothing at all here.
   subclass `BaseInframeService` (`Services.Root.Utils`) and read `defaults.xxx` as the fallback for
   zero-keyframe slices — see root CLAUDE.md's note on empty keyframe collections being valid data.
 
+## The author's guide (`Models/GuideCatalog` + `ViewsUnmanaged/GuidelinesView`)
+
+Editor Settings' Guidelines tab. Until recently it derived its rows from the string table - every
+`hint_*_header` entry, grouped by the key's second segment - which made it an index of the
+CONTEXTUAL hints, and a contextual hint away from its own panel says nothing: `hint_gen_test_odd`
+and `hint_editor_inspector_ease` are correct text in the wrong place.
+
+- **`GuideCatalog` is written by hand, in code**, and its header records why: reading order is half
+  the value of a guide and no rule derived from a key can produce it. It also buys the lock every
+  other code-declared key has - `Audit Keys` and `LocalizationTableTests` fail the build on an
+  article listed here whose text was never written, so a blank window is not a state that ships.
+- **A row is a title plus a one-line summary** (`guide_*_summary`), which is the layout difference
+  from the old list. Thirty bare titles read as a menu; the summary is what makes it a table of
+  contents.
+- **The window is `HintWindowView`.** It resolves `<key>_header`/`<key>_body` for ANY key, not only
+  a `hint_` one, so the guide needed no second modal - and it now also navigates: a `<link="key">`
+  in a body opens that key (`PointerUpLinkTagEvent`, deferred one frame so the click is not resolved
+  against text that is being replaced under it). Every article ends with two or three of those, which
+  is what turns 26 windows into something readable in an order.
+- **Every article is addressed by exactly one key** and nothing may point a row at somebody else's
+  window. `guide_reference_glossary` proves it rather than breaking it: its header and body are
+  GENERATED into that key by `Tools/Localization/Rebuild Glossary` (`GlossaryTool.GlossaryKey`), so
+  the glossary is an ordinary article whose text happens to come from `Terms.tsv`. It used to be
+  `hint_editor_glossary` and moved scope when the derived list did - no `?` button anywhere carries
+  that key, so after the rewrite it had no declarer at all.
+- Sections are added in waves as their text is written, so this catalog is expected to be
+  incomplete rather than final. The full planned list lives in the localization sheet, not here.
+- The key grammar, the three-entry shape and the writing style are in
+  `Assets/Addressables/CLAUDE.md`, "`guide_` is the hint system's opposite half".
+
 ## Files that punch above their size (read before extending)
 
 - `Services/SelectionService.cs` — selection stack-cycling on repeated clicks (`SelectionData`),

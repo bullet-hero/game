@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02e17f7038c4673489659c809ba4bbbb, type: 3}
+  m_Name: CommunityLink_bug-report
+  m_EditorClassIdentifier: Services.Shared::BH.Services.Shared.Distribution.CommunityLinkAsset
+  _id: bug-report
+  _url: https://github.com/vertoker/bullet-hero-sdk/issues
+  _icon: {fileID: 0}

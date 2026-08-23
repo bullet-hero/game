@@ -6199,34 +6199,6 @@ MonoBehaviour:
     m_Key: hint_gen_section_additional
     m_Metadata:
       m_Items: []
-  - m_Id: 24242780778782720
-    m_Key: editor_guidelines-area_editor
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780820725760
-    m_Key: editor_guidelines-area_editor-settings
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780820725761
-    m_Key: editor_guidelines-area_gen
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780820725762
-    m_Key: editor_guidelines-area_level
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780824920064
-    m_Key: editor_guidelines-area_level-preview
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780824920065
-    m_Key: editor_guidelines-area_mod
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780824920066
-    m_Key: editor_guidelines-area_settings
-    m_Metadata:
-      m_Items: []
   - m_Id: 24242780829114368
     m_Key: editor_multi-select_count
     m_Metadata:
@@ -6703,14 +6675,6 @@ MonoBehaviour:
     m_Key: term_glossary_inframe
     m_Metadata:
       m_Items: []
-  - m_Id: 24242780841697299
-    m_Key: hint_editor_glossary_header
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780850085888
-    m_Key: hint_editor_glossary_body
-    m_Metadata:
-      m_Items: []
   - m_Id: 24284414636191744
     m_Key: enum_color-type_value
     m_Metadata:
@@ -6921,6 +6885,426 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24292442596962304
     m_Key: settings_level-settings_license-typical-open-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827435384832
+    m_Key: editor-settings_community_placeholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517120
+    m_Key: hint_editor-settings_community
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517121
+    m_Key: editor-settings_community_discord-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517122
+    m_Key: editor-settings_community_discord-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517123
+    m_Key: editor-settings_community_youtube-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517124
+    m_Key: editor-settings_community_youtube-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517125
+    m_Key: editor-settings_community_website-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517126
+    m_Key: editor-settings_community_website-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517127
+    m_Key: editor-settings_community_github-sdk-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517128
+    m_Key: editor-settings_community_github-sdk-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517129
+    m_Key: editor-settings_community_bug-report-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517130
+    m_Key: editor-settings_community_bug-report-description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517131
+    m_Key: hint_editor-settings_artist-permission_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24303827632517132
+    m_Key: hint_editor-settings_artist-permission_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429785890816
+    m_Key: guide_section_start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639552
+    m_Key: guide_section_reference
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639553
+    m_Key: guide_start_what-is-level_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639554
+    m_Key: guide_start_what-is-level_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639555
+    m_Key: guide_start_what-is-level_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639556
+    m_Key: guide_start_first-level_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639557
+    m_Key: guide_start_first-level_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639558
+    m_Key: guide_start_first-level_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639559
+    m_Key: guide_start_mental-model_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639560
+    m_Key: guide_start_mental-model_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639561
+    m_Key: guide_start_mental-model_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639562
+    m_Key: guide_start_frames-and-time_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639563
+    m_Key: guide_start_frames-and-time_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639564
+    m_Key: guide_start_frames-and-time_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639565
+    m_Key: guide_reference_glossary_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24346429823639566
+    m_Key: guide_reference_glossary_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24348335757320192
+    m_Key: guide_reference_glossary_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084774576128
+    m_Key: guide_section_resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130560
+    m_Key: guide_section_craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130561
+    m_Key: guide_section_performance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130562
+    m_Key: guide_resources_what-you-need_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130563
+    m_Key: guide_resources_what-you-need_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130564
+    m_Key: guide_resources_what-you-need_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130565
+    m_Key: guide_resources_audio_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130566
+    m_Key: guide_resources_audio_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130567
+    m_Key: guide_resources_audio_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130568
+    m_Key: guide_resources_images-fonts_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130569
+    m_Key: guide_resources_images-fonts_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130570
+    m_Key: guide_resources_images-fonts_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130571
+    m_Key: guide_resources_folder-and-backups_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130572
+    m_Key: guide_resources_folder-and-backups_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130573
+    m_Key: guide_resources_folder-and-backups_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130574
+    m_Key: guide_craft_readability_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130575
+    m_Key: guide_craft_readability_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130576
+    m_Key: guide_craft_readability_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130577
+    m_Key: guide_craft_rhythm_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130578
+    m_Key: guide_craft_rhythm_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084808130579
+    m_Key: guide_craft_rhythm_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324864
+    m_Key: guide_craft_difficulty_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324865
+    m_Key: guide_craft_difficulty_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324866
+    m_Key: guide_craft_difficulty_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324867
+    m_Key: guide_craft_composition_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324868
+    m_Key: guide_craft_composition_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324869
+    m_Key: guide_craft_composition_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324870
+    m_Key: guide_craft_color-themes_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324871
+    m_Key: guide_craft_color-themes_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324872
+    m_Key: guide_craft_color-themes_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324873
+    m_Key: guide_performance_budget_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324874
+    m_Key: guide_performance_budget_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324875
+    m_Key: guide_performance_budget_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324876
+    m_Key: guide_performance_mobile_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324877
+    m_Key: guide_performance_mobile_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324878
+    m_Key: guide_performance_mobile_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324879
+    m_Key: guide_performance_afterbeat-import_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324880
+    m_Key: guide_performance_afterbeat-import_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24360084812324881
+    m_Key: guide_performance_afterbeat-import_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577144360960
+    m_Key: guide_section_licensing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526784
+    m_Key: guide_section_workflow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526785
+    m_Key: guide_licensing_overview_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526786
+    m_Key: guide_licensing_overview_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526787
+    m_Key: guide_licensing_overview_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526788
+    m_Key: guide_licensing_two-options_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526789
+    m_Key: guide_licensing_two-options_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526790
+    m_Key: guide_licensing_two-options_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526791
+    m_Key: guide_licensing_where-to-take_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526792
+    m_Key: guide_licensing_where-to-take_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526793
+    m_Key: guide_licensing_where-to-take_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526794
+    m_Key: guide_licensing_resource-meta_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526795
+    m_Key: guide_licensing_resource-meta_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526796
+    m_Key: guide_licensing_resource-meta_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526797
+    m_Key: guide_licensing_publish-readiness_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526798
+    m_Key: guide_licensing_publish-readiness_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526799
+    m_Key: guide_licensing_publish-readiness_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526800
+    m_Key: guide_licensing_permission-letter_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526801
+    m_Key: guide_licensing_permission-letter_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526802
+    m_Key: guide_licensing_permission-letter_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526803
+    m_Key: guide_workflow_pipeline_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526804
+    m_Key: guide_workflow_pipeline_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526805
+    m_Key: guide_workflow_pipeline_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526806
+    m_Key: guide_workflow_reuse_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526807
+    m_Key: guide_workflow_reuse_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526808
+    m_Key: guide_workflow_reuse_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526809
+    m_Key: guide_workflow_speed_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526810
+    m_Key: guide_workflow_speed_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526811
+    m_Key: guide_workflow_speed_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526812
+    m_Key: guide_workflow_safety_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526813
+    m_Key: guide_workflow_safety_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526814
+    m_Key: guide_workflow_safety_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526815
+    m_Key: guide_reference_metadata_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526816
+    m_Key: guide_reference_metadata_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24365577169526817
+    m_Key: guide_reference_metadata_body
     m_Metadata:
       m_Items: []
   m_Metadata:

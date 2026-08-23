@@ -11,9 +11,9 @@ namespace BH.Services.Editor.Localization
     // what it means, and the spellings it must no longer be written as. Two menu items read it:
     //
     // - Rebuild Glossary writes the term rows into `term_glossary_<id>` entries and REGENERATES
-    //   the `hint_editor_glossary` window out of them, so the list a player reads is never edited
-    //   by hand and can never drift from the terms themselves. The Guidelines tab lists that window
-    //   by existing (see HintService.GetWindowHints), so nothing has to register it anywhere.
+    //   the `guide_reference_glossary` article out of them, so the list a player reads is never
+    //   edited by hand and can never drift from the terms themselves. `GuideCatalog` lists that
+    //   article in its Reference section and writes only its one-line summary.
     // - Audit Terms scans every entry in the table for a spelling the file says is wrong, and
     //   reports where. Correcting a term is therefore one edit here plus one report to work through,
     //   instead of a search across 1600 entries in two languages.
@@ -32,9 +32,14 @@ namespace BH.Services.Editor.Localization
     {
         private const string TermsFile = "Assets/Code/Services/Editor/Localization/Terms.tsv";
 
-        /// <summary> The glossary window's own key. Its `_header`/`_body` pair is what the
-        /// Guidelines tab lists. </summary>
-        public const string GlossaryKey = "hint_editor_glossary";
+        // The glossary is a GUIDE ARTICLE, not a contextual hint, and the key says so. It used to
+        // be `hint_editor_glossary` back when the Guidelines tab listed every window hint in the
+        // table - nothing else ever opened it, no `?` button anywhere carries it, and once that
+        // derived list was replaced by `GuideCatalog` the old key had no declarer at all.
+
+        /// <summary> The glossary article's own key. Its `_header`/`_body` pair is generated here,
+        /// its `_summary` is written by hand like every other article's. </summary>
+        public const string GlossaryKey = "guide_reference_glossary";
 
         // `term_glossary_<id>`, not `term_<id>`: the project's key grammar wants at least three
         // segments, and a two-segment key would be the one entry in the table breaking the rule
@@ -157,6 +162,11 @@ namespace BH.Services.Editor.Localization
         // One blank line between terms and the term itself in bold - the same shape every other
         // window hint's body has, so the glossary reads like the rest of them rather than like a
         // generated table.
+        //
+        // The separator is a SPACED HYPHEN and not an em dash, because this text is published under
+        // the project author's own name and their house style (docs/skills/kostya-churakov-style)
+        // rejects the em dash outright. A generator emitting one would reintroduce it on every
+        // rebuild, which is exactly the drift the generated glossary exists to avoid.
         private static string BuildBody(List<Term> terms, string locale)
         {
             var builder = new StringBuilder(terms.Count * 120);
@@ -165,7 +175,7 @@ namespace BH.Services.Editor.Localization
                 if (builder.Length > 0) builder.Append('\n').Append('\n');
                 builder.Append("<b>")
                     .Append(locale == Russian ? term.Russian : term.English)
-                    .Append("</b> — ")
+                    .Append("</b> - ")
                     .Append(locale == Russian ? term.RussianNote : term.EnglishNote);
             }
 

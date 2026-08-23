@@ -290,6 +290,16 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
   entry the sheet does not carry. That is the right setting while the sheet is authoritative, but it
   means a partial or half-written sheet destroys entries rather than ignoring them - never pull
   against a sheet you have not just verified with `diff`.
+- **The UXML harvest carries XML ENTITIES into the table verbatim.** `text="Save &amp; Close"` is
+  correct XML and decodes to `Save & Close` when Unity reads the attribute - but the harvester reads
+  the raw attribute TEXT, so the entry became the literal `Save &amp; Close`, and a binding writes
+  the entry through unchanged. Sixteen entries shipped that way (`&amp;`, `&apos;`, `&quot;`); the
+  key `settings_editor-settings_quot-level-quot-file-format` is the fossil, since the key was derived
+  from `&quot;level&quot;`. All decoded. Anything harvested from markup has to be entity-decoded
+  before it lands in the table.
+- **Angle brackets in a value are eaten by rich text.** Every hint and every guide body is rich text,
+  so `<TRACK>` or `<link to the original>` in a template reads to the parser as an unknown tag and
+  vanishes on screen. Use square brackets for a placeholder - `[TRACK]`.
 - **The CSV import MENU ITEM is out of reach.** `CONTEXT/StringTableCollection/Import/CSV...` needs
   the collection selected in the Project window (it asserts `Expected StringTableCollection`), and
   MCP has no action that sets the selection. Use the pull in section 6 instead, which needs no
@@ -311,10 +321,42 @@ the **full** key:
   the sheet holds them fine.
 - `Services.Editor`'s `HintKeyValidator` (`Tools/Localization/Validate Hint Keys`) checks every
   authored key and catches a key used as both kinds.
-- The **Guidelines** tab in Editor Settings builds its index from the table itself — every
-  `hint_*_header` entry — so a hint added here appears there by existing.
+- The **Guidelines** tab no longer indexes them. It used to list every `hint_*_header` entry, which
+  made it a table of contents of the CONTEXTUAL hints — and a contextual hint away from its panel
+  says nothing. See `guide_` below.
 
 The design of the surfaces themselves is in `Assets/Code/Services/Root/CLAUDE.md`, "Hints".
+
+### `guide_` is the hint system's opposite half
+
+The author's guide (Editor Settings → Guidelines) is the text that belongs to NO panel: what a level
+is, which resources it needs, how the licensing policy works, how to work faster. A `?` button can
+never hold any of it, which is why it needs a scope of its own rather than more `hint_` entries.
+
+- **Three entries per article**, not two: `<key>_header`, `<key>_summary`, `<key>_body`. The summary
+  is the line under the title in the LIST and never appears in the window — a title alone does not
+  tell an author whether the next four minutes are worth spending. `LocalizationKeyFormat.Summary`
+  derives it, beside `Header`/`Body`.
+- **A section heading is `guide_section_<name>`** and is one plain entry.
+- **The list itself is `Services.GameEditor`'s `GuideCatalog`**, hand-written in code, because the
+  ORDER is editorial: `first-level` is read after `what-is-level` and sorts before it. Every key in
+  it is therefore a key declared in code, so `Audit Keys` and `LocalizationTableTests` fail the build
+  on an article whose text was never written.
+- **The glossary is an ordinary article whose text is GENERATED**: `Rebuild Glossary` writes
+  `guide_reference_glossary`'s header and body out of `Terms.tsv` (§10), so it can never drift from
+  the terms. Only its summary is hand-written. It was `hint_editor_glossary` until the derived list
+  was replaced — no `?` button carries that key, so it had no declarer left.
+- **How every string in the table is written is `Assets/Addressables/TEXT-STYLE.md`** - the voice,
+  the five labelled-paragraph kinds, the eight colours, how a technical name and a link are marked,
+  and the measured list of what UI Toolkit's rich text actually supports. Read it before writing a
+  hint, a guide article or a tooltip.
+  **`Services.Shared.Tests`' `LocalizationStyleTests` is its lock**: punctuation, balanced rich-text
+  tags, links that resolve to a real window, and guide summaries staying plain text. The two
+  exemptions it carries (`MixedValueUI.Dash`'s two label entries, and the two permission templates)
+  are the only ones there are.
+- `Terms.tsv` obeys the same style, because `Rebuild Glossary` writes its notes into
+  `guide_reference_glossary_body` verbatim - and `GlossaryTool.BuildBody`'s own separator is a
+  spaced hyphen for the same reason.
 
 ## 9. Strings that are built in C#
 
