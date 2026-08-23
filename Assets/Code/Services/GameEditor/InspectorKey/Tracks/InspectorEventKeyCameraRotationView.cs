@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
@@ -25,9 +26,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly IDisposable _circularAngleSubscription;
 
         public InspectorEventKeyCameraRotationView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-camerarotation-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, AngleUnits.DisplayRange(settings), "Camera.Rotation"),
+                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, AngleUnits.DisplayRange(settings), "Camera.Rotation"),
                 typeof(OpCameraKeyRotationValue), editor, operationPool, gameData)
         {
             _settings = settings;

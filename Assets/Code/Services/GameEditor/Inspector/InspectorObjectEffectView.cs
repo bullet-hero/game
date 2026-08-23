@@ -324,7 +324,7 @@ namespace BH.Services.GameEditor.Inspector
                 payload => OnShapePicked(payload.AsShapeId()),
                 extraOptions: new[]
                 {
-                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                    new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                         !effectData.Core.ParticleShapeId.IsEnabled(), "particles take no silhouette"),
                 }));
         }
@@ -346,7 +346,7 @@ namespace BH.Services.GameEditor.Inspector
                 payload => OnTexturePicked(payload.AsTextureResourceId()),
                 extraOptions: new[]
                 {
-                    new SearchFixedOption("None", SearchPayload.Of(TextureResourceId.Null),
+                    new SearchFixedOption("editor_search-option_none", SearchPayload.Of(TextureResourceId.Null),
                         !effectData.Core.TextureResourceId.IsValid(), "particles are drawn unpainted"),
                 }));
         }

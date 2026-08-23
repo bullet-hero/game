@@ -206,16 +206,14 @@
                         </Bindings>
                     </ui:Label>
                     <ui:VisualElement name="seed-options" style="flex-grow: 0;">
-                        <ui:IntegerField label="Seed" value="0" name="seed-value" class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264339767296)"/>
-                            </Bindings>
-                        </ui:IntegerField>
-                        <ui:Label text="0 = use the level&apos;s own seed, or a new one each run." name="seed-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264339767297)"/>
-                            </Bindings>
-                        </ui:Label>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:IntegerField style="flex-grow: 1;" label="Seed" value="0" name="seed-value" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264339767296)"/>
+                                </Bindings>
+                            </ui:IntegerField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_play-seed" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <ui:Button text="Randomize" name="seed-randomize" class="btn1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264339767298)"/>
@@ -276,16 +274,14 @@
                         </Bindings>
                     </ui:Label>
                     <ui:VisualElement name="core-framerate" class="inspector-fields" style="flex-grow: 0;">
-                        <ui:IntegerField label="Frames Per Second" value="60" name="core-framerate-value" class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961600)"/>
-                            </Bindings>
-                        </ui:IntegerField>
-                        <ui:Label text="Changing this directly speeds every object up or down: keyframes keep their frame numbers, so the same level plays at a different speed. Use the generator to remap the content onto another framerate." name="core-framerate-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961601)"/>
-                            </Bindings>
-                        </ui:Label>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:IntegerField style="flex-grow: 1;" label="Frames Per Second" value="60" name="core-framerate-value" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961600)"/>
+                                </Bindings>
+                            </ui:IntegerField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_core-framerate" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <ui:Button text="Open Generator" name="core-framerate-generator" class="btn1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961602)"/>
@@ -298,16 +294,14 @@
                         </Bindings>
                     </ui:Label>
                     <ui:VisualElement name="core-level-id" class="inspector-fields" style="flex-grow: 0;">
-                        <ui:TextField label="Level Id" value="" readonly="true" name="core-level-id-value" class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961604)"/>
-                            </Bindings>
-                        </ui:TextField>
-                        <ui:Label text="This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart." name="core-level-id-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961605)"/>
-                            </Bindings>
-                        </ui:Label>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:TextField style="flex-grow: 1;" label="Level Id" value="" readonly="true" name="core-level-id-value" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961604)"/>
+                                </Bindings>
+                            </ui:TextField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_core-level-id" class="hint-btn--field"/>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Seed" class="text1">
                         <Bindings>
@@ -315,16 +309,14 @@
                         </Bindings>
                     </ui:Label>
                     <ui:VisualElement name="core-seed" class="inspector-fields" style="flex-grow: 0;">
-                        <ui:IntegerField label="Level Seed" value="0" name="core-seed-value" class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961607)"/>
-                            </Bindings>
-                        </ui:IntegerField>
-                        <ui:Label text="Every random value in this level is drawn from this seed plus each object&apos;s own layer and start frame, so the same seed always plays the same. 0 means no seed: the game generates a new one on every launch." name="core-seed-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left; color: rgb(173, 115, 116);">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961608)"/>
-                            </Bindings>
-                        </ui:Label>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:IntegerField style="flex-grow: 1;" label="Level Seed" value="0" name="core-seed-value" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961607)"/>
+                                </Bindings>
+                            </ui:IntegerField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_core-seed" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                             <ui:Button text="Randomize" name="core-seed-randomize" class="btn1" style="flex-grow: 1;">
                                 <Bindings>
@@ -339,16 +331,14 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="core-runtime-seed" class="inspector-fields" style="flex-grow: 0;">
-                        <ui:TextField label="Runtime Seed" value="0" readonly="true" name="core-runtime-seed-value" class="field1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961611)"/>
-                            </Bindings>
-                        </ui:TextField>
-                        <ui:Label text="What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level." name="core-runtime-seed-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961612)"/>
-                            </Bindings>
-                        </ui:Label>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:TextField style="flex-grow: 1;" label="Runtime Seed" value="0" readonly="true" name="core-runtime-seed-value" class="field1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961611)"/>
+                                </Bindings>
+                            </ui:TextField>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_core-runtime-seed" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <ui:Button text="Regenerate" name="core-runtime-seed-regenerate" class="btn1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961613)"/>
@@ -376,7 +366,7 @@
                         <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="flex-grow: 0; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; padding-left: 4px;"/>
                         <ui:TextField placeholder-text="Enter name..." name="inspector-text-single" class="searchfield1">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155904)"/>
+                                <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155904)"/>
                             </Bindings>
                         </ui:TextField>
                         <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
@@ -401,7 +391,7 @@
                         <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="flex-grow: 0; width: 100%; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 4px; padding-right: 4px; padding-bottom: 4px; padding-left: 4px;"/>
                         <ui:TextField placeholder-text="Enter description..." name="inspector-text-single" multiline="true" class="searchfield1" style="height: 150px;">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155908)"/>
+                                <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155908)"/>
                             </Bindings>
                         </ui:TextField>
                         <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
@@ -417,19 +407,19 @@
                             </ui:Button>
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:Label text="Level Logo" class="text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155911)"/>
-                        </Bindings>
-                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row; align-items: center;">
+                        <ui:Label style="flex-grow: 1;" text="Level Logo" class="text1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155911)"/>
+                            </Bindings>
+                        </ui:Label>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_metadata-logo" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:VisualElement name="metadata-level-logo" class="inspector-fields" style="flex-grow: 0;">
                         <ui:VisualElement style="flex-direction: row; align-items: flex-start;">
                             <ui:Image name="metadata-level-logo-preview" class="bg2" style="width: 180px; height: 180px; flex-shrink: 0; margin-right: 8px;"/>
                             <ui:VisualElement style="flex-grow: 1; flex-shrink: 1;">
-                                <ui:Label text="No logo" name="metadata-level-logo-status" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;">
-                                    <Bindings>
-                                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155912)"/>
-                                    </Bindings>
+                                <ui:Label text="No logo" name="metadata-level-logo-status" class="text1 runtime-text" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;">
                                 </ui:Label>
                                 <ui:Button text="Select Image..." name="metadata-level-logo-browse" class="btn1">
                                     <Bindings>
@@ -443,11 +433,6 @@
                                 </ui:Button>
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label text="Copied into the level folder as logo.png and shown wherever the level is listed. Remove only clears the reference - the file itself stays in the folder." name="metadata-level-logo-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264352350210)"/>
-                            </Bindings>
-                        </ui:Label>
                     </ui:VisualElement>
                     <ui:Label text="Level License" class="text1">
                         <Bindings>
@@ -456,21 +441,29 @@
                     </ui:Label>
                     <ui:VisualElement name="metadata-level-license" class="inspector-fields" style="flex-grow: 0;">
                         <ui:DropdownField index="1" choices="NoSpecified,Typical,Custom" name="license-type" class="dropdown1" style="width: 100%;"/>
-                        <ui:DropdownField name="license-typical" class="dropdown1" style="width: 100%;"/>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField name="license-typical" class="dropdown1" style="flex-grow: 1; min-width: 0;"/>
+                            <ui:Button text="Read" name="license-typical-open" tooltip="Open the selected licence's text in a browser." class="btn1" style="flex-shrink: 0; margin-left: 0;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24292442525659136)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24292442596962304)"/>
+                                </Bindings>
+                            </ui:Button>
+                        </ui:VisualElement>
                         <ui:VisualElement name="license-custom-panel" style="display: none;">
                             <ui:TextField placeholder-text="License name..." name="license-custom-name" class="searchfield1">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264352350212)"/>
+                                    <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264352350212)"/>
                                 </Bindings>
                             </ui:TextField>
                             <ui:TextField placeholder-text="License url..." name="license-custom-url" class="searchfield1">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264352350213)"/>
+                                    <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264352350213)"/>
                                 </Bindings>
                             </ui:TextField>
                             <ui:TextField placeholder-text="License text..." name="license-custom-text" multiline="true" class="searchfield1" style="height: 120px;">
                                 <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544512)"/>
+                                    <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544512)"/>
                                 </Bindings>
                             </ui:TextField>
                             <ui:Toggle text="Copyleft (aggressive)" name="license-custom-aggressive" class="toggle1">
@@ -548,7 +541,7 @@
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-textures-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-textures-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738820)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738820)"/>
                         </Bindings>
                     </ui:TextField>
                     <ui:Button text="Browse" name="resources-textures-browse" class="btn1" style="width: 90px; margin-right: 4px;">
@@ -577,7 +570,7 @@
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-fonts-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-fonts-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933121)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933121)"/>
                         </Bindings>
                     </ui:TextField>
                     <ui:Button text="Browse" name="resources-fonts-browse" class="btn1" style="width: 90px; margin-right: 4px;">
@@ -606,7 +599,7 @@
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-audios-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-audios-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933125)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933125)"/>
                         </Bindings>
                     </ui:TextField>
                     <ui:Button text="Browse" name="resources-audios-browse" class="btn1" style="width: 90px; margin-right: 4px;">
@@ -713,7 +706,7 @@
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:TextField placeholder-text="New prefab name..." name="resources-prefabs-name" class="searchfield1" style="flex-grow: 1; margin-right: 4px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264377516037)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264377516037)"/>
                         </Bindings>
                     </ui:TextField>
                     <ui:Button text="Create" name="resources-prefabs-add" class="btn1" style="width: 80px; margin-right: 4px;">
@@ -748,10 +741,7 @@
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_rules" class="hint-btn--fill"/>
                 </ui:VisualElement>
                 <ui:VisualElement style="flex-direction: row; margin-bottom: 4px;">
-                    <ui:Button text="Analyze" name="rules-analyze" class="btn1" style="flex-grow: 1;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264385904640)"/>
-                        </Bindings>
+                    <ui:Button text="Analyze" name="rules-analyze" class="btn1 runtime-text" style="flex-grow: 1;">
                     </ui:Button>
                     <ui:Button text="Fix All" name="rules-fix-all" class="btn1" style="flex-grow: 1;">
                         <Bindings>
@@ -769,10 +759,7 @@
                         </Bindings>
                     </ui:Button>
                 </ui:VisualElement>
-                <ui:Label text="Not analyzed" name="rules-status" class="text1" style="font-size: 22px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264390098944)"/>
-                    </Bindings>
+                <ui:Label text="Not analyzed" name="rules-status" class="text1 runtime-text" style="font-size: 22px;">
                 </ui:Label>
                 <ui:ListView name="rules-issues-list" virtualization-method="DynamicHeight" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 2;"/>
                 <ui:Label text="Applied fixes" class="text1" style="font-size: 22px;">
@@ -791,11 +778,6 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_font-cache" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:Label text="Read-only. Which glyphs each font is warmed with, per language - an advisory hint the player preloads a glyph atlas from. Build it with the font cache generator; nothing here edits it." name="fontcache-hint" class="text1" style="font-size: 26px; white-space: normal; -unity-text-align: middle-left;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264390098947)"/>
-                    </Bindings>
-                </ui:Label>
                 <ui:VisualElement style="flex-direction: row; margin-bottom: 4px;">
                     <ui:Button text="Refresh" name="fontcache-refresh" class="btn1" style="flex-grow: 1;">
                         <Bindings>
@@ -803,10 +785,7 @@
                         </Bindings>
                     </ui:Button>
                 </ui:VisualElement>
-                <ui:Label text="Not loaded" name="fontcache-status" class="text1" style="font-size: 22px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264394293249)"/>
-                    </Bindings>
+                <ui:Label text="Not loaded" name="fontcache-status" class="text1 runtime-text" style="font-size: 22px;">
                 </ui:Label>
                 <ui:ListView name="fontcache-list" virtualization-method="DynamicHeight" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
@@ -841,10 +820,7 @@
                         </Bindings>
                     </ui:Button>
                 </ui:VisualElement>
-                <ui:Label text="Read only" name="raw-status" class="text1" style="font-size: 32px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264402681856)"/>
-                    </Bindings>
+                <ui:Label text="Read only" name="raw-status" class="text1 runtime-text" style="font-size: 32px;">
                 </ui:Label>
                 <ui:ListView name="raw-list" fixed-item-height="56" selection-type="Single" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
@@ -953,19 +929,13 @@
                 <ui:VisualElement style="width: 260px; flex-grow: 1; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px;">
                     <ui:TextField label="Name" placeholder-text="Enter name..." name="shape-editor-name" class="field1" style="margin-bottom: 8px; font-size: 30px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264415264769)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264415264769)"/>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264415264770)"/>
                         </Bindings>
                     </ui:TextField>
-                    <ui:Label text="Shape Id: (new)" name="shape-editor-shape-id" class="text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264415264771)"/>
-                        </Bindings>
+                    <ui:Label text="Shape Id: (new)" name="shape-editor-shape-id" class="text1 runtime-text">
                     </ui:Label>
-                    <ui:Label text="0 points, 0 edges, 0 triangles" name="shape-editor-stats" class="text1" style="margin-bottom: 8px;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264415264772)"/>
-                        </Bindings>
+                    <ui:Label text="0 points, 0 edges, 0 triangles" name="shape-editor-stats" class="text1 runtime-text" style="margin-bottom: 8px;">
                     </ui:Label>
                     <ui:VisualElement name="shape-editor-modes" style="flex-direction: row; margin-bottom: 4px;">
                         <ui:Button text="Points" name="shape-editor-mode-points" class="btn-check1" style="flex-grow: 1;">
@@ -1001,10 +971,7 @@
                             </Bindings>
                         </ui:Button>
                     </ui:VisualElement>
-                    <ui:Label text="Point: —" name="shape-editor-point-index" class="text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264427847680)"/>
-                        </Bindings>
+                    <ui:Label text="Point: —" name="shape-editor-point-index" class="text1 runtime-text">
                     </ui:Label>
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:FloatField label="X" name="shape-editor-point-x" class="field1" style="flex-grow: 1; font-size: 30px; width: 50%;">
@@ -1056,24 +1023,18 @@
                 <ui:VisualElement style="width: 260px; flex-grow: 1; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px;">
                     <ui:TextField label="Name" placeholder-text="Enter name..." name="theme-editor-name" class="field1" style="margin-bottom: 8px; font-size: 30px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264436236288)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264436236288)"/>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264436236289)"/>
                         </Bindings>
                     </ui:TextField>
-                    <ui:Label text="Theme Id: (new)" name="theme-editor-theme-id" class="text1" style="margin-bottom: 8px;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264436236290)"/>
-                        </Bindings>
+                    <ui:Label text="Theme Id: (new)" name="theme-editor-theme-id" class="text1 runtime-text" style="margin-bottom: 8px;">
                     </ui:Label>
                     <ui:Button text="Regenerate Id" name="theme-editor-regenerate-id" class="btn1" style="margin-bottom: 8px; display: none;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264440430592)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Label text="Color: —" name="theme-editor-color-index" class="text1" style="margin-bottom: 8px;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264440430593)"/>
-                        </Bindings>
+                    <ui:Label text="Color: —" name="theme-editor-color-index" class="text1 runtime-text" style="margin-bottom: 8px;">
                     </ui:Label>
                     <ui:VisualElement name="theme-editor-wheel-container" style="flex-grow: 1;">
                         <ui:Instance template="ColorWheelView" style="flex-grow: 1;"/>
@@ -1107,10 +1068,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
-                    <ui:Label text="Effect Id: (new)" name="effect-editor-effect-id" class="text1" style="margin-bottom: 8px;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264444624896)"/>
-                        </Bindings>
+                    <ui:Label text="Effect Id: (new)" name="effect-editor-effect-id" class="text1 runtime-text" style="margin-bottom: 8px;">
                     </ui:Label>
                     <ui:Button text="Regenerate Id" name="effect-editor-regenerate-id" class="btn1" style="margin-bottom: 8px; display: none;">
                         <Bindings>
@@ -1119,7 +1077,7 @@
                     </ui:Button>
                     <ui:TextField label="Name" placeholder-text="Enter name..." name="effect-editor-name" class="field1" style="margin-bottom: 8px; font-size: 30px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264448819201)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264448819201)"/>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264453013504)"/>
                         </Bindings>
                     </ui:TextField>
@@ -1182,10 +1140,7 @@
                             <ui:VisualElement name="effect-core-shape-preview" class="img1" style="aspect-ratio: 1; width: 50px; height: auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1" style="flex-grow: 1; font-size: 26px;">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264465596418)"/>
-                                </Bindings>
+                            <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;">
                             </ui:Button>
                             <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                         </ui:VisualElement>
@@ -1428,10 +1383,7 @@
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 15%; bottom: 0%; left: 15%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resource-meta"/>
-                <ui:Label text="Resource Metadata" name="resource-meta-header" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264507539457)"/>
-                    </Bindings>
+                <ui:Label text="Resource Metadata" name="resource-meta-header" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
                 </ui:Label>
             </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
@@ -1444,7 +1396,7 @@
                     <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="width: 100%;"/>
                     <ui:TextField placeholder-text="Enter title..." name="inspector-text-single" class="searchfield1">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264511733761)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264511733761)"/>
                         </Bindings>
                     </ui:TextField>
                     <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
@@ -1469,7 +1421,7 @@
                     <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="width: 100%;"/>
                     <ui:TextField placeholder-text="Enter description..." name="inspector-text-single" multiline="true" class="searchfield1" style="height: 100px;">
                         <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264520122369)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264520122369)"/>
                         </Bindings>
                     </ui:TextField>
                     <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
@@ -1492,7 +1444,7 @@
                 </ui:Label>
                 <ui:TextField placeholder-text="https://..." name="resource-meta-url" class="searchfield1">
                     <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264524316674)"/>
+                        <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264524316674)"/>
                     </Bindings>
                 </ui:TextField>
                 <ui:Label text="Sources" class="text1">
@@ -1515,21 +1467,29 @@
                 </ui:Label>
                 <ui:VisualElement name="resource-meta-license" class="inspector-fields" style="flex-grow: 0;">
                     <ui:DropdownField index="1" choices="NoSpecified,Typical,Custom" name="license-type" class="dropdown1" style="width: 100%;"/>
-                    <ui:DropdownField name="license-typical" class="dropdown1" style="width: 100%;"/>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField name="license-typical" class="dropdown1" style="flex-grow: 1; min-width: 0;"/>
+                        <ui:Button text="Read" name="license-typical-open" tooltip="Open the selected licence's text in a browser." class="btn1" style="flex-shrink: 0; margin-left: 0;">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24292442525659136)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24292442596962304)"/>
+                            </Bindings>
+                        </ui:Button>
+                    </ui:VisualElement>
                     <ui:VisualElement name="license-custom-panel" style="display: none;">
                         <ui:TextField placeholder-text="License name..." name="license-custom-name" class="searchfield1">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264532705281)"/>
+                                <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264532705281)"/>
                             </Bindings>
                         </ui:TextField>
                         <ui:TextField placeholder-text="License url..." name="license-custom-url" class="searchfield1">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264536899584)"/>
+                                <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264536899584)"/>
                             </Bindings>
                         </ui:TextField>
                         <ui:TextField placeholder-text="License text..." name="license-custom-text" multiline="true" class="searchfield1" style="height: 100px;">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264536899585)"/>
+                                <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264536899585)"/>
                             </Bindings>
                         </ui:TextField>
                         <ui:Toggle text="Copyleft (aggressive)" name="license-custom-aggressive" class="toggle1">
@@ -1614,10 +1574,7 @@
                 </ui:Label>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
-                <ui:Label text="path" name="raw-add-path" class="text1" style="font-size: 30px; white-space: normal; opacity: 0.7;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264557871106)"/>
-                    </Bindings>
+                <ui:Label text="path" name="raw-add-path" class="text1 runtime-text" style="font-size: 30px; white-space: normal; opacity: 0.7;">
                 </ui:Label>
                 <ui:VisualElement name="raw-add-type-row" style="flex-direction: row; align-items: center;">
                     <ui:Label text="Type" class="text1" style="width: 25%;">

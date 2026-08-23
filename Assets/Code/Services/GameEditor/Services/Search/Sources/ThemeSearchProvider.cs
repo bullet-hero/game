@@ -38,8 +38,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         public override SearchDomain Domain => SearchDomain.Theme;
-        public override string PickerTitle => "Select Theme";
-        public override string ActionLabel => "Open";
+        public override string PickerTitleKey => "editor_search-title_theme";
+        public override string ActionLabelKey => "editor_search-action_open";
         public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 
         public ThemeSearchProvider(GameData gameData, GameResources gameResources,
@@ -107,7 +107,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public override void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current)
         {
-            output.Add(new SearchFixedOption("Null", SearchPayload.Of(ThemeId.Null),
+            output.Add(new SearchFixedOption("editor_search-option_null", SearchPayload.Of(ThemeId.Null),
                 current.Guid == ThemeId.NullValue, "renders as ThemeMatrix.Default - plain white"));
         }
 

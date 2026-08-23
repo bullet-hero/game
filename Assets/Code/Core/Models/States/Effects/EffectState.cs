@@ -1,5 +1,5 @@
 ﻿using System;
-using BH.Core.Services;
+using BH.Core.Models.Groups;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
@@ -26,17 +26,17 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("Color")]
         public EffectColorState color;
 
-        // The curves and the gradient themselves live in EffectCurveRegistry, not here - a managed
+        // The curves and the gradient themselves live in LevelState's CurvesGroup, not here - a managed
         // AnimationCurve cannot sit in a struct a job reads, and the 128-byte unmanaged mirrors that
         // used to stand in for them capped a curve at 4 keys. What stays behind is their content
         // hash, and it is not bookkeeping: EffectInstancesGroup versions a state by hashing these
         // very bytes, so without it an edit of a curve would move no version, and GamePlayer's
         // EffectsProvider would go on playing the old one until the object left and re-entered the
-        // frame. Write it through EffectCurveRegistry.GetContentHash and nothing else, or the two
+        // frame. Write it through CurvesGroup.GetContentHash and nothing else, or the two
         // stop agreeing about what "the same content" means.
 
-        /// <summary> Content hash of this effect's curves/gradient, which live in
-        /// EffectCurveRegistry - see the note above. </summary>
+        /// <summary> Content hash of this effect's curves/gradient, which live in LevelState's
+        /// CurvesGroup - see the note above. </summary>
         public uint curvesHash;
 
         public static readonly EffectState Default = new()
@@ -60,7 +60,7 @@ namespace BH.Core.Models.States
             angle = new EffectAngleState(effectData.Angle);
             scale = new EffectScaleState(effectData.Scale);
             color = new EffectColorState(effectData.Color);
-            curvesHash = EffectCurveRegistry.GetContentHash(effectData);
+            curvesHash = CurvesGroup.GetContentHash(effectData);
         }
     }
 }

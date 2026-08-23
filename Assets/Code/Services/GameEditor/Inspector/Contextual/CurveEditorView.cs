@@ -5,7 +5,7 @@ using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -29,9 +29,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             nameof(CurveWrapMode.Default), nameof(CurveWrapMode.Once),
             nameof(CurveWrapMode.Loop), nameof(CurveWrapMode.PingPong), nameof(CurveWrapMode.ClampForever),
         };
+
         // The offered values, in the order the dropdown lists them - the wrapper reads
         // the selection back BY INDEX into this, never by parsing the (translated) text.
-        private static readonly CurveWrapMode[] CurveWrapModeValues = { CurveWrapMode.Default, CurveWrapMode.Once, CurveWrapMode.Loop, CurveWrapMode.PingPong, CurveWrapMode.ClampForever };
+        private static readonly CurveWrapMode[] CurveWrapModeValues =
+        {
+            CurveWrapMode.Default, CurveWrapMode.Once, CurveWrapMode.Loop, CurveWrapMode.PingPong,
+            CurveWrapMode.ClampForever
+        };
 
 
         private readonly Label _title;
@@ -50,9 +55,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly CompositeDisposable _disposables = new(8);
         private Subject<CurveValue> _valueChanged;
 
+        // Held, not just handed on to the dropdowns: the modal's own title is a KEY the caller
+        // passes, so it is resolved here rather than by whoever opened it.
+        private readonly ILocalizedText _loc;
+
         public CurveEditorView(EditorSettings editorSettings, VisualElement root,
             ILocalizedText loc, LocalizedBinder binder) : base(root)
         {
+            _loc = loc;
+
             _title = Root.Q<Label>("curve-editor-title");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
@@ -63,9 +74,11 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             content.Add(_canvas);
 
             var detailRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
-            _timeField = new FloatField(loc.Get("field_common_time")) { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _timeField = new FloatField(loc.Get("field_common_time"))
+                { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
             binder.BindLabel(_timeField, "field_common_time");
-            _valueField = new FloatField(loc.Get("field_common_value")) { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _valueField = new FloatField(loc.Get("field_common_value"))
+                { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
             binder.BindLabel(_valueField, "field_common_value");
             _timeField.AddToClassList("field1");
             _valueField.AddToClassList("field1");
@@ -111,6 +124,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _postWrapChoices.Register().AddTo(_disposables);
             _postWrap.SubscribeCallbackValue(OnWrapChanged).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -118,6 +132,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _valueChanged?.Dispose();
             _canvas.Dispose();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -133,12 +148,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         /// CurveValue can be open at a time on this shared modal). Subscribe fresh on every call
         /// to Open, same as any other short-lived UniRx stream.
         /// </summary>
-        public IObservable<CurveValue> Open(string title, CurveValue current)
+        public IObservable<CurveValue> Open(string titleKey, CurveValue current)
         {
             _valueChanged?.OnCompleted();
             _valueChanged = new Subject<CurveValue>();
 
-            _title.text = title;
+            _title.text = _loc.Get(titleKey);
             _canvas.SetValue(current);
             _preWrapChoices.SetValueWithoutNotify(current.PreWrapMode);
             _postWrapChoices.SetValueWithoutNotify(current.PostWrapMode);
@@ -152,11 +167,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private void OnRemoveClicked() => _canvas.RemoveSelected();
         private void OnDetailFieldChanged() => _canvas.SetSelectedKey(_timeField.value, _valueField.value);
         private void OnWrapChanged(ChangeEvent<string> evt) => Commit();
+
         private void OnCanvasChanged()
         {
             RefreshDetailFields();
             Commit();
         }
+
         private void RefreshDetailFields()
         {
             var key = _canvas.SelectedKey;
@@ -169,6 +186,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _timeField.SetValueWithoutNotify(key.Time);
             _valueField.SetValueWithoutNotify(key.Value);
         }
+
         private void Commit()
         {
             var preWrap = _preWrapChoices.Value.Value;

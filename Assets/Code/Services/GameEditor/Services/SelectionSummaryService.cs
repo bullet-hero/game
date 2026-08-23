@@ -1,3 +1,5 @@
+using BH.Shared.Localization;
+
 namespace BH.Services.GameEditor.Services
 {
     // One control, one label, one action - the editor's whole "what is selected" surface. The toolbar
@@ -31,21 +33,23 @@ namespace BH.Services.GameEditor.Services
         private readonly AudioSelectionService _audio;
         private readonly BeatSelectionService _beats;
         private readonly MultiSelectModeService _multiSelectMode;
+        private readonly ILocalizedText _text;
 
         public SelectionSummaryService(SelectionService objects, KeySelectionService keys,
             AudioSelectionService audio, BeatSelectionService beats,
-            MultiSelectModeService multiSelectMode)
+            MultiSelectModeService multiSelectMode, ILocalizedText text)
         {
             _objects = objects;
             _keys = keys;
             _audio = audio;
             _beats = beats;
             _multiSelectMode = multiSelectMode;
+            _text = text;
         }
 
         /// <summary> How many things are selected, across every domain that has a selection. </summary>
         public int TotalCount => _objects.SelectedCount + _keys.SelectedCount
-                                 + _audio.SelectedCount + _beats.SelectedCount;
+                                                        + _audio.SelectedCount + _beats.SelectedCount;
 
         /// <summary> Whether multi-select applies to the click happening right now - the control's
         /// checked state, never its text. </summary>
@@ -56,7 +60,9 @@ namespace BH.Services.GameEditor.Services
         public bool HasSelection => TotalCount > 0;
 
         /// <summary> The one label every selection control shows. </summary>
-        public string Label => TotalCount == 0 ? "No Selection" : $"Select ({TotalCount})";
+        public string Label => TotalCount == 0
+            ? _text.Get("editor_multi-select_status")
+            : _text.Get("editor_multi-select_count", TotalCount);
 
         /// <summary> An ordinary press: drop everything selected. </summary>
         public void Activate()

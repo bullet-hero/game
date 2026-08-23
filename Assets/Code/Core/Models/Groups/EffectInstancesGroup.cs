@@ -4,7 +4,6 @@ using BH.Core.Extensions;
 using BH.Core.Models.Instances;
 using BH.Core.Models.Scriptables;
 using BH.Core.Models.States;
-using BH.Core.Services;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Objects;
@@ -26,29 +25,31 @@ namespace BH.Core.Models.Groups
         /// NullVersion. </summary>
         public NativeHashMap<EffectId, uint> StateVersions;
 
-        // Every write that touches States takes the curve registry too, and that is the whole point
-        // rather than an inconvenience: an effect's curves live there (see EffectCurveRegistry) while
-        // the rest of it lives here, and a caller that could update one without the other would
-        // eventually forget. Making the registry a parameter of these methods is what turns "keep the
-        // two in sync" from a rule into something the signature enforces.
+        // Every write that touches States takes the curves group too, and that is the whole point
+        // rather than an inconvenience: an effect's curves live in LevelState's CurvesGroup (managed,
+        // because this group is handed to BuildInstancesJob and must stay unmanaged) while the rest of
+        // it lives here, and a caller that could update one without the other would eventually forget.
+        // Making it a parameter of these methods is what turns "keep the two in sync" from a rule into
+        // something the signature enforces. Passing it by value is safe - all of its state is behind
+        // references (see CurvesGroup's own header).
 
-        public void AddGameDefined(IReadOnlyList<EffectDataPresetScriptable> effects, EffectCurveRegistry curves)
+        public void AddGameDefined(IReadOnlyList<EffectDataPresetScriptable> effects, CurvesGroup curves)
         {
             foreach (var effect in effects)
                 AddState(effect, curves);
         }
         public void AddUserDefined(LevelResources resources, TextureRegistry textureRegistry,
-            EffectCurveRegistry curves, int framerate)
+            CurvesGroup curves, int framerate)
         {
             foreach (var (effectId, effect) in resources.Effects)
                 AddState(effectId, effect, textureRegistry, curves, framerate);
         }
-        public void RemoveUserDefined(LevelResources resources, EffectCurveRegistry curves)
+        public void RemoveUserDefined(LevelResources resources, CurvesGroup curves)
         {
             foreach (var (effectId, _) in resources.Effects)
                 RemoveState(effectId, curves);
         }
-        public void Clear(EffectCurveRegistry curves)
+        public void Clear(CurvesGroup curves)
         {
             Instances.Clear();
             States.Clear();
@@ -81,7 +82,7 @@ namespace BH.Core.Models.Groups
         // a preset's version answering for its curves the same way a level effect's does. The
         // particle shape rides along for a related reason: a Guid needs SerializableGuid to survive
         // a Unity asset, and that is a managed class, so it is stored beside the state too.
-        public void AddState(EffectDataPresetScriptable effectScriptable, EffectCurveRegistry curves)
+        public void AddState(EffectDataPresetScriptable effectScriptable, CurvesGroup curves)
         {
             var effectId = effectScriptable.EffectId;
             var scaleX = effectScriptable.ScaleCurveX.ToCurveValue();
@@ -92,14 +93,14 @@ namespace BH.Core.Models.Groups
             curves.Set(effectId, scaleX, scaleY, angle, color);
 
             var state = effectScriptable.State;
-            state.curvesHash = EffectCurveRegistry.GetContentHash(scaleX, scaleY, angle, color);
+            state.curvesHash = CurvesGroup.GetContentHash(scaleX, scaleY, angle, color);
             state.core.particleShapeId = effectScriptable.ParticleShapeId;
 
             States.Add(effectId, state);
             StateVersions[effectId] = GetVersion(state);
         }
         public void AddState(EffectId effectId, EffectData effectData, TextureRegistry registry,
-            EffectCurveRegistry curves, int framerate)
+            CurvesGroup curves, int framerate)
         {
             curves.Set(effectId, effectData);
 
@@ -148,7 +149,7 @@ namespace BH.Core.Models.Groups
         {
             States[effectId] = effectState;
         }
-        public void RemoveState(EffectId effectId, EffectCurveRegistry curves)
+        public void RemoveState(EffectId effectId, CurvesGroup curves)
         {
             States.Remove(effectId);
             StateVersions.Remove(effectId);

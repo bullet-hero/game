@@ -20,10 +20,10 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly EditorCommandRegistry _commands;
 
         public override SearchDomain Domain => SearchDomain.Command;
-        public override string PickerTitle => "Run Command";
+        public override string PickerTitleKey => "editor_search-title_command";
         public override SearchCellLayout Layout => SearchCellLayout.List;
-        public override string ActionLabel => "Execute";
-        public override string TypeLabel => "Command";
+        public override string ActionLabelKey => "editor_search-action_execute";
+        public override string TypeLabelKey => "editor_search-type_command";
 
         public CommandSearchProvider(EditorCommandRegistry commands) => _commands = commands;
 
@@ -64,10 +64,10 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             }
 
             cell.SetTitle(command.Label, ranges);
-            cell.SetType(TypeLabel);
+            cell.SetType(Text.Get(TypeLabelKey));
             cell.SetSubtitle(command.Category);
             cell.SetBadge(_commands.GetShortcutDisplay(command.ShortcutId));
-            cell.SetActionLabel(ActionLabel);
+            cell.SetActionLabel(Text.Get(ActionLabelKey));
             cell.SetEnabled(command.CanExecute);
             cell.Preview.SetEmpty();
         }

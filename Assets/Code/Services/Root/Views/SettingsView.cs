@@ -8,7 +8,7 @@ using BH.SDK.Models.Enums.Controls;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Utils;
 using BH.Shared.Async;

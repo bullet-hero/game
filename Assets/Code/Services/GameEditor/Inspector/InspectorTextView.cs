@@ -21,6 +21,7 @@ using BH.Services.Shared;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -48,7 +49,7 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorTextView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, StringLocalizedEditorView localizedEditor,
             SearchPickerView picker, ReferenceNameService names,
-            VisualElement root) : base(editor, operationPool, editorSettings, gameData, root)
+            VisualElement root, ILocalizedText text) : base(editor, operationPool, editorSettings, gameData, root)
         {
             _localizedEditor = localizedEditor;
             _picker = picker;
@@ -56,7 +57,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _foldout = root.Q<Foldout>("inspector-text-foldout");
 
-            _text = new StringValueView(root);
+            _text = new StringValueView(root, text);
             _fontId = root.Q<Button>("inspector-font-id");
             _wordWrap = root.Q<Toggle>("inspector-word-wrap");
 

@@ -6,7 +6,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Values;
 using BH.Services.Shared;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;

@@ -3,10 +3,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/FrameHierarchyStyle.uss?fileID=7433441132597879392&amp;guid=4c1f8ba26d3e7f04ab52c9d17e6f30a8&amp;type=3#FrameHierarchyStyle"/>
     <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
         <ui:Image name="logo" class="front2" style="aspect-ratio: 1; width: auto; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Object.psd?fileID=2800000&amp;guid=f7be050dd4df6f14a9c342595d818105&amp;type=3#Object&quot;); background-size: 80% 80%;"/>
-        <ui:Label text="Label" name="name" class="text1" style="-unity-text-generator: advanced; -unity-text-auto-size: best-fit 8px 30px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 3px; padding-right: 3px; padding-bottom: 3px; padding-left: 3px; flex-shrink: 1; flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264817917952)"/>
-            </Bindings>
+        <ui:Label text="Label" name="name" class="text1 runtime-text" style="-unity-text-generator: advanced; -unity-text-auto-size: best-fit 8px 30px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 3px; padding-right: 3px; padding-bottom: 3px; padding-left: 3px; flex-shrink: 1; flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
         </ui:Label>
         <ui:Toggle name="active" class="toggle1 hierarchy-active-toggle" tooltip="Active" style="display: flex;">
             <Bindings>

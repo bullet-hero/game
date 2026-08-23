@@ -1,4 +1,5 @@
-﻿using BH.Core.Extensions;
+﻿using BH.Core.Models.Groups;
+using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GameEditor.Base;
@@ -14,7 +15,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -84,10 +85,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private EffectData _draft;
         public bool IsBind { get; private set; }
 
+        private readonly ILocalizedText _loc;
+
         public InspectorEffectScaleView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor,
             ILocalizedText loc, LocalizedBinder binder)
         {
+            _loc = loc;
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
@@ -107,9 +111,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var curveYRow = CreateCurveRow(OnCurveYEditClicked, _foldout);
             _curveYRow = curveYRow.row; _curveYSummary = curveYRow.summary;
 
-            var scaleARow = CreateVector2Row("Scale", settings, _foldout);
+            var scaleARow = CreateVector2Row("Scale", settings, _foldout, _loc);
             _scaleARow = scaleARow.row; _scaleALabel = scaleARow.label; _scaleAView = scaleARow.view;
-            var scaleBRow = CreateVector2Row("Scale B", settings, _foldout);
+            var scaleBRow = CreateVector2Row("Scale B", settings, _foldout, _loc);
             _scaleBRow = scaleBRow.row; _scaleBView = scaleBRow.view;
 
             _typeChoices.Register().AddTo(_disposables);
@@ -138,14 +142,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             parent.Add(row);
             return (row, summary);
         }
-        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent)
+        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Scale") { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Scale") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
@@ -184,7 +188,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var state = new EffectScaleState(effectData.Scale);
             _currentType = state.type;
-            EffectCurveRegistry.ExtractScale(effectData.Scale, out var authoredX, out var authoredY);
+            CurvesGroup.ExtractScale(effectData.Scale, out var authoredX, out var authoredY);
             _curveX = authoredX ?? new CurveValue();
             _curveY = authoredY ?? new CurveValue();
             _scaleA = state.scaleA.ToIVector2();
@@ -248,7 +252,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnCurveXEditClicked()
         {
             if (!IsBind) return;
-            _curveEditor.Open("Scale Curve X", _curveX).Subscribe(value =>
+            _curveEditor.Open("editor_curve-editor_scale-x", _curveX).Subscribe(value =>
             {
                 _curveX = value;
                 RefreshCurveSummaries();
@@ -258,7 +262,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnCurveYEditClicked()
         {
             if (!IsBind) return;
-            _curveEditor.Open("Scale Curve Y", _curveY).Subscribe(value =>
+            _curveEditor.Open("editor_curve-editor_scale-y", _curveY).Subscribe(value =>
             {
                 _curveY = value;
                 RefreshCurveSummaries();

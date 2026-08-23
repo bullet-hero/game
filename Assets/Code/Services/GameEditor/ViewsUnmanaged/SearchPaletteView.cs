@@ -10,6 +10,7 @@ using SimpleUITK;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -62,10 +63,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private int? _frameJump;
         private bool _open;
 
+        private readonly ILocalizedText _text;
+
         public SearchPaletteView(SearchService searchService, SearchSourceRegistry sources,
-            SearchNavigationService navigation, EditorSettings editorSettings, VisualElement root)
+            SearchNavigationService navigation, EditorSettings editorSettings, ILocalizedText text,
+            VisualElement root)
             : base(root)
         {
+            _text = text;
+            _filters.SetLocalization(text);
             _searchService = searchService;
             _sources = sources;
             _navigation = navigation;

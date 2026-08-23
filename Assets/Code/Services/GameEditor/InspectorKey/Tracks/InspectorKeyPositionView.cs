@@ -13,15 +13,16 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeyPositionView : InspectorKeyValueTrackView<IVector2, PosKey, Vector2ValueView>
     {
         public InspectorKeyPositionView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-position-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text,
                     ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Position"),
                 typeof(OpKeyPositionValue), editor, operationPool, gameData, Names.Position) { }
 

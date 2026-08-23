@@ -1,4 +1,5 @@
-﻿using BH.Services.GameEditor.Services;
+﻿using BH.GameEditor;
+using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
@@ -10,14 +11,17 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Settings
 {
-    public enum AngleDisplayUnit { Radians, Degrees }
+    public enum AngleDisplayUnit
+    {
+        Radians,
+        Degrees
+    }
 
     [CreateAssetMenu(menuName = "Game/ServicesEditor/" + nameof(EditorSettings),
         fileName = nameof(EditorSettings))]
     public class EditorSettings : ScriptableObject
     {
-        [Header("UI")]
-        [SerializeField] private float _dirtyFieldDelay = 1f;
+        [Header("UI")] [SerializeField] private float _dirtyFieldDelay = 1f;
         public float DirtyFieldDelay => _dirtyFieldDelay;
 
         // A field added to an existing ScriptableObject reads back as 0 out of serialized data that
@@ -36,18 +40,23 @@ namespace BH.Services.GameEditor.Settings
         // library whose whole point is being browsable. The list layout virtualises, so the cost of
         // the number is the grid's - cells there are pooled across openings, and only the first
         // opening of the shape picker builds them.
-        [SerializeField] private int _searchMaxResults = DefaultSearchMaxResults;
+        [SerializeField]
+        private int _searchMaxResults = DefaultSearchMaxResults;
+
         private const int DefaultSearchMaxResults = 600;
+
         /// <summary> How many ranked rows one query keeps. </summary>
         public int SearchMaxResults => _searchMaxResults > 0 ? _searchMaxResults : DefaultSearchMaxResults;
 
         [SerializeField] private int _searchIndexChunkSize = DefaultSearchIndexChunkSize;
         private const int DefaultSearchIndexChunkSize = 2048;
+
         /// <summary> Entries one indexing pass collects before yielding a frame. </summary>
         public int SearchIndexChunkSize
             => _searchIndexChunkSize > 0 ? _searchIndexChunkSize : DefaultSearchIndexChunkSize;
 
         [SerializeField] private float _searchDebounceDelay = 0.12f;
+
         /// <summary> Quiet time after a keystroke before the query runs. Zero means every keystroke. </summary>
         public float SearchDebounceDelay => Mathf.Max(0f, _searchDebounceDelay);
 
@@ -55,9 +64,12 @@ namespace BH.Services.GameEditor.Settings
         // same number: they are two different gestures on two different surfaces, and tuning one
         // must not move the other.
         [SerializeField] private float _longPressDelay = 0.5f;
+
         /// <summary> How long a hierarchy row / timeline clip must be held to enter multi-select mode. </summary>
         public float LongPressDelay => _longPressDelay;
+
         [SerializeField] private float _longPressMoveThreshold = 8f;
+
         /// <summary> Panel-space travel that turns a hold into a drag and cancels it. </summary>
         public float LongPressMoveThreshold => _longPressMoveThreshold;
 
@@ -66,6 +78,13 @@ namespace BH.Services.GameEditor.Settings
         // moved to UserSettings (BH.SDK's GameEditorSettings.MultiSelectRequiresHold) where the
         // author can actually find and change it - Settings > Game Editor. Nothing reads it off this
         // asset any more; don't reintroduce a second copy here.
+
+        // A REFERENCE, not a copy of the table: where a licence can be read is its own asset
+        // (`LicenseInfoSettings`, in the GameEditor layer beside the view that shows it), and this
+        // is only how the screens that build a licence field reach it. Kept here rather than
+        // registered in the scope because every consumer already takes this asset.
+        [SerializeField] private LicenseInfoSettings _licenseInfo;
+        public LicenseInfoSettings LicenseInfo => _licenseInfo;
 
         [SerializeField] private VisualTreeAsset _levelPreviewTemplate;
         public VisualTreeAsset LevelPreviewTemplate => _levelPreviewTemplate;
@@ -78,7 +97,9 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private Texture2D _playEnable;
         public Texture2D PlayEnable => _playEnable;
         [SerializeField] private Texture2D _playDisable;
+
         public Texture2D PlayDisable => _playDisable;
+
         // Shown when EditorAudioMuteService.Muted is true/false respectively - see the
         // "editor-mute" button in EditorView.
         [SerializeField] private Texture2D _editorMuteEnable;
@@ -106,7 +127,9 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private VisualTreeAsset _effectLibraryItemTemplate;
         public VisualTreeAsset EffectLibraryItemTemplate => _effectLibraryItemTemplate;
         [SerializeField] private VisualTreeAsset _shapeLibraryItemTemplate;
+
         public VisualTreeAsset ShapeLibraryItemTemplate => _shapeLibraryItemTemplate;
+
         // NEW fields - null until the author assigns Assets/UI Toolkit/UXML/Utils/LevelPrefabItem.uxml
         // and PrefabLibraryItem.uxml to these two slots in the Inspector (a brand-new SerializeField
         // on an already-serialized asset picks up this C# default of null, not a resized-array
@@ -115,12 +138,16 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private VisualTreeAsset _levelPrefabItemTemplate;
         public VisualTreeAsset LevelPrefabItemTemplate => _levelPrefabItemTemplate;
         [SerializeField] private VisualTreeAsset _prefabLibraryItemTemplate;
+
         public VisualTreeAsset PrefabLibraryItemTemplate => _prefabLibraryItemTemplate;
+
         // NEW field - null until the author assigns Assets/UI Toolkit/UXML/Utils/ModificationItem.uxml
         // to this slot in the Inspector, same caveat as LevelPrefabItemTemplate/PrefabLibraryItemTemplate
         // above. Used by InspectorPrefabView's per-row Modifications list ("text" Label + "delete" Button).
         [SerializeField] private VisualTreeAsset _modificationItemTemplate;
+
         public VisualTreeAsset ModificationItemTemplate => _modificationItemTemplate;
+
         // Assets/UI Toolkit/UXML/Utils/RuleIssueItem.uxml - one row of the Level Settings "Rules"
         // tab's findings list ("rule-key"/"rule-path"/"rule-value" Labels + a "rule-fix" Button),
         // same assign-it-in-the-Inspector caveat as the three slots above.
@@ -128,8 +155,9 @@ namespace BH.Services.GameEditor.Settings
         public VisualTreeAsset RuleIssueItemTemplate => _ruleIssueItemTemplate;
         [SerializeField] private float _consoleMessageExistTime = 3f;
         public float ConsoleMessageExistTime => _consoleMessageExistTime;
-        
+
         [SerializeField] private Texture[] _frameHierarchyElementIcons = new Texture[4];
+
         public Texture[] FrameHierarchyElementIcons => _frameHierarchyElementIcons;
         // The eye pair that used to live here is gone: RectObject.Active gates rendering AND
         // collision, so the inspector/hierarchy control for it is an ordinary checkbox (styled by
@@ -139,7 +167,7 @@ namespace BH.Services.GameEditor.Settings
         public Texture2D CollisionEnable => _collisionEnable;
         [SerializeField] private Texture2D _collisionDisable;
         public Texture2D CollisionDisable => _collisionDisable;
-        
+
         // FrameHierarchyType - IMPORTANT: bumped from 10 to 11 (added PrefabObject) - an ALREADY
         // SERIALIZED EditorSettings.asset keeps its old 10-element array until the author manually
         // resizes it to 11 in the Inspector and assigns a logo for the new PrefabObject slot, or
@@ -148,9 +176,11 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private Texture2D[] _objectTypeLogos = new Texture2D[11];
         public Texture2D[] ObjectTypeLogos => _objectTypeLogos;
 
-        [Header("Timeline")]
-        [SerializeField] private BaseTimelineView.Config _timelineConfig = BaseTimelineView.Config.Default;
+        [Header("Timeline")] [SerializeField]
+        private BaseTimelineView.Config _timelineConfig = BaseTimelineView.Config.Default;
+
         public BaseTimelineView.Config TimelineConfig => _timelineConfig;
+
         // LevelTimelineView's Layer-range floor/ceiling shown before real level data arrives (and
         // the floor/ceiling real data still expands to fit, see LevelTimelineView.
         // RebuildFromLevelState) - separate from TimelineConfig.defaultMinLane/defaultMaxLane
@@ -165,11 +195,18 @@ namespace BH.Services.GameEditor.Settings
         [SerializeField] private FrameTextDrawer.Config _frameTextDrawerConfig = FrameTextDrawer.Config.Default;
         public FrameTextDrawer.Config FrameTextDrawerConfig => _frameTextDrawerConfig;
         [SerializeField] private LaneTextDrawer.Config _laneTextDrawerConfig = LaneTextDrawer.Config.Default;
+
         public LaneTextDrawer.Config LaneTextDrawerConfig => _laneTextDrawerConfig;
+
         // Boundaries: one line at every Layer row's edge (including the two outer edges) - separates rows in LevelTimelineView.
-        [SerializeField] private LaneLinesDrawer.Config _laneLinesDrawerConfig = LaneLinesDrawer.Config.DefaultBoundaries;
+        [SerializeField]
+        private LaneLinesDrawer.Config _laneLinesDrawerConfig = LaneLinesDrawer.Config.DefaultBoundaries;
+
         public LaneLinesDrawer.Config LaneLinesDrawerConfig => _laneLinesDrawerConfig;
-        [SerializeField] private TimelineItemsDrawer.Config _timelineItemsDrawerConfig = TimelineItemsDrawer.Config.Default;
+
+        [SerializeField]
+        private TimelineItemsDrawer.Config _timelineItemsDrawerConfig = TimelineItemsDrawer.Config.Default;
+
         public TimelineItemsDrawer.Config TimelineItemsDrawerConfig => _timelineItemsDrawerConfig;
         [SerializeField] private TimeArrowDrawer.Config _timeArrowDrawerConfig = TimeArrowDrawer.Config.Default;
         public TimeArrowDrawer.Config TimeArrowDrawerConfig => _timeArrowDrawerConfig;
@@ -179,12 +216,16 @@ namespace BH.Services.GameEditor.Settings
         // one, see the note below) is absent from an already-serialized asset, so Unity keeps this
         // initializer - nothing has to be set by hand for the drawer to work.
         [SerializeField] private MarkersDrawer.Config _markersDrawerConfig = MarkersDrawer.Config.Default;
+
         public MarkersDrawer.Config MarkersDrawerConfig => _markersDrawerConfig;
+
         // Shared by the same three timelines and for the same reason: the beat grid is level-global.
         // A whole new Config field keeps its initializer out of an already-serialized asset (see
         // above), so the grid draws correctly without anything being set by hand.
         [SerializeField] private BeatGridDrawer.Config _beatGridDrawerConfig = BeatGridDrawer.Config.Default;
+
         public BeatGridDrawer.Config BeatGridDrawerConfig => _beatGridDrawerConfig;
+
         // LevelTimelineView clip tint for an object that came from a placed PrefabObject instance
         // (the placement itself, or one of its materialized children) - see LevelTimelineView.
         // RebuildFromLevelState/ITimelineItemsSource.GetItemTint.
@@ -200,9 +241,12 @@ namespace BH.Services.GameEditor.Settings
         /// <summary> How close (on screen, at any zoom) a dragged edge has to land for snapping to
         /// pull it onto a candidate frame. </summary>
         [SerializeField] private float _timelineSnapThresholdPx = 10f;
+
         public float TimelineSnapThresholdPx => _timelineSnapThresholdPx;
+
         /// <summary> Width of a clip's grab zone for Trim's edge-resize; the rest of the clip slips. </summary>
         [SerializeField] private float _timelineEdgeHandlePx = 8f;
+
         public float TimelineEdgeHandlePx => _timelineEdgeHandlePx;
 
         [Header("Audio Timeline")]
@@ -210,8 +254,11 @@ namespace BH.Services.GameEditor.Settings
         // read - AudioTimelineView builds its own copy of every laneHeight-bearing Config
         // (TimelineConfig/TimelineItemsDrawerConfig/LaneLinesDrawerConfig/LaneTextDrawerConfig)
         // from this single value, so scroll content sizing and every drawer stay in agreement.
-        [SerializeField] private float _audioLaneHeight = 64f;
+        [SerializeField]
+        private float _audioLaneHeight = 64f;
+
         public float AudioLaneHeight => _audioLaneHeight;
+
         // Waveform fill color, drawn over a clip's own background - AudioWaveformElement.
         [SerializeField] private Color _audioWaveformColor = new(0.85f, 0.9f, 1f, 0.5f);
         public Color AudioWaveformColor => _audioWaveformColor;
@@ -219,12 +266,18 @@ namespace BH.Services.GameEditor.Settings
         [Header("Local Timeline")]
         // allowVerticalDrag: false - lanes here are field tracks (Position/Rotation/...), not
         // something a keyframe can be dragged between, so dragging a point only ever changes Frame.
-        [SerializeField] private TimelineItemsDrawer.Config _localTimelineItemsDrawerConfig = new(null, 20f, 16f, 200f, 32, false);
+        [SerializeField]
+        private TimelineItemsDrawer.Config _localTimelineItemsDrawerConfig = new(null, 20f, 16f, 200f, 32, false);
+
         public TimelineItemsDrawer.Config LocalTimelineItemsDrawerConfig => _localTimelineItemsDrawerConfig;
         [SerializeField] private LaneTextDrawer.Config _localLaneTextDrawerConfig = new(null, 16f, 200f, 16);
+
         public LaneTextDrawer.Config LocalLaneTextDrawerConfig => _localLaneTextDrawerConfig;
+
         // Centered: one line through the middle of each field track row in LocalTimelineView.
-        [SerializeField] private LaneLinesDrawer.Config _localLaneLinesDrawerConfig = new(16f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
+        [SerializeField] private LaneLinesDrawer.Config _localLaneLinesDrawerConfig =
+            new(16f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
+
         public LaneLinesDrawer.Config LocalLaneLinesDrawerConfig => _localLaneLinesDrawerConfig;
 
         [Header("Events Timeline")]
@@ -233,26 +286,37 @@ namespace BH.Services.GameEditor.Settings
         // (every GameEvents/CameraEvents/PostProcessingEvents/PlayerEvents track, plus one
         // group-header/spacer lane per group) than Global/Local, so a smaller laneHeight keeps
         // the whole set reasonably scannable.
-        [SerializeField] private BaseTimelineView.Config _eventsTimelineConfig = new(0.001f, 16f, 0.04f, 0.01f, 10f, 20f, 18f);
+        [SerializeField]
+        private BaseTimelineView.Config _eventsTimelineConfig = new(0.001f, 16f, 0.04f, 0.01f, 10f, 20f, 18f);
+
         public BaseTimelineView.Config EventsTimelineConfig => _eventsTimelineConfig;
+
         // allowVerticalDrag: false - lanes here are level-global tracks (CameraPosition/Marker/
         // Bloom/...), not something a keyframe can be dragged between, so dragging a point only
         // ever changes Frame (via the OpXxx family in LevelKeyOperationTypes, same idea as
         // LocalTimelineItemsDrawerConfig for object-bound tracks).
-        [SerializeField] private TimelineItemsDrawer.Config _eventsTimelineItemsDrawerConfig = new(null, 20f, 18f, 200f, 64, false, true);
+        [SerializeField] private TimelineItemsDrawer.Config
+            _eventsTimelineItemsDrawerConfig = new(null, 20f, 18f, 200f, 64, false, true);
+
         public TimelineItemsDrawer.Config EventsTimelineItemsDrawerConfig => _eventsTimelineItemsDrawerConfig;
+
         // headerTemplate should be assigned to TimelineLaneGroupText.uxml in the Inspector - a
         // visually distinct (bigger/brighter) Label for the group-header/spacer lane's name,
         // pooled separately from the regular per-track template (see LaneTextDrawer.Config).
         [SerializeField] private LaneTextDrawer.Config _eventsLaneTextDrawerConfig = new(null, null, 18f, 200f, 32);
+
         public LaneTextDrawer.Config EventsLaneTextDrawerConfig => _eventsLaneTextDrawerConfig;
+
         // Centered: one line through the middle of each track row - group-header/spacer rows get
         // no line at all (LaneLinesDrawer skips any lane EventsTimelineView.IsHeaderLane reports true for).
-        [SerializeField] private LaneLinesDrawer.Config _eventsLaneLinesDrawerConfig = new(18f, 200f, 32, LaneLinesDrawer.LineMode.Centered);
+        [SerializeField] private LaneLinesDrawer.Config _eventsLaneLinesDrawerConfig =
+            new(18f, 200f, 32, LaneLinesDrawer.LineMode.Centered);
+
         public LaneLinesDrawer.Config EventsLaneLinesDrawerConfig => _eventsLaneLinesDrawerConfig;
 
-        [Header("Timeline Loop")]
-        [SerializeField] private bool _globalTimeLoop = true;
+        [Header("Timeline Loop")] [SerializeField]
+        private bool _globalTimeLoop = true;
+
         public bool GlobalTimeLoop => _globalTimeLoop;
         [SerializeField] private bool _localTimeLoop = true;
         public bool LocalTimeLoop => _localTimeLoop;
@@ -261,8 +325,11 @@ namespace BH.Services.GameEditor.Settings
         // Display-only - Rotation keyframes (AngleKey.Angle) are stored/processed in radians
         // everywhere else (jobs, SDK), this only controls what InspectorKeyRotationView shows/
         // accepts, converting at that one boundary (see AngleUnits.ToDisplay/ToRadians).
-        [SerializeField] private AngleDisplayUnit _rotationDisplayUnit = AngleDisplayUnit.Degrees;
+        [SerializeField]
+        private AngleDisplayUnit _rotationDisplayUnit = AngleDisplayUnit.Degrees;
+
         public AngleDisplayUnit RotationDisplayUnit => _rotationDisplayUnit;
+
         // Generic Value editors (Assets/UI Toolkit/UXML/Values/*.uxml) - shared across every
         // InspectorKeyXxxView track that happens to use that shape (see BH.GameEditor.Composites.Values).
         [SerializeField] private VisualTreeAsset _vector2FieldsTemplate;
@@ -277,8 +344,10 @@ namespace BH.Services.GameEditor.Settings
         public VisualTreeAsset AlignmentPresetsViewTemplate => _alignmentPresetsViewTemplate;
         [SerializeField] private VisualTreeAsset _vector3ValueViewTemplate;
         public VisualTreeAsset Vector3ValueViewTemplate => _vector3ValueViewTemplate;
-        [FormerlySerializedAs("<ColorValueViewTemplate>k__BackingField")]
-        [SerializeField] private VisualTreeAsset _color4ValueViewTemplate;
+
+        [FormerlySerializedAs("<ColorValueViewTemplate>k__BackingField")] [SerializeField]
+        private VisualTreeAsset _color4ValueViewTemplate;
+
         public VisualTreeAsset Color4ValueViewTemplate => _color4ValueViewTemplate;
         [SerializeField] private VisualTreeAsset _color3ValueViewTemplate;
         public VisualTreeAsset Color3ValueViewTemplate => _color3ValueViewTemplate;
@@ -299,15 +368,16 @@ namespace BH.Services.GameEditor.Settings
         // (+-1000, i.e. span 2000) and Framerate (1..1000) keep a slider while Position and the
         // generic +-1e6 range do not - move it and that boundary moves with it.
         [SerializeField] private float _maxSliderSpan = 2000f;
+
         public float MaxSliderSpan => _maxSliderSpan;
+
         // Whether a value clamped back into its rule is reported to the editor console. The clamp
         // itself is not optional; only the telling is. Applied once, in EditorScope, to
         // ValueClampReporter - the single place the whole editor's clamps pass through.
         [SerializeField] private bool _logValueClamps = true;
         public bool LogValueClamps => _logValueClamps;
 
-        [Header("World")]
-        [SerializeField] private float4 _marchingLineColorA = color.black;
+        [Header("World")] [SerializeField] private float4 _marchingLineColorA = color.black;
         public float4 MarchingLineColorA => _marchingLineColorA;
         [SerializeField] private float4 _marchingLineColorB = color.white;
         public float4 MarchingLineColorB => _marchingLineColorB;
@@ -328,11 +398,14 @@ namespace BH.Services.GameEditor.Settings
         /// <summary> Line thickness at the default zoom, scaled with the camera exactly as a gizmo
         /// handle is - a grid line thickening as the author zooms in reads as content. </summary>
         [SerializeField] private float _gridLineThickness = 0.03f;
+
         public float GridLineThickness => _gridLineThickness;
+
         // Past this the cells are thinner than a pixel and the grid is a flat fill, so it stops being
         // drawn entirely rather than being thinned out - see GridMath's own header.
         /// <summary> Most lines drawn on ONE axis before the grid switches itself off. </summary>
         [SerializeField] private int _gridMaxLinesPerAxis = 512;
+
         public int GridMaxLinesPerAxis => _gridMaxLinesPerAxis;
 
         // Collider overlays (SelectionColliderOverlayService / ColliderOverlayService). The HUE is
@@ -347,14 +420,18 @@ namespace BH.Services.GameEditor.Settings
         /// <summary> Fill opacity for the collider of a SELECTED object - the louder of the two,
         /// since it is answering a question the author just asked. </summary>
         [SerializeField] private float _colliderOpacitySelection = DefaultColliderOpacitySelection;
+
         private const float DefaultColliderOpacitySelection = 0.5f;
+
         public float ColliderOpacitySelection
             => _colliderOpacitySelection > 0f ? _colliderOpacitySelection : DefaultColliderOpacitySelection;
 
         /// <summary> Fill opacity in the global collider view, where hundreds of fills can overlap
         /// and each one has to stay readable through the others. </summary>
         [SerializeField] private float _colliderOpacityView = DefaultColliderOpacityView;
+
         private const float DefaultColliderOpacityView = 0.25f;
+
         public float ColliderOpacityView
             => _colliderOpacityView > 0f ? _colliderOpacityView : DefaultColliderOpacityView;
 
@@ -369,7 +446,9 @@ namespace BH.Services.GameEditor.Settings
         /// GridMaxLinesPerAxis makes, and for the same reason: silently drawing some of them reads
         /// as "these are all of them". </summary>
         [SerializeField] private int _colliderViewMaxObjects = DefaultColliderViewMaxObjects;
+
         private const int DefaultColliderViewMaxObjects = 256;
+
         public int ColliderViewMaxObjects
             => _colliderViewMaxObjects > 0 ? _colliderViewMaxObjects : DefaultColliderViewMaxObjects;
 
@@ -383,18 +462,22 @@ namespace BH.Services.GameEditor.Settings
 
         /// <summary> Selection border weight, ~1/125 of the viewport height at the default zoom. </summary>
         [SerializeField] private float _inframeSelectionLineThickness = 0.08f;
+
         public float InframeSelectionLineThickness => _inframeSelectionLineThickness;
+
         /// <summary> One dash cell of that border, kept at 5x its thickness so the ants read as
         /// ants rather than as a dotted or a solid line. </summary>
         [SerializeField] private float _inframeSelectionLineStepLength = 0.4f;
+
         public float InframeSelectionLineStepLength => _inframeSelectionLineStepLength;
 
         // Project-wide convention now, not a local choice: every serialized member is a plain
         // [SerializeField] field with a property over it. See GameResources' header for what the
         // [field: SerializeField] form cost.
 
-        [Header("Shape Editor")]
-        [SerializeField] private float _shapePointHandleRadius = 6f;
+        [Header("Shape Editor")] [SerializeField]
+        private float _shapePointHandleRadius = 6f;
+
         [SerializeField] private Color _shapeDimColor = new(0.6f, 0.6f, 0.6f, 1f);
         [SerializeField] private Color _shapeSelectedColor = new(1f, 0.85f, 0.2f, 1f);
         [SerializeField] private Color _shapeEdgeColor = new(0.8f, 0.8f, 0.85f, 1f);
@@ -425,15 +508,19 @@ namespace BH.Services.GameEditor.Settings
         [Header("Selectors")]
         // Border drawn around a TextureSelectorView/ShapeSelectorView cell matching the
         // object's currently assigned id — only shown when that id actually exists in the grid.
-        [SerializeField] private Color _selectorCurrentColor = new(1f, 0.85f, 0.2f, 1f);
+        [SerializeField]
+        private Color _selectorCurrentColor = new(1f, 0.85f, 0.2f, 1f);
+
         public Color SelectorCurrentColor => _selectorCurrentColor;
         [SerializeField] private float _selectorCurrentBorderWidth = 3f;
         public float SelectorCurrentBorderWidth => _selectorCurrentBorderWidth;
-        
+
         [Header("Curve/Gradient Editor")]
         // CurveEditCanvas (key point handles) and GradientEditCanvas (color/alpha stop handles)
         // share this color pair — both are the same "draggable point on a Painter2D canvas" shape.
-        [SerializeField] private float _curvePointHandleRadius = 6f;
+        [SerializeField]
+        private float _curvePointHandleRadius = 6f;
+
         public float CurvePointHandleRadius => _curvePointHandleRadius;
         [SerializeField] private Color _curvePointColor = new(0.6f, 0.6f, 0.6f, 1f);
         public Color CurvePointColor => _curvePointColor;
@@ -451,37 +538,51 @@ namespace BH.Services.GameEditor.Settings
 
         [Header("Gizmos")]
         // Matches Unity's own convention: X = red, Y = green, rotation/Z = blue.
-        [SerializeField] private Color _gizmoAxisXColor = new(0.85f, 0.25f, 0.25f, 1f);
+        [SerializeField]
+        private Color _gizmoAxisXColor = new(0.85f, 0.25f, 0.25f, 1f);
+
         public Color GizmoAxisXColor => _gizmoAxisXColor;
         [SerializeField] private Color _gizmoAxisYColor = new(0.35f, 0.85f, 0.35f, 1f);
         public Color GizmoAxisYColor => _gizmoAxisYColor;
         [SerializeField] private Color _gizmoRotationColor = new(0.35f, 0.55f, 1f, 1f);
+
         public Color GizmoRotationColor => _gizmoRotationColor;
+
         // Position/Scale/Size's uniform-drag center handle.
         [SerializeField] private Color _gizmoCenterColor = new(1f, 1f, 1f, 0.35f);
+
         public Color GizmoCenterColor => _gizmoCenterColor;
+
         // Anchors mode overrides the axis/center colors above entirely with these two, per point -
         // AnchorMin's whole handle (shaft/head/center) is one flat color, AnchorMax's is the other,
         // so the two points read as distinct even though they're the same shape.
         [SerializeField] private Color _gizmoAnchorMinColor = new(0.3f, 0.8f, 0.9f, 1f);
         public Color GizmoAnchorMinColor => _gizmoAnchorMinColor;
         [SerializeField] private Color _gizmoAnchorMaxColor = new(0.95f, 0.55f, 0.15f, 1f);
+
         public Color GizmoAnchorMaxColor => _gizmoAnchorMaxColor;
+
         // Reserved for future gradient-based gizmo coloring - not wired to a specific visual yet.
         [SerializeField] private Gradient _gizmoReserveGradient;
         public Gradient GizmoReserveGradient => _gizmoReserveGradient;
         [SerializeField] private GizmosOverlayService.Config _gizmosSnapConfig = GizmosOverlayService.Config.Default;
+
         public GizmosOverlayService.Config GizmosSnapConfig => _gizmosSnapConfig;
+
         // Multiplies every gizmo handle's world-space size by (camera.orthographicSize /
         // CameraDragViewportSettings.DefaultSize) * this - keeps handles a roughly constant ON-SCREEN
         // size across zoom levels (1 = today's tuned sizes at the default zoom), same idea as
         // Unity's own move/rotate/scale gizmos staying a fixed screen size regardless of distance.
         [SerializeField] private float _gizmoScaleModifier = 1f;
+
         public float GizmoScaleModifier => _gizmoScaleModifier;
+
         // Hit-test-only margins (shaft grab width, arrow tip reach, real-collider inflate) - see
         // GizmosInputService.HitTestConfig's own field comments. Purely how generous clicking is;
         // never affects the rendered gizmo shapes themselves.
-        [SerializeField] private GizmosInputService.HitTestConfig _gizmosHitTestConfig = GizmosInputService.HitTestConfig.Default;
+        [SerializeField]
+        private GizmosInputService.HitTestConfig _gizmosHitTestConfig = GizmosInputService.HitTestConfig.Default;
+
         public GizmosInputService.HitTestConfig GizmosHitTestConfig => _gizmosHitTestConfig;
     }
 }

@@ -6,6 +6,7 @@ using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine;
@@ -45,11 +46,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly CompositeDisposable _disposables = new(8);
 
-        public LevelRulesView(LevelRulesService rules, EditorSettings editorSettings, VisualElement root)
+        private readonly ILocalizedText _text;
+
+        public LevelRulesView(LevelRulesService rules, EditorSettings editorSettings,
+            ILocalizedText text, VisualElement root)
             : base(root)
         {
             _rules = rules;
             _editorSettings = editorSettings;
+            _text = text;
 
             _analyze = Root.Q<Button>("rules-analyze");
             _fixAll = Root.Q<Button>("rules-fix-all");
@@ -80,11 +85,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _rules.Changed.Subscribe(_ => Refresh()).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
@@ -100,7 +107,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var analyzed = _rules.CurrentState == LevelRulesService.State.Analyzed;
 
-            _analyze.text = analyzed ? "Re-analyze" : "Analyze";
+            _analyze.text = _text.Get(analyzed
+                ? "editor_level-rules_re-analyze"
+                : "editor_level-rules_analyze");
             _analyze.SetEnabled(analyzed || _rules.CanAnalyze);
             _fixAll.SetEnabled(analyzed);
             _save.SetEnabled(analyzed);
@@ -125,6 +134,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     ? "Not analyzed"
                     : "Not analyzed (unavailable while editing a Prefab)";
             }
+
             if (_issues.Count == 0) return "All clear";
 
             var errors = 0;
@@ -171,7 +181,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void BindIssueItem(VisualElement element, int index)
         {
             var entry = _issues[index];
-            element.Q<Label>("rule-key").text = entry.NameKey;
+            element.Q<Label>("rule-key").text = _text.Get(entry.NameKey);
             element.Q<Label>("rule-path").text = $"{entry.Root}.{entry.Path}";
             element.Q<Label>("rule-value").text = entry.IsGraph ? entry.Message : "= " + entry.Value;
 
@@ -193,7 +203,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var record = _fixes[index];
             element.Q<Label>("fix-text").text =
-                $"{record.NameKey}  {record.Root}.{record.Path}  {record.ValueBefore} -> {record.ValueAfter}";
+                $"{_text.Get(record.NameKey)}  {record.Root}.{record.Path}  {record.ValueBefore} -> {record.ValueAfter}";
         }
 
         private static VisualElement CreateRow()

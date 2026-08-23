@@ -54,8 +54,7 @@ namespace BH.GamePlayer
 
         public LevelPlayer(UserSettings userSettings, ResourceSettings resourceSettings,
             GameResources gameResources, LevelPlayerSettings playerSettings,
-            RegistryManager registryManager, TextRegistry textRegistry,
-            EffectCurveRegistry curveRegistry, LocalizationService localization,
+            RegistryManager registryManager, LocalizationService localization,
             Volume volume, Camera camera)
         {
             _playerSettings = playerSettings;
@@ -68,8 +67,8 @@ namespace BH.GamePlayer
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
             _shapesProvider = new ShapesProvider(gameResources, ref LevelFrameState);
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources,
-                registryManager.Textures, registryManager.ShapeMeshes, curveRegistry, capacities);
-            _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, textRegistry, capacities);
+                registryManager.Textures, registryManager.ShapeMeshes, capacities);
+            _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, capacities);
             _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
             _postProcessingProvider = new PostProcessingProvider(volume, camera);
             OverlapDetectionProvider = new OverlapDetectionProvider();
@@ -242,8 +241,8 @@ namespace BH.GamePlayer
 
             // Step 2 - apply frame
             // no apply for textures, system do it by itself
-            _effectsProvider.Apply(ref LevelFrameState, data);
-            _textsProvider.Apply(ref LevelFrameState);
+            _effectsProvider.Apply(ref LevelFrameState, data, state.Curves);
+            _textsProvider.Apply(ref LevelFrameState, state.Texts);
             _postProcessingProvider.Apply(ref LevelFrameState);
             
             if (!BHMath.Approximately(data.Time, _current.Time)

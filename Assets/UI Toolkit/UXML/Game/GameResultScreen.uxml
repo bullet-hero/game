@@ -4,10 +4,7 @@
     <ui:VisualElement class="safe-area-bleed" name="background" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2);"/>
     <ui:VisualElement name="panel" style="flex-grow: 0; height: 80%; flex-direction: row;">
         <ui:VisualElement name="stats" style="flex-grow: 0; width: 25%;">
-            <ui:Label text="Status" name="status-text" class="text1" style="font-size: 72px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; -unity-text-align: middle-center;">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202752)"/>
-                </Bindings>
+            <ui:Label text="Status" name="status-text" class="text1 runtime-text" style="font-size: 72px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; -unity-text-align: middle-center;">
             </ui:Label>
         </ui:VisualElement>
     </ui:VisualElement>

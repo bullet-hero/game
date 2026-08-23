@@ -10,19 +10,23 @@ using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary> IValueView&lt;IVector2&gt; - Value (X/Y) / RandomRect (Min/Max) / RandomRectStep (+Step) / RandomCircle (Center/Radius). </summary>
     public class Vector2ValueView : VisualElement, IValueView<IVector2>, IMixedAware
     {
-        private static readonly List<string> TypeChoices = new()
+        // The variants this field OFFERS, in the order the dropdown lists them - the
+        // wrapper indexes this array, so it is what the value is read back out of.
+        private static readonly VectorType[] TypeValues =
         {
-            nameof(VectorType.Value), nameof(VectorType.RandomRect),
-            nameof(VectorType.RandomRectStep), nameof(VectorType.RandomCircle),
+            VectorType.Value, VectorType.RandomRect,
+            VectorType.RandomRectStep, VectorType.RandomCircle,
         };
 
         private readonly DropdownField _type;
+        private readonly LocalizedEnumDropdown<VectorType> _typeChoices;
         private readonly VisualElement _panelValue;
         private readonly VisualElement _panelRect;
         private readonly VisualElement _panelRectStep;
@@ -49,7 +53,7 @@ namespace BH.GameEditor.Composites.Values
 
         public bool IsBind { get; private set; }
 
-        public Vector2ValueView(VisualTreeAsset template, float dirtyFieldDelay,
+        public Vector2ValueView(VisualTreeAsset template, float dirtyFieldDelay, ILocalizedText text,
             ValueRange range, string fieldPath = null)
         {
             if (template != null) template.CloneTree(this);
@@ -79,7 +83,7 @@ namespace BH.GameEditor.Composites.Values
             _circleY = this.Q<FloatField>("circle-y");
             _circleRadius = this.Q<FloatField>("circle-radius");
 
-            _type.choices = new List<string>(TypeChoices);
+            _typeChoices = new LocalizedEnumDropdown<VectorType>(_type, text, TypeValues);
 
             _fieldRunner = new AsyncRunner<ChangeEvent<float>>(OnFieldChanged, dirtyFieldDelay);
             foreach (var field in AllFields())
@@ -90,6 +94,7 @@ namespace BH.GameEditor.Composites.Values
             }
             ValueFieldClamp.SetRangeTooltip(_rectStepStep, _magnitude);
             ValueFieldClamp.SetRangeTooltip(_circleRadius, _magnitude);
+            _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -142,7 +147,7 @@ namespace BH.GameEditor.Composites.Values
         private void Refresh(IVector2 value)
         {
             _currentType = value.GetModelType();
-            _type.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             UpdatePanels();
 
             switch (_currentType)
@@ -189,7 +194,8 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return;
 
-            var newType = (VectorType)Enum.Parse(typeof(VectorType), evt.newValue);
+            var newType = _typeChoices.Value.Value;
+            if (newType == _currentType) return;
             var (seedX, seedY) = _currentType switch
             {
                 VectorType.Value => (_valueX.value, _valueY.value),
@@ -242,6 +248,7 @@ namespace BH.GameEditor.Composites.Values
         public void Dispose()
         {
             _disposables.Dispose();
+            _typeChoices.Dispose();
             _fieldRunner.Dispose();
             _valueChanged.Dispose();
         }

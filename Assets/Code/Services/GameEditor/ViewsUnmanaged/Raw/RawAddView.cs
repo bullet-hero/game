@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using BH.GameEditor.Raw;
 using BH.SDK.Serialization;
 using BH.Services.GameEditor.Services;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.Root.Services;
 using BH.Shared.Extensions;
 using SimpleUITK;

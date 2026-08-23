@@ -16,7 +16,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -255,7 +255,7 @@ namespace BH.Services.GameEditor.Utils
                         },
                         extraOptions: new[]
                         {
-                            new SearchFixedOption("None", SearchPayload.Of(AudioResourceId.Null),
+                            new SearchFixedOption("editor_search-option_none", SearchPayload.Of(AudioResourceId.Null),
                                 !((AudioResourceId)field.GetValue(form.Parameters)).IsValid(),
                                 "the generator runs without a clip"),
                         })));
@@ -308,25 +308,25 @@ namespace BH.Services.GameEditor.Utils
             // than flattening a themeable color or a random-range float down to a plain number.
             if (typeof(IFloat).IsAssignableFrom(type))
                 return Bind(
-                    new FloatValueView(_settings.FloatValueViewTemplate, _settings.DirtyFieldDelay,
+                    new FloatValueView(_settings.FloatValueViewTemplate, _settings.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IFloat)value, field, form, row);
             if (typeof(IVector2).IsAssignableFrom(type))
                 return Bind(
-                    new Vector2ValueView(_settings.Vector2ValueViewTemplate, _settings.DirtyFieldDelay,
+                    new Vector2ValueView(_settings.Vector2ValueViewTemplate, _settings.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IVector2)value, field, form, row);
             if (typeof(IVector3).IsAssignableFrom(type))
                 return Bind(
-                    new Vector3ValueView(_settings.Vector3ValueViewTemplate, _settings.DirtyFieldDelay,
+                    new Vector3ValueView(_settings.Vector3ValueViewTemplate, _settings.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IVector3)value, field, form, row);
             if (typeof(IColor4).IsAssignableFrom(type))
                 return Bind(new Color4ValueView(_settings.Color4ValueViewTemplate, _settings.ColorWheelViewTemplate,
-                    _themeRefPicker), (IColor4)value, field, form, row);
+                    _themeRefPicker, _loc), (IColor4)value, field, form, row);
             if (typeof(IColor3).IsAssignableFrom(type))
                 return Bind(new Color3ValueView(_settings.Color3ValueViewTemplate, _settings.ColorWheelViewTemplate,
-                    _themeRefPicker), (IColor3)value, field, form, row);
+                    _themeRefPicker, _loc), (IColor3)value, field, form, row);
             if (typeof(IString).IsAssignableFrom(type))
                 return CreateStringValueView(field, form, (IString)value, row);
 
@@ -470,7 +470,7 @@ namespace BH.Services.GameEditor.Utils
             localizedPanel.Add(edit);
             container.Add(localizedPanel);
 
-            var view = new StringValueView(container);
+            var view = new StringValueView(container, _loc);
             row.Attach(view);
             view.Bind(value ?? new StringValue());
             view.ValueChanged.Subscribe(picked => form.Write(field.Name, picked)).AddTo(form.Disposables);
@@ -566,7 +566,7 @@ namespace BH.Services.GameEditor.Utils
                     "Select Collider",
                     new[]
                     {
-                        new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                        new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                             !((ShapeId)field.GetValue(form.Parameters)).IsEnabled(),
                             "drawn, never collided with"),
                     })));

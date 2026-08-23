@@ -25,7 +25,7 @@ namespace BH.Core.Tests
 
         private static TextInstancesGroup CreateGroup() => new(4, 8);
 
-        private static TextRegistry CreateRegistry() => new(new LocalizationService());
+        private static TextsGroup CreateTexts() => new(8, new LocalizationService());
 
         private static void AssertEverySliceResolves(TextInstancesGroup group, ObjectId objectId)
         {
@@ -41,12 +41,12 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void AddInframe_RegistersEveryTrack()
         {
-            using var registry = CreateRegistry();
+            using var texts = CreateTexts();
             var group = CreateGroup();
             try
             {
                 group.AddInframe(Inframe, new TextInstance(FontResourceId.Default),
-                    "hi", defaults.color, new FloatKeyState(10f), registry);
+                    "hi", defaults.color, new FloatKeyState(10f), texts);
 
                 AssertEverySliceResolves(group, Inframe);
             }
@@ -64,12 +64,12 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void AddInframe_LeavesThePerCharacterTracksEmpty()
         {
-            using var registry = CreateRegistry();
+            using var texts = CreateTexts();
             var group = CreateGroup();
             try
             {
                 group.AddInframe(Inframe, new TextInstance(FontResourceId.Default),
-                    "hi", defaults.color, new FloatKeyState(10f), registry);
+                    "hi", defaults.color, new FloatKeyState(10f), texts);
 
                 Assert.AreEqual(0, group.FillmentStates.GetSlice(Inframe).Length);
                 Assert.AreEqual(0, group.AppearingStates.GetSlice(Inframe).Length);
@@ -88,11 +88,11 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void AddDefault_ObjectWithNoKeyframes_StillRegistersEveryTrack()
         {
-            using var registry = CreateRegistry();
+            using var texts = CreateTexts();
             var group = CreateGroup();
             try
             {
-                group.AddDefault(new TextObject { ObjectId = Loaded }, 60, registry);
+                group.AddDefault(new TextObject { ObjectId = Loaded }, 60, texts);
 
                 AssertEverySliceResolves(group, Loaded);
             }

@@ -12,15 +12,16 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeyVolumeView : InspectorAudioKeyValueTrackView<IFloat, FloatKey, FloatValueView>
     {
         public InspectorKeyVolumeView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-volume-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(AudioRules.MinVolume, AudioRules.MaxVolume), "Volume"),
+                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(AudioRules.MinVolume, AudioRules.MaxVolume), "Volume"),
                 typeof(OpKeyVolumeValue), editor, operationPool, gameData)
         {
         }

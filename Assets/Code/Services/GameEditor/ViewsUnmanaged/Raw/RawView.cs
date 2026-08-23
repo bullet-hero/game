@@ -10,6 +10,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -85,10 +86,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         private bool _selectedMore;
         private bool _suppressSelectionSync;
 
+        private readonly ILocalizedText _text;
+
         public RawView(RawEditService rawEdit, PlayerService playerService, SerializationService serialization,
             UserLogger logger, RawAddView addView, KeybindingsService keybindings,
-            VisualElement root) : base(root)
+            ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _keybindings = keybindings;
             _rawEdit = rawEdit;
             _playerService = playerService;
@@ -561,13 +565,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 
             _status.text = state switch
             {
-                RawEditService.State.Preparing => "Preparing a draft...",
+                RawEditService.State.Preparing => _text.Get("editor_raw-status_preparing"),
                 RawEditService.State.Editing => _rawEdit.HasChanges
-                    ? $"Editing - {_rawEdit.Touched.Count} change(s), not applied"
-                    : "Editing - no changes yet",
+                    ? _text.Get("editor_raw-status_editing-changes", _rawEdit.Touched.Count)
+                    : _text.Get("editor_raw-status_editing"),
                 _ => _rawEdit.CanEdit
-                    ? "Read only"
-                    : "Read only - editing is unavailable here",
+                    ? _text.Get("settings_level-settings_raw-status")
+                    : _text.Get("editor_raw-status_read-only-unavailable"),
             };
         }
 

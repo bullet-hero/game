@@ -132,7 +132,7 @@ namespace BH.Services.Root.Services
 
             // RemoveLevel drops each text object's entry as it goes; this catches anything an
             // inframe object left behind, so a text id can never carry into the next level.
-            _levelStateBuilder.Texts.Clear();
+            _gameData.LevelState.Texts.Clear();
         }
         public void Tick()
         {

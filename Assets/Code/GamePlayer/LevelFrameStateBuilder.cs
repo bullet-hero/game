@@ -268,7 +268,6 @@ namespace BH.GamePlayer
                 ShapeVisibles = frameState.FrameShapeInstances.ShapeVisibles,
                 ShapeMatrices = frameState.FrameShapeInstances.ShapeMatrices,
                 MeshIds = frameState.FrameShapeInstances.MeshIds,
-                ShapeOpaque = state.ShapeInstances.Shaders,
 
                 EffectRenders = frameState.FrameEffectInstances.EffectRenders,
             };

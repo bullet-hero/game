@@ -28,7 +28,7 @@ namespace BH.Services.GameEditor.Services.Search
         // say which is a row the author has to press to find out.
 
         /// <summary>What choosing one of this source's results will do - "Select", "Execute", ...</summary>
-        string ActionLabel { get; }
+        string ActionLabelKey { get; }
 
         /// <summary>
         /// Appends this domain's entries to <paramref name="output"/>, which the caller has cleared.

@@ -9,7 +9,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -63,7 +63,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
                 ValueRange.Of(PostProcessingRules.Bloom.ScatterMin, PostProcessingRules.Bloom.ScatterMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "Bloom.Scatter");
             binder.Bind(_scatter, "field_common_scatter", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
+            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_intensity);
             _foldout.Add(_scatter);

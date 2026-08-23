@@ -27,9 +27,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         public override SearchDomain Domain => SearchDomain.AudioTrack;
-        public override string ActionLabel => "Select";
-        public override string TypeLabel => "Audio Track";
-        public override string PickerTitle => "Go to Audio Track";
+        public override string ActionLabelKey => "editor_search-action_select";
+        public override string TypeLabelKey => "editor_search-type_audio-track";
+        public override string PickerTitleKey => "editor_search-title_audio-track";
         public override SearchCellLayout Layout => SearchCellLayout.List;
 
         public AudioTrackSearchProvider(GameData gameData, SearchNavigationService navigation)

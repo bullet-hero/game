@@ -13,7 +13,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;
@@ -76,8 +76,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _active = new Toggle(loc.Get("field_common_active"));
             binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
-            _position = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _position = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
                 ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Checkpoint.Position") { style = { flexGrow = 1 } };
             _space = new DropdownField(loc.Get("field_common_space"), SpaceChoices, 0);
             binder.BindLabel(_space, "field_common_space");

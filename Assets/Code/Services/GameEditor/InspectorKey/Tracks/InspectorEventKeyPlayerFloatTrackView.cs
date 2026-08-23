@@ -11,6 +11,7 @@ using BH.SDK.Models.Keyframes;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
@@ -32,9 +33,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorEventKeyPlayerFloatTrackView(VisualElement root, string foldoutName,
             string valueName, float minValue, Func<Level, List<FloatKey>> getKeyframes,
             Type operationType, EditorSettings settings, LevelEditor editor,
-            OperationPool operationPool, GameData gameData)
+            OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, foldoutName,
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay,
+                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text,
                     ValueRange.Of(minValue, float.PositiveInfinity), valueName),
                 operationType, editor, operationPool, gameData)
         {

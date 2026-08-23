@@ -18,6 +18,7 @@ using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -46,6 +47,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly AuthorsEditorView _levelAuthors;
 
         private readonly DropdownField _ageRating;
+        private readonly LocalizedEnumDropdown<AgeRating> _ageRatingChoices;
         private readonly VisualElement _descriptors;
         private readonly Dictionary<ContentDescriptor, Toggle> _descriptorToggles = new();
 
@@ -57,22 +59,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly CompositeDisposable _disposables;
 
+        private readonly ILocalizedText _text;
+
         public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
-            LevelLogoService logoService, VisualElement root) : base(root)
+            LevelLogoService logoService, ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _gameData = gameData;
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _localizedEditor = localizedEditor;
             _logoService = logoService;
 
-            _levelName = new StringValueView(root.Q<VisualElement>("metadata-level-name-value"));
-            _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"));
-            _levelLicense = new LicenseValueView(root.Q<VisualElement>("metadata-level-license"));
+            _levelName = new StringValueView(root.Q<VisualElement>("metadata-level-name-value"), _text);
+            _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"), _text);
+            _levelLicense = new LicenseValueView(root.Q<VisualElement>("metadata-level-license"), _text, editorSettings.LicenseInfo);
             _levelAuthors = new AuthorsEditorView(root.Q<VisualElement>("metadata-level-authors-list"),
                 root.Q<Button>("metadata-level-authors-add"), editorSettings.AuthorItemTemplate,
-                localizedEditor);
+                localizedEditor, _text);
 
             _logoPreview = root.Q<Image>("metadata-level-logo-preview");
             _logoStatus = root.Q<Label>("metadata-level-logo-status");
@@ -81,7 +86,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _ageRating = root.Q<DropdownField>("metadata-level-age-rating");
             _descriptors = root.Q<VisualElement>("metadata-level-descriptors");
-            _ageRating.choices = new List<string>(Enum.GetNames(typeof(AgeRating)));
+            _ageRatingChoices = new LocalizedEnumDropdown<AgeRating>(_ageRating, text);
 
             _disposables = new CompositeDisposable(16);
         }
@@ -96,6 +101,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelDescription.EditLocalizedRequested.Subscribe(DescriptionRequested).AddTo(_disposables);
             _levelLicense.ValueChanged.Subscribe(OnLevelLicenseChanged).AddTo(_disposables);
             _levelAuthors.Changed.Subscribe(OnLevelAuthorsChanged).AddTo(_disposables);
+            _ageRatingChoices.Register().AddTo(_disposables);
             _ageRating.SubscribeCallbackValue(OnAgeRatingChanged).AddTo(_disposables);
 
             _logoBrowse.SubscribeCallback<ClickEvent>(OnLogoBrowseClicked).AddTo(_disposables);
@@ -136,7 +142,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 if (descriptor == ContentDescriptor.None) continue;
 
-                var toggle = new Toggle(LicensingDisplayUtils.GetDescriptorLabel(descriptor));
+                // The caption is the descriptor's own enum key, so a new descriptor is one enum
+                // member and one table row - the toggle names itself either way, falling back to the
+                // humanized member name when nobody has written the row yet.
+                var toggle = new Toggle(_text.GetOr(EnumKeys.Key(descriptor),
+                    LicensingDisplayUtils.GetDescriptorLabel(descriptor)));
                 toggle.AddToClassList("toggle1");
                 _descriptors.Add(toggle);
                 _descriptorToggles.Add(descriptor, toggle);
@@ -155,7 +165,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelLicense.Bind(meta.LevelLicense);
             _levelAuthors.Bind(meta.LevelAuthors);
 
-            _ageRating.SetValueWithoutNotify(meta.LevelAgeRating.ToString());
+            _ageRatingChoices.SetValueWithoutNotify(meta.LevelAgeRating);
             foreach (var (descriptor, toggle) in _descriptorToggles)
                 toggle.SetValueWithoutNotify((meta.LevelContentDescriptors & descriptor) != 0);
 
@@ -174,10 +184,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _logoPreview.style.display = hasFile ? DisplayStyle.Flex : DisplayStyle.None;
             _logoRemove.SetEnabled(!string.IsNullOrWhiteSpace(uri));
 
-            _logoStatus.text = !metaInfo.IsValid() ? "No level loaded"
-                : string.IsNullOrWhiteSpace(uri) ? "No logo"
-                : hasFile ? $"{uri} - {metaInfo.Logo.width}x{metaInfo.Logo.height}"
-                : $"{uri} - file not found";
+            _logoStatus.text = !metaInfo.IsValid()
+                ? _text.Get("editor_metadata-logo_no-level")
+                : string.IsNullOrWhiteSpace(uri)
+                    ? _text.Get("settings_level-settings_metadata-level-logo-status")
+                    : hasFile
+                        ? _text.Get("editor_metadata-logo_loaded", uri, metaInfo.Logo.width, metaInfo.Logo.height)
+                        : _text.Get("editor_metadata-logo_missing", uri);
         }
 
         private async void OnLogoBrowseClicked(ClickEvent evt)
@@ -219,7 +232,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnAgeRatingChanged(ChangeEvent<string> evt)
         {
             if (!_gameData.ValidLevel) return;
-            if (!Enum.TryParse<AgeRating>(_ageRating.value, out var rating)) return;
+            var rating = _ageRatingChoices.Value.Value;
+            if (rating == _gameData.MetaInfo.Meta.LevelAgeRating) return;
 
             var operation = _operationPool.Get<OpMetaLevelAgeRating>();
             operation.Init(rating);

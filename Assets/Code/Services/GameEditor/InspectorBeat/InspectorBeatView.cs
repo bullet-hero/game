@@ -21,6 +21,7 @@ using SimpleUITK;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorBeat
 {
@@ -69,10 +70,13 @@ namespace BH.Services.GameEditor.InspectorBeat
         private int _boundStartFrame = -1;
         private bool _refreshing;
 
+        private readonly ILocalizedText _text;
+
         public InspectorBeatView(GameData gameData, BeatSelectionService beatSelection, BeatTapService tap,
             LevelEditor levelEditor, OperationPool operationPool, EditorSettings settings,
-            VisualElement root) : base(root)
+            ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _gameData = gameData;
             _beatSelection = beatSelection;
             _tap = tap;
@@ -204,8 +208,8 @@ namespace BH.Services.GameEditor.InspectorBeat
             var count = _tap.TapCount;
             _applyTaps.SetEnabled(count >= BeatTapMath.MinTaps && _boundStartFrame >= 0);
             _tapStatus.text = count == 0
-                ? "No taps collected"
-                : $"{count} taps collected (left panel)";
+                ? _text.Get("editor_inspector-beat-taps_status")
+                : _text.Get("editor_inspector-beat-taps_count", count);
         }
 
         // ==================== Commits ====================

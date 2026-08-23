@@ -9,7 +9,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -58,8 +58,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active = new Toggle(loc.Get("field_common_active"));
             binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
-            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(PostProcessingRules.Vignette.CenterMin, PostProcessingRules.Vignette.CenterMax), "Vignette.Center") { style = { flexGrow = 1 } };
+            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Of(PostProcessingRules.Vignette.CenterMin, PostProcessingRules.Vignette.CenterMax), "Vignette.Center") { style = { flexGrow = 1 } };
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.Vignette.IntensityMin, PostProcessingRules.Vignette.IntensityMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "Vignette.Intensity");

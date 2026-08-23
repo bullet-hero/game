@@ -16,6 +16,7 @@ using SimpleUITK;
 using UniRx;
 using Unity.Collections;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -62,7 +63,7 @@ namespace BH.Services.GameEditor.Inspector
             StringLocalizedEditorView stringLocalizedEditorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             FrameSpanContextService spanContext, ReferenceNameService names,
-            VisualElement root) : base(root)
+            ILocalizedText text, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _selection = selection;
@@ -74,7 +75,7 @@ namespace BH.Services.GameEditor.Inspector
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
                 registryManager, gameResources, picker, panels, names, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
-                stringLocalizedEditorView, picker, names, root);
+                stringLocalizedEditorView, picker, names, root, text);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
                 picker, prefabModeService, selection, names, root);
 

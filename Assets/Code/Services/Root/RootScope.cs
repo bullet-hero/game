@@ -7,7 +7,7 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.Shared.Avatars;
 using SimpleUITK;
 using UnityEngine;
@@ -65,8 +65,6 @@ namespace BH.Services.Root
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameResourceMetaRegistry>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalizationService>(Lifetime.Singleton).AsSelf();
-            builder.Register<TextRegistry>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<EffectCurveRegistry>(Lifetime.Singleton).AsSelf();
 
             var gameData = new GameData();
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

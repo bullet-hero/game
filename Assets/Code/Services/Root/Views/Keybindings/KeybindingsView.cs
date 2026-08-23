@@ -4,6 +4,7 @@ using BH.SDK.Models.SettingGroups;
 using BH.Services.Shared;
 using BH.Services.Shared.Keybindings;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.InputSystem;
@@ -36,7 +37,6 @@ namespace BH.Services.Root.Views.Keybindings
         /// <summary>What a slot shows when the shortcut has no binding in it.</summary>
         private const string EmptySlot = "—";
 
-        private const string CapturePromptFormat = "Press a key for \"{0}\"";
 
         private readonly GameData _gameData;
         private readonly KeybindingsService _keybindings;
@@ -54,9 +54,13 @@ namespace BH.Services.Root.Views.Keybindings
         private Row _capturing;
         private int _capturingSlot;
 
-        public KeybindingsView(GameData gameData, KeybindingsService keybindings, VisualElement root)
+        private readonly ILocalizedText _text;
+
+        public KeybindingsView(GameData gameData, KeybindingsService keybindings,
+            ILocalizedText text, VisualElement root)
             : base(root)
         {
+            _text = text;
             _gameData = gameData;
             _keybindings = keybindings;
 
@@ -204,7 +208,7 @@ namespace BH.Services.Root.Views.Keybindings
             _capturing = row;
             _capturingSlot = slot;
 
-            _captureLabel.text = string.Format(CapturePromptFormat, LabelOf(row.Id));
+            _captureLabel.text = _text.Get("settings_keybindings-capture_label", LabelOf(row.Id));
             _capture.style.display = DisplayStyle.Flex;
 
             _keybindings.BeginCapture();

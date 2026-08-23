@@ -10,15 +10,16 @@ using BH.SDK.Models.Keyframes;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorEventKeyBackgroundView : InspectorEventKeyValueTrackView<IColor3, Color3Key, Color3ValueView>
     {
         public InspectorEventKeyBackgroundView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker, ILocalizedText text)
             : base(root, "keyframe-background-foldout",
-                new Color3ValueView(settings.Color3ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker),
+                new Color3ValueView(settings.Color3ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, text),
                 typeof(OpGameKeyBackgroundValue), editor, operationPool, gameData) { }
 
         protected override List<Color3Key> GetKeyframes(Level level) => level.Game.Events.Backgrounds;

@@ -9,7 +9,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -62,10 +62,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
                     PostProcessingRules.LensDistortion.IntensityMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "LensDistortion.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
-            _multiplier = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+            _multiplier = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
                 ValueRange.Of(PostProcessingRules.LensDistortion.MultiplierMin,
                     PostProcessingRules.LensDistortion.MultiplierMax), "LensDistortion.Multiplier") { style = { flexGrow = 1 } };
-            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
                 ValueRange.Of(PostProcessingRules.LensDistortion.CenterMin,
                     PostProcessingRules.LensDistortion.CenterMax), "LensDistortion.Center") { style = { flexGrow = 1 } };
             _scale = new BoundedFieldRow(loc.Get("field_common_scale"),

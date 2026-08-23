@@ -35,7 +35,7 @@ namespace BH.GamePlayer.Jobs
         // inside PagedSlotView - none of them is ever written, including Output, whose characters go
         // out through raw pointers instead.
 
-        /// <summary> Authored characters per slot, as last copied out of TextRegistry. </summary>
+        /// <summary> Authored characters per slot, as last copied out of TextsGroup. </summary>
         public PagedSlotView<char> Source;
 
         /// <summary> How much of each source slot is filled. </summary>

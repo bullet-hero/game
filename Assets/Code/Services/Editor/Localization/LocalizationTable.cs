@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Localization;
 using UnityEngine;
+using UnityEngine.Localization.Tables;
 
 namespace BH.Services.Editor.Localization
 {
@@ -39,6 +40,15 @@ namespace BH.Services.Editor.Localization
                 if (!string.IsNullOrEmpty(entry.Key))
                     keys.Add(entry.Key);
             return keys;
+        }
+
+        /// <summary> One locale's table, or null when the collection does not ship that locale. </summary>
+        public static StringTable GetTable(StringTableCollection collection, string localeCode)
+        {
+            foreach (var table in collection.StringTables)
+                if (table != null && table.LocaleIdentifier.Code == localeCode)
+                    return table;
+            return null;
         }
 
         /// <summary> The entry for <paramref name="key"/>, adding it when it is new. Returns its

@@ -1,8 +1,8 @@
 using System;
 using BH.Core.Extensions;
 using BH.Core.Models;
+using BH.Core.Models.Groups;
 using BH.Core.Models.States;
-using BH.Core.Services;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Effects;
@@ -88,7 +88,7 @@ namespace BH.GamePlayer.Utils
         // asks the graph anything - they are pure writes.
         public static void SetEffect(this VisualEffect effect, ref EffectProperties properties,
             EffectId effectId, int propertyIndex, TextureRegistry registry, ShapeMeshRegistry meshes,
-            EffectCurveRegistry curves)
+            CurvesGroup curves)
         {
             var userProperty = EffectGameStatic.UserProperties[propertyIndex];
 
@@ -544,7 +544,7 @@ namespace BH.GamePlayer.Utils
             properties.Mask.Set(EffectGameStatic.Index_ColorB,
                 properties.Color_B != EffectGameStatic.Color_B_Default);
             // The bit is set from the TYPE, not from the content: the gradient itself no longer
-            // passes through here (it lives in EffectCurveRegistry), and the type is the same
+            // passes through here (it lives in CurvesGroup), and the type is the same
             // answer - these are exactly the branches that carry one, and the SDK requires at least
             // two stops, so a gradient type with no stops is invalid data rather than a live case.
             properties.Mask.Set(EffectGameStatic.Index_Gradient,

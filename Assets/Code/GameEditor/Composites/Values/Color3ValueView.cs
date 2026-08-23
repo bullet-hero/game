@@ -9,6 +9,7 @@ using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.GameEditor.Composites.Values
 {
@@ -27,12 +28,15 @@ namespace BH.GameEditor.Composites.Values
     /// </summary>
     public class Color3ValueView : VisualElement, IValueView<IColor3>, IThemeRefAware, IMixedAware
     {
-        private static readonly List<string> TypeChoices = new()
+        // The variants this field OFFERS, in the order the dropdown lists them - the
+        // wrapper indexes this array, so it is what the value is read back out of.
+        private static readonly ColorType[] TypeValues =
         {
-            nameof(ColorType.Value), nameof(ColorType.ThemeRef), nameof(ColorType.RandomMinMax),
+            ColorType.Value, ColorType.ThemeRef, ColorType.RandomMinMax,
         };
 
         private readonly DropdownField _type;
+        private readonly LocalizedEnumDropdown<ColorType> _typeChoices;
         private readonly VisualElement _panelValue;
         private readonly VisualElement _panelThemeRef;
         private readonly VisualElement _panelMinMax;
@@ -54,7 +58,8 @@ namespace BH.GameEditor.Composites.Values
 
         public bool IsBind { get; private set; }
 
-        public Color3ValueView(VisualTreeAsset template, VisualTreeAsset wheelTemplate, IThemeRefPicker themeRefPicker)
+        public Color3ValueView(VisualTreeAsset template, VisualTreeAsset wheelTemplate,
+            IThemeRefPicker themeRefPicker, ILocalizedText text)
         {
             if (template != null) template.CloneTree(this);
 
@@ -66,7 +71,7 @@ namespace BH.GameEditor.Composites.Values
             _themeSwatch = this.Q<VisualElement>("themeref-swatch");
             _themeRefPicker = themeRefPicker;
 
-            _type.choices = new List<string>(TypeChoices);
+            _typeChoices = new LocalizedEnumDropdown<ColorType>(_type, text, TypeValues);
 
             _wheelValue = new ColorWheelView(wheelTemplate, includeAlpha: false);
             this.Q<VisualElement>("wheel-container")?.Add(_wheelValue);
@@ -81,6 +86,7 @@ namespace BH.GameEditor.Composites.Values
             _wheelMax.ColorChanged.Subscribe(_ => OnMinMaxChanged()).AddTo(_disposables);
 
             _themeButton.SubscribeCallback<ClickEvent>(OnThemeButtonClicked).AddTo(_disposables);
+            _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -123,7 +129,7 @@ namespace BH.GameEditor.Composites.Values
         private void Refresh(IColor3 value)
         {
             _currentType = value.GetModelType();
-            _type.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             UpdatePanels();
 
             switch (_currentType)
@@ -167,7 +173,8 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return;
 
-            var newType = (ColorType)Enum.Parse(typeof(ColorType), evt.newValue);
+            var newType = _typeChoices.Value.Value;
+            if (newType == _currentType) return;
             var seed = _currentType switch
             {
                 ColorType.Value => _wheelValue.CurrentColor,
@@ -218,6 +225,7 @@ namespace BH.GameEditor.Composites.Values
         public void Dispose()
         {
             _disposables.Dispose();
+            _typeChoices.Dispose();
             _wheelValue.Dispose();
             _wheelMin.Dispose();
             _wheelMax.Dispose();

@@ -3,10 +3,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/TimelineStyle.uss?fileID=7433441132597879392&amp;guid=9504b5398b7dad74c95b288e6ba1efb3&amp;type=3#TimelineStyle"/>
     <ui:VisualElement usage-hints="DynamicTransform" name="timeline-item-container" class="bg3 timeline-item" style="flex-grow: 1; border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-left-width: 2px;">
         <ui:VisualElement name="timeline-item-content" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0;"/>
-        <ui:Label text="Object_10" usage-hints="DynamicTransform" name="timeline-item-label" class="text1" style="-unity-text-align: middle-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 1px 100px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; flex-grow: 1; padding-top: 0; padding-right: 4px; padding-bottom: 0; padding-left: 4px;">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264922775552)"/>
-            </Bindings>
+        <ui:Label text="Object_10" usage-hints="DynamicTransform" name="timeline-item-label" class="text1 runtime-text" style="-unity-text-align: middle-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 1px 100px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; flex-grow: 1; padding-top: 0; padding-right: 4px; padding-bottom: 0; padding-left: 4px;">
         </ui:Label>
     </ui:VisualElement>
 </ui:UXML>

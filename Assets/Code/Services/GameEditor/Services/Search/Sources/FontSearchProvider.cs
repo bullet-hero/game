@@ -30,8 +30,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         public override SearchDomain Domain => SearchDomain.Font;
-        public override string PickerTitle => "Select Font";
-        public override string ActionLabel => "Open";
+        public override string PickerTitleKey => "editor_search-title_font";
+        public override string ActionLabelKey => "editor_search-action_open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
         public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 

@@ -1,4 +1,5 @@
 using BH.Core;
+using BH.Core.Models.Groups;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.Core.Services;
@@ -19,21 +20,21 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveState => true;
         protected override IEffectAngle GetValue(ref LevelState levelState)
         {
-            StateBuilder.Curves.TryGet(EffectId, out var curves);
+            levelState.Curves.TryGet(EffectId, out var curves);
             return levelState.EffectInstances.States[EffectId].angle.ToIEffectAngle(curves.AngleValue);
         }
 
-        // Curves live in EffectCurveRegistry, not in EffectState (see that class), so a state write
+        // Curves live in LevelState's CurvesGroup, not in EffectState (see that class), so a state write
         // is two writes: the type/ranges here, the curve there, and the state's curvesHash restamped
         // so EffectInstancesGroup's content-hashed version notices the edit. Missing the hash makes
         // the graph go on playing the old curve until the object leaves and re-enters the frame.
         protected override void SetValue(ref LevelState levelState, IEffectAngle value)
         {
-            StateBuilder.Curves.SetAngleCurve(EffectId, EffectCurveRegistry.ExtractAngle(value));
+            levelState.Curves.SetAngleCurve(EffectId, CurvesGroup.ExtractAngle(value));
 
             var state = levelState.EffectInstances.States[EffectId];
             state.angle = new EffectAngleState(value);
-            state.curvesHash = StateBuilder.Curves.GetContentHash(EffectId);
+            state.curvesHash = levelState.Curves.GetContentHash(EffectId);
             levelState.EffectInstances.SetState(EffectId, state);
         }
     }

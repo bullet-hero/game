@@ -292,12 +292,12 @@ namespace BH.Services.GameEditor.Inspector
 
             if (inPrefabMode)
             {
-                options.Add(new SearchFixedOption("Prefab Root", SearchPayload.Of(ObjectId.PrefabRoot),
+                options.Add(new SearchFixedOption("editor_search-option_prefab-root", SearchPayload.Of(ObjectId.PrefabRoot),
                     Object.ParentObjectId == ObjectId.PrefabRoot, "this placement's own root"));
             }
             else
             {
-                options.Add(new SearchFixedOption("Camera", SearchPayload.Of(ObjectId.Camera),
+                options.Add(new SearchFixedOption("editor_search-option_camera", SearchPayload.Of(ObjectId.Camera),
                     Object.ParentObjectId == ObjectId.Camera, "the level-global camera object"));
             }
 

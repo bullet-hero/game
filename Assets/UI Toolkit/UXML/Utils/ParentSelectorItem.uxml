@@ -2,10 +2,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: center; padding-top: 4px; padding-right: 8px; padding-bottom: 4px; padding-left: 8px;">
         <ui:Image name="logo" class="front2" style="aspect-ratio: 1; width: auto; height: 100%; background-size: 80% 80%;"/>
-        <ui:Label text="Label" name="name" class="text1" style="flex-grow: 1; flex-shrink: 1; padding-left: 8px; -unity-text-align: middle-left; font-size: 30px; text-overflow: ellipsis; white-space: nowrap;">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264889221120)"/>
-            </Bindings>
+        <ui:Label text="Label" name="name" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; padding-left: 8px; -unity-text-align: middle-left; font-size: 30px; text-overflow: ellipsis; white-space: nowrap;">
         </ui:Label>
         <ui:Label text="0-0" name="frame-range" class="text1" style="flex-shrink: 0; padding-left: 8px; -unity-text-align: middle-right; font-size: 30px; -unity-text-generator: advanced;"/>
     </ui:VisualElement>

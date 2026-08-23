@@ -1,4 +1,5 @@
 using BH.Core;
+using BH.Core.Models.Groups;
 using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.Core.Services;
@@ -19,23 +20,23 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveState => true;
         protected override IEffectScale GetValue(ref LevelState levelState)
         {
-            StateBuilder.Curves.TryGet(EffectId, out var curves);
+            levelState.Curves.TryGet(EffectId, out var curves);
             return levelState.EffectInstances.States[EffectId].scale
                 .ToIEffectScale(curves.ScaleXValue, curves.ScaleYValue);
         }
 
-        // Curves live in EffectCurveRegistry, not in EffectState (see that class), so a state write
+        // Curves live in LevelState's CurvesGroup, not in EffectState (see that class), so a state write
         // is two writes: the type/ranges here, the curve there, and the state's curvesHash restamped
         // so EffectInstancesGroup's content-hashed version notices the edit. Missing the hash makes
         // the graph go on playing the old curve until the object leaves and re-enters the frame.
         protected override void SetValue(ref LevelState levelState, IEffectScale value)
         {
-            EffectCurveRegistry.ExtractScale(value, out var curveX, out var curveY);
-            StateBuilder.Curves.SetScaleCurves(EffectId, curveX, curveY);
+            CurvesGroup.ExtractScale(value, out var curveX, out var curveY);
+            levelState.Curves.SetScaleCurves(EffectId, curveX, curveY);
 
             var state = levelState.EffectInstances.States[EffectId];
             state.scale = new EffectScaleState(value);
-            state.curvesHash = StateBuilder.Curves.GetContentHash(EffectId);
+            state.curvesHash = levelState.Curves.GetContentHash(EffectId);
             levelState.EffectInstances.SetState(EffectId, state);
         }
     }

@@ -38,11 +38,11 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly HashSet<int> _inFrame = new();
 
         public override SearchDomain Domain => SearchDomain.Object;
-        public override string PickerTitle => "Select Object";
+        public override string PickerTitleKey => "editor_search-title_object";
 
         // The only domain that can reach LevelRules.MaxObjects, so the only one that must virtualise.
         public override SearchCellLayout Layout => SearchCellLayout.List;
-        public override string ActionLabel => "Select";
+        public override string ActionLabelKey => "editor_search-action_select";
 
         public ObjectSearchProvider(GameData gameData, LevelPlayer player, EditorSettings editorSettings,
             SearchNavigationService navigation)
@@ -138,7 +138,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             cell.SetType(entry.Subtitle);            // the object's own type, resolved while collecting
             cell.SetSubtitle($"id {entry.Payload.Int}");
             cell.SetBadge(null);
-            cell.SetActionLabel(ActionLabel);
+            cell.SetActionLabel(Text.Get(ActionLabelKey));
             cell.Preview.SetImage(TypeLogo(entry));
         }
 

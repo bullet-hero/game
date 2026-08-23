@@ -9,6 +9,7 @@ using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Inspector.Contextual
 {
@@ -63,9 +64,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private ISearchProvider _provider;
         private bool _open;
 
+        private readonly ILocalizedText _text;
+
         public SearchPickerView(SearchService searchService, SearchSourceRegistry sources,
-            EditorSettings editorSettings, VisualElement root) : base(root)
+            EditorSettings editorSettings, ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
+            _filters.SetLocalization(text);
             _searchService = searchService;
             _sources = sources;
             _editorSettings = editorSettings;
@@ -156,8 +161,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _provider = provider;
             _open = true;
 
-            _title.text = request.Title ?? provider.PickerTitle;
-            _chip.text = provider.PickerTitle;
+            _title.text = _text.Get(request.TitleKey ?? provider.PickerTitleKey);
+            _chip.text = _text.Get(provider.PickerTitleKey);
             _search.SetValueWithoutNotify(string.Empty);
 
             ConfigureFilters(domain);
@@ -335,11 +340,11 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private void BindOption(SearchCell cell, in SearchFixedOption option)
         {
             cell.ClearCell();
-            cell.SetTitle(option.Label, SearchMatchRanges.None);
+            cell.SetTitle(_text.Get(option.LabelKey), SearchMatchRanges.None);
             cell.SetSubtitle(option.Subtitle);
             cell.SetBadge(null);
             cell.SetCurrent(option.IsCurrent);
-            cell.tooltip = option.Label;
+            cell.tooltip = _text.Get(option.LabelKey);
         }
 
         private VisualElement MakeListCell()

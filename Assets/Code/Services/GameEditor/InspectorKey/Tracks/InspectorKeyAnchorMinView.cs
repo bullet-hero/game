@@ -13,15 +13,16 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeyAnchorMinView : InspectorKeyValueTrackView<IVector2, AlignmentKey, AlignmentValueView>
     {
         public InspectorKeyAnchorMinView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-anchormin-foldout",
-                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMin"),
+                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMin"),
                 typeof(OpKeyAnchorMinValue), editor, operationPool, gameData, Names.AnchorMin) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.AnchorsMin;

@@ -12,15 +12,16 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorEventKeyCameraPositionView : InspectorEventKeyValueTrackView<IVector2, PosKey, Vector2ValueView>
     {
         public InspectorEventKeyCameraPositionView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-cameraposition-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Camera.Position"),
+                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Camera.Position"),
                 typeof(OpCameraKeyPositionValue), editor, operationPool, gameData) { }
 
         protected override List<PosKey> GetKeyframes(Level level) => level.Game.CameraEvents.Positions;

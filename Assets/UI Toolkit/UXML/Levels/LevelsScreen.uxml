@@ -4,10 +4,9 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelsStyle.uss?fileID=7433441132597879392&amp;guid=bd7f36390cec4c042bca0dfdc45bae1f&amp;type=3#LevelsStyle"/>
     <ui:VisualElement name="container" style="flex-grow: 1;">
         <ui:VisualElement name="header" style="height: 10%; flex-direction: row; justify-content: space-around; align-content: flex-start;">
-            <ui:TextField label="" placeholder-text="Search..." name="search" class="searchfield1" style="flex-shrink: 1; width: 100%; font-size: 36px;">
+            <ui:TextField label="" placeholder-text="Search..." name="search" class="searchfield1 runtime-text" style="flex-shrink: 1; width: 100%; font-size: 36px;">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2577801932800)"/>
-                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264629174272)"/>
                 </Bindings>
             </ui:TextField>
             <ui:Button text="Back" name="back" class="btn1" style="width: 10%;">

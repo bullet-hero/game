@@ -6,6 +6,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Settings;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
@@ -41,22 +42,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private Action _onRemoved;
         private ResourceMeta _draft;
 
+        private readonly ILocalizedText _text;
+
         public ResourceMetaEditorView(StringLocalizedEditorView localizedEditor,
-            EditorSettings editorSettings, VisualElement root) : base(root)
+            EditorSettings editorSettings, ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _localizedEditor = localizedEditor;
 
             _header = Root.Q<Label>("resource-meta-header");
-            _title = new StringValueView(Root.Q<VisualElement>("resource-meta-title"));
-            _description = new StringValueView(Root.Q<VisualElement>("resource-meta-description"));
+            _title = new StringValueView(Root.Q<VisualElement>("resource-meta-title"), _text);
+            _description = new StringValueView(Root.Q<VisualElement>("resource-meta-description"), _text);
             _url = Root.Q<TextField>("resource-meta-url");
             _sources = new SourcesEditorView(Root.Q<VisualElement>("resource-meta-sources-list"),
                 Root.Q<Button>("resource-meta-sources-add"), editorSettings.SourceItemTemplate,
-                localizedEditor);
-            _license = new LicenseValueView(Root.Q<VisualElement>("resource-meta-license"));
+                localizedEditor, _text);
+            _license = new LicenseValueView(Root.Q<VisualElement>("resource-meta-license"), _text, editorSettings.LicenseInfo);
             _authors = new AuthorsEditorView(Root.Q<VisualElement>("resource-meta-authors-list"),
                 Root.Q<Button>("resource-meta-authors-add"), editorSettings.AuthorItemTemplate,
-                localizedEditor);
+                localizedEditor, _text);
             _apply = Root.Q<Button>("apply");
             _remove = Root.Q<Button>("remove");
             _cancel = Root.Q<Button>("cancel");
@@ -130,7 +134,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _draft.ResourceType = resourceType;
             _draft.ResourceId = resourceId;
 
-            _header.text = $"{resourceType} {resourceId.value}";
+            _header.text = _text.Get("settings_level-settings_resource-meta-header",
+                _text.GetOr(EnumKeys.Key(resourceType), resourceType.ToString()), resourceId.value);
             _title.Bind(_draft.ResourceTitle);
             _description.Bind(_draft.ResourceDescription);
             _url.SetValueWithoutNotify(_draft.ResourceUrl);

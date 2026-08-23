@@ -10,10 +10,13 @@ namespace BH.Services.Shared.Tests
     // into markup, or a key invented in code, is caught here rather than by a player seeing English
     // on a Russian screen.
     //
-    // It reads FILES rather than the string table, and that is what lets it live in a runtime test
-    // assembly at all - `Services.Shared` does not reference UnityEngine.Localization and must not
-    // start to. The other half of the contract, "every declared key has an entry", is the Editor
-    // tool's job (`Tools/Localization/Audit Keys`), since only the Editor can open the collection.
+    // It reads FILES ONLY, and still should: what it checks is what a person AUTHORED, so the table
+    // has nothing to say about it and asking would only make the test slower and able to fail for a
+    // second reason. The other half of the contract - "every declared key has an entry", and the
+    // hint keys - is `LocalizationTableTests` beside this file, which does open the collection.
+    //
+    // `Services.Shared` itself still must not reference UnityEngine.Localization: it is this TEST
+    // assembly that carries that reference, and only so the other file can use it.
     //
     // Both tests carry a list of what is deliberately NOT localized. That list is the feature: every
     // line on it is a decision recorded in docs/issues/LOCALIZATION_HISTORY.md, and a new line
@@ -28,8 +31,23 @@ namespace BH.Services.Shared.Tests
         // that is not part of the game.
         private static readonly string[] SkippedFiles = { "/Reference.uxml" };
 
-        private static readonly Regex Attribute = new(
-            @"\s(?<name>text|label|title|tooltip)\s*=\s*""(?<value>[^""]*)""",
+        // `placeholder-text` binds as `placeholderText`, which is the one attribute whose UXML name
+        // and property name differ - and the one that must never be bound as `text`, since a
+        // binding on `text` writes a TextField's VALUE over whatever the level put there.
+        private static readonly (string Attribute, string Property)[] Attributes =
+        {
+            ("text", "text"), ("label", "label"), ("title", "title"), ("tooltip", "tooltip"),
+            ("placeholder-text", "placeholderText"),
+        };
+
+        // An element whose text the VIEW fills at runtime keeps design-time dummy text ("Label",
+        // "id=12", "Track_10") and says so with this class, because binding it would repaint the
+        // dummy over the data - which is exactly what 76 bindings did until they were removed.
+        // Never matched by USS; read as a plain class-list entry, like `safe-area-bleed`.
+        private const string RuntimeTextClass = "runtime-text";
+
+        private static readonly Regex ClassAttribute = new(
+            @"\sclass\s*=\s*""(?<value>[^""]*)""",
             RegexOptions.Compiled);
 
         private static readonly Regex Element = new(
@@ -64,14 +82,15 @@ namespace BH.Services.Shared.Tests
                 foreach (Match element in Element.Matches(text))
                 {
                     var attrs = element.Groups["attrs"].Value;
-                    foreach (Match attribute in Attribute.Matches(attrs))
-                    {
-                        var name = attribute.Groups["name"].Value;
-                        if (!IsTranslatable(attribute.Groups["value"].Value)) continue;
-                        if (IsBound(text, element, name)) continue;
+                    if (HasClass(attrs, RuntimeTextClass)) continue;
 
-                        unbound.Add($"{shown}: <{element.Groups["tag"].Value} {name}=\"" +
-                                    $"{attribute.Groups["value"].Value}\">");
+                    foreach (var (name, property) in Attributes)
+                    {
+                        var value = ValueOf(attrs, name);
+                        if (!IsTranslatable(value)) continue;
+                        if (IsBound(text, element, property)) continue;
+
+                        unbound.Add($"{shown}: <{element.Groups["tag"].Value} {name}=\"{value}\">");
                     }
                 }
             }
@@ -134,6 +153,25 @@ namespace BH.Services.Shared.Tests
             return false;
         }
 
+        /// <summary> One attribute's authored value, or null. The lookahead is what keeps `text`
+        /// from matching inside `placeholder-text`. </summary>
+        private static string ValueOf(string attrs, string attribute)
+        {
+            var match = Regex.Match(attrs, $@"(?<![\w-]){attribute}\s*=\s*""(?<value>[^""]*)""");
+            return match.Success ? match.Groups["value"].Value : null;
+        }
+
+        private static bool HasClass(string attrs, string className)
+        {
+            var match = ClassAttribute.Match(attrs);
+            if (!match.Success) return false;
+
+            foreach (var entry in match.Groups["value"].Value.Split(' '))
+                if (entry == className)
+                    return true;
+            return false;
+        }
+
         private static bool IsSkipped(string path)
         {
             foreach (var skipped in SkippedFiles)
@@ -161,7 +199,11 @@ namespace BH.Services.Shared.Tests
                 if (end < 0) return false;
 
                 var inner = text[(tag + 1)..end];
-                if (inner.StartsWith("!", System.StringComparison.Ordinal)) { i = end + 1; continue; }
+                if (inner.StartsWith("!", System.StringComparison.Ordinal))
+                {
+                    i = end + 1;
+                    continue;
+                }
 
                 if (inner.StartsWith("/", System.StringComparison.Ordinal))
                 {

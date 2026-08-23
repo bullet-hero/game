@@ -27,7 +27,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views.Values;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -136,36 +136,36 @@ namespace BH.Services.GameEditor.InspectorKey
 
             _trackViews = new Dictionary<KeyTrack, IInspectorKeyTrackView>
             {
-                { KeyTrack.Position, new InspectorKeyPositionView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Rotation, new InspectorKeyRotationView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Scale, new InspectorKeyScaleView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Size, new InspectorKeySizeView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.AnchorMin, new InspectorKeyAnchorMinView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.AnchorMax, new InspectorKeyAnchorMaxView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Pivot, new InspectorKeyPivotView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.Color, new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector) },
+                { KeyTrack.Position, new InspectorKeyPositionView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.Rotation, new InspectorKeyRotationView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.Scale, new InspectorKeyScaleView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.Size, new InspectorKeySizeView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.AnchorMin, new InspectorKeyAnchorMinView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.AnchorMax, new InspectorKeyAnchorMaxView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.Pivot, new InspectorKeyPivotView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.Color, new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector, loc) },
                 { KeyTrack.UV, new InspectorKeyUVView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.FontSize, new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.FontSize, new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData, loc) },
                 { KeyTrack.Fillment, new InspectorKeyFillmentView(root, editor, operationPool, gameData) },
                 { KeyTrack.Appearing, new InspectorKeyAppearingView(root, editor, operationPool, gameData) },
             };
             _audioTrackViews = new Dictionary<KeyTrack, IInspectorAudioKeyTrackView>
             {
-                { KeyTrack.Volume, new InspectorKeyVolumeView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.StereoPan, new InspectorKeyStereoPanView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.Volume, new InspectorKeyVolumeView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.StereoPan, new InspectorKeyStereoPanView(root, settings, editor, operationPool, gameData, loc) },
             };
             _eventTrackViews = new Dictionary<KeyTrack, IInspectorEventKeyTrackView>
             {
-                { KeyTrack.CameraPosition, new InspectorEventKeyCameraPositionView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.CameraRotation, new InspectorEventKeyCameraRotationView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.CameraZoom, new InspectorEventKeyCameraZoomView(root, settings, editor, operationPool, gameData) },
-                { KeyTrack.CameraPivot, new InspectorEventKeyCameraPivotView(root, settings, editor, operationPool, gameData) },
+                { KeyTrack.CameraPosition, new InspectorEventKeyCameraPositionView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.CameraRotation, new InspectorEventKeyCameraRotationView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.CameraZoom, new InspectorEventKeyCameraZoomView(root, settings, editor, operationPool, gameData, loc) },
+                { KeyTrack.CameraPivot, new InspectorEventKeyCameraPivotView(root, settings, editor, operationPool, gameData, loc) },
                 { KeyTrack.CameraShake, new InspectorEventKeyCameraShakeView(root, settings, editor, operationPool, gameData, loc, binder) },
 
                 { KeyTrack.Marker, new InspectorEventKeyMarkerView(root, settings, editor, operationPool, gameData, loc, binder) },
                 { KeyTrack.Checkpoint, new InspectorEventKeyCheckpointView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder) },
                 { KeyTrack.ScreenLimit, new InspectorEventKeyScreenLimitView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.Background, new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData, themeRefSelector) },
+                { KeyTrack.Background, new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData, themeRefSelector, loc) },
                 { KeyTrack.Theme, new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources, picker) },
 
                 { KeyTrack.Bloom, new InspectorEventKeyBloomView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder) },
@@ -189,10 +189,10 @@ namespace BH.Services.GameEditor.InspectorKey
                     level => level.Game.PlayerEvents.Collisions, typeof(OpPlayerKeyCollisionValue), editor, operationPool, gameData) },
                 { KeyTrack.PlayerSize, new InspectorEventKeyPlayerFloatTrackView(root, "keyframe-playersize-foldout", "Player.Size",
                     ValueRules.MinPlayerSize, level => level.Game.PlayerEvents.Sizes, typeof(OpPlayerKeySizeValue),
-                    settings, editor, operationPool, gameData) },
+                    settings, editor, operationPool, gameData, loc) },
                 { KeyTrack.PlayerSpeed, new InspectorEventKeyPlayerFloatTrackView(root, "keyframe-playerspeed-foldout", "Player.Speed",
                     ValueRules.MinPlayerSpeed, level => level.Game.PlayerEvents.Speeds, typeof(OpPlayerKeySpeedValue),
-                    settings, editor, operationPool, gameData) },
+                    settings, editor, operationPool, gameData, loc) },
             };
         }
 

@@ -10,6 +10,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.ViewsUnmanaged;
 using SimpleUITK;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.Menu.Views
 {
@@ -47,10 +48,13 @@ namespace BH.Services.Menu.Views
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
 
+        private readonly ILocalizedText _text;
+
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
-            LocalizationService localization, VisualElement root) : base(root)
+            LocalizationService localization, ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _localization = localization;
             _gameData = gameData;
             _scopeManager = scopeManager;
@@ -115,7 +119,8 @@ namespace BH.Services.Menu.Views
             _name.text = _localization.Resolve(meta.LevelName);
             _description.text = _localization.Resolve(meta.LevelDescription);
 
-            _ageRating.text = LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating);
+            _ageRating.text = _text.GetOr(EnumKeys.Key(meta.LevelAgeRating),
+                LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating));
             _contentDescriptors.text = LicensingDisplayUtils.GetDescriptorsSummary(meta.LevelContentDescriptors);
 
             _playerInfo = LevelPlayerInfo.Default;

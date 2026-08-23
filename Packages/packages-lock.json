@@ -473,7 +473,7 @@
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "8677cf104b0d69e15b6bd0a67c3b02070f158147"
+      "hash": "2e77ed11a196c7784b67c2888c0f278b84853c70"
     },
     "jp.hadashikick.vcontainer": {
       "version": "https://github.com/hadashiA/VContainer.git?path=VContainer/Assets/VContainer",

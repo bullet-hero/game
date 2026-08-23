@@ -16,6 +16,9 @@ MonoBehaviour:
   _searchMaxResults: 600
   _searchIndexChunkSize: 2048
   _searchDebounceDelay: 0.12
+  _longPressDelay: 0.5
+  _longPressMoveThreshold: 8
+  _licenseInfo: {fileID: 11400000, guid: f6eac69d392e3eb449d0f25ad30e33f2, type: 2}
   _levelPreviewTemplate: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
   _leftWidthPercent: 25
   _rightWidthPercent: 40
@@ -117,7 +120,31 @@ MonoBehaviour:
     lineColor: {r: 1, g: 0.25, b: 0.2, a: 0.9}
     handleSizePx: 14
     handleColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+    frameBarTemplate: {fileID: 0}
+    frameBarHeightPx: 4
+    frameBarColor: {r: 1, g: 0.25, b: 0.2, a: 0.55}
+  _markersDrawerConfig:
+    lineTemplate: {fileID: 0}
+    flagTemplate: {fileID: 0}
+    pixelsPerFrame: 20
+    lineWidthPx: 1
+    lineOpacity: 0.35
+    flagWidthPx: 6
+    flagHeightPx: 6
+    overscanPx: 200
+    warmupCount: 16
+  _beatGridDrawerConfig:
+    pixelsPerFrame: 20
+    lineWidthPx: 1
+    downbeatWidthPx: 2
+    lineOpacity: 0.25
+    downbeatOpacity: 0.5
+    minSpacingPx: 4
+    overscanPx: 200
+    warmupCount: 32
   _prefabItemTintColor: {r: 0.55, g: 0.35, b: 0.85, a: 0.85}
+  _timelineSnapThresholdPx: 10
+  _timelineEdgeHandlePx: 8
   _audioLaneHeight: 64
   _audioWaveformColor: {r: 1, g: 1, b: 1, a: 1}
   _localTimelineItemsDrawerConfig:
@@ -193,6 +220,8 @@ MonoBehaviour:
   _audioEffectToggleTemplate: {fileID: 9197481963319205126, guid: ff433a616fd15734886162bbf81e6de1, type: 3}
   _frameSpanViewTemplate: {fileID: 9197481963319205126, guid: 9ef8c91694334502a5a2787a70057ec8, type: 3}
   _frameKeyViewTemplate: {fileID: 9197481963319205126, guid: 3b7c1d94a5f24e8fae0c6d2b91847f30, type: 3}
+  _maxSliderSpan: 2000
+  _logValueClamps: 1
   _marchingLineColorA:
     x: 0
     y: 0
@@ -207,6 +236,11 @@ MonoBehaviour:
   _marchingLinePoolCapacity: 32
   _inframeCameraLineThickness: 0.25
   _inframeCameraLineStepLength: 0.5
+  _gridLineThickness: 0.03
+  _gridMaxLinesPerAxis: 512
+  _colliderOpacitySelection: 0.5
+  _colliderOpacityView: 0.25
+  _colliderViewMaxObjects: 256
   _inframeSelectionLineThickness: 0.08
   _inframeSelectionLineStepLength: 0.4
   _shapePointHandleRadius: 6

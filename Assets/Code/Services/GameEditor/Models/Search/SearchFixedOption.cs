@@ -25,7 +25,7 @@ namespace BH.Services.GameEditor.Models.Search
     /// <summary> A choice offered above the results, filtered by nothing. </summary>
     public readonly struct SearchFixedOption
     {
-        public readonly string Label;
+        public readonly string LabelKey;
 
         /// <summary>Secondary line - "object is 120-240", "renders as plain white".</summary>
         public readonly string Subtitle;
@@ -36,15 +36,15 @@ namespace BH.Services.GameEditor.Models.Search
         /// <summary>Whether this is the value the caller is currently editing.</summary>
         public readonly bool IsCurrent;
 
-        public SearchFixedOption(string label, SearchPayload payload, bool isCurrent = false,
+        public SearchFixedOption(string labelKey, SearchPayload payload, bool isCurrent = false,
             string subtitle = null)
         {
-            Label = label;
+            LabelKey = labelKey;
             Payload = payload;
             IsCurrent = isCurrent;
             Subtitle = subtitle;
         }
 
-        public bool IsValid => !string.IsNullOrEmpty(Label);
+        public bool IsValid => !string.IsNullOrEmpty(LabelKey);
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
 using BH.Shared.Utils;
 using UnityEditor;
@@ -15,13 +14,12 @@ namespace BH.Services.Editor
     //   - The keys are AUTHORED here. A typo in a `key=` attribute is the failure this exists to
     //     catch, and by the time it reaches the table it has become a missing entry instead - which
     //     only shows up when someone happens to click that one button.
-    //   - This assembly does not reference Unity.Localization, and per the project's conventions an
-    //     asmdef reference change goes through the AssemblyBuilder assets rather than being
-    //     hand-edited. Reading text costs nothing and needs no reference at all.
+    //   - A key can be wrong in a way the table cannot see: the same key used as a TOOLTIP in one
+    //     file and a WINDOW in another resolves for one of them and silently not for the other, and
+    //     only the markup says which kind each button is.
     //
-    // It deliberately does NOT check that an entry exists in the table for each key - that is the
-    // table's side of the contract, HintService already warns about it once per key at runtime, and
-    // asking here would need exactly the reference above.
+    // It deliberately does NOT check that an entry exists in the table for each key - that is
+    // `LocalizationKeyAudit`'s question, and both are asserted by `Services.Shared.Tests` now.
 
     /// <summary> Validates the `key` attributes on hint buttons across every `.uxml`. </summary>
     public static class HintKeyValidator
@@ -38,14 +36,40 @@ namespace BH.Services.Editor
             @"\bkey\s*=\s*""(?<key>[^""]*)""",
             RegexOptions.Compiled);
 
+        // A hint whose key is CHOSEN PER SELECTION has none to author: the generators panel's `?`
+        // reads whichever generator is picked (`GeneratorsView` assigns HintKey per selection), so
+        // an authored key would be a lie and a missing one is correct. The element says so with a
+        // class, exactly as `runtime-text` marks a Label a view fills - read as a plain class-list
+        // entry, never matched by USS.
+        private const string RuntimeKeyClass = "runtime-key";
+
+        private static readonly Regex ClassPattern = new(
+            @"\bclass\s*=\s*""(?<value>[^""]*)""",
+            RegexOptions.Compiled);
+
         [MenuItem("Tools/Localization/Validate Hint Keys")]
         public static void Validate()
+        {
+            var problems = CollectProblems(out var summary);
+
+            if (problems.Count == 0) Debug.Log($"[Hint keys] OK - {summary}");
+            else
+                Debug.LogError(
+                    $"[Hint keys] {summary}{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
+        }
+
+        // SPLIT FROM THE MENU ITEM so a test can assert on it: a check that only ever reaches a human
+        // through the console is one nobody runs until something is already wrong. The menu item is
+        // now the same call plus a Debug line, and `Services.Shared.Tests` fails on a non-empty list.
+
+        /// <summary> Every problem with the hint keys authored in UXML, empty when there is none. </summary>
+        public static List<string> CollectProblems(out string summary)
         {
             var files = Directory.GetFiles(UxmlRoot, "*.uxml", SearchOption.AllDirectories);
 
             var kindByKey = new Dictionary<string, string>();
             var whereByKey = new Dictionary<string, string>();
-            var problems = new StringBuilder();
+            var problems = new List<string>();
             var total = 0;
 
             foreach (var file in files)
@@ -60,17 +84,24 @@ namespace BH.Services.Editor
                     var kind = button.Groups["kind"].Value;
                     var where = $"{shown}:{LineOf(text, button.Index)}";
 
-                    var keyMatch = KeyPattern.Match(button.Groups["attrs"].Value);
+                    var attrs = button.Groups["attrs"].Value;
+                    if (HasRuntimeKeyClass(attrs))
+                    {
+                        total--;
+                        continue;
+                    }
+
+                    var keyMatch = KeyPattern.Match(attrs);
                     if (!keyMatch.Success)
                     {
-                        problems.AppendLine($"{where}: {kind} has no `key` attribute");
+                        problems.Add($"{where}: {kind} has no `key` attribute");
                         continue;
                     }
 
                     var key = keyMatch.Groups["key"].Value;
                     if (!LocalizationKeyFormat.IsValid(key, out var reason))
                     {
-                        problems.AppendLine($"{where}: '{key}' - {reason}");
+                        problems.Add($"{where}: '{key}' - {reason}");
                         continue;
                     }
 
@@ -80,7 +111,7 @@ namespace BH.Services.Editor
                     // so one of the two would always resolve to nothing.
                     if (kindByKey.TryGetValue(key, out var seenKind) && seenKind != kind)
                     {
-                        problems.AppendLine(
+                        problems.Add(
                             $"{where}: '{key}' is a {kind} here but a {seenKind} at {whereByKey[key]}");
                         continue;
                     }
@@ -90,11 +121,20 @@ namespace BH.Services.Editor
                 }
             }
 
-            var summary = $"{total} hint buttons, {kindByKey.Count} distinct keys, " +
-                          $"across {files.Length} uxml files.";
+            summary = $"{total} hint buttons, {kindByKey.Count} distinct keys, " +
+                      $"across {files.Length} uxml files.";
+            return problems;
+        }
 
-            if (problems.Length == 0) Debug.Log($"[Hint keys] OK - {summary}");
-            else Debug.LogError($"[Hint keys] {summary}{Environment.NewLine}{problems}");
+        private static bool HasRuntimeKeyClass(string attrs)
+        {
+            var match = ClassPattern.Match(attrs);
+            if (!match.Success) return false;
+
+            foreach (var entry in match.Groups["value"].Value.Split(' '))
+                if (entry == RuntimeKeyClass)
+                    return true;
+            return false;
         }
 
         private static int LineOf(string text, int index)

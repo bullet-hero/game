@@ -10,18 +10,22 @@ using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.GameEditor.Composites.Values
 {
     /// <summary> IValueView&lt;IFloat&gt; - Value (1 field) / RandomMinMax (2) / RandomMinMaxStep (3). </summary>
     public class FloatValueView : VisualElement, IValueView<IFloat>, IMixedAware
     {
-        private static readonly List<string> TypeChoices = new()
+        // The variants this field OFFERS, in the order the dropdown lists them - the
+        // wrapper indexes this array, so it is what the value is read back out of.
+        private static readonly FloatType[] TypeValues =
         {
-            nameof(FloatType.Value), nameof(FloatType.RandomMinMax), nameof(FloatType.RandomMinMaxStep),
+            FloatType.Value, FloatType.RandomMinMax, FloatType.RandomMinMaxStep,
         };
 
         private readonly DropdownField _type;
+        private readonly LocalizedEnumDropdown<FloatType> _typeChoices;
         private readonly VisualElement _panelValue;
         private readonly VisualElement _panelMinMax;
         private readonly VisualElement _panelMinMaxStep;
@@ -47,7 +51,7 @@ namespace BH.GameEditor.Composites.Values
 
         public bool IsBind { get; private set; }
 
-        public FloatValueView(VisualTreeAsset template, float dirtyFieldDelay,
+        public FloatValueView(VisualTreeAsset template, float dirtyFieldDelay, ILocalizedText text,
             ValueRange range, string fieldPath = null)
         {
             if (template != null) template.CloneTree(this);
@@ -67,7 +71,7 @@ namespace BH.GameEditor.Composites.Values
             _minMaxStepMax = this.Q<FloatField>("minmaxstep-max");
             _minMaxStepStep = this.Q<FloatField>("minmaxstep-step");
 
-            _type.choices = new List<string>(TypeChoices);
+            _typeChoices = new LocalizedEnumDropdown<FloatType>(_type, text, TypeValues);
 
             _valueSingle.isDelayed = true;
             _minMaxMin.isDelayed = true;
@@ -90,6 +94,7 @@ namespace BH.GameEditor.Composites.Values
             _minMaxStepMin.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
             _minMaxStepMax.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
             _minMaxStepStep.SubscribeCallbackValue(_fieldRunner.CallAsync).AddTo(_disposables);
+            _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -124,7 +129,7 @@ namespace BH.GameEditor.Composites.Values
         private void Refresh(IFloat value)
         {
             _currentType = value.GetModelType();
-            _type.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             UpdatePanels();
 
             switch (_currentType)
@@ -158,7 +163,8 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return;
 
-            var newType = (FloatType)Enum.Parse(typeof(FloatType), evt.newValue);
+            var newType = _typeChoices.Value.Value;
+            if (newType == _currentType) return;
             var seed = _currentType switch
             {
                 FloatType.Value => _valueSingle.value,
@@ -202,6 +208,7 @@ namespace BH.GameEditor.Composites.Values
         public void Dispose()
         {
             _disposables.Dispose();
+            _typeChoices.Dispose();
             _fieldRunner.Dispose();
             _valueChanged.Dispose();
         }

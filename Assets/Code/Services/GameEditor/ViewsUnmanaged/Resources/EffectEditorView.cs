@@ -5,7 +5,7 @@ using BH.GameEditor.Services;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.InspectorEffect.Groups;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -58,6 +58,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly EffectId[] _draftIds = new EffectId[1];
         private bool IsBound => _effectId != EffectId.Null;
 
+        private readonly ILocalizedText _loc;
+
         public EffectEditorView(GameData gameData, LevelEditor editor, OperationPool operationPool, EditorSettings settings,
             LevelEffectsService effectsService, RegistryManager registryManager, GameResources gameResources,
             SearchPickerView picker, ReferenceNameService names,
@@ -65,6 +67,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             VisualElement root,
             ILocalizedText loc, LocalizedBinder binder) : base(root)
         {
+            _loc = loc;
             _gameData = gameData;
             _effectsService = effectsService;
 
@@ -78,8 +81,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
             _coreView = new InspectorEffectCoreView(root, settings, registryManager, picker, names,
-                editor, operationPool, gameData, gameResources);
-            _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
+                editor, operationPool, gameData, gameResources, _loc);
+            _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData, _loc);
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData, loc, binder);
             _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);
             _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);
@@ -121,7 +124,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             _effectId = effectId;
             _draft = effectData.Copy();
-            _effectIdLabel.text = $"Effect Id: {effectId.value}";
+            _effectIdLabel.text = _loc.Get("editor_effect-editor_effect-id", effectId.value);
             _regenerateId.style.display = DisplayStyle.Flex;
             _nameField.SetValueWithoutNotify(_draft.Name);
 
@@ -177,7 +180,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             if (!IsBound) return;
             _draft.EffectId = EffectId.NewGuid();
-            _effectIdLabel.text = $"Effect Id: {_draft.EffectId.value} (was {_effectId.value})";
+            _effectIdLabel.text = _loc.Get("editor_effect-editor_effect-id-was",
+                _draft.EffectId.value, _effectId.value);
         }
     }
 }

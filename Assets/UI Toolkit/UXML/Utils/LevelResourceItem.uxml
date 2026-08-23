@@ -2,10 +2,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: center; padding-top: 4px; padding-right: 8px; padding-bottom: 4px; padding-left: 8px;">
         <ui:Image name="preview-texture" class="img1" style="width: 44px; height: 44px; margin-right: 8px; display: none;"/>
-        <ui:Label text="Label" name="name" class="text1" style="flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; font-size: 30px; text-overflow: ellipsis; white-space: nowrap;">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264859860992)"/>
-            </Bindings>
+        <ui:Label text="Label" name="name" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; font-size: 30px; text-overflow: ellipsis; white-space: nowrap;">
         </ui:Label>
         <ui:Button text="" name="preview-audio-play" class="btn-icon1" style="width: 44px; aspect-ratio: 1; margin-right: 4px; display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;);"/>
         <ui:Button text="" name="metadata" class="btn-icon1" style="width: 44px; aspect-ratio: 1; margin-right: 4px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;);"/>

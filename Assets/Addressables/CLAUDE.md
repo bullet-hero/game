@@ -338,19 +338,54 @@ which is now the single owner of the table GUID and of the honest-miss check.
   `NameKey` with a `hint_` prefix, a rule's key is its type name (see below), an enum's key is its
   type plus member.
 
+### What the test suite asserts, and what it does not
+
+**Four ways a string can be wrong all fail the build now**, so none of them reaches a player through
+a screen nobody happened to open:
+
+| Failure | Test |
+|---|---|
+| Text authored in `.uxml` with no binding | `LocalizationCoverageTests.EveryUxmlTextAttribute_IsBoundToTheTable` |
+| A key literal in code that breaks the grammar | `LocalizationCoverageTests.EveryKeyLiteralInCode_MatchesTheGrammar` |
+| A key declared in code with no entry | `LocalizationTableTests.EveryKeyDeclaredInCode_HasAnEntry` |
+| A hint key that is malformed, missing, or used as both kinds | `LocalizationTableTests.EveryHintKeyInMarkup_IsValidAndOfOneKind` |
+
+All four live in `Assets/Code/Services/Shared/Tests` and run in the ordinary EditMode sweep. The
+second pair CALLS the Editor tools rather than rescanning - the rules about which literals count as
+keys, which paths are skipped and which keys are DERIVED at runtime belong to those tools, and a
+second copy in a test would drift from the one the author actually runs.
+
+**Two checks stay reports on purpose**: `Audit Orphan Entries` (an entry can legitimately be used
+from somewhere no scanner looks) and `Audit Terms` (a wording call, not a defect). A red build on
+either would teach people to switch it off.
+
+Two markers let markup opt a specific element out, and both are read as plain class-list entries,
+never matched by USS - the same shape `safe-area-bleed` has:
+
+- **`runtime-text`** - a Label whose text the VIEW fills. It keeps its design-time dummy text for UI
+  Builder without being read as text somebody forgot to bind (see §11).
+- **`runtime-key`** - a hint button whose key is chosen PER SELECTION (the generators panel's `?`
+  reads whichever generator is picked). An authored key there would be a lie.
+
 ### The tools that keep this honest
 
 All under `Tools/Localization/`, all writing their report to `Logs/Localization/` (gitignored) and
 one line to the console - these reports run to hundreds of lines, which the Unity console truncates.
 
-| Menu item | What it answers |
-|---|---|
-| `Audit Keys` | Which keys declared in C# have no entry, and which break the grammar. |
-| `Audit Orphan Entries` | Which entries nothing in code or markup references. Deletes nothing. |
-| `Harvest UXML - Report` | Every unbound `text`/`label`/`title`/`tooltip`, with a proposed key, as a TSV. |
-| `Harvest UXML - Apply Report` | Reads that TSV back, creates the entries, writes the bindings. |
-| `Validate Hint Keys` | The `key=` attributes on hint buttons (older, hint-only). |
-| `Create Missing Entries` | Creates an entry for every code-declared key that has none. |
+| Menu item | What it answers | Also a test |
+|---|---|---|
+| `Audit Keys` | Which keys declared in C# have no entry, and which break the grammar. | yes |
+| `Validate Hint Keys` | The `key=` attributes on hint buttons. | yes |
+| `Audit Orphan Entries` | Which entries nothing in code or markup references. Deletes nothing. | no, by choice |
+| `Audit Terms` | Which entries still spell a term the retired way (§10). | no, by choice |
+| `Harvest UXML - Report` | Every unbound `text`/`label`/`title`/`tooltip`/`placeholder-text`, with a proposed key, as a TSV. | — |
+| `Harvest UXML - Apply Report` | Reads that TSV back, creates the entries, writes the bindings. | — |
+| `Create Missing Entries` | Creates an entry for every code-declared key that has none. | — |
+| `Rebuild Glossary` | Regenerates the term entries and the in-game glossary from `Terms.tsv` (§10). | — |
+
+The two that are also tests keep their menu item: a report naming every offending file and line is
+what you work through, while the test is what stops the defect from being merged. Both call the same
+method (`LocalizationKeyAudit.CollectDeclaredKeys`, `HintKeyValidator.CollectProblems`).
 
 The harvest is deliberately two steps: a proposed key is a guess, and a bad key outlives a bad
 translation. Edit the key column or delete a row before applying.
@@ -383,3 +418,66 @@ minus `Rule`/`Attribute`, in snake_case. So a rule key cannot be renamed on its 
 what moves. `RuleMinAttribute`/`RuleMaxAttribute`/`RuleFiniteAttribute` became
 `RuleMinValueAttribute`/`RuleMaxValueAttribute`/`RuleFiniteNumberAttribute` for that reason, which is
 also what got their keys to three segments.
+
+## 10. Terms are data, and `Terms.tsv` is the one place
+
+`Assets/Code/Services/Editor/Localization/Terms.tsv` holds one row per term the project uses: its
+English, its Russian, a line of what it means, and the spellings it must no longer be written as.
+Two menu items read it and nothing else does:
+
+- **`Tools/Localization/Rebuild Glossary`** writes every row into a `term_glossary_<id>` entry and
+  regenerates the `hint_editor_glossary` window's `_header`/`_body` pair from them, in both
+  languages. The Guidelines tab lists that window by existing (§8), so the glossary a player reads
+  is generated, never hand-edited, and cannot drift from the terms.
+- **`Tools/Localization/Audit Terms`** reports every entry in the table still carrying a retired
+  spelling, in either language.
+
+**The audit reports and never rewrites.** A term inside a sentence declines, and Russian declines it
+by case — «сегмент ритма», «сегмента ритма», «сегменту ритма». A machine substituting the nominative
+into all three would produce text no translator wrote. Fixing a term is therefore one edit in the
+file plus one report to work through.
+
+**A `wrong` entry is a STEM matched at a WORD START, tail open**, so one row catches every case form
+(«отбивк» → отбивка / отбивку / отбивкой). Matching at a word start rather than as a bare substring
+is what makes the report readable: «бит» sits inside «орбитальная», «убить», «битые» and «побиты»,
+and the first run reported four unrelated sentences for every real one. The stem must still be long
+enough that no other word begins with it — a bare «бит» is not, so `beat`'s retired spellings are
+listed as the phrases they appeared in («сегмент бита», «сетка бита»).
+
+## 11. `runtime-text`: markup that says its text is filled at runtime
+
+A row template keeps design-time dummy text — `<ui:Label text="Label" name="name">` in
+`LevelResourceItem.uxml`, `Track_10`, `id=12`. Binding it is a defect rather than an oversight: the
+binding repaints the dummy over whatever the view put there, which is exactly what made every level
+resource read «Подпись» with the real name visible for one frame.
+
+Such an element carries `class="runtime-text"`. Both the harvester and
+`LocalizationCoverageTests.EveryUxmlTextAttribute_IsBoundToTheTable` skip it, so it keeps its dummy
+text for UI Builder without being read as text somebody forgot to bind. It is never matched by USS —
+a plain class-list entry, the same shape `safe-area-bleed` has.
+
+## 12. `placeholder-text` is its own attribute, and binding it as `text` corrupts data
+
+A `TextField`'s `text` property is its **VALUE**. `placeholder-text` binds as `placeholderText`.
+Getting the two confused is not theoretical: the harvester matched the attribute name with `\b`, a
+word boundary fires between a hyphen and the word after it, so `\btext` matched inside
+`placeholder-text` — and twenty-seven fields had the level's own name, description and urls
+overwritten with "Enter name..." on every language change. The lookahead is `(?<![\w-])` now, in the
+harvester and in the coverage test alike.
+
+## 13. `Csv.ImportInto` does not set `IsSmart`
+
+The export omits the Id column unless you name it (§7); the import has the matching trap on the
+other side. An entry created by a CSV import carries `IsSmart = false`, so its `{0}` reaches the
+screen as literal braces. Anything that round-trips the table through CSV must re-apply it — one
+pass over every entry whose value contains `{` and `}`.
+
+## 14. A CSV import undoes every table edit made after the export it was built from
+
+`Csv.ImportInto(..., removeMissingEntries: true)` makes the file authoritative, key for key. So a
+rename done in the Editor AFTER the last export is silently reverted by the next import: the file
+still carries the old key, the importer sees the id under a different name, and renames it back.
+Five hint keys made that round trip before `Audit Keys` reported them missing.
+
+The rule that avoids it: **export immediately after any table edit, before touching the CSV again.**
+Export → edit the CSV → import → export is safe; edit the table → edit an older CSV → import is not.

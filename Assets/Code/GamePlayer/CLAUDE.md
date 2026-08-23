@@ -88,14 +88,32 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   (`ShapeOpaqueEnd`/`ShapeTransparentBase`/`ShapeTransparentEnd`). The failure mode of getting this
   wrong is silent — collision that walks the count instead of the space simply stops seeing every
   transparent object, and the player walks through bullets.
-- **Coplanar opaque objects get a deterministic micro Z offset** — without it, equal depths z-fight.
-  `BuildInstancesParentingJob.GetOpaqueZOffset` = `(uint)objectId.value % ValueRules
+- **Coplanar objects get a deterministic micro Z offset, on BOTH paths.**
+  `BuildInstancesParentingJob.GetLayerZOffset` = `(uint)objectId.value % ValueRules
   .LayerZOffsetCount * ValueRules.LayerZOffsetStep` (512 × 0.001, so it can never cross the 1.0 the
-  layer coefficient spaces layers by), applied to the composed global Z, once, **only** for opaque
-  objects. The ordinal comes from `ObjectId` rather than the frame index because a frame index is
-  unstable across frames and an unstable ordinal is precisely the flicker this exists to prevent.
-  It must never reach the randomness key — `BuildInstancesJob` builds `RandomSource.ForObject` from
-  the effective layer, deliberately not the offset Z, or every level's random content would change.
+  layer coefficient spaces layers by), applied to the composed global Z, once. The two paths need it
+  for different reasons that produce the same artefact: an opaque pair at one depth defeats early-Z
+  and `ZTest LEqual` hands the pixel to whichever drew last, while a **transparent** pair ties inside
+  the depth sort Entities Graphics runs over the `DepthSorted_Tag` archetype — and that tie is broken
+  by the dense shape index, which moves between frames for ordinary content (see the sorting bullet
+  below). So the transparent case does not merely shade twice, it **reorders**, which is the visible
+  flicker. It was gated on the opaque verdict once, which left exactly that case uncovered
+  (weathergirl's two `Circle`s under `PUmdle`, both global layer −31, both `Auto` → Transparent
+  because their alpha is 0.83/0.89).
+  - **Inframe objects are exempt** (`ObjectId.IsInframe()` → offset 0). The editor's overlays and the
+    avatar stack themselves by hand at `ValueRules.MinLayerDelta` (0.01) inside the reserved bands
+    above `MaxLayer`, and this offset spans 0.511 — fifty of those steps, enough to throw a gizmo
+    handle across dozens of its own bands. They also never need it: nothing puts two of them at one
+    depth by accident.
+  - The ordinal comes from `ObjectId` rather than the frame index because a frame index is unstable
+    across frames and an unstable ordinal is precisely the flicker this exists to prevent.
+  - It must never reach the randomness key — `BuildInstancesJob` builds `RandomSource.ForObject` from
+    the effective layer, deliberately not the offset Z, or every level's random content would change.
+    That is why it is applied **after** `GlobalTransforms` is written: only the render matrix sees it,
+    and collision keeps reading the authored depth.
+  - What it does **not** do is pick a *correct* order. Two overlapping semi-transparent shapes on one
+    layer have no author-specified order; this makes the order stable and reproducible, not right. An
+    author who needs a specific one separates the layers.
 - **Dense opaque indices are handed out SORTED by (material, mesh), not in arrival order.** Entities
   Graphics merges a draw only across adjacent entities of one chunk, and render entities are created
   once in index order — so which object gets which dense index decides whether anything can be
@@ -109,7 +127,7 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   the material drawn with can never diverge. Only the **opaque** pool is sorted — the transparent
   archetype carries `DepthSorted_Tag` and Entities Graphics re-sorts it by depth, so any batching
   order built for it would not survive.
-- **Nothing may assume a dense shape index is stable between frames** — it never was (`GetOpaqueZOffset`
+- **Nothing may assume a dense shape index is stable between frames** — it never was (`GetLayerZOffset`
   takes its ordinal from `ObjectId` for exactly this reason), and the sort above makes it move for
   ordinary content, not just when objects enter or leave the frame.
 - **Draw-call count is a mesh-and-material grouping problem, not a material count.** Variation moved
@@ -417,12 +435,14 @@ a literal value, resolved against this matrix by index. This is why all three jo
     bearing**: `UniTextBase.SetText(char[], start, length)` *retains* the array, so a flat buffer
     reallocated on growth would leave every live `UniTextWorld` reading a dropped one.
   - **A string is copied only when a slot changes hands or its text version changes**
-    (`_slotOwners`/`_slotVersions` against `Core`'s `TextRegistry`) — a settled frame copies nothing.
+    (`_slotOwners`/`_slotVersions` against `LevelState.Texts`, copied in at the top of every `Apply`) —
+    a settled frame copies nothing, and so does retyping a string into the same characters, since a
+    version is that entry's content hash.
     `BuildInstancesJob` writes only the owning `ObjectId` into `TextInstancesFrameGroup
     .TextObjectIds`; a job cannot touch a managed string.
   - **A third buffer holds the appearing masks** (slot `TextRules.MaxAppearingMask`), refreshed by
     the same trigger — the mask is a string, so it cannot live on the unmanaged `TextInstance` and
-    rides in `TextRegistry`'s entry beside the text.
+    rides in `TextsGroup`'s entry beside the text.
   - **`TextComposeJob`** (`IJobParallelFor`, Burst) turns each `_source` slot into its `_output` slot
     and reports the drawn length — an *output*, since a fill operation shortens the text. It applies
     **appearing then fillment**, and both predicates are asked about the ORIGINAL index and length,
@@ -436,7 +456,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
     output pages and meshes them later in the frame, so the next frame's job must not start first.
     Never move it into `LateUpdate` or defer it past `Apply`.
 - **`EffectPropertyPool<T>` is gone.** It existed to materialize a managed `AnimationCurve`/
-  `Gradient` per slot out of unmanaged state; curves now live in `Core`'s `EffectCurveRegistry` as
+  `Gradient` per slot out of unmanaged state; curves now live in `LevelState.Curves` as
   real objects keyed by `EffectId`, shared by every slot playing that effect, so there is nothing to
   pool and nothing to hand back. `EffectMath.SetEffect` takes the registry and an `EffectId`
   (carried on `EffectControlData`) instead.

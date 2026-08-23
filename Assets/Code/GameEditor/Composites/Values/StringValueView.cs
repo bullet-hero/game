@@ -8,6 +8,7 @@ using BH.SDK.Rules;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.GameEditor.Composites.Values
 {
@@ -23,12 +24,15 @@ namespace BH.GameEditor.Composites.Values
     /// </summary>
     public class StringValueView : IValueView<IString>, IMixedAware
     {
-        private static readonly List<string> TypeChoices = new()
+        // The variants this field OFFERS, in the order the dropdown lists them - the
+        // wrapper indexes this array, so it is what the value is read back out of.
+        private static readonly StringType[] TypeValues =
         {
-            nameof(StringType.Value), nameof(StringType.Localized),
+            StringType.Value, StringType.Localized,
         };
 
         private readonly DropdownField _type;
+        private readonly LocalizedEnumDropdown<StringType> _typeChoices;
         private readonly TextField _valueSingle;
         private readonly VisualElement _panelLocalized;
         private readonly Label _localizedSummary;
@@ -47,7 +51,7 @@ namespace BH.GameEditor.Composites.Values
 
         public bool IsBind { get; private set; }
 
-        public StringValueView(VisualElement root)
+        public StringValueView(VisualElement root, ILocalizedText text)
         {
             _type = root.Q<DropdownField>("inspector-text-type");
             _valueSingle = root.Q<TextField>("inspector-text-single");
@@ -55,10 +59,11 @@ namespace BH.GameEditor.Composites.Values
             _localizedSummary = root.Q<Label>("inspector-text-localized-summary");
             _localizedEdit = root.Q<Button>("inspector-text-localized-edit");
 
-            _type.choices = new List<string>(TypeChoices);
+            _typeChoices = new LocalizedEnumDropdown<StringType>(_type, text, TypeValues);
             _valueSingle.isDelayed = true;
 
             _valueSingle.SubscribeCallbackValue(OnFieldChanged).AddTo(_disposables);
+            _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
             _localizedEdit.SubscribeCallback<ClickEvent>(OnEditLocalizedClicked).AddTo(_disposables);
         }
@@ -93,7 +98,7 @@ namespace BH.GameEditor.Composites.Values
         {
             _current = value;
             _currentType = value.GetModelType();
-            _type.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             UpdatePanels();
 
             switch (_currentType)
@@ -128,7 +133,8 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return;
 
-            var newType = (StringType)Enum.Parse(typeof(StringType), evt.newValue);
+            var newType = _typeChoices.Value.Value;
+            if (newType == _currentType) return;
             if (newType == _currentType) return;
 
             var seed = _currentType == StringType.Localized ? FirstValueOrEmpty((StringLocalized)_current) : _valueSingle.value;
@@ -160,6 +166,7 @@ namespace BH.GameEditor.Composites.Values
         public void Dispose()
         {
             _disposables.Dispose();
+            _typeChoices.Dispose();
             _valueChanged.Dispose();
             _editLocalizedRequested.Dispose();
         }

@@ -9,7 +9,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -67,20 +67,20 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _shadows = new Toggle(loc.Get("field_common_shadows"));
             binder.BindLabel(_shadows, "field_common_shadows");
             _shadows.AddToClassList("toggle1");
-            _shadowsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
+            _shadowsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _midtones = new Toggle(loc.Get("field_common_midtones"));
             binder.BindLabel(_midtones, "field_common_midtones");
             _midtones.AddToClassList("toggle1");
-            _midtonesColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
+            _midtonesColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _highlights = new Toggle(loc.Get("field_common_highlights"));
             binder.BindLabel(_highlights, "field_common_highlights");
             _highlights.AddToClassList("toggle1");
-            _highlightsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
-            _shadowLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+            _highlightsColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _shadowLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
                 ValueRange.Of(PostProcessingRules.ShadowsMidtonesHighlights.ShadowLimitMin,
                     PostProcessingRules.ShadowsMidtonesHighlights.ShadowLimitMax),
                 "ShadowsMidtonesHighlights.ShadowLimits") { style = { flexGrow = 1 } };
-            _highlightLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+            _highlightLimits = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
                 ValueRange.Of(PostProcessingRules.ShadowsMidtonesHighlights.HighlightLimitMin,
                     PostProcessingRules.ShadowsMidtonesHighlights.HighlightLimitMax),
                 "ShadowsMidtonesHighlights.HighlightLimits") { style = { flexGrow = 1 } };

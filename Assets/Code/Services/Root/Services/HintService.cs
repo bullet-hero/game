@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using BH.Services.Root.Models;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Shared.Utils;
 
 namespace BH.Services.Root.Services

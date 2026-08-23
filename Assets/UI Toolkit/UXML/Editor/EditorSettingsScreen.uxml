@@ -65,17 +65,6 @@
                     </Bindings>
                 </ui:Label>
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Frame Hierarchy" class="text1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521098)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:Toggle label="Render Inframes" name="game-editor-render-inframes" value="false" tooltip="List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves." class="toggle1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909696)"/>
-                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909697)"/>
-                        </Bindings>
-                    </ui:Toggle>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="open-level-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -86,7 +75,7 @@
                     <ui:TextField label="" placeholder-text="Search..." name="search" class="searchfield1" style="flex-shrink: 1; width: 100%; font-size: 36px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2577801932800)"/>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909698)"/>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909698)"/>
                         </Bindings>
                     </ui:TextField>
                 </ui:VisualElement>

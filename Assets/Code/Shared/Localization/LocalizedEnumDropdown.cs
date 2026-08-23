@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UniRx;
 using UnityEngine.UIElements;
 
-namespace BH.Services.Shared.Localization
+namespace BH.Shared.Localization
 {
     // Localizing a dropdown's choices breaks every call site that reads the value back as TEXT, and
     // this project had 22 of them doing Enum.Parse(typeof(X), dropdown.value). Once "Loop" reads

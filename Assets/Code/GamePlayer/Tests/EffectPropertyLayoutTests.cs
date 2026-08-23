@@ -34,7 +34,7 @@ namespace BH.GamePlayer.Tests
         };
 
         // Curve and Gradient are deliberately absent from the table above: they have no field in the
-        // struct at all any more (EffectCurveRegistry holds them), so there is no size to agree on.
+        // struct at all any more (CurvesGroup holds them), so there is no size to agree on.
         private static bool IsRegistryBacked(EffectPropertyType type)
             => type is EffectPropertyType.Curve or EffectPropertyType.Gradient;
 

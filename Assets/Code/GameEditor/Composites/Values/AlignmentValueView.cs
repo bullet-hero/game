@@ -5,6 +5,7 @@ using BH.SDK.Models.Values;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.GameEditor.Composites.Values
 {
@@ -31,14 +32,14 @@ namespace BH.GameEditor.Composites.Values
         public bool IsBind { get; private set; }
 
         public AlignmentValueView(VisualTreeAsset template, VisualTreeAsset vector2Template,
-            VisualTreeAsset presetsTemplate, float dirtyFieldDelay,
+            VisualTreeAsset presetsTemplate, float dirtyFieldDelay, ILocalizedText text,
             ValueRange range, string fieldPath = null,
             System.Collections.Generic.IReadOnlyList<ShapePivotPreset> shapePresets = null)
         {
             if (template != null) template.CloneTree(this);
 
             var container = this.Q<VisualElement>("vector2-container");
-            _inner = new Vector2ValueView(vector2Template, dirtyFieldDelay, range, fieldPath) { style = { flexGrow = 1 } };
+            _inner = new Vector2ValueView(vector2Template, dirtyFieldDelay, text, range, fieldPath) { style = { flexGrow = 1 } };
             container.Add(_inner);
             _inner.ValueChanged.Subscribe(OnInnerValueChanged).AddTo(_disposables);
 

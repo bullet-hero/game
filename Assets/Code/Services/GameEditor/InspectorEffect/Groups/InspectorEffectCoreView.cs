@@ -27,6 +27,7 @@ using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
@@ -74,7 +75,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         public InspectorEffectCoreView(VisualElement root, EditorSettings settings, RegistryManager registryManager,
             SearchPickerView picker, ReferenceNameService names, LevelEditor editor,
-            OperationPool operationPool, GameData gameData, GameResources gameResources)
+            OperationPool operationPool, GameData gameData, GameResources gameResources, ILocalizedText text)
         {
             _gameData = gameData;
             _gameResources = gameResources;
@@ -98,11 +99,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _shapePreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("effect-core-shape-preview").Add(_shapePreview);
 
-            _lifetimeBounds = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+            _lifetimeBounds = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text,
                 ValueRange.Of(EffectRules.Core.LifetimeBounds_Min, EffectRules.Core.LifetimeBounds_Max, 0f, "s"),
                 "Effect.LifetimeBounds") { style = { flexGrow = 1 } };
             root.Q<VisualElement>("effect-core-lifetime-bounds").Add(_lifetimeBounds);
-            _particlePivot = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
+            _particlePivot = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text,
                 ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment),
                 "Effect.ParticlePivot") { style = { flexGrow = 1 } };
             root.Q<VisualElement>("effect-core-particle-pivot").Add(_particlePivot);
@@ -230,7 +231,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 payload => OnShapePicked(payload.AsShapeId()),
                 extraOptions: new[]
                 {
-                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                    new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                         !effectData.Core.ParticleShapeId.IsEnabled(), "particles take no silhouette"),
                 }));
         }
@@ -251,7 +252,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 payload => OnTexturePicked(payload.AsTextureResourceId()),
                 extraOptions: new[]
                 {
-                    new SearchFixedOption("None", SearchPayload.Of(TextureResourceId.Null),
+                    new SearchFixedOption("editor_search-option_none", SearchPayload.Of(TextureResourceId.Null),
                         !effectData.Core.TextureResourceId.IsValid(), "particles are drawn unpainted"),
                 }));
         }

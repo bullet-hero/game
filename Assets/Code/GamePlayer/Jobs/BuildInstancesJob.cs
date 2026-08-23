@@ -264,7 +264,7 @@ namespace BH.GamePlayer.Jobs
                     FrameTextData[textIndex] = frameData;
 
                     // Only the owner, never the string: the text is managed and lives in Core's
-                    // TextRegistry, which a job cannot touch. TextsProvider resolves this id on the
+                    // TextsGroup, which a job cannot touch. TextsProvider resolves this id on the
                     // main thread and copies the string into its slot only when the slot changed
                     // hands or the author retyped it.
                     TextObjectIds[textIndex] = id;
@@ -285,7 +285,7 @@ namespace BH.GamePlayer.Jobs
         // transparent material out of the opaque pool gets neither early-Z (its material has no
         // ZWrite) nor per-entity depth sorting (its archetype has no DepthSorted_Tag) - strictly
         // worse than what it had before the split existed. Static so it can be pinned by a test
-        // without standing up a whole frame, same as GetOpaqueZOffset in BuildInstancesParentingJob.
+        // without standing up a whole frame, same as GetLayerZOffset in BuildInstancesParentingJob.
 
         /// <summary> Which batch material one shape draws with. Falls back to the transparent
         /// material whenever the opaque one is missing - that costs early-Z and nothing else,

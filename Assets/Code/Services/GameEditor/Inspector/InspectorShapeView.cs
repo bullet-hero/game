@@ -247,7 +247,7 @@ namespace BH.Services.GameEditor.Inspector
                 payload => OnTexturePicked(payload.AsTextureResourceId()),
                 extraOptions: new[]
                 {
-                    new SearchFixedOption("None", SearchPayload.Of(TextureResourceId.Null),
+                    new SearchFixedOption("editor_search-option_none", SearchPayload.Of(TextureResourceId.Null),
                         !Object.TextureResourceId.IsValid(), "the shape is drawn unpainted"),
                 }));
         }
@@ -290,7 +290,7 @@ namespace BH.Services.GameEditor.Inspector
                 ColliderTitle,
                 new[]
                 {
-                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                    new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                         !Object.ColliderId.IsEnabled(), "drawn, never collided with"),
                 }));
         }
@@ -315,7 +315,7 @@ namespace BH.Services.GameEditor.Inspector
                 payload => OnShapePicked(payload.AsShapeId()),
                 extraOptions: new[]
                 {
-                    new SearchFixedOption("None", SearchPayload.Of(ShapeId.Null),
+                    new SearchFixedOption("editor_search-option_none", SearchPayload.Of(ShapeId.Null),
                         !Object.ShapeId.IsEnabled(), "not drawn - an invisible hitbox"),
                 }));
         }

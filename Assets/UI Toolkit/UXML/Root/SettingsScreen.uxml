@@ -87,10 +87,7 @@
                     </ui:ScrollView>
                     <ui:VisualElement name="keybindings-capture" class="keybindings-capture" style="display: none;">
                         <ui:VisualElement class="keybindings-capture-box">
-                            <ui:Label name="keybindings-capture-label" text="Press a key" class="text1">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264734031875)"/>
-                                </Bindings>
+                            <ui:Label name="keybindings-capture-label" text="Press a key" class="text1 runtime-text">
                             </ui:Label>
                             <ui:Label text="Escape cancels, Backspace unbinds" class="text1 keybindings-capture-hint">
                                 <Bindings>
@@ -525,6 +522,14 @@
                             </Bindings>
                         </ui:Toggle>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-multi-select-requires-hold" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Render Inframes" name="game-editor-render-inframes" value="false" tooltip="List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves." class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909696)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909697)"/>
+                            </Bindings>
+                        </ui:Toggle>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Toggle style="flex-grow: 1;" label="Preview Collider On Select" name="game-editor-preview-collider-on-select" value="false" tooltip="Draw the collider of every selected object as a translucent fill. Off by default: the fill covers the object you are working on. The viewport&apos;s collider view button shows every collider in the frame instead." class="toggle1">

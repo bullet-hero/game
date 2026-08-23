@@ -8,6 +8,7 @@ using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -33,9 +34,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private List<Author> _authors = new();
 
+        private readonly ILocalizedText _text;
+
         public AuthorsEditorView(VisualElement list, Button add, VisualTreeAsset itemTemplate,
-            StringLocalizedEditorView localizedEditor)
+            StringLocalizedEditorView localizedEditor, ILocalizedText text)
         {
+            _text = text;
             _list = list;
             _add = add;
             _itemTemplate = itemTemplate;
@@ -98,7 +102,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             url.isDelayed = true;
             url.SetValueWithoutNotify(author.Url);
 
-            var nameView = new StringValueView(row.Q<VisualElement>("author-name"));
+            var nameView = new StringValueView(row.Q<VisualElement>("author-name"), _text);
             _rowViews.Add(nameView);
             nameView.Bind(author.Name);
 

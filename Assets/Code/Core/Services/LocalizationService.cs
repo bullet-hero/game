@@ -8,7 +8,7 @@ namespace BH.Core.Services
 {
     // The one place that knows which language the game is currently being read in. Everything else
     // either asks this to resolve an IString, or - for level text, which is resolved thousands of
-    // times a frame - lets TextRegistry hold the resolved result and re-resolve on change.
+    // times a frame - lets LevelState's TextsGroup hold the resolved result and re-resolve on change.
     //
     // No event here. GameData.OnSettingsChanged already exists and is already where screens learn
     // that settings moved; a second notification channel in Core would just be a second thing to

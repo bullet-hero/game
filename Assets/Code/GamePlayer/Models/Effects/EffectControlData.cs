@@ -17,7 +17,7 @@ namespace BH.GamePlayer.Models.Effects
         public bool HasStopLocalTime;
 
         // Rides along for the same reason RandomSeed does: the pool slot knows an effect index, and
-        // an effect's curves are keyed by EffectId in EffectCurveRegistry. BuildInstancesJob has the
+        // an effect's curves are keyed by EffectId in LevelState's CurvesGroup. BuildInstancesJob has the
         // id in hand already, so it travels as plain data rather than being looked up twice.
 
         /// <summary> Which effect resource this slot is playing - the key EffectsProvider reads its

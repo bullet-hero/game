@@ -19,8 +19,8 @@ namespace BH.Services.GameEditor.Services.Search
         /// <summary>How this domain's results are arranged - see SearchCellLayout.</summary>
         SearchCellLayout Layout { get; }
 
-        /// <summary>What a picker locked to this domain is called ("Select Shape").</summary>
-        string PickerTitle { get; }
+        /// <summary>The key of what a picker locked to this domain is called ("Select Shape").</summary>
+        string PickerTitleKey { get; }
 
         /// <summary>
         /// Which origins this domain can ever produce - see SearchOrigin. A domain with only one of

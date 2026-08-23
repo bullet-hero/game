@@ -1,6 +1,6 @@
 using System;
 using BH.Core;
-using BH.Core.Services;
+using BH.Core.Models.Groups;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
@@ -23,12 +23,16 @@ namespace BH.GamePlayer.Providers
     public class TextsProvider : IDisposable
     {
         private readonly FontRegistry _fontRegistry;
-        private readonly TextRegistry _textRegistry;
+        // Refreshed from the level state at the top of every Apply rather than injected once:
+        // TextsGroup is a struct living inside LevelState, which is rebuilt on every level load, so a
+        // reference captured at construction would outlive the dictionary it points at. Copying it
+        // per frame is free - all of its state is behind references.
+        private TextsGroup _levelTexts;
         private readonly UniTextWorld _prefab;
         private UniTextWorld[] _texts;
         private NativeArray<FontResourceId> _resourceIds;
 
-        // Two buffers, one layout. Source holds what the author typed, refreshed from TextRegistry
+        // Two buffers, one layout. Source holds what the author typed, refreshed from TextsGroup
         // only when a slot changes hands or its text is retyped; Output holds what is drawn, rebuilt
         // by TextComposeJob every frame. They cannot be one buffer - the per-frame string operations
         // are lossy, so composing in place would consume the source the next frame still needs.
@@ -46,7 +50,7 @@ namespace BH.GamePlayer.Providers
         private readonly PagedBufferManaged<char> _masks;
 
         private NativeArray<ObjectId> _slotOwners;
-        private NativeArray<int> _slotVersions;
+        private NativeArray<uint> _slotVersions;
         private NativeArray<int> _sourceLengths;
         private NativeArray<int> _maskLengths;
         private NativeArray<int> _outputLengths;
@@ -66,10 +70,9 @@ namespace BH.GamePlayer.Providers
         private const int MaskSlotsPerPage = 1024;
 
         public TextsProvider(GameResources gameResources, FontRegistry fontRegistry,
-            TextRegistry textRegistry, FrameCapacities capacities)
+            FrameCapacities capacities)
         {
             _fontRegistry = fontRegistry;
-            _textRegistry = textRegistry;
             var maxCount = capacities.Texts;
             _prefab = gameResources.TextPrefab;
 
@@ -81,7 +84,7 @@ namespace BH.GamePlayer.Providers
             _masks = new PagedBufferManaged<char>(MaskSlotLength, MaskSlotsPerPage, maxCount);
 
             _slotOwners = new NativeArray<ObjectId>(maxCount, Allocator.Persistent);
-            _slotVersions = new NativeArray<int>(maxCount, Allocator.Persistent);
+            _slotVersions = new NativeArray<uint>(maxCount, Allocator.Persistent);
             _sourceLengths = new NativeArray<int>(maxCount, Allocator.Persistent);
             _maskLengths = new NativeArray<int>(maxCount, Allocator.Persistent);
             _outputLengths = new NativeArray<int>(maxCount, Allocator.Persistent);
@@ -182,8 +185,9 @@ namespace BH.GamePlayer.Providers
             if (_root) Object.Destroy(_root.gameObject);
         }
 
-        public void Apply(ref LevelFrameState state)
+        public void Apply(ref LevelFrameState state, TextsGroup texts)
         {
+            _levelTexts = texts;
             SetTextsActive(state.FrameIds.TextInstanceCount);
             RefreshSources(ref state);
             Compose(ref state);
@@ -248,10 +252,10 @@ namespace BH.GamePlayer.Providers
             for (var textIndex = 0; textIndex < _currentCount; textIndex++)
             {
                 var objectId = state.FrameTextInstances.TextObjectIds[textIndex];
-                if (!_textRegistry.TryGet(objectId, out var entry))
+                if (!_levelTexts.TryGet(objectId, out var entry))
                 {
                     _slotOwners[textIndex] = objectId;
-                    _slotVersions[textIndex] = 0;
+                    _slotVersions[textIndex] = TextsGroup.NullVersion;
                     _sourceLengths[textIndex] = 0;
                     _maskLengths[textIndex] = 0;
                     continue;
@@ -358,7 +362,7 @@ namespace BH.GamePlayer.Providers
         private void ResetSlot(int textIndex)
         {
             _slotOwners[textIndex] = ObjectId.Null;
-            _slotVersions[textIndex] = 0;
+            _slotVersions[textIndex] = TextsGroup.NullVersion;
             _sourceLengths[textIndex] = 0;
             _maskLengths[textIndex] = 0;
             _outputLengths[textIndex] = 0;

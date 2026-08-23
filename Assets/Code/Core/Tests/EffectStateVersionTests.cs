@@ -162,7 +162,7 @@ namespace BH.Core.Tests
                 group.AddState(effectId, EffectState.Default);
                 Assert.AreNotEqual(EffectInstancesGroup.NullVersion, group.GetStateVersion(effectId));
 
-                group.RemoveState(effectId, new EffectCurveRegistry());
+                group.RemoveState(effectId, new CurvesGroup(8));
                 Assert.AreEqual(EffectInstancesGroup.NullVersion, group.GetStateVersion(effectId));
             }
             finally
@@ -183,7 +183,7 @@ namespace BH.Core.Tests
                 var effectId = EffectId.NewGuid();
                 group.AddState(effectId, EffectState.Default);
 
-                group.Clear(new EffectCurveRegistry());
+                group.Clear(new CurvesGroup(8));
 
                 Assert.AreEqual(EffectInstancesGroup.NullVersion, group.GetStateVersion(effectId));
             }
@@ -192,7 +192,7 @@ namespace BH.Core.Tests
                 group.Dispose();
             }
         }
-        // Curves left EffectState for EffectCurveRegistry, and a version is a hash of the state's
+        // Curves left EffectState for CurvesGroup, and a version is a hash of the state's
         // bytes - so without curvesHash an edit of a curve would move no version at all, and
         // GamePlayer's EffectsProvider would go on playing the old curve until the object left and
         // re-entered the frame. These two pin the hash in both directions.
@@ -203,7 +203,7 @@ namespace BH.Core.Tests
             new(1f, to),
         }, CurveWrapMode.Default, CurveWrapMode.Default);
 
-        private static EffectState WithCurve(EffectCurveRegistry curves, EffectId effectId, CurveValue curve)
+        private static EffectState WithCurve(CurvesGroup curves, EffectId effectId, CurveValue curve)
         {
             curves.SetScaleCurves(effectId, curve, curve);
 
@@ -219,7 +219,7 @@ namespace BH.Core.Tests
         public void SetState_ChangedCurve_MovesVersion()
         {
             var group = new EffectInstancesGroup(4);
-            var curves = new EffectCurveRegistry();
+            var curves = new CurvesGroup(8);
             try
             {
                 var effectId = EffectId.NewGuid();
@@ -244,7 +244,7 @@ namespace BH.Core.Tests
         public void SetState_SameCurveRewritten_KeepsVersion()
         {
             var group = new EffectInstancesGroup(4);
-            var curves = new EffectCurveRegistry();
+            var curves = new CurvesGroup(8);
             try
             {
                 var effectId = EffectId.NewGuid();

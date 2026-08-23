@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BH.Services.GameEditor.Models.Search;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Views.Search
 {
@@ -123,6 +124,12 @@ namespace BH.Services.GameEditor.Views.Search
         /// <summary>Raised whenever a filter changes, so the owner can re-run its query.</summary>
         public event Action Changed;
 
+        private ILocalizedText _text;
+
+        /// <summary> Hands the bar the resolver its chips are named through. Called before
+        /// <see cref="Configure"/>; without it a chip falls back to its enum member. </summary>
+        public void SetLocalization(ILocalizedText text) => _text = text;
+
         public SearchFilterBar()
         {
             AddToClassList(UssClassName);
@@ -171,7 +178,7 @@ namespace BH.Services.GameEditor.Views.Search
                 var kind = KindOrder[i];
                 if (!offered.Accepts(kind)) continue;
 
-                var button = NewChip(kind.GetLabel());
+                var button = NewChip(NameOf(kind));
                 button.clicked += () => ToggleKind(kind);
 
                 _kinds.Add(new KindChip(kind, button));
@@ -208,7 +215,7 @@ namespace BH.Services.GameEditor.Views.Search
                 var origin = OriginOrder[i];
                 if (!offered.Accepts(origin)) continue;
 
-                var button = NewChip(origin.GetLabel());
+                var button = NewChip(NameOf(origin));
                 button.clicked += () => ToggleOrigin(origin);
 
                 _origins.Add(new OriginChip(origin, button));
@@ -245,6 +252,11 @@ namespace BH.Services.GameEditor.Views.Search
 
             RefreshTags();
         }
+
+        // A chip is named by its enum member's own key, so a value added to either enum names
+        // itself. The fallback is the member name, which is what shows before SetLocalization.
+        private string NameOf<TEnum>(TEnum value) where TEnum : struct, System.Enum
+            => _text == null ? value.ToString() : _text.GetOr(EnumKeys.Key(value), value.ToString());
 
         private static Button NewChip(string label)
         {

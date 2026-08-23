@@ -13,15 +13,16 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeySizeView : InspectorKeyValueTrackView<IVector2, ScaKey, Vector2ValueView>
     {
         public InspectorKeySizeView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-size-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(ValueRules.MinSca, ValueRules.MaxSca), "Size"),
+                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinSca, ValueRules.MaxSca), "Size"),
                 typeof(OpKeySizeValue), editor, operationPool, gameData, Names.Size) { }
 
         protected override List<ScaKey> GetKeyframes(RectObject obj) => obj.Sizes;

@@ -27,7 +27,7 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Root.Views;
 using BH.Services.Shared;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Keybindings;

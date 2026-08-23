@@ -13,15 +13,16 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeyAnchorMaxView : InspectorKeyValueTrackView<IVector2, AlignmentKey, AlignmentValueView>
     {
         public InspectorKeyAnchorMaxView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-anchormax-foldout",
-                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMax"),
+                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMax"),
                 typeof(OpKeyAnchorMaxValue), editor, operationPool, gameData, Names.AnchorMax) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.AnchorsMax;

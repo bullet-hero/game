@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UniRx;
 
-namespace BH.Services.Shared.Localization
+namespace BH.Shared.Localization
 {
     // The contract lives here rather than beside its implementation because of an assembly fact:
     // UnityEngine.Localization is referenced by Core and Services.Root ALONE, and no screen assembly

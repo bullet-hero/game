@@ -30,8 +30,6 @@
 "game_pause-window_continue-btn",6921142136832,"","Continue","","Продолжить",""
 "game_pause-window_restart-btn",7155356266496,"","Restart","","Рестарт",""
 "game_pause-window_settings-btn",7232837644288,"","Settings","","Настройки",""
-"game_pause-window_exit-btn",7289259421696,"","Exit","","Выход",""
-"game_result-window_exit-btn",65557449142272,"","Exit","","Выход",""
 "game_result-window_settings-btn",65675522994176,"","Settings","","Настройки",""
 "game_result-window_restart-btn",65740979302400,"","Restart","","Рестарт",""
 "settings_common_title",74730647842816,"","Settings","","Настройки",""
@@ -103,9 +101,9 @@ The map is a list of <b>segments</b>, each a stretch of constant tempo (BPM, pha
 
 <b>TAP</b> records taps at the playhead; <b>Create from taps</b> turns them into one segment spanning the first tap to the last. Where the beats fall is always derived from the segment's own start, never accumulated, so the error stays under half a frame instead of drifting.","","Это метаданные для авторинга, а не механика — <b>воспроизведение их не читает</b>. Они нужны, чтобы класть контент на музыку и чтобы генераторы работали по тем же долям, что видите вы.
 
-Карта — список <b>сегментов</b>, каждый с постоянным темпом (BPM, смещение фазы, долей в такте). Сегменты не пересекаются, и дыры между ними — смысл конструкции: вступление без ударных, брейк, хвост после трека. Одна дорожка ключей ничего из этого выразить не смогла бы.
+Карта — список <b>сегментов</b>, каждый с постоянным темпом (УВМ, смещение фазы, долей в такте). Сегменты не пересекаются, и дыры между ними — смысл конструкции: вступление без ударных, брейк, хвост после трека. Одна дорожка ключей ничего из этого выразить не смогла бы.
 
-<b>TAP</b> записывает отбивку на плейхеде, <b>Create from taps</b> превращает её в сегмент от первого тапа до последнего. Положение долей всегда считается от начала самого сегмента и не накапливается, поэтому ошибка не превышает половины кадра.",""
+<b>TAP</b> записывает удары на плейхеде, <b>Create from taps</b> превращает её в сегмент от первого тапа до последнего. Положение долей всегда считается от начала самого сегмента и не накапливается, поэтому ошибка не превышает половины кадра.",""
 "hint_editor_timeline-level_header",23596229546991621,"","Level timeline","","Таймлайн уровня",""
 "hint_editor_timeline-level_body",23596229546991622,"","One clip per object; the lane it sits in is its <b>layer</b>.
 
@@ -127,7 +125,7 @@ Frames here are <b>local to the object's span</b>, so moving the object moves it
 
 An <b>empty track is valid data</b>, not missing data: a track with no keyframes uses the project default for that field, which is why a brand-new object animates nothing until you add a key.
 
-Blending happens between neighbouring keyframes only; the span decides which frames exist, never how they interpolate.","","Ключевые кадры <b>выделенного объекта</b>, по дорожке на каждое анимируемое свойство: позиция, поворот, масштаб, размер, якоря, пивот, цвет, UV, размер шрифта.
+Blending happens between neighbouring keyframes only; the span decides which frames exist, never how they interpolate.","","Ключи <b>выделенного объекта</b>, по дорожке на каждое анимируемое свойство: позиция, поворот, масштаб, размер, якоря, пивот, цвет, UV, размер шрифта.
 
 Кадры здесь <b>локальны относительно отрезка объекта</b>, поэтому сдвиг объекта переносит всю его анимацию вместе с ним.
 
@@ -149,7 +147,7 @@ The inspector's <b>Volume</b> slider is the track's fader. It is not the keyfram
 
 The <b>Beat</b> lane is the exception on this screen: its items carry a span, which makes it the only lane Trim and Blade act on.
 
-A themeable colour can reference the level's theme instead of holding a literal, so changing the theme restyles everything that points at it at once.","","Ключевые кадры уровня, не принадлежащие ни одному объекту: позиция, поворот, зум, пивот и тряска камеры; маркеры и чекпоинты; предел экрана; фон и тема; все эффекты постобработки; видимость, управление, столкновения, размер и скорость игрока.
+A themeable colour can reference the level's theme instead of holding a literal, so changing the theme restyles everything that points at it at once.","","Ключи уровня, не принадлежащие ни одному объекту: позиция, поворот, зум, пивот и тряска камеры; маркеры и чекпоинты; предел экрана; фон и тема; все эффекты постобработки; видимость, управление, столкновения, размер и скорость игрока.
 
 Дорожка <b>Beat</b> — исключение на этом экране: её элементы имеют отрезок, и только на неё действуют Trim и Blade.
 
@@ -233,13 +231,13 @@ Exactly one segment is shown even when several are selected — every field but 
 
 A segment is addressed by its own start frame, so <b>moving it changes its identity</b>: after a move, reselect it at its new start.
 
-The tapper here re-phases the selected segment (BPM and offset in one undo step) instead of creating a new one.","","Один участок постоянного темпа: BPM, смещение фазы в дробных кадрах, долей в такте, плюс имя и цвет.
+The tapper here re-phases the selected segment (BPM and offset in one undo step) instead of creating a new one.","","Один участок постоянного темпа: УВМ, смещение фазы в дробных кадрах, долей в такте, плюс имя и цвет.
 
 Показывается ровно один сегмент, даже если выделено несколько: все поля, кроме имени, уникальны для сегмента, и совместная правка схлопнула бы их друг в друга.
 
 Сегмент адресуется собственным начальным кадром, поэтому <b>сдвиг меняет его идентичность</b>: после сдвига выделите его заново на новом начале.
 
-Отбивка здесь перефазирует выделенный сегмент (BPM и смещение одним шагом отмены), а не создаёт новый.",""
+Удары здесь перефазируют выделенный сегмент (УВМ и смещение одним шагом отмены), а не создаёт новый.",""
 "hint_editor_generators_header",23596229551185935,"","Generators","","Генераторы",""
 "hint_editor_generators_body",23596229551185936,"","Procedural content, run against the level as one undoable operation.
 
@@ -384,8 +382,8 @@ An overhanging child span is <b>not</b> reported: that is legal authored data be
 <b>Ни одна находка не несёт автоисправления, и это намеренно.</b> Каждая из них — решение о контенте, которое можете принять только вы: автоправка молча выбрала бы один из нескольких допустимых ответов.
 
 Выход отрезка потомка за пределы родителя <b>не</b> считается проблемой: это легальные авторские данные, работающие как задумано. Если подогнать времена жизни всё-таки нужно, запустите модификатор подгонки отрезков из «Генераторов» — он либо вожмёт потомков внутрь, либо растянет родителей.",""
-"hint_level_font-cache",23596229555380237,"","Which glyphs the level pre-bakes, so text does not stall the first time a character appears. The font-cache generator fills this from the text the level actually contains.","","Какие глифы уровень запекает заранее, чтобы текст не подвисал при первом появлении символа. Генератор кэша шрифтов заполняет это по тексту, который в уровне реально есть.",""
-"hint_level_raw_header",23596229555380238,"","Raw","","Сырые данные",""
+"hint_level_font-cache",23596229555380237,"","Which glyphs the level pre-bakes, so text does not stall the first time a character appears - per font and per language. Read-only: the font-cache generator fills it from the text the level actually contains, and nothing on this tab edits it.","","Какие глифы уровень запекает заранее, чтобы текст не подвисал при первом появлении символа, — по шрифтам и по языкам. Только чтение: заполняет генератор кэша шрифтов по тексту, который в уровне реально есть, здесь ничего не правится.",""
+"hint_level_raw_header",23596229555380238,"","Raw Data","","Сырые данные",""
 "hint_level_raw_body",23596229555380239,"","The whole persisted level model as one tree of fields — the file itself, before any of the editor's opinions about it.
 
 <b>Nothing here validates anything.</b> This is the escape hatch for what no purpose-built screen covers yet, and it will happily write a value the rest of the editor considers impossible.
@@ -510,16 +508,6 @@ The <b>serialize modes</b> decide how levels are written to disk by default.",""
 <b>Режимы сериализации</b> задают формат записи уровней на диск по умолчанию.",""
 "hint_settings_other",23596229559574531,"","<b>Reset</b> restores every setting on every tab to its default. It touches settings only — your levels are files on disk and are not affected.","","<b>Сброс</b> возвращает все настройки на всех вкладках к значениям по умолчанию. Он трогает только настройки: ваши уровни — это файлы на диске, их он не затрагивает.",""
 "hint_editor-settings_guidelines",23598862156423168,"","Every long-form hint in the editor, in one list. Each row opens the same window the <b>?</b> beside that panel opens.","","Все развёрнутые подсказки редактора одним списком. Каждая строка открывает то же окно, что и <b>?</b> рядом с соответствующей панелью.",""
-"hint_common_string-localized_header",23637246975401984,"","Localized text","","Локализованный текст",""
-"hint_common_string-localized_body",23637247000567808,"","Text a level carries in several languages.
-
-There are <b>no keys here</b>. A level is content rather than part of the game's interface, so you write the text itself once per language and it travels inside the level folder — no table, nothing to register, nothing that can go missing on someone else's machine.
-
-A player whose language you did not fill in sees the first entry you did, so the order you add them in decides the fallback.","","Текст, который уровень несёт на нескольких языках.
-
-<b>Никаких ключей здесь нет</b>. Уровень — это контент, а не часть интерфейса игры, поэтому текст пишется по одному разу на язык и путешествует внутри папки уровня: ни таблицы, ни регистрации, ни чего-либо, что может потеряться на чужой машине.
-
-Игроку с языком, который вы не заполнили, покажут первую заполненную запись, так что порядок добавления определяет запасной вариант.",""
 "hint_level-preview_authors",23637247000567809,"","Everyone credited on this level. Authorship travels inside the level folder, so it survives being zipped, sent on and re-uploaded by someone else.","","Все, кто указан как авторы уровня. Авторство лежит внутри папки уровня, поэтому переживает упаковку, пересылку и перезаливку кем-то другим.",""
 "hint_level-preview_licenses_header",23637247000567810,"","Licences","","Лицензии",""
 "hint_level-preview_licenses_body",23637247000567811,"","The terms this level and its resources come under.
@@ -661,7 +649,7 @@ Frames are whole numbers, so anything that does not divide evenly is rounded —
 "hint_mod_quantize_keyframes_header",23639983490326581,"","Quantize Keyframes","","Квантование ключей",""
 "hint_mod_quantize_keyframes_body",23639983490326582,"","Snaps keyframes onto a regular step, which is how loose hand-placed animation is pulled onto the beat.
 
-Two keyframes landing on the same frame collapse into one, so quantizing coarsely loses detail rather than compressing it.","","Притягивает ключевые кадры к регулярному шагу — так расхлябанная ручная анимация садится на долю.
+Two keyframes landing on the same frame collapse into one, so quantizing coarsely loses detail rather than compressing it.","","Притягивает ключи к регулярному шагу — так расхлябанная ручная анимация садится на долю.
 
 Два ключа, попавшие на один кадр, схлопываются в один, поэтому грубое квантование теряет детали, а не сжимает их.",""
 "hint_mod_span_fit_header",23639983490326583,"","Fit Spans","","Подгонка отрезков",""
@@ -742,22 +730,21 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_frame_hierarchy",24195263458963456,"","Frame Hierarchy","","Иерархия кадра",""
 "editor_console_tab",24195263458963457,"","Console","","Консоль",""
 "editor_console_text",24195263458963458,"","Console","","Консоль",""
-"editor_beat_tab",24195263458963459,"","Beat","","Бит",""
-"editor_beat_text",24195263458963460,"","Beat","","Бит",""
-"editor_beat_tap",24195263458963461,"","TAP  (T)","","ОТБИВКА  (T)",""
+"editor_beat_tab",24195263458963459,"","Beat","","Ритм",""
+"editor_beat_text",24195263458963460,"","Beat","","Ритм",""
+"editor_beat_tap",24195263458963461,"","TAP  (T)","","СДЕЛАТЬ РИТМ  (T)",""
 "editor_beat-tap_tooltip",24195263458963462,"","Tap along with the track (hotkey: T) - every tap is recorded at the playhead","","Отбивайте вместе с треком (горячая клавиша: T) — каждый удар записывается на плейхеде",""
-"editor_beat-tap_status",24195263458963463,"","No taps yet","","Отбивки пока нет",""
-"editor_beat-tap_commit",24195263458963464,"","Create from taps","","Создать из отбивки",""
-"editor_beat-tap-commit_tooltip",24195263458963465,"","Turn the taps into one beat segment: their tempo and phase, spanning from the first tap to the last","","Превратить отбивку в один сегмент бита: её темп и фазу, от первого удара до последнего",""
-"editor_beat-tap_undo",24195263458963466,"","Undo tap","","Отменить отбивку",""
-"editor_beat-tap-undo_tooltip",24195263458963467,"","Drop the last tap","","Убрать последнюю отбивку",""
+"editor_beat-tap_commit",24195263458963464,"","Create from taps","","Создать из ударов",""
+"editor_beat-tap-commit_tooltip",24195263458963465,"","Turn the taps into one beat segment: their tempo and phase, spanning from the first tap to the last","","Превратить удары в один сегмент ритма: их темп и фазу, от первого удара до последнего",""
+"editor_beat-tap_undo",24195263458963466,"","Undo tap","","Отменить удар",""
+"editor_beat-tap-undo_tooltip",24195263458963467,"","Drop the last tap","","Убрать последний удар",""
 "editor_beat-tap_cancel",24195263463157760,"","Cancel","","Отмена",""
-"editor_beat-tap-cancel_tooltip",24195263463157761,"","Clear every tap","","Очистить всю отбивку",""
+"editor_beat-tap-cancel_tooltip",24195263463157761,"","Clear every tap","","Очистить все удары",""
 "editor_beat_create",24195263463157762,"","New segment","","Новый сегмент",""
-"editor_beat-create_tooltip",24195263463157763,"","Create a beat segment at the playhead","","Создать сегмент бита на плейхеде",""
+"editor_beat-create_tooltip",24195263463157763,"","Create a beat segment at the playhead","","Создать сегмент ритма на плейхеде",""
 "editor_beat_clear",24195263463157764,"","Clear all","","Очистить всё",""
-"editor_beat-clear_tooltip",24195263463157765,"","Remove every beat segment","","Удалить все сегменты бита",""
-"editor_beat-list_placeholder",24195263463157766,"","No beat segments yet","","Сегментов бита пока нет",""
+"editor_beat-clear_tooltip",24195263463157765,"","Remove every beat segment","","Удалить все сегменты ритма",""
+"editor_beat-list_placeholder",24195263463157766,"","No beat segments yet","","Сегментов ритма пока нет",""
 "editor_player-input-indicator_label",24195263463157767,"","Player controls the viewport","","Игрок управляет вьюпортом",""
 "editor_camera_tooltip",24195263463157768,"","Frame the level camera in the viewport","","Показать камеру уровня во вьюпорте",""
 "editor_ping_tooltip",24195263463157769,"","Ping the selection - fill the viewport with it and reveal it on the timeline and in the hierarchy (press again to walk a multi-selection)","","Показать выделенное — вписать во вьюпорт и подсветить на таймлайне и в иерархии (нажмите ещё раз, чтобы пройти по мультивыделению)",""
@@ -776,11 +763,11 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_timeline-tool-trim_tooltip",24195263475740672,"","Trim: drag the body to slip content, drag an edge to resize","","Обрезка: тяните тело, чтобы сдвинуть содержимое, край — чтобы изменить длину",""
 "editor_timeline-tool-blade_tooltip",24195263479934976,"","Blade: click a clip to cut it at the cursor","","Лезвие: щёлкните клип, чтобы разрезать его по курсору",""
 "editor_timeline-snap_tooltip",24195263479934977,"","Snapping","","Привязка",""
-"editor_timeline-beat-snap_tooltip",24195263479934978,"","Snap to the level's beat grid","","Привязка к сетке бита уровня",""
+"editor_timeline-beat-snap_tooltip",24195263479934978,"","Snap to the level's beat grid","","Привязка к сетке ритма уровня",""
 "editor_timeline-time_tooltip",24195263479934979,"","Current frame - click to centre on the playhead, hold to follow it","","Текущий кадр — щелчок центрирует на плейхеде, удержание заставляет следовать за ним",""
 "editor_timeline-local_tab",24195263484129280,"","Local","","Локально",""
 "editor_timeline-snap_tooltip-2",24195263484129281,"","Snapping","","Привязка",""
-"editor_timeline-beat-snap_tooltip-2",24195263484129282,"","Snap to the level's beat grid","","Привязка к сетке бита уровня",""
+"editor_timeline-beat-snap_tooltip-2",24195263484129282,"","Snap to the level's beat grid","","Привязка к сетке ритма уровня",""
 "editor_timeline-time_tooltip-2",24195263488323584,"","Current frame - click to centre on the playhead, hold to follow it","","Текущий кадр — щелчок центрирует на плейхеде, удержание заставляет следовать за ним",""
 "editor_local-timeline_placeholder",24195263492517888,"","Select something","","Выберите что-нибудь",""
 "editor_timeline-audio_tab",24195263492517889,"","Audio","","Аудио",""
@@ -788,25 +775,24 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_timeline-tool-trim_tooltip-2",24195263496712192,"","Trim: drag the body to slip the clip inside the track, drag an edge to resize","","Обрезка: тяните тело, чтобы сдвинуть клип внутри дорожки, край — чтобы изменить длину",""
 "editor_timeline-tool-blade_tooltip-2",24195263496712193,"","Blade: click a track to cut it at the cursor","","Лезвие: щёлкните дорожку, чтобы разрезать её по курсору",""
 "editor_timeline-snap_tooltip-3",24195263496712194,"","Snapping","","Привязка",""
-"editor_timeline-beat-snap_tooltip-3",24195263500906496,"","Snap to the level's beat grid","","Привязка к сетке бита уровня",""
+"editor_timeline-beat-snap_tooltip-3",24195263500906496,"","Snap to the level's beat grid","","Привязка к сетке ритма уровня",""
 "editor_timeline-time_tooltip-3",24195263500906497,"","Current frame - click to centre on the playhead, hold to follow it","","Текущий кадр — щелчок центрирует на плейхеде, удержание заставляет следовать за ним",""
 "editor_timeline-events_tab",24195263505100800,"","Events","","События",""
 "editor_timeline-tool-selection_tooltip-3",24195263505100801,"","Selection","","Выделение",""
-"editor_timeline-tool-trim_tooltip-3",24195263505100802,"","Trim: drag a beat segment's edge to resize, its body to move the grid inside it","","Обрезка: тяните край сегмента бита, чтобы изменить длину, тело — чтобы сдвинуть сетку внутри него",""
-"editor_timeline-tool-blade_tooltip-3",24195263505100803,"","Blade: click a beat segment to cut it at the cursor","","Лезвие: щёлкните сегмент бита, чтобы разрезать его по курсору",""
+"editor_timeline-tool-trim_tooltip-3",24195263505100802,"","Trim: drag a beat segment's edge to resize, its body to move the grid inside it","","Обрезка: тяните край сегмента ритма, чтобы изменить длину, тело — чтобы сдвинуть сетку внутри него",""
+"editor_timeline-tool-blade_tooltip-3",24195263505100803,"","Blade: click a beat segment to cut it at the cursor","","Лезвие: щёлкните сегмент ритма, чтобы разрезать его по курсору",""
 "editor_timeline-snap_tooltip-4",24195263509295104,"","Snapping","","Привязка",""
-"editor_timeline-beat-snap_tooltip-4",24195263513489408,"","Snap to the level's beat grid","","Привязка к сетке бита уровня",""
+"editor_timeline-beat-snap_tooltip-4",24195263513489408,"","Snap to the level's beat grid","","Привязка к сетке ритма уровня",""
 "editor_timeline-time_tooltip-4",24195263513489409,"","Current frame - click to centre on the playhead, hold to follow it","","Текущий кадр — щелчок центрирует на плейхеде, удержание заставляет следовать за ним",""
 "editor_timeline-prefab_tab",24195263517683712,"","Prefab","","Префаб",""
 "editor_timeline-tool-selection_tooltip-4",24195263517683713,"","Selection","","Выделение",""
 "editor_timeline-tool-trim_tooltip-4",24195263517683714,"","Trim: drag the body to slip content, drag an edge to resize","","Обрезка: тяните тело, чтобы сдвинуть содержимое, край — чтобы изменить длину",""
 "editor_timeline-tool-blade_tooltip-4",24195263517683715,"","Blade: click a clip to cut it at the cursor","","Лезвие: щёлкните клип, чтобы разрезать его по курсору",""
 "editor_timeline-snap_tooltip-5",24195263521878016,"","Snapping","","Привязка",""
-"editor_prefab-timeline_title",24195263521878017,"","Editing Prefab &apos;...&apos;","","Правка префаба «...»",""
+"editor_prefab-timeline_title",24195263521878017,"","Editing Prefab '{0}'","","Правка префаба «{0}»",""
 "editor_prefab-timeline_close",24195263526072320,"","Save &amp; Close","","Сохранить и закрыть",""
 "editor_prefab-timeline_placeholder",24195263526072321,"","Not editing a Prefab","","Префаб не редактируется",""
 "editor_inspector_tab",24195263526072322,"","Object","","Объект",""
-"editor_brief_info",24195263530266624,"","id=12, pid=0","","id=12, pid=0",""
 "editor_inspector-active_tooltip",24195263530266625,"","Active","","Активен",""
 "editor_inspector-parent_btn",24195263534460928,"","No Parent","","Без родителя",""
 "editor_inspector_name",24195263534460929,"","Enter name...","","Введите имя...",""
@@ -815,22 +801,17 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_inspector-global_layer",24195263538655233,"","Global","","Глобально",""
 "editor_inspector-shape_foldout",24195263538655234,"","Shape","","Фигура",""
 "editor_inspector-shape_id",24195263538655235,"","Shape","","Фигура",""
-"editor_inspector-texture_id",24195263547043840,"","TextureId=1","","TextureId=1",""
-"editor_inspector-collision_id",24195263551238144,"","CollisionId=1","","CollisionId=1",""
 "editor_inspector-shape-shader_resolved",24195263555432448,"","Renders","","Отрисовки",""
 "editor_inspector-effect_foldout",24195263555432449,"","Effect","","Эффект",""
-"editor_inspector-effect-effect_id",24195263559626752,"","EffectId=0","","EffectId=0",""
 "editor_inspector-effect_name",24195263559626753,"","Enter name...","","Введите имя...",""
 "editor_inspector-effect_name-2",24195263559626754,"","Name","","Имя",""
 "editor_inspector-effect-particle_count",24195263559626755,"","Count","","Количество",""
 "editor_inspector-effect-shape_id",24195263559626756,"","Shape","","Фигура",""
-"editor_inspector-effect-texture_id",24195263568015360,"","TextureId=1","","TextureId=1",""
 "editor_inspector-effect_parameters",24195263572209664,"","Parameters","","Параметры",""
 "editor_inspector-text_foldout",24195263572209665,"","Text","","Текст",""
 "editor_inspector-text_single",24195263576403968,"","Enter text...","","Введите текст...",""
 "editor_inspector-text-localized_summary",24195263576403969,"","No languages yet","","Языков пока нет",""
 "editor_inspector-text-localized_edit",24195263576403970,"","Edit Localized Text...","","Править локализованный текст...",""
-"editor_inspector-font_id",24195263580598272,"","FontId=0","","FontId=0",""
 "editor_inspector-word_wrap",24195263584792576,"","Word Wrap","","Перенос по словам",""
 "editor_inspector-appearing_mask",24195263584792577,"","Appearing Mask","","Маска появления",""
 "editor_text_alignment",24195263588986880,"","Text Alignment","","Выравнивание текста",""
@@ -842,8 +823,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_modifications_text",24195263605764096,"","Modifications","","Переопределения",""
 "editor_inspector-prefab-modifications_clear",24195263605764097,"","Clear All","","Очистить всё",""
 "editor_inspector-object_placeholder",24195263605764098,"","Select any object","","Выберите объект",""
-"editor_inspector-keyframe_tab",24195263609958400,"","Keyframe","","Ключевой кадр",""
-"editor_brief_info-2",24195263614152704,"","id=12, global-frame=115","","id=12, global-frame=115",""
+"editor_inspector-keyframe_tab",24195263609958400,"","Keyframe","","Ключ",""
 "editor_keyframe_prev",24195263618347008,"","Previous (15)","","Предыдущий (15)",""
 "editor_keyframe_next",24195263618347009,"","Next (66)","","Следующий (66)",""
 "editor_keyframe-rotation_foldout",24195263618347010,"","Rotation","","Поворот",""
@@ -928,9 +908,8 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_dummy_text-40",24195263794507777,"","Player Size","","Размер игрока",""
 "editor_keyframe-playerspeed_foldout",24195263794507778,"","Player Speed","","Скорость игрока",""
 "editor_dummy_text-41",24195263802896384,"","Player Speed","","Скорость игрока",""
-"editor_keyframe_placeholder",24195263802896385,"","Select any keyframe","","Выберите ключевой кадр",""
+"editor_keyframe_placeholder",24195263802896385,"","Select any keyframe","","Выберите ключ",""
 "editor_inspector-effect_tab",24195263807090688,"","Effect","","Эффект",""
-"editor_brief_info-3",24195263807090689,"","id=12","","id=12",""
 "editor_effect-to_object",24195263811284992,"","To Object","","К объекту",""
 "editor_effect_name",24195263811284993,"","Enter name...","","Введите имя...",""
 "editor_effect_name-2",24195263815479296,"","Name","","Имя",""
@@ -943,8 +922,6 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_effect-core-particle_count",24195263832256513,"","Particle Count","","Число частиц",""
 "editor_lifetime_bounds",24195263836450816,"","Lifetime Bounds","","Границы времени жизни",""
 "editor_particle_pivot",24195263836450817,"","Particle Pivot","","Опора частицы",""
-"editor_effect-core-shape_id",24195263836450818,"","Shape","","Фигура",""
-"editor_effect-core-texture_id",24195263844839424,"","TextureId=1","","TextureId=1",""
 "editor_effect-forces_foldout",24195263849033728,"","Forces","","Силы",""
 "editor_start-gravity_min",24195263849033729,"","Start Gravity Min","","Начальная гравитация, мин.",""
 "editor_start-gravity_max",24195263849033730,"","Start Gravity Max","","Начальная гравитация, макс.",""
@@ -963,7 +940,6 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_effect-color_foldout",24195263882588160,"","Color","","Цвет",""
 "editor_effect_placeholder",24195263882588161,"","Select any effect object","","Выберите объект эффекта",""
 "editor_inspector-audio_tab",24195263882588162,"","Audio","","Аудио",""
-"editor_brief_info-4",24195263890976768,"","id=12","","id=12",""
 "editor_inspector-audio_name",24195263890976769,"","Enter name...","","Введите имя...",""
 "editor_inspector-audio-span_fit",24195263899365376,"","Fit Frames","","Подогнать кадры",""
 "editor_inspector-offset_time",24195263899365377,"","Offset","","Смещение",""
@@ -971,7 +947,6 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_inspector-audio_volume",24195263907753984,"","Volume","","Громкость",""
 "editor_inspector-audio-volume_tooltip",24195263907753985,"","The track&apos;s own level, multiplied into its keyframed volume rather than replacing it.","","Собственный уровень дорожки: умножается на её ключевую громкость, а не заменяет её.",""
 "editor_inspector_layer-2",24195263911948288,"","Layer","","Слой",""
-"editor_inspector-audio_id",24195263916142592,"","AudioResourceId=0","","AudioResourceId=0",""
 "editor_inspector-audio-effects_active",24195263916142593,"","Effects Active","","Эффекты включены",""
 "editor_audio-effect-lowpass_foldout",24195263920336896,"","Lowpass","","Нижних частот",""
 "editor_audio-effect-highpass_foldout",24195263920336897,"","Highpass","","Верхних частот",""
@@ -992,16 +967,16 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_prefab-mode-frame_length",24195263958085634,"","Frame Length","","Длина в кадрах",""
 "editor_prefab-mode-objects_foldout",24195263966474240,"","Objects","","Объекты",""
 "editor_prefab-mode_placeholder",24195263966474241,"","Not editing a Prefab","","Префаб не редактируется",""
-"editor_inspector-beat_tab",24195263966474242,"","Beat","","Бит",""
+"editor_inspector-beat_tab",24195263966474242,"","Beat","","Ритм",""
 "editor_inspector-beat_name",24195263970668544,"","Name","","Имя",""
-"editor_inspector-beat_bpm",24195263970668545,"","BPM","","BPM",""
+"editor_inspector-beat_bpm",24195263970668545,"","BPM","","УВМ",""
 "editor_inspector-beat_offset",24195263979057152,"","Offset","","Смещение",""
 "editor_inspector-beat-per_bar",24195263979057153,"","Beats per bar","","Долей в такте",""
 "editor_color_text",24195263983251456,"","Color","","Цвет",""
-"editor_inspector-beat-apply_taps",24195263983251457,"","Apply taps","","Применить отбивку",""
-"editor_inspector-beat-apply-taps_tooltip",24195263991640064,"","Recompute BPM and Offset from the taps collected in the left panel","","Пересчитать BPM и смещение по отбивке, набранной на левой панели",""
-"editor_inspector-beat-taps_status",24195263991640065,"","No taps collected","","Отбивка не набрана",""
-"editor_inspector-beat_placeholder",24195263995834368,"","Select a beat segment","","Выберите сегмент бита",""
+"editor_inspector-beat-apply_taps",24195263983251457,"","Apply taps","","Применить удары",""
+"editor_inspector-beat-apply-taps_tooltip",24195263991640064,"","Recompute BPM and Offset from the taps collected in the left panel","","Пересчитать УВМ и смещение по ударам, набранным на левой панели",""
+"editor_inspector-beat-taps_status",24195263991640065,"","No taps collected","","Ударов не набрано",""
+"editor_inspector-beat_placeholder",24195263995834368,"","Select a beat segment","","Выберите сегмент ритма",""
 "editor_right-panel_placeholder",24195264004222976,"","No inspectors","","Нет инспекторов",""
 "editor_generators_text",24195264008417280,"","Generators","","Генераторы",""
 "editor_generators_title",24195264008417281,"","No generator selected","","Генератор не выбран",""
@@ -1019,18 +994,18 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_generators_run",24195264050360320,"","Generate","","Сгенерировать",""
 "editor_cancel_text",24195264050360321,"","Cancel","","Отмена",""
 "editor_select-theme_color",24195264054554624,"","Select Theme Color","","Выбрать цвет темы",""
-"editor_theme-ref-prev_theme",24195264058748928,"","None prev","","Нет предыдущего",""
-"editor_theme-ref-next_theme",24195264058748929,"","None next","","Нет следующего",""
-"editor_theme-ref-index_label",24195264062943232,"","Index: —","","Индекс: —",""
+"editor_theme-ref-prev_theme",24195264058748928,"","No previous theme","","Нет предыдущей темы",""
+"editor_theme-ref-next_theme",24195264058748929,"","No next theme","","Нет следующей темы",""
+"editor_theme-ref-index_label",24195264062943232,"","Index: {0}","","Индекс: {0}",""
 "editor_theme-ref-index_field",24195264071331840,"","Index","","Индекс",""
 "editor_save_text",24195264075526144,"","Save","","Сохранить",""
 "editor_cancel_text-2",24195264079720448,"","Cancel","","Отмена",""
 "editor_clipboard_text",24195264079720449,"","Clipboard","","Буфер обмена",""
-"editor_clipboard-status_level",24195264083914752,"","Level: empty","","Уровень: пусто",""
-"editor_clipboard-status_local",24195264083914753,"","Local: empty","","Локально: пусто",""
-"editor_clipboard-status_audio",24195264088109056,"","Audio: empty","","Аудио: пусто",""
-"editor_clipboard-status_events",24195264092303360,"","Events: empty","","События: пусто",""
-"editor_clipboard-status_prefab",24195264092303361,"","Prefab: empty","","Префаб: пусто",""
+"editor_clipboard-status_level",24195264083914752,"","Level: {0:plural:empty|1 object|{} objects}","","Уровень: {0:plural:пусто|{} объект|{} объекта|{} объектов}",""
+"editor_clipboard-status_local",24195264083914753,"","Local: {0:plural:empty|1 key|{} keys}","","Локально: {0:plural:пусто|{} ключ|{} ключа|{} ключей}",""
+"editor_clipboard-status_audio",24195264088109056,"","Audio: {0:plural:empty|1 track|{} tracks}","","Аудио: {0:plural:пусто|{} дорожка|{} дорожки|{} дорожек}",""
+"editor_clipboard-status_events",24195264092303360,"","Events: {0:plural:empty|1 key|{} keys}","","События: {0:plural:пусто|{} ключ|{} ключа|{} ключей}",""
+"editor_clipboard-status_prefab",24195264092303361,"","Prefab: {0:plural:empty|1 object|{} objects}","","Префаб: {0:plural:пусто|{} объект|{} объекта|{} объектов}",""
 "editor_clipboard_clear",24195264096497664,"","Clear","","Очистить",""
 "editor_clipboard-serialize_copy",24195264104886272,"","Serialize Copy","","Копировать текстом",""
 "editor_clipboard-serialize-copy_tooltip",24195264109080576,"","Serialize every buffer into the system clipboard as text","","Записать все буферы в системный буфер обмена текстом",""
@@ -1053,18 +1028,17 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_interop-report_copy",24195264171995136,"","Copy All","","Копировать всё",""
 "editor_interop-report_ok",24195264171995137,"","OK","","OK",""
 "settings_editor-settings_editor-settings",24195264226521088,"","Editor Settings","","Настройки редактора",""
-"settings_editor-settings_home",24195264226521089,"","Home","","Домой",""
+"settings_editor-settings_home",24195264226521089,"","Home","","Домашняя страница",""
 "settings_editor-settings_open-level",24195264226521090,"","Open Level","","Открыть уровень",""
 "settings_editor-settings_create-level",24195264226521091,"","Create Level","","Создать уровень",""
 "settings_editor-settings_community",24195264226521092,"","Community","","Сообщество",""
 "settings_editor-settings_guidelines",24195264226521093,"","Guidelines","","Руководство",""
 "settings_editor-settings_open-game-folder",24195264226521094,"","Open Game Folder","","Открыть папку игры",""
-"settings_editor-settings_quit",24195264226521095,"","Quit","","Выйти",""
+"settings_editor-settings_quit",24195264226521095,"","Exit to Menu","","Выйти в меню",""
 "settings_editor-settings_close",24195264226521096,"","Close","","Закрыть",""
-"settings_editor-settings_home-2",24195264226521097,"","Home","","Домой",""
-"settings_editor-settings_frame-hierarchy",24195264226521098,"","Frame Hierarchy","","Иерархия кадра",""
-"settings_editor-settings_game-editor-render-inframes",24195264234909696,"","Render Inframes","","Показывать порождённые объекты",""
-"settings_editor-settings_game-editor-render-inframes-tooltip",24195264234909697,"","List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves.","","Показывать в иерархии кадра объекты, которые эффекты порождают во время работы. По умолчанию выключено: эти строки принадлежат движку — их нельзя выделить или править, и они появляются и исчезают сами по мере движения плейхеда.",""
+"settings_editor-settings_home-2",24195264226521097,"","Home","","Домашняя страница",""
+"settings_game-editor_render-inframes",24195264234909696,"","Render Inframes","","Показывать порождённые объекты",""
+"settings_game-editor_render-inframes-tooltip",24195264234909697,"","List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves.","","Показывать в иерархии кадра объекты, которые эффекты порождают во время работы. По умолчанию выключено: эти строки принадлежат движку — их нельзя выделить или править, и они появляются и исчезают сами по мере движения плейхеда.",""
 "settings_editor-settings_search",24195264234909698,"","Search...","","Поиск...",""
 "settings_editor-settings_level-presets",24195264234909699,"","Level Presets","","Заготовки уровня",""
 "settings_editor-settings_parameters",24195264234909700,"","Parameters","","Параметры",""
@@ -1089,9 +1063,9 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_fontcache",24195264331378692,"","Font Cache","","Кэш шрифта",""
 "settings_level-settings_save",24195264331378693,"","Save","","Сохранить",""
 "settings_level-settings_open-level-folder",24195264331378694,"","Open Level Folder","","Открыть папку уровня",""
-"settings_level-settings_raw",24195264331378695,"","Raw","","Raw",""
+"settings_level-settings_raw",24195264331378695,"","Raw Data","","Сырые данные",""
 "settings_level-settings_dangerous-zone",24195264331378696,"","Dangerous Zone","","Опасная зона",""
-"settings_level-settings_quit",24195264331378697,"","Quit","","Выйти",""
+"settings_level-settings_quit",24195264331378697,"","Exit to Menu","","Выйти в меню",""
 "settings_level-settings_close",24195264331378698,"","Close","","Закрыть",""
 "settings_level-settings_play-2",24195264331378699,"","Play","","Играть",""
 "settings_level-settings_play-3",24195264331378700,"","Play","","Играть",""
@@ -1106,7 +1080,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_auto-level-toggle",24195264331378709,"","Auto Level (Bot)","","Автоуровень (бот)",""
 "settings_level-settings_random-seed",24195264331378710,"","Random Seed","","Случайный сид",""
 "settings_level-settings_seed-value",24195264339767296,"","Seed","","Сид",""
-"settings_level-settings_seed-hint",24195264339767297,"","0 = use the level&apos;s own seed, or a new one each run.","","0 — использовать сид самого уровня либо новый на каждый запуск.",""
+"hint_level_play-seed",24195264339767297,"","0 = use the level&apos;s own seed, or a new one each run.","","0 — использовать сид самого уровня либо новый на каждый запуск.",""
 "settings_level-settings_seed-randomize",24195264339767298,"","Randomize","","Случайно",""
 "settings_level-settings_seed-clear",24195264339767299,"","Clear","","Очистить",""
 "settings_level-settings_core-2",24195264339767300,"","Core","","Основное",""
@@ -1117,18 +1091,18 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_core-length-generator",24195264339767305,"","Open Generator","","Открыть генератор",""
 "settings_level-settings_framerate",24195264339767306,"","Framerate","","Частота кадров",""
 "settings_level-settings_core-framerate-value",24195264343961600,"","Frames Per Second","","Кадров в секунду",""
-"settings_level-settings_core-framerate-hint",24195264343961601,"","Changing this directly speeds every object up or down: keyframes keep their frame numbers, so the same level plays at a different speed. Use the generator to remap the content onto another framerate.","","Прямая правка ускоряет или замедляет все объекты: ключи сохраняют номера кадров, поэтому тот же уровень играет с другой скоростью. Чтобы перенести контент на другую частоту, используйте генератор.",""
+"hint_level_core-framerate",24195264343961601,"","Changing this directly speeds every object up or down: keyframes keep their frame numbers, so the same level plays at a different speed. Use the generator to remap the content onto another framerate.","","Прямая правка ускоряет или замедляет все объекты: ключи сохраняют номера кадров, поэтому тот же уровень играет с другой скоростью. Чтобы перенести контент на другую частоту, используйте генератор.",""
 "settings_level-settings_core-framerate-generator",24195264343961602,"","Open Generator","","Открыть генератор",""
-"settings_level-settings_identity",24195264343961603,"","Identity","","Тождество",""
+"settings_level-settings_identity",24195264343961603,"","Identity","","Данные",""
 "settings_level-settings_core-level-id-value",24195264343961604,"","Level Id","","Id уровня",""
-"settings_level-settings_core-level-id-hint",24195264343961605,"","This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart.","","Постоянный идентификатор уровня, созданный один раз при его создании и никогда не редактируемый. Указывайте его в баг-репорте по уровню и используйте, чтобы отличить две копии одного уровня.",""
+"hint_level_core-level-id",24195264343961605,"","This level&apos;s permanent identifier, generated once when it was created and never edited. Quote it when reporting a problem with the level, and use it to tell two copies of the same level apart.","","Постоянный идентификатор уровня, созданный один раз при его создании и никогда не редактируемый. Указывайте его в баг-репорте по уровню и используйте, чтобы отличить две копии одного уровня.",""
 "settings_level-settings_seed",24195264343961606,"","Seed","","Сид",""
 "settings_level-settings_core-seed-value",24195264343961607,"","Level Seed","","Сид уровня",""
-"settings_level-settings_core-seed-hint",24195264343961608,"","Every random value in this level is drawn from this seed plus each object&apos;s own layer and start frame, so the same seed always plays the same. 0 means no seed: the game generates a new one on every launch.","","Каждое случайное значение в уровне выводится из этого сида плюс собственного слоя и начального кадра объекта, поэтому один и тот же сид всегда играет одинаково. 0 означает «без сида»: игра генерирует новый на каждом запуске.",""
+"hint_level_core-seed",24195264343961608,"","Every random value in this level is drawn from this seed plus each object&apos;s own layer and start frame, so the same seed always plays the same. 0 means no seed: the game generates a new one on every launch.","","Каждое случайное значение в уровне выводится из этого сида плюс собственного слоя и начального кадра объекта, поэтому один и тот же сид всегда играет одинаково. 0 означает «без сида»: игра генерирует новый на каждом запуске.",""
 "settings_level-settings_core-seed-randomize",24195264343961609,"","Randomize","","Случайно",""
 "settings_level-settings_core-seed-clear",24195264343961610,"","Clear","","Очистить",""
 "settings_level-settings_core-runtime-seed-value",24195264343961611,"","Runtime Seed","","Сид сессии",""
-"settings_level-settings_core-runtime-seed-hint",24195264343961612,"","What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level.","","На чём фактически играет текущая сессия редактора. Если сид выше не задан — это новое число на каждую загрузку уровня; «Пересоздать» бросает ещё одно, не трогая уровень.",""
+"hint_level_core-runtime-seed",24195264343961612,"","What this editor session is actually playing on right now. With no seed above it is a fresh number on every level load; Regenerate rolls another one without touching the level.","","На чём фактически играет текущая сессия редактора. Если сид выше не задан — это новое число на каждую загрузку уровня; «Пересоздать» бросает ещё одно, не трогая уровень.",""
 "settings_level-settings_core-runtime-seed-regenerate",24195264343961613,"","Regenerate","","Пересоздать",""
 "settings_level-settings_metadata-2",24195264343961614,"","Metadata","","Метаданные",""
 "settings_level-settings_level-name",24195264343961615,"","Level Name","","Имя уровня",""
@@ -1143,7 +1117,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_metadata-level-logo-status",24195264348155912,"","No logo","","Нет обложки",""
 "settings_level-settings_metadata-level-logo-browse",24195264352350208,"","Select Image...","","Выбрать изображение...",""
 "settings_level-settings_metadata-level-logo-remove",24195264352350209,"","Remove","","Убрать",""
-"settings_level-settings_metadata-level-logo-hint",24195264352350210,"","Copied into the level folder as logo.png and shown wherever the level is listed. Remove only clears the reference - the file itself stays in the folder.","","Копируется в папку уровня как logo.png и показывается везде, где уровень в списке. «Убрать» лишь очищает ссылку — сам файл остаётся в папке.",""
+"hint_level_metadata-logo",24195264352350210,"","Copied into the level folder as logo.png and shown wherever the level is listed. Remove only clears the reference - the file itself stays in the folder.","","Копируется в папку уровня как logo.png и показывается везде, где уровень в списке. «Убрать» лишь очищает ссылку — сам файл остаётся в папке.",""
 "settings_level-settings_level-license",24195264352350211,"","Level License","","Лицензия уровня",""
 "settings_level-settings_license-custom-name",24195264352350212,"","License name...","","Название лицензии...",""
 "settings_level-settings_license-custom-url",24195264352350213,"","License url...","","Ссылка на лицензию...",""
@@ -1195,10 +1169,9 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_rules-status",24195264390098944,"","Not analyzed","","Не проверено",""
 "settings_level-settings_applied-fixes",24195264390098945,"","Applied fixes","","Применённые исправления",""
 "settings_level-settings_font-cache",24195264390098946,"","Font Cache","","Кэш шрифта",""
-"settings_level-settings_fontcache-hint",24195264390098947,"","Read-only. Which glyphs each font is warmed with, per language - an advisory hint the player preloads a glyph atlas from. Build it with the font cache generator; nothing here edits it.","","Только чтение. Какими глифами прогревается каждый шрифт, по языкам — рекомендация, по которой плеер заранее готовит атлас глифов. Собирается генератором кэша шрифтов; здесь ничего не правится.",""
 "settings_level-settings_fontcache-refresh",24195264394293248,"","Refresh","","Обновить",""
 "settings_level-settings_fontcache-status",24195264394293249,"","Not loaded","","Не загружено",""
-"settings_level-settings_raw-2",24195264398487552,"","Raw","","Raw",""
+"settings_level-settings_raw-2",24195264398487552,"","Raw Data","","Сырые данные",""
 "settings_level-settings_raw-disclaimer",24195264398487553,"","Direct access to the level file. Nothing here is validated, clamped or checked - a value written here is written exactly as typed, and a level can be broken beyond loading. That is intentional: this is also how the editor and the runtime get tested against bad data.","","Прямой доступ к файлу уровня. Здесь ничего не проверяется и не ограничивается — значение записывается ровно так, как введено, и уровень можно сломать до неоткрываемого состояния. Так и задумано: именно так редактор и рантайм проверяются на плохих данных.",""
 "settings_level-settings_raw-enter",24195264398487554,"","Enter Edit Mode","","Войти в режим правки",""
 "settings_level-settings_raw-apply",24195264398487555,"","Apply","","Применить",""
@@ -1219,7 +1192,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_shape-editor-name",24195264415264769,"","Enter name...","","Введите имя...",""
 "settings_level-settings_shape-editor-name-2",24195264415264770,"","Name","","Имя",""
 "settings_level-settings_shape-editor-shape-id",24195264415264771,"","Shape Id: (new)","","Id фигуры: (новая)",""
-"settings_level-settings_shape-editor-stats",24195264415264772,"","0 points, 0 edges, 0 triangles","","0 точек, 0 рёбер, 0 треугольников",""
+"settings_level-settings_shape-editor-stats",24195264415264772,"","{0} points, {1} edges, {2} triangles","","Точек: {0}, рёбер: {1}, треугольников: {2}",""
 "settings_level-settings_shape-editor-mode-points",24195264415264773,"","Points","","Точки",""
 "settings_level-settings_shape-editor-mode-edges",24195264419459072,"","Edges","","Рёбра",""
 "settings_level-settings_shape-editor-mode-delete",24195264419459073,"","Erase","","Стереть",""
@@ -1255,7 +1228,6 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_lifetime-bounds",24195264461402114,"","Lifetime Bounds","","Границы времени жизни",""
 "settings_level-settings_particle-pivot",24195264465596416,"","Particle Pivot","","Опора частицы",""
 "settings_level-settings_effect-core-shape-id",24195264465596417,"","Shape","","Фигура",""
-"settings_level-settings_effect-core-texture-id",24195264465596418,"","TextureId=1","","TextureId=1",""
 "settings_level-settings_effect-forces-foldout",24195264469790720,"","Forces","","Силы",""
 "settings_level-settings_start-gravity-min",24195264469790721,"","Start Gravity Min","","Начальная гравитация, мин.",""
 "settings_level-settings_start-gravity-max",24195264469790722,"","Start Gravity Max","","Начальная гравитация, макс.",""
@@ -1286,7 +1258,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_prefab-library",24195264503345153,"","Prefab Library","","Библиотека префабов",""
 "settings_level-settings_refresh-4",24195264503345154,"","Refresh","","Обновить",""
 "settings_level-settings_cancel-7",24195264507539456,"","Cancel","","Отмена",""
-"settings_level-settings_resource-meta-header",24195264507539457,"","Resource Metadata","","Метаданные ресурса",""
+"settings_level-settings_resource-meta-header",24195264507539457,"","{0} {1}","","{0} {1}",""
 "settings_level-settings_title",24195264511733760,"","Title","","Название",""
 "settings_level-settings_inspector-text-single-3",24195264511733761,"","Enter title...","","Введите название...",""
 "settings_level-settings_inspector-text-localized-summary-3",24195264511733762,"","No languages yet","","Языков пока нет",""
@@ -1316,7 +1288,6 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_level-settings_remove",24195264553676802,"","Remove","","Убрать",""
 "settings_level-settings_cancel-8",24195264557871104,"","Cancel","","Отмена",""
 "settings_level-settings_add-element",24195264557871105,"","Add Element","","Добавить элемент",""
-"settings_level-settings_raw-add-path",24195264557871106,"","path","","path",""
 "settings_level-settings_type",24195264557871107,"","Type","","Тип",""
 "settings_level-settings_key",24195264566259712,"","Key","","Ключ",""
 "settings_level-settings_raw-add-key-mint",24195264566259713,"","New","","Создать",""
@@ -1330,7 +1301,6 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "game_game-result_back-to-editor",24195264608202754,"","Back to Editor","","Назад в редактор",""
 "game_game-result_exit-game",24195264608202755,"","Exit Game","","Выйти из игры",""
 "game_onscreen-dash_label",24195264616591360,"","DASH","","РЫВОК",""
-"level_levels_search",24195264629174272,"","Search...","","Поиск...",""
 "level_level-view_speed-text",24195264650145792,"","Speed","","Скорость",""
 "level_level-view_seed-value",24195264650145793,"","Player Seed","","Сид игрока",""
 "level_level-view_seed-randomize",24195264650145794,"","Randomize","","Случайно",""
@@ -1339,8 +1309,6 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "level_level-view_age-rating",24195264650145797,"","Not rated","","Без рейтинга",""
 "level_level-view_authors",24195264650145798,"","Authors","","Авторы",""
 "level_level-view_licenses",24195264650145799,"","Licenses","","Лицензии",""
-"level_level-view_name",24195264654340096,"","Label","","Подпись",""
-"level_level-view_description",24195264654340097,"","Description","","Описание",""
 "level_level-view_authors-2",24195264654340098,"","Authors","","Авторы",""
 "level_level-view_close",24195264654340099,"","Close","","Закрыть",""
 "level_level-view_licenses-2",24195264654340100,"","Licenses","","Лицензии",""
@@ -1356,7 +1324,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "settings_controls_reset",24195264734031872,"","Reset Controls","","Сбросить управление",""
 "settings_keybindings_label",24195264734031873,"","Keybindings","","Клавиши",""
 "settings_keybindings_reset",24195264734031874,"","Reset Keybindings","","Сбросить клавиши",""
-"settings_keybindings-capture_label",24195264734031875,"","Press a key","","Нажмите клавишу",""
+"settings_keybindings-capture_label",24195264734031875,"","Press a key for ""{0}""","","Нажмите клавишу для «{0}»",""
 "settings_escape-cancels_backspace",24195264734031876,"","Escape cancels, Backspace unbinds","","Escape — отмена, Backspace — снять назначение",""
 "settings_anti_aliasing",24195264738226176,"","Anti Aliasing","","Сглаживание",""
 "settings_graphics-antialiasing_type",24195264738226177,"","Type","","Тип",""
@@ -1401,53 +1369,29 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "root_stats-overlay_stats-memory-title",24195264784363523,"","Memory","","Память",""
 "editor_author-item_author-name-label",24195264792752128,"","Name","","Имя",""
 "editor_author-item_inspector-text-single",24195264792752129,"","Enter author name...","","Имя автора...",""
-"editor_author-item_inspector-text-localized-summary",24195264792752130,"","No languages yet","","Языков пока нет",""
 "editor_author-item_inspector-text-localized-edit",24195264792752131,"","Edit Localized Text...","","Править локализованный текст...",""
 "editor_author-item_author-url-label",24195264792752132,"","Url","","Ссылка",""
 "editor_author-item_author-url",24195264792752133,"","https://...","","https://...",""
 "editor_author-item_author-remove",24195264792752134,"","Remove Author","","Убрать автора",""
-"editor_collider-library-item_name",24195264801140736,"","Label","","Подпись",""
 "editor_collider-library-item_in-level",24195264801140737,"","In Level","","В уровне",""
 "editor_collider-library-item_delete",24195264801140738,"","Delete","","Удалить",""
-"editor_console-message_console-message",24195264805335040,"","Status: File saved, eq=453, w=&quot;test&quot;","","Статус: файл сохранён, eq=453, w=«test»",""
-"editor_effect-library-item_name",24195264809529344,"","Label","","Подпись",""
 "editor_effect-library-item_in-level",24195264809529345,"","In Level","","В уровне",""
 "editor_effect-library-item_delete",24195264809529346,"","Delete","","Удалить",""
-"editor_frame-hierarchy-button_name",24195264817917952,"","Label","","Подпись",""
 "editor_frame-hierarchy-button_active-tooltip",24195264817917953,"","Active","","Активен",""
-"editor_level-collider-item_name",24195264822112256,"","Label","","Подпись",""
 "editor_level-collider-item_export",24195264822112257,"","Export","","Экспорт",""
-"editor_level-effect-item_name",24195264830500864,"","Label","","Подпись",""
 "editor_level-effect-item_export",24195264830500865,"","Export","","Экспорт",""
-"editor_level-prefab-item_name",24195264834695168,"","Label","","Подпись",""
 "editor_level-prefab-item_edit",24195264834695169,"","Edit","","Правка",""
 "editor_level-prefab-item_export",24195264834695170,"","Export","","Экспорт",""
-"editor_level-preview_label",24195264847278080,"","Label ","","Подпись",""
-"editor_level-preview_description",24195264847278081,"","Description","","Описание",""
-"editor_level-resource-item_name",24195264859860992,"","Label","","Подпись",""
-"editor_level-theme-item_name",24195264868249600,"","Label","","Подпись",""
 "editor_level-theme-item_export",24195264868249601,"","Export","","Экспорт",""
-"editor_log-list-item_message-text",24195264872443904,"","Status: File saved, eq=453, w=&quot;test&quot;","","Статус: файл сохранён, eq=453, w=«test»",""
-"editor_modification-item_text",24195264880832512,"","Label","","Подпись",""
-"editor_parent-selector-item_name",24195264889221120,"","Label","","Подпись",""
-"editor_prefab-library-item_name",24195264893415424,"","Label","","Подпись",""
 "editor_prefab-library-item_in-level",24195264893415425,"","In Level","","В уровне",""
 "editor_prefab-library-item_delete",24195264893415426,"","Delete","","Удалить",""
-"editor_rule-issue-item_rule-key",24195264905998336,"","rule_key","","rule_key",""
-"editor_rule-issue-item_rule-path",24195264905998337,"","Level.Path","","Level.Path",""
-"editor_rule-issue-item_rule-value",24195264905998338,"","= value","","= значение",""
 "editor_rule-issue-item_rule-fix",24195264905998339,"","Fix","","Исправить",""
 "editor_source-item_source-label",24195264910192640,"","Source","","Источник",""
 "editor_source-item_inspector-text-single",24195264910192641,"","Where it came from...","","Откуда взято...",""
-"editor_source-item_inspector-text-localized-summary",24195264910192642,"","No languages yet","","Языков пока нет",""
 "editor_source-item_inspector-text-localized-edit",24195264910192643,"","Edit Localized Text...","","Править локализованный текст...",""
 "editor_source-item_source-remove",24195264910192644,"","Remove Source","","Убрать источник",""
-"editor_theme-library-item_name",24195264918581248,"","Label","","Подпись",""
 "editor_theme-library-item_in-level",24195264918581249,"","In Level","","В уровне",""
 "editor_theme-library-item_delete",24195264918581250,"","Delete","","Удалить",""
-"editor_timeline-item_timeline-item-label",24195264922775552,"","Object_10","","Object_10",""
-"editor_timeline-lane-group-text_group-name",24195264926969856,"","Group Name","","Имя группы",""
-"editor_timeline-lane-text_track-10",24195264931164160,"","Track_10","","Track_10",""
 "editor_alignment-value-view_presets",24195264935358464,"","Presets","","Заготовки",""
 "editor_audio-effect-toggle-view_value",24195264943747072,"","Enabled","","Включено",""
 "editor_color3-value-view_value-type",24195264947941376,"","Type","","Тип",""
@@ -1532,7 +1476,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "op_level_delete_object",24195448188694538,"","Delete Object","","Удалить объект",""
 "op_level_fix_rules",24195448188694539,"","Fix Rules","","Исправить правила",""
 "op_level_paste_objects",24195448188694540,"","Paste Objects","","Вставить объекты",""
-"op_level_raw_edit",24195448188694541,"","Raw Edit","","Правка Raw",""
+"op_level_raw_edit",24195448188694541,"","Raw Data Edit","","Правка сырых данных",""
 "op_level_settings_frame_duration",24195448188694542,"","Settings Frame Duration","","Длина уровня в кадрах",""
 "op_level_settings_framerate",24195448188694543,"","Settings Framerate","","Частота кадров уровня",""
 "op_level_settings_seed",24195448188694544,"","Settings Seed","","Сид настроек",""
@@ -1571,7 +1515,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "op_level_delete_audio_track",24195448188694577,"","Delete Audio Track","","Удаление дорожки",""
 "op_level_paste_audio_track",24195448188694578,"","Paste Audio Track","","Вставка дорожки",""
 "op_level_beat_add",24195448188694579,"","Beat Add","","Добавление сегмента",""
-"op_level_beat_bpm",24195448188694580,"","Beat Bpm","","BPM сегмента",""
+"op_level_beat_bpm",24195448188694580,"","Beat Bpm","","УВМ сегмента",""
 "op_level_beat_color",24195448188694581,"","Beat Color","","Цвет сегмента",""
 "op_level_beat_name",24195448188694582,"","Beat Name","","Имя сегмента",""
 "op_level_beat_offset",24195448188694583,"","Beat Offset","","Смещение сегмента",""
@@ -1729,21 +1673,21 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "editor_rules_ids-changed",24195448239026182,"","Rules: resource ids changed while fixing, reload the level so textures, fonts and audio resolve against the new ids","","Правила: при исправлении изменились идентификаторы ресурсов — перезагрузите уровень, чтобы текстуры, шрифты и аудио разрешались по новым id",""
 "editor_rules_discarded",24195448239026183,"","Rules: the level changed, the analysis was discarded","","Правила: уровень изменился, проверка отброшена",""
 "editor_ping_not-on-frame",24195448239026184,"","Nothing to ping - the selection isn't on this frame","","Нечего показать — выделенного нет на этом кадре",""
-"editor_raw_level-gone",24195448239026185,"","Raw: no level is open any more, the edits were dropped","","Raw: уровень уже закрыт, правки отброшены",""
-"editor_raw_applied",24195448239026186,"","Raw: applied {0} change(s) to the level","","Raw: в уровень внесено изменений: {0}",""
-"editor_raw_ids-changed",24195448239026187,"","Raw: resource ids changed, reload the level so textures, fonts and audio resolve against the new ids","","Raw: идентификаторы ресурсов изменились — перезагрузите уровень, чтобы текстуры, шрифты и аудио разрешались по новым id",""
-"editor_raw_discarded",24195448239026188,"","Raw: the level changed, the raw edits were discarded","","Raw: уровень изменился, правки отброшены",""
+"editor_raw_level-gone",24195448239026185,"","Raw: no level is open any more, the edits were dropped","","Сырые данные: уровень уже закрыт, правки отброшены",""
+"editor_raw_applied",24195448239026186,"","Raw: applied {0} change(s) to the level","","Сырые данные: в уровень внесено изменений: {0}",""
+"editor_raw_ids-changed",24195448239026187,"","Raw: resource ids changed, reload the level so textures, fonts and audio resolve against the new ids","","Сырые данные: идентификаторы ресурсов изменились — перезагрузите уровень, чтобы текстуры, шрифты и аудио разрешались по новым id",""
+"editor_raw_discarded",24195448239026188,"","Raw: the level changed, the raw edits were discarded","","Сырые данные: уровень изменился, правки отброшены",""
 "editor_generators_no-languages",24195448239026189,"","No languages yet","","Языков пока нет",""
 "editor_history_undo",24195448239026190,"","Undo {0}","","Отменить: {0}",""
 "editor_history_redo",24195448239026191,"","Redo {0}","","Повторить: {0}",""
 "editor_prefab-mode_inactive",24195448239026192,"","Not editing a Prefab","","Префаб не редактируется",""
 "editor_beat_min-taps",24195448239026193,"","Tap at least {0} times before committing.","","Отбейте минимум {0} раз, прежде чем применять.",""
-"editor_beat_no-tempo",24195448239026194,"","These taps describe no tempo - play the track and tap along with it, so the taps land on different frames.","","Эта отбивка не описывает темп — запустите трек и отбивайте вместе с ним, чтобы удары попадали на разные кадры.",""
-"editor_beat_created",24195448239026195,"","Beat segment created at {0}: {1:0.##} BPM ({2:0.#} frames off per tap on average).","","Сегмент бита создан на кадре {0}: {1:0.##} BPM (в среднем {2:0.#} кадров расхождения на удар).",""
-"editor_beat_no-room-playhead",24195448239026196,"","No room for another beat segment - everything from the playhead to the end of the level is covered already.","","Нет места для ещё одного сегмента бита — всё от плейхеда до конца уровня уже занято.",""
-"editor_beat_no-room-frame",24195448239026197,"","No room for a beat segment at frame {0}.","","Нет места для сегмента бита на кадре {0}.",""
+"editor_beat_no-tempo",24195448239026194,"","These taps describe no tempo - play the track and tap along with it, so the taps land on different frames.","","Эти удары не описывают темп — запустите трек и отбивайте вместе с ним, чтобы удары попадали на разные кадры.",""
+"editor_beat_created",24195448239026195,"","Beat segment created at {0}: {1:0.##} BPM ({2:0.#} frames off per tap on average).","","Сегмент ритма создан на кадре {0}: {1:0.##} УВМ (в среднем {2:0.#} кадров расхождения на удар).",""
+"editor_beat_no-room-playhead",24195448239026196,"","No room for another beat segment - everything from the playhead to the end of the level is covered already.","","Нет места для ещё одного сегмента ритма — всё от плейхеда до конца уровня уже занято.",""
+"editor_beat_no-room-frame",24195448239026197,"","No room for a beat segment at frame {0}.","","Нет места для сегмента ритма на кадре {0}.",""
 "editor_beat_moved",24195448239026198,"","Frame {0} is inside another segment - created at {1} instead.","","Кадр {0} находится внутри другого сегмента — создан на {1}.",""
-"editor_beat_no-taps",24195448239026199,"","No taps yet","","Отбивки пока нет",""
+"editor_beat_no-taps",24195448239026199,"","No taps yet","","Ударов пока нет",""
 "editor_generators_none-available",24195448239026200,"","No generators available","","Нет доступных генераторов",""
 "mod_content_remover",24195448239026201,"","Content Remover","","Удаление контента",""
 "mod_framerate_remap",24195448239026202,"","Framerate Remap","","Смена частоты кадров",""
@@ -1812,9 +1756,9 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "cmd_editor_gizmo-pivot",24195448239026265,"","Gizmo Pivot","","Гизмо опоры",""
 "cmd_editor_gizmo-magnet",24195448239026266,"","Gizmo Magnet","","Магнит гизмо",""
 "editor_raw_no-types",24195448239026267,"","nothing constructible fits this slot","","для этого слота нет подходящего типа",""
-"editor_raw_inserted",24195448239026268,"","Raw: inserted a {0} into {1}","","Raw: в {1} вставлено {0}",""
-"editor_raw_unavailable",24195448239026269,"","Raw: editing needs an open level and is unavailable inside Prefab Mode","","Raw: для правки нужен открытый уровень, и она недоступна в режиме префаба",""
-"editor_raw_field-error",24195448239026270,"","Raw: {0} - {1}","","Raw: {0} — {1}",""
+"editor_raw_inserted",24195448239026268,"","Raw: inserted a {0} into {1}","","Сырые данные: в {1} вставлено {0}",""
+"editor_raw_unavailable",24195448239026269,"","Raw: editing needs an open level and is unavailable inside Prefab Mode","","Сырые данные: для правки нужен открытый уровень, и она недоступна в режиме префаба",""
+"editor_raw_field-error",24195448239026270,"","Raw: {0} - {1}","","Сырые данные: {0} — {1}",""
 "editor_effects_exported-library",24195448239026271,"","Effect exported to the device library.","","Эффект экспортирован в библиотеку устройства.",""
 "editor_prefabs_vgp-unreadable",24195448239026272,"","Could not read that .vgp. {0}","","Не удалось прочитать .vgp. {0}",""
 "editor_prefabs_imported",24195448239026273,"","Imported Afterbeat prefab '{0}' ({1} object(s)).","","Импортирован префаб Afterbeat «{0}» ({1} объект(ов)).",""
@@ -1845,12 +1789,12 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "field_common_rounded",24195448243220499,"","Rounded","","Скругление",""
 "field_common_temperature",24195448243220500,"","Temperature","","Температура",""
 "field_common_tint",24195448243220501,"","Tint","","Оттенок",""
-"gen_level_empty",24195448243220502,"","Empty","","Пусто",""
+"gen_level_empty",24195448243220502,"","Empty","","Пустой",""
 "gen_section_main",24195448243220503,"","Section Main","","Основное",""
 "gen_section_additional",24195448243220504,"","Section Additional","","Дополнительно",""
 "gen_level_audio_file",24195448243220505,"","Audio File","","Аудиофайл",""
 "gen_audio_waveform",24195448243220506,"","Audio Waveform","","Форма волны",""
-"gen_beat_flash",24195448243220507,"","Beat Flash","","Вспышка по биту",""
+"gen_beat_flash",24195448243220507,"","Beat Flash","","Вспышка по ритму",""
 "gen_bullet_homing",24195448243220508,"","Bullet Homing","","Самонаводящиеся пули",""
 "gen_bullet_laser_sweep",24195448243220509,"","Bullet Laser Sweep","","Лазерный луч",""
 "gen_bullet_rain",24195448243220510,"","Bullet Rain","","Дождь из пуль",""
@@ -1886,7 +1830,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "graph_modification_target_missing",24195448243220540,"","Modification Target Missing","","Цель переопределения не найдена",""
 "graph_id_counter_behind",24195448243220541,"","Id Counter Behind","","Счётчик Id отстал",""
 "graph_unresolved_reference",24195448243220542,"","Unresolved Reference","","Неразрешённая ссылка",""
-"graph_beat_segments_overlap",24195448243220543,"","Beat Segments Overlap","","Сегменты бита пересекаются",""
+"graph_beat_segments_overlap",24195448243220543,"","Beat Segments Overlap","","Сегменты ритма пересекаются",""
 "rule_level_frame",24195448243220544,"","Level Frame","","Кадр уровня",""
 "rule_object_id_valid",24195448243220545,"","Object Id Valid","","Корректный Id объекта",""
 "rule_parent_object_id_valid",24195448243220546,"","Parent Object Id Valid","","Корректный Id родителя",""
@@ -1998,7 +1942,7 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "enum_effect-shape-spread-type_loop",24199554886266903,"","Loop","","Зациклить",""
 "enum_effect-shape-spread-type_ping-pong",24199554886266904,"","Ping Pong","","Туда-обратно",""
 "enum_effect-shape-spread-type_sine",24199554886266905,"","Sine","","Синус",""
-"enum_film-grain-type_none",24199554886266906,"","None","","Нет",""
+"enum_film-grain-type_none",24199554886266906,"","None","","Ничего",""
 "enum_film-grain-type_thin1",24199554886266907,"","Thin1","","Тонкое 1",""
 "enum_film-grain-type_thin2",24199554886266908,"","Thin2","","Тонкое 2",""
 "enum_film-grain-type_medium1",24199554886266909,"","Medium1","","Среднее 1",""
@@ -2020,8 +1964,309 @@ Picking an ease with several keyframes selected applies to all of them as a <b>s
 "enum_gradient-interpolation-mode_blend",24199554886266925,"","Blend","","Смешение",""
 "enum_gradient-interpolation-mode_fixed",24199554886266926,"","Fixed","","Фиксированный",""
 "enum_gradient-interpolation-mode_perceptual-blend",24199554886266927,"","Perceptual Blend","","Перцептивное смешение",""
-"enum_screen-limit-type_none",24199554886266928,"","None","","Нет",""
+"enum_screen-limit-type_none",24199554886266928,"","None","","Ничего",""
 "enum_screen-limit-type_fixed",24199554886266929,"","Fixed","","Фиксированный",""
 "enum_screen-limit-type_bounds",24199554886266930,"","Bounds","","Границы",""
 "hint_gen_section_main",24203421778702336,"","The parameters that decide what this generator produces. Start here.","","Параметры, определяющие, что генератор создаёт. Начинайте отсюда.",""
 "hint_gen_section_additional",24203421812256768,"","Refinements on top of the main parameters. Defaults here are usually fine.","","Уточнения поверх основных параметров. Значения по умолчанию здесь обычно подходят.",""
+"editor_guidelines-area_editor",24242780778782720,"","Editor","","Редактор",""
+"editor_guidelines-area_editor-settings",24242780820725760,"","Editor Settings","","Настройки редактора",""
+"editor_guidelines-area_gen",24242780820725761,"","Generators","","Генераторы",""
+"editor_guidelines-area_level",24242780820725762,"","Level","","Уровень",""
+"editor_guidelines-area_level-preview",24242780824920064,"","Level Preview","","Карточка уровня",""
+"editor_guidelines-area_mod",24242780824920065,"","Modifiers","","Модификаторы",""
+"editor_guidelines-area_settings",24242780824920066,"","Settings","","Настройки",""
+"editor_multi-select_count",24242780829114368,"","Selected ({0})","","Выбрано ({0})",""
+"editor_level-rules_analyze",24242780829114369,"","Analyze","","Проверить",""
+"editor_level-rules_re-analyze",24242780829114370,"","Re-analyze","","Проверить заново",""
+"editor_level-rules_not-analyzed",24242780829114371,"","Not analyzed","","Не проверено",""
+"editor_level-rules_not-analyzed-prefab",24242780829114372,"","Not analyzed (unavailable while editing a Prefab)","","Не проверено (недоступно при редактировании префаба)",""
+"editor_level-rules_all-clear",24242780829114373,"","All clear","","Замечаний нет",""
+"editor_level-rules_issues",24242780829114374,"","{0} issue(s):","","Замечаний: {0}:",""
+"editor_level-rules_count-error",24242780829114375,"","{0} error(s)","","ошибок: {0}",""
+"editor_level-rules_count-warning",24242780829114376,"","{0} warning(s)","","предупреждений: {0}",""
+"editor_level-rules_count-advice",24242780829114377,"","{0} advice","","советов: {0}",""
+"editor_level-rules_count-graph",24242780829114378,"","{0} graph","","по графу: {0}",""
+"editor_inspector-beat-taps_count",24242780829114379,"","{0} taps collected (left panel)","","Набрано ударов: {0} (левая панель)",""
+"editor_theme-ref_unnamed",24242780829114380,"","(unnamed)","","(без имени)",""
+"editor_metadata-logo_no-level",24242780829114381,"","No level loaded","","Уровень не загружен",""
+"editor_metadata-logo_loaded",24242780829114382,"","{0} - {1}x{2}","","{0} — {1}×{2}",""
+"editor_metadata-logo_missing",24242780829114383,"","{0} - file not found","","{0} — файл не найден",""
+"editor_raw-status_preparing",24242780829114384,"","Preparing a draft...","","Готовится черновик…",""
+"editor_raw-status_editing",24242780829114385,"","Editing - no changes yet","","Правка — изменений пока нет",""
+"editor_raw-status_editing-changes",24242780829114386,"","Editing - {0} change(s), not applied","","Правка — изменений: {0}, не применены",""
+"editor_raw-status_read-only-unavailable",24242780829114387,"","Read only - editing is unavailable here","","Только чтение — правка здесь недоступна",""
+"game_game-result_win",24242780829114388,"","Win","","Победа",""
+"game_game-result_lose",24242780829114389,"","Lose","","Поражение",""
+"editor_shape-editor_shape-id",24242780829114390,"","Shape Id: {0}","","Id фигуры: {0}",""
+"editor_shape-editor_point-index",24242780829114391,"","Point {0}","","Точка {0}",""
+"editor_shape-editor_place-points",24242780829114392,"","Place points, then connect three of them to make a triangle.","","Поставьте точки, затем соедините три из них — получится треугольник.",""
+"editor_shape-editor_on-save",24242780829114393,"","On save: {0}.","","При сохранении: {0}.",""
+"editor_theme-editor_theme-id",24242780833308672,"","Theme Id: {0}","","Id темы: {0}",""
+"editor_theme-editor_color-index",24242780833308673,"","Color: {0}","","Цвет: {0}",""
+"editor_effect-editor_effect-id",24242780833308674,"","Effect Id: {0}","","Id эффекта: {0}",""
+"editor_effect-editor_effect-id-was",24242780833308675,"","Effect Id: {0} (was {1})","","Id эффекта: {0} (был {1})",""
+"editor_curve-editor_angle",24242780833308676,"","Angle Curve","","Кривая угла",""
+"editor_curve-editor_scale-x",24242780833308677,"","Scale Curve X","","Кривая масштаба X",""
+"editor_curve-editor_scale-y",24242780833308678,"","Scale Curve Y","","Кривая масштаба Y",""
+"editor_gradient-editor_color",24242780833308679,"","Color Gradient","","Градиент цвета",""
+"editor_search-title_audio",24242780833308680,"","Select Audio","","Выбор аудио",""
+"editor_search-title_audio-track",24242780833308681,"","Go to Audio Track","","Перейти к аудиодорожке",""
+"editor_search-title_command",24242780833308682,"","Run Command","","Выполнить команду",""
+"editor_search-title_ease",24242780833308683,"","Select Ease","","Выбор сглаживания",""
+"editor_search-title_effect",24242780833308684,"","Select Effect","","Выбор эффекта",""
+"editor_search-title_font",24242780833308685,"","Select Font","","Выбор шрифта",""
+"editor_search-title_object",24242780833308686,"","Select Object","","Выбор объекта",""
+"editor_search-title_prefab",24242780833308687,"","Select Prefab","","Выбор префаба",""
+"editor_search-title_shape",24242780833308688,"","Select Shape","","Выбор фигуры",""
+"editor_search-title_texture",24242780833308689,"","Select Texture","","Выбор текстуры",""
+"editor_search-title_theme",24242780833308690,"","Select Theme","","Выбор темы",""
+"editor_search-action_open",24242780833308691,"","Open","","Открыть",""
+"editor_search-action_select",24242780833308692,"","Select","","Выбрать",""
+"editor_search-action_execute",24242780833308693,"","Execute","","Выполнить",""
+"editor_search-type_audio-track",24242780833308694,"","Audio Track","","Аудиодорожка",""
+"editor_search-type_command",24242780833308695,"","Command","","Команда",""
+"editor_search-option_none",24242780833308696,"","Nothing","","Ничего",""
+"editor_search-option_null",24242780833308697,"","Nothing","","Ничего",""
+"editor_search-option_prefab-root",24242780833308698,"","Prefab Root","","Корень префаба",""
+"editor_search-option_camera",24242780833308699,"","Camera","","Камера",""
+"enum_search-domain_object",24242780833308700,"","Object","","Объект",""
+"enum_search-domain_audio-track",24242780833308701,"","Audio Track","","Аудиодорожка",""
+"enum_search-domain_command",24242780833308702,"","Command","","Команда",""
+"enum_search-domain_shape",24242780833308703,"","Shape","","Фигура",""
+"enum_search-domain_texture",24242780833308704,"","Texture","","Текстура",""
+"enum_search-domain_font",24242780833308705,"","Font","","Шрифт",""
+"enum_search-domain_audio",24242780833308706,"","Audio","","Аудио",""
+"enum_search-domain_theme",24242780833308707,"","Theme","","Тема",""
+"enum_search-domain_effect",24242780833308708,"","Effect","","Эффект",""
+"enum_search-domain_prefab",24242780837502976,"","Prefab","","Префаб",""
+"enum_search-domain_ease",24242780837502977,"","Ease","","Сглаживание",""
+"enum_search-origin_game",24242780837502978,"","Game","","Игра",""
+"enum_search-origin_level",24242780837502979,"","Level","","Уровень",""
+"enum_search-content-kind_rect",24242780837502980,"","Rect","","Прямоугольник",""
+"enum_search-content-kind_shape",24242780837502981,"","Shape","","Фигура",""
+"enum_search-content-kind_text",24242780837502982,"","Text","","Текст",""
+"enum_search-content-kind_effect",24242780837502983,"","Effect","","Эффект",""
+"enum_search-content-kind_prefab",24242780837502984,"","Prefab","","Префаб",""
+"enum_search-content-kind_audio-track",24242780837502985,"","Audio Track","","Аудиодорожка",""
+"enum_age-rating_unrated",24242780837502986,"","Not rated","","Без рейтинга",""
+"enum_age-rating_everyone",24242780837502987,"","3+","","3+",""
+"enum_age-rating_age6",24242780837502988,"","6+","","6+",""
+"enum_age-rating_age12",24242780837502989,"","12+","","12+",""
+"enum_age-rating_age16",24242780837502990,"","16+","","16+",""
+"enum_age-rating_age18",24242780837502991,"","18+","","18+",""
+"enum_control-device_keyboard-mouse",24242780837502992,"","Keyboard & Mouse","","Клавиатура и мышь",""
+"enum_control-device_touchscreen",24242780837502993,"","Touchscreen","","Сенсорный экран",""
+"enum_control-device_gamepad",24242780837502994,"","Gamepad","","Геймпад",""
+"enum_control-device_device-gyro",24242780837502995,"","Motion Sensor","","Датчик движения",""
+"enum_resource-type_bytes",24242780837502996,"","Bytes","","Байты",""
+"enum_resource-type_text",24242780837502997,"","Text","","Текст",""
+"enum_resource-type_texture",24242780837502998,"","Texture","","Текстура",""
+"enum_resource-type_audio",24242780837502999,"","Audio","","Аудио",""
+"enum_resource-type_font",24242780837503000,"","Font","","Шрифт",""
+"term_glossary_level",24244430985748480,"","Level","","Уровень",""
+"term_glossary_object",24244430985748481,"","Object","","Объект",""
+"term_glossary_shape",24244430985748482,"","Shape","","Фигура",""
+"term_glossary_collider",24244430985748483,"","Collider","","Коллайдер",""
+"term_glossary_prefab",24244430985748484,"","Prefab","","Префаб",""
+"term_glossary_prefab-mode",24244430985748485,"","Prefab Mode","","Режим префаба",""
+"term_glossary_effect",24244430985748486,"","Effect","","Эффект",""
+"term_glossary_theme",24244430985748487,"","Theme","","Тема",""
+"term_glossary_frame",24244430985748488,"","Frame","","Кадр",""
+"term_glossary_key",24244430985748489,"","Keyframe","","Ключ",""
+"term_glossary_track",24244430985748490,"","Track","","Дорожка",""
+"term_glossary_timeline",24244430985748491,"","Timeline","","Таймлайн",""
+"term_glossary_span",24244430985748492,"","Span","","Промежуток",""
+"term_glossary_anchor",24244430985748493,"","Anchor","","Якорь",""
+"term_glossary_playhead",24244430985748494,"","Playhead","","Плейхед",""
+"term_glossary_layer",24244430985748495,"","Layer","","Слой",""
+"term_glossary_pivot",24244430985748496,"","Pivot","","Пивот",""
+"term_glossary_beat",24244430985748497,"","Beat","","Ритм",""
+"term_glossary_beat-segment",24244430985748498,"","Beat Segment","","Сегмент ритма",""
+"term_glossary_bpm",24244430985748499,"","BPM","","УВМ",""
+"term_glossary_tap",24244430985748500,"","Tap","","Удар",""
+"term_glossary_marker",24244430985748501,"","Marker","","Маркер",""
+"term_glossary_checkpoint",24244430985748502,"","Checkpoint","","Чекпоинт",""
+"term_glossary_ease",24244430985748503,"","Ease","","Сглаживание",""
+"term_glossary_generator",24244430985748504,"","Generator","","Генератор",""
+"term_glossary_modifier",24244430985748505,"","Modifier","","Модификатор",""
+"term_glossary_gizmo",24244430985748506,"","Gizmo","","Гизмо",""
+"term_glossary_snapping",24244430985748507,"","Snapping","","Привязка",""
+"term_glossary_raw",24244430985748508,"","Raw Data","","Сырые данные",""
+"term_glossary_seed",24244430985748509,"","Seed","","Сид",""
+"term_glossary_inframe",24244430985748510,"","Inframe Object","","Внутрикадровый объект",""
+"hint_editor_glossary_header",24242780841697299,"","Glossary","","Словарь терминов",""
+"hint_editor_glossary_body",24242780850085888,"","<b>Level</b> — Everything one playthrough is made of: objects, audio, events and its own resources.
+
+<b>Object</b> — One authored thing on the timeline, with a lifetime, a transform and a parent.
+
+<b>Shape</b> — Real geometry an object draws - not a picture. Around 500 are generated by the game.
+
+<b>Collider</b> — What an object is HIT by. It need not agree with what the object draws.
+
+<b>Prefab</b> — A reusable template of objects, placed into a level as many times as needed.
+
+<b>Prefab Mode</b> — Editing a template's own content instead of the level around it.
+
+<b>Effect</b> — A spawner: it produces its own objects every frame from a few parameters.
+
+<b>Theme</b> — A palette a level refers to by index, so recolouring is one edit rather than hundreds.
+
+<b>Frame</b> — The unit of level time. A frame is a cell, and time is the boundary between two of them.
+
+<b>Keyframe</b> — One authored value at one frame. What lies between two keys is interpolated.
+
+<b>Track</b> — One animatable property's own row of keys - position, rotation, volume.
+
+<b>Timeline</b> — The frame axis the level is authored on, one tab per kind of content.
+
+<b>Span</b> — When an object exists: a start frame and a length, never an end frame.
+
+<b>Anchor</b> — An edge that follows its parent's own, so shrinking the parent carries the child with it.
+
+<b>Playhead</b> — The frame being shown right now.
+
+<b>Layer</b> — Draw order, and it is relative to the parent: a child's layer is added to its parent's.
+
+<b>Pivot</b> — The point an object rotates and scales about, in its own box.
+
+<b>Beat</b> — The music's own grid, authored by the level and read by nothing at playback.
+
+<b>Beat Segment</b> — One stretch of constant tempo, with its own tempo, phase and bar length.
+
+<b>BPM</b> — Beats per minute - how fast one beat segment runs.
+
+<b>Tap</b> — One press while tapping a tempo in. Enough of them describe a beat segment.
+
+<b>Marker</b> — A named point on the level's own ruler, for finding a place again.
+
+<b>Checkpoint</b> — Where a death sends the player back to.
+
+<b>Ease</b> — How a value moves from this key to the next one.
+
+<b>Generator</b> — Authoring automation: it produces level content from a few parameters.
+
+<b>Modifier</b> — A generator that edits or removes what is already there instead of adding.
+
+<b>Gizmo</b> — The drag handles drawn on the selected object in the viewport.
+
+<b>Snapping</b> — Pulling a drag onto something: other content under the magnet, the music under the beat toggle.
+
+<b>Raw Data</b> — The whole saved model as one editable tree. Nothing here is validated, on purpose.
+
+<b>Seed</b> — The number every random value in a level is resolved from, so a run replays the same.
+
+<b>Inframe Object</b> — An object an effect spawned. The engine owns it; it cannot be selected or edited.","","<b>Уровень</b> — Всё, из чего состоит один заход: объекты, аудио, события и собственные ресурсы.
+
+<b>Объект</b> — Одна авторская сущность на таймлайне: со своим временем жизни, трансформом и родителем.
+
+<b>Фигура</b> — Настоящая геометрия, которую рисует объект, а не картинка. Около 500 штук игра генерирует сама.
+
+<b>Коллайдер</b> — То, чем объект бьётся. Может не совпадать с тем, что объект рисует.
+
+<b>Префаб</b> — Переиспользуемый шаблон объектов, который ставится в уровень сколько угодно раз.
+
+<b>Режим префаба</b> — Правка содержимого шаблона вместо уровня вокруг него.
+
+<b>Эффект</b> — Порождатель: каждый кадр создаёт собственные объекты по нескольким параметрам.
+
+<b>Тема</b> — Палитра, на которую уровень ссылается по индексу: перекрасить — одна правка, а не сотня.
+
+<b>Кадр</b> — Единица времени уровня. Кадр — это клетка, а время — граница между двумя клетками.
+
+<b>Ключ</b> — Одно авторское значение на одном кадре. Между двумя ключами значение интерполируется.
+
+<b>Дорожка</b> — Ряд ключей одного анимируемого свойства: позиция, поворот, громкость.
+
+<b>Таймлайн</b> — Ось кадров, на которой авторится уровень: по вкладке на каждый вид содержимого.
+
+<b>Промежуток</b> — Когда объект существует: стартовый кадр и длина, но не конечный кадр.
+
+<b>Якорь</b> — Край, который следует за краем родителя: сожми родителя — ребёнок поедет с ним.
+
+<b>Плейхед</b> — Кадр, который показывается прямо сейчас.
+
+<b>Слой</b> — Порядок отрисовки, и он относительный: слой ребёнка складывается со слоем родителя.
+
+<b>Пивот</b> — Точка, вокруг которой объект вращается и масштабируется, в его собственном прямоугольнике.
+
+<b>Ритм</b> — Собственная сетка музыки: её задаёт автор, и во время игры её никто не читает.
+
+<b>Сегмент ритма</b> — Один участок постоянного темпа со своим темпом, фазой и длиной такта.
+
+<b>УВМ</b> — Ударов в минуту — насколько быстро идёт сегмент ритма.
+
+<b>Удар</b> — Одно нажатие, когда вы отстукиваете темп. Достаточное их число описывает сегмент ритма.
+
+<b>Маркер</b> — Именованная точка на линейке уровня, чтобы вернуться в нужное место.
+
+<b>Чекпоинт</b> — Место, куда игрока возвращает смерть.
+
+<b>Сглаживание</b> — Как значение движется от этого ключа к следующему.
+
+<b>Генератор</b> — Автоматизация авторинга: делает содержимое уровня по нескольким параметрам.
+
+<b>Модификатор</b> — Генератор, который правит или удаляет уже существующее вместо того, чтобы добавлять.
+
+<b>Гизмо</b> — Ручки перетаскивания, нарисованные на выделенном объекте во вьюпорте.
+
+<b>Привязка</b> — Притягивание перетаскивания: к содержимому — под магнитом, к музыке — под переключателем ритма.
+
+<b>Сырые данные</b> — Вся сохраняемая модель одним правимым деревом. Здесь ничего не проверяется, и это намеренно.
+
+<b>Сид</b> — Число, из которого выводится всё случайное в уровне: заход воспроизводится один в один.
+
+<b>Внутрикадровый объект</b> — Объект, порождённый эффектом. Им владеет движок: его нельзя выделить или править.",""
+"enum_color-type_value",24284414636191744,"","Value","","Значение",""
+"enum_color-type_theme-ref",24284414665551872,"","Theme Reference","","Ссылка на тему",""
+"enum_color-type_random-min-max",24284414665551873,"","Random Min-Max","","Случайное от-до",""
+"enum_float-type_value",24284414665551874,"","Value","","Значение",""
+"enum_float-type_random-min-max",24284414665551875,"","Random Min-Max","","Случайное от-до",""
+"enum_float-type_random-min-max-step",24284414665551876,"","Random Min-Max Step","","Случайное от-до с шагом",""
+"enum_vector-type_value",24284414665551877,"","Value","","Значение",""
+"enum_vector-type_random-rect",24284414665551878,"","Random in Rect","","Случайное в прямоугольнике",""
+"enum_vector-type_random-rect-step",24284414665551879,"","Random in Rect, Step","","Случайное в прямоугольнике с шагом",""
+"enum_vector-type_random-circle",24284414665551880,"","Random in Circle","","Случайное в круге",""
+"enum_string-type_value",24284414665551881,"","Plain","","Обычный",""
+"enum_string-type_localized",24284414665551882,"","Localized","","Локализованный",""
+"enum_license-type_no-specified",24284414665551883,"","Not specified","","Не указана",""
+"enum_license-type_typical",24284414665551884,"","Standard","","Стандартная",""
+"enum_license-type_custom",24284414665551885,"","Custom","","Своя",""
+"enum_framerate-target_default",24284414665551886,"","Default","","По умолчанию",""
+"enum_framerate-target_screen-hz",24284414665551887,"","Screen Hz","","Частота экрана",""
+"enum_framerate-target_fixed",24284414665551888,"","Fixed","","Фиксированная",""
+"enum_anti-aliasing-type_none",24284414665551889,"","None","","Ничего",""
+"enum_anti-aliasing-type_msaa",24284414669746176,"","MSAA","","MSAA",""
+"enum_anti-aliasing-type_fxaa",24284414669746177,"","FXAA","","FXAA",""
+"enum_content-descriptor_violence",24284414669746178,"","Violence","","Насилие",""
+"enum_content-descriptor_blood",24284414669746179,"","Blood","","Кровь",""
+"enum_content-descriptor_language",24284414669746180,"","Strong Language","","Ненормативная лексика",""
+"enum_content-descriptor_sexual-content",24284414669746181,"","Sexual Content","","Сцены сексуального характера",""
+"enum_content-descriptor_substances",24284414669746182,"","Drugs & Alcohol","","Наркотики и алкоголь",""
+"enum_content-descriptor_gambling",24284414669746183,"","Gambling","","Азартные игры",""
+"enum_content-descriptor_horror",24284414669746184,"","Horror","","Ужасы",""
+"enum_content-descriptor_flashing-lights",24284414669746185,"","Flashing Lights","","Мигающий свет",""
+"enum_content-descriptor_loud-audio",24284414669746186,"","Loud Audio","","Громкий звук",""
+"enum_typical-license-type_proprietary",24289481032462336,"","All rights reserved","","Все права защищены",""
+"enum_typical-license-type_unlicensed",24289481057628160,"","Unlicense (public domain)","","Unlicense (общественное достояние)",""
+"enum_typical-license-type_mit",24289481057628161,"","MIT","","MIT",""
+"enum_typical-license-type_gpl-3-0",24289481057628162,"","GPL-3.0","","GPL-3.0",""
+"enum_typical-license-type_agpl-3-0",24289481057628163,"","AGPL-3.0","","AGPL-3.0",""
+"enum_typical-license-type_lgpl-3-0",24289481057628164,"","LGPL-3.0","","LGPL-3.0",""
+"enum_typical-license-type_apache-2-0",24289481057628165,"","Apache-2.0","","Apache-2.0",""
+"enum_typical-license-type_sil-ofl-1-1",24289481057628166,"","SIL OFL 1.1","","SIL OFL 1.1",""
+"enum_typical-license-type_cc0-1-0",24289481057628167,"","CC0 1.0","","CC0 1.0",""
+"enum_typical-license-type_cc-by-4-0",24289481057628168,"","CC BY 4.0","","CC BY 4.0",""
+"enum_typical-license-type_cc-by-sa-4-0",24289481057628169,"","CC BY-SA 4.0","","CC BY-SA 4.0",""
+"enum_typical-license-type_cc-by-nc-4-0",24289481057628170,"","CC BY-NC 4.0","","CC BY-NC 4.0",""
+"enum_typical-license-type_cc-by-nc-sa-4-0",24289481057628171,"","CC BY-NC-SA 4.0","","CC BY-NC-SA 4.0",""
+"enum_typical-license-type_cc-by-nd-4-0",24289481057628172,"","CC BY-ND 4.0","","CC BY-ND 4.0",""
+"enum_typical-license-type_cc-by-nc-nd-4-0",24289481057628173,"","CC BY-NC-ND 4.0","","CC BY-NC-ND 4.0",""
+"enum_typical-license-type_cc-by-3-0",24289481057628174,"","CC BY 3.0","","CC BY 3.0",""
+"enum_typical-license-type_cc-by-sa-3-0",24289481057628175,"","CC BY-SA 3.0","","CC BY-SA 3.0",""
+"enum_typical-license-type_cc-by-nc-3-0",24289481057628176,"","CC BY-NC 3.0","","CC BY-NC 3.0",""
+"enum_typical-license-type_cc-by-nc-sa-3-0",24289481057628177,"","CC BY-NC-SA 3.0","","CC BY-NC-SA 3.0",""
+"enum_typical-license-type_cc-by-nd-3-0",24289481057628178,"","CC BY-ND 3.0","","CC BY-ND 3.0",""
+"enum_typical-license-type_cc-by-nc-nd-3-0",24289481057628179,"","CC BY-NC-ND 3.0","","CC BY-NC-ND 3.0",""
+"settings_level-settings_license-typical-open",24292442525659136,"","Read","","Читать",""
+"settings_level-settings_license-typical-open-tooltip",24292442596962304,"","Open the selected licence's text in a browser.","","Открыть текст выбранной лицензии в браузере.",""

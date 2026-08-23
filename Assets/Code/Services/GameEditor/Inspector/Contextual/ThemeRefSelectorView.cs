@@ -8,6 +8,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
@@ -56,8 +57,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private int _selectedIndex;
         private Action<int> _onPicked;
 
-        public ThemeRefSelectorView(GameData gameData, GameResources gameResources, EditorSettings editorSettings, VisualElement root) : base(root)
+        private readonly ILocalizedText _text;
+
+        public ThemeRefSelectorView(GameData gameData, GameResources gameResources,
+            EditorSettings editorSettings, ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _gameData = gameData;
             _gameResources = gameResources;
             _editorSettings = editorSettings;
@@ -169,20 +174,20 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                     _cells[i].SetBorderColor(Color.clear, 0f);
             }
 
-            _indexLabel.text = $"Index: {_selectedIndex}";
+            _indexLabel.text = _text.Get("editor_theme-ref-index_label", _selectedIndex);
             _indexField.SetValueWithoutNotify(_selectedIndex);
             SetSwatch(_currentSwatch, ResolveColor(_globalFrame, _selectedIndex));
 
             if (!_gameData.ValidLevel)
             {
-                RefreshSide(null, _prevThemeLabel, _prevSwatch, "None prev");
-                RefreshSide(null, _nextThemeLabel, _nextSwatch, "None next");
+                RefreshSide(null, _prevThemeLabel, _prevSwatch, "editor_theme-ref-prev_theme");
+                RefreshSide(null, _nextThemeLabel, _nextSwatch, "editor_theme-ref-next_theme");
                 return;
             }
 
             GetSurroundingThemeIds(_globalFrame, out var prevId, out var nextId);
-            RefreshSide(prevId, _prevThemeLabel, _prevSwatch, "None prev");
-            RefreshSide(nextId, _nextThemeLabel, _nextSwatch, "None next");
+            RefreshSide(prevId, _prevThemeLabel, _prevSwatch, "editor_theme-ref-prev_theme");
+            RefreshSide(nextId, _nextThemeLabel, _nextSwatch, "editor_theme-ref-next_theme");
         }
 
         // Prev = latest ThemeState at-or-before `frame`, Next = earliest strictly after - read
@@ -213,17 +218,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // alone made every game-defined prev/next side read as "not found" even when it resolves
         // and renders fine. The display NAME still needs ThemeDisplayUtils, since Matrices itself
         // carries no names (unmanaged).
-        private void RefreshSide(ThemeId? themeId, Label themeLabel, VisualElement swatch, string noneText)
+        private void RefreshSide(ThemeId? themeId, Label themeLabel, VisualElement swatch, string noneKey)
         {
             if (themeId == null || !_gameData.LevelState.Themes.Matrices.TryGetValue(themeId.Value, out var matrix))
             {
-                themeLabel.text = noneText;
+                themeLabel.text = _text.Get(noneKey);
                 swatch.style.display = DisplayStyle.None;
                 return;
             }
 
             var hasName = ThemeDisplayUtils.TryGetName(_gameData, _gameResources, themeId.Value, out var name);
-            var themeName = hasName && !string.IsNullOrEmpty(name) ? name : "(unnamed)";
+            var themeName = hasName && !string.IsNullOrEmpty(name)
+                ? name
+                : _text.Get("editor_theme-ref_unnamed");
             themeLabel.text = $"{themeName} ({themeId.Value.value})";
 
             var value = matrix[_selectedIndex];

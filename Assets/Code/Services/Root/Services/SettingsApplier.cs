@@ -20,7 +20,6 @@ namespace BH.Services.Root.Services
         private readonly GameData _gameData;
         private readonly LevelPlayerSettings _playerSettings;
         private readonly LocalizationService _localization;
-        private readonly TextRegistry _textRegistry;
         private readonly LevelPlayer _player;
         private readonly AntiAliasingApplier _antiAliasing;
         private readonly LocalizationTextService _localizedText;
@@ -29,13 +28,12 @@ namespace BH.Services.Root.Services
         private float _renderScaleBeforeApply;
 
         public SettingsApplier(GameData gameData, LevelPlayerSettings playerSettings,
-            LocalizationService localization, TextRegistry textRegistry, LevelPlayer player,
+            LocalizationService localization, LevelPlayer player,
             AntiAliasingApplier antiAliasing, LocalizationTextService localizedText)
         {
             _gameData = gameData;
             _playerSettings = playerSettings;
             _localization = localization;
-            _textRegistry = textRegistry;
             _player = player;
             _antiAliasing = antiAliasing;
             _localizedText = localizedText;
@@ -105,14 +103,15 @@ namespace BH.Services.Root.Services
         }
 
         // The whole of "the language changed" from the game's point of view. Level text needs no walk
-        // of its own: TextRegistry re-resolves in place and bumps every version, and TextsProvider
-        // already recopies a slot whose version moved, so the next Apply picks it up. The glyph cache
-        // does need a nudge, because the character set it warmed is itself localized.
+        // of its own: LevelState's TextsGroup re-resolves in place, which moves each entry's content
+        // hash, and TextsProvider already recopies a slot whose version moved, so the next Apply picks
+        // it up. The glyph cache does need a nudge, because the character set it warmed is itself
+        // localized.
         private void UpdateLanguage(GeneralSettings generalSettings)
         {
             if (!_localization.Apply(generalSettings)) return;
 
-            _textRegistry.RefreshLanguage();
+            _gameData.LevelState.Texts.RefreshLanguage();
             ApplyUnityLocale();
 
             // Last, and that ordering is the contract: everything listening re-resolves keys, and a
@@ -156,7 +155,16 @@ namespace BH.Services.Root.Services
                 if (separator > 0) locale = locales.GetLocale(new LocaleIdentifier(code[..separator]));
             }
 
-            locale ??= locales.GetLocale(new LocaleIdentifier(ValueRules.DefaultLanguageCode));
+            // The fallback is SILENT on screen and indistinguishable from "the language never
+            // changed", which is exactly what a settings file holding a code no locale answers to
+            // looks like - the UI simply reads English and nothing says why. One line here is the
+            // difference between that and a diagnosis.
+            if (locale == null)
+            {
+                locale = locales.GetLocale(new LocaleIdentifier(ValueRules.DefaultLanguageCode));
+                BHLogger.LogWarning<SettingsApplier>($"No locale ships for '{code}', so the UI falls " +
+                                                     $"back to '{ValueRules.DefaultLanguageCode}' whatever the setting says.");
+            }
 
             if (locale == null || locale == LocalizationSettings.SelectedLocale) return;
 

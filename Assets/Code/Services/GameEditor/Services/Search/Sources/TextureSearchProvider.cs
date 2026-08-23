@@ -33,8 +33,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         public override SearchDomain Domain => SearchDomain.Texture;
-        public override string PickerTitle => "Select Texture";
-        public override string ActionLabel => "Open";
+        public override string PickerTitleKey => "editor_search-title_texture";
+        public override string ActionLabelKey => "editor_search-action_open";
 
         // Level alone, which is what hides the origin chips and the badge here: with an empty game
         // tier a "Game" chip could only ever empty the list. Flipping this to All is the whole change

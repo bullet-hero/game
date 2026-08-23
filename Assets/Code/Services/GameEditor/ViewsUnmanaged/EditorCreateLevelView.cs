@@ -10,7 +10,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;

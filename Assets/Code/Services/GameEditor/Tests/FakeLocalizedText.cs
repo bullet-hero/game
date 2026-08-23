@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using UniRx;
 
 namespace BH.Services.GameEditor.Tests

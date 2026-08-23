@@ -1,4 +1,4 @@
-using BH.Core.Utils;
+﻿using BH.Core.Utils;
 using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Controls.Modes;
 using BH.Services.Shared.Avatars;
@@ -98,7 +98,10 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ResponseCurve_KeepsDirectionAndEndpoints()
         {
-            var value = new float2(0.6f, 0.8f);
+            // Length 0.5, deliberately NOT 1: a curve only bends deflections INSIDE the unit disc,
+            // and a full-length vector is the one input pow() leaves alone by definition - asserted
+            // on its own below.
+            var value = new float2(0.3f, 0.4f);
 
             var linear = ControlInputMath.ApplyResponseCurve(value, 1f);
             AssertClose(value, linear);

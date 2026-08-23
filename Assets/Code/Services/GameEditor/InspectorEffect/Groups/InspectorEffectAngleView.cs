@@ -1,4 +1,5 @@
-﻿using BH.Core.Extensions;
+﻿using BH.Core.Models.Groups;
+using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GameEditor.Base;
@@ -14,7 +15,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -83,10 +84,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private EffectData _draft;
         public bool IsBind { get; private set; }
 
+        private readonly ILocalizedText _loc;
+
         public InspectorEffectAngleView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor,
             ILocalizedText loc, LocalizedBinder binder)
         {
+            _loc = loc;
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
@@ -111,11 +115,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _curveRow.Add(_curveEdit);
             _foldout.Add(_curveRow);
 
-            var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout);
+            var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout, _loc);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
-            var angleARow = CreateFloatRow("Angle", settings, _foldout);
+            var angleARow = CreateFloatRow("Angle", settings, _foldout, _loc);
             _angleARow = angleARow.row; _angleALabel = angleARow.label; _angleAView = angleARow.view;
-            var angleBRow = CreateFloatRow("Angle B", settings, _foldout);
+            var angleBRow = CreateFloatRow("Angle B", settings, _foldout, _loc);
             _angleBRow = angleBRow.row; _angleBView = angleBRow.view;
 
             _typeChoices.Register().AddTo(_disposables);
@@ -127,26 +131,26 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, VisualElement parent)
+        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
+            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
         }
-        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent)
+        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, view);
@@ -185,7 +189,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             var state = new EffectAngleState(effectData.Angle);
             _currentType = state.type;
-            _curve = EffectCurveRegistry.ExtractAngle(effectData.Angle) ?? new CurveValue();
+            _curve = CurvesGroup.ExtractAngle(effectData.Angle) ?? new CurveValue();
             _speedRange = state.speedRange.ToIVector2();
             _angleA = state.angleA.ToIFloat();
             _angleB = state.angleB.ToIFloat();
@@ -242,7 +246,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnCurveEditClicked()
         {
             if (!IsBind) return;
-            _curveEditor.Open("Angle Curve", _curve).Subscribe(value =>
+            _curveEditor.Open("editor_curve-editor_angle", _curve).Subscribe(value =>
             {
                 _curve = value;
                 RefreshCurveSummary();

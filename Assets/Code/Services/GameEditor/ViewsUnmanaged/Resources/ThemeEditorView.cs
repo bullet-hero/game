@@ -7,6 +7,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine;
@@ -49,8 +50,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private int _selectedIndex;
         private Action _onSaved;
 
-        public ThemeEditorView(LevelThemesService themesService, EditorSettings editorSettings, VisualElement root) : base(root)
+        private readonly ILocalizedText _text;
+
+        public ThemeEditorView(LevelThemesService themesService, EditorSettings editorSettings,
+            ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _themesService = themesService;
             _editorSettings = editorSettings;
 
@@ -173,8 +178,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             }
 
             var hasSelection = _selectedIndex >= 0;
-            _selectedIndexLabel.text = hasSelection ? $"Color: {_selectedIndex}" : "Color: —";
-            _themeIdLabel.text = _themeId.IsEnabled() ? $"Theme Id: {_themeId.value}" : "Theme Id: (new)";
+            _selectedIndexLabel.text = hasSelection
+                ? _text.Get("editor_theme-editor_color-index", _selectedIndex)
+                : _text.Get("settings_level-settings_theme-editor-color-index");
+            _themeIdLabel.text = _themeId.IsEnabled()
+                ? _text.Get("editor_theme-editor_theme-id", _themeId.value)
+                : _text.Get("settings_level-settings_theme-editor-theme-id");
             _regenerateId.style.display = _originalThemeId.IsEnabled() ? DisplayStyle.Flex : DisplayStyle.None;
 
             _colorWheel.SetWheelEnabled(hasSelection);

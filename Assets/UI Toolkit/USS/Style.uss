@@ -692,13 +692,29 @@
 }
 
 
+/* A FLEX ITEM'S `min-width` DEFAULTS TO `auto`, WHICH MEANS "never narrower than my content" - so a
+   dropdown asking for `width: 100%` inside a row that also holds a `?` button asks for the panel's
+   whole width PLUS the button, cannot shrink back, and pushes the row wider than the panel. What the
+   author sees is not a clipped control but a whole settings tab that scrolls sideways.
+
+   `min-width: 0` on the field and on its input is the whole fix: `width: 100%` then behaves as a
+   flex BASIS that shrinking may take back, which is what it was always meant to be here. The
+   ellipsis is the other half - a long localized choice ("Случайное от-до с шагом") must elide inside
+   the control rather than set its width. */
 .dropdown2 {
     align-self: center;
     margin: 2px 0 2px 0;
     padding: 0 4px 0 2px;
     width: 100%;
+    min-width: 0;
     min-height: var(--size-dropdown-min-height);
     font-size: var(--size-text-min);
+}
+
+.dropdown2 .unity-base-popup-field__text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .dropdown2 .unity-base-popup-field__label {
@@ -719,6 +735,7 @@
     border-color: var(--color-field-background);
     border-radius: var(--radius-field);
     margin: 0 0 0 2px;
+    min-width: 0;
 }
 .dropdown2:enabled:hover .unity-popup-field__input {
     transition-duration: var(--transition-duration);

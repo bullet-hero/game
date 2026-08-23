@@ -5,7 +5,7 @@ using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -29,19 +29,26 @@ namespace BH.Services.GameEditor.Inspector.Contextual
     {
         private static readonly List<string> ModeChoices = new()
         {
-            nameof(GradientInterpolationMode.Blend), nameof(GradientInterpolationMode.Fixed), nameof(GradientInterpolationMode.PerceptualBlend),
+            nameof(GradientInterpolationMode.Blend), nameof(GradientInterpolationMode.Fixed),
+            nameof(GradientInterpolationMode.PerceptualBlend),
         };
+
         // The offered values, in the order the dropdown lists them - the wrapper reads
         // the selection back BY INDEX into this, never by parsing the (translated) text.
-        private static readonly GradientInterpolationMode[] GradientInterpolationModeValues = { GradientInterpolationMode.Blend, GradientInterpolationMode.Fixed, GradientInterpolationMode.PerceptualBlend };
+        private static readonly GradientInterpolationMode[] GradientInterpolationModeValues =
+        {
+            GradientInterpolationMode.Blend, GradientInterpolationMode.Fixed, GradientInterpolationMode.PerceptualBlend
+        };
 
         private static readonly List<string> ColorSpaceChoices = new()
         {
             nameof(GradientColorSpace.Gamma), nameof(GradientColorSpace.Linear),
         };
+
         // The offered values, in the order the dropdown lists them - the wrapper reads
         // the selection back BY INDEX into this, never by parsing the (translated) text.
-        private static readonly GradientColorSpace[] GradientColorSpaceValues = { GradientColorSpace.Gamma, GradientColorSpace.Linear };
+        private static readonly GradientColorSpace[] GradientColorSpaceValues =
+            { GradientColorSpace.Gamma, GradientColorSpace.Linear };
 
 
         private readonly Label _title;
@@ -67,9 +74,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly CompositeDisposable _disposables = new(8);
         private Subject<GradientValue> _valueChanged;
 
+        // Held, not just handed on to the dropdowns: the modal's own title is a KEY the caller
+        // passes, so it is resolved here rather than by whoever opened it.
+        private readonly ILocalizedText _loc;
+
         public GradientEditorView(EditorSettings editorSettings, VisualElement root,
             ILocalizedText loc, LocalizedBinder binder) : base(root)
         {
+            _loc = loc;
+
             _title = Root.Q<Label>("gradient-editor-title");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
@@ -80,7 +93,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             content.Add(_canvas);
 
             _colorDetailRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
-            _colorTimeField = new FloatField(loc.Get("field_common_time")) { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _colorTimeField = new FloatField(loc.Get("field_common_time"))
+                { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
             binder.BindLabel(_colorTimeField, "field_common_time");
             _colorField = new Vector3Field("RGB") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
             _colorTimeField.AddToClassList("field1");
@@ -90,9 +104,11 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             content.Add(_colorDetailRow);
 
             _alphaDetailRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
-            _alphaTimeField = new FloatField(loc.Get("field_common_time")) { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _alphaTimeField = new FloatField(loc.Get("field_common_time"))
+                { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
             binder.BindLabel(_alphaTimeField, "field_common_time");
-            _alphaValueField = new FloatField(loc.Get("field_common_alpha")) { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _alphaValueField = new FloatField(loc.Get("field_common_alpha"))
+                { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
             binder.BindLabel(_alphaValueField, "field_common_alpha");
             _alphaTimeField.AddToClassList("field1");
             _alphaValueField.AddToClassList("field1");
@@ -113,10 +129,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             content.Add(buttonRow);
 
             _mode = new DropdownField(loc.Get("field_common_mode"), new List<string>(ModeChoices), 0);
-            _modeChoices = new LocalizedEnumDropdown<GradientInterpolationMode>(_mode, loc, GradientInterpolationModeValues);
+            _modeChoices =
+                new LocalizedEnumDropdown<GradientInterpolationMode>(_mode, loc, GradientInterpolationModeValues);
             binder.BindLabel(_mode, "field_common_mode");
-            _colorSpace = new DropdownField(loc.Get("field_common_color-space"), new List<string>(ColorSpaceChoices), 0);
-            _colorSpaceChoices = new LocalizedEnumDropdown<GradientColorSpace>(_colorSpace, loc, GradientColorSpaceValues);
+            _colorSpace = new DropdownField(loc.Get("field_common_color-space"), new List<string>(ColorSpaceChoices),
+                0);
+            _colorSpaceChoices =
+                new LocalizedEnumDropdown<GradientColorSpace>(_colorSpace, loc, GradientColorSpaceValues);
             binder.BindLabel(_colorSpace, "field_common_color-space");
             _mode.AddToClassList("dropdown1");
             _colorSpace.AddToClassList("dropdown1");
@@ -143,6 +162,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _colorSpaceChoices.Register().AddTo(_disposables);
             _colorSpace.SubscribeCallbackValue(OnEnumChanged).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -150,6 +170,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _valueChanged?.Dispose();
             _canvas.Dispose();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -164,12 +185,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         /// or until a subsequent Open call supersedes this one. Subscribe fresh on every call to
         /// Open, same as CurveEditorView.
         /// </summary>
-        public IObservable<GradientValue> Open(string title, GradientValue current)
+        public IObservable<GradientValue> Open(string titleKey, GradientValue current)
         {
             _valueChanged?.OnCompleted();
             _valueChanged = new Subject<GradientValue>();
 
-            _title.text = title;
+            _title.text = _loc.Get(titleKey);
             _canvas.SetValue(current);
             _modeChoices.SetValueWithoutNotify(current.Mode);
             _colorSpaceChoices.SetValueWithoutNotify(current.ColorSpace);
@@ -191,11 +212,14 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             // happened to hold, since nothing meaningful reads it back.
             _canvas.SetSelectedColor(_colorTimeField.value, new Color4Value(c.x, c.y, c.z, 1f));
         }
+
         private void OnAlphaDetailChanged()
         {
             _canvas.SetSelectedAlpha(_alphaTimeField.value, Mathf.Clamp01(_alphaValueField.value));
         }
+
         private void OnEnumChanged(ChangeEvent<string> evt) => Commit();
+
         private void OnCanvasChanged()
         {
             RefreshDetailFields();
@@ -205,8 +229,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private void RefreshDetailFields()
         {
             var kind = _canvas.SelectedKind;
-            _colorDetailRow.style.display = kind == GradientEditCanvas.StopKind.Color ? DisplayStyle.Flex : DisplayStyle.None;
-            _alphaDetailRow.style.display = kind == GradientEditCanvas.StopKind.Alpha ? DisplayStyle.Flex : DisplayStyle.None;
+            _colorDetailRow.style.display =
+                kind == GradientEditCanvas.StopKind.Color ? DisplayStyle.Flex : DisplayStyle.None;
+            _alphaDetailRow.style.display =
+                kind == GradientEditCanvas.StopKind.Alpha ? DisplayStyle.Flex : DisplayStyle.None;
             _removeKey.SetEnabled(kind != GradientEditCanvas.StopKind.None);
             _addColorKey.SetEnabled(_canvas.ColorCount < ValueRules.MaxGradientKeys);
             _addAlphaKey.SetEnabled(_canvas.AlphaCount < ValueRules.MaxGradientKeys);
@@ -216,7 +242,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
                 case GradientEditCanvas.StopKind.Color:
                     var colorKey = _canvas.SelectedColorKey;
                     _colorTimeField.SetValueWithoutNotify(colorKey.Time);
-                    _colorField.SetValueWithoutNotify(new Vector3(colorKey.Color4.R, colorKey.Color4.G, colorKey.Color4.B));
+                    _colorField.SetValueWithoutNotify(new Vector3(colorKey.Color4.R, colorKey.Color4.G,
+                        colorKey.Color4.B));
                     break;
                 case GradientEditCanvas.StopKind.Alpha:
                     var alphaKey = _canvas.SelectedAlphaKey;
@@ -233,7 +260,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             var mode = _modeChoices.Value.Value;
             var colorSpace = _colorSpaceChoices.Value.Value;
-            _valueChanged?.OnNext(new GradientValue(_canvas.CopyColorKeys(), _canvas.CopyAlphaKeys(), mode, colorSpace));
+            _valueChanged?.OnNext(new GradientValue(_canvas.CopyColorKeys(), _canvas.CopyAlphaKeys(), mode,
+                colorSpace));
         }
 
         private void OnCloseClicked(ClickEvent evt) => Hide();

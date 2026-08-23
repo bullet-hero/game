@@ -49,8 +49,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public event System.Action RepaintRequested;
 
         public override SearchDomain Domain => SearchDomain.Audio;
-        public override string PickerTitle => "Select Audio";
-        public override string ActionLabel => "Open";
+        public override string PickerTitleKey => "editor_search-title_audio";
+        public override string ActionLabelKey => "editor_search-action_open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
         public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 

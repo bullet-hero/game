@@ -3,9 +3,7 @@ using System.Linq;
 using BH.Core.Extensions;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
-using BH.Core.Services;
 using BH.SDK.Models.Enums.Text;
-using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
@@ -24,14 +22,14 @@ namespace BH.Core.Models.Groups
         public NativeListedHashMap<ObjectId, TextEffectKeyState> FillmentStates;
         public NativeListedHashMap<ObjectId, TextEffectKeyState> AppearingStates;
 
-        // The display string itself is NOT here - it lives in Core's TextRegistry, which every
+        // The display string itself is NOT here - it lives in LevelState's TextsGroup, which every
         // Add/Remove below writes through. This group is read by BuildInstancesJob, so it has to
         // stay unmanaged, and a string is not; keeping one as a FixedString made the SDK's character
-        // limit and the runtime's disagree and cost a copy of it per text per frame. The registry is
-        // threaded in as a parameter rather than held as a field for the same reason - see
-        // TextRegistry's own header.
+        // limit and the runtime's disagree and cost a copy of it per text per frame. That group is
+        // threaded in as a parameter rather than held as a field for the same reason, and passing it
+        // by value is safe - all of its state is behind references (see TextsGroup's own header).
 
-        public void AddDefault(TextObject textObject, int framerate, TextRegistry textRegistry)
+        public void AddDefault(TextObject textObject, int framerate, TextsGroup texts)
         {
             var textInstance = new TextInstance(textObject);
 
@@ -41,9 +39,9 @@ namespace BH.Core.Models.Groups
             var appearings = textObject.Appearings.Select(key => new TextEffectKeyState(key, framerate));
 
             TextInstances.Add(textObject.ObjectId, textInstance);
-            // The AUTHORED IString, not a resolved string: the registry keeps it so a language switch
+            // The AUTHORED IString, not a resolved string: the group keeps it so a language switch
             // can re-resolve in place instead of needing the level walked again.
-            textRegistry.Set(textObject.ObjectId, textObject.Text, textObject.AppearingMask);
+            texts.Set(textObject.ObjectId, textObject.Text, textObject.AppearingMask);
             ClrStates.AddRange(textObject.ObjectId, clr, textObject.Colors.Count);
             FontSizeStates.AddRange(textObject.ObjectId, fontSizes, textObject.FontSizes.Count);
             FillmentStates.AddRange(textObject.ObjectId, fillments, textObject.Fillments.Count);
@@ -60,25 +58,16 @@ namespace BH.Core.Models.Groups
         // the key even at count 0; here it has to be said out loud, and leaving either line out
         // crashes the job the moment an avatar or an overlay enters the frame.
         public void AddInframe(ObjectId objectId, TextInstance textInstance,
-            string text, float4 color, FloatKeyState fontSize, TextRegistry textRegistry)
+            string text, float4 color, FloatKeyState fontSize, TextsGroup texts)
         {
             TextInstances.Add(objectId, textInstance);
-            textRegistry.Set(objectId, text, TextRules.AppearingMask_Default);
+            texts.Set(objectId, text, TextRules.AppearingMask_Default);
             var colorState = Color4KeyState.GetValue(color);
             ClrStates.Add(objectId, colorState);
             FontSizeStates.Add(objectId, fontSize);
             FillmentStates.AddRange(objectId);
             AppearingStates.AddRange(objectId);
         }
-        /// <summary> Overwrites an existing object's authored display text
-        /// (e.g. after editing TextObject.Text in the editor) - use Add/AddInframe when the object doesn't have an entry yet. </summary>
-        public void SetText(ObjectId objectId, IString text, TextRegistry textRegistry)
-            => textRegistry.SetText(objectId, text);
-        
-        /// <summary> Overwrites an existing object's appearing mask, keeping its text. </summary>
-        public void SetAppearingMask(ObjectId objectId, string mask, TextRegistry textRegistry)
-            => textRegistry.SetMask(objectId, mask);
-        
         /// <summary> Overwrites an existing object's cached WordWrap
         /// (TextInstance is a read-modify-write value struct, not a reference). </summary>
         public void SetWordWrap(ObjectId objectId, bool wordWrap)
@@ -105,10 +94,10 @@ namespace BH.Core.Models.Groups
             instance.FontResourceId = fontResourceId;
             TextInstances[objectId] = instance;
         }
-        public void Remove(ObjectId objectId, TextRegistry textRegistry)
+        public void Remove(ObjectId objectId, TextsGroup texts)
         {
             TextInstances.Remove(objectId);
-            textRegistry.Remove(objectId);
+            texts.Remove(objectId);
             ClrStates.Remove(objectId);
             FontSizeStates.Remove(objectId);
             FillmentStates.Remove(objectId);

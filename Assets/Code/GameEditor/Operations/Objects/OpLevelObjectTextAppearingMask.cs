@@ -6,7 +6,7 @@ using BH.SDK.Models.Objects;
 namespace BH.GameEditor.Operations.Objects
 {
     // Unlike every other text field this one is a string, so its runtime half lives in Core's
-    // TextRegistry rather than in the unmanaged TextInstance - same split, and for the same reason,
+    // TextsGroup rather than in the unmanaged TextInstance - same split, and for the same reason,
     // as the text itself (see OpLevelObjectText).
 
     public class OpLevelObjectTextAppearingMask : EditObjectOperation<string, TextObject>
@@ -20,8 +20,8 @@ namespace BH.GameEditor.Operations.Objects
 
         public override bool ActiveState => true;
         protected override string GetValue(ref LevelState levelState)
-            => StateBuilder.Texts.TryGet(ObjectId, out var entry) ? entry.Mask : string.Empty;
+            => levelState.Texts.TryGet(ObjectId, out var entry) ? entry.Mask : string.Empty;
         protected override void SetValue(ref LevelState levelState, string value)
-            => levelState.TextInstances.SetAppearingMask(ObjectId, value, StateBuilder.Texts);
+            => levelState.Texts.SetMask(ObjectId, value);
     }
 }

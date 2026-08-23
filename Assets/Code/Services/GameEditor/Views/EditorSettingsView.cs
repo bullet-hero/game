@@ -40,7 +40,6 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _close;
         private readonly Button _quit;
         private readonly Button _openGameFolder;
-        private readonly Toggle _renderInframes;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
 
         // The debounced settings write, SettingsView's own shape: a preference edited here lands in
@@ -72,7 +71,6 @@ namespace BH.Services.GameEditor.Views
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
             _openGameFolder = Root.Q<Button>("open-game-folder");
-            _renderInframes = Root.Q<Toggle>("game-editor-render-inframes");
 
             _settingsSaveRunner = new AsyncRunner(SaveSettings);
 
@@ -91,7 +89,6 @@ namespace BH.Services.GameEditor.Views
             _openGameFolder.SubscribeCallback<ClickEvent>(OpenGameFolder).AddTo(_disposables);
             _openGameFolder.SetEnabled(PathUtils.CanOpenFolder);
 
-            _renderInframes.SubscribeCallbackValue<bool>(OnRenderInframesChanged).AddTo(_disposables);
             _settingsSaveRunner.AddTo(_disposables);
 
             _buttonGroupWrapper.Add(Root, "home", "home-view");
@@ -116,10 +113,6 @@ namespace BH.Services.GameEditor.Views
         {
             base.ShowImpl();
 
-            // Pushed on every open rather than once: a reset from the game's own Settings screen
-            // rewrites the whole model behind this screen's back (SettingsView.Reset).
-            _renderInframes.SetValueWithoutNotify(_gameData.Settings.GameEditor.RenderInframes);
-
             if (_playData.levelInitialized)
             {
                 _close.style.display = DisplayStyle.Flex;
@@ -139,11 +132,6 @@ namespace BH.Services.GameEditor.Views
         // The hierarchy reads this live off GameData, so nothing has to be pushed at it - but the
         // tree is rebuilt from a composition signature that only moves when a frame is simulated,
         // and SettingsChanged is what tells a paused editor the filter itself changed.
-        private void OnRenderInframesChanged(ChangeEvent<bool> evt)
-        {
-            _gameData.Settings.GameEditor.RenderInframes = evt.newValue;
-            _settingsSaveRunner.CallAsync();
-        }
         private async UniTask SaveSettings(CancellationToken token)
         {
             await _fileLoader.DebounceSave(BasePathType.PersistentData, FileNames.SettingsFileName,

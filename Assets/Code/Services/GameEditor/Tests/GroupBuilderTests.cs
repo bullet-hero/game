@@ -43,7 +43,7 @@ namespace BH.Services.GameEditor.Tests
             public Fixture()
             {
                 var settings = ScriptableObject.CreateInstance<LevelEditorSettings>();
-                var builder = new LevelStateBuilder(null, null, null, null, null);
+                var builder = new LevelStateBuilder(null, null, null, null);
                 var materializer = new PrefabMaterializer(builder, null);
 
                 Pool = new OperationPool(settings, builder, materializer);

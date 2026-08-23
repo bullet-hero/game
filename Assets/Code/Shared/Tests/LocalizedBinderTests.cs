@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Shared.Utils;
 using NUnit.Framework;
 using UniRx;
 using UnityEngine.UIElements;
 
-namespace BH.Services.Shared.Tests
+namespace BH.Shared.Tests
 {
     // The two things worth pinning about text built in C#: it follows a language change, and it
     // stops following an element that is gone. Everything else here is arithmetic on key strings.

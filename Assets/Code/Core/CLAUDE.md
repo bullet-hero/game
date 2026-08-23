@@ -71,6 +71,8 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `[StructLayout(Explicit)]` fixed-buffer struct `ColorType.ThemeRef` resolves against, one per
   `ThemeId`, held in `ThemesGroup.Matrices`), `TimeData`.
 - **Models/Groups/** — the `LevelState` sub-structs, one per data domain (see "Groups" below).
+  Most are `unmanaged` because a job takes them whole; `TextsGroup`/`CurvesGroup` are the two managed
+  ones, holding the level data no job reads.
 - **Models/Instances/** — small per-object runtime-only structs cached alongside keyframe data
   (`RectInstance`'s cached frame/time range, `AudioInstance`, `EffectInstance`'s spawn-time flag,
   `TextInstance`). Audio *effect* state is not an instance struct — it lives as one
@@ -208,7 +210,15 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
 `LevelState` (`Assets/Code/Core/LevelState.cs`) is the root runtime struct — one instance lives for
 the whole app session (constructed once in `RootScope`/wherever `LevelPlayer` is composed) and is
 mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, each an independent
-`IDisposable` wrapper around one or more `NativeCollections`:
+`IDisposable` wrapper around one or more collections.
+
+**`LevelState` is deliberately NOT `unmanaged`, and nothing needs it to be.** It is a field on
+`GameData` that everything takes as `ref LevelState`, and no job ever receives it — jobs take the
+individual groups (`BuildInstancesJob`'s `RectInstancesGroup`/`ShapeInstancesGroup`/
+`EffectInstancesGroup`/`TextInstancesGroup`, `BuildAudioJob`'s `AudioGroup`, …). So **those** groups
+must stay unmanaged, and the level's managed data lives in managed groups *beside* them rather than
+as fields on the groups it belongs to. That is the whole reason `Texts`/`Curves` exist as separate
+groups; it is a job-boundary constraint, not a statement about where the data belongs.
 
 - `Settings` (`SettingsGroup`) — `Framerate` + the level's resolved random `Seed` (see
   "Determinism" below; never zero once resolved).
@@ -257,16 +267,53 @@ mutated in place as levels open/close. It's a flat bag of `Group` sub-structs, e
   consumers.
 - `Audio` (`AudioGroup`) — one `AudioInstance` + optional `AudioEffectsInstance` per `AudioId`, plus
   keyframed volume/stereo-pan.
+- `Texts` (`TextsGroup`) and `Curves` (`CurvesGroup`) — the two **managed** groups, holding the level
+  data that cannot be `unmanaged`: a text object's display string and appearing mask
+  (`Dictionary<ObjectId, Entry>`) and an effect's curves/gradient (`Dictionary<EffectId, Entry>`).
+  They are groups of their own rather than fields on `TextInstances`/`EffectInstances` **because of
+  the job boundary, not the data**: those groups are handed to `BuildInstancesJob` as whole fields,
+  so they must stay unmanaged, while `LevelState` itself never enters a job and is therefore free to
+  hold managed groups beside them. Both are threaded into the owning group's write methods as a
+  parameter (`TextInstances.AddDefault(obj, framerate, texts)`, `EffectInstances.AddState(..., curves,
+  ...)`) so "keep the two in sync" is enforced by the signature rather than by a rule; passing them by
+  value is safe, since every piece of their state is behind a reference.
+  - **A `TextsGroup` entry's version is a content hash of `(Text, Mask)`, never a counter** — the same
+    call `EffectInstancesGroup` makes for its states, and here it is what makes the by-value copies
+    safe (a counter field would diverge per copy). Retyping the same string is deliberately not an
+    edit; a reused `ObjectId` across level loads matches a cached slot only when the text matches too.
+    `TextsGroup.NullVersion` (0) is `TextsProvider`'s "slot never written" sentinel, so
+    `GetContentHash` folds a zero hash to 1 — an entry hashing to 0 would make an unwritten slot look
+    current and leave it holding the previous string forever.
+  - An entry holds the **authored `IString`** beside the resolved string, which is what makes a
+    language switch free: `RefreshLanguage()` re-resolves in place, the hash moves, and the player's
+    slots recopy themselves because a moved version is already how they detect an edit. `Source` is
+    null for text handed over already resolved (the avatar's, rewritten every frame) — those are
+    skipped rather than wrapped in a `StringValue`, which would allocate one per text per frame for a
+    value no language can change.
+  - `CurvesGroup` replaced `CurveState`/`GradientState`, 128-byte unmanaged mirrors whose fixed size
+    was the only thing capping a curve at 4 keys and a gradient at 4 stops, and whose 512 bytes rode
+    through `EffectProperties` into the per-frame buffer for content that can only change through a
+    version bump. Every entry holds **both** forms — the SDK `CurveValue`/`GradientValue` the editor
+    edits and a save writes, and the `AnimationCurve`/`Gradient` the VFX graph is handed, converted
+    once on write. `EffectState.curvesHash` is the load-bearing companion: a version is a hash of the
+    state's bytes, so without folding the curve content back in, editing a curve would move no version
+    and the graph would keep playing the old one.
+  - Jobs never see either type. `GamePlayer`'s `TextsProvider`/`EffectsProvider` copy the group in at
+    the top of every `Apply` (rather than taking one at construction, which would outlive the
+    dictionary across a level load) and read it on the main thread only.
 - `CompositeShapes` (`CompositeShapeGroup`) — `NativeListedHashMap<ShapeId, TriangleShapeState>`,
   shared by both game-defined (`GameResources.CompositeShapes`) and level-defined
   (`srcLevel.Resources.CompositeShapes`) shapes — see `LevelStateBuilder.AddCompositeShapes`. Only
   collision reads it; a mesh is an engine object and lives in `ShapeMeshRegistry` instead.
 
 **Every Group follows the same shape**: a constructor taking capacities that allocates every
-`NativeCollection` with `Allocator.Persistent`, an `Add`/`AddDefault` (+ `AddInframe` where
-applicable) that populates it from an SDK source object, a `Remove`/`Clear`, and a `Dispose` that
-disposes every field. Copy this shape exactly for any new group — don't add a group-specific
-disposal pattern.
+collection (`Allocator.Persistent` for the unmanaged ones), an `Add`/`AddDefault` (+ `AddInframe`
+where applicable) that populates it from an SDK source object, a `Remove`/`Clear`, and a `Dispose`
+that disposes every field. Copy this shape exactly for any new group — don't add a group-specific
+disposal pattern. A **managed** group (`TextsGroup`, `CurvesGroup`) follows it too, with `Dispose()`
+clearing its dictionaries; what it must additionally guarantee is that it stays safe to copy by
+value, i.e. it holds no mutable value-type state of its own — the reason `TextsGroup` versions by
+content hash rather than by counter.
 
 **"Inframe" objects** are objects created live by the in-game level editor (not loaded from the
 level file) — see `AddInframeXxx`/`RemoveInframeXxx` on `LevelStateBuilder` and the matching
@@ -505,42 +552,12 @@ per-device preference) for a new level, a library export and the clipboard respe
   entry, then empty. It never gives up on showing something: a level authored in one language and
   read in another is the ordinary case, and a blank line explains nothing. No event here —
   `GameData.OnSettingsChanged` already exists, and `Services.Root`'s `SettingsApplier` is what turns
-  it into `SetLanguage` + `TextRegistry.RefreshLanguage`.
-- `EffectCurveRegistry` — per-`EffectId` curves and gradient, deliberately **outside** `LevelState`,
-  for the same reason `TextRegistry` is (below): a group is read by jobs and must stay unmanaged, an
-  `AnimationCurve` is managed. It replaced `CurveState`/`GradientState`, 128-byte unmanaged mirrors
-  whose fixed size was the only thing capping a curve at 4 keys and a gradient at 4 stops, and whose
-  512 bytes rode through `EffectProperties` into the per-frame buffer for content that can only
-  change through a version bump. Every entry holds **both** forms — the SDK `CurveValue`/
-  `GradientValue` the editor edits and a save writes, and the `AnimationCurve`/`Gradient` the VFX
-  graph is handed, converted once on write. `EffectState.curvesHash` is the load-bearing companion:
-  a version is a hash of the state's bytes, so without folding the curve content back in, editing a
-  curve would move no version and the graph would keep playing the old one. Every `AddState`/
-  `RemoveState`/`Clear` on `EffectInstancesGroup` takes the registry as a parameter so the two
-  cannot drift; owned by `LevelStateBuilder` and reachable as `StateBuilder.Curves`, exactly like
-  `Texts`.
-- `TextRegistry` — per-`ObjectId` display text, deliberately **outside** `LevelState`. A group is read
-  by jobs and must stay unmanaged, a string is managed, so the string moved out rather than the group
-  giving up either property (it used to be a `NativeHashMap<ObjectId, FixedString512Bytes>` on
-  `TextInstancesGroup`, which cost a 512-byte copy per text per frame and capped a text at whatever
-  fitted in UTF-8). Registry rather than group is the same distinction drawn above: a registry maps an
-  id to a live managed object. Every entry carries a **version** off one monotonic counter, so a
-  consumer caching a copy can tell a re-typed string from an unchanged one — retyping the same text
-  still bumps it, and `Clear()` deliberately does **not** rewind the counter, since ids repeat across
-  level loads. Owned by `LevelStateBuilder` and reachable as `StateBuilder.Texts`, because everything
-  that adds or removes a text object already goes through the builder.
-  - An entry holds the **authored `IString`** beside the resolved string, plus the object's
-    **appearing mask**. That is what makes a language switch free: `RefreshLanguage()` re-resolves in
-    place and bumps every version, and the player's slots recopy themselves because a moved version
-    is already how they detect an edit. `Source` is null for text handed over already resolved (the
-    avatar's, rewritten every frame) — those are skipped rather than wrapped in a `StringValue`,
-    which would allocate one per text per frame for a value no language can change.
-  - The mask shares the entry and the version deliberately: a second store would mean a second
-    counter that could disagree with this one about whether a slot is current.
-  - The glyph-atlas warm-up sets that used to be computed here (the old `FontCharacterCache`) are
-    now authored data: `LevelHints.FontCharacters` in the SDK, built by `BH.SDK.Services
-    .FontCharacterService`, refreshed by the editor on save and by the `gen_font_cache` generator on
-    demand. The runtime never recomputes them and treats an absent set as "warm nothing".
+  it into `SetLanguage` + `LevelState.Texts.RefreshLanguage`. `TextsGroup` holds a reference to this
+  service, which is why `LevelState`'s constructor takes one.
+  - The glyph-atlas warm-up sets that the old `FontCharacterCache` used to compute are now authored
+    data: `LevelHints.FontCharacters` in the SDK, built by `BH.SDK.Services.FontCharacterService`,
+    refreshed by the editor on save and by the `gen_font_cache` generator on demand. The runtime
+    never recomputes them and treats an absent set as "warm nothing".
 - `Services/Pools/BaseIdPool<TId>` subclasses (`InframeObjectIdPool`/`InframeEffectIdPool`) — issue/
   recycle the negative-range/Guid ids used by inframe objects (see "Inframe objects" above); `Get`/
   `Return` are the only entry points, never construct an inframe id by hand.
@@ -652,9 +669,12 @@ separate channels by argument position — hence the deleted `Utils/NoiseUtils.c
   shape-neutral name (`ShapeArc`, `ShapeHeight`), and every branch of `EffectMath.GetEffectShape`
   writes it — a branch that forgets inherits whatever the previous shape left there.
 - **Registries vs. Groups**: a Registry maps an id to a *live engine object/handle* (`Texture`,
-  `AudioClip`, `BatchMaterialID`) and is rebuilt on load; a Group holds *keyframe/config data* that
-  gets simulated per frame. Don't put engine object references inside a Group's `NativeCollections`
-  (they must stay `unmanaged`/Burst-compatible) — route through the appropriate Registry instead.
+  `AudioClip`, `BatchMaterialID`) loaded from outside the level model and rebuilt on load; a Group
+  holds the level's own data. Don't put engine object references inside a Group's
+  `NativeCollections` (those must stay `unmanaged`/Burst-compatible) — route through the appropriate
+  Registry instead. **"Managed" is not the dividing line**: a group whose data no job reads may be
+  managed (`TextsGroup`, `CurvesGroup`, which do hold `AnimationCurve`/`Gradient`). The line is
+  *whose data it is* — if it belongs to the level, it belongs in `LevelState`.
 
 ## Files that punch above their size (read before extending)
 

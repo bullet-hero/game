@@ -20,7 +20,7 @@ namespace BH.Core.Extensions
     /// mapping ever changes. Also includes the Color4State reverse converter (same reasoning as
     /// LevelStateValuesExtensions.ToIFloat/ToIVector2/ToIVector3, just for the effect-specific
     /// tagged types that live here instead). Curves and gradients are NOT converted back from
-    /// state - they never went in; the caller reads them from EffectCurveRegistry and passes them
+    /// state - they never went in; the caller reads them from LevelState's CurvesGroup and passes them
     /// to the three sub-shape converters that take one.
     /// </summary>
     public static class EffectStateValuesExtensions
@@ -67,7 +67,7 @@ namespace BH.Core.Extensions
             }
         }
 
-        // The curve/gradient argument comes from EffectCurveRegistry - a state no longer carries
+        // The curve/gradient argument comes from CurvesGroup - a state no longer carries
         // one, so the caller reads it by EffectId and hands it in. Null is legitimate for a state
         // whose type has no curve, and the switch simply never looks at it there.
 

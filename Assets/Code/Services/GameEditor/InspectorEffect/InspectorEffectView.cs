@@ -11,7 +11,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.InspectorEffect.Groups;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -89,8 +89,8 @@ namespace BH.Services.GameEditor.InspectorEffect
 
             _configView = new InspectorEffectConfigView(root, settings, editor, operationPool, gameData);
             _coreView = new InspectorEffectCoreView(root, settings, registryManager, picker, names,
-                editor, operationPool, gameData, gameResources);
-            _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
+                editor, operationPool, gameData, gameResources, loc);
+            _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData, loc);
             _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData, loc, binder);
             _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);
             _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);

@@ -115,6 +115,11 @@ gets its own instance:
     adding a `ShortcutId` const and a `ShortcutCatalog` row; the `.inputactions` asset is not
     involved any more. **Renaming an existing id is breaking** — every `settings.json` carrying it
     silently stops applying, so treat them like the SDK treats `Names`.
+- **Localization moved DOWN, to `Shared/Localization/`.** `ILocalizedText`, `EnumKeys`,
+  `LocalizedBinder` and `LocalizedEnumDropdown<T>` used to live here; they are `BH.Shared.Localization`
+  now, because the domain layer (`GameEditor`'s `Composites/Values/*ValueView`) has enum dropdowns a
+  player reads and cannot reference this assembly. Nothing about the contract changed - only which
+  asmdef owns it.
 - **`Utils/UIFocusUtils.cs`** — moved here from `Services.GameEditor` when the shortcut service did,
   since a service in this assembly cannot reach up into that one. `IsEditingText(root)` is what every
   polled shortcut handler guards on.
@@ -222,11 +227,27 @@ gets its own instance:
 
 ## Conventions specific to this folder
 
-- **This assembly has no `Tests/` directory yet.** Per root CLAUDE.md's Testing section, the
-  non-Unity-touching pieces here worth testing first are `Utils/UIUtils.cs` (pure math) and
-  `GameData`'s `Assert*`/`Set*`/`Clear*` triads — create `Assets/Code/Services/Shared/Tests/` and the
-  test file even without a `Services.Shared.Tests.asmdef`, and ask the author to add that asmdef
-  (Rule 5), rather than skipping the test.
+- **`Tests/` here is also where the project's LOCALIZATION LOCKS live**, which is unusual enough to
+  say out loud: two of them are not about this assembly at all, they are about the whole project's
+  text, and they sit here because `Services.Shared.Tests` is the only `includePlatforms: ["Editor"]`
+  test assembly that could be given the references they need.
+  - `LocalizationCoverageTests` reads FILES ONLY — authored `text`/`label`/`title`/`tooltip`/
+    `placeholder-text` with no binding, and key literals in this project's source that break the
+    grammar. It needs no reference to anything.
+  - `LocalizationTableTests` needs the TABLE, and therefore the `Unity.Localization` +
+    `Unity.Localization.Editor` + `Services.Editor` references this asmdef now carries. It asserts
+    "every key declared in code has an entry" and "every hint key in markup is valid and of one
+    kind" by CALLING the Editor tools (`LocalizationKeyAudit`, `HintKeyValidator`) rather than
+    rescanning: those own the rules about which literals count, which paths are skipped and which
+    keys are derived at runtime, and a second copy here would drift from the tool the author runs.
+  - Those references went in through the AssemblyBuilder asset
+    (`Assets/Code/Architecture/Services/Tests/Services.Shared.Tests.asset`), per the project
+    convention — never by hand-editing the asmdef's GUID list.
+  - Deliberately NOT asserted: orphan entries and retired term spellings. An entry can legitimately
+    be used from somewhere no scanner looks, and a wording call is not a defect; both stay reports
+    (`Audit Orphan Entries`, `Audit Terms`).
+- Per root CLAUDE.md's Testing section, the non-Unity-touching pieces here still worth covering are
+  `Utils/UIUtils.cs` (pure math) and `GameData`'s `Assert*`/`Set*`/`Clear*` triads.
 - **UniRx `Subject` vs. plain C# `event`**: `GameCycleService` follows the project-wide UniRx
   convention; `GameData.OnSettingsChanged` is a plain `event Action<UserSettings>` and is the one
   deliberate exception in this folder — match whichever pattern the file you're editing already uses,

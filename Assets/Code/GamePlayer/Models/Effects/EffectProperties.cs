@@ -71,7 +71,7 @@ namespace BH.GamePlayer.Models.Effects
         // ----------------------------------------------------------------------------------------
 
         // The four 128-byte curve/gradient fields that used to open this struct are gone - they
-        // are content, they now live in Core's EffectCurveRegistry as real AnimationCurve/Gradient
+        // are content, they now live in LevelState's CurvesGroup as real AnimationCurve/Gradient
         // objects, and carrying them here cost 512 of the struct's 800 bytes to move data that
         // cannot change without moving EffectControlData.StateVersion. Their property indexes still
         // exist (they still name a graph parameter); they simply address nothing in here - see
@@ -137,7 +137,7 @@ namespace BH.GamePlayer.Models.Effects
         public const int ByteSize = OffsetEnd1 + 4; // 4 padding
         
         // Not every property index addresses a field in here any more: a curve or a gradient is a
-        // managed object living in Core's EffectCurveRegistry, so its index has no data slot. Zero
+        // managed object living in LevelState's CurvesGroup, so its index has no data slot. Zero
         // cannot say that - it is a real dataIndex - and leaving those four entries at the default
         // would silently reinterpret whatever sits at offset 0 as a curve. Hence a sentinel, and a
         // check on the way in.
@@ -162,7 +162,7 @@ namespace BH.GamePlayer.Models.Effects
         }
 
         /// <summary> Does this property have a slot in this struct at all? False for the curve and
-        /// gradient properties, which live in EffectCurveRegistry instead. </summary>
+        /// gradient properties, which live in CurvesGroup instead. </summary>
         public static bool HasData(int propertyIndex) => Property2Data[propertyIndex] != NoData;
 
         public static unsafe T GetData<T>(ref EffectProperties properties, int propertyIndex) where T : unmanaged
@@ -170,7 +170,7 @@ namespace BH.GamePlayer.Models.Effects
             var dataIndex = Property2Data[propertyIndex];
             Assert.AreNotEqual(NoData, dataIndex,
                 $"Property {propertyIndex} has no data in {nameof(EffectProperties)} - " +
-                "curves and gradients live in EffectCurveRegistry");
+                "curves and gradients live in CurvesGroup");
 
             var offset = Offsets[dataIndex];
             fixed (EffectProperties* ptr = &properties)

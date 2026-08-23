@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cf0e2809389f0a488fa5b3a3e715b80, type: 3}
+  m_Name: LicenseInfoSettings
+  m_EditorClassIdentifier: GameEditor::BH.GameEditor.LicenseInfoSettings
+  _licenses:
+  - _type: 0
+    _url: 
+  - _type: 1
+    _url: https://choosealicense.com/licenses/unlicense/
+  - _type: 2
+    _url: https://choosealicense.com/licenses/mit/
+  - _type: 3
+    _url: https://choosealicense.com/licenses/gpl-3.0/
+  - _type: 4
+    _url: https://choosealicense.com/licenses/agpl-3.0/
+  - _type: 5
+    _url: https://choosealicense.com/licenses/lgpl-3.0/
+  - _type: 6
+    _url: https://www.apache.org/licenses/LICENSE-2.0
+  - _type: 7
+    _url: https://openfontlicense.org/open-font-license-official-text/
+  - _type: 100
+    _url: https://creativecommons.org/publicdomain/zero/1.0/
+  - _type: 101
+    _url: https://creativecommons.org/licenses/by/4.0/
+  - _type: 102
+    _url: https://creativecommons.org/licenses/by-sa/4.0/
+  - _type: 103
+    _url: https://creativecommons.org/licenses/by-nc/4.0/
+  - _type: 104
+    _url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  - _type: 105
+    _url: https://creativecommons.org/licenses/by-nd/4.0/
+  - _type: 106
+    _url: https://creativecommons.org/licenses/by-nc-nd/4.0/
+  - _type: 107
+    _url: https://creativecommons.org/licenses/by/3.0/
+  - _type: 108
+    _url: https://creativecommons.org/licenses/by-sa/3.0/
+  - _type: 109
+    _url: https://creativecommons.org/licenses/by-nc/3.0/
+  - _type: 110
+    _url: https://creativecommons.org/licenses/by-nc-sa/3.0/
+  - _type: 111
+    _url: https://creativecommons.org/licenses/by-nd/3.0/
+  - _type: 112
+    _url: https://creativecommons.org/licenses/by-nc-nd/3.0/

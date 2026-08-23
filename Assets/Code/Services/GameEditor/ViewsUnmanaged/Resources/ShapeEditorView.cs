@@ -4,7 +4,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Shared.Extensions;
@@ -229,9 +229,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private void RefreshAll()
         {
-            _shapeIdLabel.text = _shapeId.IsEnabled() ? $"Shape Id: {_shapeId.value}" : "Shape Id: (new)";
-            _statsLabel.text =
-                $"{_graph.PointCount} points, {_graph.EdgeCount} edges, {_graph.TriangleCount} triangles";
+            _shapeIdLabel.text = _shapeId.IsEnabled()
+                ? _loc.Get("editor_shape-editor_shape-id", _shapeId.value)
+                : _loc.Get("settings_level-settings_shape-editor-shape-id");
+            _statsLabel.text = _loc.Get("settings_level-settings_shape-editor-stats",
+                _graph.PointCount, _graph.EdgeCount, _graph.TriangleCount);
 
             _undoButton.SetEnabled(_undo.Count > 0);
             _redoButton.SetEnabled(_redo.Count > 0);
@@ -249,7 +251,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _deletePoint.SetEnabled(hasPoint);
             _pointX.SetEnabled(hasPoint);
             _pointY.SetEnabled(hasPoint);
-            _pointLabel.text = hasPoint ? $"Point {index}" : "Point: —";
+            _pointLabel.text = hasPoint
+                ? _loc.Get("editor_shape-editor_point-index", index)
+                : _loc.Get("settings_level-settings_shape-editor-point-index");
 
             if (!hasPoint) return;
 
@@ -266,7 +270,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (_graph.TriangleCount == 0)
             {
                 _issuesLabel.text = _graph.PointCount == 0
-                    ? "Place points, then connect three of them to make a triangle."
+                    ? _loc.Get("editor_shape-editor_place-points")
                     : "No triangles yet — connect points until an outline closes.";
                 _save.SetEnabled(false);
                 return;
@@ -277,7 +281,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var report = Preview();
             _issuesLabel.text = report.IsClean
                 ? string.Empty
-                : $"On save: {report.Describe()}.";
+                : _loc.Get("editor_shape-editor_on-save", report.Describe());
         }
 
         /// <summary> What Save would repair. Build works on freshly allocated lists and never

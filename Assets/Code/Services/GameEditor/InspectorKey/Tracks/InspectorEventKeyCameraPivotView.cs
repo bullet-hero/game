@@ -12,15 +12,16 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorEventKeyCameraPivotView : InspectorEventKeyValueTrackView<IVector2, AlignmentKey, AlignmentValueView>
     {
         public InspectorEventKeyCameraPivotView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-camerapivot-foldout",
-                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "Camera.Pivot"),
+                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "Camera.Pivot"),
                 typeof(OpCameraKeyPivotValue), editor, operationPool, gameData) { }
 
         protected override List<AlignmentKey> GetKeyframes(Level level) => level.Game.CameraEvents.Pivots;

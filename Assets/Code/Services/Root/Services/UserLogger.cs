@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using BH.Services.Root.Models;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;

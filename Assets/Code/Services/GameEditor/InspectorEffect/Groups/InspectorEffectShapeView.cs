@@ -13,7 +13,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Settings;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -113,10 +113,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private EffectData _draft;
         public bool IsBind { get; private set; }
 
+        private readonly ILocalizedText _loc;
+
         public InspectorEffectShapeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData,
             ILocalizedText loc, LocalizedBinder binder)
         {
+            _loc = loc;
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
@@ -130,17 +133,17 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
 
-            var value1Row = CreateFloatRow("Radius", settings, _foldout);
+            var value1Row = CreateFloatRow("Radius", settings, _foldout, _loc);
             _value1Row = value1Row.row; _value1Label = value1Row.label; _value1View = value1Row.view;
-            var value2Row = CreateFloatRow("Thickness", settings, _foldout);
+            var value2Row = CreateFloatRow("Thickness", settings, _foldout, _loc);
             _value2Row = value2Row.row; _value2Label = value2Row.label; _value2View = value2Row.view;
-            var arcRow = CreateFloatRow("Arc", settings, _foldout);
+            var arcRow = CreateFloatRow("Arc", settings, _foldout, _loc);
             _arcRow = arcRow.row; _arcView = arcRow.view;
-            var heightRow = CreateFloatRow("Height", settings, _foldout);
+            var heightRow = CreateFloatRow("Height", settings, _foldout, _loc);
             _heightRow = heightRow.row; _heightLabel = heightRow.label; _heightView = heightRow.view;
-            var vector1Row = CreateVector2Row("Size", settings, _foldout);
+            var vector1Row = CreateVector2Row("Size", settings, _foldout, _loc);
             _vector1Row = vector1Row.row; _vector1Label = vector1Row.label; _vector1View = vector1Row.view;
-            var vector2Row = CreateVector2Row("End", settings, _foldout);
+            var vector2Row = CreateVector2Row("End", settings, _foldout, _loc);
             _vector2Row = vector2Row.row; _vector2View = vector2Row.view;
 
             _spreadPanel = new VisualElement { style = { flexGrow = 1 } };
@@ -155,9 +158,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _spreadTypeDropdown.AddToClassList("dropdown1");
             _spreadTypeDropdown.StretchWidth();
             _spreadPanel.Add(_spreadTypeDropdown);
-            var spreadRow = CreateFloatRow("Spread", settings, _spreadPanel);
+            var spreadRow = CreateFloatRow("Spread", settings, _spreadPanel, _loc);
             _spreadRow = spreadRow.row; _spreadView = spreadRow.view;
-            var speedRow = CreateFloatRow("Speed", settings, _spreadPanel);
+            var speedRow = CreateFloatRow("Speed", settings, _spreadPanel, _loc);
             _speedRow = speedRow.row; _speedView = speedRow.view;
 
             _typeChoices.Register().AddTo(_disposables);
@@ -176,26 +179,26 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, VisualElement parent)
+        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Shape") { style = { flexGrow = 1 } };
+            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Shape") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
         }
-        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent)
+        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Shape") { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Shape") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);

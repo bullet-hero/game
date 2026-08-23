@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -36,9 +37,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private List<IString> _sources = new();
 
+        private readonly ILocalizedText _text;
+
         public SourcesEditorView(VisualElement list, Button add, VisualTreeAsset itemTemplate,
-            StringLocalizedEditorView localizedEditor)
+            StringLocalizedEditorView localizedEditor, ILocalizedText text)
         {
+            _text = text;
             _list = list;
             _add = add;
             _itemTemplate = itemTemplate;
@@ -88,7 +92,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var row = _itemTemplate.Instantiate();
 
-            var valueView = new StringValueView(row.Q<VisualElement>("source-value"));
+            var valueView = new StringValueView(row.Q<VisualElement>("source-value"), _text);
             _rowViews.Add(valueView);
             valueView.Bind(_sources[index]);
 

@@ -179,9 +179,10 @@ in `FrameKeyView`/`FrameSpanView`, which only ever appear when a UXML element is
 
 `Services.Shared.Tests/LocalizationCoverageTests` fails on authored text in `.uxml` with no binding,
 and on any key literal in this project's source that breaks the grammar. It reads FILES rather than
-the table, which is what lets it live in a runtime test assembly - `Services.Shared` does not
-reference `UnityEngine.Localization`. The "every declared key has an entry" half stays with
-`Tools/Localization/Audit Keys`, since only the Editor can open the collection.
+the table, which is why it needed no reference to anything.
+
+The "every declared key has an entry" half stayed with `Tools/Localization/Audit Keys` for a while,
+because opening the collection needs `UnityEditor.Localization`. It is a test now - see section 14.
 
 It has already earned itself: the first run caught five identical `tooltip="Snapping"` buttons whose
 bindings had all landed on the first of them, because the harvester matched by tag-and-text alone.
@@ -253,3 +254,211 @@ that had the new work. Two details are worth keeping:
 After the push: sheet 1594 keys, csv 1594 keys, `only in sheet: none`, `only in csv: none`,
 `values differ: none`, and every one of the 1594 rows carries an id note matching the CSV. A snapshot
 of the pre-push sheet is at `Helpers/LocalizationSync/Backups/sheet-before-push.csv`.
+
+## 11. The bug the migration shipped: a caption that writes itself into the setting
+
+Reported as "switch the language and it goes back to English". It did, and it was the localization
+work that caused it — the first defect this migration created rather than found.
+
+**What happens.** `BaseField<T>.label` writes through to `labelElement.text`. `TextElement.text` is
+not a plain field: it is implemented as `((INotifyValueChanged<string>)this).value`, and that setter
+DISPATCHES a `ChangeEvent<string>` whenever the element sits on a panel. `ChangeEvent` bubbles, so
+the event reaches the field the caption belongs to, where a `ChangeEvent<string>` callback has no way
+to tell it from the player having picked a new value — and reads the CAPTION as the value.
+
+**Why it only appeared now.** A caption changes when the language does, and an authored English
+`label="Language"` equals its own English entry, so `if (m_Text != value)` was false and nothing was
+dispatched. The moment a second language existed, the settings screen's own language dropdown wrote
+its Russian caption into `GeneralSettings.Language`, i.e. `lang: "Язык"`. That matches no locale, so
+`ApplyUnityLocale` fell back to `en`, which repainted every caption in English, which wrote
+`lang: "Language"` — the value found in the user's `settings.json`. The revert was the system working
+exactly as written.
+
+**The fix is one registration per panel**, `UIElementsExtensions.StopLabelValueEchoes`, called from
+`ScreenPanel` when a screen's tree arrives: a trickle-down `ChangeEvent<string>` handler on the panel
+root that kills the event when its target is a `Label`. At the root and in trickle-down, so the event
+dies before reaching the caption or any ancestor — no subscriber in the tree has to know this exists,
+including the raw `RegisterValueChangedCallback` calls that a filter inside `SubscribeCallbackValue`
+would have left exposed. `Label`, not `TextElement`: the element inside a `TextField` or a
+`DropdownField` is a plain `TextElement`/`PopupTextElement` and reports the control's real value, so
+stopping every `TextElement` would silence typing.
+
+The blast radius was wider than the language dropdown — every `ChangeEvent<string>` handler in the
+in-game editor (object names, every enum type dropdown) sat behind a localized caption and would have
+taken the caption as its new value on a language change. The author's own `// TODO bug on start, it
+changes on loading, also for all other enums` in `SettingsValues` was this, seen from the other end
+and years earlier.
+
+Two smaller things went in with it: `ApplyUnityLocale` now WARNS when the requested code matches no
+shipped locale instead of falling back silently (that silence is what made this take a session to
+find), and the `Shared.Tests` lock asserts the rule the guard depends on — a field's caption is a
+`Label`, its input is not.
+
+## 12. The placeholders the harvest bound, and the one place terms now live
+
+Seventeen findings from one review pass, and they fall into four groups rather than seventeen.
+
+### The harvest bound text that is not a caption
+
+**76 bindings were wrong, and two mechanisms produced all of them.**
+
+- **A row template's dummy text.** `LevelResourceItem.uxml`'s `<ui:Label text="Label">` is filled by
+  the view for every row; the binding repainted "Подпись" over the name the moment the panel bound,
+  which is why the real name was visible for exactly one frame. The same shape hit the level
+  explorer's cards, the frame hierarchy, the timeline's clips and lanes, the rules list, the log, the
+  modification list and every library row. The fix is to drop the binding and mark the element
+  `runtime-text` — a class read with `ClassListContains`, never matched by USS, exactly like
+  `safe-area-bleed`. Both the harvester and the coverage lock skip it, so the element keeps its
+  design-time dummy text for UI Builder without being mistaken for text somebody forgot to bind.
+- **`placeholder-text` read as `text`.** `AttributeValue` matched the attribute with `\b`, and a word
+  boundary sits between a hyphen and the word after it — so `\btext` matched inside
+  `placeholder-text`. Twenty-seven `TextField`s therefore carried a binding on `text`, which is the
+  field's **VALUE**: the level's own name, description and every url were overwritten with
+  "Enter name..." on every language change. They are `placeholderText` bindings now, the lookahead is
+  `(?<![\w-])`, and `placeholder-text` is a first-class row in the harvester's attribute table.
+
+### A status line the view writes has to be localized in the view
+
+Twenty-five labels were bound in markup AND written from C#, so the two fought. Dropping the binding
+is only half the fix — the other half is that the code was writing English literals. Those now
+resolve through `ILocalizedText`: the level rules tab (`Not analyzed`, `All clear`, the per-severity
+counts), the clipboard's five buffer lines, the raw editor's state line, the beat tap counters, the
+shape/theme/effect editors' id and stats lines, the metadata logo line, the game result, the age
+rating, the keybinding capture prompt, the prefab timeline's title and the theme-ref index.
+
+**A count and its noun are ONE entry, never a number glued to a word.** Russian picks one of three
+forms by the number in front of it, so `$"{n} objects"` cannot be translated at all; the clipboard's
+lines are `{0:plural:пусто|{} объект|{} объекта|{} объектов}` and Smart Format picks the form.
+
+### The search stack said everything in English
+
+`PickerTitle`, `ActionLabel`, `TypeLabel`, every fixed option ("None", "Prefab Root", "Camera") and
+both filter-chip enums were literals. They are keys now. `BaseSearchProvider` takes its resolver by
+**method injection** rather than a constructor parameter, and that is arithmetic rather than taste:
+eleven leaves each carry their own constructor, and threading one more argument through all of them
+to reach code that lives only in the base would put the same line in eleven files. A domain's own
+type label falls back to `EnumKeys.Key(Domain)`, so a new domain names itself.
+
+### Terms: one file, a generated glossary, and an audit
+
+`bit` was translated as «бит», `keyframe` as «ключевой кадр», `tap tempo` as «отбивка» — and each was
+spelled a slightly different way in a different hint. Correcting that by search-and-replace is how it
+drifts again, so the terms became data:
+
+- **`Assets/Code/Services/Editor/Localization/Terms.tsv`** is the one place. One row per term: its
+  English, its Russian, a line of what it means, and the spellings it must no longer be written as.
+- **`Tools/Localization/Rebuild Glossary`** writes each row into a `term_glossary_<id>` entry and
+  REGENERATES the `hint_editor_glossary` window from them. The Guidelines tab lists that window by
+  existing (`HintService.GetWindowHints` derives the index from the table), so the glossary a player
+  reads is never edited by hand and cannot drift from the terms.
+- **`Tools/Localization/Audit Terms`** reports every entry still carrying a retired spelling, in
+  either language. It REPORTS and never rewrites, for the reason every tool here gives: a term inside
+  a sentence declines, and a machine substituting the nominative into all three cases would produce
+  text nobody proofread.
+
+Also in this pass: the Guidelines tab's group headings were raw key segments (`gen`, `mod`,
+`editor-settings`) and are entries now; the "Localized text" hint, the only one under a `common`
+area, is deleted along with that area; `Raw` is `Raw Data` / «Сырые данные» everywhere including the
+console lines; `Home` reads «Домашняя страница»; the editor's two `Quit` buttons say `Exit to Menu`,
+since that is what they do.
+
+### The Id column, again
+
+`Csv.ImportInto` does NOT set `IsSmart`, so every entry created by an import carries its braces as
+literal text. 54 new placeholder entries needed one repair pass. Anything that round-trips the table
+through CSV has to re-apply it — the same class of trap as the Id column the export omits by default.
+
+The table is 1676 entries, en and ru both complete, and the sheet agrees on all three lines.
+
+## 13. The last four: notes, enum dropdowns, the rating toggles, and generator order
+
+### Notes became hints (Core and Metadata)
+
+Five inline paragraphs — the framerate warning, the level id, both seeds, the logo — were `Label`s
+sitting under the field they described, in a smaller font and a different colour, permanently taking
+the room the field needed. They are `HintTooltipButton`s beside their field now, and their entries
+were RENAMED to `hint_level_*` rather than recreated, so every Russian sentence survived the move.
+
+The two notes on other tabs are deliberately left: `raw-disclaimer` is a permanent in-tab banner by
+design (see `Services.GameEditor`'s CLAUDE.md — the Raw tab has no confirmation checkbox precisely
+because the warning is always on screen), and the Font Cache tab's is outside the two tabs this pass
+covered.
+
+### Every enum dropdown a player reads
+
+`Enum.Parse(typeof(X), dropdown.value)` was the shape that made this a migration rather than a
+translation: once "Loop" reads «Зациклить» that parse throws, and only in the language nobody
+develops in. Twenty-two call sites had it; the last seven were the value-variant dropdowns in
+`GameEditor/Composites/Values`, and they were last because the DOMAIN assembly could not reach the
+resolver — which is what moved `ILocalizedText` down into `Shared` (§12).
+
+All seven now take `ILocalizedText` and go through `LocalizedEnumDropdown`, which writes the choices
+from keys and reads the value back BY INDEX. Threading the resolver to them touched 35 call-site
+files and 22 constructors; the compiler found every one.
+
+**A new same-type guard came with it, and it is not cosmetic.** Rebuilding the choices on a language
+change reassigns `index`, which UI Toolkit reports as an ordinary value change — so without
+`if (newType == _currentType) return;` switching language committed a variant switch on every open
+inspector field.
+
+What stays untranslated is the list the plan drew at the start: `x2/x4/x8`, `Json`/`Bson`, the
+typical-license names, and every enum shown in the **Raw** tab — that tab exists to show the model as
+the file stores it, and renaming its values there would be inventing a second name for something the
+format already names.
+
+### The rating toggles
+
+`ContentDescriptor`'s nine toggles were built from `LicensingDisplayUtils.GetDescriptorLabel`, which
+humanizes the CLR member name. They take their caption from `EnumKeys.Key(descriptor)` now, with the
+humanized name as the fallback, so a descriptor added later names itself either way.
+
+### Generator order is a property of the generator
+
+The level-creation list was alphabetical by `NameKey`, which put "Afterbeat import" first and "Empty"
+last. The fix is `IGenerator.ListOrder` (SDK), sorted before `NameKey`: Empty at -20, Audio File at
+-10, everything else at the default 0, the Afterbeat import at +10. A list kept in the UI would have
+been the same result and the wrong shape — a generator's place has to travel with the generator, so
+adding one is one number in one file rather than an edit to a screen that has never heard of it.
+
+## 14. The audits became tests, and the first run found something
+
+Two of the four localization checks reached a human only through the Unity console, which is the
+same as saying nobody ran them until something was already wrong. Both are asserted by the EditMode
+suite now:
+
+| Failure | Test |
+|---|---|
+| A key declared in code with no entry | `LocalizationTableTests.EveryKeyDeclaredInCode_HasAnEntry` |
+| A hint key malformed, missing, or used as both kinds | `LocalizationTableTests.EveryHintKeyInMarkup_IsValidAndOfOneKind` |
+
+**The references went in through the AssemblyBuilder asset**, not by hand-editing the asmdef's GUID
+list: `Assets/Code/Architecture/Services/Tests/Services.Shared.Tests.asset` gained `Unity.Localization`,
+`Unity.Localization.Editor` and `Services.Editor`, and `BaseAssemblyBuilder.Build()` regenerated the
+asmdef (16 -> 20 references). `Services.Shared.Tests` was already `includePlatforms: ["Editor"]`, so
+nothing else had to move.
+
+**The tests CALL the tools rather than rescanning.** `LocalizationKeyAudit` and `HintKeyValidator`
+own the rules about which literals count as keys, which paths are skipped and which keys are derived
+at runtime; a second copy of that in a test would be exactly the drift the tools exist to prevent,
+and would pass while the menu item the author runs failed. `HintKeyValidator` was split into
+`CollectProblems(out summary)` plus a menu item that logs it, so both callers see one answer.
+
+**The first run failed on a real defect**, and on one that had been red for a while without being
+read: the generators panel's `?` (`EditorScreen.uxml:1755`) carries no `key` attribute. `Validate
+Hint Keys` had been reporting it through `Debug.LogError`, and the console line - "127 hint buttons,
+123 distinct keys, across 67 uxml files" - reads exactly like a summary unless you notice which
+branch printed it.
+
+It turned out to be legal: `GeneratorsView` assigns `HintKey` per selected generator, so an authored
+key would be a lie. The element says so with a `runtime-key` class the validator skips - the same
+shape `runtime-text` already had for a Label a view fills.
+
+**Both tests were then proved able to fail.** A hint key broken to `"Hint Settings General"` produced
+`SettingsScreen.uxml:21: 'Hint Settings General' - needs at least 3 segments, has 1`; a
+`private const string TemporaryProbe = "editor_probe_no-entry"` produced
+`editor_probe_no-entry (SettingsValues.cs)`. Both named the file and the menu item that fixes it.
+A lock nobody has watched fail is a lock nobody knows the shape of.
+
+Orphan entries and retired term spellings stay reports, deliberately: an entry can be used from
+somewhere no scanner looks, and a wording call is not a defect. A red build on either would teach
+people to switch it off.

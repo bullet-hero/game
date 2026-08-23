@@ -81,7 +81,8 @@ namespace BH.Shared.Tests
         public void SubscribeCallbackValue_NullCallback_ThrowsArgumentNullException()
         {
             var field = new IntegerField();
-            Assert.Throws<ArgumentNullException>(() => field.SubscribeCallbackValue((EventCallback<ChangeEvent<int>>)null));
+            Assert.Throws<ArgumentNullException>(() =>
+                field.SubscribeCallbackValue((EventCallback<ChangeEvent<int>>)null));
         }
 
         // ==================== SubscribeValueChanged (Scroller): null guards ====================
@@ -210,6 +211,61 @@ namespace BH.Shared.Tests
         {
             VisualElement element = null;
             Assert.IsFalse(element.IsDisplayedInHierarchy());
+        }
+
+        // ==================== StopLabelValueEchoes ====================
+
+        // The dispatch itself cannot be exercised here - a ChangeEvent is only sent by an element
+        // attached to a live panel, which EditMode has none of. What IS testable is the rule the
+        // guard turns on, and it is the whole of it: a field's CAPTION is a Label, and the element
+        // reporting its VALUE never is. Both halves are read off real controls rather than asserted
+        // about types, because the day a DropdownField's caption stops being a Label is the day this
+        // guard silently stops working - and the day its input becomes one is the day it silences
+        // typing.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsLabelValueEcho_FieldCaption_IsAnEcho()
+        {
+            Assert.IsTrue(UIElementsExtensions.IsLabelValueEcho(new DropdownField("Language").labelElement));
+            Assert.IsTrue(UIElementsExtensions.IsLabelValueEcho(new TextField("Name").labelElement));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsLabelValueEcho_FieldItself_IsNotAnEcho()
+        {
+            Assert.IsFalse(UIElementsExtensions.IsLabelValueEcho(new DropdownField("Language")));
+            Assert.IsFalse(UIElementsExtensions.IsLabelValueEcho(new TextField("Name")));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void IsLabelValueEcho_TextFieldInput_IsNotAnEcho()
+        {
+            var field = new TextField("Name");
+            var input = field.Q("unity-text-input");
+            Assert.IsNotNull(input, "TextField no longer names its input element 'unity-text-input'.");
+
+            var text = input.Q<TextElement>();
+            Assert.IsNotNull(text, "TextField no longer keeps its text in a TextElement under its input.");
+            Assert.IsFalse(UIElementsExtensions.IsLabelValueEcho(text));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void StopLabelValueEchoes_NullRoot_ThrowsArgumentNullException()
+        {
+            VisualElement root = null;
+            Assert.Throws<ArgumentNullException>(() => root.StopLabelValueEchoes());
         }
     }
 }

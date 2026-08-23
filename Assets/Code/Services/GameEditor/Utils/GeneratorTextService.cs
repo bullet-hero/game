@@ -1,6 +1,6 @@
 using System.Text;
 using BH.SDK.Generators;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.Utils
 {

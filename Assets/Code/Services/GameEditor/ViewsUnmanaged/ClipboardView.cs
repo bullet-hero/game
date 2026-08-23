@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine;
@@ -53,10 +54,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly CompositeDisposable _disposables = new(6);
 
+        private readonly ILocalizedText _text;
+
         public ClipboardView(ClipboardService clipboard, SerializationService serialization,
             KeybindingsService keybindings, UserLogger logger, GameData gameData,
-            VisualElement root) : base(root)
+            ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _clipboard = clipboard;
             _serialization = serialization;
             _keybindings = keybindings;
@@ -122,11 +126,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var buffer = _clipboard.Buffer;
 
-            _statusLevel.text = $"Level: {ClipboardDomainPolicy.Describe(buffer, ClipboardDomain.Objects)}";
-            _statusLocal.text = $"Local: {ClipboardDomainPolicy.Describe(buffer, ClipboardDomain.LocalKeys)}";
-            _statusAudio.text = $"Audio: {ClipboardDomainPolicy.Describe(buffer, ClipboardDomain.AudioTracks)}";
-            _statusEvents.text = $"Events: {ClipboardDomainPolicy.Describe(buffer, ClipboardDomain.EventKeys)}";
-            _statusPrefab.text = $"Prefab: {ClipboardDomainPolicy.Describe(buffer, ClipboardDomain.PrefabObjects)}";
+            // The COUNT is handed over, never a phrase built here: how a number and its noun
+            // agree is the translation's business - Russian picks one of three forms by the number
+            // in front of it - so each line is one Smart Format entry taking one argument.
+            _statusLevel.text = _text.Get("editor_clipboard-status_level",
+                ClipboardDomainPolicy.CountOf(buffer, ClipboardDomain.Objects));
+            _statusLocal.text = _text.Get("editor_clipboard-status_local",
+                ClipboardDomainPolicy.CountOf(buffer, ClipboardDomain.LocalKeys));
+            _statusAudio.text = _text.Get("editor_clipboard-status_audio",
+                ClipboardDomainPolicy.CountOf(buffer, ClipboardDomain.AudioTracks));
+            _statusEvents.text = _text.Get("editor_clipboard-status_events",
+                ClipboardDomainPolicy.CountOf(buffer, ClipboardDomain.EventKeys));
+            _statusPrefab.text = _text.Get("editor_clipboard-status_prefab",
+                ClipboardDomainPolicy.CountOf(buffer, ClipboardDomain.PrefabObjects));
 
             _clear.SetEnabled(_clipboard.HasAnyContent);
             _serializeCopy.SetEnabled(_clipboard.HasAnyContent);

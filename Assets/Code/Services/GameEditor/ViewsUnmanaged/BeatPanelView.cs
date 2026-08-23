@@ -6,7 +6,7 @@ using BH.SDK.Models.Events;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;

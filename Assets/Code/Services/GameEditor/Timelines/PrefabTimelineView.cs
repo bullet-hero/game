@@ -19,6 +19,7 @@ using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
@@ -108,14 +109,17 @@ namespace BH.Services.GameEditor.Timelines
 
         private int _dataVersion;
 
+        private readonly ILocalizedText _text;
+
         public PrefabTimelineView(GameData gameData, EditorSettings settings, KeybindingsService keybindings,
             TimelineToolModeService toolMode, PrefabModeService prefabModeService, LevelEditor levelEditor,
             OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
             EditorPanelsService panels, ContextMenuView contextMenu, EditorAvatarService avatar,
-            VisualElement root)
+            ILocalizedText text, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.TimelineConfig,
                 settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
         {
+            _text = text;
             _gameData = gameData;
             _editorSettings = settings;
             _levelEditor = levelEditor;
@@ -218,7 +222,8 @@ namespace BH.Services.GameEditor.Timelines
             _objectIdToTimelineId.Clear();
             _prefabTaggedIds.Clear();
 
-            _title.text = $"Editing Prefab '{(string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name)}'";
+            _title.text = _text.Get("editor_prefab-timeline_title",
+                string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name);
 
             // Mirrors LevelTimelineView's own pass exactly (see that view's _prefabTaggedIds) - a
             // nested placement's own id, plus every id it already flattened into this template.

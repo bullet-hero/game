@@ -23,8 +23,8 @@ namespace BH.Services.GameEditor.Models.Search
         /// <summary>The value being edited, marked as current in the results. </summary>
         public readonly SearchPayload Current;
 
-        /// <summary>Header text. Null keeps the provider's own PickerTitle.</summary>
-        public readonly string Title;
+        /// <summary>Header key. Null keeps the provider's own PickerTitleKey.</summary>
+        public readonly string TitleKey;
 
         /// <summary>This caller's own fixed options, on top of the provider's unconditional ones.</summary>
         public readonly IReadOnlyList<SearchFixedOption> ExtraOptions;
@@ -32,20 +32,20 @@ namespace BH.Services.GameEditor.Models.Search
         public readonly Action<SearchPayload> OnPicked;
 
         public SearchPickerRequest(SearchQuery query, SearchPayload current,
-            Action<SearchPayload> onPicked, string title = null,
+            Action<SearchPayload> onPicked, string titleKey = null,
             IReadOnlyList<SearchFixedOption> extraOptions = null)
         {
             Query = query;
             Current = current;
             OnPicked = onPicked;
-            Title = title;
+            TitleKey = titleKey;
             ExtraOptions = extraOptions;
         }
 
         /// <summary> The common case - one locked domain, a current value, a callback. </summary>
         public static SearchPickerRequest For(SearchDomain domain, SearchPayload current,
-            Action<SearchPayload> onPicked, string title = null,
+            Action<SearchPayload> onPicked, string titleKey = null,
             IReadOnlyList<SearchFixedOption> extraOptions = null)
-            => new(SearchQuery.Locked(domain), current, onPicked, title, extraOptions);
+            => new(SearchQuery.Locked(domain), current, onPicked, titleKey, extraOptions);
     }
 }

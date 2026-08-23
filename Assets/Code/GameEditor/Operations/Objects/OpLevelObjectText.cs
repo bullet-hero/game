@@ -19,14 +19,14 @@ namespace BH.GameEditor.Operations.Objects
 
         public override bool ActiveState => true;
 
-        // The registry now holds the AUTHORED IString rather than a resolved string, so undo restores
+        // The group now holds the AUTHORED IString rather than a resolved string, so undo restores
         // the authored value with every language it carried - previously a Localized text survived an
         // undo as whichever single language happened to be active.
         protected override IString GetValue(ref LevelState levelState)
-            => StateBuilder.Texts.TryGet(ObjectId, out var entry) && entry.Source != null
+            => levelState.Texts.TryGet(ObjectId, out var entry) && entry.Source != null
                 ? entry.Source.Copy()
-                : new StringValue(StateBuilder.Texts.Get(ObjectId));
+                : new StringValue(levelState.Texts.Get(ObjectId));
         protected override void SetValue(ref LevelState levelState, IString value)
-            => levelState.TextInstances.SetText(ObjectId, value, StateBuilder.Texts);
+            => levelState.Texts.SetText(ObjectId, value);
     }
 }

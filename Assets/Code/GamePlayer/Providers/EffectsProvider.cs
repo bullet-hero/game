@@ -2,7 +2,7 @@
 using BH.Core;
 using BH.Core.Extensions;
 using BH.Core.Models;
-using BH.Core.Services;
+using BH.Core.Models.Groups;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
@@ -46,7 +46,9 @@ namespace BH.GamePlayer.Providers
         private readonly FixedBitArray64[] _assetSupportMasks;
         private readonly bool[] _assetSupportBuilt;
 
-        private readonly EffectCurveRegistry _curveRegistry;
+        // Refreshed at the top of every Apply for the same reason TextsProvider refreshes its own
+        // group: CurvesGroup is a struct inside LevelState, which is rebuilt on every level load.
+        private CurvesGroup _curves;
 
         private readonly Transform _root;
         private int _currentCount;
@@ -57,11 +59,10 @@ namespace BH.GamePlayer.Providers
 
         public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
             TextureRegistry textureRegistry, ShapeMeshRegistry shapeMeshRegistry,
-            EffectCurveRegistry curveRegistry, FrameCapacities capacities)
+            FrameCapacities capacities)
         {
             _textureRegistry = textureRegistry;
             _shapeMeshRegistry = shapeMeshRegistry;
-            _curveRegistry = curveRegistry;
             var maxCount = capacities.Effects;
             _effectAssets = gameResources.Effects;
             _prefab = gameResources.UniversalVFX;
@@ -190,8 +191,9 @@ namespace BH.GamePlayer.Providers
             }
         }
 
-        public void Apply(ref LevelFrameState state, FrameData data)
+        public void Apply(ref LevelFrameState state, FrameData data, CurvesGroup curves)
         {
+            _curves = curves;
             if (!Render)
             {
                 SetEffectsActive(0);
@@ -439,7 +441,7 @@ namespace BH.GamePlayer.Providers
                 if (!enumerator.CurrentBit) continue;
 
                 effect.SetEffect(ref properties, effectId, enumerator.CurrentIndex,
-                    _textureRegistry, _shapeMeshRegistry, _curveRegistry);
+                    _textureRegistry, _shapeMeshRegistry, _curves);
             }
         }
 

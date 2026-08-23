@@ -32,7 +32,7 @@ namespace BH.GameEditor.Tests
         private static OperationPool MakePool()
         {
             var settings = ScriptableObject.CreateInstance<LevelEditorSettings>();
-            var builder = new LevelStateBuilder(null, null, null, null, null);
+            var builder = new LevelStateBuilder(null, null, null, null);
             var materializer = new PrefabMaterializer(builder, null);
             return new OperationPool(settings, builder, materializer);
         }

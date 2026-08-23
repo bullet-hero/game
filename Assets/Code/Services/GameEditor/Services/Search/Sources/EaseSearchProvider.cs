@@ -26,8 +26,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         public override SearchDomain Domain => SearchDomain.Ease;
-        public override string PickerTitle => "Select Ease";
-        public override string ActionLabel => "Open";
+        public override string PickerTitleKey => "editor_search-title_ease";
+        public override string ActionLabelKey => "editor_search-action_open";
         public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game;
 
         public EaseSearchProvider(GameResources gameResources, EditorSettings editorSettings,

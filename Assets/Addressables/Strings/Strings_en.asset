@@ -143,14 +143,6 @@ MonoBehaviour:
     m_Localized: Settings
     m_Metadata:
       m_Items: []
-  - m_Id: 7289259421696
-    m_Localized: Exit
-    m_Metadata:
-      m_Items: []
-  - m_Id: 65557449142272
-    m_Localized: Exit
-    m_Metadata:
-      m_Items: []
   - m_Id: 65675522994176
     m_Localized: Settings
     m_Metadata:
@@ -785,13 +777,14 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380237
-    m_Localized: Which glyphs the level pre-bakes, so text does not stall the first
-      time a character appears. The font-cache generator fills this from the text
-      the level actually contains.
+    m_Localized: 'Which glyphs the level pre-bakes, so text does not stall the first
+      time a character appears - per font and per language. Read-only: the font-cache
+      generator fills it from the text the level actually contains, and nothing on
+      this tab edits it.'
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380238
-    m_Localized: Raw
+    m_Localized: Raw Data
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380239
@@ -993,19 +986,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 73112971898880
     m_Localized: Graphics Post Processing
-    m_Metadata:
-      m_Items: []
-  - m_Id: 23637246975401984
-    m_Localized: Localized text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 23637247000567808
-    m_Localized: "Text a level carries in several languages.\n\nThere are <b>no keys
-      here</b>. A level is content rather than part of the game's interface, so you
-      write the text itself once per language and it travels inside the level folder
-      \u2014 no table, nothing to register, nothing that can go missing on someone
-      else's machine.\n\nA player whose language you did not fill in sees the first
-      entry you did, so the order you add them in decides the fallback."
     m_Metadata:
       m_Items: []
   - m_Id: 23637247000567809
@@ -1728,10 +1708,6 @@ MonoBehaviour:
       the playhead'
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263458963463
-    m_Localized: No taps yet
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195263458963464
     m_Localized: Create from taps
     m_Metadata:
@@ -1961,9 +1937,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263521878017
-    m_Localized: Editing Prefab &apos;...&apos;
+    m_Localized: Editing Prefab '{0}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195263526072320
     m_Localized: Save &amp; Close
     m_Metadata:
@@ -1974,10 +1951,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195263526072322
     m_Localized: Object
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263530266624
-    m_Localized: id=12, pid=0
     m_Metadata:
       m_Items: []
   - m_Id: 24195263530266625
@@ -2012,24 +1985,12 @@ MonoBehaviour:
     m_Localized: Shape
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263547043840
-    m_Localized: TextureId=1
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263551238144
-    m_Localized: CollisionId=1
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195263555432448
     m_Localized: Renders
     m_Metadata:
       m_Items: []
   - m_Id: 24195263555432449
     m_Localized: Effect
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263559626752
-    m_Localized: EffectId=0
     m_Metadata:
       m_Items: []
   - m_Id: 24195263559626753
@@ -2046,10 +2007,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195263559626756
     m_Localized: Shape
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263568015360
-    m_Localized: TextureId=1
     m_Metadata:
       m_Items: []
   - m_Id: 24195263572209664
@@ -2070,10 +2027,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195263576403970
     m_Localized: Edit Localized Text...
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263580598272
-    m_Localized: FontId=0
     m_Metadata:
       m_Items: []
   - m_Id: 24195263584792576
@@ -2122,10 +2075,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195263609958400
     m_Localized: Keyframe
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263614152704
-    m_Localized: id=12, global-frame=115
     m_Metadata:
       m_Items: []
   - m_Id: 24195263618347008
@@ -2472,10 +2421,6 @@ MonoBehaviour:
     m_Localized: Effect
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263807090689
-    m_Localized: id=12
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195263811284992
     m_Localized: To Object
     m_Metadata:
@@ -2522,14 +2467,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195263836450817
     m_Localized: Particle Pivot
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263836450818
-    m_Localized: Shape
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263844839424
-    m_Localized: TextureId=1
     m_Metadata:
       m_Items: []
   - m_Id: 24195263849033728
@@ -2604,8 +2541,8 @@ MonoBehaviour:
     m_Localized: Audio
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263890976768
-    m_Localized: id=12
+  - m_Id: 24244430985748510
+    m_Localized: Inframe Object
     m_Metadata:
       m_Items: []
   - m_Id: 24195263890976769
@@ -2637,8 +2574,8 @@ MonoBehaviour:
     m_Localized: Layer
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263916142592
-    m_Localized: AudioResourceId=0
+  - m_Id: 24244430985748509
+    m_Localized: Seed
     m_Metadata:
       m_Items: []
   - m_Id: 24195263916142593
@@ -2830,17 +2767,18 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264058748928
-    m_Localized: None prev
+    m_Localized: No previous theme
     m_Metadata:
       m_Items: []
   - m_Id: 24195264058748929
-    m_Localized: None next
+    m_Localized: No next theme
     m_Metadata:
       m_Items: []
   - m_Id: 24195264062943232
-    m_Localized: "Index: \u2014"
+    m_Localized: 'Index: {0}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264071331840
     m_Localized: Index
     m_Metadata:
@@ -2858,25 +2796,30 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264083914752
-    m_Localized: 'Level: empty'
+    m_Localized: 'Level: {0:plural:empty|1 object|{} objects}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264083914753
-    m_Localized: 'Local: empty'
+    m_Localized: 'Local: {0:plural:empty|1 key|{} keys}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264088109056
-    m_Localized: 'Audio: empty'
+    m_Localized: 'Audio: {0:plural:empty|1 track|{} tracks}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264092303360
-    m_Localized: 'Events: empty'
+    m_Localized: 'Events: {0:plural:empty|1 key|{} keys}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264092303361
-    m_Localized: 'Prefab: empty'
+    m_Localized: 'Prefab: {0:plural:empty|1 object|{} objects}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264096497664
     m_Localized: Clear
     m_Metadata:
@@ -2991,7 +2934,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264226521095
-    m_Localized: Quit
+    m_Localized: Exit to Menu
     m_Metadata:
       m_Items: []
   - m_Id: 24195264226521096
@@ -3113,7 +3056,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378695
-    m_Localized: Raw
+    m_Localized: Raw Data
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378696
@@ -3121,7 +3064,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378697
-    m_Localized: Quit
+    m_Localized: Exit to Menu
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378698
@@ -3561,7 +3504,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264398487552
-    m_Localized: Raw
+    m_Localized: Raw Data
     m_Metadata:
       m_Items: []
   - m_Id: 24195264398487553
@@ -3648,9 +3591,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264415264772
-    m_Localized: 0 points, 0 edges, 0 triangles
+    m_Localized: '{0} points, {1} edges, {2} triangles'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264415264773
     m_Localized: Points
     m_Metadata:
@@ -3791,8 +3735,8 @@ MonoBehaviour:
     m_Localized: Shape
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264465596418
-    m_Localized: TextureId=1
+  - m_Id: 24244430985748508
+    m_Localized: Raw Data
     m_Metadata:
       m_Items: []
   - m_Id: 24195264469790720
@@ -3916,9 +3860,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264507539457
-    m_Localized: Resource Metadata
+    m_Localized: '{0} {1}'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264511733760
     m_Localized: Title
     m_Metadata:
@@ -4035,8 +3980,8 @@ MonoBehaviour:
     m_Localized: Add Element
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264557871106
-    m_Localized: path
+  - m_Id: 24244430985748507
+    m_Localized: Snapping
     m_Metadata:
       m_Items: []
   - m_Id: 24195264557871107
@@ -4091,8 +4036,8 @@ MonoBehaviour:
     m_Localized: DASH
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264629174272
-    m_Localized: Search...
+  - m_Id: 24244430985748506
+    m_Localized: Gizmo
     m_Metadata:
       m_Items: []
   - m_Id: 24195264650145792
@@ -4127,12 +4072,12 @@ MonoBehaviour:
     m_Localized: Licenses
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264654340096
-    m_Localized: Label
+  - m_Id: 24244430985748505
+    m_Localized: Modifier
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264654340097
-    m_Localized: Description
+  - m_Id: 24244430985748504
+    m_Localized: Generator
     m_Metadata:
       m_Items: []
   - m_Id: 24195264654340098
@@ -4196,9 +4141,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264734031875
-    m_Localized: Press a key
+    m_Localized: Press a key for "{0}"
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 8394835541296415184
   - m_Id: 24195264734031876
     m_Localized: Escape cancels, Backspace unbinds
     m_Metadata:
@@ -4401,8 +4347,8 @@ MonoBehaviour:
     m_Localized: Enter author name...
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264792752130
-    m_Localized: No languages yet
+  - m_Id: 24244430985748503
+    m_Localized: Ease
     m_Metadata:
       m_Items: []
   - m_Id: 24195264792752131
@@ -4421,8 +4367,8 @@ MonoBehaviour:
     m_Localized: Remove Author
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264801140736
-    m_Localized: Label
+  - m_Id: 24244430985748502
+    m_Localized: Checkpoint
     m_Metadata:
       m_Items: []
   - m_Id: 24195264801140737
@@ -4433,12 +4379,12 @@ MonoBehaviour:
     m_Localized: Delete
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264805335040
-    m_Localized: 'Status: File saved, eq=453, w=&quot;test&quot;'
+  - m_Id: 24244430985748501
+    m_Localized: Marker
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264809529344
-    m_Localized: Label
+  - m_Id: 24244430985748500
+    m_Localized: Tap
     m_Metadata:
       m_Items: []
   - m_Id: 24195264809529345
@@ -4449,32 +4395,32 @@ MonoBehaviour:
     m_Localized: Delete
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264817917952
-    m_Localized: Label
+  - m_Id: 24244430985748499
+    m_Localized: BPM
     m_Metadata:
       m_Items: []
   - m_Id: 24195264817917953
     m_Localized: Active
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264822112256
-    m_Localized: Label
+  - m_Id: 24244430985748498
+    m_Localized: Beat Segment
     m_Metadata:
       m_Items: []
   - m_Id: 24195264822112257
     m_Localized: Export
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264830500864
-    m_Localized: Label
+  - m_Id: 24244430985748497
+    m_Localized: Beat
     m_Metadata:
       m_Items: []
   - m_Id: 24195264830500865
     m_Localized: Export
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264834695168
-    m_Localized: Label
+  - m_Id: 24244430985748496
+    m_Localized: Pivot
     m_Metadata:
       m_Items: []
   - m_Id: 24195264834695169
@@ -4485,40 +4431,40 @@ MonoBehaviour:
     m_Localized: Export
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264847278080
-    m_Localized: 'Label '
+  - m_Id: 24244430985748495
+    m_Localized: Layer
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264847278081
-    m_Localized: Description
+  - m_Id: 24244430985748494
+    m_Localized: Playhead
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264859860992
-    m_Localized: Label
+  - m_Id: 24244430985748493
+    m_Localized: Anchor
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264868249600
-    m_Localized: Label
+  - m_Id: 24244430985748492
+    m_Localized: Span
     m_Metadata:
       m_Items: []
   - m_Id: 24195264868249601
     m_Localized: Export
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264872443904
-    m_Localized: 'Status: File saved, eq=453, w=&quot;test&quot;'
+  - m_Id: 24244430985748491
+    m_Localized: Timeline
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264880832512
-    m_Localized: Label
+  - m_Id: 24244430985748490
+    m_Localized: Track
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264889221120
-    m_Localized: Label
+  - m_Id: 24244430985748489
+    m_Localized: Keyframe
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264893415424
-    m_Localized: Label
+  - m_Id: 24244430985748488
+    m_Localized: Frame
     m_Metadata:
       m_Items: []
   - m_Id: 24195264893415425
@@ -4529,16 +4475,16 @@ MonoBehaviour:
     m_Localized: Delete
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264905998336
-    m_Localized: rule_key
+  - m_Id: 24244430985748487
+    m_Localized: Theme
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264905998337
-    m_Localized: Level.Path
+  - m_Id: 24244430985748486
+    m_Localized: Effect
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264905998338
-    m_Localized: = value
+  - m_Id: 24244430985748485
+    m_Localized: Prefab Mode
     m_Metadata:
       m_Items: []
   - m_Id: 24195264905998339
@@ -4553,8 +4499,8 @@ MonoBehaviour:
     m_Localized: Where it came from...
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264910192642
-    m_Localized: No languages yet
+  - m_Id: 24244430985748484
+    m_Localized: Prefab
     m_Metadata:
       m_Items: []
   - m_Id: 24195264910192643
@@ -4565,8 +4511,8 @@ MonoBehaviour:
     m_Localized: Remove Source
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264918581248
-    m_Localized: Label
+  - m_Id: 24244430985748483
+    m_Localized: Collider
     m_Metadata:
       m_Items: []
   - m_Id: 24195264918581249
@@ -4577,16 +4523,16 @@ MonoBehaviour:
     m_Localized: Delete
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264922775552
-    m_Localized: Object_10
+  - m_Id: 24244430985748482
+    m_Localized: Shape
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264926969856
-    m_Localized: Group Name
+  - m_Id: 24244430985748481
+    m_Localized: Object
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264931164160
-    m_Localized: Track_10
+  - m_Id: 24244430985748480
+    m_Localized: Level
     m_Metadata:
       m_Items: []
   - m_Id: 24195264935358464
@@ -4926,7 +4872,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694541
-    m_Localized: Raw Edit
+    m_Localized: Raw Data Edit
     m_Metadata:
       m_Items: []
   - m_Id: 24195448188694542
@@ -6924,6 +6870,659 @@ MonoBehaviour:
       fine.
     m_Metadata:
       m_Items: []
+  - m_Id: 24242780778782720
+    m_Localized: Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780820725760
+    m_Localized: Editor Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780820725761
+    m_Localized: Generators
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780820725762
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780824920064
+    m_Localized: Level Preview
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780824920065
+    m_Localized: Modifiers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780824920066
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114368
+    m_Localized: Selected ({0})
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114369
+    m_Localized: Analyze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114370
+    m_Localized: Re-analyze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114371
+    m_Localized: Not analyzed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114372
+    m_Localized: Not analyzed (unavailable while editing a Prefab)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114373
+    m_Localized: All clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114374
+    m_Localized: '{0} issue(s):'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114375
+    m_Localized: '{0} error(s)'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114376
+    m_Localized: '{0} warning(s)'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114377
+    m_Localized: '{0} advice'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114378
+    m_Localized: '{0} graph'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114379
+    m_Localized: '{0} taps collected (left panel)'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114380
+    m_Localized: (unnamed)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114381
+    m_Localized: No level loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114382
+    m_Localized: '{0} - {1}x{2}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114383
+    m_Localized: '{0} - file not found'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114384
+    m_Localized: Preparing a draft...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114385
+    m_Localized: Editing - no changes yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114386
+    m_Localized: Editing - {0} change(s), not applied
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114387
+    m_Localized: Read only - editing is unavailable here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114388
+    m_Localized: Win
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114389
+    m_Localized: Lose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114390
+    m_Localized: 'Shape Id: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114391
+    m_Localized: Point {0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780829114392
+    m_Localized: Place points, then connect three of them to make a triangle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780829114393
+    m_Localized: 'On save: {0}.'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780833308672
+    m_Localized: 'Theme Id: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780833308673
+    m_Localized: 'Color: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780833308674
+    m_Localized: 'Effect Id: {0}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780833308675
+    m_Localized: 'Effect Id: {0} (was {1})'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 24242780833308676
+    m_Localized: Angle Curve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308677
+    m_Localized: Scale Curve X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308678
+    m_Localized: Scale Curve Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308679
+    m_Localized: Color Gradient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308680
+    m_Localized: Select Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308681
+    m_Localized: Go to Audio Track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308682
+    m_Localized: Run Command
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308683
+    m_Localized: Select Ease
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308684
+    m_Localized: Select Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308685
+    m_Localized: Select Font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308686
+    m_Localized: Select Object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308687
+    m_Localized: Select Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308688
+    m_Localized: Select Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308689
+    m_Localized: Select Texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308690
+    m_Localized: Select Theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308691
+    m_Localized: Open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308692
+    m_Localized: Select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308693
+    m_Localized: Execute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308694
+    m_Localized: Audio Track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308695
+    m_Localized: Command
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308696
+    m_Localized: Nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308697
+    m_Localized: Nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308698
+    m_Localized: Prefab Root
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308699
+    m_Localized: Camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308700
+    m_Localized: Object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308701
+    m_Localized: Audio Track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308702
+    m_Localized: Command
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308703
+    m_Localized: Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308704
+    m_Localized: Texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308705
+    m_Localized: Font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308706
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308707
+    m_Localized: Theme
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780833308708
+    m_Localized: Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502976
+    m_Localized: Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502977
+    m_Localized: Ease
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502978
+    m_Localized: Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502979
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502980
+    m_Localized: Rect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502981
+    m_Localized: Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502982
+    m_Localized: Text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502983
+    m_Localized: Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502984
+    m_Localized: Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502985
+    m_Localized: Audio Track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502986
+    m_Localized: Not rated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502987
+    m_Localized: 3+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502988
+    m_Localized: 6+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502989
+    m_Localized: 12+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502990
+    m_Localized: 16+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502991
+    m_Localized: 18+
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502992
+    m_Localized: Keyboard & Mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502993
+    m_Localized: Touchscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502994
+    m_Localized: Gamepad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502995
+    m_Localized: Motion Sensor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502996
+    m_Localized: Bytes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502997
+    m_Localized: Text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502998
+    m_Localized: Texture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837502999
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780837503000
+    m_Localized: Font
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780841697299
+    m_Localized: Glossary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24242780850085888
+    m_Localized: "<b>Level</b> \u2014 Everything one playthrough is made of: objects,
+      audio, events and its own resources.\n\n<b>Object</b> \u2014 One authored thing
+      on the timeline, with a lifetime, a transform and a parent.\n\n<b>Shape</b>
+      \u2014 Real geometry an object draws - not a picture. Around 500 are generated
+      by the game.\n\n<b>Collider</b> \u2014 What an object is HIT by. It need not
+      agree with what the object draws.\n\n<b>Prefab</b> \u2014 A reusable template
+      of objects, placed into a level as many times as needed.\n\n<b>Prefab Mode</b>
+      \u2014 Editing a template's own content instead of the level around it.\n\n<b>Effect</b>
+      \u2014 A spawner: it produces its own objects every frame from a few parameters.\n\n<b>Theme</b>
+      \u2014 A palette a level refers to by index, so recolouring is one edit rather
+      than hundreds.\n\n<b>Frame</b> \u2014 The unit of level time. A frame is a
+      cell, and time is the boundary between two of them.\n\n<b>Keyframe</b> \u2014
+      One authored value at one frame. What lies between two keys is interpolated.\n\n<b>Track</b>
+      \u2014 One animatable property's own row of keys - position, rotation, volume.\n\n<b>Timeline</b>
+      \u2014 The frame axis the level is authored on, one tab per kind of content.\n\n<b>Span</b>
+      \u2014 When an object exists: a start frame and a length, never an end frame.\n\n<b>Anchor</b>
+      \u2014 An edge that follows its parent's own, so shrinking the parent carries
+      the child with it.\n\n<b>Playhead</b> \u2014 The frame being shown right now.\n\n<b>Layer</b>
+      \u2014 Draw order, and it is relative to the parent: a child's layer is added
+      to its parent's.\n\n<b>Pivot</b> \u2014 The point an object rotates and scales
+      about, in its own box.\n\n<b>Beat</b> \u2014 The music's own grid, authored
+      by the level and read by nothing at playback.\n\n<b>Beat Segment</b> \u2014
+      One stretch of constant tempo, with its own tempo, phase and bar length.\n\n<b>BPM</b>
+      \u2014 Beats per minute - how fast one beat segment runs.\n\n<b>Tap</b> \u2014
+      One press while tapping a tempo in. Enough of them describe a beat segment.\n\n<b>Marker</b>
+      \u2014 A named point on the level's own ruler, for finding a place again.\n\n<b>Checkpoint</b>
+      \u2014 Where a death sends the player back to.\n\n<b>Ease</b> \u2014 How a
+      value moves from this key to the next one.\n\n<b>Generator</b> \u2014 Authoring
+      automation: it produces level content from a few parameters.\n\n<b>Modifier</b>
+      \u2014 A generator that edits or removes what is already there instead of adding.\n\n<b>Gizmo</b>
+      \u2014 The drag handles drawn on the selected object in the viewport.\n\n<b>Snapping</b>
+      \u2014 Pulling a drag onto something: other content under the magnet, the music
+      under the beat toggle.\n\n<b>Raw Data</b> \u2014 The whole saved model as one
+      editable tree. Nothing here is validated, on purpose.\n\n<b>Seed</b> \u2014
+      The number every random value in a level is resolved from, so a run replays
+      the same.\n\n<b>Inframe Object</b> \u2014 An object an effect spawned. The
+      engine owns it; it cannot be selected or edited."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414636191744
+    m_Localized: Value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551872
+    m_Localized: Theme Reference
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551873
+    m_Localized: Random Min-Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551874
+    m_Localized: Value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551875
+    m_Localized: Random Min-Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551876
+    m_Localized: Random Min-Max Step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551877
+    m_Localized: Value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551878
+    m_Localized: Random in Rect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551879
+    m_Localized: Random in Rect, Step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551880
+    m_Localized: Random in Circle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551881
+    m_Localized: Plain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551882
+    m_Localized: Localized
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551883
+    m_Localized: Not specified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551884
+    m_Localized: Standard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551885
+    m_Localized: Custom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551886
+    m_Localized: Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551887
+    m_Localized: Screen Hz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551888
+    m_Localized: Fixed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414665551889
+    m_Localized: None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746176
+    m_Localized: MSAA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746177
+    m_Localized: FXAA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746178
+    m_Localized: Violence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746179
+    m_Localized: Blood
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746180
+    m_Localized: Strong Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746181
+    m_Localized: Sexual Content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746182
+    m_Localized: Drugs & Alcohol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746183
+    m_Localized: Gambling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746184
+    m_Localized: Horror
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746185
+    m_Localized: Flashing Lights
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24284414669746186
+    m_Localized: Loud Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481032462336
+    m_Localized: All rights reserved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628160
+    m_Localized: Unlicense (public domain)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628161
+    m_Localized: MIT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628162
+    m_Localized: GPL-3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628163
+    m_Localized: AGPL-3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628164
+    m_Localized: LGPL-3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628165
+    m_Localized: Apache-2.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628166
+    m_Localized: SIL OFL 1.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628167
+    m_Localized: CC0 1.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628168
+    m_Localized: CC BY 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628169
+    m_Localized: CC BY-SA 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628170
+    m_Localized: CC BY-NC 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628171
+    m_Localized: CC BY-NC-SA 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628172
+    m_Localized: CC BY-ND 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628173
+    m_Localized: CC BY-NC-ND 4.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628174
+    m_Localized: CC BY 3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628175
+    m_Localized: CC BY-SA 3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628176
+    m_Localized: CC BY-NC 3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628177
+    m_Localized: CC BY-NC-SA 3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628178
+    m_Localized: CC BY-ND 3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24289481057628179
+    m_Localized: CC BY-NC-ND 3.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24292442525659136
+    m_Localized: Read
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24292442596962304
+    m_Localized: Open the selected licence's text in a browser.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -6951,3 +7550,30 @@ MonoBehaviour:
         - id: 24195448239026277
         - id: 24195448239026278
         - id: 24195448243220481
+        - id: 24195263521878017
+        - id: 24195264062943232
+        - id: 24195264083914752
+        - id: 24195264083914753
+        - id: 24195264088109056
+        - id: 24195264092303360
+        - id: 24195264092303361
+        - id: 24195264415264772
+        - id: 24195264507539457
+        - id: 24195264734031875
+        - id: 24242780829114368
+        - id: 24242780829114374
+        - id: 24242780829114375
+        - id: 24242780829114376
+        - id: 24242780829114377
+        - id: 24242780829114378
+        - id: 24242780829114379
+        - id: 24242780829114382
+        - id: 24242780829114383
+        - id: 24242780829114386
+        - id: 24242780829114390
+        - id: 24242780829114391
+        - id: 24242780829114393
+        - id: 24242780833308672
+        - id: 24242780833308673
+        - id: 24242780833308674
+        - id: 24242780833308675

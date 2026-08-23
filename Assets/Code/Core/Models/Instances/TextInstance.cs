@@ -8,7 +8,7 @@ namespace BH.Core.Models.Instances
     // Non-keyframed per-object text config, unmanaged so BuildInstancesJob can read it.
     //
     // Two text settings are NOT here. The appearing mask is a string, so it rides with the text
-    // itself in Core's TextRegistry. The fill direction and appearing mode live on their own
+    // itself in LevelState's TextsGroup. The fill direction and appearing mode live on their own
     // KEYFRAMES rather than on the object, the way Ease does - so they are resolved per frame out of
     // the track, not read from here.
 

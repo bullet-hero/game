@@ -2,7 +2,7 @@
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.Services.GameEditor.Services;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;

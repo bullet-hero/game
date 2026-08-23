@@ -3,7 +3,7 @@ using System.IO;
 using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.Services.Root.Models;
-using BH.Services.Shared.Localization;
+using BH.Shared.Localization;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Extensions;

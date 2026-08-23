@@ -23,8 +23,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         public override SearchDomain Domain => SearchDomain.Effect;
-        public override string PickerTitle => "Select Effect";
-        public override string ActionLabel => "Open";
+        public override string PickerTitleKey => "editor_search-title_effect";
+        public override string ActionLabelKey => "editor_search-action_open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
         public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 

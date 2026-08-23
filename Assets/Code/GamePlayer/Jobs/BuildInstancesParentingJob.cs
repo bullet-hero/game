@@ -46,9 +46,6 @@ namespace BH.GamePlayer.Jobs
         // keeps its slot, and goes on colliding. Zero is the no-mesh value.
         [ReadOnly] public NativeArray<int> MeshIds;
 
-        /// <summary> Per-object opaque verdict, resolved once at level load. </summary>
-        [ReadOnly] public NativeHashMap<ObjectId, bool> ShapeOpaque;
-        
         // MaxChildInherit is enforced by the loop condition rather than by the assertion below,
         // because [Conditional("UNITY_ASSERTIONS")] takes the assertion out of player builds while
         // childIndexStack stays a MaxChildInherit-sized stackalloc - an over-deep chain would then
@@ -110,19 +107,18 @@ namespace BH.GamePlayer.Jobs
                 var shapeInstanceIndex = FrameIds.Index2ShapeIndex[index];
                 if (shapeInstanceIndex != FrameIndex.Invalid)
                 {
-                    // Deterministic depth tie-break, applied to the COMPOSED global transform and
-                    // only to opaque objects. The ordinal comes from ObjectId rather than from the
-                    // frame index: a frame index is reassigned as objects enter and leave, and an
-                    // ordinal that moves between frames is exactly the flicker this exists to stop.
-                    // Two objects colliding on the same residue (~1/512) just lose early-Z against
-                    // each other, which is harmless.
+                    // Deterministic depth tie-break, applied to the COMPOSED global transform. The
+                    // ordinal comes from ObjectId rather than from the frame index: a frame index is
+                    // reassigned as objects enter and leave, and an ordinal that moves between
+                    // frames is exactly the flicker this exists to stop. Two objects colliding on
+                    // the same residue (~1/512) just lose the tie-break against each other.
                     //
                     // It must never reach RandomSource: BuildInstancesJob keys randomness off the
                     // EFFECTIVE LAYER, deliberately not off this scaled Z, and leaking the offset in
-                    // would change the random content of every level ever authored.
-                    var objectId = FrameIds.Ids[index];
-                    if (ShapeOpaque.IsCreated && ShapeOpaque.TryGetValue(objectId, out var isOpaque) && isOpaque)
-                        transform.layer += GetOpaqueZOffset(objectId);
+                    // would change the random content of every level ever authored. That is why it
+                    // lands here, AFTER GlobalTransforms was written - only the render matrix sees
+                    // it, and collision keeps reading the authored depth.
+                    transform.layer += GetLayerZOffset(FrameIds.Ids[index]);
 
                     ShapeMatrices[shapeInstanceIndex] = transform.GetRootMatrix();
                     ShapeVisibles[shapeInstanceIndex] = visible && MeshIds[shapeInstanceIndex] != 0;
@@ -141,6 +137,22 @@ namespace BH.GamePlayer.Jobs
             }
         }
 
+        // BOTH render paths need this, for different reasons that produce the same artefact. An
+        // opaque pair at one depth defeats early-Z, so every overlapping fragment shades twice and
+        // ZTest LEqual lets whichever drew last win. A transparent pair at one depth ties inside the
+        // depth sort Entities Graphics runs over the DepthSorted_Tag archetype, and that tie is
+        // broken by the dense shape index - which this file's own header says moves between frames
+        // for ordinary content. So the transparent case does not merely shade twice, it reorders,
+        // which is the visible flicker (weathergirl's two Circles under PUmdle, both global layer
+        // -31, both Auto -> Transparent because their alpha is 0.83 and 0.89). Gating this on the
+        // opaque verdict left exactly that case uncovered.
+        //
+        // INFRAME OBJECTS ARE EXEMPT, and that is not a detail: the editor's overlays and the
+        // avatar stack themselves by hand at ValueRules.MinLayerDelta (0.01) inside the reserved
+        // bands above MaxLayer, while this offset spans 0.511 - fifty of those steps. Offsetting
+        // them would throw a gizmo handle across dozens of its own bands. They also have no need
+        // for it; nothing puts two of them at one depth by accident.
+        //
         // A separate function purely so it is reachable from a test - the property that matters is
         // that the SAME ObjectId always yields the SAME offset, and an inlined expression inside an
         // IJobParallelFor cannot be asserted on. The bound (step * count < 1) is the other half:
@@ -148,8 +160,11 @@ namespace BH.GamePlayer.Jobs
         // reach 1.0 would let an object cross into the neighbouring layer's depth - reordering the
         // scene rather than tie-breaking within it.
 
-        /// <summary> The deterministic depth tie-break for one opaque object. </summary>
-        public static float GetOpaqueZOffset(ObjectId objectId)
-            => (uint)objectId.value % ValueRules.LayerZOffsetCount * ValueRules.LayerZOffsetStep;
+        /// <summary> The deterministic depth tie-break for one object; zero for inframe objects,
+        /// which place themselves. </summary>
+        public static float GetLayerZOffset(ObjectId objectId)
+            => objectId.IsInframe()
+                ? 0f
+                : (uint)objectId.value % ValueRules.LayerZOffsetCount * ValueRules.LayerZOffsetStep;
     }
 }

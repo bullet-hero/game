@@ -12,15 +12,16 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using System.Collections.Generic;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorKeyStereoPanView : InspectorAudioKeyValueTrackView<IFloat, FloatKey, FloatValueView>
     {
         public InspectorKeyStereoPanView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-stereopan-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(AudioRules.MinStereoPan, AudioRules.MaxStereoPan), "StereoPan"),
+                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(AudioRules.MinStereoPan, AudioRules.MaxStereoPan), "StereoPan"),
                 typeof(OpKeyStereoPanValue), editor, operationPool, gameData)
         {
         }

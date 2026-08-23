@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UniRx;
 using UnityEngine.UIElements;
 
-namespace BH.Services.Shared.Localization
+namespace BH.Shared.Localization
 {
     // What UXML gets for free and code does not. A `<Bindings><LocalizedString/>` in markup follows
     // the language on its own; an element BUILT in C# has nobody to re-resolve it, so before this

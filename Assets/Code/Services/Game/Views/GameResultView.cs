@@ -6,6 +6,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Utils;
 using SimpleUITK;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.Game.Views
 {
@@ -23,9 +24,12 @@ namespace BH.Services.Game.Views
         private readonly Button _backToEditor;
         private readonly Button _exitGame;
 
+        private readonly ILocalizedText _text;
+
         public GameResultView(GameData gameData, PlayerService service, GameCycleService levelService,
-            ScopeManager scopeManager, VisualElement root) : base(root)
+            ScopeManager scopeManager, ILocalizedText text, VisualElement root) : base(root)
         {
+            _text = text;
             _gameData = gameData;
             _service = service;
             _levelService = levelService;
@@ -64,7 +68,9 @@ namespace BH.Services.Game.Views
         {
             base.ShowImpl();
 
-            _statusText.text = _levelService.IsAlive ? "Win" : "Lose";
+            _statusText.text = _text.Get(_levelService.IsAlive
+                ? "game_game-result_win"
+                : "game_game-result_lose");
 
             // See GamePauseView.ShowImpl - same LaunchSource-driven single-button pattern.
             var source = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.LaunchSource : LaunchSource.Unknown;

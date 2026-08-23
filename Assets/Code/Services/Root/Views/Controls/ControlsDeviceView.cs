@@ -7,6 +7,7 @@ using BH.SDK.Services.Controls;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -37,11 +38,15 @@ namespace BH.Services.Root.Views.Controls
 
         private ControlDevice? _selected;
 
+        private readonly ILocalizedText _text;
+
         public ControlsDeviceView(GameData gameData, ControlService controls,
             ControlsKeyboardMouseView keyboardMouse, ControlsTouchscreenView touchscreen,
-            ControlsGamepadView gamepad, ControlsDeviceGyroView deviceGyro, VisualElement root)
+            ControlsGamepadView gamepad, ControlsDeviceGyroView deviceGyro, ILocalizedText text,
+            VisualElement root)
             : base(gameData, controls, root)
         {
+            _text = text;
             _title = Root.Q<Label>("controls-device-title");
             _mode = Root.Q<DropdownField>("controls-mode");
             _sensitivity = Root.Q<Slider>("controls-sensitivity");
@@ -110,7 +115,8 @@ namespace BH.Services.Root.Views.Controls
             var group = Group;
             var mode = group.GeneralMode;
 
-            _title.text = Humanize(_selected.Value.ToString());
+            _title.text = _text.GetOr(EnumKeys.Key(_selected.Value),
+                Humanize(_selected.Value.ToString()));
 
             _mode.choices = ModeChoices(_selected.Value);
             _mode.value = mode.ToString();

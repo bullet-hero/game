@@ -36,7 +36,23 @@ namespace BH.Services.Editor.Localization
         private const string TableGuid = "e8e08775e57045841a1ff26de2b75100";
 
         // Attributes whose value is text a player reads, mapped to the C# property a binding names.
-        private static readonly string[] Attributes = { "text", "label", "title", "tooltip" };
+        // `placeholder-text` is the one whose UXML name and property name differ, and getting it
+        // wrong is not theoretical: AttributeValue used to match `text` with `\b`, which fires
+        // between the hyphen and the word, so every TextField's PLACEHOLDER was harvested as its
+        // `text` - and a binding on `text` writes the field's VALUE. Twenty-seven fields had the
+        // level's own name, description and urls overwritten with "Enter name..." on every language
+        // change until it was found.
+        private static readonly (string Attribute, string Property)[] Attributes =
+        {
+            ("text", "text"), ("label", "label"), ("title", "title"), ("tooltip", "tooltip"),
+            ("placeholder-text", "placeholderText"),
+        };
+
+        // A row template keeps design-time dummy text ("Label", "id=12", "Track_10") that the view
+        // fills at runtime. Binding it would repaint the placeholder over the data, so the element
+        // says so with a class and both this and the coverage test skip it. Read with a plain
+        // substring check, never matched by USS - the same shape `safe-area-bleed` has.
+        private const string RuntimeTextClass = "runtime-text";
 
         // Reference.uxml is a UI Builder scratch file that ships to nobody. The Controls panels were
         // held out while the keybindings work owned that screen and are harvested now.
@@ -199,16 +215,18 @@ namespace BH.Services.Editor.Localization
                     if (tag is "Bindings" or "UnityEngine.Localization.LocalizedString") continue;
 
                     var attrs = element.Groups["attrs"].Value;
+                    if (attrs.Contains(RuntimeTextClass, StringComparison.Ordinal)) continue;
+
                     var name = NamePattern.Match(attrs).Groups["name"].Value;
 
-                    foreach (var attribute in Attributes)
+                    foreach (var (attribute, property) in Attributes)
                     {
                         var value = AttributeValue(attrs, attribute);
                         if (!IsTranslatable(value)) continue;
-                        if (IsAlreadyBound(text, element, attribute)) continue;
+                        if (IsAlreadyBound(text, element, property)) continue;
 
                         var key = Unique(used, Compose(scope, domain, LeafOf(name, attribute, value), attribute));
-                        rows.Add(new Row(shown, LineOf(text, element.Index), tag, attribute, key, value));
+                        rows.Add(new Row(shown, LineOf(text, element.Index), tag, property, key, value));
                     }
                 }
             }
@@ -378,7 +396,10 @@ namespace BH.Services.Editor.Localization
 
         private static string AttributeValue(string attrs, string attribute)
         {
-            var match = Regex.Match(attrs, $@"\b{attribute}\s*=\s*""(?<value>[^""]*)""");
+            // (?<![\w-]) rather than \b: a word boundary sits between a hyphen and the word
+            // after it, so `\btext` matches inside `placeholder-text` and reads a placeholder as the
+            // element's own text. See the Attributes table above for what that cost.
+            var match = Regex.Match(attrs, $@"(?<![\w-]){attribute}\s*=\s*""(?<value>[^""]*)""");
             return match.Success ? match.Groups["value"].Value : null;
         }
 

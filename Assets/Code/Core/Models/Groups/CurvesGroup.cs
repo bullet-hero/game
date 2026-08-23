@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Utils;
@@ -9,20 +9,22 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using UnityEngine;
 
-namespace BH.Core.Services
+namespace BH.Core.Models.Groups
 {
-    // Where an effect's curves and gradient live, deliberately OUTSIDE LevelState - the same
-    // distinction TextRegistry already draws, and for the same reason. They used to be
-    // CurveState/GradientState: 128-byte unmanaged mirrors with hand-written FieldOffset pointer
-    // arithmetic, existing only so EffectState could stay blittable inside a NativeHashMap. That
-    // cost more than it bought. The fixed size is what capped a curve at 4 keys and a gradient at
-    // 4 stops - a limit invented by the storage, not by the format or by Unity - and the mirrors
-    // rode through EffectProperties into the per-frame buffer, 512 of its 800 bytes, copied every
-    // frame for data that cannot change without moving EffectControlData.StateVersion.
+    // Where an effect's curves and gradient live. Like TextsGroup, it is a group of its own rather
+    // than a field of EffectInstancesGroup, and for the same reason: BuildInstancesJob takes
+    // EffectInstancesGroup as a field, so that group has to stay unmanaged, and an AnimationCurve is
+    // not. LevelState itself never enters a job, so it carries this one at no cost.
     //
-    // A registry maps an id to a live managed object; a group holds unmanaged per-frame data. Jobs
-    // never see this type. GamePlayer's EffectsProvider reads out of it on the main thread, and only
-    // for slots whose identity or version actually moved.
+    // These used to be CurveState/GradientState: 128-byte unmanaged mirrors with hand-written
+    // FieldOffset pointer arithmetic, existing only so EffectState could stay blittable inside a
+    // NativeHashMap. That cost more than it bought. The fixed size is what capped a curve at 4 keys
+    // and a gradient at 4 stops - a limit invented by the storage, not by the format or by Unity -
+    // and the mirrors rode through EffectProperties into the per-frame buffer, 512 of its 800 bytes,
+    // copied every frame for data that cannot change without moving EffectControlData.StateVersion.
+    //
+    // Jobs never see this type. GamePlayer's EffectsProvider reads out of it on the main thread, and
+    // only for slots whose identity or version actually moved.
     //
     // Each entry holds BOTH forms on purpose: the SDK values are what the editor edits and what a
     // save writes, the Unity objects are what the VFX graph is handed. Converting once on write is
@@ -32,9 +34,14 @@ namespace BH.Core.Services
     /// Per-effect curves and gradient, keyed by EffectId, in both their authored (SDK) and engine
     /// (AnimationCurve/Gradient) forms.
     /// </summary>
-    public class EffectCurveRegistry
+    public struct CurvesGroup : IDisposable
     {
-        private readonly Dictionary<EffectId, Entry> _entries = new();
+        private readonly Dictionary<EffectId, Entry> _entries;
+
+        public CurvesGroup(int capacity)
+        {
+            _entries = new Dictionary<EffectId, Entry>(capacity);
+        }
 
         /// <summary> How many effects currently carry curve or gradient content. </summary>
         public int Count => _entries.Count;
@@ -229,5 +236,7 @@ namespace BH.Core.Services
             angle = ExtractAngle(effectData.Angle);
             color = ExtractColor(effectData.Color);
         }
+
+        public void Dispose() => Clear();
     }
 }

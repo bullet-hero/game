@@ -3,7 +3,6 @@
     <ui:VisualElement class="safe-area-bleed" name="string-localized-editor-view" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: flex;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%; flex-grow: 1;">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
-                <BH.Services.Shared.Elements.HintWindowButton key="hint_common_string-localized" class="hint-btn--fill"/>
                 <ui:Label text="Localized Text" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195265002467328)"/>

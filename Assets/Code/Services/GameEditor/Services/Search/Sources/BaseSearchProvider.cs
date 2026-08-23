@@ -3,6 +3,8 @@ using System.Threading;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Views.Search;
 using Cysharp.Threading.Tasks;
+using BH.Shared.Localization;
+using VContainer;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
@@ -27,7 +29,17 @@ namespace BH.Services.GameEditor.Services.Search.Sources
     public abstract class BaseSearchProvider : ISearchProvider
     {
         public abstract SearchDomain Domain { get; }
-        public abstract string PickerTitle { get; }
+        public abstract string PickerTitleKey { get; }
+
+        // METHOD INJECTION, and the reason is arithmetic: eleven leaves each carry their own
+        // constructor, so threading one more argument through all of them - to reach code that lives
+        // in this base and nowhere else - would put the same line in eleven files and in every leaf
+        // written after them. Nothing here resolves a key before the container is built.
+        [Inject]
+        public void InjectLocalization(ILocalizedText text) => Text = text;
+
+        /// <summary> Resolves this provider's own keys. Assigned by the container. </summary>
+        protected ILocalizedText Text { get; private set; }
 
         public virtual SearchCellLayout Layout => SearchCellLayout.Grid;
 
@@ -35,26 +47,30 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public virtual SearchOriginMask OfferedOrigins => SearchOriginMask.None;
 
         /// <summary>Most domains hand a value back or open a screen; each says which.</summary>
-        public abstract string ActionLabel { get; }
+        public abstract string ActionLabelKey { get; }
 
-        /// <summary>What KIND of thing this domain holds, shown on every row - "Shape", "Theme".</summary>
-        public virtual string TypeLabel => Domain.ToString();
+        /// <summary>What KIND of thing this domain holds, shown on every row - "Shape", "Theme".
+        /// The domain's own enum key by default, so a new domain is named by existing.</summary>
+        public virtual string TypeLabelKey => EnumKeys.Key(Domain);
 
         public abstract UniTask CollectAsync(List<SearchEntry> output, CancellationToken token);
 
         public virtual void BindCell(SearchCell cell, in SearchEntry entry, in SearchMatchRanges ranges)
         {
             cell.SetTitle(entry.Title, ranges);
-            cell.SetType(TypeLabel);
+            cell.SetType(Text.Get(TypeLabelKey));
             cell.SetSubtitle(entry.Subtitle);
             cell.SetBadge(OriginBadge(entry.Origin));
-            cell.SetActionLabel(ActionLabel);
+            cell.SetActionLabel(Text.Get(ActionLabelKey));
             BindPreview(cell, entry);
         }
 
         /// <summary> The origin's own word, or null where every row of this domain would say it. </summary>
         protected string OriginBadge(SearchOrigin origin)
-            => OfferedOrigins == SearchOriginMask.All ? origin.GetLabel() : null;
+        {
+            if (OfferedOrigins != SearchOriginMask.All || origin == SearchOrigin.None) return null;
+            return Text.Get(EnumKeys.Key(origin));
+        }
 
         /// <summary> The one genuinely per-domain part - what this entry looks like. </summary>
         protected virtual void BindPreview(SearchCell cell, in SearchEntry entry) => cell.Preview.SetEmpty();

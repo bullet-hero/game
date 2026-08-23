@@ -28,8 +28,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly SearchNavigationService _navigation;
 
         public override SearchDomain Domain => SearchDomain.Shape;
-        public override string PickerTitle => "Select Shape";
-        public override string ActionLabel => "Open";
+        public override string PickerTitleKey => "editor_search-title_shape";
+        public override string ActionLabelKey => "editor_search-action_open";
         public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
 
         public ShapeSearchProvider(GameData gameData, GameResources gameResources,

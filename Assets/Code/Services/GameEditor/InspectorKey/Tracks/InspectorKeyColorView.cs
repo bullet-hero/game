@@ -22,6 +22,7 @@ using BH.Services.Shared;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
@@ -67,7 +68,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorKeyColorView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker, ILocalizedText text)
         {
             _foldout = root.Q<Foldout>("keyframe-color-foldout");
             _foldout.Clear();
@@ -86,7 +87,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _colorViews = new Color4ValueView[4];
             for (var i = 0; i < 4; i++)
             {
-                var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker);
+                var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, text);
                 view.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
                 _colorViews[i] = view;
                 _foldout.Add(view);

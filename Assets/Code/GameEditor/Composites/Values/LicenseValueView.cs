@@ -5,7 +5,9 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.Shared.Extensions;
 using UniRx;
+using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.GameEditor.Composites.Values
 {
@@ -18,12 +20,18 @@ namespace BH.GameEditor.Composites.Values
     /// </summary>
     public class LicenseValueView : IValueView<ILicense>
     {
-        private static readonly List<string> TypeChoices = new()
+        // The variants this field OFFERS, in the order the dropdown lists them - the
+        // wrapper indexes this array, so it is what the value is read back out of.
+        private static readonly LicenseType[] TypeValues =
         {
-            nameof(LicenseType.NoSpecified), nameof(LicenseType.Typical), nameof(LicenseType.Custom),
+            LicenseType.NoSpecified, LicenseType.Typical, LicenseType.Custom,
         };
 
         private readonly DropdownField _type;
+        private readonly LocalizedEnumDropdown<LicenseType> _typeChoices;
+        private readonly LocalizedEnumDropdown<TypicalLicenseType> _typicalChoices;
+        private readonly Button _typicalOpen;
+        private readonly LicenseInfoSettings _licenseInfo;
         private readonly DropdownField _typical;
         private readonly VisualElement _customPanel;
         private readonly TextField _customName;
@@ -45,10 +53,12 @@ namespace BH.GameEditor.Composites.Values
 
         public bool IsBind { get; private set; }
 
-        public LicenseValueView(VisualElement root)
+        public LicenseValueView(VisualElement root, ILocalizedText text, LicenseInfoSettings licenseInfo)
         {
+            _licenseInfo = licenseInfo;
             _type = root.Q<DropdownField>("license-type");
             _typical = root.Q<DropdownField>("license-typical");
+            _typicalOpen = root.Q<Button>("license-typical-open");
             _customPanel = root.Q<VisualElement>("license-custom-panel");
             _customName = root.Q<TextField>("license-custom-name");
             _customUrl = root.Q<TextField>("license-custom-url");
@@ -61,15 +71,22 @@ namespace BH.GameEditor.Composites.Values
             _requiresDisclosure = root.Q<Toggle>("license-custom-requires-disclosure");
             _requiresSame = root.Q<Toggle>("license-custom-requires-same");
 
-            _type.choices = new List<string>(TypeChoices);
-            _typical.choices = new List<string>(Enum.GetNames(typeof(TypicalLicenseType)));
+            _typeChoices = new LocalizedEnumDropdown<LicenseType>(_type, text, TypeValues);
+            // Every shipped license, named the way the world writes it ("CC BY-NC 4.0") rather
+            // than the way C# spells the member ("CC_BY_NC_4_0"). English needs that as much as
+            // Russian does, which is why this one is not on the technical-identifier list.
+            _typicalChoices = new LocalizedEnumDropdown<TypicalLicenseType>(_typical, text);
 
             _customName.isDelayed = true;
             _customUrl.isDelayed = true;
             _customText.isDelayed = true;
 
+            _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
-            _typical.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
+            _typicalChoices.Register().AddTo(_disposables);
+            _typical.SubscribeCallbackValue(_ => { RefreshTypicalOpen(); EmitCustomOrTypical(); })
+                .AddTo(_disposables);
+            _typicalOpen.SubscribeCallback<ClickEvent>(OnOpenLicenseClicked).AddTo(_disposables);
 
             _customName.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
             _customUrl.SubscribeCallbackValue(_ => EmitCustomOrTypical()).AddTo(_disposables);
@@ -93,13 +110,14 @@ namespace BH.GameEditor.Composites.Values
         private void Refresh(ILicense value)
         {
             _currentType = value?.GetModelType() ?? LicenseType.NoSpecified;
-            _type.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             UpdatePanels();
 
             switch (value)
             {
                 case TypicalLicense typical:
-                    _typical.SetValueWithoutNotify(typical.Type.ToString());
+                    _typicalChoices.SetValueWithoutNotify(typical.Type);
+                    RefreshTypicalOpen();
                     break;
                 case CustomLicense custom:
                     _customName.SetValueWithoutNotify(custom.LicenseName);
@@ -129,7 +147,8 @@ namespace BH.GameEditor.Composites.Values
         {
             if (!IsBind) return;
 
-            var newType = (LicenseType)Enum.Parse(typeof(LicenseType), evt.newValue);
+            var newType = _typeChoices.Value.Value;
+            if (newType == _currentType) return;
             if (newType == _currentType) return;
 
             _currentType = newType;
@@ -156,14 +175,35 @@ namespace BH.GameEditor.Composites.Values
             _ => new NoSpecifiedLicense(),
         };
 
-        private TypicalLicenseType ParseTypical()
-            => Enum.TryParse<TypicalLicenseType>(_typical.value, out var parsed)
-                ? parsed
-                : TypicalLicenseType.CC_BY_NC_4_0;
+        // By INDEX, like every other localized dropdown here: the text is one-way, so a
+        // translated choice cannot be parsed back.
+        private TypicalLicenseType ParseTypical() => _typicalChoices.Value.Value;
+
+        // DISABLED RATHER THAN HIDDEN, and that is the whole point of the button: `Proprietary`
+        // is the one licence with no public text, so a control that quietly vanished would read
+        // as the editor having lost it rather than as the licence having none to read.
+        private void RefreshTypicalOpen()
+        {
+            var known = _licenseInfo != null && _licenseInfo.TryGetUrl(ParseTypical(), out _);
+            _typicalOpen.SetEnabled(known);
+        }
+
+        // Application.OpenURL rather than anything of this project's own: the address is not a
+        // file the game owns, and every platform this ships to answers this call by handing the
+        // link to whatever the player reads the web with.
+        private void OnOpenLicenseClicked(ClickEvent evt)
+        {
+            if (_licenseInfo == null) return;
+            if (!_licenseInfo.TryGetUrl(ParseTypical(), out var url)) return;
+
+            Application.OpenURL(url);
+        }
 
         public void Dispose()
         {
             _disposables.Dispose();
+            _typeChoices.Dispose();
+            _typicalChoices.Dispose();
             _valueChanged.Dispose();
         }
     }

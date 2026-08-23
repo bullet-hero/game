@@ -1,7 +1,7 @@
 using System;
 using System.Text;
 
-namespace BH.Services.Shared.Localization
+namespace BH.Shared.Localization
 {
     // An enum value shown in a dropdown had no key anywhere, because Enum.GetNames WAS the display
     // text. Deriving the key from the type and the member instead of writing one per value keeps
@@ -27,7 +27,8 @@ namespace BH.Services.Shared.Localization
         public static string Key(Type type, string member)
             => $"{Scope}_{ToKebabCase(type.Name)}_{ToKebabCase(member)}";
 
-        /// <summary> "PingPong" -> "ping-pong", "T32" -> "t32", "MSAA" -> "msaa". </summary>
+        /// <summary> "PingPong" -> "ping-pong", "T32" -> "t32", "MSAA" -> "msaa",
+        /// "CC_BY_NC_4_0" -> "cc-by-nc-4-0". </summary>
         public static string ToKebabCase(string name)
         {
             if (string.IsNullOrEmpty(name)) return string.Empty;
@@ -37,11 +38,21 @@ namespace BH.Services.Shared.Localization
             {
                 var symbol = name[i];
 
+                // AN UNDERSCORE IN A MEMBER NAME IS A WORD BREAK, and it has to become a hyphen
+                // rather than survive: `_` is the key grammar's SEGMENT separator, so
+                // "enum_typical-license-type_cc_by_4_0" would read as six segments and be rejected
+                // by the very rule every other key is checked against.
+                if (symbol == '_')
+                {
+                    if (builder.Length > 0 && builder[^1] != '-') builder.Append('-');
+                    continue;
+                }
+
                 // A boundary is a capital that follows a lower-case letter or a digit ("PingPong",
                 // "Msaa2x"), or the last capital of a run that is followed by a lower-case one
                 // ("MSAAMode" -> "msaa-mode"). An acronym therefore stays one segment instead of
                 // becoming one segment per letter.
-                if (i > 0 && char.IsUpper(symbol))
+                if (i > 0 && char.IsUpper(symbol) && builder.Length > 0 && builder[^1] != '-')
                 {
                     var previous = name[i - 1];
                     var startsWord = !char.IsUpper(previous) ||
@@ -51,6 +62,7 @@ namespace BH.Services.Shared.Localization
 
                 builder.Append(char.ToLowerInvariant(symbol));
             }
+
             return builder.ToString();
         }
     }

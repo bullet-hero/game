@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Shared.Localization;
 
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {
@@ -53,9 +54,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private EffectData _draft;
         public bool IsBind { get; private set; }
 
+        private readonly ILocalizedText _text;
+
         public InspectorEffectForcesView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
         {
+            _text = text;
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
@@ -79,21 +83,21 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private FloatValueView CreateFloat(VisualElement root, string containerName, EditorSettings settings, Type operationType)
         {
-            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
+            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, _text, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
             root.Q<VisualElement>(containerName).Add(view);
             _disposables.Add(view.ValueChanged.Subscribe(value => Execute(operationType, value)));
             return view;
         }
         private Vector2ValueView CreateVector2(VisualElement root, string containerName, EditorSettings settings, Type operationType)
         {
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, _text, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
             root.Q<VisualElement>(containerName).Add(view);
             _disposables.Add(view.ValueChanged.Subscribe(value => Execute(operationType, value)));
             return view;
         }
         private Vector3ValueView CreateVector3(VisualElement root, string containerName, EditorSettings settings, Type operationType)
         {
-            var view = new Vector3ValueView(settings.Vector3ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
+            var view = new Vector3ValueView(settings.Vector3ValueViewTemplate, settings.DirtyFieldDelay, _text, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
             root.Q<VisualElement>(containerName).Add(view);
             _disposables.Add(view.ValueChanged.Subscribe(value => Execute(operationType, value)));
             return view;

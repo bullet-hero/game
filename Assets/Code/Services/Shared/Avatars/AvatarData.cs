@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models;
+using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.Core.Models.States;
@@ -139,17 +140,6 @@ namespace BH.Services.Shared.Avatars
             inframeObjectIdPool.Return(ObjectId);
         }
 
-        // Captured here rather than passed to SetRun every frame: an avatar's texts are written per
-        // frame but the registry that holds them never changes, and SetRun's callers reach the avatar
-        // through InframeAvatarService without a LevelStateBuilder of their own. The field survives
-        // the struct copies AvatarData is passed around as, since it is a reference.
-        private TextRegistry _texts;
-
-        // Same arrangement, same reason: an effect's curves and gradient live in a registry outside
-        // LevelState (see EffectCurveRegistry) and SetSkin/SetRun have no LevelStateBuilder of their
-        // own.
-        private EffectCurveRegistry _curves;
-
         // What the scale curves were last WRITTEN with. The curve is a function of the avatar's
         // scale alone, so comparing against this is what turns a per-frame rewrite into a write on
         // change - and it has to be a write, not a per-frame one: a curve is baked into GPU memory
@@ -162,9 +152,6 @@ namespace BH.Services.Shared.Avatars
 
         public void Add(AvatarInitData initData, LevelStateBuilder stateBuilder, TimeData timeData, ref LevelState levelState)
         {
-            _texts = stateBuilder.Texts;
-            _curves = stateBuilder.Curves;
-
             var textInstance = new TextInstance(FontResourceId.Default);
             var textFontSize = new FloatKeyState(50f);
             var eyesTextFontSize = new FloatKeyState(20f);
@@ -193,16 +180,16 @@ namespace BH.Services.Shared.Avatars
             // when the unmanaged mirrors went: the asset's copies were these same values.
             _moveCurveScales = DefaultCurveScales;
             _dashCurveScales = DefaultCurveScales;
-            RegisterCurves(MoveEffectId, _moveCurveScales);
-            RegisterCurves(DashEffectId, _dashCurveScales);
-            RegisterCurves(DamageEffectId, DefaultCurveScales);
+            RegisterCurves(MoveEffectId, _moveCurveScales, ref levelState);
+            RegisterCurves(DashEffectId, _dashCurveScales, ref levelState);
+            RegisterCurves(DamageEffectId, DefaultCurveScales, ref levelState);
 
             stateBuilder.AddInframeEffect(MoveId, ObjectId, MoveEffectId, true, effectDirtyMask1,
-                Idle(initData.moveEffectState, _curves, MoveEffectId), initData.moveEffectTransform, timeData, ref levelState);
+                Idle(initData.moveEffectState, levelState.Curves, MoveEffectId), initData.moveEffectTransform, timeData, ref levelState);
             stateBuilder.AddInframeEffect(DashId, ObjectId, DashEffectId, true, effectDirtyMask1,
-                Idle(initData.dashEffectState, _curves, DashEffectId), initData.dashEffectTransform, timeData, ref levelState);
+                Idle(initData.dashEffectState, levelState.Curves, DashEffectId), initData.dashEffectTransform, timeData, ref levelState);
             stateBuilder.AddInframeEffect(DamageId, ObjectId.Null, DamageEffectId, true, effectDirtyMask2,
-                Idle(initData.damageEffectState, _curves, DamageEffectId), initData.damageEffectTransform, timeData, ref levelState);
+                Idle(initData.damageEffectState, levelState.Curves, DamageEffectId), initData.damageEffectTransform, timeData, ref levelState);
             
             stateBuilder.AddInframe(EyesContainerId, ObjectId, true,
                 initData.eyesContainerTransform, ref levelState);
@@ -289,11 +276,11 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.SetInframe(BackgroundId, data.backgroundTransform);
             
             levelState.Instances.SetInframe(MoveId, data.moveEffectTransform);
-            levelState.EffectInstances.SetState(MoveEffectId, Idle(data.moveEffectState, _curves, MoveEffectId));
+            levelState.EffectInstances.SetState(MoveEffectId, Idle(data.moveEffectState, levelState.Curves, MoveEffectId));
             levelState.Instances.SetInframe(DashId, data.dashEffectTransform);
-            levelState.EffectInstances.SetState(DashEffectId, Idle(data.dashEffectState, _curves, DashEffectId));
+            levelState.EffectInstances.SetState(DashEffectId, Idle(data.dashEffectState, levelState.Curves, DashEffectId));
             levelState.Instances.SetInframe(DamageId, data.damageEffectTransform);
-            levelState.EffectInstances.SetState(DamageEffectId, Idle(data.damageEffectState, _curves, DamageEffectId));
+            levelState.EffectInstances.SetState(DamageEffectId, Idle(data.damageEffectState, levelState.Curves, DamageEffectId));
             
             levelState.Instances.SetInframe(EyesContainerId, data.eyesContainerTransform);
             
@@ -348,13 +335,13 @@ namespace BH.Services.Shared.Avatars
             moveState.core.textureResourceId = skin.backgroundTextureId;
             dashState.core.textureResourceId = skin.backgroundTextureId;
             damageState.core.textureResourceId = skin.backgroundTextureId;
-            _curves.SetColorGradient(MoveEffectId, BuildEffectGradient(skin.colorMoveEffect));
-            _curves.SetColorGradient(DashEffectId, BuildEffectGradient(skin.colorDashEffect));
-            _curves.SetColorGradient(DamageEffectId, BuildEffectGradient(skin.colorDamageEffect));
+            levelState.Curves.SetColorGradient(MoveEffectId, BuildEffectGradient(skin.colorMoveEffect));
+            levelState.Curves.SetColorGradient(DashEffectId, BuildEffectGradient(skin.colorDashEffect));
+            levelState.Curves.SetColorGradient(DamageEffectId, BuildEffectGradient(skin.colorDamageEffect));
 
-            moveState.curvesHash = _curves.GetContentHash(MoveEffectId);
-            dashState.curvesHash = _curves.GetContentHash(DashEffectId);
-            damageState.curvesHash = _curves.GetContentHash(DamageEffectId);
+            moveState.curvesHash = levelState.Curves.GetContentHash(MoveEffectId);
+            dashState.curvesHash = levelState.Curves.GetContentHash(DashEffectId);
+            damageState.curvesHash = levelState.Curves.GetContentHash(DamageEffectId);
 
             levelState.EffectInstances.SetState(MoveEffectId, moveState);
             levelState.EffectInstances.SetState(DashEffectId, dashState);
@@ -434,8 +421,8 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.Rotations[EyesContainerId, 0] = new FloatKeyState(runData.eyesAngle);
             levelState.Instances.Scales[EyesContainerId, 0] = new Float2KeyState(runData.eyesScale);
             
-            _texts.SetText(LeftEyeTextId, runData.leftEyeText);
-            _texts.SetText(RightEyeTextId, runData.rightEyeText);
+            levelState.Texts.SetText(LeftEyeTextId, runData.leftEyeText);
+            levelState.Texts.SetText(RightEyeTextId, runData.rightEyeText);
 
             // Eyelids
             levelState.Instances.Scales[LeftUpperEyelidId, 0] = new Float2KeyState(new float2(1f, runData.leftUpperEyelid));
@@ -461,10 +448,10 @@ namespace BH.Services.Shared.Avatars
             levelState.Instances.Rotations[TextsContainerId, 0] = new FloatKeyState(runData.textsAngle);
             levelState.Instances.Scales[TextsContainerId, 0] = new Float2KeyState(runData.textsScale);
             
-            _texts.SetText(TextLeftTopId, runData.textLeftTop);
-            _texts.SetText(TextRightTopId, runData.textRightTop);
-            _texts.SetText(TextLeftBottomId, runData.textLeftBottom);
-            _texts.SetText(TextRightBottomId, runData.textRightBottom);
+            levelState.Texts.SetText(TextLeftTopId, runData.textLeftTop);
+            levelState.Texts.SetText(TextRightTopId, runData.textRightTop);
+            levelState.Texts.SetText(TextLeftBottomId, runData.textLeftBottom);
+            levelState.Texts.SetText(TextRightBottomId, runData.textRightBottom);
         }
 
         // core.render is a per-frame runtime flag owned by AvatarRunData (renderMoveEffect/
@@ -485,7 +472,7 @@ namespace BH.Services.Shared.Avatars
 
         /// <summary> Effect state as spawned: authored config, emission off, the default particle
         /// shape, curve hash matching whatever this avatar registered for that effect. </summary>
-        private static EffectState Idle(EffectState state, EffectCurveRegistry curves, EffectId effectId)
+        private static EffectState Idle(EffectState state, CurvesGroup curves, EffectId effectId)
         {
             state.core.render = false;
             state.core.particleShapeId = EffectRules.Core.ParticleShapeId_Default;
@@ -500,8 +487,8 @@ namespace BH.Services.Shared.Avatars
         /// knows the avatar's real scale. </summary>
         private static readonly float2 DefaultCurveScales = new(3f, 1f);
 
-        private void RegisterCurves(EffectId effectId, float2 scales)
-            => _curves.Set(effectId, BuildScaleCurve(scales), BuildScaleCurve(scales),
+        private static void RegisterCurves(EffectId effectId, float2 scales, ref LevelState levelState)
+            => levelState.Curves.Set(effectId, BuildScaleCurve(scales), BuildScaleCurve(scales),
                 null, BuildEffectGradient(new float4(1f, 1f, 1f, 1f)));
 
         private void SyncScaleCurves(EffectId effectId, float2 scales, ref float2 written,
@@ -510,13 +497,13 @@ namespace BH.Services.Shared.Avatars
             if (scales.Equals(written)) return;
             written = scales;
 
-            // Both axes get their own CurveValue rather than one shared instance: the registry
+            // Both axes get their own CurveValue rather than one shared instance: the group
             // converts each into its own AnimationCurve, and sharing would only save an allocation
             // on a path that runs when the avatar's scale changes.
-            _curves.SetScaleCurves(effectId, BuildScaleCurve(scales), BuildScaleCurve(scales));
+            levelState.Curves.SetScaleCurves(effectId, BuildScaleCurve(scales), BuildScaleCurve(scales));
 
             var state = levelState.EffectInstances.States[effectId];
-            state.curvesHash = _curves.GetContentHash(effectId);
+            state.curvesHash = levelState.Curves.GetContentHash(effectId);
             levelState.EffectInstances.SetState(effectId, state);
         }
 
