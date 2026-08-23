@@ -47,6 +47,7 @@ namespace BH.GameEditor.Composites.Fields
 
         /// <summary> Fires with the clamped, snapped value once edits settle. </summary>
         public IObservable<float> ValueChanged => _valueChanged;
+
         public float Value => _value;
         public ValueRange Range => _range;
 
@@ -92,6 +93,18 @@ namespace BH.GameEditor.Composites.Fields
 
             _commitRunner = new AsyncRunner(Commit, dirtyFieldDelay);
             _field.SubscribeCallbackValue<float>(OnFieldChanged).AddTo(_disposables);
+        }
+
+        // The caption is BUILT from the label rather than being it - the interval and the unit are
+        // appended - so a row cannot be re-captioned by writing a label onto whichever control it
+        // happens to hold. Which control that is depends on the range, and only this type knows.
+
+        /// <summary> Re-captions the row, keeping the interval and unit it appends. </summary>
+        public void SetLabel(string label)
+        {
+            var caption = BuildCaption(label, _range);
+            if (_slider != null) _slider.label = caption;
+            else _field.label = caption;
         }
 
         private static string BuildCaption(string label, ValueRange range)

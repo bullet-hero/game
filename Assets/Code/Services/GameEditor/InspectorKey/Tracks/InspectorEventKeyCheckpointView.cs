@@ -1,4 +1,4 @@
-using BH.GameEditor.Composites.Fields;
+﻿using BH.GameEditor.Composites.Fields;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -13,6 +13,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;
@@ -62,20 +63,24 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase => null;
 
         public InspectorEventKeyCheckpointView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-checkpoint-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _name = new TextField("Name") { isDelayed = true };
+            _name = new TextField(loc.Get("field_common_name")) { isDelayed = true };
+            binder.BindLabel(_name, "field_common_name");
             _name.AddToClassList("field1");
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
             _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _position = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
                 ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Checkpoint.Position") { style = { flexGrow = 1 } };
-            _space = new DropdownField("Space", SpaceChoices, 0);
+            _space = new DropdownField(loc.Get("field_common_space"), SpaceChoices, 0);
+            binder.BindLabel(_space, "field_common_space");
             _space.AddToClassList("field1");
             _foldout.Add(_name);
             _foldout.Add(_active);

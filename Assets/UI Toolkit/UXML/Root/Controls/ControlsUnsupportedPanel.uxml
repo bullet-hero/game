@@ -5,7 +5,11 @@
          does not permit. The row for such a device stays in the list on purpose (a missing row reads as a
          lost feature), so this is what tells a player why its settings will not do anything here. -->
     <ui:VisualElement name="container" class="container1 controls-section controls-notice">
-        <ui:Label text="Not supported here" name="controls-unsupported-title" class="text1 controls-section-title"/>
+        <ui:Label text="Not supported here" name="controls-unsupported-title" class="text1 controls-section-title">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263200018432)"/>
+            </Bindings>
+        </ui:Label>
         <ui:Label text="" name="controls-unsupported-text" class="text1 controls-notice-text"/>
     </ui:VisualElement>
 </ui:UXML>

@@ -76,32 +76,48 @@ gets its own instance:
   project's event convention). `DamageTimeout` is a debounce window (`GameSettings.DamageTimeout`)
   during which further collisions are ignored — check `DamageTimeout`/`LifeCount <= 0` before assuming
   every `IsCollided` tick produces a `GameDamage` emission.
-- **`KeybindingsService.cs`** — thin wrapper around the generated Input System `InputActionAsset`
-  (`InputSystem.actions.FindAction("...")`), one `InputAction` field per named action
-  (Move/Look/Action/Interact/Space/Previous/Next/Shift/Control/Delete/Cancel, plus `Digit1Action`..
-  `Digit7Action` bound to the bare `"1"`..`"7"` action names — the field name and the asset's action
-  name deliberately differ there, since a C# identifier can't start with a digit) plus `SubscribeXxx`
-  helpers that return an `IDisposable` unsubscribe handle. The digit actions are consumed by
-  `Services.GameEditor`'s `GizmosModeKeybindingService` (gizmo mode 1..7); like every raw InputSystem
-  binding they fire regardless of UI Toolkit focus, so a handler must guard with
-  `UIFocusUtils.IsEditingText` or typing a digit into any number field also triggers it.
-  The modifier composites are the other family here: `Copy`/`Paste`/`Duplicate` and `Search` are
-  `OneModifier` (Ctrl + a letter that is otherwise a character an author types), and
-  `SearchCommands` is the one `TwoModifiers` binding, Ctrl+Shift+P - the editor's two search
-  surfaces, see `Services.GameEditor`'s "Search" section. Adding one means editing
-  `Assets/Settings/InputSystem_Actions.inputactions` as well as this file.
-  `MoveDirection`/`LookDirection` return the
-  *normalized* `Vector2` read each call — don't cache these across frames if the stick could move.
-  **Temporary virtual input layer** (`TODO` on the block): `VirtualMoveDirection` (a settable
-  `Vector2` summed into `MoveDirection` before normalization) and `VirtualSpace`/`PressVirtualSpace`
-  (a `Subject<Unit>` standing in for a Space press, consumed by `Services.Root`'s
-  `BaseAvatarService`) exist so `Services.Game`'s on-screen phone controls (`TouchControlsView`) can
-  feed input without any gameplay code knowing touch exists. It is a placeholder for a synthesized
-  InputSystem device, which would need no seam here at all — don't grow it into a general
-  "alternative input" API.
-  Action names here must exactly match action map entries in the Input System asset; if you need a
-  new bindable action, add it to the asset first, then add the matching field/`SubscribeXxx` pair here
-  following the existing naming.
+- **`KeybindingsService.cs` + `Keybindings/`** — every keyboard shortcut in the game, resolved from
+  `UserSettings.Keybindings` on top of `Keybindings/ShortcutCatalog`'s shipped defaults and matched
+  against `Keyboard.current` directly. It replaced a wrapper over the project-wide
+  `InputActionAsset`, and the reason is a hard limit rather than taste: `ApplyBindingOverride` can
+  change a binding's path but **cannot** turn a single binding into a `OneModifier`/`TwoModifiers`
+  composite, so "let the player put a modifier on Beat Tap" is impossible for as long as a shortcut
+  is an `InputAction`.
+  - **API**: `On(shortcutId)` (a UniRx stream — never write a hand-rolled `Subscribe*` here again,
+    see below), `IsHeld(shortcutId)` for modifier shortcuts a wheel or a click qualifies against,
+    `Matches(KeyDownEvent, shortcutId)` for the focus-scoped handlers that must stay on
+    `KeyDownEvent` (the timelines'/hierarchy's arrows), `GetBindings`/`GetDisplay`, `Rebuild()`, and
+    `BeginCapture`/`EndCapture`/`Captured` for the settings screen.
+  - **`Press` compares modifiers EXACTLY, `Hold` as a SUBSET.** Ctrl+Shift+P must not also fire what
+    sits on Ctrl+P and a bare T must not fire under Ctrl — exactness is what removes any need for a
+    longest-match tie-break. A held modifier refines a gesture already in progress (Ctrl+wheel pans
+    whether or not Shift is down), so it compares loosely. Consequence worth knowing: **Ctrl+T no
+    longer taps the beat**, which it used to.
+  - **UniRx, not hand-rolled subscribe methods.** The service this replaced returned a disposable
+    that removed the handler from an internal `CompositeDisposable` and never detached it, so every
+    `Show()` of a modal added another live Escape handler and `Hide()`'s `Dispose()` did nothing. A
+    `Subject`'s `Subscribe` returns a real unsubscribe by construction.
+  - **Two things stay `InputAction`s** because `Keyboard.current` cannot express them, and neither is
+    in the rebindable catalog: `Cancel` (bound to the `*/{Cancel}` USAGE, so it resolves per device —
+    Esc, a pad's East button, an XR menu button) and `Interact` (gameplay input belonging to the
+    avatar, see `ControlService`'s device tree). `SubscribeCancel` additionally carries the focus
+    guard the thirteen modals subscribing to it never had: Escape gives a focused text field up
+    first and closes on the second press.
+  - **Registered per screen scope** with `.WithParameter(ShortcutContext.X)` and
+    `.WithParameter(panel.Root)`; the service ORs `Global` into whatever context it is handed. It is
+    `ITickable` now, and `.AsImplementedInterfaces()` already picks that up.
+  - `Keybindings/` holds the pure half: `ShortcutBinding`/`ShortcutId`/`ShortcutContext`/
+    `ShortcutKind`, `ShortcutCatalog` (the shipped defaults — **code, not an asset**, for the same
+    reason `InputPlatformRules` is), `ShortcutResolver`, `ShortcutConflictFinder`,
+    `ShortcutFormatter`, `ShortcutKeyNames`/`ShortcutKeyCodes` (both GENERATED from the engine's own
+    enums, so no hand-maintained key table exists), and `ShortcutKeyBindingMaskBridge` — the one,
+    lossy, one-way contact point with the gameplay side's `KeyBindingMask`. Adding a shortcut means
+    adding a `ShortcutId` const and a `ShortcutCatalog` row; the `.inputactions` asset is not
+    involved any more. **Renaming an existing id is breaking** — every `settings.json` carrying it
+    silently stops applying, so treat them like the SDK treats `Names`.
+- **`Utils/UIFocusUtils.cs`** — moved here from `Services.GameEditor` when the shortcut service did,
+  since a service in this assembly cannot reach up into that one. `IsEditingText(root)` is what every
+  polled shortcut handler guards on.
 - **`Views/SettingsView.cs`** — the shared full-screen Settings UI, reused as-is by every screen (see
   registration pattern above). Wraps `Utils/SettingsValues` (below) for the actual field bindings;
   debounces any-field-changed via `AsyncRunner` (`BH.Shared.Async`) and persists through

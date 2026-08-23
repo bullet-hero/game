@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Operations;
@@ -11,6 +11,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;
+using BH.Services.Shared.Localization;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -47,6 +48,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly GeneratorFormBuilder _formBuilder;
         private readonly GeneratorExternalInputsService _externalInputs;
         private readonly DangerousActionView _dangerousAction;
+        private readonly ILocalizedText _loc;
 
         private readonly ScrollView _list;
         private readonly ScrollView _parameters;
@@ -88,8 +90,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public GeneratorsView(GameData gameData, PlayData playData, SelectionService selection,
             LevelEditor editor, OperationPool operationPool, GeneratorFormBuilder formBuilder,
             GeneratorExternalInputsService externalInputs, DangerousActionView dangerousAction,
-            VisualElement root) : base(root)
+            ILocalizedText loc, VisualElement root) : base(root)
         {
+            _loc = loc;
             _gameData = gameData;
             _playData = playData;
             _selection = selection;
@@ -137,7 +140,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _seed.isDelayed = true;
 
             _wholeLevel.SubscribeCallbackValue<bool>(evt => WriteWholeLevel(evt.newValue)).AddTo(_disposables);
-            _startAnchor.SubscribeCallbackValue<bool>(evt => WriteAnchor(start: true, evt.newValue)).AddTo(_disposables);
+            _startAnchor.SubscribeCallbackValue<bool>(evt => WriteAnchor(start: true, evt.newValue))
+                .AddTo(_disposables);
             _endAnchor.SubscribeCallbackValue<bool>(evt => WriteAnchor(start: false, evt.newValue)).AddTo(_disposables);
             _startFrame.SubscribeCallbackValue<int>(_ => WriteFrame(start: true)).AddTo(_disposables);
             _endFrame.SubscribeCallbackValue<int>(_ => WriteFrame(start: false)).AddTo(_disposables);
@@ -280,12 +284,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (start)
             {
-                if (enabled) { _pendingStart = _startFrame.value; _hasPendingStart = true; }
+                if (enabled)
+                {
+                    _pendingStart = _startFrame.value;
+                    _hasPendingStart = true;
+                }
                 else if (_hasPendingStart) _startFrame.SetValueWithoutNotify(_pendingStart);
+
                 return;
             }
 
-            if (enabled) { _pendingEnd = _endFrame.value; _hasPendingEnd = true; }
+            if (enabled)
+            {
+                _pendingEnd = _endFrame.value;
+                _hasPendingEnd = true;
+            }
             else if (_hasPendingEnd) _endFrame.SetValueWithoutNotify(_pendingEnd);
         }
 
@@ -316,7 +329,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 ClearForm();
                 _current = null;
-                _title.text = "No generators available";
+                _title.text = _loc.Get("editor_generators_none-available");
                 SetTitleHint(null);
                 RefreshEstimate();
                 return;
@@ -344,7 +357,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 // the same generator's hint already sits on the title the moment it is selected.
                 // Two `?` for one thing is noise, and the one in the list would be the one that has
                 // to compete with the click that selects it.
-                var button = new Button { text = GeneratorTextService.GeneratorLabel(generator) };
+                var button = new Button { text = GeneratorTextService.GeneratorLabel(generator, _loc) };
                 button.AddToClassList("btn1");
                 button.clicked += () => Select(scoped);
                 _list.Add(button);
@@ -375,7 +388,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             ClearForm();
             _current = generator;
-            _title.text = GeneratorTextService.GeneratorLabel(generator);
+            _title.text = GeneratorTextService.GeneratorLabel(generator, _loc);
             SetTitleHint(generator);
 
             if (!_parametersByKey.TryGetValue(generator.NameKey, out var parameters))
@@ -491,11 +504,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 reason = "Needs level scope - not available in Prefab Mode";
                 return false;
             }
+
             if (_current.Requirements.HasFlag(GeneratorRequirements.Selection) && _selection.SelectedCount == 0)
             {
                 reason = "Needs a selection";
                 return false;
             }
+
             return true;
         }
 
@@ -527,7 +542,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (_current == null || !_group.value) return null;
             if (_current.Kind != GeneratorKind.Content) return null;
-            return GeneratorTextService.GeneratorLabel(_current);
+            return GeneratorTextService.GeneratorLabel(_current, _loc);
         }
 
         private bool SplitLayers()
@@ -552,7 +567,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         private string DangerousMessage()
-            => $"\"{GeneratorTextService.GeneratorLabel(_current)}\" is configured to delete or rewrite "
+            => $"\"{GeneratorTextService.GeneratorLabel(_current, _loc)}\" is configured to delete or rewrite "
                + "existing content beyond the frame window shown here.\n\n"
                + "It is one undo step, but nothing is previewed. Continue?";
 

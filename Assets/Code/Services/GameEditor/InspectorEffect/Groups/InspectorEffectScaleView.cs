@@ -1,4 +1,4 @@
-using BH.Core.Extensions;
+﻿using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GameEditor.Base;
@@ -14,6 +14,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -43,6 +44,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             nameof(EffectScaleType.Value), nameof(EffectScaleType.CurvesOverLife), nameof(EffectScaleType.CurvesBySpeed),
             nameof(EffectScaleType.RandomUniform), nameof(EffectScaleType.RandomPerComponent),
         };
+        // The offered values, in the order the dropdown lists them - the wrapper reads the
+        // selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly EffectScaleType[] EffectScaleTypeValues = { EffectScaleType.Value, EffectScaleType.CurvesOverLife, EffectScaleType.CurvesBySpeed, EffectScaleType.RandomUniform, EffectScaleType.RandomPerComponent };
+
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -51,6 +56,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private readonly Foldout _foldout;
         private readonly DropdownField _typeDropdown;
+        private readonly LocalizedEnumDropdown<EffectScaleType> _typeChoices;
 
         private readonly VisualElement _curveXRow;
         private readonly Label _curveXSummary;
@@ -79,7 +85,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public bool IsBind { get; private set; }
 
         public InspectorEffectScaleView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _editor = editor;
             _operationPool = operationPool;
@@ -88,7 +95,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _foldout = root.Q<Foldout>("effect-scale-foldout");
 
-            _typeDropdown = new DropdownField("Type", new List<string>(TypeChoices), 0);
+            _typeDropdown = new DropdownField(loc.Get("field_common_type"), new List<string>(TypeChoices), 0);
+            _typeChoices = new LocalizedEnumDropdown<EffectScaleType>(_typeDropdown, loc, EffectScaleTypeValues);
+            binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
@@ -103,6 +112,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var scaleBRow = CreateVector2Row("Scale B", settings, _foldout);
             _scaleBRow = scaleBRow.row; _scaleBView = scaleBRow.view;
 
+            _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
             _scaleAView.ValueChanged.Subscribe(value => { _scaleA = value; Commit(); }).AddTo(_disposables);
             _scaleBView.ValueChanged.Subscribe(value => { _scaleB = value; Commit(); }).AddTo(_disposables);
@@ -180,7 +190,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _scaleA = state.scaleA.ToIVector2();
             _scaleB = state.scaleB.ToIVector2();
 
-            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             RefreshCurveSummaries();
             _scaleAView.Bind(_scaleA);
             _scaleBView.Bind(_scaleB);
@@ -230,7 +240,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnTypeChanged(ChangeEvent<string> evt)
         {
             if (!IsBind) return;
-            _currentType = (EffectScaleType)Enum.Parse(typeof(EffectScaleType), evt.newValue);
+            _currentType = _typeChoices.Value.Value;
             UpdateLabels();
             UpdateVisibility();
             Commit();

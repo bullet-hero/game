@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.GameEditor;
@@ -19,6 +19,8 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using UniRx;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -97,9 +99,9 @@ namespace BH.Services.GameEditor.Services
         }
         public void Initialize()
         {
-            _keybindings.SubscribeCopy(OnCopyPerformed).AddTo(_disposables);
-            _keybindings.SubscribePaste(OnPastePerformed).AddTo(_disposables);
-            _keybindings.SubscribeDuplicate(OnDuplicatePerformed).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorCopy).Subscribe(_ => OnCopyPerformed()).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorPaste).Subscribe(_ => OnPastePerformed()).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorDuplicate).Subscribe(_ => OnDuplicatePerformed()).AddTo(_disposables);
             _playerService.LevelInitialized.Subscribe(_ => ClearBuffers()).AddTo(_disposables);
         }
         public void Dispose()
@@ -132,20 +134,21 @@ namespace BH.Services.GameEditor.Services
             Report(text, isError);
         }
 
-        // Ctrl+C/V/D are raw InputSystem actions, not routed through UI Toolkit focus - without this
-        // guard, copying a few characters out of an object's Name field would copy the object too,
-        // and pasting into it would paste objects behind the field the author is typing in.
-        private void OnCopyPerformed(InputAction.CallbackContext ctx)
+        // The clipboard shortcuts are polled against the keyboard rather than routed through UI
+        // Toolkit focus - without this guard, copying a few characters out of an object's Name field
+        // would copy the object too, and pasting into it would paste objects behind the field the
+        // author is typing in.
+        private void OnCopyPerformed()
         {
             if (!CanReachLevel(EditorShortcut.Copy)) return;
             Copy();
         }
-        private void OnPastePerformed(InputAction.CallbackContext ctx)
+        private void OnPastePerformed()
         {
             if (!CanReachLevel(EditorShortcut.Paste)) return;
             Paste();
         }
-        private void OnDuplicatePerformed(InputAction.CallbackContext ctx)
+        private void OnDuplicatePerformed()
         {
             if (!CanReachLevel(EditorShortcut.Duplicate)) return;
             Duplicate();

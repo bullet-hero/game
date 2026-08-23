@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
+using BH.Services.Shared.Localization;
 using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
 using UniRx;
@@ -16,16 +17,18 @@ namespace BH.Services.Shared.Utils
     public class SettingsValues : IDisposable
     {
         private readonly GameData _gameData;
+        private readonly ILocalizedText _text;
 
         public readonly IntegerField General_ResourceParallelLoadCount;
         public readonly FloatField General_ResourceWebTimeout;
         public readonly DropdownField General_Language;
 
-        // "System" plus the codes the format's own DefaultLanguageCode family is likely to name. The
-        // list is what the SETTINGS UI offers, not what a level may contain - a level is free to
-        // carry any BCP-47 code, and resolution falls back rather than rejecting it.
+        // "System" plus whatever locales the project SHIPS, asked of the table rather than listed
+        // here. The list used to be fourteen BCP-47 codes against two locale assets, so twelve of
+        // the choices were a language the player could select and never see. What a LEVEL may carry
+        // is a different question and still unrestricted - any code resolves, falling back rather
+        // than being rejected.
         private const string SystemLanguageChoice = "System";
-        private static readonly string[] LanguageCodes = { "", "en", "ru", "uk", "de", "fr", "es", "pt", "it", "pl", "tr", "ja", "ko", "zh-Hans" };
         
         public readonly Slider Audio_Volume;
         public readonly Slider Audio_Game;
@@ -95,9 +98,10 @@ namespace BH.Services.Shared.Utils
         private readonly Subject<Unit> _onAnyChanged = new();
         public IObservable<Unit> OnAnyChanged => _onAnyChanged;
         
-        public SettingsValues(GameData gameData, VisualElement root)
+        public SettingsValues(GameData gameData, ILocalizedText text, VisualElement root)
         {
             _gameData = gameData;
+            _text = text;
             
             General_ResourceParallelLoadCount = root.Q<IntegerField>("general-resource-parallel-load-count");
             General_ResourceWebTimeout = root.Q<FloatField>("general-resource-web-timeout");
@@ -235,11 +239,15 @@ namespace BH.Services.Shared.Utils
         }
         // Empty code <-> "System": stored empty means "follow the device", and showing a blank
         // dropdown row for it would read as a broken setting rather than as a choice.
-        private static List<string> BuildLanguageChoices()
+        private List<string> BuildLanguageChoices()
         {
-            var choices = new List<string>(LanguageCodes.Length);
-            foreach (var code in LanguageCodes)
-                choices.Add(string.IsNullOrEmpty(code) ? SystemLanguageChoice : code);
+            var languages = _text?.AvailableLanguages;
+            var choices = new List<string>((languages?.Count ?? 0) + 1) { SystemLanguageChoice };
+            if (languages == null) return choices;
+
+            foreach (var code in languages)
+                if (!string.IsNullOrEmpty(code))
+                    choices.Add(code);
             return choices;
         }
         private static string ChoiceOfCode(string code)
@@ -376,7 +384,7 @@ namespace BH.Services.Shared.Utils
             { _gameData.Settings.GameEditor.PickInvisibleAABB = e.newValue; _onAnyChanged.OnNext(Unit.Default); }
         // A cell of zero or less is not a grid at all - it would divide the whole viewport by nothing
         // and ask the overlay for an unbounded line count, so the model never holds one (the SDK's
-        // own RuleMin says the same thing about the stored value).
+        // own RuleMinValue says the same thing about the stored value).
         private void GameEditor_GridSize_Changed(ChangeEvent<float> e)
             { _gameData.Settings.GameEditor.GridSize = math.max(e.newValue, ValueRules.MinGridSize); _onAnyChanged.OnNext(Unit.Default); }
         // Only the grid's ALPHA is authored - its hue is the inverse of whatever the camera is

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.KeyStates;
 using BH.Core.Services.Pools;
@@ -117,7 +117,7 @@ namespace BH.Services.GameEditor.Services
                 _candidates.Clear();
                 Release(0, ref levelState);
                 _mode.SetEnabled(false);
-                _logger.Warn($"Collider view off: {count} colliders on screen, over the limit of {max}.");
+                _logger.WarnKey("editor_collider-view_over-limit", count, max);
                 return;
             }
 

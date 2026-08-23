@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
@@ -9,6 +9,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -44,20 +45,24 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyBloomView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-bloom-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _intensity = new BoundedFieldRow("Intensity",
+            _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.Bloom.IntensityMin, PostProcessingRules.Bloom.IntensityMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "Bloom.Intensity");
-            _scatter = new BoundedFieldRow("Scatter",
+            binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _scatter = new BoundedFieldRow(loc.Get("field_common_scatter"),
                 ValueRange.Of(PostProcessingRules.Bloom.ScatterMin, PostProcessingRules.Bloom.ScatterMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "Bloom.Scatter");
+            binder.Bind(_scatter, "field_common_scatter", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_intensity);

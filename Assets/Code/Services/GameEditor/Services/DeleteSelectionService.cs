@@ -11,6 +11,8 @@ using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using UniRx;
 using Unity.Collections;
 using UnityEngine.InputSystem;
@@ -73,17 +75,17 @@ namespace BH.Services.GameEditor.Services
         }
         public void Initialize()
         {
-            _keybindings.SubscribeDelete(OnDeletePerformed).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorDelete).Subscribe(_ => OnDeletePerformed()).AddTo(_disposables);
         }
         public void Dispose()
         {
             _disposables.Dispose();
         }
 
-        private void OnDeletePerformed(InputAction.CallbackContext ctx)
+        private void OnDeletePerformed()
         {
             if (_gameData.Level == null) return;
-            // Delete is a raw InputSystem action, not routed through UI Toolkit focus - without
+            // Delete is polled against the keyboard, not routed through UI Toolkit focus - without
             // this guard, deleting a character while renaming an object/editing a frame field also
             // deletes the selected object/keyframe underneath the field.
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.Delete,

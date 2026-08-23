@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
@@ -26,8 +27,11 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Root.Views;
 using BH.Services.Shared;
+using BH.Services.Shared.Localization;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.UI;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using SimpleUITK;
@@ -51,6 +55,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorService _editorService;
         private readonly LevelEditor _editor;
         private readonly UserLogger _logger;
+        private readonly ILocalizedText _loc;
         private readonly LevelPlayer _player;
         private readonly OperationBuffer _operationBuffer;
         private readonly OperationPool _operationPool;
@@ -160,7 +165,7 @@ namespace BH.Services.GameEditor.Views
             SelectionService selection, KeySelectionService keySelection, KeybindingsService keybindings,
             GizmosModeService gizmosMode, GridModeService gridMode, ColliderViewModeService colliderViewMode,
             GameData gameData, PlayerService playerService, PlayData playData,
-            EditorService editorService, LevelEditor editor, UserLogger logger,
+            EditorService editorService, LevelEditor editor, UserLogger logger, ILocalizedText loc,
             LevelPlayer player, OperationBuffer operationBuffer, OperationPool operationPool,
             EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
             EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
@@ -191,6 +196,7 @@ namespace BH.Services.GameEditor.Views
             _editorService = editorService;
             _editor = editor;
             _logger = logger;
+            _loc = loc;
             _player = player;
             _operationBuffer = operationBuffer;
             _operationPool = operationPool;
@@ -254,8 +260,10 @@ namespace BH.Services.GameEditor.Views
             _viewportGrid = root.Q<Button>("viewport-grid");
             _viewportColliders = root.Q<Button>("viewport-colliders");
 
-            _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable, _editorSettings.PlayDisable);
-            _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.EditorMuteEnable, _editorSettings.EditorMuteDisable);
+            _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable,
+                _editorSettings.PlayDisable);
+            _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.EditorMuteEnable,
+                _editorSettings.EditorMuteDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
             _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
             _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),
@@ -359,12 +367,16 @@ namespace BH.Services.GameEditor.Views
             // The 7 gizmos-* mode buttons are a radio group (exactly one active at a time,
             // "gizmos-selection" = GizmosMode.None) - not a fit for ButtonMaskGroupWrapper (that's
             // N-independent-toggles, not a radio). gizmos-magnet is a separate, independent toggle.
-            _gizmosSelection.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.None)).AddTo(_disposables);
-            _gizmosPosition.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Position)).AddTo(_disposables);
-            _gizmosRotation.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Rotation)).AddTo(_disposables);
+            _gizmosSelection.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.None))
+                .AddTo(_disposables);
+            _gizmosPosition.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Position))
+                .AddTo(_disposables);
+            _gizmosRotation.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Rotation))
+                .AddTo(_disposables);
             _gizmosScale.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Scale)).AddTo(_disposables);
             _gizmosSize.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Size)).AddTo(_disposables);
-            _gizmosAnchors.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Anchors)).AddTo(_disposables);
+            _gizmosAnchors.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Anchors))
+                .AddTo(_disposables);
             _gizmosPivot.SubscribeCallback<ClickEvent>(_ => _gizmosMode.SetMode(GizmosMode.Pivot)).AddTo(_disposables);
             _gizmosMode.OnModeChanged.Subscribe(RefreshGizmosMode).AddTo(_disposables);
             RefreshGizmosMode(_gizmosMode.ActiveMode);
@@ -422,9 +434,21 @@ namespace BH.Services.GameEditor.Views
             _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedo()).AddTo(_disposables);
             UpdateUndoRedo();
 
-            _keybindings.SubscribeSpace(OnSpacePerformed).AddTo(_disposables);
-            _keybindings.SubscribeSearch(OnSearchContentPerformed).AddTo(_disposables);
-            _keybindings.SubscribeSearchCommands(OnSearchCommandsPerformed).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorPlayPause).Subscribe(_ => OnSpacePerformed()).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorSearchContent).Subscribe(_ => OnSearchContentPerformed())
+                .AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorSearchCommands).Subscribe(_ => OnSearchCommandsPerformed())
+                .AddTo(_disposables);
+
+            // Undo, Redo and Save had no binding at all until the shortcut catalog existed - the
+            // command palette advertised Ctrl+Z and Ctrl+Y against nothing, and Save was reachable
+            // only from the toolbar.
+            _keybindings.On(ShortcutId.EditorUndo)
+                .Subscribe(_ => Run(EditorShortcut.Undo, () => OnUndoClicked(null))).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorRedo)
+                .Subscribe(_ => Run(EditorShortcut.Redo, () => OnRedoClicked(null))).AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorSave)
+                .Subscribe(_ => Run(EditorShortcut.Save, () => OnSaveClicked(null))).AddTo(_disposables);
             // The frame label reads as time, so its text depends on the level's framerate as well as
             // on the frame number - a new level can change the former while the latter stays 0.
             _playerService.LevelInitialized.Subscribe(_ => InvalidateShownPlayback()).AddTo(_disposables);
@@ -435,25 +459,30 @@ namespace BH.Services.GameEditor.Views
                 if (!_playData.levelInitialized) return;
                 _playData.timeLevel = progress.newValue * _playerService.SecondsDuration;
             }
+
             void SetFrame(int frame)
             {
                 if (!_playData.levelInitialized) return;
                 _playData.timeLevel = FrameUtils.ToTime(frame, _playerService.Framerate);
             }
+
             void SetPlay(bool value) => _playData.playLevel = value;
             void SetSpeed(float speed) => _playData.speedModifier = speed;
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
         private void InvalidateShownPlayback()
         {
             _lastShownFrame = -1;
             _lastShownSpeed = float.NaN;
             _lastShownProgress = float.NaN;
         }
+
         public void Tick()
         {
             // Outside the ValidLevel guard on purpose: the modifier can be released with no level
@@ -478,11 +507,13 @@ namespace BH.Services.GameEditor.Views
                 _lastShownProgress = progress;
                 _timelineProgress.SetValueWithoutNotify(progress);
             }
+
             if (_playData.frameLevel != _lastShownFrame)
             {
                 _lastShownFrame = _playData.frameLevel;
                 _frameLabelField.SetFrameWithoutNotify(_playData.frameLevel);
             }
+
             if (_playData.speedModifier != _lastShownSpeed)
             {
                 _lastShownSpeed = _playData.speedModifier;
@@ -493,44 +524,69 @@ namespace BH.Services.GameEditor.Views
         // Toggles the same reactive Value the play button itself drives (see _playButton.Value
         // .Subscribe(SetPlay) above) rather than writing _playData.playLevel directly, so the
         // button's own visual state updates immediately instead of waiting for the next Tick().
-        private void OnSpacePerformed(InputAction.CallbackContext ctx)
+        private void OnSpacePerformed()
         {
             if (!_gameData.ValidLevel) return;
-            // Space is a raw InputSystem action, not routed through UI Toolkit focus - without this
-            // guard, typing a space while renaming an object/editing a text field also toggles play.
+            // Play/pause is polled against the keyboard, not routed through UI Toolkit focus -
+            // without this guard, typing a space while renaming an object also toggles play.
+            //
+            // The old handler additionally refused anything that was not a Keyboard device, because
+            // the Space InputAction was also bound to an XR button while a pad's face button is a
+            // dash (GamepadControlsSettings.DashButtons) and must not also stop playback. Polling
+            // Keyboard.current satisfies that by construction - no other device can reach here.
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.PlayPause,
                     UIFocusUtils.IsEditingText(Root))) return;
 
-            // Keyboard only, whatever else the Space action ends up bound to. A pad's face button is a
-            // dash (GamepadControlsSettings.DashButtons) and must not also stop playback - one press
-            // doing two unrelated things is the failure, and this screen is the only place both meet.
-            if (ctx.control?.device is not Keyboard) return;
-
             _playButton.Value.Value = !_playButton.Value.Value;
+        }
+
+        /// <summary> Runs a shortcut's action if focus allows it - the guard every polled shortcut
+        /// on this screen carries. </summary>
+        private void Run(EditorShortcut shortcut, Action action)
+        {
+            if (!EditorInputRoles.ResolveShortcut(shortcut, UIFocusUtils.IsEditingText(Root))) return;
+            action();
         }
 
         private void OnSettingsLevelClicked(ClickEvent evt)
         {
             Manager.Show<LevelSettingsView>();
         }
+
         private void OnSettingsEditorClicked(ClickEvent evt)
         {
             Manager.Show<EditorSettingsView>();
         }
+
         private void OnSettingsClicked(ClickEvent evt)
         {
             Manager.Show<SettingsView>();
         }
+
+        // The console line is TWO lookups, not one: "Undo {0}" is the sentence and the operation's
+        // own name fills the hole. Formatting "Undo " + a key here would leave half the line in
+        // English on every other language, and formatting it as one key per operation would need 216
+        // sentences to say two things.
         private void OnUndoClicked(ClickEvent evt)
         {
             var operation = _editor.UndoWithSelection(_gameData, _selection, _keySelection);
-            _logger.Info($"Undo {operation.OperationNameKey}"); // TODO translate
+            _logger.Info(_loc.Get("editor_history_undo", OperationName(operation)));
         }
+
         private void OnRedoClicked(ClickEvent evt)
         {
             var operation = _editor.RedoWithSelection(_gameData, _selection, _keySelection);
-            _logger.Info($"Redo {operation.OperationNameKey}"); // TODO translate
+            _logger.Info(_loc.Get("editor_history_redo", OperationName(operation)));
         }
+
+        /// <summary> An operation's own name, or its key when the table has no entry - which is a
+        /// legible thing to see in a console and tells whoever reads it exactly what to add. </summary>
+        private string OperationName(LevelEditorOperation operation)
+        {
+            var key = operation?.OperationNameKey;
+            return string.IsNullOrEmpty(key) ? string.Empty : _loc.GetOr(key, key);
+        }
+
         private async void OnSaveClicked(ClickEvent evt)
         {
             await _editorService.Save();
@@ -563,6 +619,7 @@ namespace BH.Services.GameEditor.Views
             _duplicate.SetEnabled(canCopy);
             _paste.SetEnabled(canPaste);
         }
+
         private void RefreshPingStatus()
         {
             var canPing = _pingSelection.CanPing;
@@ -571,15 +628,18 @@ namespace BH.Services.GameEditor.Views
             _shownCanPing = canPing;
             _ping.SetEnabled(canPing);
         }
+
         private void OnCameraClicked(ClickEvent evt)
         {
             var cameraTransform = _player.LevelFrameState.FrameInstances.CameraTransform;
             _editorInputCameraView.FocusCamera(cameraTransform);
         }
+
         // The object counterpart of the button beside it: that one frames the LEVEL camera, this one
         // frames whatever is selected - and it is the service, not this view, that decides which of a
         // multi-selection is next and tells the timeline and the hierarchy to show it too.
         private void OnPingClicked(ClickEvent evt) => _pingSelection.Ping();
+
         // The toolbar's own way in, and the only one a finger has - the two shortcuts reach the same
         // two calls, and a phone has neither Ctrl nor Shift. Which mode opens is the BUTTON, not
         // something typed afterwards: see SearchPaletteView on why that choice is made before the
@@ -590,10 +650,10 @@ namespace BH.Services.GameEditor.Views
         private void OnSearchCommandsClicked(ClickEvent evt)
             => _searchPaletteView.Open(SearchPaletteMode.Commands);
 
-        // Both are raw InputSystem actions, so they fire while the author is typing into a field - the
-        // same guard Space and Delete carry, for the same reason. Ctrl+F inside a name field is the
-        // author looking for a character in what they are typing, not asking for the palette.
-        private void OnSearchContentPerformed(InputAction.CallbackContext ctx)
+        // Both are polled, so they fire while the author is typing into a field - the same guard
+        // Space and Delete carry, for the same reason. Ctrl+F inside a name field is the author
+        // looking for a character in what they are typing, not asking for the palette.
+        private void OnSearchContentPerformed()
         {
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.SearchContent,
                     UIFocusUtils.IsEditingText(Root))) return;
@@ -601,7 +661,7 @@ namespace BH.Services.GameEditor.Views
             _searchPaletteView.Open(SearchPaletteMode.Content);
         }
 
-        private void OnSearchCommandsPerformed(InputAction.CallbackContext ctx)
+        private void OnSearchCommandsPerformed()
         {
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.SearchCommands,
                     UIFocusUtils.IsEditingText(Root))) return;
@@ -618,26 +678,26 @@ namespace BH.Services.GameEditor.Views
         {
             _commands.Register(EditorCommandIds.TogglePlay, "Play / Pause",
                 () => _playButton.Value.Value = !_playButton.Value.Value,
-                EditorCommandIds.Category.Playback, "Space", () => _gameData.ValidLevel);
+                EditorCommandIds.Category.Playback, ShortcutId.EditorPlayPause, () => _gameData.ValidLevel);
 
             _commands.Register(EditorCommandIds.Undo, "Undo", () => OnUndoClicked(null),
-                EditorCommandIds.Category.Edit, "Ctrl+Z", () => _operationBuffer.CanUndo);
+                EditorCommandIds.Category.Edit, ShortcutId.EditorUndo, () => _operationBuffer.CanUndo);
             _commands.Register(EditorCommandIds.Redo, "Redo", () => OnRedoClicked(null),
-                EditorCommandIds.Category.Edit, "Ctrl+Y", () => _operationBuffer.CanRedo);
+                EditorCommandIds.Category.Edit, ShortcutId.EditorRedo, () => _operationBuffer.CanRedo);
             _commands.Register(EditorCommandIds.Save, "Save Level", () => OnSaveClicked(null),
-                EditorCommandIds.Category.Level, canExecute: () => _gameData.ValidLevel);
+                EditorCommandIds.Category.Level, ShortcutId.EditorSave, () => _gameData.ValidLevel);
 
             _commands.Register(EditorCommandIds.Copy, "Copy", () => _clipboard.Copy(),
-                EditorCommandIds.Category.Edit, "Ctrl+C");
+                EditorCommandIds.Category.Edit, ShortcutId.EditorCopy);
             _commands.Register(EditorCommandIds.Paste, "Paste", () => _clipboard.Paste(),
-                EditorCommandIds.Category.Edit, "Ctrl+V");
+                EditorCommandIds.Category.Edit, ShortcutId.EditorPaste);
             _commands.Register(EditorCommandIds.Duplicate, "Duplicate", () => _clipboard.Duplicate(),
-                EditorCommandIds.Category.Edit, "Ctrl+D");
+                EditorCommandIds.Category.Edit, ShortcutId.EditorDuplicate);
             _commands.Register(EditorCommandIds.OpenClipboard, "Open Clipboard",
                 () => _clipboardView.Open(), EditorCommandIds.Category.Edit);
 
             _commands.Register(EditorCommandIds.DeleteSelection, "Delete Selection",
-                () => _deleteSelection.DeleteSelected(), EditorCommandIds.Category.Selection, "Del");
+                () => _deleteSelection.DeleteSelected(), EditorCommandIds.Category.Selection, ShortcutId.EditorDelete);
             _commands.Register(EditorCommandIds.Ping, "Ping Selection",
                 () => _pingSelection.Ping(), EditorCommandIds.Category.Selection,
                 canExecute: () => _pingSelection.CanPing);
@@ -671,10 +731,10 @@ namespace BH.Services.GameEditor.Views
                 () => Manager.Show<SettingsView>(), EditorCommandIds.Category.View);
             _commands.Register(EditorCommandIds.OpenSearchContent, "Search Content",
                 () => _searchPaletteView.Open(SearchPaletteMode.Content),
-                EditorCommandIds.Category.View, "Ctrl+F");
+                EditorCommandIds.Category.View, ShortcutId.EditorSearchContent);
             _commands.Register(EditorCommandIds.OpenSearchCommands, "Run Command",
                 () => _searchPaletteView.Open(SearchPaletteMode.Commands),
-                EditorCommandIds.Category.View, "Ctrl+Shift+P");
+                EditorCommandIds.Category.View, ShortcutId.EditorSearchCommands);
 
             _commands.Register(EditorCommandIds.ToggleMinimizePanels, "Toggle Panels",
                 () => _panels.ToggleMinimizeAllPanels(), EditorCommandIds.Category.View);
@@ -690,13 +750,17 @@ namespace BH.Services.GameEditor.Views
             _commands.Register(EditorCommandIds.ToggleCamera, "Focus Camera",
                 () => OnCameraClicked(null), EditorCommandIds.Category.View);
 
-            RegisterGizmoCommand(EditorCommandIds.GizmoSelection, "Gizmo: Selection", GizmosMode.None);
-            RegisterGizmoCommand(EditorCommandIds.GizmoPosition, "Gizmo: Position", GizmosMode.Position);
-            RegisterGizmoCommand(EditorCommandIds.GizmoRotation, "Gizmo: Rotation", GizmosMode.Rotation);
-            RegisterGizmoCommand(EditorCommandIds.GizmoScale, "Gizmo: Scale", GizmosMode.Scale);
-            RegisterGizmoCommand(EditorCommandIds.GizmoSize, "Gizmo: Size", GizmosMode.Size);
-            RegisterGizmoCommand(EditorCommandIds.GizmoAnchors, "Gizmo: Anchors", GizmosMode.Anchors);
-            RegisterGizmoCommand(EditorCommandIds.GizmoPivot, "Gizmo: Pivot", GizmosMode.Pivot);
+            RegisterGizmoCommand(EditorCommandIds.GizmoSelection, "Gizmo: Selection", GizmosMode.None,
+                ShortcutId.GizmoNone);
+            RegisterGizmoCommand(EditorCommandIds.GizmoPosition, "Gizmo: Position", GizmosMode.Position,
+                ShortcutId.GizmoPosition);
+            RegisterGizmoCommand(EditorCommandIds.GizmoRotation, "Gizmo: Rotation", GizmosMode.Rotation,
+                ShortcutId.GizmoRotation);
+            RegisterGizmoCommand(EditorCommandIds.GizmoScale, "Gizmo: Scale", GizmosMode.Scale, ShortcutId.GizmoScale);
+            RegisterGizmoCommand(EditorCommandIds.GizmoSize, "Gizmo: Size", GizmosMode.Size, ShortcutId.GizmoSize);
+            RegisterGizmoCommand(EditorCommandIds.GizmoAnchors, "Gizmo: Anchors", GizmosMode.Anchors,
+                ShortcutId.GizmoAnchors);
+            RegisterGizmoCommand(EditorCommandIds.GizmoPivot, "Gizmo: Pivot", GizmosMode.Pivot, ShortcutId.GizmoPivot);
 
             _commands.Register(EditorCommandIds.GizmoMagnet, "Gizmo: Toggle Snapping",
                 () => _gizmosMode.ToggleSnap(), EditorCommandIds.Category.Gizmos);
@@ -706,9 +770,9 @@ namespace BH.Services.GameEditor.Views
                 () => _colliderViewMode.Toggle(), EditorCommandIds.Category.View);
         }
 
-        private void RegisterGizmoCommand(string id, string label, GizmosMode mode)
+        private void RegisterGizmoCommand(string id, string label, GizmosMode mode, string shortcutId)
             => _commands.Register(id, label, () => _gizmosMode.SetMode(mode),
-                EditorCommandIds.Category.Gizmos);
+                EditorCommandIds.Category.Gizmos, shortcutId);
 
         private void OnMinimizePanelsClicked(ClickEvent evt) => _panels.ToggleMinimizeAllPanels();
 
@@ -754,13 +818,15 @@ namespace BH.Services.GameEditor.Views
 
             if (!active)
             {
-                _prefabModeStatus.text = "Not editing a Prefab";
+                _prefabModeStatus.text = _loc.Get("editor_prefab-mode_inactive");
                 return;
             }
 
             var prefab = _prefabModeService.ActivePrefab;
-            _prefabModeStatus.text = $"Editing Prefab '{(string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name)}'";
+            _prefabModeStatus.text =
+                $"Editing Prefab '{(string.IsNullOrEmpty(prefab.Name) ? prefab.PrefabId.ToString() : prefab.Name)}'";
         }
+
         // What the button currently SHOWS - the guard that keeps Tick from rewriting its text every
         // frame. -1 so the first refresh always lands.
         private int _shownSelectedCount = -1;
@@ -778,6 +844,7 @@ namespace BH.Services.GameEditor.Views
             if (_selectionSummary.TotalCount == 0) _multiSelectMode.Exit();
             RefreshMultiSelectStatus();
         }
+
         // Text, checked state and action all come from SelectionSummaryService, which is what makes
         // this button and every context menu's own copy of it ONE control - read that service's
         // header for why the label never says "Multi select" any more. It is DISABLED with nothing
@@ -814,6 +881,7 @@ namespace BH.Services.GameEditor.Views
                 _selectionSummary.ActivateMultiSelect();
                 return;
             }
+
             _selectionSummary.Activate();
         }
 
@@ -839,24 +907,28 @@ namespace BH.Services.GameEditor.Views
             operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }
+
         private void OnAddEffect(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateEffectObject>();
             operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }
+
         private void OnAddText(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateTextObject>();
             operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }
+
         private void OnAddRect(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateRectObject>();
             operation.Init(GetCreateFrame(), GetSelectedParentId());
             _editor.Execute(operation, _gameData);
         }
+
         // Created empty (PrefabId.Null) - the author picks the target Prefab afterward via the
         // Inspector's prefab picker (see InspectorPrefabView/OpLevelObjectPrefabId).
         private void OnAddPrefab(ClickEvent evt)
@@ -882,11 +954,16 @@ namespace BH.Services.GameEditor.Views
             var world = anchor.SurfacePosition;
 
             _viewportMenuItems.Clear();
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Rect Here", () => CreateHere<OpLevelCreateRectObject>(world)));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Texture Here", () => CreateHere<OpLevelCreateShapeObject>(world)));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Effect Here", () => CreateHere<OpLevelCreateEffectObject>(world)));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Text Here", () => CreateHere<OpLevelCreateTextObject>(world)));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Prefab Here", () => CreateHere<OpLevelCreatePrefabObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Rect Here",
+                () => CreateHere<OpLevelCreateRectObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Texture Here",
+                () => CreateHere<OpLevelCreateShapeObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Effect Here",
+                () => CreateHere<OpLevelCreateEffectObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Text Here",
+                () => CreateHere<OpLevelCreateTextObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Create Prefab Here",
+                () => CreateHere<OpLevelCreatePrefabObject>(world)));
 
             // The same one control the toolbar carries, and it appears only when it would do
             // something - with nothing selected the row AND its separator are left out rather than
@@ -912,6 +989,7 @@ namespace BH.Services.GameEditor.Views
             operation.Init(GetCreateFrame(), ObjectId.Null, world);
             _editor.Execute(operation, _gameData);
         }
+
         private void OnAddAudio(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateAudioTrack>();

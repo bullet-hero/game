@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
@@ -7,6 +7,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -40,21 +41,25 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyWhiteBalanceView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-whitebalance-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _temperature = new BoundedFieldRow("Temperature",
+            _temperature = new BoundedFieldRow(loc.Get("field_common_temperature"),
                 ValueRange.Of(PostProcessingRules.WhiteBalance.TemperatureMin,
                     PostProcessingRules.WhiteBalance.TemperatureMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "WhiteBalance.Temperature");
-            _tint = new BoundedFieldRow("Tint",
+            binder.Bind(_temperature, "field_common_temperature", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _tint = new BoundedFieldRow(loc.Get("field_common_tint"),
                 ValueRange.Of(PostProcessingRules.WhiteBalance.TintMin, PostProcessingRules.WhiteBalance.TintMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "WhiteBalance.Tint");
+            binder.Bind(_tint, "field_common_tint", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_temperature);
             _foldout.Add(_tint);

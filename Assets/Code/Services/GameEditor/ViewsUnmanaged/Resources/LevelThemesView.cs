@@ -167,12 +167,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var theme = ABInterop.ImportTheme(json, report);
             if (theme == null)
             {
-                _logger.Error($"Could not read that .vgt. {report}");
+                _logger.ErrorKey("editor_themes_vgt-unreadable", report);
                 return;
             }
 
             _themesService.AddTheme(theme.Name, theme.Matrix);
-            _logger.Info($"Imported Afterbeat theme '{theme.Name}'.");
+            _logger.InfoKey("editor_themes_imported", theme.Name);
             _interopReport.Open(report, ThemeImportName);
             Refresh();
         }
@@ -184,7 +184,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (!_gameData.ValidLevel) return;
             if (_gameData.Level.Resources.Themes.Count == 0)
             {
-                _logger.Warn("This level has no themes to export.");
+                _logger.WarnKey("editor_themes_none-to-export");
                 return;
             }
 
@@ -200,7 +200,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 if (_afterBeatFolders.WriteDocument(folder, name + ".vgt", json)) written++;
             }
 
-            _logger.Info($"Exported {written} theme(s) to '{folder}'. Afterbeat theme colours carry no alpha.");
+            _logger.InfoKey("editor_themes_exported-folder", written, folder);
             _interopReport.Open(exportReport, ThemeExportName);
         }
 
@@ -222,7 +222,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             try
             {
                 await _themesService.ExportToLibrary(themeId);
-                _logger.Info("Theme exported to the device library.");
+                _logger.InfoKey("editor_themes_exported-library");
             }
             catch (InvalidOperationException e)
             {

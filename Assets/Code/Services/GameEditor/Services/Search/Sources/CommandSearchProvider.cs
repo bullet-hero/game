@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Views.Search;
@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             cell.SetTitle(command.Label, ranges);
             cell.SetType(TypeLabel);
             cell.SetSubtitle(command.Category);
-            cell.SetBadge(command.Shortcut);
+            cell.SetBadge(_commands.GetShortcutDisplay(command.ShortcutId));
             cell.SetActionLabel(ActionLabel);
             cell.SetEnabled(command.CanExecute);
             cell.Preview.SetEmpty();

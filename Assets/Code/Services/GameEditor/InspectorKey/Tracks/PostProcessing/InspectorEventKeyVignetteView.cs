@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
@@ -9,6 +9,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -47,23 +48,28 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyVignetteView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-vignette-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
             _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker) { style = { flexGrow = 1 } };
             _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, ValueRange.Of(PostProcessingRules.Vignette.CenterMin, PostProcessingRules.Vignette.CenterMax), "Vignette.Center") { style = { flexGrow = 1 } };
-            _intensity = new BoundedFieldRow("Intensity",
+            _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.Vignette.IntensityMin, PostProcessingRules.Vignette.IntensityMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "Vignette.Intensity");
-            _smoothness = new BoundedFieldRow("Smoothness",
+            binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _smoothness = new BoundedFieldRow(loc.Get("field_common_smoothness"),
                 ValueRange.Of(PostProcessingRules.Vignette.SmoothnessMin, PostProcessingRules.Vignette.SmoothnessMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "Vignette.Smoothness");
-            _rounded = new Toggle("Rounded");
+            binder.Bind(_smoothness, "field_common_smoothness", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _rounded = new Toggle(loc.Get("field_common_rounded"));
+            binder.BindLabel(_rounded, "field_common_rounded");
             _rounded.AddToClassList("toggle1");
             _foldout.Add(_active);
             _foldout.Add(_color);

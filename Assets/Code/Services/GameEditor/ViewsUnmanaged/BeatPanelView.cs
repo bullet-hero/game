@@ -1,4 +1,4 @@
-using BH.GameEditor;
+﻿using BH.GameEditor;
 using BH.GameEditor.Operations.Beat;
 using BH.GameEditor.Services;
 using BH.GameEditor.Utils;
@@ -6,6 +6,7 @@ using BH.SDK.Models.Events;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Services;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;
@@ -35,6 +36,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class BeatPanelView : View
     {
         private readonly GameData _gameData;
+        private readonly ILocalizedText _loc;
         private readonly PlayData _playData;
         private readonly BeatTapService _tap;
         private readonly BeatSelectionService _beatSelection;
@@ -60,10 +62,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public BeatPanelView(GameData gameData, PlayData playData, BeatTapService tap,
             BeatSelectionService beatSelection, LevelEditor levelEditor, OperationPool operationPool,
-            PlayerService playerService, EventsTimelineView eventsTimeline, UserLogger logger,
+            PlayerService playerService, EventsTimelineView eventsTimeline, UserLogger logger, ILocalizedText loc,
             VisualElement root)
             : base(root)
         {
+            _loc = loc;
             _gameData = gameData;
             _playData = playData;
             _tap = tap;
@@ -142,13 +145,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (_tap.TapCount < BeatTapMath.MinTaps)
             {
-                _logger.Warn($"Tap at least {BeatTapMath.MinTaps} times before committing.");
+                _logger.WarnKey("editor_beat_min-taps", BeatTapMath.MinTaps);
                 return;
             }
             if (!_tap.TryFit(out var fit))
             {
-                _logger.Warn("These taps describe no tempo - play the track and tap along with it, " +
-                             "so the taps land on different frames.");
+                _logger.WarnKey("editor_beat_no-tempo");
                 return;
             }
 
@@ -161,8 +163,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!BeatSegmentUtils.TryFind(_gameData.Level.Game.Events.Beats, fit.Span.StartFrame, out _))
                 return;
 
-            _logger.Info($"Beat segment created at {fit.Span.StartFrame}: {fit.Bpm:0.##} BPM " +
-                         $"({fit.MeanErrorFrames:0.#} frames off per tap on average).");
+            _logger.InfoKey("editor_beat_created", fit.Span.StartFrame, fit.Bpm, fit.MeanErrorFrames);
 
             _tap.Clear();
 
@@ -189,8 +190,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var startFrame = BeatSegmentUtils.FindFreeStart(beats, playhead, settings.FrameDuration);
             if (startFrame < 0)
             {
-                _logger.Warn("No room for another beat segment - everything from the playhead to the " +
-                             "end of the level is covered already.");
+                _logger.WarnKey("editor_beat_no-room-playhead");
                 return;
             }
 
@@ -201,7 +201,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!BeatSegmentUtils.TryBuildFreeSpan(beats, startFrame, defaultDuration,
                     settings.FrameDuration, out var span))
             {
-                _logger.Warn($"No room for a beat segment at frame {startFrame}.");
+                _logger.WarnKey("editor_beat_no-room-frame", startFrame);
                 return;
             }
 
@@ -210,7 +210,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelEditor.Execute(operation, _gameData);
 
             if (startFrame != playhead)
-                _logger.Info($"Frame {playhead} is inside another segment - created at {startFrame} instead.");
+                _logger.InfoKey("editor_beat_moved", playhead, startFrame);
 
             _beatSelection.DeselectAll();
             _beatSelection.Select(span.StartFrame);
@@ -247,7 +247,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             if (count == 0)
             {
-                _tapStatus.text = "No taps yet";
+                _tapStatus.text = _loc.Get("editor_beat_no-taps");
                 return;
             }
 

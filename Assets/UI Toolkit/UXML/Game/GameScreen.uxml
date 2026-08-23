@@ -16,7 +16,11 @@
             <ui:VisualElement name="onscreen-joystick-knob" picking-mode="Ignore" style="position: absolute; top: 30%; left: 30%; width: 40%; height: 40%; border-radius: 50%; background-color: rgb(180, 180, 180);"/>
         </ui:VisualElement>
         <ui:VisualElement name="onscreen-dash" picking-mode="Ignore" style="position: absolute; display: none; border-radius: 50%; background-color: rgb(46, 46, 46); border-width: 6px; border-color: rgb(140, 140, 140); align-items: center; justify-content: center;">
-            <ui:Label text="DASH" name="onscreen-dash-label" picking-mode="Ignore" class="text1" style="font-size: 40px;"/>
+            <ui:Label text="DASH" name="onscreen-dash-label" picking-mode="Ignore" class="text1" style="font-size: 40px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264616591360)"/>
+                </Bindings>
+            </ui:Label>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

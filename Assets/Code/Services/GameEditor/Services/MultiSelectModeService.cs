@@ -1,7 +1,9 @@
-using System;
+﻿using System;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using BH.Shared.Logging;
 using UniRx;
 using VContainer.Unity;
@@ -49,12 +51,13 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Fires whenever <see cref="IsActive"/> changes. </summary>
         public IObservable<bool> ModeChanged => _modeChanged;
 
-        // Ctrl and nothing else. Shift is deliberately NOT a second way in: UI Toolkit's own
-        // TreeView already owns shift-click as RANGE select, and a modifier that means "toggle this
-        // one" in five places and "take everything between" in a sixth is worse than one that means
-        // the same thing everywhere.
+        // Ctrl by default, and Shift is deliberately NOT what it ships on: UI Toolkit's own TreeView
+        // already owns shift-click as RANGE select, and a modifier that means "toggle this one" in
+        // five places and "take everything between" in a sixth is worse than one that means the same
+        // thing everywhere. The player may still rebind it - to Shift included, which is their call
+        // to make and not one the shipped default should make for them.
         /// <summary> The modifier that means "and this one too". </summary>
-        public bool ModifierHeld => _keybindings.ControlAction.IsPressed();
+        public bool ModifierHeld => _keybindings.IsHeld(ShortcutId.EditorMultiSelect);
 
         /// <summary>
         /// Whether multi-selection applies to the click happening right now. Releasing Ctrl while
@@ -86,11 +89,10 @@ namespace BH.Services.GameEditor.Services
 
         public void Initialize()
         {
-            // Guarded like every other raw InputSystem handler here (DeleteSelectionService's
-            // Delete, GizmosModeKeybindingService's digits) - Escape fires regardless of UI Toolkit
-            // focus, and leaving the mode because the author pressed Escape to abandon a text edit
-            // would be a different action than the one they took.
-            _keybindings.SubscribeCancel(_ =>
+            // The guard stays even though SubscribeCancel now releases a focused field itself:
+            // that only covers a TEXT field, and leaving the mode because the author pressed Escape
+            // to abandon some other edit would still be a different action than the one they took.
+            _keybindings.SubscribeCancel(() =>
             {
                 if (UIFocusUtils.IsEditingText(_panel.Root)) return;
                 Exit();

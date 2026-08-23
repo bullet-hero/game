@@ -16,6 +16,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
+using BH.Services.Shared.Localization;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -58,12 +59,14 @@ namespace BH.Services.GameEditor.Utils
         private readonly SearchPickerView _picker;
         private readonly ReferenceNameService _names;
         private readonly StringLocalizedEditorView _localizedEditor;
+        private readonly ILocalizedText _loc;
 
         public GeneratorFormBuilder(EditorSettings settings, RegistryManager registryManager,
             GameResources gameResources, GameData gameData, IThemeRefPicker themeRefPicker,
             SearchPickerView picker, ReferenceNameService names,
-            StringLocalizedEditorView localizedEditor)
+            StringLocalizedEditorView localizedEditor, ILocalizedText loc)
         {
+            _loc = loc;
             _settings = settings;
             _registryManager = registryManager;
             _gameResources = gameResources;
@@ -121,17 +124,19 @@ namespace BH.Services.GameEditor.Utils
                     byKey[key] = fields;
                     sections.Add(new KeyValuePair<string, List<FieldInfo>>(key, fields));
                 }
+
                 fields.Add(field);
             }
+
             return sections;
         }
 
         // The header is a ROW rather than a bare label so the section's own hint can sit on it. The
         // element AddHeader is handed stays this row, which is what the form shows and hides - a
         // section whose fields are all hidden must take its hint with it.
-        private static VisualElement CreateHeader(string sectionKey)
+        private VisualElement CreateHeader(string sectionKey)
         {
-            var header = new Label(GeneratorTextService.SectionLabel(sectionKey));
+            var header = new Label(GeneratorTextService.SectionLabel(sectionKey, _loc));
             header.AddToClassList("text1");
             header.style.unityFontStyleAndWeight = FontStyle.Bold;
             header.style.flexGrow = 1;
@@ -158,6 +163,7 @@ namespace BH.Services.GameEditor.Utils
                 if (!emitted.Add(name)) continue;
                 yield return field;
             }
+
             foreach (var field in fields)
                 if (emitted.Add(field.Name))
                     yield return field;
@@ -301,13 +307,19 @@ namespace BH.Services.GameEditor.Utils
             // The SDK's polymorphic value interfaces already have full editors - reuse them rather
             // than flattening a themeable color or a random-range float down to a plain number.
             if (typeof(IFloat).IsAssignableFrom(type))
-                return Bind(new FloatValueView(_settings.FloatValueViewTemplate, _settings.DirtyFieldDelay, ValueRange.Unbounded, field.Name),
+                return Bind(
+                    new FloatValueView(_settings.FloatValueViewTemplate, _settings.DirtyFieldDelay,
+                        ValueRange.Unbounded, field.Name),
                     (IFloat)value, field, form, row);
             if (typeof(IVector2).IsAssignableFrom(type))
-                return Bind(new Vector2ValueView(_settings.Vector2ValueViewTemplate, _settings.DirtyFieldDelay, ValueRange.Unbounded, field.Name),
+                return Bind(
+                    new Vector2ValueView(_settings.Vector2ValueViewTemplate, _settings.DirtyFieldDelay,
+                        ValueRange.Unbounded, field.Name),
                     (IVector2)value, field, form, row);
             if (typeof(IVector3).IsAssignableFrom(type))
-                return Bind(new Vector3ValueView(_settings.Vector3ValueViewTemplate, _settings.DirtyFieldDelay, ValueRange.Unbounded, field.Name),
+                return Bind(
+                    new Vector3ValueView(_settings.Vector3ValueViewTemplate, _settings.DirtyFieldDelay,
+                        ValueRange.Unbounded, field.Name),
                     (IVector3)value, field, form, row);
             if (typeof(IColor4).IsAssignableFrom(type))
                 return Bind(new Color4ValueView(_settings.Color4ValueViewTemplate, _settings.ColorWheelViewTemplate,
@@ -449,7 +461,7 @@ namespace BH.Services.GameEditor.Utils
                 name = "inspector-text-localized-panel",
                 style = { flexDirection = FlexDirection.Row, alignItems = Align.Center },
             };
-            var summary = new Label("No languages yet") { name = "inspector-text-localized-summary" };
+            var summary = new Label(_loc.Get("editor_generators_no-languages")) { name = "inspector-text-localized-summary" };
             summary.AddToClassList("text1");
             summary.style.flexGrow = 1;
             var edit = new Button { name = "inspector-text-localized-edit", text = "Edit Localized Text..." };
@@ -527,6 +539,7 @@ namespace BH.Services.GameEditor.Utils
                 preview.uv = new Rect(uv.z, uv.w, uv.x, uv.y);
                 return;
             }
+
             preview.image = null;
         }
 
@@ -592,7 +605,8 @@ namespace BH.Services.GameEditor.Utils
             return button;
         }
 
-        private static void Assign<TValue>(FieldInfo field, GeneratorForm form, Button button, TValue picked, string text)
+        private static void Assign<TValue>(FieldInfo field, GeneratorForm form, Button button, TValue picked,
+            string text)
         {
             form.Write(field.Name, picked);
             button.text = text;
@@ -697,6 +711,7 @@ namespace BH.Services.GameEditor.Utils
                 Commit();
                 return true;
             }
+
             return false;
         }
 
@@ -740,6 +755,7 @@ namespace BH.Services.GameEditor.Utils
                     converted = Enum.Parse(target, name);
                     return true;
                 }
+
                 converted = Enum.ToObject(target, value);
                 return true;
             }
@@ -786,6 +802,7 @@ namespace BH.Services.GameEditor.Utils
                 if (row.Section != section) continue;
                 if (_generator.Hints.IsVisible(row.Field.Name, Parameters)) return true;
             }
+
             return false;
         }
 

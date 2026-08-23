@@ -95,7 +95,7 @@ namespace BH.Services.Game.Views
             _cancelDisposable?.Dispose();
         }
 
-        private void Close(InputAction.CallbackContext ctx) => Resume();
+        private void Close() => Resume();
         private void Continue(ClickEvent e) => Resume();
         private void Resume()
         {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.SDK.Models.Data;
@@ -151,7 +151,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             try
             {
                 await _effectsService.ExportToLibrary(effectId);
-                _logger.Info("Effect exported to the device library.");
+                _logger.InfoKey("editor_effects_exported-library");
             }
             catch (InvalidOperationException e)
             {

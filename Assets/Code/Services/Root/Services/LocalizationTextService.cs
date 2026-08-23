@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using BH.Services.Shared.Localization;
+using BH.Shared.Logging;
+using BH.Shared.Utils;
+using UniRx;
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
+
+namespace BH.Services.Root.Services
+{
+    // The one path from a key NAME to localized text in C#. It lives in Services.Root because this
+    // is the layer that already reaches UnityEngine.Localization (SettingsApplier mirrors the
+    // language into it), it outlives every screen swap, and Menu/Game/GameEditor all reference the
+    // interface it implements. HintService was this path for hints alone and is now one caller
+    // among many.
+    //
+    // UXML binds by numeric entry id and needs nothing from here. Everything a screen builds in code
+    // does: a generator's NameKey, an operation's OperationNameKey, a validation rule's message, a
+    // dropdown whose choices are enum values - none of them can be an id written into markup,
+    // because the string chosen is decided at runtime.
+    //
+    // Nothing is cached. A cache would have to be invalidated on every SelectedLocale move, and a
+    // resolve is one dictionary lookup once the table is warm; what changes with a language is
+    // instead announced through LanguageChanged, so whoever already PUT text on screen re-resolves
+    // it. That announcement is the whole reason this is a service rather than a static helper.
+
+    /// <summary> Resolves localization keys against the project's one string table. </summary>
+    public class LocalizationTextService : ILocalizedText, IDisposable
+    {
+        // The one string table collection in the project - the same GUID every UXML LocalizedString
+        // binding names.
+        //
+        // IT IS ADDRESSED BY Guid, AND PASSING THE STRING WOULD BE A SILENT BUG. TableReference's
+        // implicit conversion FROM STRING takes the whole string as a collection NAME; the "GUID:"
+        // prefix the uxml attribute carries is parsed by TableReferenceFromString, which is internal
+        // and reachable only from the serialization path. So the string form compiles, looks exactly
+        // like the markup, and then searches forever for a collection literally named "GUID:e8e0...".
+        // Every key returns null - which reads as "the table did not load", because that is what
+        // happened. The Guid overload is public and unambiguous.
+        public const string TableGuid = "e8e08775e57045841a1ff26de2b75100";
+
+        private static readonly TableReference Table = new Guid(TableGuid);
+
+        // A hovered button asks repeatedly, so a missing key must warn once and then stay quiet.
+        private readonly HashSet<string> _reportedMissing = new();
+
+        private readonly Subject<Unit> _languageChanged = new();
+
+        /// <inheritdoc/>
+        public IObservable<Unit> LanguageChanged => _languageChanged;
+
+        /// <inheritdoc/>
+        public bool TryGet(string key, out string text)
+        {
+            text = null;
+            if (!TryGetEntry(key, out var entry)) return false;
+
+            text = entry.GetLocalizedString();
+            return !string.IsNullOrEmpty(text);
+        }
+
+        /// <inheritdoc/>
+        public string Get(string key) => TryGet(key, out var text) ? text : key;
+
+        /// <inheritdoc/>
+        public string GetOr(string key, string fallback) => TryGet(key, out var text) ? text : fallback;
+
+        /// <inheritdoc/>
+        public string Get(string key, params object[] args)
+        {
+            if (!TryGetEntry(key, out var entry)) return key;
+
+            // Smart Format runs only for an entry flagged IsSmart; for anything else this is the
+            // plain value and the arguments are ignored, which is why passing them is harmless when
+            // the text has not been written to take any yet.
+            var text = entry.GetLocalizedString(args);
+            return string.IsNullOrEmpty(text) ? key : text;
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<string> AvailableLanguages
+        {
+            get
+            {
+                var found = new List<string>();
+                if (!LocalizationSettings.HasSettings) return found;
+
+                var locales = LocalizationSettings.AvailableLocales;
+                if (locales?.Locales == null) return found;
+
+                foreach (var locale in locales.Locales)
+                    if (locale != null)
+                        found.Add(locale.Identifier.Code);
+
+                return found;
+            }
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<string> KeysWithPrefix(string prefix)
+        {
+            var found = new List<string>();
+            if (string.IsNullOrEmpty(prefix)) return found;
+            if (!LocalizationSettings.HasSettings) return found;
+
+            var table = LocalizationSettings.StringDatabase.GetTable(Table);
+            if (table?.SharedData == null) return found;
+
+            foreach (var entry in table.SharedData.Entries)
+            {
+                var key = entry.Key;
+                if (string.IsNullOrEmpty(key)) continue;
+                if (!key.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                found.Add(key);
+            }
+
+            found.Sort(StringComparer.Ordinal);
+            return found;
+        }
+
+        // Pushed rather than observed: Unity Localization raises SelectedLocaleChanged, but this
+        // project's language is owned by Core's LocalizationService and MIRRORED outwards by
+        // SettingsApplier.ApplyUnityLocale - so the moment both halves agree is the end of
+        // SettingsApplier.UpdateLanguage, not the moment SelectedLocale moved. Announcing on the
+        // Unity event would fire while level text was still on the previous language.
+
+        /// <summary> Announces that the language changed. Called by <c>SettingsApplier</c>, which
+        /// owns the moment both localization systems agree. </summary>
+        public void NotifyLanguageChanged() => _languageChanged.OnNext(Unit.Default);
+
+        public void Dispose() => _languageChanged.Dispose();
+
+        private bool TryGetEntry(string key, out StringTableEntry entry)
+        {
+            entry = null;
+            if (string.IsNullOrEmpty(key)) return false;
+
+            // Without a LocalizationSettings asset there is no database to ask, and asking throws
+            // rather than returning nothing - the same guard ApplyUnityLocale makes.
+            if (!LocalizationSettings.HasSettings) return false;
+
+            // GetTableEntry, NOT GetLocalizedString: it is the only call that can say "no such
+            // entry", and it is synchronous, returning a TableEntryResult rather than an
+            // AsyncOperationHandle. That is what keeps this compiling without a reference to
+            // Unity.ResourceManager, which this assembly deliberately does not have.
+            var result = LocalizationSettings.StringDatabase.GetTableEntry(Table, key);
+            if (result.Entry == null)
+            {
+                ReportMissing(key);
+                return false;
+            }
+
+            entry = result.Entry;
+            return true;
+        }
+
+        // The two ways a key comes back empty look identical from the outside and are fixed in
+        // completely different places, so the message has to say which one happened: a key that is
+        // genuinely absent is an authoring mistake, while a table that did not load is a loading or
+        // Addressables problem in which EVERY key fails. Reporting both as "no entry for X" once
+        // sent a whole session looking for the wrong thing.
+        private void ReportMissing(string key)
+        {
+            if (!_reportedMissing.Add(key)) return;
+
+            if (LocalizationSettings.StringDatabase.GetTable(Table) == null)
+            {
+                BHLogger.LogWarning<LocalizationTextService>(
+                    $"The '{TableGuid}' string table did not load, so NO key resolves - " +
+                    $"'{key}' is a symptom, not the cause.");
+                return;
+            }
+
+            var suffix = LocalizationKeyFormat.IsValid(key, out var reason) ? string.Empty : $" ({reason})";
+            BHLogger.LogWarning<LocalizationTextService>($"No localization entry for '{key}'{suffix}");
+        }
+    }
+}

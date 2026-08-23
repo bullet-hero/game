@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
@@ -140,7 +140,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             try
             {
                 await _shapesService.ExportToLibrary(shapeId);
-                _logger.Info("Shape exported to the device library.");
+                _logger.InfoKey("editor_shapes_exported-library");
             }
             catch (InvalidOperationException e)
             {

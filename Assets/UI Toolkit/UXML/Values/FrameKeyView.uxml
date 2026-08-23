@@ -3,8 +3,16 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Values/ValuesStyle.uss?fileID=7433441132597879392&amp;guid=8057eb8b8425b3441a1e833dd2e63524&amp;type=3#ValuesStyle" />
     <ui:VisualElement name="key-body" style="flex-direction: row; align-items: stretch;">
         <ui:VisualElement name="key-row-frame" style="flex-grow: 1; flex-direction: row; align-items: center;">
-            <ui:IntegerField label="Frame" name="key-frame" class="field1" style="width: 50%;" />
-            <ui:Label name="key-frame-global" tooltip="Global frame" class="text2" style="width: 50%; -unity-text-align: middle-left;" />
+            <ui:IntegerField label="Frame" name="key-frame" class="field1" style="width: 50%;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264981495808)"/>
+                </Bindings>
+            </ui:IntegerField>
+            <ui:Label name="key-frame-global" tooltip="Global frame" class="text2" style="width: 50%; -unity-text-align: middle-left;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264981495809)"/>
+                </Bindings>
+            </ui:Label>
         </ui:VisualElement>
         <ui:VisualElement name="key-extra-slot" style="flex-shrink: 0; justify-content: center;" />
     </ui:VisualElement>

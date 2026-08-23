@@ -2,7 +2,11 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="alignment-value-view-root" style="flex-grow: 1;">
         <ui:VisualElement name="vector2-container" style="flex-grow: 1;"/>
-        <ui:Label text="Presets" class="text1" style="margin-top: 8px;"/>
+        <ui:Label text="Presets" class="text1" style="margin-top: 8px;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264935358464)"/>
+            </Bindings>
+        </ui:Label>
         <!-- AlignmentPresetsView.cs mounts its own (compact, non-stretching) template here - see
              that class/its own .uxml for why the preset grid is no longer built inline in this file. -->
         <ui:VisualElement name="alignment-presets-container"/>

@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor.Raw;
 using BH.SDK.Serialization;
 using BH.Services.GameEditor.Services;
+using BH.Services.Shared.Localization;
 using BH.Services.Root.Services;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -33,6 +34,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
     public class RawAddView : View
     {
         private readonly RawEditService _rawEdit;
+        private readonly ILocalizedText _loc;
         private readonly SerializationService _serialization;
         private readonly UserLogger _logger;
 
@@ -56,9 +58,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         private Action _onInserted;
         private object _draft;
 
-        public RawAddView(RawEditService rawEdit, SerializationService serialization, UserLogger logger,
+        public RawAddView(RawEditService rawEdit, SerializationService serialization, UserLogger logger, ILocalizedText loc,
             VisualElement root) : base(root)
         {
+            _loc = loc;
             _rawEdit = rawEdit;
             _serialization = serialization;
             _logger = logger;
@@ -165,7 +168,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
             if (type == null)
             {
                 _insert.SetEnabled(false);
-                _warning.text = "nothing constructible fits this slot";
+                _warning.text = _loc.Get("editor_raw_no-types");
                 return;
             }
 
@@ -267,7 +270,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
                 return;
             }
 
-            _logger.Info($"Raw: inserted a {_draft.GetType().Name} into {_target.Path}");
+            _logger.InfoKey("editor_raw_inserted", _draft.GetType().Name, _target.Path);
 
             var callback = _onInserted;
             OnCancelClicked(null);

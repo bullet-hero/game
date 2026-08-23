@@ -1,7 +1,15 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="value-fields-root" style="flex-grow: 1; flex-direction: column;">
-        <ui:FloatField label="X" name="field-x" class="field1" style="flex-grow: 1;"/>
-        <ui:FloatField label="Y" name="field-y" class="field1" style="flex-grow: 1;"/>
+        <ui:FloatField label="X" name="field-x" class="field1" style="flex-grow: 1;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195265006661632)"/>
+            </Bindings>
+        </ui:FloatField>
+        <ui:FloatField label="Y" name="field-y" class="field1" style="flex-grow: 1;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195265006661633)"/>
+            </Bindings>
+        </ui:FloatField>
     </ui:VisualElement>
 </ui:UXML>

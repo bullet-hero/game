@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
@@ -7,6 +7,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -45,18 +46,21 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyChromaticView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-chromatic-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _intensity = new BoundedFieldRow("Intensity",
+            _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.ChromaticAberration.IntensityMin,
                     PostProcessingRules.ChromaticAberration.IntensityMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "ChromaticAberration.Intensity");
+            binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_intensity);
 

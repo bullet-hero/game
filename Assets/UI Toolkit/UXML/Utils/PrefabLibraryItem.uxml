@@ -1,8 +1,20 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: center; padding-top: 4px; padding-right: 8px; padding-bottom: 4px; padding-left: 8px;">
-        <ui:Label text="Label" name="name" class="text1" style="flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; text-overflow: ellipsis; white-space: nowrap;"/>
-        <ui:Label text="In Level" name="in-level" class="text1" style="margin-right: 8px; -unity-text-align: middle-center; display: none;"/>
-        <ui:Button text="Delete" name="delete" class="btn1"/>
+        <ui:Label text="Label" name="name" class="text1" style="flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; text-overflow: ellipsis; white-space: nowrap;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264893415424)"/>
+            </Bindings>
+        </ui:Label>
+        <ui:Label text="In Level" name="in-level" class="text1" style="margin-right: 8px; -unity-text-align: middle-center; display: none;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264893415425)"/>
+            </Bindings>
+        </ui:Label>
+        <ui:Button text="Delete" name="delete" class="btn1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264893415426)"/>
+            </Bindings>
+        </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

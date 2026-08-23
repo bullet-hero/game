@@ -1,6 +1,7 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Services.GameEditor.Models.Search;
 using BH.Shared.Logging;
+using BH.Services.Shared;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -22,6 +23,23 @@ namespace BH.Services.GameEditor.Services
     {
         private readonly Dictionary<string, EditorCommand> _byId = new();
         private readonly List<EditorCommand> _ordered = new();
+
+        private readonly KeybindingsService _keybindings;
+
+        // Optional so an EditMode test can build a registry with no input stack behind it - every
+        // command still registers, it simply has no key to print.
+        public EditorCommandRegistry(KeybindingsService keybindings = null)
+        {
+            _keybindings = keybindings;
+        }
+
+        /// <summary> How a command's shortcut is currently printed, or empty when it has none. The
+        /// registry resolves it rather than storing it, so a rebind reaches every surface at once. </summary>
+        public string GetShortcutDisplay(string shortcutId)
+        {
+            if (string.IsNullOrEmpty(shortcutId) || _keybindings == null) return string.Empty;
+            return _keybindings.GetDisplay(shortcutId);
+        }
 
         /// <summary>Registration order, which is the order the palette shows them in at equal score.</summary>
         public IReadOnlyList<EditorCommand> All => _ordered;
@@ -48,9 +66,9 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Registers one command from its parts - the shape almost every caller wants. </summary>
         public void Register(string id, string label, System.Action execute, string category = null,
-            string shortcut = null, System.Func<bool> canExecute = null,
+            string shortcutId = null, System.Func<bool> canExecute = null,
             System.Func<string> labelProvider = null)
-            => Register(new EditorCommand(id, label, execute, category, shortcut, canExecute, labelProvider));
+            => Register(new EditorCommand(id, label, execute, category, shortcutId, canExecute, labelProvider));
 
         public bool TryGet(string id, out EditorCommand command) => _byId.TryGetValue(id, out command);
 

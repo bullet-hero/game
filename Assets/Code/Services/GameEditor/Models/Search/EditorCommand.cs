@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace BH.Services.GameEditor.Models.Search
 {
@@ -29,8 +29,12 @@ namespace BH.Services.GameEditor.Models.Search
         /// <summary>Grouping shown beside the label in the palette - "Edit", "Create", "View".</summary>
         public readonly string Category;
 
-        /// <summary>Right-aligned hint naming the key that does the same thing. Display only.</summary>
-        public readonly string Shortcut;
+        // The ID of a shortcut, not its printed form. It used to be the printed form, which meant
+        // "Ctrl+Z" and "Ctrl+Y" sat here advertising bindings that did not exist at all, and every
+        // other one would have gone stale the first time anybody rebound it.
+
+        /// <summary>Which catalog shortcut runs this, or null. Resolved to text where it is drawn.</summary>
+        public readonly string ShortcutId;
 
         private readonly string _label;
         private readonly Func<string> _labelProvider;
@@ -39,14 +43,14 @@ namespace BH.Services.GameEditor.Models.Search
         public readonly Action Execute;
 
         public EditorCommand(string id, string label, Action execute, string category = null,
-            string shortcut = null, Func<bool> canExecute = null, Func<string> labelProvider = null)
+            string shortcutId = null, Func<bool> canExecute = null, Func<string> labelProvider = null)
         {
             Id = id;
             _label = label;
             _labelProvider = labelProvider;
             Execute = execute;
             Category = category;
-            Shortcut = shortcut;
+            ShortcutId = shortcutId;
             _canExecute = canExecute;
         }
 

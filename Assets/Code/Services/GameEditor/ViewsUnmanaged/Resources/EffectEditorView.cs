@@ -1,10 +1,11 @@
-using BH.Core;
+﻿using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.InspectorEffect.Groups;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -61,7 +62,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             LevelEffectsService effectsService, RegistryManager registryManager, GameResources gameResources,
             SearchPickerView picker, ReferenceNameService names,
             CurveEditorView curveEditor, GradientEditorView gradientEditor, ThemeRefSelectorView themeRefSelector,
-            VisualElement root) : base(root)
+            VisualElement root,
+            ILocalizedText loc, LocalizedBinder binder) : base(root)
         {
             _gameData = gameData;
             _effectsService = effectsService;
@@ -78,10 +80,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _coreView = new InspectorEffectCoreView(root, settings, registryManager, picker, names,
                 editor, operationPool, gameData, gameResources);
             _forcesView = new InspectorEffectForcesView(root, settings, editor, operationPool, gameData);
-            _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData);
-            _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor);
-            _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor);
-            _colorView = new InspectorEffectColorView(root, settings, editor, operationPool, gameData, gradientEditor, themeRefSelector);
+            _shapeView = new InspectorEffectShapeView(root, settings, editor, operationPool, gameData, loc, binder);
+            _angleView = new InspectorEffectAngleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);
+            _scaleView = new InspectorEffectScaleView(root, settings, editor, operationPool, gameData, curveEditor, loc, binder);
+            _colorView = new InspectorEffectColorView(root, settings, editor, operationPool, gameData, gradientEditor, themeRefSelector, loc, binder);
         }
 
         protected override void InitializeImpl()

@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Shared.Extensions;
@@ -28,6 +29,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private const int MaxUndoSteps = 64;
 
         private readonly LevelShapesService _shapesService;
+
+        private readonly ILocalizedText _loc;
 
         private readonly ShapeMeshGraph _graph = new();
         private readonly ShapeMeshCanvas _canvas;
@@ -59,9 +62,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private ShapeId _shapeId;
         private Action _onSaved;
 
-        public ShapeEditorView(LevelShapesService shapesService, EditorSettings settings, VisualElement root)
+        public ShapeEditorView(LevelShapesService shapesService, EditorSettings settings, ILocalizedText loc, VisualElement root)
             : base(root)
         {
+            _loc = loc;
             _shapesService = shapesService;
 
             var canvasContainer = Root.Q<VisualElement>("shape-editor-canvas-container");
@@ -298,7 +302,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             {
                 // Only reachable when everything drawn was degenerate - the button is already
                 // disabled while no triangle exists at all.
-                _issuesLabel.text = "Nothing left to save — every triangle was empty or unconnected.";
+                _issuesLabel.text = _loc.Get("editor_shape-editor_nothing-to-save");
                 return;
             }
 

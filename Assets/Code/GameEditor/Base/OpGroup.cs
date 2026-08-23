@@ -32,9 +32,9 @@ namespace BH.GameEditor.Base
 
         /// <summary>
         /// The key its caller passed at <see cref="Init"/>, so an editor log line or undo-history
-        /// entry for a 40-clip drag reads "op_level_object_move" rather than a useless "op_group".
+        /// entry for a 40-clip drag reads "op_level_object_move" rather than a useless "op_level_group".
         /// </summary>
-        public override string OperationNameKey => _nameKey ?? "op_group";
+        public override string OperationNameKey => _nameKey ?? "op_level_group";
 
         public void Init(string nameKey)
         {

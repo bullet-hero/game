@@ -55,7 +55,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var message = _editorSettings.ConsoleMessageTemplate.Instantiate();
             var button = message.Q<Button>();
-            button.text = entry.GetNotifyText(_loggerSettings);
+            button.text = entry.GetNotifyText(_loggerSettings, _logger.Text);
 
             var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
             var disposable = button.SubscribeCallback((EventCallback<ClickEvent>)ClickHandler);

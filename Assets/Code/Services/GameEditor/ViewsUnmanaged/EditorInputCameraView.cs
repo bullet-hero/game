@@ -59,7 +59,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly VisualElement _viewportPanel;
 
         private readonly CameraDragViewportSettings _settings;
-        private readonly KeybindingsService _keybindings;
         private readonly MultiSelectModeService _multiSelectMode;
         private readonly EditorSettings _editorSettings;
 
@@ -112,15 +111,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public IObservable<ContextMenuAnchor> ContextMenuRequested => _contextMenuRequested;
 
         public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
-            CameraDragViewportSettings settings, KeybindingsService keybindings,
-            MultiSelectModeService multiSelectMode, EditorSettings editorSettings,
+            CameraDragViewportSettings settings, MultiSelectModeService multiSelectMode, EditorSettings editorSettings,
             VisualElement viewportPanel, VisualElement root) : base(root)
         {
             _camera = camera;
             _panelSettings = panelSettings;
             _viewportPanel = viewportPanel;
             _settings = settings;
-            _keybindings = keybindings;
             _multiSelectMode = multiSelectMode;
             _editorSettings = editorSettings;
 

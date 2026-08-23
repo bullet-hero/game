@@ -123,7 +123,7 @@ namespace BH.GameEditor.Tests
 
             Assert.AreEqual(0, group.Count);
             Assert.AreEqual(0, group.Children.Count);
-            Assert.AreEqual("op_group", group.OperationNameKey);
+            Assert.AreEqual("op_level_group", group.OperationNameKey);
         }
 
         [Test]
@@ -133,7 +133,7 @@ namespace BH.GameEditor.Tests
         public void OperationNameKey_ForwardsWhatTheCallerPassed()
         {
             var group = new OpGroup();
-            Assert.AreEqual("op_group", group.OperationNameKey); // never Init'ed - the fallback
+            Assert.AreEqual("op_level_group", group.OperationNameKey); // never Init'ed - the fallback
 
             group.Init("op_level_object_move");
             Assert.AreEqual("op_level_object_move", group.OperationNameKey);

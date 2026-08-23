@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace BH.Services.GameEditor.Models
 {
@@ -49,7 +49,7 @@ namespace BH.Services.GameEditor.Models
                 return new ContextMenuItem($"{id}?", null, enabled: false, isSeparator: false, null);
 
             return new ContextMenuItem(command.Label, () => registry.Execute(id),
-                command.CanExecute, isSeparator: false, command.Shortcut);
+                command.CanExecute, isSeparator: false, registry.GetShortcutDisplay(command.ShortcutId));
         }
 
         public static ContextMenuItem Separator()

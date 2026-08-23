@@ -1,6 +1,8 @@
 ﻿using System;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
+using BH.SDK.Models;
+using BH.SDK.Models.Enums.Controls;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -9,6 +11,8 @@ using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine.InputSystem;
@@ -88,16 +92,45 @@ namespace BH.Services.GameEditor.Services
             _inputPanel = inputPanel;
         }
 
+        private KeyBindingMask _claimedKeys;
+
+        private void OnSettingsChangedReclaim(UserSettings settings) => ClaimPlayPauseKey();
+
+        // Only the keys KeyBindingMask can name cross over (ShortcutKeyBindingMaskBridge); a
+        // play/pause rebound to a key no dash can use has nothing to claim, which is the correct
+        // answer rather than a degraded one.
+        private void ClaimPlayPauseKey()
+        {
+            var wanted = ShortcutKeyBindingMaskBridge.ToMask(
+                Keybindings.GetBindings(ShortcutId.EditorPlayPause));
+            if (wanted == _claimedKeys) return;
+
+            Controls.ReleaseKeys(_claimedKeys);
+            _claimedKeys = wanted;
+            Controls.ClaimKeys(_claimedKeys);
+        }
+
         public override void Initialize()
         {
             base.Initialize();
 
-            // Space belongs to this screen: it is play/pause here (EditorView.OnSpacePerformed), so the
-            // control core must not read it as a dash while the editor is up - whatever the player has
-            // it bound to, and without that binding changing. Released with the scope, since
-            // ControlService is a root singleton that outlives every screen.
-            Controls.ClaimKeys(EditorInputRoles.EditorClaimedKeys);
-            Disposables.Add(Disposable.Create(() => Controls.ReleaseKeys(EditorInputRoles.EditorClaimedKeys)));
+            // Play/pause belongs to this screen, so the control core must not read the key it sits on
+            // as a dash while the editor is up - whatever the player has that bound to, and without
+            // the dash binding changing. Released with the scope, since ControlService is a root
+            // singleton that outlives every screen.
+            //
+            // DERIVED from the shortcut rather than a const: play/pause is rebindable now, and a
+            // claim frozen on Space would go on taking a key this screen no longer uses while
+            // leaving the one it does. Re-issued on a settings change for the same reason - the
+            // claim is plain assignment with no refcount, so releasing the old set first is what
+            // keeps a rebind from leaking the previous key.
+            ClaimPlayPauseKey();
+            GameData.OnSettingsChanged += OnSettingsChangedReclaim;
+            Disposables.Add(Disposable.Create(() =>
+            {
+                GameData.OnSettingsChanged -= OnSettingsChangedReclaim;
+                Controls.ReleaseKeys(_claimedKeys);
+            }));
 
             // Same shape, same reason, one layer over: the primary mouse button is this screen's own
             // (EditorInputCameraView pans, selects and drags handles with it), so steering is pointed at

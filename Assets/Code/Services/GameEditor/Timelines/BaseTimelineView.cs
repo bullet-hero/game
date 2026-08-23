@@ -17,6 +17,8 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Elements;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 
 namespace BH.Services.GameEditor.Timelines
 {
@@ -463,8 +465,8 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnWheel(WheelEvent e, VisualElement view)
         {
-            var ctrlHeld = _keybindings.ControlAction.IsPressed();
-            var shiftHeld = _keybindings.ShiftAction.IsPressed();
+            var ctrlHeld = _keybindings.IsHeld(ShortcutId.TimelinePanModifier);
+            var shiftHeld = _keybindings.IsHeld(ShortcutId.TimelineZoomModifier);
 
             if (ctrlHeld)
             {
@@ -812,14 +814,11 @@ namespace BH.Services.GameEditor.Timelines
                 return;
 
             TimelineDirection direction;
-            switch (evt.keyCode)
-            {
-                case KeyCode.UpArrow: direction = TimelineDirection.Up; break;
-                case KeyCode.DownArrow: direction = TimelineDirection.Down; break;
-                case KeyCode.LeftArrow: direction = TimelineDirection.Left; break;
-                case KeyCode.RightArrow: direction = TimelineDirection.Right; break;
-                default: return;
-            }
+            if (_keybindings.Matches(evt, ShortcutId.NavigateUp)) direction = TimelineDirection.Up;
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateDown)) direction = TimelineDirection.Down;
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateLeft)) direction = TimelineDirection.Left;
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateRight)) direction = TimelineDirection.Right;
+            else return;
 
             _navigationOrigins.Clear();
             CollectNavigationOrigins(_navigationOrigins);

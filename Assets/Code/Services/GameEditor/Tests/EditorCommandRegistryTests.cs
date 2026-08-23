@@ -1,8 +1,9 @@
-using BH.Services.GameEditor.Models;
+﻿using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using NUnit.Framework;
 using UnityEngine.TestTools;
+using BH.Services.Shared.Keybindings;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -135,12 +136,19 @@ namespace BH.Services.GameEditor.Tests
         {
             var registry = new EditorCommandRegistry();
             var available = false;
-            registry.Register(Id, "Thing", () => { }, shortcut: "Ctrl+T", canExecute: () => available);
+            registry.Register(Id, "Thing", () => { }, shortcutId: ShortcutId.EditorCopy,
+                canExecute: () => available);
 
             var disabled = ContextMenuItem.OfCommand(registry, Id);
             Assert.AreEqual("Thing", disabled.Label);
-            Assert.AreEqual("Ctrl+T", disabled.Shortcut);
             Assert.IsFalse(disabled.Enabled);
+
+            // The printed key resolves through the registry's KeybindingsService, which an EditMode
+            // registry has none of - so the ID is what the snapshot has to carry, and it prints as
+            // nothing here. What it prints WITH a service is ShortcutFormatter's own test.
+            Assert.IsTrue(registry.TryGet(Id, out var command));
+            Assert.AreEqual(ShortcutId.EditorCopy, command.ShortcutId);
+            Assert.IsEmpty(disabled.Shortcut);
 
             available = true;
             var enabled = ContextMenuItem.OfCommand(registry, Id);

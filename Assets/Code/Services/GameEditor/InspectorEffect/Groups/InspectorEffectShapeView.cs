@@ -13,6 +13,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -41,11 +42,19 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             nameof(EffectShapeType.Point), nameof(EffectShapeType.Circle), nameof(EffectShapeType.Rectangle),
             nameof(EffectShapeType.Line), nameof(EffectShapeType.Cone), nameof(EffectShapeType.Torus),
         };
+        // The offered values, in the order the dropdown lists them - the wrapper reads the
+        // selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly EffectShapeType[] EffectShapeTypeValues = { EffectShapeType.Point, EffectShapeType.Circle, EffectShapeType.Rectangle, EffectShapeType.Line, EffectShapeType.Cone, EffectShapeType.Torus };
+
         private static readonly List<string> SpreadChoices = new()
         {
             nameof(EffectShapeSpreadType.Random), nameof(EffectShapeSpreadType.Loop),
             nameof(EffectShapeSpreadType.PingPong), nameof(EffectShapeSpreadType.Sine),
         };
+        // The offered values, in the order the dropdown lists them - the wrapper reads the
+        // selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly EffectShapeSpreadType[] EffectShapeSpreadTypeValues = { EffectShapeSpreadType.Random, EffectShapeSpreadType.Loop, EffectShapeSpreadType.PingPong, EffectShapeSpreadType.Sine };
+
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -53,6 +62,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private readonly Foldout _foldout;
         private readonly DropdownField _typeDropdown;
+        private readonly LocalizedEnumDropdown<EffectShapeType> _typeChoices;
 
         private readonly VisualElement _value1Row;
         private readonly Label _value1Label;
@@ -73,6 +83,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private readonly VisualElement _spreadPanel;
         private readonly DropdownField _spreadTypeDropdown;
+        private readonly LocalizedEnumDropdown<EffectShapeSpreadType> _spreadChoicesField;
         private readonly VisualElement _spreadRow;
         private readonly FloatValueView _spreadView;
         private readonly VisualElement _speedRow;
@@ -103,7 +114,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public bool IsBind { get; private set; }
 
         public InspectorEffectShapeView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _editor = editor;
             _operationPool = operationPool;
@@ -111,7 +123,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _foldout = root.Q<Foldout>("effect-shape-foldout");
 
-            _typeDropdown = new DropdownField("Type", new List<string>(ShapeChoices), 0);
+            _typeDropdown = new DropdownField(loc.Get("field_common_type"), new List<string>(ShapeChoices), 0);
+            _typeChoices = new LocalizedEnumDropdown<EffectShapeType>(_typeDropdown, loc, EffectShapeTypeValues);
+            binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
@@ -131,10 +145,13 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _spreadPanel = new VisualElement { style = { flexGrow = 1 } };
             _foldout.Add(_spreadPanel);
-            var spreadHeader = new Label("Spread");
+            var spreadHeader = new Label(loc.Get("field_common_spread"));
+            binder.BindText(spreadHeader, "field_common_spread");
             spreadHeader.AddToClassList("text1");
             _spreadPanel.Add(spreadHeader);
-            _spreadTypeDropdown = new DropdownField("Spread Type", new List<string>(SpreadChoices), 0);
+            _spreadTypeDropdown = new DropdownField(loc.Get("field_common_spread-type"), new List<string>(SpreadChoices), 0);
+            _spreadChoicesField = new LocalizedEnumDropdown<EffectShapeSpreadType>(_spreadTypeDropdown, loc, EffectShapeSpreadTypeValues);
+            binder.BindLabel(_spreadTypeDropdown, "field_common_spread-type");
             _spreadTypeDropdown.AddToClassList("dropdown1");
             _spreadTypeDropdown.StretchWidth();
             _spreadPanel.Add(_spreadTypeDropdown);
@@ -143,7 +160,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var speedRow = CreateFloatRow("Speed", settings, _spreadPanel);
             _speedRow = speedRow.row; _speedView = speedRow.view;
 
+            _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
+            _spreadChoicesField.Register().AddTo(_disposables);
             _spreadTypeDropdown.SubscribeCallbackValue(OnSpreadTypeChanged).AddTo(_disposables);
             _value1View.ValueChanged.Subscribe(value => { _value1 = value; Commit(); }).AddTo(_disposables);
             _value2View.ValueChanged.Subscribe(value => { _value2 = value; Commit(); }).AddTo(_disposables);
@@ -225,8 +244,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _spreadSpread = state.spread.spread.ToIFloat();
             _spreadSpeed = state.spread.speed.ToIFloat();
 
-            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
-            _spreadTypeDropdown.SetValueWithoutNotify(_currentSpreadType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
+            _spreadChoicesField.SetValueWithoutNotify(_currentSpreadType);
 
             _value1View.Bind(_value1);
             _value2View.Bind(_value2);
@@ -307,7 +326,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnTypeChanged(ChangeEvent<string> evt)
         {
             if (!IsBind) return;
-            _currentType = (EffectShapeType)Enum.Parse(typeof(EffectShapeType), evt.newValue);
+            _currentType = _typeChoices.Value.Value;
             UpdateLabels();
             UpdateVisibility();
             Commit();
@@ -315,7 +334,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnSpreadTypeChanged(ChangeEvent<string> evt)
         {
             if (!IsBind) return;
-            _currentSpreadType = (EffectShapeSpreadType)Enum.Parse(typeof(EffectShapeSpreadType), evt.newValue);
+            _currentSpreadType = _spreadChoicesField.Value.Value;
             UpdateVisibility();
             Commit();
         }

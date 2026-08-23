@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
@@ -178,7 +178,7 @@ namespace BH.Services.GameEditor.Services
 
             if (!_gameData.ValidLevel || !_gameData.MetaInfo.IsValid())
             {
-                _logger.Warn("Raw: no level is open any more, the edits were dropped");
+                _logger.WarnKey("editor_raw_level-gone");
                 Reset();
                 return;
             }
@@ -194,7 +194,7 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
 
             ReportResourceDrift(beforeLevel, afterLevel);
-            _logger.Info($"Raw: applied {count} change(s) to the level");
+            _logger.InfoKey("editor_raw_applied", count);
 
             Reset();
         }
@@ -225,8 +225,7 @@ namespace BH.Services.GameEditor.Services
                 && SameKeys(before.Resources.Fonts, after.Resources.Fonts)
                 && SameKeys(before.Resources.Audios, after.Resources.Audios)) return;
 
-            _logger.Info("Raw: resource ids changed, reload the level so textures, fonts and audio "
-                         + "resolve against the new ids");
+            _logger.InfoKey("editor_raw_ids-changed");
         }
 
         private static bool SameKeys<TKey, TValue>(Dictionary<TKey, TValue> left, Dictionary<TKey, TValue> right)
@@ -254,7 +253,7 @@ namespace BH.Services.GameEditor.Services
                     _draftStale = true;
                     break;
                 case State.Editing:
-                    _logger.Info("Raw: the level changed, the raw edits were discarded");
+                    _logger.InfoKey("editor_raw_discarded");
                     Reset();
                     break;
                 default:

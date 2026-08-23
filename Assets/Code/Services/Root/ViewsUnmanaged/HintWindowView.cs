@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -83,7 +83,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(_ => Hide());
+            _cancelDisposable = _keybindings.SubscribeCancel(Hide);
         }
         protected override void HideImpl()
         {

@@ -10,6 +10,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
+using BH.Services.Shared.Localization;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -54,6 +55,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly List<(ILevelGenerator generator, Button button)> _presetButtons = new();
 
         private readonly InteropReportView _interopReport;
+        private readonly ILocalizedText _loc;
 
         private ILevelGenerator _current;
         private GeneratorForm _form;
@@ -62,8 +64,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             GeneratorFormBuilder formBuilder, FileSystemService fileSystem,
             ABFolderService afterBeatFolders, PrefabMaterializer prefabMaterializer,
             UserLogger userLogger, GameData gameData, InteropReportView interopReport,
-            VisualElement root) : base(root)
+            ILocalizedText loc, VisualElement root) : base(root)
         {
+            _loc = loc;
             _interopReport = interopReport;
             _editorService = editorService;
             _manager = manager;
@@ -117,7 +120,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 if (generator is not ILevelGenerator levelGenerator) continue;
                 first ??= levelGenerator;
 
-                var button = new Button { text = GeneratorTextService.GeneratorLabel(generator) };
+                var button = new Button { text = GeneratorTextService.GeneratorLabel(generator, _loc) };
                 button.AddToClassList("btn-check1");
                 button.clicked += () => Select(levelGenerator);
                 _presets.Add(button);

@@ -1,110 +1,335 @@
 ﻿using System;
+using System.Collections.Generic;
+using BH.SDK.Models.Enums.Controls;
+using BH.SDK.Models.SettingGroups;
+using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using UniRx;
-using Unity.Mathematics;
-using UnityEngine;
 using UnityEngine.InputSystem;
-
-using Handler = System.Action<UnityEngine.InputSystem.InputAction.CallbackContext>;
+using UnityEngine.UIElements;
+using VContainer.Unity;
 
 namespace BH.Services.Shared
 {
-    public class KeybindingsService : IDisposable
+    // Every keyboard shortcut in the game, in one service, resolved from UserSettings.Keybindings on
+    // top of ShortcutCatalog's shipped defaults. It replaced a wrapper over the project-wide
+    // InputActionAsset, and three things about that replacement are decisions rather than mechanics:
+    //
+    // POLLING, NOT ACTIONS. InputActionRebindingExtensions.ApplyBindingOverride can change a
+    // binding's path but cannot turn a single binding into a OneModifier/TwoModifiers composite - so
+    // "let the player put a modifier on Beat Tap" is impossible for as long as a shortcut is an
+    // InputAction. Matching Keyboard.current ourselves removes the question, and it is the shape
+    // ControlBindings already has for the gameplay side.
+    //
+    // EXACT MODIFIERS ON A PRESS, SUBSET ON A HOLD. Ctrl+Shift+P must not also fire whatever sits on
+    // Ctrl+P, and a bare T must not fire while Ctrl is down - exactness is what removes any need for
+    // a longest-match tie-break, since at most one binding can match a frame. A held modifier
+    // refines a gesture that is already happening (Ctrl+wheel pans whether or not Shift is also
+    // down), so it compares as a subset. See ShortcutBinding.
+    //
+    // UNIRX, NOT HAND-ROLLED SUBSCRIBE METHODS. The service this replaced returned a disposable that
+    // removed the handler from an internal CompositeDisposable and never actually detached it - so
+    // every Show() of a modal added another live Escape handler and Hide()'s Dispose() did nothing.
+    // A Subject's Subscribe returns a real unsubscribe by construction, which is the only reason
+    // that bug class cannot come back.
+    //
+    // Two things deliberately stay InputActions, because Keyboard.current cannot express them:
+    // Cancel is bound to the */{Cancel} USAGE and therefore resolves per device (Esc, a pad's East
+    // button, an XR menu button), and Interact is gameplay input belonging to the avatar. Neither is
+    // in the rebindable catalog: "rebind Back" is not a request anyone makes, and the avatar's own
+    // bindings live in ControlService's device tree.
+
+    /// <summary>
+    /// Resolves the player's shortcuts and dispatches them: a UniRx stream per shortcut id, a
+    /// held-state read for modifier shortcuts, and a focus-scoped match for UI Toolkit key events.
+    /// </summary>
+    public class KeybindingsService : ITickable, IDisposable
     {
-        public readonly InputAction MoveAction = InputSystem.actions.FindAction("Move");
-        public readonly InputAction LookAction = InputSystem.actions.FindAction("Look");
-        public readonly InputAction ActionAction = InputSystem.actions.FindAction("Action");
-        public readonly InputAction InteractAction = InputSystem.actions.FindAction("Interact");
-        public readonly InputAction SpaceAction = InputSystem.actions.FindAction("Space");
-        public readonly InputAction PreviousAction = InputSystem.actions.FindAction("Previous");
-        public readonly InputAction NextAction = InputSystem.actions.FindAction("Next");
-        public readonly InputAction ShiftAction = InputSystem.actions.FindAction("Shift");
-        public readonly InputAction ControlAction = InputSystem.actions.FindAction("Control");
-        public readonly InputAction DeleteAction = InputSystem.actions.FindAction("Delete");
+        private readonly GameData _gameData;
+        private readonly VisualElement _uiRoot;
 
-        // The only three actions in the asset bound through a OneModifier composite: everything else
-        // here is a bare key, and Ctrl is a Button of its own that callers poll (MultiSelectModeService,
-        // BaseTimelineView's wheel). That shape is right where the modifier REFINES a gesture already
-        // happening; a copy shortcut has no gesture without it, so the composite does the filtering
-        // and the handler never sees a bare C/V/D.
-        public readonly InputAction CopyAction = InputSystem.actions.FindAction("Copy");
-        public readonly InputAction PasteAction = InputSystem.actions.FindAction("Paste");
-        public readonly InputAction DuplicateAction = InputSystem.actions.FindAction("Duplicate");
+        /// <summary>This screen, plus Global - a shortcut nothing screen-specific owns is live
+        /// everywhere.</summary>
+        private readonly ShortcutContext _context;
 
-        // A Ctrl composite for the same reason the clipboard trio is: a bare F is a character an
-        // author types into every name field on the screen. The command half takes Ctrl+Shift+P, the
-        // key every editor with a command palette uses - and a second modifier because Ctrl+P is the
-        // browser's print dialog on WebGL, which the editor cannot take back.
-        public readonly InputAction SearchAction = InputSystem.actions.FindAction("Search");
-        public readonly InputAction SearchCommandsAction = InputSystem.actions.FindAction("SearchCommands");
+        private readonly InputAction _cancelAction;
+        private readonly InputAction _interactAction;
 
-        // The editor's tap-tempo key. A bare key like Delete rather than a Ctrl composite: it is
-        // pressed dozens of times in a row, in time with the music, and a modifier would be held
-        // down through the whole run (see BeatTapService).
-        public readonly InputAction BeatTapAction = InputSystem.actions.FindAction("BeatTap");
+        private readonly Dictionary<string, Subject<Unit>> _subjects = new(8);
+        private readonly List<ShortcutEntry> _pressEntries = new(32);
+        private readonly Subject<ShortcutBinding> _captured = new();
 
-        public readonly InputAction CancelAction = InputSystem.actions.FindAction("Cancel");
+        private Dictionary<string, ShortcutBinding[]> _resolved;
+        private bool _capturing;
 
-        public readonly InputAction Digit1Action = InputSystem.actions.FindAction("1");
-        public readonly InputAction Digit2Action = InputSystem.actions.FindAction("2");
-        public readonly InputAction Digit3Action = InputSystem.actions.FindAction("3");
-        public readonly InputAction Digit4Action = InputSystem.actions.FindAction("4");
-        public readonly InputAction Digit5Action = InputSystem.actions.FindAction("5");
-        public readonly InputAction Digit6Action = InputSystem.actions.FindAction("6");
-        public readonly InputAction Digit7Action = InputSystem.actions.FindAction("7");
+        public KeybindingsService(GameData gameData, ShortcutContext context, VisualElement uiRoot)
+        {
+            _gameData = gameData;
+            _uiRoot = uiRoot;
+            _context = context | ShortcutContext.Global;
 
-        private readonly CompositeDisposable _disposables = new(4);
+            // Resolved here rather than in a field initializer on purpose: field initializers ran
+            // before any test could construct this, which is what put ClipboardService and
+            // MultiSelectModeService out of reach of EditMode entirely.
+            var actions = InputSystem.actions;
+            _cancelAction = actions != null ? actions.FindAction("Cancel") : null;
+            _interactAction = actions != null ? actions.FindAction("Interact") : null;
+
+            Rebuild();
+
+            if (_gameData != null) _gameData.OnSettingsChanged += OnSettingsChanged;
+        }
+
+        /// <summary> Every shortcut and what it currently answers to - what a settings screen reads
+        /// to draw its rows and to look for conflicts. </summary>
+        public IReadOnlyDictionary<string, ShortcutBinding[]> Resolved => _resolved;
+
+        /// <summary> Whether the service is currently swallowing input to report a captured key
+        /// instead of dispatching it. </summary>
+        public bool IsCapturing => _capturing;
+
+        #region Shortcuts
+
+        /// <summary> Fires whenever <paramref name="shortcutId"/> is pressed on this screen. </summary>
+        public IObservable<Unit> On(string shortcutId)
+        {
+            if (string.IsNullOrEmpty(shortcutId)) return Observable.Never<Unit>();
+
+            if (_subjects.TryGetValue(shortcutId, out var subject)) return subject;
+
+            subject = new Subject<Unit>();
+            _subjects[shortcutId] = subject;
+            return subject;
+        }
+
+        // A held shortcut is READ, never subscribed to: its whole job is to qualify something else
+        // that is already happening - a wheel turn, a click - and an edge would arrive at the wrong
+        // moment for both.
+
+        /// <summary> Whether a held shortcut's keys are down right now. </summary>
+        public bool IsHeld(string shortcutId)
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return false;
+
+            var bindings = GetBindings(shortcutId);
+            if (bindings.Count == 0) return false;
+
+            var held = ReadModifiers(keyboard);
+            foreach (var binding in bindings)
+            {
+                if (!binding.MatchesSubset(held)) continue;
+                if (binding.Key == Key.None) return true;
+                if (keyboard[binding.Key].isPressed) return true;
+            }
+
+            return false;
+        }
+
+        // The focus-scoped half. A polled shortcut has no notion of which panel the author is
+        // looking at, and the timelines' arrow keys need exactly that - so those handlers stay on
+        // KeyDownEvent and ask this whether the key they got is the one the player bound.
+
+        /// <summary> Whether a UI Toolkit key event is <paramref name="shortcutId"/>. </summary>
+        public bool Matches(KeyDownEvent evt, string shortcutId)
+        {
+            if (evt == null) return false;
+
+            var bindings = GetBindings(shortcutId);
+            if (bindings.Count == 0) return false;
+
+            var exact = !ShortcutCatalog.TryGet(shortcutId, out var entry) || entry.Kind == ShortcutKind.Press;
+            var held = ReadModifiers(evt);
+
+            foreach (var binding in bindings)
+            {
+                if (binding.Key == Key.None) continue;
+                if (!ShortcutKeyCodes.TryGetKeyCode(binding.Key, out var code)) continue;
+                if (evt.keyCode != code) continue;
+
+                if (exact ? binding.MatchesExact(held) : binding.MatchesSubset(held)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary> What <paramref name="shortcutId"/> currently answers to. </summary>
+        public IReadOnlyList<ShortcutBinding> GetBindings(string shortcutId)
+        {
+            if (shortcutId != null && _resolved.TryGetValue(shortcutId, out var bindings)) return bindings;
+            return Array.Empty<ShortcutBinding>();
+        }
+
+        /// <summary> How the shortcut is printed on a menu or a command palette row. </summary>
+        public string GetDisplay(string shortcutId) => ShortcutFormatter.Display(GetBindings(shortcutId));
+
+        /// <summary> Re-resolves against the current settings. Called on its own when a settings
+        /// screen edits the map without saving it yet. </summary>
+        public void Rebuild()
+        {
+            var settings = _gameData?.Settings?.Keybindings ?? new KeybindingsSettings();
+            _resolved = ShortcutResolver.Resolve(settings);
+
+            _pressEntries.Clear();
+            foreach (var entry in ShortcutCatalog.Entries)
+            {
+                if (entry.Kind != ShortcutKind.Press) continue;
+                if ((entry.Contexts & _context) == 0) continue;
+                _pressEntries.Add(entry);
+            }
+        }
+
+        #endregion
+
+        #region Device-abstract actions
+
+        // Cancel gets the focus guard the thirteen modals subscribing to it never had: Escape while
+        // typing into a search field used to close the screen out from under the author. Two-stage
+        // instead - the first press gives the field up, the second closes.
+
+        /// <summary> Escape, a pad's Back button, an XR menu button - whatever this device calls
+        /// "go back". Not rebindable, and deliberately not in the catalog. </summary>
+        public IDisposable SubscribeCancel(Action handler)
+        {
+            if (handler == null) throw new ArgumentNullException(nameof(handler));
+            if (_cancelAction == null) return Disposable.Empty;
+
+            return _cancelAction.SubscribePerformed(_ =>
+            {
+                if (TryReleaseFocus()) return;
+                handler();
+            });
+        }
+
+        /// <summary> The avatar's blink. Gameplay input, so it keeps its device bindings and its
+        /// context. </summary>
+        public IDisposable SubscribeInteract(Action<InputAction.CallbackContext> handler)
+        {
+            if (handler == null) throw new ArgumentNullException(nameof(handler));
+            if (_interactAction == null) return Disposable.Empty;
+
+            return _interactAction.SubscribePerformed(handler);
+        }
+
+        #endregion
+
+        #region Capture
+
+        /// <summary> The key the player pressed while capturing, with its modifiers. </summary>
+        public IObservable<ShortcutBinding> Captured => _captured;
+
+        // Capture lives here rather than in the settings view because the service is the one thing
+        // that both already ticks and must stop dispatching for the duration - a view cannot suppress
+        // a shortcut it does not own.
+
+        /// <summary> Swallow every shortcut and report the next key instead. </summary>
+        public void BeginCapture() => _capturing = true;
+
+        /// <summary> Back to dispatching. </summary>
+        public void EndCapture() => _capturing = false;
+
+        #endregion
+
+        public void Tick()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return;
+
+            if (_capturing)
+            {
+                TickCapture(keyboard);
+                return;
+            }
+
+            var held = ReadModifiers(keyboard);
+
+            foreach (var entry in _pressEntries)
+            {
+                if (!_subjects.TryGetValue(entry.Id, out var subject)) continue;
+                if (!IsPressed(keyboard, entry.Id, held)) continue;
+
+                subject.OnNext(Unit.Default);
+            }
+        }
 
         public void Dispose()
         {
-            _disposables.Dispose();
+            if (_gameData != null) _gameData.OnSettingsChanged -= OnSettingsChanged;
+
+            foreach (var subject in _subjects.Values) subject.Dispose();
+            _subjects.Clear();
+
+            _captured.Dispose();
         }
 
-        // Avatar movement and dash do NOT come from here any more - they belong to the control core
-        // (Services.Shared.Controls), which owns six devices and three modes per device and hands the
-        // avatar one resolved AvatarInput per frame. What is left here is UI-shaped input: Cancel,
-        // Delete, the digits, and Space as the editor's play/pause. The temporary "virtual input" layer
-        // that let the on-screen phone controls fake a Move/Space went with them.
+        private void OnSettingsChanged(SDK.Models.UserSettings settings) => Rebuild();
 
-        public Vector2 LookDirection => LookAction.ReadValue<Vector2>().normalized;
-
-        public IDisposable SubscribeMove(Handler handler) => SubscribeImpl(MoveAction, handler);
-        public IDisposable SubscribeLook(Handler handler) => SubscribeImpl(LookAction, handler);
-        public IDisposable SubscribeAction(Handler handler) => SubscribeImpl(ActionAction, handler);
-        public IDisposable SubscribeInteract(Handler handler) => SubscribeImpl(InteractAction, handler);
-        public IDisposable SubscribeSpace(Handler handler) => SubscribeImpl(SpaceAction, handler);
-        public IDisposable SubscribePrevious(Handler handler) => SubscribeImpl(PreviousAction, handler);
-        public IDisposable SubscribeNext(Handler handler) => SubscribeImpl(NextAction, handler);
-        public IDisposable SubscribeShift(Handler handler) => SubscribeImpl(ShiftAction, handler);
-        public IDisposable SubscribeControl(Handler handler) => SubscribeImpl(ControlAction, handler);
-        public IDisposable SubscribeDelete(Handler handler) => SubscribeImpl(DeleteAction, handler);
-        public IDisposable SubscribeCopy(Handler handler) => SubscribeImpl(CopyAction, handler);
-        public IDisposable SubscribePaste(Handler handler) => SubscribeImpl(PasteAction, handler);
-        public IDisposable SubscribeDuplicate(Handler handler) => SubscribeImpl(DuplicateAction, handler);
-        public IDisposable SubscribeSearch(Handler handler) => SubscribeImpl(SearchAction, handler);
-        public IDisposable SubscribeSearchCommands(Handler handler) => SubscribeImpl(SearchCommandsAction, handler);
-        
-        public IDisposable SubscribeBeatTap(Handler handler) => SubscribeImpl(BeatTapAction, handler);
-
-        public IDisposable SubscribeCancel(Handler handler) => SubscribeImpl(CancelAction, handler);
-
-        public IDisposable SubscribeDigit1(Handler handler) => SubscribeImpl(Digit1Action, handler);
-        public IDisposable SubscribeDigit2(Handler handler) => SubscribeImpl(Digit2Action, handler);
-        public IDisposable SubscribeDigit3(Handler handler) => SubscribeImpl(Digit3Action, handler);
-        public IDisposable SubscribeDigit4(Handler handler) => SubscribeImpl(Digit4Action, handler);
-        public IDisposable SubscribeDigit5(Handler handler) => SubscribeImpl(Digit5Action, handler);
-        public IDisposable SubscribeDigit6(Handler handler) => SubscribeImpl(Digit6Action, handler);
-        public IDisposable SubscribeDigit7(Handler handler) => SubscribeImpl(Digit7Action, handler);
-
-        private IDisposable SubscribeImpl(InputAction action, Handler handler)
+        private bool IsPressed(Keyboard keyboard, string shortcutId, ShortcutModifiers held)
         {
-            var disposableImpl = action.SubscribePerformed(handler);
-            _disposables.Add(disposableImpl);
+            foreach (var binding in GetBindings(shortcutId))
+            {
+                if (binding.Key == Key.None) continue;
+                if (!binding.MatchesExact(held)) continue;
+                if (keyboard[binding.Key].wasPressedThisFrame) return true;
+            }
 
-            var disposable = Disposable.Create(() =>
-                { _disposables.Remove(disposableImpl); });
-            
-            return disposable;
+            return false;
+        }
+
+        private void TickCapture(Keyboard keyboard)
+        {
+            foreach (var control in keyboard.allKeys)
+            {
+                if (!control.wasPressedThisFrame) continue;
+
+                // A modifier alone is never the captured key: the player is still on their way to
+                // the one they mean. A shortcut that IS a modifier is bound from the row's own UI,
+                // which knows it is asking for one.
+                var key = control.keyCode;
+                if (IsModifierKey(key)) continue;
+
+                _captured.OnNext(new ShortcutBinding(key, ReadModifiers(keyboard)));
+                return;
+            }
+        }
+
+        private bool TryReleaseFocus()
+        {
+            if (_uiRoot == null) return false;
+            if (!UIFocusUtils.IsEditingText(_uiRoot)) return false;
+
+            (_uiRoot.panel?.focusController?.focusedElement as VisualElement)?.Blur();
+            return true;
+        }
+
+        private static bool IsModifierKey(Key key) => key
+            is Key.LeftCtrl or Key.RightCtrl
+            or Key.LeftShift or Key.RightShift
+            or Key.LeftAlt or Key.RightAlt;
+
+        private static ShortcutModifiers ReadModifiers(Keyboard keyboard)
+        {
+            var modifiers = ShortcutModifiers.None;
+
+            if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)
+                modifiers |= ShortcutModifiers.Ctrl;
+            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
+                modifiers |= ShortcutModifiers.Shift;
+            if (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed)
+                modifiers |= ShortcutModifiers.Alt;
+
+            return modifiers;
+        }
+
+        private static ShortcutModifiers ReadModifiers(KeyDownEvent evt)
+        {
+            var modifiers = ShortcutModifiers.None;
+
+            if (evt.ctrlKey) modifiers |= ShortcutModifiers.Ctrl;
+            if (evt.shiftKey) modifiers |= ShortcutModifiers.Shift;
+            if (evt.altKey) modifiers |= ShortcutModifiers.Alt;
+
+            return modifiers;
         }
     }
 }

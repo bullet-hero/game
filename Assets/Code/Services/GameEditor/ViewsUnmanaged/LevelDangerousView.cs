@@ -2,6 +2,7 @@
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.Services.GameEditor.Services;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
@@ -24,6 +25,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class LevelDangerousView : View
     {
         private readonly Button _deleteLevelOpen;
+        private readonly ILocalizedText _loc;
 
         private readonly ViewManager _manager;
         private readonly EditorService _editor;
@@ -51,8 +53,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
             ABFolderService afterBeatFolders, UserLogger userLogger,
-            InteropReportView interopReport, ScreenPanel panel, VisualElement root) : base(root)
+            InteropReportView interopReport, ScreenPanel panel, ILocalizedText loc, VisualElement root) : base(root)
         {
+            _loc = loc;
             _afterBeatFolders = afterBeatFolders;
             _userLogger = userLogger;
             _interopReport = interopReport;
@@ -129,16 +132,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var folder = _afterBeatFolders.PickAndWrite(_gameData.Level, _gameData.MetaInfo.Meta, out var report);
             if (string.IsNullOrEmpty(folder))
             {
-                _afterBeatExportStatus.text = "Export cancelled";
+                _afterBeatExportStatus.text = _loc.Get("editor_afterbeat_export-cancelled");
                 return;
             }
 
             _afterBeatExportStatus.text = folder;
-            _userLogger.Info($"Exported to Afterbeat: {folder}");
+            _userLogger.InfoKey("editor_afterbeat_exported", folder);
 
             if (report == null || report.IsClean)
             {
-                _userLogger.Info("Nothing was lost in the export.");
+                _userLogger.InfoKey("editor_afterbeat_lossless");
                 return;
             }
 

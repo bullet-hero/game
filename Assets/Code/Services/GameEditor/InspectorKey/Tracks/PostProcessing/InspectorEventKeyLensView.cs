@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
@@ -9,6 +9,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -46,27 +47,31 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyLensView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-lens-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _intensity = new BoundedFieldRow("Intensity",
+            _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.LensDistortion.IntensityMin,
                     PostProcessingRules.LensDistortion.IntensityMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "LensDistortion.Intensity");
+            binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _multiplier = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
                 ValueRange.Of(PostProcessingRules.LensDistortion.MultiplierMin,
                     PostProcessingRules.LensDistortion.MultiplierMax), "LensDistortion.Multiplier") { style = { flexGrow = 1 } };
             _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay,
                 ValueRange.Of(PostProcessingRules.LensDistortion.CenterMin,
                     PostProcessingRules.LensDistortion.CenterMax), "LensDistortion.Center") { style = { flexGrow = 1 } };
-            _scale = new BoundedFieldRow("Scale",
+            _scale = new BoundedFieldRow(loc.Get("field_common_scale"),
                 ValueRange.Of(PostProcessingRules.LensDistortion.ScaleMin, PostProcessingRules.LensDistortion.ScaleMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "LensDistortion.Scale");
+            binder.Bind(_scale, "field_common_scale", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_intensity);
             _foldout.Add(_multiplier);

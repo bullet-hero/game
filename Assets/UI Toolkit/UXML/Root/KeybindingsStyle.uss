@@ -1,0 +1,86 @@
+/* The Keybindings tab's own numbers. Every colour and radius reads a Style.uss token: a literal
+   here would be a claim that no rung fits the role, and none of these is off the scale.
+
+   The rows are built in code from ShortcutCatalog rather than laid out in the .uxml, because the
+   catalog decides how many there are - so these classes are what the view attaches, and the .uxml
+   carries only the containers. */
+
+.keybindings-section {
+    margin-top: 8px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    margin-left: 8px;
+}
+
+.keybindings-section-title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.keybindings-row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    padding-left: 4px;
+    padding-right: 4px;
+    border-radius: var(--radius-small);
+}
+
+/* Both offenders are marked, not just the one that moved: which of the two should give the key up
+   is the author's decision, and highlighting only the newer edit would answer it for them. */
+.keybindings-row--conflict {
+    background-color: var(--color-btn-background-dangerous);
+}
+
+.keybindings-row-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* Fixed width so the primary and secondary columns line up down the whole list - a key's printed
+   name is anywhere between one character and "Ctrl+Shift+P". */
+.keybindings-slot {
+    width: 260px;
+    margin-left: 4px;
+}
+
+/* An unbound slot still occupies its column: a row whose second button vanished would make the
+   first one look like it had moved. */
+.keybindings-slot--empty {
+    color: var(--color-foreground1);
+}
+
+.keybindings-reset-row {
+    width: 64px;
+    margin-left: 4px;
+}
+
+/* The capture prompt covers the tab rather than opening a window of its own: it is up for one key
+   press, and a modal that has to be dismissed would need a way to dismiss it. */
+.keybindings-capture {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-background-blackout);
+}
+
+.keybindings-capture-box {
+    padding-top: 24px;
+    padding-right: 32px;
+    padding-bottom: 24px;
+    padding-left: 32px;
+    border-radius: var(--radius-window);
+    background-color: var(--color-background3);
+    align-items: center;
+}
+
+.keybindings-capture-hint {
+    color: var(--color-foreground1);
+    margin-top: 8px;
+}

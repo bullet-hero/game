@@ -19,7 +19,9 @@ using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Root.Utils;
 using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
+using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
+using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -41,7 +43,12 @@ namespace BH.Services.GameEditor
             builder.RegisterInstance(_cameraDragViewportSettings);
             builder.RegisterInstance(_gameSettings);
 
-            builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The screen this instance answers for: a shortcut outside it is resolved but never
+            // dispatched here. The panel root is what its Cancel focus guard reads.
+            builder.Register<KeybindingsService>(Lifetime.Singleton)
+                .WithParameter(ShortcutContext.Editor)
+                .WithParameter(panel.Root)
+                .AsImplementedInterfaces().AsSelf();
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<OperationPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationBuffer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -236,6 +243,9 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<ControlsDeviceGyroView>(root, "controls-device-gyro-group");
             builder.RegisterViewUnmanaged<ControlsUnsupportedView>(root, "controls-unsupported");
             builder.RegisterViewUnmanaged<ControlsDeviceView>(root, "controls-device-panel");
+
+            // Its rows are built from ShortcutCatalog, so the .uxml carries the containers only.
+            builder.RegisterViewUnmanaged<KeybindingsView>(root, "keybindings-panel");
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
 

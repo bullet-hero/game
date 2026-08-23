@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text;
 using BH.Core.Services;
 using BH.SDK.Models.Enums.Values;
@@ -6,6 +6,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Values;
 using BH.Services.Shared;
+using BH.Services.Shared.Localization;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -31,6 +32,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class LevelFontCacheView : View
     {
         private readonly GameData _gameData;
+        private readonly ILocalizedText _loc;
         private readonly RegistryManager _registryManager;
         private readonly ResourceManager _resourceManager;
 
@@ -45,8 +47,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables = new(4);
 
         public LevelFontCacheView(GameData gameData, RegistryManager registryManager,
-            ResourceManager resourceManager, VisualElement root) : base(root)
+            ResourceManager resourceManager, ILocalizedText loc, VisualElement root) : base(root)
         {
+            _loc = loc;
             _gameData = gameData;
             _registryManager = registryManager;
             _resourceManager = resourceManager;
@@ -89,7 +92,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!_gameData.ValidLevel)
             {
                 _list.RefreshItems();
-                _status.text = "No level loaded";
+                _status.text = _loc.Get("editor_font-cache_no-level");
                 return;
             }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GamePlayer;
 using BH.SDK.Models.Primitives;
@@ -87,7 +87,7 @@ namespace BH.Services.GameEditor.Services
             {
                 // Not a warning: a selected object simply not living on this frame is ordinary
                 // authored data, and the author's next move is to scrub, not to fix anything.
-                _logger.Info("Nothing to ping - the selection isn't on this frame");
+                _logger.InfoKey("editor_ping_not-on-frame");
                 return false;
             }
 

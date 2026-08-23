@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using BH.Core.Models.Instances;
@@ -22,6 +22,8 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using UnityEngine.UIElements;
@@ -49,6 +51,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly EditorSettings _editorSettings;
         private readonly MultiSelectModeService _multiSelectMode;
 
+        private readonly KeybindingsService _keybindings;
         private readonly ContextMenuView _contextMenu;
         private readonly SelectionSummaryService _selectionSummary;
         private readonly SelectionRevealService _selectionReveal;
@@ -109,8 +112,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             LevelPlayerSettings playerSettings, EditorSettings editorSettings,
             MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
-            EditorCommandRegistry commands, VisualElement root) : base(root)
+            EditorCommandRegistry commands, KeybindingsService keybindings,
+            VisualElement root) : base(root)
         {
+            _keybindings = keybindings;
             _contextMenu = contextMenu;
             _selectionSummary = selectionSummary;
             _selectionReveal = selectionReveal;
@@ -248,7 +253,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _rowMenuItems.Add(ContextMenuItem.Of(obj.Active ? "Deactivate" : "Activate",
                 () => SetRowActive(objectId, !obj.Active)));
-            _rowMenuItems.Add(ContextMenuItem.Of("Delete", () => DeleteRow(objectId), shortcut: "Del"));
+            _rowMenuItems.Add(ContextMenuItem.Of("Delete", () => DeleteRow(objectId),
+                shortcut: _keybindings.GetDisplay(ShortcutId.EditorDelete)));
 
             _contextMenu.Open(new ContextMenuAnchor(panelPosition, panelPosition), _rowMenuItems);
         }
@@ -422,23 +428,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // in this assembly carries.
             if (UIFocusUtils.IsEditingText(Root)) return;
 
-            switch (evt.keyCode)
-            {
-                case KeyCode.DownArrow:
-                    MoveSelection(1);
-                    break;
-                case KeyCode.UpArrow:
-                    MoveSelection(-1);
-                    break;
-                case KeyCode.RightArrow:
-                    Unfold();
-                    break;
-                case KeyCode.LeftArrow:
-                    Fold();
-                    break;
-                default:
-                    return;
-            }
+            if (_keybindings.Matches(evt, ShortcutId.NavigateDown)) MoveSelection(1);
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateUp)) MoveSelection(-1);
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateRight)) Unfold();
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateLeft)) Fold();
+            else return;
 
             evt.StopPropagation();
         }

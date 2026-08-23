@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Core.Models.Controls;
 using BH.Core.Services;
@@ -6,7 +6,9 @@ using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.Root.Views.Controls;
+using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
+using BH.Services.Shared.Localization;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Utils;
 using BH.Shared.Async;
@@ -35,6 +37,7 @@ namespace BH.Services.Root.Views
     {
         private readonly KeybindingsService _keybindings;
         private readonly GameData _gameData;
+        private readonly ILocalizedText _loc;
         private readonly FileLoaderService _fileLoader;
         private readonly ControlService _controls;
 
@@ -42,8 +45,6 @@ namespace BH.Services.Root.Views
         private readonly Button _reset;
         private readonly Button _openFolder;
         private readonly Button _resetControls;
-        private readonly ToggleButtonGroup _navigation;
-        private readonly ScrollView _content;
 
         private readonly SettingsValues _values;
 
@@ -52,6 +53,7 @@ namespace BH.Services.Root.Views
         private readonly ControlsPriorityView _controlsPriority;
         private readonly ControlsUnsupportedView _controlsUnsupported;
         private readonly ControlsDeviceView _controlsDevice;
+        private readonly KeybindingsView _keybindingsView;
 
         private readonly AsyncRunner _anyChangedRunner;
 
@@ -61,8 +63,10 @@ namespace BH.Services.Root.Views
             FileLoaderService fileLoader, ControlService controls,
             ControlsActiveView controlsActive, ControlsCommonView controlsCommon,
             ControlsPriorityView controlsPriority, ControlsUnsupportedView controlsUnsupported,
-            ControlsDeviceView controlsDevice, VisualElement root) : base(root)
+            ControlsDeviceView controlsDevice, KeybindingsView keybindingsView, ILocalizedText loc,
+            VisualElement root) : base(root)
         {
+            _loc = loc;
             _keybindings = keybindings;
             _gameData = gameData;
             _fileLoader = fileLoader;
@@ -72,22 +76,22 @@ namespace BH.Services.Root.Views
             _reset = Root.Q<Button>("reset");
             _openFolder = Root.Q<Button>("general-open-folder");
             _resetControls = Root.Q<Button>("controls-reset");
-            _navigation = Root.Q<ToggleButtonGroup>("navigation");
-            _content = Root.Q<ScrollView>("content");
 
-            _values = new SettingsValues(gameData, Root);
+            _values = new SettingsValues(gameData, _loc, Root);
 
             _controlsActive = controlsActive;
             _controlsCommon = controlsCommon;
             _controlsPriority = controlsPriority;
             _controlsUnsupported = controlsUnsupported;
             _controlsDevice = controlsDevice;
+            _keybindingsView = keybindingsView;
 
             AddChild(controlsActive);
             AddChild(controlsCommon);
             AddChild(controlsPriority);
             AddChild(controlsUnsupported);
             AddChild(controlsDevice);
+            AddChild(keybindingsView);
 
             _anyChangedRunner = new AsyncRunner(OnAnyChanged);
 
@@ -113,6 +117,7 @@ namespace BH.Services.Root.Views
             _controlsPriority.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
             _controlsUnsupported.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
             _controlsDevice.OnAnyChangedDeep.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
+            _keybindingsView.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
 
             // The list decides which device the block below it shows - selection and a changed mode both
             // arrive here, since the panel's own fields depend on that mode.
@@ -149,7 +154,7 @@ namespace BH.Services.Root.Views
             _controlsActive.Tick();
         }
 
-        private void Close(InputAction.CallbackContext ctx)
+        private void Close()
         {
             Manager.Back();
         }
@@ -187,6 +192,7 @@ namespace BH.Services.Root.Views
         {
             _values.Push();
             PushControls();
+            _keybindingsView.Push();
         }
 
         private void PushControls()

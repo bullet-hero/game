@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Views.Values

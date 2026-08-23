@@ -1,16 +1,25 @@
 using System.Text;
 using BH.SDK.Generators;
+using BH.Services.Shared.Localization;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // Unity Localization isn't wired into this project yet (EditorView still carries its own
-    // "// TODO translate"), so this humanizes the key instead of looking it up. That indirection is
-    // the point: a generator names itself and its fields with stable snake_case keys and never
-    // spells out a display string, so switching to a real localization table later changes only the
-    // two methods here, not any generator.
+    // A generator names itself and its fields with stable snake_case keys and never spells out a
+    // display string - which is what let the table arrive later and change only this file. It now
+    // RESOLVES those keys, and humanizing them is the fallback rather than the answer: a generator
+    // added today shows "Bullet Wave" from its key alone until someone writes an entry, instead of
+    // showing nothing or a raw key.
     //
-    // A class name is deliberately never shown. RadialGenerator and gen_radial are two different
-    // names for one thing, and only the key survives a rename.
+    // ILocalizedText is passed IN rather than held, so these stay pure functions of (key, table) -
+    // there is no state here worth a service, and the callers are DI-constructed views that already
+    // have the dependency.
+    //
+    // FIELD labels are deliberately NOT localized. Every generator's parameters would be hundreds of
+    // keys for text that camelCase already spells ("RadiusStart" -> "Radius Start"), and that is a
+    // decision recorded in docs/issues/LOCALIZATION_HISTORY.md, not an oversight.
+    //
+    // A class name is deliberately never shown. RadialGenerator and gen_geometry_radial are two
+    // different names for one thing, and only the key survives a rename.
 
     /// <summary> Turns a generator's NameKey / field key into the text a form shows. </summary>
     public static class GeneratorTextService
@@ -31,9 +40,11 @@ namespace BH.Services.GameEditor.Utils
 
         private const string HintPrefix = "hint_";
 
-        /// <summary> "gen_bullet_wave" -> "Bullet Wave", "mod_stagger" -> "Stagger". The kind
-        /// prefix is dropped: the UI already groups by kind, so repeating it in every row is noise. </summary>
-        public static string GeneratorLabel(IGenerator generator) => Humanize(StripKindPrefix(generator.NameKey));
+        /// <summary> A generator's name from the table, falling back to its key humanized -
+        /// "gen_bullet_wave" -> "Bullet Wave". The kind prefix is dropped from the fallback: the UI
+        /// already groups by kind, so repeating it in every row is noise. </summary>
+        public static string GeneratorLabel(IGenerator generator, ILocalizedText text)
+            => text.GetOr(generator.NameKey, Humanize(StripKindPrefix(generator.NameKey)));
 
         /// <summary> The label for one parameter field. An explicit Hints.Labels entry wins;
         /// otherwise the field's own name is humanized ("RadiusStart" -> "Radius Start"). </summary>
@@ -48,10 +59,10 @@ namespace BH.Services.GameEditor.Utils
         /// <summary> The header of one form section: "gen_section_main" -> "Main". Section keys are
         /// SDK-wide rather than per-generator, so the "gen_section_" prefix carries no information a
         /// header needs. </summary>
-        public static string SectionLabel(string sectionKey)
-            => Humanize(sectionKey != null && sectionKey.StartsWith("gen_section_")
+        public static string SectionLabel(string sectionKey, ILocalizedText text)
+            => text.GetOr(sectionKey, Humanize(sectionKey != null && sectionKey.StartsWith("gen_section_")
                 ? sectionKey.Substring("gen_section_".Length)
-                : sectionKey);
+                : sectionKey));
 
         /// <summary> The full key of one field, "{NameKey}_{field}" in snake_case - never stored by
         /// hand, and what a localization table will be keyed by once there is one. </summary>
@@ -73,9 +84,11 @@ namespace BH.Services.GameEditor.Utils
                     capitalize = true;
                     continue;
                 }
+
                 builder.Append(capitalize ? char.ToUpperInvariant(symbol) : symbol);
                 capitalize = false;
             }
+
             return builder.ToString();
         }
 
@@ -99,6 +112,7 @@ namespace BH.Services.GameEditor.Utils
                 if (char.IsUpper(symbol) && !char.IsUpper(name[i - 1])) builder.Append(' ');
                 builder.Append(symbol);
             }
+
             return builder.ToString();
         }
 
@@ -116,8 +130,10 @@ namespace BH.Services.GameEditor.Utils
                     builder.Append(char.ToLowerInvariant(symbol));
                     continue;
                 }
+
                 builder.Append(symbol);
             }
+
             return builder.ToString();
         }
     }

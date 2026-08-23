@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor.Raw;
@@ -6,6 +6,9 @@ using BH.SDK.Serialization;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
+using BH.Services.Shared;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
@@ -47,6 +50,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         private const int NameMinWidth = 280;
         private const int DotSize = 14;
 
+        private readonly KeybindingsService _keybindings;
         private readonly RawEditService _rawEdit;
         private readonly PlayerService _playerService;
         private readonly SerializationService _serialization;
@@ -82,8 +86,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         private bool _suppressSelectionSync;
 
         public RawView(RawEditService rawEdit, PlayerService playerService, SerializationService serialization,
-            UserLogger logger, RawAddView addView, VisualElement root) : base(root)
+            UserLogger logger, RawAddView addView, KeybindingsService keybindings,
+            VisualElement root) : base(root)
         {
+            _keybindings = keybindings;
             _rawEdit = rawEdit;
             _playerService = playerService;
             _serialization = serialization;
@@ -159,7 +165,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
         {
             if (!_rawEdit.CanEdit)
             {
-                _logger.Warn("Raw: editing needs an open level and is unavailable inside Prefab Mode");
+                _logger.WarnKey("editor_raw_unavailable");
                 return;
             }
             if (_cancellation == null) return;
@@ -350,23 +356,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
             if (UIFocusUtils.IsEditingText(Root)) return;
             if (_visible.Count == 0) return;
 
-            switch (evt.keyCode)
-            {
-                case KeyCode.DownArrow:
-                    MoveSelection(1);
-                    break;
-                case KeyCode.UpArrow:
-                    MoveSelection(-1);
-                    break;
-                case KeyCode.RightArrow:
-                    Unfold();
-                    break;
-                case KeyCode.LeftArrow:
-                    Fold();
-                    break;
-                default:
-                    return;
-            }
+            if (_keybindings.Matches(evt, ShortcutId.NavigateDown)) MoveSelection(1);
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateUp)) MoveSelection(-1);
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateRight)) Unfold();
+            else if (_keybindings.Matches(evt, ShortcutId.NavigateLeft)) Fold();
+            else return;
 
             evt.StopPropagation();
         }
@@ -510,7 +504,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Raw
 
             if (!RawWriter.TryWrite(node, text, _serialization.Serializer, out var error))
             {
-                _logger.Warn($"Raw: {node.Path} - {error}");
+                _logger.WarnKey("editor_raw_field-error", node.Path, error);
                 return;
             }
 

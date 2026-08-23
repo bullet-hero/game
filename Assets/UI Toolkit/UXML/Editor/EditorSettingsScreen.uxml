@@ -4,29 +4,78 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsStyle.uss?fileID=7433441132597879392&amp;guid=c354999133b6e704e811be1b6f9119e2&amp;type=3#EditorSettingsStyle"/>
     <ui:VisualElement name="container" class="bg1 safe-area-bleed" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
-            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced; flex-shrink: 0;"/>
+            <ui:Label text="Editor Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced; flex-shrink: 0;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521088)"/>
+                </Bindings>
+            </ui:Label>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
-                <ui:Button text="Home" name="home" class="btn-check1"/>
-                <ui:Button text="Open Level" name="open-level" class="btn-check1"/>
-                <ui:Button text="Create Level" name="create-level" class="btn-check1"/>
+                <ui:Button text="Home" name="home" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521089)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Open Level" name="open-level" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521090)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Create Level" name="create-level" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521091)"/>
+                    </Bindings>
+                </ui:Button>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="Community" name="community" class="btn-check1"/>
-                <ui:Button text="Guidelines" name="guidelines" class="btn-check1"/>
+                <ui:Button text="Community" name="community" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521092)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Guidelines" name="guidelines" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521093)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:ScrollView>
             <ui:VisualElement name="bottom-container" class="bg1" style="flex-direction: column; flex-shrink: 0;">
-                <ui:Button text="Open Game Folder" name="open-game-folder" class="btn1"/>
-                <ui:Button text="Quit" name="quit" class="btn-dangerous1"/>
-                <ui:Button text="Close" name="close" class="btn1"/>
+                <ui:Button text="Open Game Folder" name="open-game-folder" class="btn1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521094)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Quit" name="quit" class="btn-dangerous1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521095)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Close" name="close" class="btn1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521096)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="container" style="flex-grow: 1;">
             <ui:VisualElement name="home-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:Label text="Home" class="text1"/>
+                <ui:Label text="Home" class="text1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521097)"/>
+                    </Bindings>
+                </ui:Label>
                 <ui:ScrollView class="scrollview1" style="flex-grow: 1;">
-                    <ui:Label text="Frame Hierarchy" class="text1"/>
-                    <ui:Toggle label="Render Inframes" name="game-editor-render-inframes" value="false" tooltip="List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves." class="toggle1"/>
+                    <ui:Label text="Frame Hierarchy" class="text1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521098)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Toggle label="Render Inframes" name="game-editor-render-inframes" value="false" tooltip="List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves." class="toggle1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909696)"/>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909697)"/>
+                        </Bindings>
+                    </ui:Toggle>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="open-level-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
@@ -37,6 +86,7 @@
                     <ui:TextField label="" placeholder-text="Search..." name="search" class="searchfield1" style="flex-shrink: 1; width: 100%; font-size: 36px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2577801932800)"/>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909698)"/>
                         </Bindings>
                     </ui:TextField>
                 </ui:VisualElement>
@@ -52,38 +102,70 @@
             </ui:VisualElement>
             <ui:VisualElement name="create-level-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: row;">
                 <ui:VisualElement name="buttons" style="min-width: 20%;">
-                    <ui:Label text="Level Presets" class="text1" style="-unity-text-align: middle-center;"/>
+                    <ui:Label text="Level Presets" class="text1" style="-unity-text-align: middle-center;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909699)"/>
+                        </Bindings>
+                    </ui:Label>
                     <ui:VisualElement name="create-level-presets" style="flex-grow: 1;"/>
                 </ui:VisualElement>
                 <ui:ScrollView name="parameters" class="scrollview1" style="flex-grow: 1;">
                     <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
-                        <ui:Label text="Parameters" class="text1" style="flex-grow: 1;"/>
+                        <ui:Label text="Parameters" class="text1" style="flex-grow: 1;">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909700)"/>
+                            </Bindings>
+                        </ui:Label>
                         <BH.Services.Shared.Elements.HintWindowButton key="hint_editor-settings_create-level" class="hint-btn--fill"/>
                     </ui:VisualElement>
-                    <ui:Button text="Create Level" name="create-level" class="btn1"/>
+                    <ui:Button text="Create Level" name="create-level" class="btn1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909701)"/>
+                        </Bindings>
+                    </ui:Button>
                     <ui:VisualElement name="create-level-parameters" style="flex-grow: 1;"/>
                     <ui:VisualElement style="flex-direction: row; width: 100%;">
-                        <ui:Label text="&quot;level&quot; File Format" class="text1" style="width: 50%;"/>
+                        <ui:Label text="&quot;level&quot; File Format" class="text1" style="width: 50%;">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909702)"/>
+                            </Bindings>
+                        </ui:Label>
                         <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="create-level-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row; width: 100%;">
-                        <ui:Label text="&quot;metadata&quot; File Format" name="" class="text1" style="width: 50%;"/>
+                        <ui:Label text="&quot;metadata&quot; File Format" name="" class="text1" style="width: 50%;">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909703)"/>
+                            </Bindings>
+                        </ui:Label>
                         <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="create-metadata-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="community-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:Label text="Community" class="text1"/>
+                <ui:Label text="Community" class="text1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909704)"/>
+                    </Bindings>
+                </ui:Label>
             </ui:VisualElement>
             <ui:VisualElement name="guidelines-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:VisualElement style="flex-direction: row;">
-                    <ui:Label text="Guidelines" class="text1" style="flex-grow: 1;"/>
+                    <ui:Label text="Guidelines" class="text1" style="flex-grow: 1;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909705)"/>
+                        </Bindings>
+                    </ui:Label>
                     <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor-settings_guidelines"/>
                 </ui:VisualElement>
                 <!-- Rows are built in code (GuidelinesView) from the string table itself, so this
                      stays empty: which hints exist is data, not layout. -->
                 <ui:ScrollView name="guidelines-list" class="scrollview1" style="flex-grow: 1;"/>
-                <ui:Label text="No guidelines available yet." name="guidelines-placeholder" class="text1" style="-unity-text-align: middle-center; display: none;"/>
+                <ui:Label text="No guidelines available yet." name="guidelines-placeholder" class="text1" style="-unity-text-align: middle-center; display: none;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909706)"/>
+                    </Bindings>
+                </ui:Label>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

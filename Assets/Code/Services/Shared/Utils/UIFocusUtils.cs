@@ -1,6 +1,6 @@
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor.Utils
+namespace BH.Services.Shared.Utils
 {
     /// <summary>
     /// Guards global keyboard shortcuts (Delete, Space, ...) that are bound as raw InputSystem

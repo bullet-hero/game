@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
@@ -8,6 +8,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using UniRx;
@@ -45,21 +46,26 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyCameraShakeView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-camerashake-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
             var shake = ValueRange.Of(ValueRules.MinShake, ValueRules.MaxShake);
-            _intensity = new BoundedFieldRow("Intensity", shake,
+            _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"), shake,
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.Intensity");
-            _speed = new BoundedFieldRow("Speed", shake,
+            binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _speed = new BoundedFieldRow(loc.Get("field_common_speed"), shake,
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.Speed");
-            _intensityX = new BoundedFieldRow("Intensity X", shake,
+            binder.Bind(_speed, "field_common_speed", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _intensityX = new BoundedFieldRow(loc.Get("field_common_intensity-x"), shake,
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.IntensityX");
-            _intensityY = new BoundedFieldRow("Intensity Y", shake,
+            binder.Bind(_intensityX, "field_common_intensity-x", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _intensityY = new BoundedFieldRow(loc.Get("field_common_intensity-y"), shake,
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.IntensityY");
+            binder.Bind(_intensityY, "field_common_intensity-y", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_intensity);
             _foldout.Add(_speed);
             _foldout.Add(_intensityX);

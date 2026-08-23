@@ -17,7 +17,7 @@ namespace BH.Services.GameEditor.Tests
         [RuleContainer]
         private class Model
         {
-            [RuleMin(10)]
+            [RuleMinValue(10)]
             public int Value { get; set; }
 
             public List<int> Items { get; set; } = new();
@@ -26,7 +26,7 @@ namespace BH.Services.GameEditor.Tests
         private static RuleIssue CreateIssue(Model model)
         {
             var property = typeof(Model).GetProperty(nameof(Model.Value));
-            return new RuleIssue(new RuleMinAttribute(10), RuleContext.ForRoot(model),
+            return new RuleIssue(new RuleMinValueAttribute(10), RuleContext.ForRoot(model),
                 new List<RulePath> { new(property) });
         }
 
@@ -78,7 +78,7 @@ namespace BH.Services.GameEditor.Tests
         {
             var entry = RuleIssueFormatter.BuildEntry(CreateIssue(new Model { Value = 3 }), RuleRoot.Meta);
 
-            Assert.AreEqual("rule_min", entry.NameKey);
+            Assert.AreEqual("rule_min_value", entry.NameKey);
             Assert.AreEqual(RuleRoot.Meta, entry.Root);
             Assert.AreEqual("3", entry.Value);
             Assert.IsTrue(entry.CanFix);
@@ -112,7 +112,7 @@ namespace BH.Services.GameEditor.Tests
         public void TestFormatIssueValueOfBrokenTraceDoesNotThrow()
         {
             var property = typeof(Model).GetProperty(nameof(Model.Items));
-            var issue = new RuleIssue(new RuleMinAttribute(10), RuleContext.ForRoot(new Model()),
+            var issue = new RuleIssue(new RuleMinValueAttribute(10), RuleContext.ForRoot(new Model()),
                 new List<RulePath> { new(property, 5) });
 
             Assert.AreEqual(RuleIssueFormatter.GoneValue, RuleIssueFormatter.FormatIssueValue(issue));

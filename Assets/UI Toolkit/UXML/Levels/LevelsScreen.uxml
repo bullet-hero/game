@@ -7,6 +7,7 @@
             <ui:TextField label="" placeholder-text="Search..." name="search" class="searchfield1" style="flex-shrink: 1; width: 100%; font-size: 36px;">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2577801932800)"/>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264629174272)"/>
                 </Bindings>
             </ui:TextField>
             <ui:Button text="Back" name="back" class="btn1" style="width: 10%;">

@@ -1,4 +1,4 @@
-using BH.GameEditor.Composites.Fields;
+﻿using BH.GameEditor.Composites.Fields;
 using System.Collections.Generic;
 using System.Threading;
 using BH.GameEditor;
@@ -10,6 +10,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Async;
@@ -58,16 +59,19 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase => null;
 
         public InspectorEventKeyMarkerView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-marker-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _name = new TextField("Name") { isDelayed = true };
+            _name = new TextField(loc.Get("field_common_name")) { isDelayed = true };
+            binder.BindLabel(_name, "field_common_name");
             _name.AddToClassList("field1");
 
-            _descriptionLabel = new Label("Description");
+            _descriptionLabel = new Label(loc.Get("field_common_description"));
+            binder.BindText(_descriptionLabel, "field_common_description");
             _descriptionLabel.AddToClassList("text1");
 
             // Multiline text area, same shape as LevelMetadataView's metadata-level-description-field.
@@ -79,7 +83,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             };
             _description.AddToClassList("field-description1");
 
-            _colorLabel = new Label("Color");
+            _colorLabel = new Label(loc.Get("field_common_color"));
+            binder.BindText(_colorLabel, "field_common_color");
             _colorLabel.AddToClassList("text1");
             _color = new ColorWheelView(settings.ColorWheelViewTemplate, includeAlpha: true);
 

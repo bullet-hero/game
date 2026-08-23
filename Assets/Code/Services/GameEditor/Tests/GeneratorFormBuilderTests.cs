@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.SDK.Generators;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -80,7 +80,7 @@ namespace BH.Services.GameEditor.Tests
         public void SetUp()
         {
             _settings = ScriptableObject.CreateInstance<EditorSettings>();
-            _builder = new GeneratorFormBuilder(_settings, null, null, null, null, null, null, null);
+            _builder = new GeneratorFormBuilder(_settings, null, null, null, null, null, null, null, new FakeLocalizedText());
         }
 
         [TearDown]

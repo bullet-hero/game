@@ -152,7 +152,7 @@ namespace BH.Services.GameEditor.Views
             _gameData.SettingsChanged();
         }
 
-        private void Close(InputAction.CallbackContext ctx)
+        private void Close()
         {
             Hide();
         }

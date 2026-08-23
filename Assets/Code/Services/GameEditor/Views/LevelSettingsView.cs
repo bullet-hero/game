@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
@@ -233,7 +233,7 @@ namespace BH.Services.GameEditor.Views
             _cancelDisposable?.Dispose();
         }
 
-        private void Close(InputAction.CallbackContext ctx)
+        private void Close()
         {
             Hide();
         }

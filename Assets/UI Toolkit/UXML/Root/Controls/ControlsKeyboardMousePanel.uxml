@@ -2,13 +2,41 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
     <ui:VisualElement name="container">
-        <ui:Toggle label="Follow Only While Held" name="controls-km-require-hold" class="toggle1"/>
-        <ui:DropdownField label="Hold Button" name="controls-km-hold-button" class="dropdown2"/>
-        <ui:Toggle label="Dash On Double Click" name="controls-km-dash-double-click" class="toggle1"/>
-        <ui:Slider label="Double Click Time" name="controls-km-double-click-time" low-value="0.05" high-value="1" show-input-field="true" class="slider1"/>
-        <ui:Toggle label="Hide Cursor While Steering" name="controls-km-hide-cursor-abs" class="toggle1"/>
-        <ui:Toggle label="Hide Cursor While Steering" name="controls-km-hide-cursor-rel" class="toggle1"/>
-        <ui:Label text="Dash Keys" class="text1"/>
+        <ui:Toggle label="Follow Only While Held" name="controls-km-require-hold" class="toggle1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046912)"/>
+            </Bindings>
+        </ui:Toggle>
+        <ui:DropdownField label="Hold Button" name="controls-km-hold-button" class="dropdown2">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046913)"/>
+            </Bindings>
+        </ui:DropdownField>
+        <ui:Toggle label="Dash On Double Click" name="controls-km-dash-double-click" class="toggle1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046914)"/>
+            </Bindings>
+        </ui:Toggle>
+        <ui:Slider label="Double Click Time" name="controls-km-double-click-time" low-value="0.05" high-value="1" show-input-field="true" class="slider1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046915)"/>
+            </Bindings>
+        </ui:Slider>
+        <ui:Toggle label="Hide Cursor While Steering" name="controls-km-hide-cursor-abs" class="toggle1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046916)"/>
+            </Bindings>
+        </ui:Toggle>
+        <ui:Toggle label="Hide Cursor While Steering" name="controls-km-hide-cursor-rel" class="toggle1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046917)"/>
+            </Bindings>
+        </ui:Toggle>
+        <ui:Label text="Dash Keys" class="text1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263179046918)"/>
+            </Bindings>
+        </ui:Label>
         <ui:VisualElement name="controls-km-dash-keys" class="controls-mask-row"/>
     </ui:VisualElement>
 </ui:UXML>

@@ -129,7 +129,7 @@ namespace BH.Services.Game.Views
             _cancelDisposable?.Dispose();
         }
 
-        private void OpenPauseView(InputAction.CallbackContext ctx)
+        private void OpenPauseView()
         {
             _service.Pause();
             Manager.Show<GamePauseView>();

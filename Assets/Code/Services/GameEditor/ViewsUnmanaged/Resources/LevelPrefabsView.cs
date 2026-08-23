@@ -221,7 +221,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             if (prefab == null)
             {
-                _logger.Error($"Could not read that .vgp. {report}");
+                _logger.ErrorKey("editor_prefabs_vgp-unreadable", report);
                 return;
             }
 
@@ -235,7 +235,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            _logger.Info($"Imported Afterbeat prefab '{prefab.Name}' ({prefab.Objects.Count} object(s)).");
+            _logger.InfoKey("editor_prefabs_imported", prefab.Name, prefab.Objects.Count);
             foreach (var issue in report.Issues) _logger.Warn(issue.ToString());
             Refresh();
         }
@@ -247,7 +247,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (!_gameData.ValidLevel) return;
             if (_gameData.Level.Resources.Prefabs.Count == 0)
             {
-                _logger.Warn("This level has no prefabs to export.");
+                _logger.WarnKey("editor_prefabs_none-to-export");
                 return;
             }
 
@@ -295,7 +295,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             try
             {
                 await _prefabsService.ExportToLibrary(prefabId);
-                _logger.Info("Prefab exported to the device library.");
+                _logger.InfoKey("editor_prefabs_exported-library");
             }
             catch (InvalidOperationException e)
             {

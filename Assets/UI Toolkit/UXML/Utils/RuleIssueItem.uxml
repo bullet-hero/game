@@ -3,11 +3,27 @@
     <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: flex-start; overflow: hidden; padding-top: 4px; padding-right: 8px; padding-bottom: 4px; padding-left: 8px;">
         <ui:VisualElement name="rule-body" style="flex-grow: 1; flex-shrink: 1; min-width: 0;">
             <ui:VisualElement name="rule-head" style="flex-direction: row; align-items: flex-start;">
-                <ui:Label text="rule_key" name="rule-key" class="text1" style="flex-shrink: 0; width: 300px; max-height: 64px; font-size: 22px; white-space: normal; -unity-text-align: upper-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 14px 22px;"/>
-                <ui:Label text="Level.Path" name="rule-path" class="text1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; max-height: 64px; font-size: 22px; white-space: normal; -unity-text-align: upper-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 14px 22px;"/>
+                <ui:Label text="rule_key" name="rule-key" class="text1" style="flex-shrink: 0; width: 300px; max-height: 64px; font-size: 22px; white-space: normal; -unity-text-align: upper-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 14px 22px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264905998336)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="Level.Path" name="rule-path" class="text1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; max-height: 64px; font-size: 22px; white-space: normal; -unity-text-align: upper-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 14px 22px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264905998337)"/>
+                    </Bindings>
+                </ui:Label>
             </ui:VisualElement>
-            <ui:Label text="= value" name="rule-value" class="text1" style="flex-grow: 0; flex-shrink: 1; min-width: 0; max-height: 80px; font-size: 18px; opacity: 0.7; white-space: normal; -unity-text-align: upper-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 12px 18px;"/>
+            <ui:Label text="= value" name="rule-value" class="text1" style="flex-grow: 0; flex-shrink: 1; min-width: 0; max-height: 80px; font-size: 18px; opacity: 0.7; white-space: normal; -unity-text-align: upper-left; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 12px 18px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264905998338)"/>
+                </Bindings>
+            </ui:Label>
         </ui:VisualElement>
-        <ui:Button text="Fix" name="rule-fix" class="btn1" style="flex-shrink: 0; align-self: center; width: 96px; font-size: 20px;"/>
+        <ui:Button text="Fix" name="rule-fix" class="btn1" style="flex-shrink: 0; align-self: center; width: 96px; font-size: 20px;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264905998339)"/>
+            </Bindings>
+        </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

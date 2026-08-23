@@ -3,6 +3,7 @@ using System.IO;
 using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.Services.Root.Models;
+using BH.Services.Shared.Localization;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -22,6 +23,7 @@ namespace BH.Services.Root.Views
     public class ErrorView : View
     {
         private readonly ErrorReportService _errorReportService;
+        private readonly ILocalizedText _loc;
         private readonly KeybindingsService _keybindings;
 
         private readonly Label _message;
@@ -36,9 +38,10 @@ namespace BH.Services.Root.Views
 
         private ErrorReport _current;
 
-        public ErrorView(ErrorReportService errorReportService, KeybindingsService keybindings,
+        public ErrorView(ErrorReportService errorReportService, KeybindingsService keybindings, ILocalizedText loc,
             VisualElement root) : base(root)
         {
+            _loc = loc;
             _errorReportService = errorReportService;
             _keybindings = keybindings;
 
@@ -103,13 +106,13 @@ namespace BH.Services.Root.Views
             Show();
         }
 
-        private void Close(InputAction.CallbackContext ctx) => Manager.Back();
+        private void Close() => Manager.Back();
         private void Close(ClickEvent e) => Manager.Back();
 
         private void CopyToClipboard(ClickEvent e)
         {
             GUIUtility.systemCopyBuffer = _current.FullText;
-            _status.text = "Copied to clipboard";
+            _status.text = _loc.Get("root_error_copied");
         }
         private void SaveToFile(ClickEvent e)
         {

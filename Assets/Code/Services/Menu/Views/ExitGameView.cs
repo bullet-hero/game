@@ -51,7 +51,7 @@ namespace BH.Services.Menu.Views
             _cancelDisposable?.Dispose();
         }
 
-        private void Close(InputAction.CallbackContext ctx)
+        private void Close()
         {
             Hide();
         }

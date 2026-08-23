@@ -300,8 +300,10 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (`Exists(gameData, themeId)` checked against the runtime `GameData.LevelState.Themes.Matrices`;
   `TryGetName(...)` is a separate best-effort lookup against game-defined/user-defined resources — a
   theme can `Exist` without a resolvable name; a past bug gated existence on the name lookup, making
-  every game-defined theme read as "not found" — don't reintroduce that coupling), `UIFocusUtils`
-  (guards raw InputSystem shortcuts like Delete/Space/Ctrl+C from firing while a text field has focus).
+  every game-defined theme read as "not found" — don't reintroduce that coupling).
+  `UIFocusUtils` (which guards polled shortcuts like Delete/Space/Ctrl+C from firing while a text
+  field has focus) **moved to `Services.Shared/Utils/`** when the shortcut service did — it is
+  `BH.Services.Shared.Utils` now, not this assembly's.
   - **`LocalTracks` / `EventTracks`** are the clipboard's track-access pair, and they read the SDK
     MODEL rather than `LevelState` — that is what separates them from `EventsTimelineView`'s own
     `CollectFrames`, whose branches answer "what frames exist" for drawing. A copy needs the authored
@@ -1319,9 +1321,11 @@ adding a generator means adding a class in the SDK and nothing at all here.
   button) — always read the *field's own current `.value`*, not the event's payload, since UI
   Toolkit's `ChangeEvent<T>` is pooled and reset by the time a debounced callback runs.
   `EditorSettings.DirtyFieldDelay` is the shared delay.
-- **`UIFocusUtils.IsEditingText(root)`** must guard any raw InputSystem keybinding handler (Delete,
-  Space, digits 1-7, ...) that isn't itself routed through UI Toolkit focus, or it fires while the
-  author is typing in an unrelated text field.
+- **`UIFocusUtils.IsEditingText(root)`** (now `BH.Services.Shared.Utils`) must guard any polled
+  shortcut handler (Delete, Space, digits 1-7, ...) that isn't itself routed through UI Toolkit
+  focus, or it fires while the author is typing in an unrelated text field. The `Cancel` action is
+  the one exception, and only because `KeybindingsService.SubscribeCancel` now carries the guard
+  itself — Escape gives a focused text field up first and closes on the second press.
 - **Per-instance override status is read, never written, from UI code.** Views ask
   `GameEditor`'s `ModificationRecorder.TryFind(scope, objectId, path, ...)` whether a field/track
   currently carries an override (`OverrideToggle`, `LocalTimelineView`'s per-track marker via

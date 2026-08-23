@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.SDK.Models.Clipboard;
 using BH.SDK.Serialization;
 using BH.Services.GameEditor.Models;
@@ -102,7 +102,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(_ => Hide());
+            _cancelDisposable = _keybindings.SubscribeCancel(Hide);
         }
         protected override void HideImpl()
         {

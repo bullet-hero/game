@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
@@ -12,6 +12,7 @@ using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -29,9 +30,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     public class InspectorEventKeyScreenLimitView : IInspectorEventKeyTrackView
     {
         private static readonly List<string> TypeChoices = new(Enum.GetNames(typeof(ScreenLimitType)));
+        // The offered values, in the order the dropdown lists them - the wrapper reads the
+        // selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly ScreenLimitType[] ScreenLimitTypeValues = (ScreenLimitType[])Enum.GetValues(typeof(ScreenLimitType));
+
 
         private readonly Foldout _foldout;
         private readonly DropdownField _type;
+        private readonly LocalizedEnumDropdown<ScreenLimitType> _typeChoices;
         private readonly VisualElement _panelFixed;
         private readonly BoundedIntFieldRow _fixedWidth;
         private readonly BoundedIntFieldRow _fixedHeight;
@@ -60,13 +66,16 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyScreenLimitView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-screenlimit-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _type = new DropdownField("Type") { choices = new List<string>(TypeChoices) };
+            _type = new DropdownField(loc.Get("field_common_type")) { choices = new List<string>(TypeChoices) };
+            _typeChoices = new LocalizedEnumDropdown<ScreenLimitType>(_type, loc, ScreenLimitTypeValues);
+            binder.BindLabel(_type, "field_common_type");
             _type.AddToClassList("dropdown1");
             _type.style.flexGrow = 1;
             _type.style.width = new StyleLength(new Length(100f, LengthUnit.Percent));
@@ -111,6 +120,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _minHeight.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _maxWidth.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _maxHeight.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
+            _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -150,7 +160,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private void ApplyScreenLimit(IScreenLimit screenLimit)
         {
             _currentType = screenLimit.GetModelType();
-            _type.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             UpdatePanels();
 
             switch (_currentType)
@@ -179,7 +189,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         {
             if (!IsBind) return;
 
-            _currentType = (ScreenLimitType)Enum.Parse(typeof(ScreenLimitType), evt.newValue);
+            _currentType = _typeChoices.Value.Value;
             UpdatePanels();
 
             // Seed with the SDK's own ScreenAspect() defaults (same 16:9 a fresh ScreenAspect()

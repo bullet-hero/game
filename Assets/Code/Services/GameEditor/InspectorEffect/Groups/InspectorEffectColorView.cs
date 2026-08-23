@@ -1,4 +1,4 @@
-using BH.Core.Extensions;
+﻿using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GameEditor.Base;
@@ -14,6 +14,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -42,6 +43,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             nameof(EffectColorType.Value), nameof(EffectColorType.GradientOverLife), nameof(EffectColorType.GradientBySpeed),
             nameof(EffectColorType.RandomUniform), nameof(EffectColorType.RandomPerComponent), nameof(EffectColorType.GradientRandom),
         };
+        // The offered values, in the order the dropdown lists them - the wrapper reads the
+        // selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly EffectColorType[] EffectColorTypeValues = { EffectColorType.Value, EffectColorType.GradientOverLife, EffectColorType.GradientBySpeed, EffectColorType.RandomUniform, EffectColorType.RandomPerComponent, EffectColorType.GradientRandom };
+
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -50,6 +55,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private readonly Foldout _foldout;
         private readonly DropdownField _typeDropdown;
+        private readonly LocalizedEnumDropdown<EffectColorType> _typeChoices;
 
         private readonly VisualElement _gradientRow;
         private readonly Label _gradientSummary;
@@ -79,7 +85,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         public InspectorEffectColorView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, GradientEditorView gradientEditor,
-            IThemeRefPicker themeRefPicker)
+            IThemeRefPicker themeRefPicker,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _editor = editor;
             _operationPool = operationPool;
@@ -88,7 +95,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _foldout = root.Q<Foldout>("effect-color-foldout");
 
-            _typeDropdown = new DropdownField("Type", new List<string>(TypeChoices), 0);
+            _typeDropdown = new DropdownField(loc.Get("field_common_type"), new List<string>(TypeChoices), 0);
+            _typeChoices = new LocalizedEnumDropdown<EffectColorType>(_typeDropdown, loc, EffectColorTypeValues);
+            binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
@@ -110,6 +119,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
 
+            _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
             _colorAView.ValueChanged.Subscribe(value => { _color4A = value; Commit(); }).AddTo(_disposables);
             _colorBView.ValueChanged.Subscribe(value => { _color4B = value; Commit(); }).AddTo(_disposables);
@@ -181,7 +191,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _color4B = state.colorB.ToIColor();
             _speedRange = state.speedRange.ToIVector2();
 
-            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             RefreshGradientSummary();
             // EffectColor is a shared resource (EffectData), not one object's own config - there
             // is no single meaningful "current frame" to preview a ThemeRef color at anymore, so
@@ -230,7 +240,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnTypeChanged(ChangeEvent<string> evt)
         {
             if (!IsBind) return;
-            _currentType = (EffectColorType)Enum.Parse(typeof(EffectColorType), evt.newValue);
+            _currentType = _typeChoices.Value.Value;
             UpdateLabels();
             UpdateVisibility();
             Commit();

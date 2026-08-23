@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Utils;
 using BH.GameEditor;
@@ -68,7 +68,6 @@ namespace BH.Services.GameEditor.Timelines
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;
         private readonly PrefabModeService _prefabModeService;
-        private readonly KeybindingsService _keybindings;
         private readonly InspectorView _inspectorView;
         private readonly LocalTimelineView _localTimeline;
         private readonly EditorPanelsService _panels;
@@ -122,7 +121,6 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor = levelEditor;
             _operationPool = operationPool;
             _prefabModeService = prefabModeService;
-            _keybindings = keybindings;
             _inspectorView = inspectorView;
             _localTimeline = localTimeline;
             _panels = panels;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
@@ -8,6 +8,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -24,10 +25,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
     public class InspectorEventKeyGrainView : IInspectorEventKeyTrackView
     {
         private static readonly List<string> TypeChoices = new(Enum.GetNames(typeof(FilmGrainType)));
+        // The offered values, in the order the dropdown lists them - the wrapper reads the
+        // selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly FilmGrainType[] FilmGrainTypeValues = (FilmGrainType[])Enum.GetValues(typeof(FilmGrainType));
+
 
         private readonly Foldout _foldout;
         private readonly Toggle _active;
         private readonly DropdownField _type;
+        private readonly LocalizedEnumDropdown<FilmGrainType> _typeChoices;
         private readonly BoundedFieldRow _intensity;
 
         private readonly LevelEditor _editor;
@@ -48,19 +54,24 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyGrainView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-grain-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _type = new DropdownField("Type") { choices = new List<string>(TypeChoices) };
+            _type = new DropdownField(loc.Get("field_common_type")) { choices = new List<string>(TypeChoices) };
+            _typeChoices = new LocalizedEnumDropdown<FilmGrainType>(_type, loc, FilmGrainTypeValues);
+            binder.BindLabel(_type, "field_common_type");
             _type.AddToClassList("dropdown1");
-            _intensity = new BoundedFieldRow("Intensity",
+            _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.FilmGrain.IntensityMin, PostProcessingRules.FilmGrain.IntensityMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "FilmGrain.Intensity");
+            binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_type);
             _foldout.Add(_intensity);
@@ -71,6 +82,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 
             _intensity.ValueChanged.Subscribe(OnFieldChanged).AddTo(_disposables);
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
+            _typeChoices.Register().AddTo(_disposables);
             _type.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
         }
 
@@ -90,7 +102,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 
             _foldout.style.display = DisplayStyle.Flex;
             MixedValueUI.Write(_active, !MixedValue.AllEqual(_keyframes, k => k.Active), keyframe.Active);
-            _type.SetValueWithoutNotify(keyframe.Type.ToString());
+            _typeChoices.SetValueWithoutNotify(keyframe.Type);
             _intensity.SetValueWithoutNotify(keyframe.Intensity);
             _intensity.SetMixed(!MixedValue.AllEqual(_keyframes, k => k.Intensity));
         }
@@ -138,7 +150,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         // Frame, so reusing one would move every selected key onto the representative's frame.
         private void AddEdits(GroupBuilder builder)
         {
-            var type = (FilmGrainType)Enum.Parse(typeof(FilmGrainType), _type.value);
+            var type = _typeChoices.Value.Value;
             KeyTrackMultiEdit.AddEventEdits<OpPostKeyGrainValue>(builder, _frames,
                 frame => new FilmGrainKey(type, _intensity.Value, _active.value, frame, _ease));
         }

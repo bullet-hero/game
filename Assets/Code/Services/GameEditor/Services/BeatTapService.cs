@@ -1,10 +1,12 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
 using UniRx;
 
 namespace BH.Services.GameEditor.Services
@@ -49,9 +51,9 @@ namespace BH.Services.GameEditor.Services
 
             // The key is what makes tapping usable at all: the gesture is dozens of presses in time
             // with the music, and reaching for a button with the mouse each time is the thing being
-            // measured. Guarded like every other raw-InputSystem shortcut here - without it, typing a
-            // 't' into any name field would also record a tap (see DeleteSelectionService's Delete).
-            keybindings.SubscribeBeatTap(_ => OnTapKey()).AddTo(_disposables);
+            // measured. Guarded like every other polled shortcut here - without it, typing a 't'
+            // into any name field would also record a tap (see DeleteSelectionService's Delete).
+            keybindings.On(ShortcutId.EditorBeatTap).Subscribe(_ => OnTapKey()).AddTo(_disposables);
         }
 
         private void OnTapKey()

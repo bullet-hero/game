@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
@@ -13,6 +13,7 @@ using BH.SDK.Rules;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
@@ -30,6 +31,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     public class InspectorKeyUVView : IInspectorKeyTrackView
     {
         private readonly Foldout _foldout;
+        private readonly Label _tillingLabel;
+        private readonly Label _offsetLabel;
         private readonly Vector2Fields _tilling;
         private readonly Vector2Fields _offset;
         private readonly LevelEditor _editor;
@@ -51,7 +54,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorKeyUVView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-uv-foldout");
             _foldout.Clear();
@@ -63,9 +67,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 ValueRange.Of(ValueRules.MinUv, ValueRules.MaxUv), "UV.Offset");
             _tilling.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
             _offset.style.flexGrow = 1;
-            _foldout.Add(new Label("Tilling"));
+            _tillingLabel = new Label(loc.Get("field_common_tilling"));
+            binder.BindText(_tillingLabel, "field_common_tilling");
+            _foldout.Add(_tillingLabel);
             _foldout.Add(_tilling);
-            _foldout.Add(new Label("Offset"));
+            _offsetLabel = new Label(loc.Get("field_common_offset"));
+            binder.BindText(_offsetLabel, "field_common_offset");
+            _foldout.Add(_offsetLabel);
             _foldout.Add(_offset);
 
             var overrideToggle = new Toggle { label = "Override" };

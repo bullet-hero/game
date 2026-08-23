@@ -113,7 +113,7 @@ namespace BH.Services.GameEditor.Tests
         }
 
         // A group nobody named borrows its first child's key, so the editor log and any future undo
-        // history read as the edit that actually happened rather than as "op_group".
+        // history read as the edit that actually happened rather than as "op_level_group".
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

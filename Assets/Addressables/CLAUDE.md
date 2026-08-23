@@ -216,6 +216,34 @@ place and every UXML binding survives.
 **Add a locale.** Add it in `Localization Settings.asset`, push, and the tool picks the new column
 up by name on the next round trip.
 
+**Export the table to the CSV, headlessly.** The CSV import/export MENU items need a Project-window
+selection MCP cannot make, so the export runs as code - and the column list must be passed
+explicitly, since the default omits the **Id** column. That column is what carries the sheet's id
+NOTES, and the notes are what make a rename safe; exporting without them strips every note on the
+next push.
+
+```csharp
+var columns = new System.Collections.Generic.List<UnityEditor.Localization.Plugins.CSV.Columns.CsvColumns>();
+var keyId = new UnityEditor.Localization.Plugins.CSV.Columns.KeyIdColumns();
+keyId.IncludeId = true; keyId.IncludeSharedComments = true;
+columns.Add(keyId);
+foreach (var table in target.StringTables)
+{
+    var locale = new UnityEditor.Localization.Plugins.CSV.Columns.LocaleColumns();
+    locale.LocaleIdentifier = table.LocaleIdentifier; locale.IncludeComments = true;
+    columns.Add(locale);
+}
+using (var writer = new System.IO.StreamWriter("Assets/Addressables/Strings/Strings.csv", false, System.Text.Encoding.UTF8))
+    UnityEditor.Localization.Plugins.CSV.Csv.Export(writer, target, columns, null);
+```
+
+**`values differ` is the line that decides whether a push is safe.** Keys only on one side are
+ordinary (new work, or a rename); a DIFFERING value means the same key was written in both places
+and one of them is about to lose. The sheet is where humans write, so the sheet wins - copy its text
+into the table, re-export, and diff again until that line reads `none`. That is not hypothetical:
+two generator-section hints had been written and translated in the sheet while a tool derived its
+own text for them in the table.
+
 **Verify.** `sheet_sync.py diff` should end with three `none` lines. To check csv against the table,
 compare key sets and the `Id` column against `Strings Shared Data.asset`.
 
@@ -287,3 +315,71 @@ the **full** key:
   `hint_*_header` entry — so a hint added here appears there by existing.
 
 The design of the surfaces themselves is in `Assets/Code/Services/Root/CLAUDE.md`, "Hints".
+
+## 9. Strings that are built in C#
+
+UXML binds by numeric entry id, and a string CHOSEN AT RUNTIME cannot be one: which generator is
+selected, which rule fired, which operation is being undone. Those resolve through
+`Services.Root`'s **`LocalizationTextService`** (implementing `Services.Shared`'s `ILocalizedText`),
+which is now the single owner of the table GUID and of the honest-miss check.
+
+- **Ask for `ILocalizedText`, never for the class.** `UnityEngine.Localization` is referenced by
+  `Core` and `Services.Root` ALONE, and no screen assembly should get that reference. The interface
+  lives in `Services.Shared` for exactly that reason.
+- **Text placed from C# follows the language through `LocalizedBinder`** (`BindText`, `BindLabel`,
+  `BindTooltip`, and a general `Bind` taking a setter). It holds elements weakly and re-resolves on
+  `ILocalizedText.LanguageChanged`, which `SettingsApplier.UpdateLanguage` pushes AFTER
+  `ApplyUnityLocale` - a listener woken earlier would read the table on the previous locale.
+- **Enum dropdowns go through `LocalizedEnumDropdown<T>`**, whose value is read back by INDEX. There
+  are 22 call sites doing `Enum.Parse(typeof(X), dropdown.value)`, and every one of them throws once
+  the choices are translated. Keys are derived: `EnumKeys.Key` gives `enum_<type>_<value>` in
+  kebab-case.
+- **Keys declared in code are derived, never hand-written twice**: a generator's hint key is its
+  `NameKey` with a `hint_` prefix, a rule's key is its type name (see below), an enum's key is its
+  type plus member.
+
+### The tools that keep this honest
+
+All under `Tools/Localization/`, all writing their report to `Logs/Localization/` (gitignored) and
+one line to the console - these reports run to hundreds of lines, which the Unity console truncates.
+
+| Menu item | What it answers |
+|---|---|
+| `Audit Keys` | Which keys declared in C# have no entry, and which break the grammar. |
+| `Audit Orphan Entries` | Which entries nothing in code or markup references. Deletes nothing. |
+| `Harvest UXML - Report` | Every unbound `text`/`label`/`title`/`tooltip`, with a proposed key, as a TSV. |
+| `Harvest UXML - Apply Report` | Reads that TSV back, creates the entries, writes the bindings. |
+| `Validate Hint Keys` | The `key=` attributes on hint buttons (older, hint-only). |
+| `Create Missing Entries` | Creates an entry for every code-declared key that has none. |
+
+The harvest is deliberately two steps: a proposed key is a guess, and a bad key outlives a bad
+translation. Edit the key column or delete a row before applying.
+
+`Create Missing Entries` DERIVES the English from the key ("op_level_object_name" -> "Object Name"),
+which is honest for a name and wrong for a sentence. Sentences are read from an optional
+`Logs/Localization/seed-overrides.tsv` (`<key>	<text>`) instead of being compiled into the tool, and
+an authored text OVERWRITES a previously derived one - what it replaces is the tool's own guess. A
+translation is never overwritten by either. Hints are never derived at all: a hint whose body is its
+own title is worse than one that is honestly missing, so they are seeded only once written.
+
+**After any harvest run, verify three things**, because each has already been wrong while a spot
+check looked fine: every `.uxml` still parses as XML, no file lost a line, and no file's BOM changed.
+`docs/issues/LOCALIZATION_HISTORY.md` records the four defects that check caught.
+
+### A generator's `?` is a WINDOW, a form section's is a TOOLTIP
+
+Both keys are derived the same way - `"hint_" + NameKey` - but what has to EXIST differs: a window
+needs the `_header`/`_body` pair, a tooltip needs the bare key. Seeding the bare key for a generator
+creates an entry nothing ever resolves, which is exactly what happened once; `Audit Keys` knows the
+split now.
+
+Renaming a generator's `NameKey` orphans its hint entries, since theirs are derived from it. RENAME
+those entries rather than recreating them - the id survives, and with it every translation.
+
+### A rule's key is its TYPE NAME
+
+`RuleCoverageTests.TestEveryRuleNameKeyMatchesTypeName` (SDK) pins `RuleNameKey` to the type name
+minus `Rule`/`Attribute`, in snake_case. So a rule key cannot be renamed on its own - the TYPE is
+what moves. `RuleMinAttribute`/`RuleMaxAttribute`/`RuleFiniteAttribute` became
+`RuleMinValueAttribute`/`RuleMaxValueAttribute`/`RuleFiniteNumberAttribute` for that reason, which is
+also what got their keys to three segments.

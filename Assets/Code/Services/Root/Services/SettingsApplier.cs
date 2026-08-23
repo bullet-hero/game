@@ -23,13 +23,14 @@ namespace BH.Services.Root.Services
         private readonly TextRegistry _textRegistry;
         private readonly LevelPlayer _player;
         private readonly AntiAliasingApplier _antiAliasing;
+        private readonly LocalizationTextService _localizedText;
 
         private bool _renderScaleApplied;
         private float _renderScaleBeforeApply;
 
         public SettingsApplier(GameData gameData, LevelPlayerSettings playerSettings,
             LocalizationService localization, TextRegistry textRegistry, LevelPlayer player,
-            AntiAliasingApplier antiAliasing)
+            AntiAliasingApplier antiAliasing, LocalizationTextService localizedText)
         {
             _gameData = gameData;
             _playerSettings = playerSettings;
@@ -37,6 +38,7 @@ namespace BH.Services.Root.Services
             _textRegistry = textRegistry;
             _player = player;
             _antiAliasing = antiAliasing;
+            _localizedText = localizedText;
         }
 
         public void Initialize()
@@ -59,6 +61,7 @@ namespace BH.Services.Root.Services
             // locale its settings asset defaults to, so the two only agree once this has run.
             ApplyUnityLocale();
         }
+
         public void Dispose()
         {
             _gameData.OnSettingsChanged -= OnSettingsChanged;
@@ -112,6 +115,11 @@ namespace BH.Services.Root.Services
             _textRegistry.RefreshLanguage();
             ApplyUnityLocale();
 
+            // Last, and that ordering is the contract: everything listening re-resolves keys, and a
+            // listener woken before ApplyUnityLocale would read the table on the PREVIOUS locale and
+            // paint the old language back over the new one.
+            _localizedText.NotifyLanguageChanged();
+
             if (_gameData.ValidLevel)
                 _player.TextCharacterCache.UpdateCache(_gameData.Level.Hints);
         }
@@ -147,6 +155,7 @@ namespace BH.Services.Root.Services
                 var separator = code.IndexOf('-');
                 if (separator > 0) locale = locales.GetLocale(new LocaleIdentifier(code[..separator]));
             }
+
             locale ??= locales.GetLocale(new LocaleIdentifier(ValueRules.DefaultLanguageCode));
 
             if (locale == null || locale == LocalizationSettings.SelectedLocale) return;
@@ -162,7 +171,7 @@ namespace BH.Services.Root.Services
             {
                 QualitySettings.vSyncCount = 0;
             }
-            
+
             var targetHz = graphicsSettings.GetFramerate();
             if (Application.targetFrameRate != targetHz)
             {

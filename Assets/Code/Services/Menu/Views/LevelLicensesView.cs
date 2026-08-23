@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Core.Extensions;
 using BH.Core.Models.Scriptables;
@@ -213,7 +213,7 @@ namespace BH.Services.Menu.Views
             return string.Join(", ", names);
         }
 
-        private void Close(InputAction.CallbackContext ctx) => Hide();
+        private void Close() => Hide();
         private void Close(ClickEvent e) => Hide();
     }
 }

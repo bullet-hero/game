@@ -2,9 +2,21 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
     <ui:VisualElement name="container">
-        <ui:DropdownField label="Motion Stick" name="controls-pad-stick" class="dropdown2"/>
-        <ui:Slider label="Response Curve" name="controls-pad-response-curve" low-value="0.5" high-value="3" show-input-field="true" class="slider1"/>
-        <ui:Label text="Dash Buttons" class="text1"/>
+        <ui:DropdownField label="Motion Stick" name="controls-pad-stick" class="dropdown2">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263166464000)"/>
+            </Bindings>
+        </ui:DropdownField>
+        <ui:Slider label="Response Curve" name="controls-pad-response-curve" low-value="0.5" high-value="3" show-input-field="true" class="slider1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263166464001)"/>
+            </Bindings>
+        </ui:Slider>
+        <ui:Label text="Dash Buttons" class="text1">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263166464002)"/>
+            </Bindings>
+        </ui:Label>
         <ui:VisualElement name="controls-gamepad-dash-buttons" class="controls-mask-row"/>
     </ui:VisualElement>
 </ui:UXML>

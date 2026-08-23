@@ -7,6 +7,7 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Localization;
 using BH.Services.Shared.Avatars;
 using SimpleUITK;
 using UnityEngine;
@@ -22,18 +23,16 @@ namespace BH.Services.Root
         [SerializeField] private PlayData _playData;
         [SerializeField] private SerializationSettings _serializationSettings;
         [SerializeField] private ViewManagerConfig _viewManagerConfig;
-        [Space]
-        [SerializeField] private Camera _camera;
+        [Space] [SerializeField] private Camera _camera;
         [SerializeField] private Volume _volume;
         [SerializeField] private PanelSettings _panelSettings;
-        [Space]
-        [SerializeField] private UserLoggerSettings _loggerSettings;
+        [Space] [SerializeField] private UserLoggerSettings _loggerSettings;
         [SerializeField] private LevelPlayerSettings _playerSettings;
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
         [SerializeField] private AvatarSettings _avatarSettings;
-        
+
         protected override void Configure(IContainerBuilder builder)
         {
             // Registered first and eagerly (IInitializable) so its exception hooks are wired
@@ -43,20 +42,20 @@ namespace BH.Services.Root
             builder.RegisterInstance(_playData);
             builder.RegisterInstance(_serializationSettings);
             builder.RegisterInstance(_viewManagerConfig);
-            
+
             builder.RegisterInstance(_camera);
             builder.RegisterInstance(_volume);
             builder.RegisterInstance(_panelSettings);
-            
+
             builder.RegisterInstance(_loggerSettings);
             builder.RegisterInstance(_playerSettings);
             builder.RegisterInstance(_scopeManagerSettings);
             builder.RegisterInstance(_resourceSettings);
             builder.RegisterInstance(_gameResources);
             builder.RegisterInstance(_avatarSettings);
-            
+
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
-            
+
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeObjectIdPool>(Lifetime.Singleton).AsSelf();
@@ -71,7 +70,8 @@ namespace BH.Services.Root
 
             var gameData = new GameData();
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf().AsImplementedInterfaces();
+            builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf()
+                .AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
@@ -79,17 +79,17 @@ namespace BH.Services.Root
             // to survive a screen swap (see ControlService's own comment).
             builder.Register<ControlService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeCursorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
-            
+
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<ShapeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<PrefabLibraryService>(Lifetime.Singleton).AsSelf();
-            
+
             builder.Register<ViewManager>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UserLogger>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            
+
             builder.RegisterInstance(gameData).AsSelf();
 
             // Before ScopeManager on purpose: the first screen is created from its Boot(), and the panel
@@ -106,6 +106,14 @@ namespace BH.Services.Root
             // Plain singleton, no interfaces: SettingsApplier owns when it is applied and restored,
             // so this must not get an Initialize/Dispose of its own on top of that.
             builder.Register<AntiAliasingApplier>(Lifetime.Singleton).AsSelf();
+
+            // Registered before SettingsApplier, which pushes the language change into it, and as
+            // ILocalizedText besides itself: the interface is what every screen assembly resolves,
+            // since none of them reference UnityEngine.Localization and none of them should. The
+            // binder is app-wide for the same reason the service is - it holds its elements weakly
+            // and prunes them, so a screen swap needs no teardown of its own.
+            builder.Register<LocalizationTextService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<LocalizedBinder>(Lifetime.Singleton).AsSelf();
 
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 

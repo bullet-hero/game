@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Operations.LevelKeyframeValues;
@@ -7,6 +7,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -42,30 +43,36 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         public EaseType? CurrentEase { get; private set; }
 
         public InspectorEventKeyAnalogGlitchView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData)
+            LevelEditor editor, OperationPool operationPool, GameData gameData,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _foldout = root.Q<Foldout>("keyframe-analogglitch-foldout");
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None;
 
-            _active = new Toggle("Active");
+            _active = new Toggle(loc.Get("field_common_active"));
+            binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _scanLineJitter = new BoundedFieldRow("Scan Line Jitter",
+            _scanLineJitter = new BoundedFieldRow(loc.Get("field_common_scan-line-jitter"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.ScanLineJitterMin,
                     PostProcessingRules.AnalogGlitch.ScanLineJitterMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.ScanLineJitter");
-            _verticalJump = new BoundedFieldRow("Vertical Jump",
+            binder.Bind(_scanLineJitter, "field_common_scan-line-jitter", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _verticalJump = new BoundedFieldRow(loc.Get("field_common_vertical-jump"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.VerticalJumpMin,
                     PostProcessingRules.AnalogGlitch.VerticalJumpMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.VerticalJump");
-            _horizontalShake = new BoundedFieldRow("Horizontal Shake",
+            binder.Bind(_verticalJump, "field_common_vertical-jump", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _horizontalShake = new BoundedFieldRow(loc.Get("field_common_horizontal-shake"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.HorizontalShakeMin,
                     PostProcessingRules.AnalogGlitch.HorizontalShakeMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.HorizontalShake");
-            _colorDrift = new BoundedFieldRow("Color Drift",
+            binder.Bind(_horizontalShake, "field_common_horizontal-shake", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
+            _colorDrift = new BoundedFieldRow(loc.Get("field_common_color-drift"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.ColorDriftMin,
                     PostProcessingRules.AnalogGlitch.ColorDriftMax),
                 settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.ColorDrift");
+            binder.Bind(_colorDrift, "field_common_color-drift", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_scanLineJitter);
             _foldout.Add(_verticalJump);

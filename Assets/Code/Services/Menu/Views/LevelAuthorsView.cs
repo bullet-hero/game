@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Core.Services;
 using BH.Core.Extensions;
@@ -117,7 +117,7 @@ namespace BH.Services.Menu.Views
             return spellings;
         }
 
-        private void Close(InputAction.CallbackContext ctx) => Hide();
+        private void Close() => Hide();
         private void Close(ClickEvent e) => Hide();
     }
 }

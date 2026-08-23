@@ -177,7 +177,7 @@ namespace BH.Services.GameEditor.Services
             await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta, _gameData.MetaInfo.MetaFormat);
             await _levelLoader.SaveLevel(levelDirectory, _gameData.Level, _gameData.MetaInfo.LevelFormat);
 
-            _logger.Info("Level saved");
+            _logger.InfoKey("editor_level_saved");
         }
 
         // Converting an already-created level to another format is a FILE operation and nothing else:
@@ -200,7 +200,7 @@ namespace BH.Services.GameEditor.Services
             await _levelLoader.SaveLevel(levelDirectory, _gameData.Level, format, token);
             _gameData.SetMeta(_gameData.MetaInfo.WithLevelFormat(format));
 
-            _logger.Info($"Level file saved as {SerializationModeUtils.GetDisplayName(format)}");
+            _logger.InfoKey("editor_level_file-saved", SerializationModeUtils.GetDisplayName(format));
         }
 
         /// <summary> Rewrites metadata.* in another format and points MetaInfo at it. </summary>
@@ -215,7 +215,7 @@ namespace BH.Services.GameEditor.Services
             await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta, format, token);
             _gameData.SetMeta(_gameData.MetaInfo.WithMetaFormat(format));
 
-            _logger.Info($"Metadata file saved as {SerializationModeUtils.GetDisplayName(format)}");
+            _logger.InfoKey("editor_level_meta-saved", SerializationModeUtils.GetDisplayName(format));
         }
 
         public async UniTask Delete()
@@ -227,7 +227,7 @@ namespace BH.Services.GameEditor.Services
             DisposeLevel();
             await _levelLoader.DeleteLevel(levelDirectory);
             
-            _logger.Info("Level deleted");
+            _logger.InfoKey("editor_level_deleted");
         }
     }
 }

@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor.Composites;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -28,6 +29,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             nameof(CurveWrapMode.Default), nameof(CurveWrapMode.Once),
             nameof(CurveWrapMode.Loop), nameof(CurveWrapMode.PingPong), nameof(CurveWrapMode.ClampForever),
         };
+        // The offered values, in the order the dropdown lists them - the wrapper reads
+        // the selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly CurveWrapMode[] CurveWrapModeValues = { CurveWrapMode.Default, CurveWrapMode.Once, CurveWrapMode.Loop, CurveWrapMode.PingPong, CurveWrapMode.ClampForever };
+
 
         private readonly Label _title;
         private readonly CurveEditCanvas _canvas;
@@ -36,14 +41,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly Button _addKey;
         private readonly Button _removeKey;
         private readonly DropdownField _preWrap;
+        private readonly LocalizedEnumDropdown<CurveWrapMode> _preWrapChoices;
         private readonly DropdownField _postWrap;
+        private readonly LocalizedEnumDropdown<CurveWrapMode> _postWrapChoices;
         private readonly Button _cancel;
         private readonly Button _close;
 
         private readonly CompositeDisposable _disposables = new(8);
         private Subject<CurveValue> _valueChanged;
 
-        public CurveEditorView(EditorSettings editorSettings, VisualElement root) : base(root)
+        public CurveEditorView(EditorSettings editorSettings, VisualElement root,
+            ILocalizedText loc, LocalizedBinder binder) : base(root)
         {
             _title = Root.Q<Label>("curve-editor-title");
             _cancel = Root.Q<Button>("cancel");
@@ -55,8 +63,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             content.Add(_canvas);
 
             var detailRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
-            _timeField = new FloatField("Time") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
-            _valueField = new FloatField("Value") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _timeField = new FloatField(loc.Get("field_common_time")) { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            binder.BindLabel(_timeField, "field_common_time");
+            _valueField = new FloatField(loc.Get("field_common_value")) { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            binder.BindLabel(_valueField, "field_common_value");
             _timeField.AddToClassList("field1");
             _valueField.AddToClassList("field1");
             detailRow.Add(_timeField);
@@ -72,8 +82,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             buttonRow.Add(_removeKey);
             content.Add(buttonRow);
 
-            _preWrap = new DropdownField("Pre Wrap", new List<string>(WrapChoices), 0);
-            _postWrap = new DropdownField("Post Wrap", new List<string>(WrapChoices), 0);
+            _preWrap = new DropdownField(loc.Get("field_common_pre-wrap"), new List<string>(WrapChoices), 0);
+            _preWrapChoices = new LocalizedEnumDropdown<CurveWrapMode>(_preWrap, loc, CurveWrapModeValues);
+            binder.BindLabel(_preWrap, "field_common_pre-wrap");
+            _postWrap = new DropdownField(loc.Get("field_common_post-wrap"), new List<string>(WrapChoices), 0);
+            _postWrapChoices = new LocalizedEnumDropdown<CurveWrapMode>(_postWrap, loc, CurveWrapModeValues);
+            binder.BindLabel(_postWrap, "field_common_post-wrap");
             _preWrap.AddToClassList("dropdown1");
             _postWrap.AddToClassList("dropdown1");
             _preWrap.StretchWidth();
@@ -92,7 +106,9 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _canvas.Changed.Subscribe(_ => OnCanvasChanged()).AddTo(_disposables);
             _timeField.SubscribeCallbackValue<float>(_ => OnDetailFieldChanged()).AddTo(_disposables);
             _valueField.SubscribeCallbackValue<float>(_ => OnDetailFieldChanged()).AddTo(_disposables);
+            _preWrapChoices.Register().AddTo(_disposables);
             _preWrap.SubscribeCallbackValue(OnWrapChanged).AddTo(_disposables);
+            _postWrapChoices.Register().AddTo(_disposables);
             _postWrap.SubscribeCallbackValue(OnWrapChanged).AddTo(_disposables);
         }
         protected override void DisposeImpl()
@@ -124,8 +140,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             _title.text = title;
             _canvas.SetValue(current);
-            _preWrap.SetValueWithoutNotify(current.PreWrapMode.ToString());
-            _postWrap.SetValueWithoutNotify(current.PostWrapMode.ToString());
+            _preWrapChoices.SetValueWithoutNotify(current.PreWrapMode);
+            _postWrapChoices.SetValueWithoutNotify(current.PostWrapMode);
             RefreshDetailFields();
             Show();
 
@@ -155,8 +171,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
         private void Commit()
         {
-            var preWrap = (CurveWrapMode)Enum.Parse(typeof(CurveWrapMode), _preWrap.value);
-            var postWrap = (CurveWrapMode)Enum.Parse(typeof(CurveWrapMode), _postWrap.value);
+            var preWrap = _preWrapChoices.Value.Value;
+            var postWrap = _postWrapChoices.Value.Value;
             _valueChanged?.OnNext(new CurveValue(_canvas.CopyKeys(), preWrap, postWrap));
         }
 

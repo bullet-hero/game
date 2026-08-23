@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -184,7 +184,7 @@ namespace BH.Services.GameEditor.Services
             if (CurrentState != State.Analyzed) return;
             if (!_gameData.ValidLevel || !_gameData.MetaInfo.IsValid())
             {
-                _logger.Warn("Rules: no level is open any more, the analysis was dropped");
+                _logger.WarnKey("editor_rules_level-gone");
                 Discard();
                 return;
             }
@@ -198,7 +198,7 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
 
             WarnOnResourceDrift(beforeLevel, afterLevel);
-            _logger.Info($"Rules: applied {_fixes.Count} fix(es) to the level");
+            _logger.InfoKey("editor_rules_fixes-applied", _fixes.Count);
 
             Reset();
         }
@@ -281,8 +281,7 @@ namespace BH.Services.GameEditor.Services
                 && SameKeys(before.Resources.Fonts, after.Resources.Fonts)
                 && SameKeys(before.Resources.Audios, after.Resources.Audios)) return;
 
-            _logger.Warn("Rules: resource ids changed while fixing, reload the level so textures, "
-                         + "fonts and audio resolve against the new ids");
+            _logger.WarnKey("editor_rules_ids-changed");
         }
 
         private static bool SameKeys<TKey, TValue>(Dictionary<TKey, TValue> left, Dictionary<TKey, TValue> right)
@@ -300,7 +299,7 @@ namespace BH.Services.GameEditor.Services
             if (CurrentState != State.Analyzed) return;
             if (operation is OpLevelFixRules) return;
 
-            _logger.Info("Rules: the level changed, the analysis was discarded");
+            _logger.InfoKey("editor_rules_discarded");
             Reset();
         }
     }

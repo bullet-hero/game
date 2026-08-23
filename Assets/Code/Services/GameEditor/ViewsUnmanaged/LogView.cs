@@ -54,7 +54,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var entry = _entries[index];
             logo.style.backgroundImage = _loggerSettings.Textures[(int)entry.Type];
             logo.style.backgroundColor = _loggerSettings.Colors[(int)entry.Type];
-            label.text = entry.GetLogText();
+            label.text = entry.GetLogText(_logger.Text);
             
             EventCallback<ClickEvent> clickHandler = _ =>
             {

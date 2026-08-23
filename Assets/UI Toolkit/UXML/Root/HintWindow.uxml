@@ -15,7 +15,11 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 18%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Close" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;"/>
+                <ui:Button text="Close" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264666923008)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>

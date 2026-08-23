@@ -150,7 +150,7 @@ namespace BH.Services.Menu.Views
             _levelsCache.Clear(_gameData.MetaInfo);
         }
         
-        private void Close(InputAction.CallbackContext ctx)
+        private void Close()
         {
             Manager.Back();
         }

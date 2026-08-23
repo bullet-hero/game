@@ -1,4 +1,4 @@
-using BH.SDK.Generators;
+﻿using BH.SDK.Generators;
 using BH.Services.GameEditor.Utils;
 using NUnit.Framework;
 
@@ -8,6 +8,8 @@ namespace BH.Services.GameEditor.Tests
     // what these produce is literally what an author reads in the editor.
     public class GeneratorTextServiceTests
     {
+        private static readonly FakeLocalizedText Text = new();
+
         private class SampleGenerator : BaseContentGenerator<SampleGenerator.Parameters>
         {
             public override string NameKey => "gen_bullet_wave";
@@ -34,7 +36,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void GeneratorLabel_DropsKindPrefix_AndHumanizes()
         {
-            Assert.AreEqual("Bullet Wave", GeneratorTextService.GeneratorLabel(new SampleGenerator()));
+            Assert.AreEqual("Bullet Wave", GeneratorTextService.GeneratorLabel(new SampleGenerator(), Text));
         }
 
         [Test]
@@ -43,9 +45,9 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void SectionLabel_DropsTheSectionPrefix_AndHumanizes()
         {
-            Assert.AreEqual("Main", GeneratorTextService.SectionLabel(GeneratorSections.Main));
-            Assert.AreEqual("Additional", GeneratorTextService.SectionLabel(GeneratorSections.Additional));
-            Assert.AreEqual("Custom Group", GeneratorTextService.SectionLabel("custom_group"));
+            Assert.AreEqual("Main", GeneratorTextService.SectionLabel(GeneratorSections.Main, Text));
+            Assert.AreEqual("Additional", GeneratorTextService.SectionLabel(GeneratorSections.Additional, Text));
+            Assert.AreEqual("Custom Group", GeneratorTextService.SectionLabel("custom_group", Text));
         }
 
         [Test]
@@ -89,7 +91,7 @@ namespace BH.Services.GameEditor.Tests
         public void EveryRegisteredGenerator_HasANonEmptyLabel()
         {
             foreach (var generator in GeneratorRegistry.All)
-                Assert.IsNotEmpty(GeneratorTextService.GeneratorLabel(generator), generator.NameKey);
+                Assert.IsNotEmpty(GeneratorTextService.GeneratorLabel(generator, Text), generator.NameKey);
         }
     }
 }

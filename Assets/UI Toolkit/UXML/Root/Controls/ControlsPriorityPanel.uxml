@@ -11,7 +11,11 @@
          virtualized list that creates no rows can never be measured. ControlsPriorityView replaces it
          with exactly four real row heights as soon as one row has been laid out. -->
     <ui:VisualElement name="container" class="container1 controls-section">
-        <ui:Label text="Priority" class="text1 controls-section-title"/>
+        <ui:Label text="Priority" class="text1 controls-section-title">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263183241216)"/>
+            </Bindings>
+        </ui:Label>
         <ui:ListView name="controls-priority-list" class="controls-priority-list" reorderable="true" reorder-mode="Animated" virtualization-method="DynamicHeight" show-border="false" show-alternating-row-backgrounds="None" selection-type="Single" style="height: 280px;"/>
     </ui:VisualElement>
 </ui:UXML>

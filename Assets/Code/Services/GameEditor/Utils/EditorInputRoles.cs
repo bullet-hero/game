@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.GameEditor.Services;
 using UnityEngine.UIElements;
@@ -58,11 +58,14 @@ namespace BH.Services.GameEditor.Utils
         Toggle,
     }
 
-    /// <summary> The editor's raw-InputSystem shortcuts, which fire regardless of UI Toolkit focus. </summary>
+    /// <summary> The editor's polled shortcuts, which fire regardless of UI Toolkit focus. </summary>
     public enum EditorShortcut
     {
         Delete,
         PlayPause,
+        Undo,
+        Redo,
+        Save,
         GizmoDigit,
         Copy,
         Paste,
@@ -200,12 +203,12 @@ namespace BH.Services.GameEditor.Utils
 
         #region Keyboard
 
-        /// <summary>Keys this screen takes from the control core for as long as it is up - Space is
-        /// play/pause here, so the core must not read it as a dash whatever the player bound it
-        /// to.</summary>
-        public const KeyBindingMask EditorClaimedKeys = KeyBindingMask.Space;
+        // Which keys this screen takes from the control core used to be a const here
+        // (KeyBindingMask.Space), and it is gone: play/pause is rebindable now, so a frozen claim
+        // would take a key this screen no longer uses and leave the one it does. EditorAvatarService
+        // derives it from the live binding instead, through ShortcutKeyBindingMaskBridge.
 
-        // Every shortcut here is a raw InputSystem action, so it fires while the author is typing
+        // Every shortcut here is polled against the keyboard, so it fires while the author is typing
         // into a field that has UI Toolkit focus - without this, Delete-ing a character while
         // renaming an object also deletes the object, a digit typed into a number field switches the
         // active gizmo, and Space typed anywhere toggles playback.

@@ -90,7 +90,7 @@ namespace BH.Services.GameEditor.Utils
             }
 
             var group = _pool.Get<OpGroup>();
-            // Falling back to the first child's key rather than to "op_group" is what keeps the
+            // Falling back to the first child's key rather than to "op_level_group" is what keeps the
             // editor log and any future undo history readable: a forty-clip drag reads as the move
             // it is. OpGroup's own fallback only covers a group nobody named at all.
             group.Init(_nameKey ?? _children[0].OperationNameKey);

@@ -52,7 +52,11 @@
                     <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse;"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="speed-options" style="flex-grow: 0;">
-                    <ui:Label text="Speed" name="speed-text" class="text1" style="font-size: 22px;"/>
+                    <ui:Label text="Speed" name="speed-text" class="text1" style="font-size: 22px;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145792)"/>
+                        </Bindings>
+                    </ui:Label>
                     <ui:ToggleButtonGroup label="" name="speed-options" value="0010" class="btngroup1">
                         <ui:Button name="half-option" text="0.5" style="width: 25%;">
                             <Bindings>
@@ -90,27 +94,63 @@
                     </ui:Toggle>
                 </ui:VisualElement>
                 <ui:VisualElement name="seed-options" style="flex-grow: 0;">
-                    <ui:IntegerField label="Player Seed" value="0" name="seed-value" class="field1"/>
+                    <ui:IntegerField label="Player Seed" value="0" name="seed-value" class="field1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145793)"/>
+                        </Bindings>
+                    </ui:IntegerField>
                     <ui:VisualElement name="seed-buttons" style="flex-direction: row;">
-                        <ui:Button text="Randomize" name="seed-randomize" class="btn1" style="width: 100%; flex-shrink: 1;"/>
-                        <ui:Button text="Clear" name="seed-clear" class="btn1" style="width: 100%; flex-shrink: 1;"/>
+                        <ui:Button text="Randomize" name="seed-randomize" class="btn1" style="width: 100%; flex-shrink: 1;">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145794)"/>
+                            </Bindings>
+                        </ui:Button>
+                        <ui:Button text="Clear" name="seed-clear" class="btn1" style="width: 100%; flex-shrink: 1;">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145795)"/>
+                            </Bindings>
+                        </ui:Button>
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label text="Info" name="rating-header" class="text1" style="font-size: 30px; margin-top: 8px;"/>
+                <ui:Label text="Info" name="rating-header" class="text1" style="font-size: 30px; margin-top: 8px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145796)"/>
+                    </Bindings>
+                </ui:Label>
                 <ui:VisualElement name="rating-container" style="flex-direction: row; align-items: center; flex-grow: 0;">
-                    <ui:Label text="Not rated" name="age-rating" class="text1" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;"/>
+                    <ui:Label text="Not rated" name="age-rating" class="text1" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145797)"/>
+                        </Bindings>
+                    </ui:Label>
                     <ui:Label text="" name="content-descriptors" class="text1" style="font-size: 26px; flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
                 </ui:VisualElement>
-                <ui:Button text="Authors" name="authors" class="btn1" style="width: 100%; margin-top: 8px;"/>
-                <ui:Button text="Licenses" name="licenses" class="btn1" style="width: 100%;"/>
+                <ui:Button text="Authors" name="authors" class="btn1" style="width: 100%; margin-top: 8px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145798)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="Licenses" name="licenses" class="btn1" style="width: 100%;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145799)"/>
+                    </Bindings>
+                </ui:Button>
             </ui:ScrollView>
         </ui:VisualElement>
         <ui:VisualElement name="info" style="flex-grow: 1; width: 70%;">
             <ui:VisualElement name="core-container" style="flex-grow: 1; height: 100%; flex-direction: row; width: 100%;">
                 <ui:Image name="logo" style="aspect-ratio: 1; flex-grow: 0;"/>
                 <ui:VisualElement name="text-container" style="flex-grow: 1; flex-shrink: 1;">
-                    <ui:Label text="Label" name="name" style="font-size: 60px; white-space: normal;"/>
-                    <ui:Label text="Description" name="description" style="flex-grow: 1; font-size: 30px; white-space: normal;"/>
+                    <ui:Label text="Label" name="name" style="font-size: 60px; white-space: normal;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340096)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="Description" name="description" style="flex-grow: 1; font-size: 30px; white-space: normal;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340097)"/>
+                        </Bindings>
+                    </ui:Label>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="additional-container" style="flex-grow: 1; height: 100%;"/>
@@ -119,21 +159,37 @@
     <ui:VisualElement class="safe-area-bleed" name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
-                <ui:Label text="Authors" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+                <ui:Label text="Authors" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340098)"/>
+                    </Bindings>
+                </ui:Label>
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_level-preview_authors" class="hint-btn--fill"/>
             </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="authors-list" class="scrollview1" style="flex-grow: 1;"/>
-            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>
+            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340099)"/>
+                </Bindings>
+            </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="level-licenses-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
-                <ui:Label text="Licenses" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+                <ui:Label text="Licenses" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340100)"/>
+                    </Bindings>
+                </ui:Label>
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_level-preview_licenses" class="hint-btn--fill"/>
             </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="licenses-list" class="scrollview1" style="flex-grow: 1;"/>
-            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;"/>
+            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340101)"/>
+                </Bindings>
+            </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

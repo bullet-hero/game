@@ -2,13 +2,29 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/StatsStyle.uss"/>
     <ui:VisualElement name="stats-panel" picking-mode="Ignore" class="stats-panel">
-        <ui:Label text="Frame" name="stats-frame-title" picking-mode="Ignore" class="text1 stats-title"/>
+        <ui:Label text="Frame" name="stats-frame-title" picking-mode="Ignore" class="text1 stats-title">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264784363520)"/>
+            </Bindings>
+        </ui:Label>
         <ui:Label text="-" name="stats-frame" picking-mode="Ignore" class="text1 stats-line"/>
-        <ui:Label text="Frame objects" name="stats-objects-title" picking-mode="Ignore" class="text1 stats-title"/>
+        <ui:Label text="Frame objects" name="stats-objects-title" picking-mode="Ignore" class="text1 stats-title">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264784363521)"/>
+            </Bindings>
+        </ui:Label>
         <ui:Label text="-" name="stats-objects" picking-mode="Ignore" class="text1 stats-line"/>
-        <ui:Label text="Level" name="stats-level-title" picking-mode="Ignore" class="text1 stats-title"/>
+        <ui:Label text="Level" name="stats-level-title" picking-mode="Ignore" class="text1 stats-title">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264784363522)"/>
+            </Bindings>
+        </ui:Label>
         <ui:Label text="-" name="stats-level" picking-mode="Ignore" class="text1 stats-line"/>
-        <ui:Label text="Memory" name="stats-memory-title" picking-mode="Ignore" class="text1 stats-title"/>
+        <ui:Label text="Memory" name="stats-memory-title" picking-mode="Ignore" class="text1 stats-title">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264784363523)"/>
+            </Bindings>
+        </ui:Label>
         <ui:Label text="-" name="stats-memory" picking-mode="Ignore" class="text1 stats-line"/>
     </ui:VisualElement>
 </ui:UXML>

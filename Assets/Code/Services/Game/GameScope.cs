@@ -4,7 +4,9 @@ using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
+using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
+using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using UnityEngine;
 using VContainer;
@@ -19,7 +21,12 @@ namespace BH.Services.Game
         {
             builder.RegisterInstance(_gameSettings).AsSelf();
 
-            builder.Register<KeybindingsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // The screen this instance answers for: a shortcut outside it is resolved but never
+            // dispatched here. The panel root is what its Cancel focus guard reads.
+            builder.Register<KeybindingsService>(Lifetime.Singleton)
+                .WithParameter(ShortcutContext.Game)
+                .WithParameter(panel.Root)
+                .AsImplementedInterfaces().AsSelf();
             builder.Register<GameCameraService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
@@ -51,6 +58,9 @@ namespace BH.Services.Game
             builder.RegisterViewUnmanaged<ControlsDeviceGyroView>(root, "controls-device-gyro-group");
             builder.RegisterViewUnmanaged<ControlsUnsupportedView>(root, "controls-unsupported");
             builder.RegisterViewUnmanaged<ControlsDeviceView>(root, "controls-device-panel");
+
+            // Its rows are built from ShortcutCatalog, so the .uxml carries the containers only.
+            builder.RegisterViewUnmanaged<KeybindingsView>(root, "keybindings-panel");
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
         }

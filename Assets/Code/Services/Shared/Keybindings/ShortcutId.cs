@@ -1,0 +1,75 @@
+namespace BH.Services.Shared.Keybindings
+{
+    // const string rather than an enum, and for the same reason EditorCommandIds is: these are the
+    // KEYS of a dictionary in a file people edit. An unknown id there has to be a warning the
+    // resolver ignores, not a cast that fails, and an id that is retired has to keep decoding to
+    // nothing rather than silently becoming whichever enum member inherited its number.
+    //
+    // The dot-separated prefix is a namespace, not a hierarchy anything walks: it is what makes an
+    // id readable in a diff and what the settings screen groups by when the catalog's own Category
+    // is not enough. Renaming one is a breaking change for every settings.json that carries it, so
+    // treat these like the SDK treats Names.
+
+    /// <summary> Every shortcut the game has, addressed by the id its binding is stored under. </summary>
+    public static class ShortcutId
+    {
+        #region Editor
+
+        public const string EditorPlayPause = "editor.play_pause";
+
+        public const string EditorUndo = "editor.undo";
+        public const string EditorRedo = "editor.redo";
+        public const string EditorSave = "editor.save";
+
+        public const string EditorCopy = "editor.copy";
+        public const string EditorPaste = "editor.paste";
+        public const string EditorDuplicate = "editor.duplicate";
+        public const string EditorDelete = "editor.delete";
+
+        public const string EditorSearchContent = "editor.search_content";
+        public const string EditorSearchCommands = "editor.search_commands";
+
+        public const string EditorBeatTap = "editor.beat_tap";
+
+        /// <summary>Held, not pressed - the "and this one too" modifier.</summary>
+        public const string EditorMultiSelect = "editor.multi_select";
+
+        #endregion
+
+        #region Gizmos
+
+        public const string GizmoNone = "editor.gizmo.none";
+        public const string GizmoPosition = "editor.gizmo.position";
+        public const string GizmoRotation = "editor.gizmo.rotation";
+        public const string GizmoScale = "editor.gizmo.scale";
+        public const string GizmoSize = "editor.gizmo.size";
+        public const string GizmoAnchors = "editor.gizmo.anchors";
+        public const string GizmoPivot = "editor.gizmo.pivot";
+
+        #endregion
+
+        #region Timeline
+
+        /// <summary>Held: this modifier plus the wheel scrolls the timeline sideways.</summary>
+        public const string TimelinePanModifier = "timeline.pan_modifier";
+
+        /// <summary>Held: this modifier plus the wheel zooms the timeline.</summary>
+        public const string TimelineZoomModifier = "timeline.zoom_modifier";
+
+        #endregion
+
+        #region Navigation
+
+        // One family for every list-shaped surface - the timelines, the frame hierarchy, the raw
+        // view - even though left/right seeks in one and folds in the others. Someone rebinding
+        // "navigate left" means it everywhere, and splitting it would put four more near-identical
+        // rows on the settings screen to express a distinction nobody asked for.
+
+        public const string NavigateUp = "nav.up";
+        public const string NavigateDown = "nav.down";
+        public const string NavigateLeft = "nav.left";
+        public const string NavigateRight = "nav.right";
+
+        #endregion
+    }
+}

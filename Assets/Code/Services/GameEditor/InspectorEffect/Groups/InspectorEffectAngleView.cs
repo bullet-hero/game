@@ -1,4 +1,4 @@
-using BH.Core.Extensions;
+﻿using BH.Core.Extensions;
 using BH.Core.Models.States;
 using BH.Core.Services;
 using BH.GameEditor.Base;
@@ -14,6 +14,7 @@ using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Inspector.Contextual;
+using BH.Services.Shared.Localization;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -41,6 +42,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             nameof(EffectAngleType.Value), nameof(EffectAngleType.CurvesOverLife), nameof(EffectAngleType.CurvesBySpeed),
             nameof(EffectAngleType.RandomUniform), nameof(EffectAngleType.RandomPerComponent),
         };
+        // The offered values, in the order the dropdown lists them - the wrapper reads the
+        // selection back BY INDEX into this, never by parsing the (translated) text.
+        private static readonly EffectAngleType[] EffectAngleTypeValues = { EffectAngleType.Value, EffectAngleType.CurvesOverLife, EffectAngleType.CurvesBySpeed, EffectAngleType.RandomUniform, EffectAngleType.RandomPerComponent };
+
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -49,6 +54,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private readonly Foldout _foldout;
         private readonly DropdownField _typeDropdown;
+        private readonly LocalizedEnumDropdown<EffectAngleType> _typeChoices;
 
         private readonly VisualElement _curveRow;
         private readonly Label _curveSummary;
@@ -78,7 +84,8 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         public bool IsBind { get; private set; }
 
         public InspectorEffectAngleView(VisualElement root, EditorSettings settings,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, CurveEditorView curveEditor,
+            ILocalizedText loc, LocalizedBinder binder)
         {
             _editor = editor;
             _operationPool = operationPool;
@@ -87,7 +94,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _foldout = root.Q<Foldout>("effect-angle-foldout");
 
-            _typeDropdown = new DropdownField("Type", new List<string>(TypeChoices), 0);
+            _typeDropdown = new DropdownField(loc.Get("field_common_type"), new List<string>(TypeChoices), 0);
+            _typeChoices = new LocalizedEnumDropdown<EffectAngleType>(_typeDropdown, loc, EffectAngleTypeValues);
+            binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
             _foldout.Add(_typeDropdown);
@@ -109,6 +118,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var angleBRow = CreateFloatRow("Angle B", settings, _foldout);
             _angleBRow = angleBRow.row; _angleBView = angleBRow.view;
 
+            _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
             _speedRangeView.ValueChanged.Subscribe(value => { _speedRange = value; Commit(); }).AddTo(_disposables);
             _angleAView.ValueChanged.Subscribe(value => { _angleA = value; Commit(); }).AddTo(_disposables);
@@ -180,7 +190,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _angleA = state.angleA.ToIFloat();
             _angleB = state.angleB.ToIFloat();
 
-            _typeDropdown.SetValueWithoutNotify(_currentType.ToString());
+            _typeChoices.SetValueWithoutNotify(_currentType);
             RefreshCurveSummary();
             _speedRangeView.Bind(_speedRange);
             _angleAView.Bind(_angleA);
@@ -224,7 +234,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnTypeChanged(ChangeEvent<string> evt)
         {
             if (!IsBind) return;
-            _currentType = (EffectAngleType)Enum.Parse(typeof(EffectAngleType), evt.newValue);
+            _currentType = _typeChoices.Value.Value;
             UpdateLabels();
             UpdateVisibility();
             Commit();
