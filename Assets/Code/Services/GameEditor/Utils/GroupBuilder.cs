@@ -78,6 +78,13 @@ namespace BH.Services.GameEditor.Utils
         public bool Commit()
         {
             if (_committed) return false;
+
+            // Refused here rather than inside LevelEditor.Execute, even though that refuses too: a
+            // committed builder never disposes its children, so letting the call through would hand
+            // `Committed` a pooled instance that had already been reset - and the callers folding a
+            // selection change into this step write their snapshots onto exactly that reference.
+            if (_editor.IsLocked) return false;
+
             _committed = true;
 
             if (_children.Count == 0) return false;

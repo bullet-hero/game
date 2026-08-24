@@ -28,12 +28,24 @@ namespace BH.GameEditor
         public IObservable<LevelEditorOperation> UndoApplied => _undoApplied;
         public IObservable<LevelEditorOperation> RedoApplied => _redoApplied;
         public IObservable<LevelEditorOperation> AnyApplied => _anyApplied;
-        
+
+        // THE READ-ONLY GATE SITS HERE AND NOT ON THE BUTTONS, for the reason BusyGateService's own
+        // header gives about the busy slot: a disabled button says nothing to a keybinding, to the
+        // command palette, or to a gizmo drag committing on release. Everything that writes to a
+        // level passes through the three methods below, so one flag covers all of it.
+        //
+        // Set by Services.GameEditor's EditorReadOnlyService, which is what a history jump holds
+        // while it replays. TryStepJump is deliberately NOT gated - it is the thing holding the lock.
+
+        /// <summary> While true every edit is refused. </summary>
+        public bool IsLocked { get; set; }
+
         public LevelEditor(OperationBuffer operationBuffer, OperationPool operationPool)
         {
             _operationBuffer = operationBuffer;
             _operationPool = operationPool;
         }
+
         public void Dispose()
         {
             _undoApplied.Dispose();
@@ -41,8 +53,17 @@ namespace BH.GameEditor
             _anyApplied.Dispose();
         }
 
+        // A REFUSED OPERATION IS RELEASED, NEVER JUST DROPPED. Every caller rents from OperationPool
+        // before calling this (GroupBuilder.Commit included), so returning early without releasing
+        // leaks that instance out of its pool permanently.
         public void Execute(LevelEditorOperation operation, Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (IsLocked)
+            {
+                _operationPool.Release(operation);
+                return;
+            }
+
             _operationBuffer.Add(operation);
             operation.Redo(level, meta, ref levelState);
             ResyncIfPrefabScoped(operation, level, ref levelState);
@@ -50,8 +71,10 @@ namespace BH.GameEditor
             _redoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
         }
+
         public LevelEditorOperation Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (IsLocked) return null;
             if (!_operationBuffer.TryRedo(out var operation)) return null;
             operation.Redo(level, meta, ref levelState);
             ResyncIfPrefabScoped(operation, level, ref levelState);
@@ -59,14 +82,45 @@ namespace BH.GameEditor
             _anyApplied.OnNext(operation);
             return operation;
         }
+
         public LevelEditorOperation Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
+            if (IsLocked) return null;
             if (!_operationBuffer.TryUndo(out var operation)) return null;
             operation.Undo(level, meta, ref levelState);
             ResyncIfPrefabScoped(operation, level, ref levelState);
             _undoApplied.OnNext(operation);
             _anyApplied.OnNext(operation);
             return operation;
+        }
+
+        // ONE STEP OF A HISTORY JUMP, and it exists as its own entry point for two reasons. It is the
+        // one path allowed to run while IsLocked, being what holds the lock; and it is driven from
+        // Services.GameEditor across frames, which Undo/Redo cannot be - a `ref LevelState` parameter
+        // cannot cross an `await`, so the loop has to live where GameData does and call back in here
+        // once per frame.
+        //
+        // `notify` suppresses the SUBJECTS alone, never ResyncIfPrefabScoped: a resync is part of
+        // applying an operation, not part of reporting it. The caller passes false for every
+        // operation but the last of a batch, so a batch costs one timeline rebuild instead of N.
+
+        /// <summary> Applies one operation toward <paramref name="target"/>. False once there. </summary>
+        public bool TryStepJump(OperationNode target, Level level, LevelMeta meta, ref LevelState levelState,
+            bool notify = true)
+        {
+            if (!_operationBuffer.TryStepToward(target, out var operation, out var isUndo)) return false;
+
+            if (isUndo) operation.Undo(level, meta, ref levelState);
+            else operation.Redo(level, meta, ref levelState);
+
+            ResyncIfPrefabScoped(operation, level, ref levelState);
+
+            if (!notify) return true;
+
+            if (isUndo) _undoApplied.OnNext(operation);
+            else _redoApplied.OnNext(operation);
+            _anyApplied.OnNext(operation);
+            return true;
         }
 
         // Two distinct, non-exclusive cases - BEFORE UndoApplied/RedoApplied/AnyApplied fire, not
@@ -121,19 +175,18 @@ namespace BH.GameEditor
                 ResyncOnce(operation.PrefabMaterializer, placement.PrefabId, level, ref levelState);
         }
 
-        private void ResyncOnce(PrefabMaterializer materializer, PrefabId prefabId, Level level, ref LevelState levelState)
+        private void ResyncOnce(PrefabMaterializer materializer, PrefabId prefabId, Level level,
+            ref LevelState levelState)
         {
             if (!_resyncedPrefabs.Add(prefabId)) return;
             materializer.Resync(prefabId, level, ref levelState);
         }
 
+        // The two release loops that used to be here are gone: walking the undo and redo paths only
+        // ever reached the line the author was standing on, and every abandoned branch would have
+        // leaked. OperationGraph owns its operations and releases all of them, branches included.
         public void Clear()
         {
-            foreach (var operation in _operationBuffer.UndoBuffer)
-                _operationPool.Release(operation);
-            foreach (var operation in _operationBuffer.RedoBuffer)
-                _operationPool.Release(operation);
-            
             _operationBuffer.Clear();
         }
     }

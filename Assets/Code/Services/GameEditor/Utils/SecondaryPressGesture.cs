@@ -4,9 +4,11 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // A click of the secondary (right) button on one element - the desktop half of "open the context
-    // menu here", with the touch half being LongPressGesture. Register per element, not per bind; the
-    // callbacks are permanent.
+    // A click of the secondary (right) button on one element - the FAST way to "open the context menu
+    // here". LongPressGesture is the other way in, and it is no longer the touch-only one: a hold now
+    // opens the same menu on every pointer (EditorInputRoles.ResolveHold), so on a mouse the two are
+    // alternatives rather than one per device. Register per element, not per bind; the callbacks are
+    // permanent.
     //
     // Right-click detection deliberately does NOT use ContextClickEvent (the MouseEventBase family):
     // that event is unreliable and inconsistent across runtime UI Toolkit panels. PointerDownEvent/

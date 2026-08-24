@@ -5283,6 +5283,10 @@ MonoBehaviour:
     m_Key: cmd_editor_open-search-commands
     m_Metadata:
       m_Items: []
+  - m_Id: 24697670005153792
+    m_Key: cmd_editor_open-console
+    m_Metadata:
+      m_Items: []
   - m_Id: 24195448239026252
     m_Key: cmd_editor_toggle-minimize-panels
     m_Metadata:
@@ -7625,6 +7629,86 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24619182959091713
     m_Key: guide_workflow_sharing_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300418535424
+    m_Key: editor_unsaved-changes_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300456284160
+    m_Key: editor_unsaved-changes_save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300456284161
+    m_Key: editor_unsaved-changes_discard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300456284162
+    m_Key: editor_unsaved-changes_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310472720384
+    m_Key: settings_level-settings_history
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663424
+    m_Key: editor_history_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663425
+    m_Key: editor_history_status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663426
+    m_Key: editor_history_root
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663427
+    m_Key: editor_history_jumping
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663428
+    m_Key: editor_history_jump-cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663429
+    m_Key: editor_history_jumped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663430
+    m_Key: editor_history_time-now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663431
+    m_Key: editor_history_time-minutes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663432
+    m_Key: editor_history_time-hours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663433
+    m_Key: editor_history_time-days
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663434
+    m_Key: editor_history_read-only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663435
+    m_Key: hint_level_history_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663436
+    m_Key: hint_level_history_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24732778942685184
+    m_Key: editor_history_truncated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24732778972045312
+    m_Key: editor_history_dropped
     m_Metadata:
       m_Items: []
   m_Metadata:

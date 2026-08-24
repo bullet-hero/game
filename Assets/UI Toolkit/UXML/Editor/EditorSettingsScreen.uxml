@@ -194,5 +194,19 @@
                 </ui:Label>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement class="safe-area-bleed" name="unsaved-changes" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+            <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 30%; right: 20%; bottom: 30%; left: 20%;">
+                <ui:Label text="Unsaved changes" name="unsaved-changes-title" class="text1 runtime-text" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center; white-space: normal;"/>
+                <ui:VisualElement style="height: 30%; flex-direction: row; justify-content: center; align-items: center;">
+                    <ui:VisualElement style="flex-grow: 1;"/>
+                    <ui:Button text="Save" name="unsaved-changes-save" class="btn1 runtime-text" style="font-size: 36px;"/>
+                    <ui:VisualElement style="flex-grow: 1;"/>
+                    <ui:Button text="Discard" name="unsaved-changes-discard" class="btn-dangerous1 runtime-text" style="font-size: 36px;"/>
+                    <ui:VisualElement style="flex-grow: 1;"/>
+                    <ui:Button text="Cancel" name="unsaved-changes-cancel" class="btn1 runtime-text" style="font-size: 36px;"/>
+                    <ui:VisualElement style="flex-grow: 1;"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

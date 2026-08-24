@@ -11117,6 +11117,117 @@ MonoBehaviour:
       losing your work</color></link>'
     m_Metadata:
       m_Items: []
+  - m_Id: 24697670005153792
+    m_Localized: Open Console
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300418535424
+    m_Localized: The open level has unsaved changes - what should happen to them?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300456284160
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300456284161
+    m_Localized: Discard and continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24701300456284162
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310472720384
+    m_Localized: History
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663424
+    m_Localized: History
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663425
+    m_Localized: 'Operations: {0}, branches: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663426
+    m_Localized: Level opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663427
+    m_Localized: "Applying history\u2026 {0}/{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663428
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663429
+    m_Localized: Walked through {0} operation(s)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663430
+    m_Localized: just now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663431
+    m_Localized: '{0} min ago'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663432
+    m_Localized: '{0} h ago'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663433
+    m_Localized: '{0} d ago'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663434
+    m_Localized: Read-only - applying history
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663435
+    m_Localized: History
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24706310514663436
+    m_Localized: 'Every edit you make this session is a node here, newest at the
+      top, like a git log. The leftmost column is the main line. A column of its
+      own is a branch - a line you left behind when you undid something and went
+      another way
+
+
+      Clicking any row walks the level back to that exact state.
+      The walk applies one operation per frame, so you watch the level change instead
+      of waiting on a frozen screen
+
+
+      <color=#E8B04B><b>Warning:</b></color>
+      the editor is read-only while a walk runs. The viewport still pans and the
+      playhead still scrubs, but nothing can be edited until it lands. Cancel stops
+      it where it is, which is always a real state
+
+
+      The ring marks where you
+      stand. The green circle marks the last save
+
+
+      <color=#5EC8C8><b>Tip:</b></color>
+      this history lives in the session only. It is never written to disk, reopening
+      the level starts it over, and it is bounded - the oldest abandoned branches
+      go first, then the oldest edits
+
+
+      More: <link="hint_level_raw"><color=#59A6FF>Raw</color></link>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24732778942685184
+    m_Localized: Earlier history dropped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24732778972045312
+    m_Localized: '{0} branch(es) dropped'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

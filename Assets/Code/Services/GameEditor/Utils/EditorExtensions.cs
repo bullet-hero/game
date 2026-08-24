@@ -48,6 +48,7 @@ namespace BH.Services.GameEditor.Utils
 
             PinScope(operation, scope, counter);
         }
+
         private static void PinScope(LevelEditorOperation operation, IObjectScope scope, IObjectIdCounter counter)
         {
             operation.TargetScope = scope;
@@ -95,8 +96,10 @@ namespace BH.Services.GameEditor.Utils
                 if (!init(operation, targets[i]))
                     builder.Discard(operation);
             }
+
             return builder.Commit();
         }
+
         public static bool ExecuteForEach<TOperation, TTarget>(this LevelEditor editor, OperationPool pool,
             GameData gameData, IReadOnlyList<TTarget> targets, Action<TOperation, TTarget> init,
             string nameKey = null) where TOperation : LevelEditorOperation
@@ -113,9 +116,19 @@ namespace BH.Services.GameEditor.Utils
         {
             return editor.Redo(gameData.Level, gameData.MetaInfo.Meta, ref gameData.LevelState);
         }
+
         public static LevelEditorOperation Undo(this LevelEditor editor, GameData gameData)
         {
             return editor.Undo(gameData.Level, gameData.MetaInfo.Meta, ref gameData.LevelState);
+        }
+
+        /// <summary> The <see cref="GameData"/>-shaped form of <see cref="LevelEditor.TryStepJump"/>,
+        /// so the history jump reads like every other edit in this folder. </summary>
+        public static bool TryStepJump(this LevelEditor editor, OperationNode target, GameData gameData,
+            bool notify = true)
+        {
+            return editor.TryStepJump(target, gameData.Level, gameData.MetaInfo.Meta,
+                ref gameData.LevelState, notify);
         }
 
         // Selection as a side effect of THIS operation (e.g. auto-selecting a newly created object)
@@ -133,6 +146,7 @@ namespace BH.Services.GameEditor.Utils
             selection.Select(newSelection);
             operation.SelectionSnapshotAfter = new[] { newSelection };
         }
+
         // The N-object form, for an operation that inserts a whole set at once (a paste). Selecting
         // what was just pasted is exactly the "genuine consequence of the operation itself" case the
         // single-object overload above documents, so it folds into the same undo step.
@@ -158,10 +172,12 @@ namespace BH.Services.GameEditor.Utils
                 selection.Select(newSelection[i]);
                 after[i] = newSelection[i];
             }
+
             operation.SelectionSnapshotAfter = after;
         }
 
-        public static void ExecuteAndSelectKey(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
+        public static void ExecuteAndSelectKey(this LevelEditor editor, LevelEditorOperation operation,
+            GameData gameData,
             KeySelectionService keySelection, KeyId newSelection)
         {
             var before = SnapshotKeySelection(keySelection);
@@ -180,7 +196,8 @@ namespace BH.Services.GameEditor.Utils
         // (matches the pre-existing "if (MoveSkipped) continue" behavior, just also skipping the
         // snapshot-after write so this operation's undo step doesn't fold in a selection change that
         // never actually happened).
-        public static void ExecuteAndReselectKeyUnlessSkipped(this LevelEditor editor, LevelEditorOperation operation, GameData gameData,
+        public static void ExecuteAndReselectKeyUnlessSkipped(this LevelEditor editor, LevelEditorOperation operation,
+            GameData gameData,
             KeySelectionService keySelection, KeyId oldSelection, KeyId newSelection, Func<bool> wasSkipped)
         {
             var before = SnapshotKeySelection(keySelection);
@@ -223,6 +240,7 @@ namespace BH.Services.GameEditor.Utils
             ApplySelectionSnapshot(operation?.SelectionSnapshotAfter, selection, keySelection);
             return operation;
         }
+
         public static LevelEditorOperation UndoWithSelection(this LevelEditor editor, GameData gameData,
             SelectionService selection, KeySelectionService keySelection)
         {
@@ -236,6 +254,7 @@ namespace BH.Services.GameEditor.Utils
             using var ids = selection.SelectedIds.ToNativeArray(Allocator.Temp);
             return ids.ToArray();
         }
+
         private static KeyId[] SnapshotKeySelection(KeySelectionService keySelection)
         {
             var snapshot = new KeyId[keySelection.SelectedCount];
@@ -243,7 +262,17 @@ namespace BH.Services.GameEditor.Utils
             foreach (var key in keySelection.SelectedKeys) snapshot[i++] = key;
             return snapshot;
         }
-        private static void ApplySelectionSnapshot(object snapshot, SelectionService selection, KeySelectionService keySelection)
+
+        /// <summary> Restores the selection an operation left behind - what a history jump applies
+        /// once, at the node it lands on, instead of per replayed step. </summary>
+        public static void ApplySelectionAfter(LevelEditorOperation operation, SelectionService selection,
+            KeySelectionService keySelection)
+        {
+            ApplySelectionSnapshot(operation?.SelectionSnapshotAfter, selection, keySelection);
+        }
+
+        private static void ApplySelectionSnapshot(object snapshot, SelectionService selection,
+            KeySelectionService keySelection)
         {
             switch (snapshot)
             {

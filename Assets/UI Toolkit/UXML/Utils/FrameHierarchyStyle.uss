@@ -1,31 +1,15 @@
-/* Frame Hierarchy. Referenced by BOTH `Utils/FrameHierarchyButton.uxml` (one row) and
-   `Editor/EditorScreen.uxml` (the TreeView those rows live in) - the row is its own `.uxml`, and the
-   tree that hosts it is not, so neither file can carry all of these on its own. */
+#frame-hierarchy-tree .unity-tree-view__item-content,
+#frame-hierarchy-tree TemplateContainer,
+#frame-hierarchy-tree .hierarchy-row {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
 
-/* A row is 45 panel points tall (`fixed-item-height` on the TreeView in `Editor/EditorScreen.uxml`),
-   and every number in this file follows from that one. The reason is the phone: a row is the
-   editor's densest tap target, and the theme's own 30 points is under what a finger can reliably hit
-   while the panel is also the thing being scrolled. Panel points scale with the screen, so the same
-   height reads as a comfortable list on a desktop rather than as a phone layout leaking into it.
-   Nothing here is a media query - there is one layout, sized for the smaller target.
+#frame-hierarchy-tree .hierarchy-row > #logo {
+    flex-shrink: 0;
+}
 
-   Anything inside a row that is NOT sized in points scales on its own: the logo is `aspect-ratio: 1`
-   with `width: auto`, so it takes the row's height, and the name label is
-   `-unity-text-auto-size: best-fit` (with the advanced text generator, which that mode requires), so
-   its size follows the box rather than `--size-text-min`. The three things below cannot: a checkbox,
-   the expand arrow and the indent step are all authored in pixels by the theme.
-
-   That label also carries `min-width: 0` (plus nowrap/ellipsis), and it is a correctness fix rather
-   than polish: a flex item defaults to `min-width: auto`, which for a text element is the width its
-   text wants, so a long object name refused to shrink below its own measurement and pushed the
-   Active toggle off the right edge of the row - auto-sizing the FONT does nothing about that,
-   because the box never got smaller in the first place. With the floor lifted the box shrinks, and
-   only then does best-fit have a smaller box to fit into. */
-
-/* The per-row Active checkbox. Shares toggle1's colours and keeps its own geometry: 33px, about
-   three quarters of the row, so a row of them reads as a column of marks rather than a column of
-   boxes, and centred in its own fixed-width slot instead of sitting wherever the toggle's input row
-   leaves it. */
 .hierarchy-active-toggle.toggle1 {
     min-height: 0;
     width: 51px;
@@ -36,48 +20,38 @@
     margin: 0 6px 0 3px;
     padding: 0;
 }
+
 .hierarchy-active-toggle.toggle1 > .unity-toggle__input {
     flex-grow: 1;
     justify-content: center;
     align-items: center;
 }
+
 .hierarchy-active-toggle.toggle1 > .unity-toggle__input > .unity-toggle__checkmark {
     width: 33px;
     height: 33px;
     margin: 0;
 }
 
-/* Selection is the project's own blue, the same one every checked control uses - a row one shade off
-   the background was too quiet to find at a glance. All three states carry it so the row does not
-   change colour when focus moves elsewhere, which reads as the selection having changed. */
-/* The hovered-while-selected selector names BOTH classes the element carries, and that is the whole
-   point: written as a bare `--selected:hover` it ties with the plain `:hover` below on specificity
-   and loses on declaration order, so pointing at a selected row painted it as merely hovered. Naming
-   the base class too lifts it above that tie. Do not simplify it back. */
 #frame-hierarchy-tree .unity-collection-view__item--selected,
 #frame-hierarchy-tree .unity-collection-view__item.unity-collection-view__item--selected:hover,
 #frame-hierarchy-tree .unity-collection-view__item.unity-collection-view__item--selected:focus {
     background-color: var(--color-background-checked);
     border-radius: var(--radius-small);
 }
+
 #frame-hierarchy-tree .unity-collection-view__item:hover {
     background-color: var(--color-background-hovered);
     border-radius: var(--radius-small);
 }
 
-/* The expand arrow belongs to the label it precedes, so it takes the label's colour rather than the
-   theme's own. Its toggle is not a checkbox - the box and border toggle1 draws are wrong here. Its
-   size and the indent step are the theme's own pixel constants (~16px / 15px), which is why they are
-   restated here rather than inherited: at a 45pt row an arrow that stayed 16pt is a target no finger
-   can hit, and an indent that stayed 15pt stops reading as a hierarchy at all. The arrow is the one
-   thing here that did NOT shrink with the row - it is the smallest hit target of the three, so it
-   holds its size while everything around it gets denser. */
 #frame-hierarchy-tree .unity-tree-view__item-toggle {
     width: 40px;
     height: 40px;
     align-self: center;
     flex-shrink: 0;
 }
+
 #frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input > .unity-toggle__checkmark {
     width: 40px;
     height: 40px;
@@ -85,6 +59,7 @@
     border-width: 0;
     -unity-background-image-tint-color: var(--color-foreground1);
 }
+
 #frame-hierarchy-tree .unity-tree-view__item-indent {
     width: 22px;
 }

@@ -34,10 +34,10 @@ namespace BH.Services.GameEditor.Views
         private readonly FileSystemService _fileSystem;
         private readonly GameData _gameData;
         private readonly FileLoaderService _fileLoader;
-        
+
         private readonly EditorLevelsView _levelsView;
         private readonly EditorCreateLevelView _createLevelView;
-        
+
         private readonly Button _close;
         private readonly Button _quit;
         private readonly Button _openGameFolder;
@@ -53,6 +53,7 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
 
         public EditorSettingsView(EditorLevelsView levelsView, EditorCreateLevelView createLevelView,
+            UnsavedChangesView unsavedChangesView,
             KeybindingsService keybindings, PlayData playData, EditorService editorService,
             ScopeManager scopeManager, FileSystemService fileSystem, GameData gameData,
             FileLoaderService fileLoader, BusyGateService busy, VisualElement root) : base(root)
@@ -64,13 +65,18 @@ namespace BH.Services.GameEditor.Views
             _fileSystem = fileSystem;
             _gameData = gameData;
             _fileLoader = fileLoader;
-            
+
             _levelsView = levelsView;
             _createLevelView = createLevelView;
-            
+
             AddChild(_levelsView);
             AddChild(_createLevelView);
-            
+
+            // Not held as a field - this screen never opens it. Both children do, through
+            // `UnsavedChangesGuard`; the AddChild is only what runs its Initialize, the same way
+            // every other unmanaged view here becomes live.
+            AddChild(unsavedChangesView);
+
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");
             _openGameFolder = Root.Q<Button>("open-game-folder");
@@ -106,17 +112,20 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "guidelines", "guidelines-view");
             _buttonGroupWrapper.AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
         public void Tick()
         {
             _levelsView.Tick();
         }
 
         private IDisposable _cancelDisposable;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
@@ -131,6 +140,7 @@ namespace BH.Services.GameEditor.Views
                 _close.style.display = DisplayStyle.None;
             }
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -152,10 +162,12 @@ namespace BH.Services.GameEditor.Views
         {
             Hide();
         }
+
         private void Close(ClickEvent evt)
         {
             Hide();
         }
+
         private async void Quit(ClickEvent evt)
         {
             await _editorService.Save();

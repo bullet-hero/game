@@ -347,6 +347,41 @@ back both rendered on the frame they shared.
 - **Blending never involves a span.** `FrameMath.GetLerpT` interpolates by time between two
   neighbouring keyframes; the span only clips which frames exist.
 
+### The operation history is a tree
+
+Undo/redo used to be two ring buffers, and pushing an edit after an undo **destroyed** the redo tail:
+it was released into `OperationPool`, whose release hook runs `Reset()`, so the abandoned line was
+gone as data rather than merely unreachable. It is a tree now (`GameEditor`'s `OperationGraph`), the
+editor draws it, and a click walks the level into any node of it — Level Settings > **History**.
+
+- **The graph OWNS every operation**, because replaying a branch needs live instances. One owner,
+  therefore one capacity: `LevelEditorSettings.OperationGraphLength` (512), not the 128 the two
+  buffers shared, since branches multiply nodes.
+- **Ctrl+Z / Ctrl+Y did not change.** `PreferredChild` is the branch most recently left or created
+  and Redo follows it, which is exactly what a redo stack answered; a second branch is invisible
+  until the History tab is opened, and no shortcut can wander into one.
+- **A lane is assigned once and never reused or compacted.** Lane 0 is the first chain off the root,
+  i.e. the main line, always leftmost; a branch keeps its column for the session even after every
+  node in it is evicted. That is what makes the drawing legible across two glances, and it is paid
+  for with gaps in the lane numbering.
+- **A jump applies one operation per FRAME**, so the author watches the level rewind instead of
+  waiting on a frozen screen — and the editor goes **read-only** for the duration rather than being
+  blocked, since a full-screen panel would hide the thing being watched. The hard gate is
+  `LevelEditor.IsLocked` (set by `Services.GameEditor`'s `EditorReadOnlyService`): everything that
+  writes passes through Execute/Undo/Redo, so one flag covers keybindings, the command palette and a
+  gizmo drag committing on release. The viewport and the transport stay live. Cancel is safe by
+  construction — every step lands on a real node.
+- **The capacity takes a WHOLE branch at a time, and says so.** Eviction drops the oldest abandoned
+  branch entire, then slides the root; it never nibbles a branch from its tip, since a stump replays
+  but no longer reaches where the author left it. `DroppedBranches`/`IsTruncated` surface both losses
+  in the tab rather than letting a branch vanish quietly. **Nothing is ever left unreplayable**: every
+  surviving node still walks to the root, which is what `Contains` asks and what every holder of a
+  node re-checks.
+- **The history is session-only.** Nothing is written to disk and a level reload clears it. A jump is
+  not itself an undoable step: it moves the pointer, it pushes nothing.
+- **`IsDirty` became exact** as a side effect: it compares the current node against the saved one
+  rather than comparing undo depths, which two different states can share.
+
 ### The beat grid
 
 Authoring metadata, not a game mechanic — the same call *Project Arrhythmia* and *Geometry Dash*

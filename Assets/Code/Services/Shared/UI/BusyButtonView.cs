@@ -22,11 +22,25 @@ namespace BH.Services.Shared.UI
         private readonly BusyGateService _busy;
         private readonly Button _button;
         private readonly VisualElement _spinner;
+        private readonly Func<bool> _available;
 
-        public BusyButtonView(BusyGateService busy, Button button)
+        // TWO THINGS DECIDE WHETHER THE BUTTON IS ENABLED, and before `available` existed only one of
+        // them could be written down. A screen whose button is conditionally usable at all - Package
+        // Export and Afterbeat Export are disabled off-platform, Create Level is disabled with no
+        // preset - used to call `SetEnabled` itself, and the two writers overwrote each other in both
+        // directions: a refresh during a write re-enabled a greyed button, and the release at the end
+        // of the write enabled one that was never usable here. Handing the availability question over
+        // makes this the only writer, and `Refresh` is how the owner says its answer changed.
+        //
+        // `available` is asked on every apply rather than stored as a bool, so the owner keeps its
+        // own condition where it already lives; null means "always usable", which is what every
+        // existing caller wants and gets without saying so.
+
+        public BusyButtonView(BusyGateService busy, Button button, Func<bool> available = null)
         {
             _busy = busy;
             _button = button;
+            _available = available;
 
             _spinner = new VisualElement { name = "busy-spinner", pickingMode = PickingMode.Ignore };
             _spinner.AddToClassList("busy-spinner");
@@ -55,9 +69,12 @@ namespace BH.Services.Shared.UI
             });
         }
 
+        /// <summary> Re-applies the current busy state - call when what `available` answers changed. </summary>
+        public void Refresh() => Apply(_busy.IsBusy);
+
         private void Apply(bool busy)
         {
-            _button.SetEnabled(!busy);
+            _button.SetEnabled(!busy && (_available == null || _available()));
             _spinner.style.display = busy ? DisplayStyle.Flex : DisplayStyle.None;
         }
     }

@@ -1,146 +1,132 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor.Base;
-using BH.Shared.Collections;
 using UniRx;
 
 namespace BH.GameEditor.Services
 {
+    // A FACADE OVER `OperationGraph` SINCE THE TREE LANDED, and deliberately still called a buffer:
+    // every consumer (EditorView's undo/redo buttons, LevelDirtyService, AutosaveService) asks it the
+    // same four questions it always did, and none of them has any business knowing there are branches
+    // now. `Graph` is the one new door, for the history tab and for the jump driver.
+    //
+    // The two CircularBuffers this replaced could not keep a branch at all - `Add` released the whole
+    // redo tail into OperationPool, which Reset()s it. See OperationGraph's own header.
+
+    /// <summary> Undo/redo over the session's operation tree, plus the save-point bookkeeping every
+    /// unsaved-changes indicator reads. </summary>
     public class OperationBuffer : IDisposable
     {
-        private readonly CircularBuffer<LevelEditorOperation> _bufferUndo;
-        private readonly CircularBuffer<LevelEditorOperation> _bufferRedo;
-        
-        public int Length { get; }
-        public IEnumerable<LevelEditorOperation> UndoBuffer => _bufferUndo;
-        public IEnumerable<LevelEditorOperation> RedoBuffer => _bufferRedo;
+        private readonly OperationGraph _graph;
 
-        public int UndoCount => _bufferUndo.Count;
-        public int RedoCount => _bufferRedo.Count;
-        
-        public bool CanUndo => !_bufferUndo.IsEmpty;
-        public bool CanRedo => !_bufferRedo.IsEmpty;
-
-        private int _dirtyUndoCountCached;
-        private bool _dirtyBranchChanged;
-        
         private readonly Subject<Unit> _bufferUpdated = new();
+
+        /// <summary> How many nodes the history holds before it starts evicting. </summary>
+        public int Length => _graph.Capacity;
+
+        /// <summary> The tree itself - what the history tab draws and what a jump walks. </summary>
+        public OperationGraph Graph => _graph;
+
+        /// <summary> Where the author stands in it. </summary>
+        public OperationNode Current => _graph.Current;
+
+        /// <summary> Every operation between the root and <see cref="Current"/>, oldest first. </summary>
+        public IEnumerable<LevelEditorOperation> UndoBuffer
+        {
+            get
+            {
+                var path = new List<LevelEditorOperation>(_graph.UndoCount);
+                for (var node = _graph.Current; node != null && node != _graph.Root; node = node.Parent)
+                    path.Add(node.Operation);
+                path.Reverse();
+                return path;
+            }
+        }
+
+        /// <summary> The preferred branch below <see cref="Current"/>, nearest first. </summary>
+        public IEnumerable<LevelEditorOperation> RedoBuffer
+        {
+            get
+            {
+                for (var node = _graph.Current.PreferredChild; node != null; node = node.PreferredChild)
+                    yield return node.Operation;
+            }
+        }
+
+        public int UndoCount => _graph.UndoCount;
+        public int RedoCount => _graph.RedoCount;
+
+        public bool CanUndo => _graph.CanUndo;
+        public bool CanRedo => _graph.CanRedo;
+
+        /// <summary> Fires on every change of the tree OR of the position in it. </summary>
         public IObservable<Unit> BufferUpdated => _bufferUpdated;
-        
-        public bool IsDirty => _dirtyBranchChanged || UndoCount != _dirtyUndoCountCached;
-        
-        private readonly OperationPool _operationPool;
+
+        public bool IsDirty => _graph.IsDirty;
 
         public OperationBuffer(LevelEditorSettings levelEditorSettings, OperationPool operationPool)
         {
-            _operationPool = operationPool;
-
-            Length = levelEditorSettings.OperationBufferLength;
-            _bufferUndo = new CircularBuffer<LevelEditorOperation>(Length);
-            _bufferRedo = new CircularBuffer<LevelEditorOperation>(Length);
+            _graph = new OperationGraph(operationPool, levelEditorSettings.OperationGraphLength);
         }
 
-        public void ResetDirty()
-        {
-            _dirtyUndoCountCached = UndoCount;
-            _dirtyBranchChanged = false;
-        }
+        public void ResetDirty() => _graph.ResetDirty();
 
-        // Everything this method drops is unreachable from here on, so it goes back to the pool
-        // rather than being left to the GC. That matters more than it looks: an OpGroup holds N
-        // rented children, so one evicted entry can be a whole multi-object edit's worth of pooled
-        // instances (OperationPool.Release recurses into them).
+        /// <summary> Records an applied operation. Whatever branch already grew from here is KEPT -
+        /// that is the whole difference from the redo stack this replaced. </summary>
         public void Add(LevelEditorOperation operation)
         {
-            if (!_bufferRedo.IsEmpty)
-            {
-                if (_bufferUndo.Count < _dirtyUndoCountCached) // If dirty point in redo buffer
-                    _dirtyBranchChanged = true; // not dirty point doesn't exist anymore
-
-                // TODO save previous branch before clearing (create new buffer) (feature for editor)
-                foreach (var discarded in _bufferRedo)
-                    _operationPool.Release(discarded);
-                _bufferRedo.Clear();
-            }
-
-            if (_bufferUndo.IsFull)
-            {
-                _operationPool.Release(_bufferUndo.Dequeue()); // remove most oldest element
-                // Once the ring buffer is full, Count is pinned at Length across every future
-                // Add (dequeue then push nets to the same Count) - IsDirty's UndoCount !=
-                // _dirtyUndoCountCached comparison can never see a change again this way, so
-                // every edit past capacity would silently read as "not dirty" forever. Evicting
-                // an entry means the save checkpoint's position can no longer be trusted via
-                // Count alone, so treat it the same as the redo-branch-changed case above.
-                _dirtyBranchChanged = true;
-            }
-            _bufferUndo.Push(operation);
-
+            _graph.Add(operation);
             _bufferUpdated.OnNext(Unit.Default);
         }
-        
+
         public LevelEditorOperation Undo()
         {
-            var operation = _bufferUndo.Pop();
-            
-            if (_bufferRedo.IsFull)
-                _bufferRedo.Dequeue(); // remove most oldest element
-            _bufferRedo.Push(operation);
-            
-            _bufferUpdated.OnNext(Unit.Default);
+            TryUndo(out var operation);
             return operation;
         }
+
         public LevelEditorOperation Redo()
         {
-            var operation = _bufferRedo.Pop();
-            
-            if (_bufferUndo.IsFull)
-                _bufferUndo.Dequeue(); // remove most oldest element
-            _bufferUndo.Push(operation);
-            
-            _bufferUpdated.OnNext(Unit.Default);
+            TryRedo(out var operation);
             return operation;
         }
 
         public bool TryUndo(out LevelEditorOperation operation)
         {
-            if (_bufferUndo.IsEmpty)
-            {
-                operation = null;
-                return false;
-            }
-            
-            operation = Undo();
+            if (!_graph.TryUndo(out operation)) return false;
+
+            _bufferUpdated.OnNext(Unit.Default);
             return true;
         }
+
         public bool TryRedo(out LevelEditorOperation operation)
         {
-            if (_bufferRedo.IsEmpty)
-            {
-                operation = null;
-                return false;
-            }
-            
-            operation = Redo();
+            if (!_graph.TryRedo(out operation)) return false;
+
+            _bufferUpdated.OnNext(Unit.Default);
             return true;
         }
-        
+
+        /// <summary> Moves one operation toward <paramref name="target"/> - the history tab's jump,
+        /// one step per frame. False once there or when the target has been evicted. </summary>
+        public bool TryStepToward(OperationNode target, out LevelEditorOperation operation, out bool isUndo)
+        {
+            if (!_graph.TryStepToward(target, out operation, out isUndo)) return false;
+
+            _bufferUpdated.OnNext(Unit.Default);
+            return true;
+        }
+
         public void Clear()
         {
-            _bufferUndo.Clear();
-            _bufferRedo.Clear();
-            
-            ResetDirty();
+            _graph.Clear();
             _bufferUpdated.OnNext(Unit.Default);
         }
+
         public void Dispose()
         {
-            foreach (var operation in _bufferUndo)
-                operation.Dispose();
-            foreach (var operation in _bufferRedo)
-                operation.Dispose();
-            
-            Clear();
+            _graph.Dispose();
+            _bufferUpdated.Dispose();
         }
     }
 }

@@ -206,18 +206,32 @@ namespace BH.Services.GameEditor.Tests
                 surface, PointerType.touch, avatarActive: false));
         }
 
-        // Giving a mouse a second, slower way into the menu would make every paused drag open one.
-        // PointerType's members are static readonly rather than const, so this cannot be a TestCase.
+        // A pointer that HAS a second button gets the hold as well, so the gesture means the same
+        // thing on a phone and on a desktop. PointerType's members are static readonly rather than
+        // const, so this cannot be a TestCase.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ResolveHold_PointerWithItsOwnSecondButton_DoesNothing()
+        public void ResolveHold_PointerWithItsOwnSecondButton_AlsoOpensContextMenu()
         {
-            Assert.AreEqual(HoldRole.None, EditorInputRoles.ResolveHold(
+            Assert.AreEqual(HoldRole.ContextMenu, EditorInputRoles.ResolveHold(
                 EditorSurface.Timeline, PointerType.mouse, avatarActive: false));
-            Assert.AreEqual(HoldRole.None, EditorInputRoles.ResolveHold(
+            Assert.AreEqual(HoldRole.ContextMenu, EditorInputRoles.ResolveHold(
                 EditorSurface.Timeline, PointerType.pen, avatarActive: false));
+        }
+
+        // The avatar takes the SECONDARY button, so a mouse in the viewport keeps its primary one
+        // whatever the preview player is doing - and while one is up the hold is the only way into
+        // that surface's menu at all.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveHold_ViewportMouseWithAvatar_StillOpensContextMenu()
+        {
+            Assert.AreEqual(HoldRole.ContextMenu, EditorInputRoles.ResolveHold(
+                EditorSurface.Viewport, PointerType.mouse, avatarActive: true));
         }
 
         // Matches ResolveViewportRoles denying a touch all three of its roles: a menu opening on a

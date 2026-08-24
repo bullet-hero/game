@@ -19,9 +19,30 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    public enum LeftPanelTab { Hierarchy = 0, Console = 1, Beat = 2 }
-    public enum RightPanelTab { Object = 0, Keyframe = 1, Effect = 2, Audio = 3, Prefab = 4, Beat = 5 }
-    public enum BottomPanelTab { Level = 0, Local = 1, Audio = 2, Events = 3, Prefab = 4 }
+    public enum LeftPanelTab
+    {
+        Hierarchy = 0,
+        Beat = 1
+    }
+
+    public enum RightPanelTab
+    {
+        Object = 0,
+        Keyframe = 1,
+        Effect = 2,
+        Audio = 3,
+        Prefab = 4,
+        Beat = 5
+    }
+
+    public enum BottomPanelTab
+    {
+        Level = 0,
+        Local = 1,
+        Audio = 2,
+        Events = 3,
+        Prefab = 4
+    }
 
     /// <summary>
     /// Single source of truth for "what part of the editor UI is currently active/visible" -
@@ -135,7 +156,8 @@ namespace BH.Services.GameEditor.Services
             _containerPanel = root.Q<VisualElement>("container-panel");
             _leftPanel = new Panel(root, "left-panel", "left-panel-open", "left-panel-open", "left-panel-close");
             _rightPanel = new Panel(root, "right-panel", "right-panel-open", "right-panel-open", "right-panel-close");
-            _bottomPanel = new Panel(root, "bottom-panel", "bottom-panel-open", "bottom-panel-open", "bottom-panel-close");
+            _bottomPanel = new Panel(root, "bottom-panel", "bottom-panel-open", "bottom-panel-open",
+                "bottom-panel-close");
 
             _leftTabView = root.Q<TabView>("left-panel-tabview");
             _rightTabView = root.Q<TabView>("right-panel-tabview");
@@ -144,11 +166,11 @@ namespace BH.Services.GameEditor.Services
             _rightTabPlaceholders = new[]
             {
                 root.Q<VisualElement>("inspector-object-placeholder"), // Object
-                root.Q<VisualElement>("keyframe-placeholder"),         // Keyframe
-                root.Q<VisualElement>("effect-placeholder"),           // Effect
-                root.Q<VisualElement>("audio-placeholder"),            // Audio
-                root.Q<VisualElement>("prefab-mode-placeholder"),      // Prefab
-                root.Q<VisualElement>("inspector-beat-placeholder"),   // Beat
+                root.Q<VisualElement>("keyframe-placeholder"), // Keyframe
+                root.Q<VisualElement>("effect-placeholder"), // Effect
+                root.Q<VisualElement>("audio-placeholder"), // Audio
+                root.Q<VisualElement>("prefab-mode-placeholder"), // Prefab
+                root.Q<VisualElement>("inspector-beat-placeholder"), // Beat
             };
             _rightPanelPlaceholder = root.Q<VisualElement>("right-panel-placeholder");
             _rightTabAvailable = new bool[_rightTabPlaceholders.Length];
@@ -168,13 +190,13 @@ namespace BH.Services.GameEditor.Services
             _bottomPanel.SetClose();
             UpdatePanelSizes();
             PanelsMinimized.Value = true; // the editor opens with everything closed - say so
-            
+
             _objectSelection.OnAdd.Subscribe(OnObjectSelectionAdd).AddTo(_disposables);
             _objectSelection.OnRemove.Subscribe(id => _knownSelectedObjects.Remove(id)).AddTo(_disposables);
             _keySelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Keyframe)).AddTo(_disposables);
             _audioSelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Audio)).AddTo(_disposables);
             return;
-            
+
             void OpenLeft(ClickEvent _) => SetLeftPanelOpen(true);
             void CloseLeft(ClickEvent _) => SetLeftPanelOpen(false);
             void OpenRight(ClickEvent _) => SetRightPanelOpen(true);
@@ -182,9 +204,11 @@ namespace BH.Services.GameEditor.Services
             void OpenBottom(ClickEvent _) => SetBottomPanelOpen(true);
             void CloseBottom(ClickEvent _) => SetBottomPanelOpen(false);
         }
+
         private void OnObjectSelectionAdd(ObjectId objectId)
         {
-            if (!_knownSelectedObjects.Add(objectId)) return; // already known - a ReaffirmSelection ping, not a new selection
+            if (!_knownSelectedObjects.Add(objectId))
+                return; // already known - a ReaffirmSelection ping, not a new selection
             SetRightPanelTab(RightPanelTab.Object);
         }
 
@@ -225,9 +249,11 @@ namespace BH.Services.GameEditor.Services
         public void SetLeftPanelOpen(bool open) => SetPanelOpen(ref _leftPanel, open);
         public void SetRightPanelOpen(bool open) => SetPanelOpen(ref _rightPanel, open);
         public void SetBottomPanelOpen(bool open) => SetPanelOpen(ref _bottomPanel, open);
+
         private void SetPanelOpen(ref Panel panel, bool open)
         {
-            if (open) panel.SetOpen(); else panel.SetClose();
+            if (open) panel.SetOpen();
+            else panel.SetClose();
             UpdatePanelSizes();
         }
 
@@ -273,6 +299,7 @@ namespace BH.Services.GameEditor.Services
         public void SetLeftPanelTab(LeftPanelTab tab) => SetTab(_leftTabView, ref _leftPanel, (int)tab);
         public void SetRightPanelTab(RightPanelTab tab) => SetTab(_rightTabView, ref _rightPanel, (int)tab);
         public void SetBottomPanelTab(BottomPanelTab tab) => SetTab(_bottomTabView, ref _bottomPanel, (int)tab);
+
         private void SetTab(TabView tabView, ref Panel panel, int index)
         {
             tabView.selectedTabIndex = index;
@@ -330,8 +357,8 @@ namespace BH.Services.GameEditor.Services
                 if (_rightTabView.panel == null) return null;
 
                 BHLogger.LogWarning<EditorPanelsService>($"Right panel tab headers not resolved " +
-                    $"(found {headers.Count}, expected {_rightTabPlaceholders.Length}) - " +
-                    $"every tab stays visible");
+                                                         $"(found {headers.Count}, expected {_rightTabPlaceholders.Length}) - " +
+                                                         $"every tab stays visible");
                 _rightTabHeaders = Array.Empty<VisualElement>();
                 return null;
             }
@@ -388,6 +415,7 @@ namespace BH.Services.GameEditor.Services
             _playData.loopStartFrame = 0;
             _playData.loopEndFrame = _gameData.Level.Settings.FrameDuration;
         }
+
         private bool TryGetSingleSelectedBounds(out IFrameBounds bounds)
         {
             if (TryGetSingleSelectedObject(out var obj))
@@ -395,14 +423,17 @@ namespace BH.Services.GameEditor.Services
                 bounds = obj;
                 return true;
             }
+
             if (TryGetSingleSelectedAudioTrack(out var track))
             {
                 bounds = track;
                 return true;
             }
+
             bounds = null;
             return false;
         }
+
         private bool TryGetSingleSelectedObject(out RectObject obj)
         {
             obj = null;
@@ -415,13 +446,18 @@ namespace BH.Services.GameEditor.Services
             // unrelated Level.Game object's id.
             return _gameData.ActiveObjectScope.Objects.TryGetValue(ids[0], out obj);
         }
+
         private bool TryGetSingleSelectedAudioTrack(out LevelTrack track)
         {
             track = null;
             if (_audioSelection.SelectedCount != 1) return false;
 
             AudioId audioId = default;
-            foreach (var id in _audioSelection.SelectedIds) { audioId = id; break; }
+            foreach (var id in _audioSelection.SelectedIds)
+            {
+                audioId = id;
+                break;
+            }
 
             return _gameData.Level.Audio.Tracks.TryGetValue(audioId, out track);
         }
@@ -433,8 +469,9 @@ namespace BH.Services.GameEditor.Services
             [CanBeNull] public Button CloseButton;
             [CanBeNull] public Button OpenButton;
             public bool IsOpen;
-            
-            public Panel(VisualElement root, string onOpenPanelName, string onClosePanelName, string openButtonName, string closeButtonName)
+
+            public Panel(VisualElement root, string onOpenPanelName, string onClosePanelName, string openButtonName,
+                string closeButtonName)
             {
                 OnOpenPanel = root.Q<VisualElement>(onOpenPanelName);
                 OnClosePanel = root.Q<VisualElement>(onClosePanelName);
@@ -451,6 +488,7 @@ namespace BH.Services.GameEditor.Services
                 if (CloseButton != null) CloseButton.style.display = DisplayStyle.Flex;
                 IsOpen = true;
             }
+
             public void SetClose()
             {
                 if (OnOpenPanel != null) OnOpenPanel.style.display = DisplayStyle.None;

@@ -2016,6 +2016,7 @@ More: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 "cmd_editor_open-settings",24195448239026249,"","Open Settings","","Открыть настройки",""
 "cmd_editor_open-search-content",24195448239026250,"","Open Search Content","","Поиск по содержимому",""
 "cmd_editor_open-search-commands",24195448239026251,"","Open Search Commands","","Поиск команд",""
+"cmd_editor_open-console",24697670005153792,"","Open Console","","Открыть консоль",""
 "cmd_editor_toggle-minimize-panels",24195448239026252,"","Toggle Minimize Panels","","Свернуть панели",""
 "cmd_editor_toggle-mute",24195448239026253,"","Toggle Mute","","Переключить звук",""
 "cmd_editor_toggle-postprocessing",24195448239026254,"","Toggle Postprocessing","","Переключить постобработку",""
@@ -4294,3 +4295,43 @@ More: <link=""guide_resources_folder-and-backups""><color=#59A6FF>The level fold
 <color=#E86A5A><b>Внимание:</b></color> <b>ЗАБЫТЫЙ ПАРОЛЬ ВОССТАНОВИТЬ НЕЛЬЗЯ</b>. Никакого ключа нигде не хранится - ни в игре, ни в файле, ни у разработчиков. Нет ни сброса, ни восстановления, ни обходного пути. Уровень, от которого потерян пароль, потерян вместе с ним, поэтому запишите пароль куда-нибудь до того, как закроете редактор
 
 Дальше: <link=""guide_resources_folder-and-backups""><color=#59A6FF>Папка уровня и бэкапы</color></link>, <link=""guide_workflow_safety""><color=#59A6FF>Не потерять работу</color></link>",""
+"editor_unsaved-changes_title",24701300418535424,"","The open level has unsaved changes - what should happen to them?","","В открытом уровне есть несохранённые изменения - что с ними сделать?",""
+"editor_unsaved-changes_save",24701300456284160,"","Save","","Сохранить",""
+"editor_unsaved-changes_discard",24701300456284161,"","Discard and continue","","Продолжить без сохранения",""
+"editor_unsaved-changes_cancel",24701300456284162,"","Cancel","","Отмена",""
+"settings_level-settings_history",24706310472720384,"","History","","История",""
+"editor_history_title",24706310514663424,"","History","","История",""
+"editor_history_status",24706310514663425,"","Operations: {0}, branches: {1}","","Операций: {0}, ветвей: {1}",""
+"editor_history_root",24706310514663426,"","Level opened","","Уровень открыт",""
+"editor_history_jumping",24706310514663427,"","Applying history… {0}/{1}","","Применение истории… {0}/{1}",""
+"editor_history_jump-cancel",24706310514663428,"","Cancel","","Отмена",""
+"editor_history_jumped",24706310514663429,"","Walked through {0} operation(s)","","Пройдено операций: {0}",""
+"editor_history_time-now",24706310514663430,"","just now","","только что",""
+"editor_history_time-minutes",24706310514663431,"","{0} min ago","","{0} мин назад",""
+"editor_history_time-hours",24706310514663432,"","{0} h ago","","{0} ч назад",""
+"editor_history_time-days",24706310514663433,"","{0} d ago","","{0} дн назад",""
+"editor_history_read-only",24706310514663434,"","Read-only - applying history","","Только чтение - применяется история",""
+"hint_level_history_header",24706310514663435,"","History","","История",""
+"hint_level_history_body",24706310514663436,"","Every edit you make this session is a node here, newest at the top, like a git log. The leftmost column is the main line. A column of its own is a branch - a line you left behind when you undid something and went another way
+
+Clicking any row walks the level back to that exact state. The walk applies one operation per frame, so you watch the level change instead of waiting on a frozen screen
+
+<color=#E8B04B><b>Warning:</b></color> the editor is read-only while a walk runs. The viewport still pans and the playhead still scrubs, but nothing can be edited until it lands. Cancel stops it where it is, which is always a real state
+
+The ring marks where you stand. The green circle marks the last save
+
+<color=#5EC8C8><b>Tip:</b></color> this history lives in the session only. It is never written to disk, reopening the level starts it over, and it is bounded - the oldest abandoned branches go first, then the oldest edits
+
+More: <link=""hint_level_raw""><color=#59A6FF>Raw</color></link>","","Каждая правка за эту сессию - узел здесь, новые сверху, как в git log. Самый левый столбец - главная линия. Отдельный столбец - ветка, линия, которую вы оставили, когда отменили правку и пошли другим путём
+
+Клик по любой строке возвращает уровень ровно в то состояние. Переход применяет по одной операции за кадр, так что вы видите, как уровень меняется, а не ждёте у замершего экрана
+
+<color=#E8B04B><b>Предупреждение:</b></color> пока идёт переход, редактор работает только на чтение. Камеру двигать и перематывать можно, редактировать нельзя. Отмена останавливает переход там, где он есть, а это всегда настоящее состояние
+
+Кольцо - где вы стоите. Зелёный круг - последнее сохранение
+
+<color=#5EC8C8><b>Подсказка:</b></color> эта история живёт только в текущей сессии. На диск она не пишется, повторное открытие уровня начинает её заново, а размер её ограничен - первыми уходят самые старые брошенные ветки, затем самые старые правки
+
+Подробнее: <link=""hint_level_raw""><color=#59A6FF>Raw</color></link>",""
+"editor_history_truncated",24732778942685184,"","Earlier history dropped","","Ранняя история отброшена",""
+"editor_history_dropped",24732778972045312,"","{0} branch(es) dropped","","Ветвей отброшено: {0}",""

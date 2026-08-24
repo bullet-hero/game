@@ -144,8 +144,12 @@ namespace BH.Services.GameEditor
             // does: only the editor writes a level, so only the editor can owe it a backup.
             builder.Register<LevelBackupService>(Lifetime.Singleton).AsSelf();
             builder.Register<AutosaveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelDirtyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<UnsavedChangesGuard>(Lifetime.Singleton).AsSelf();
 
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EditorReadOnlyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<OperationHistoryJumpService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelRulesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<RawEditService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GeneratorExternalInputsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -171,7 +175,7 @@ namespace BH.Services.GameEditor
             // Registered before everything that fills it: the viewport and every timeline take it,
             // and it takes nothing but its own element, so it can never close a dependency cycle.
             builder.RegisterViewUnmanaged<ContextMenuView>(root, "context-menu-view");
-            builder.RegisterViewUnmanaged<LogView>(root, "console-tab");
+            builder.RegisterViewUnmanaged<LogView>(root, "console-view");
             // Registered by hand rather than through RegisterViewUnmanaged: it takes TWO
             // VisualElements, and that helper's WithParameter(element) binds by TYPE, which the second
             // one would collide with. Named parameters are what keep the two apart.
@@ -208,6 +212,10 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<InteropReportView>(root, "interop-report-view");
 
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
+
+            // Declared before the two screens that ask it, since sibling order in
+            // EditorSettingsScreen.uxml is draw order and this one opens over both of them.
+            builder.RegisterViewUnmanaged<UnsavedChangesView>(root, "unsaved-changes");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");
             builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
             builder.RegisterViewUnmanaged<CommunityView>(root, "community-view");
@@ -232,6 +240,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelEffectsView>(root, "effects-view");
             builder.RegisterViewUnmanaged<PrefabLibraryBrowserView>(root, "prefab-library-browser-view");
             builder.RegisterViewUnmanaged<LevelPrefabsView>(root, "prefabs-view");
+            builder.RegisterViewUnmanaged<LevelHistoryView>(root, "history-view");
             builder.RegisterViewUnmanaged<LevelRulesView>(root, "rules-view");
             builder.RegisterViewUnmanaged<LevelFontCacheView>(root, "fontcache-view");
             // RawAddView before RawView: the tab injects the modal it opens, and both live inside

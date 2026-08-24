@@ -70,6 +70,11 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
+                <ui:Button text="History" name="history" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24706310472720384)"/>
+                    </Bindings>
+                </ui:Button>
                 <ui:Button text="Rules" name="rules" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378691)"/>
@@ -730,6 +735,25 @@
                         </Bindings>
                     </ui:Button>
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="history-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                    <ui:Label text="History" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24706310514663424)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_level_history" class="hint-btn--fill"/>
+                </ui:VisualElement>
+                <ui:VisualElement style="flex-direction: row; align-items: center; margin-bottom: 4px;">
+                    <ui:Label text="" name="history-status" class="text1 runtime-text" style="font-size: 22px; flex-grow: 1;"/>
+                    <ui:Button text="Cancel" name="history-cancel" class="btn-dangerous1" style="display: none; width: 200px;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24706310514663428)"/>
+                        </Bindings>
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:ListView name="history-list" fixed-item-height="44" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="rules-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">

@@ -40,6 +40,7 @@ namespace BH.Services.GameEditor.Models.Search
         public const string OpenSettings = "cmd_editor_open-settings";
         public const string OpenSearchContent = "cmd_editor_open-search-content";
         public const string OpenSearchCommands = "cmd_editor_open-search-commands";
+        public const string OpenConsole = "cmd_editor_open-console";
 
         public const string ToggleMinimizePanels = "cmd_editor_toggle-minimize-panels";
         public const string ToggleMute = "cmd_editor_toggle-mute";

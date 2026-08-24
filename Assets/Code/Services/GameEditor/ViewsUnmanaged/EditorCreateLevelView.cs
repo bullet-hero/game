@@ -15,6 +15,8 @@ using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
 using BH.Shared.Localization;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
+using BH.Services.Shared.UI;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -52,7 +54,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly DropdownField _levelFormat;
         private readonly DropdownField _metadataFormat;
 
+        private readonly UnsavedChangesGuard _unsavedChanges;
+
         private readonly AsyncRunner<ClickEvent> _createLevelRunner;
+        private readonly BusyButtonView _createLevelBusy;
         private readonly CompositeDisposable _disposables;
 
         private readonly Dictionary<string, object> _parametersByKey = new();
@@ -72,8 +77,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             GeneratorFormBuilder formBuilder, FileSystemService fileSystem,
             ABFolderService afterBeatFolders, LevelPackageService packages,
             PrefabMaterializer prefabMaterializer, UserLogger userLogger, GameData gameData,
-            InteropReportView interopReport, ILocalizedText loc, VisualElement root) : base(root)
+            InteropReportView interopReport, ILocalizedText loc, BusyGateService busy,
+            UnsavedChangesGuard unsavedChanges, VisualElement root) : base(root)
         {
+            _unsavedChanges = unsavedChanges;
             _loc = loc;
             _interopReport = interopReport;
             _editorService = editorService;
@@ -93,6 +100,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _metadataFormat = root.Q<DropdownField>("create-metadata-format");
 
             _createLevelRunner = new AsyncRunner<ClickEvent>(OnCreateLevel);
+
+            // Creating a level takes the same single busy slot a save does (EditorService
+            // .CreateLevelAsync), so this button must grey out while ANY write is running - otherwise
+            // the press during a save is silently dropped by the gate and reads as a broken button.
+            // Availability - "is there a preset to create from" - is handed over rather than written
+            // here, since the two writers used to overwrite each other; see BusyButtonView's header.
+            _createLevelBusy = new BusyButtonView(busy, _createLevel, () => _presetButtons.Count > 0);
+
             _disposables = new CompositeDisposable(8);
         }
 
@@ -102,6 +117,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _createLevel.SubscribeCallback<ClickEvent>(_createLevelRunner.CallAsync).AddTo(_disposables);
             _createLevelRunner.AddTo(_disposables);
+            _createLevelBusy.Register().AddTo(_disposables);
 
             var defaultFormat = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
             _levelFormat.index = defaultFormat;
@@ -137,7 +153,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
 
             if (first != null) Select(first);
-            _createLevel.SetEnabled(first != null);
+            _createLevelBusy.Refresh();
         }
 
         private void Select(ILevelGenerator generator)
@@ -337,6 +353,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private async UniTask OnCreateLevel(ClickEvent evt, CancellationToken token)
         {
             if (_current == null) return;
+
+            // Asked before anything is generated: creating a level replaces whatever is open, and a
+            // level built and then thrown away because the author answered Cancel would have run
+            // every generator for nothing.
+            if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
             var parameters = _parametersByKey[_current.NameKey];
             var (level, meta) = _current.Create(parameters);

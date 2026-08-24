@@ -26,6 +26,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EditorService _editor;
         private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
+        private readonly EditorReadOnlyService _readOnly;
         private readonly FileSystemService _fileSystem;
         private readonly GameData _gameData;
 
@@ -57,6 +58,7 @@ namespace BH.Services.GameEditor.Views
         private readonly EffectLibraryBrowserView _effectLibraryBrowserView;
         private readonly LevelPrefabsView _prefabsView;
         private readonly PrefabLibraryBrowserView _prefabLibraryBrowserView;
+        private readonly LevelHistoryView _historyView;
         private readonly LevelRulesView _rulesView;
         private readonly LevelFontCacheView _fontCacheView;
         private readonly RawView _rawView;
@@ -86,17 +88,18 @@ namespace BH.Services.GameEditor.Views
             LevelEffectsView effectsView, EffectEditorView effectEditorView,
             EffectLibraryBrowserView effectLibraryBrowserView,
             LevelPrefabsView prefabsView, PrefabLibraryBrowserView prefabLibraryBrowserView,
-            LevelRulesView rulesView, LevelFontCacheView fontCacheView,
+            LevelHistoryView historyView, LevelRulesView rulesView, LevelFontCacheView fontCacheView,
             RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
             LevelBackupsView backupsView,
             GeneratorsView generatorsView,
             EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, GameData gameData, BusyGateService busy,
-            VisualElement root) : base(root)
+            EditorReadOnlyService readOnly, VisualElement root) : base(root)
         {
             _editor = editor;
             _keybindings = keybindings;
             _scopeManager = scopeManager;
+            _readOnly = readOnly;
             _fileSystem = fileSystem;
             _gameData = gameData;
             _close = Root.Q<Button>("close");
@@ -123,6 +126,7 @@ namespace BH.Services.GameEditor.Views
             _effectLibraryBrowserView = effectLibraryBrowserView;
             _prefabsView = prefabsView;
             _prefabLibraryBrowserView = prefabLibraryBrowserView;
+            _historyView = historyView;
             _rulesView = rulesView;
             _fontCacheView = fontCacheView;
             _rawView = rawView;
@@ -150,6 +154,7 @@ namespace BH.Services.GameEditor.Views
             AddChild(_effectLibraryBrowserView);
             AddChild(_prefabsView);
             AddChild(_prefabLibraryBrowserView);
+            AddChild(_historyView);
             AddChild(_rulesView);
             AddChild(_fontCacheView);
             AddChild(_rawView);
@@ -205,14 +210,30 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "themes", _themesView);
             _buttonGroupWrapper.Add(Root, "effects", _effectsView);
             _buttonGroupWrapper.Add(Root, "prefabs", _prefabsView);
+            _buttonGroupWrapper.Add(Root, "history", _historyView);
             _buttonGroupWrapper.Add(Root, "rules", _rulesView);
             _buttonGroupWrapper.Add(Root, "fontcache", _fontCacheView);
             _buttonGroupWrapper.Add(Root, "raw", _rawView);
             _buttonGroupWrapper.Add(Root, "dangerous-zone", _dangerousView);
             _buttonGroupWrapper.AddTo(_disposables);
 
+            _readOnly.Changed.Subscribe(ApplyReadOnly).AddTo(_disposables);
+            ApplyReadOnly(_readOnly.IsReadOnly);
+
             _coreView.OpenGeneratorRequested.Subscribe(OnOpenGeneratorRequested).AddTo(_disposables);
             _prefabsView.EditRequested.Subscribe(OnEditPrefabRequested).AddTo(_disposables);
+        }
+
+        // THE ONE ELEMENT THAT HAS TO GO GREY IS `buttons`, and it is one element because everything
+        // that writes from this screen is inside it: every tab button, Save, Open Level Folder, Raw
+        // and Dangerous Zone. `bottom-container` is deliberately left alone - Close has to keep
+        // working, and Save/Quit down there already grey themselves off the busy slot a jump holds.
+        //
+        // The open tab's own content is NOT disabled: the History tab is the one the author is
+        // looking at while a jump runs, and its Cancel button is the way out of it.
+        private void ApplyReadOnly(bool readOnly)
+        {
+            Root.Q<VisualElement>("buttons")?.Q<ScrollView>()?.SetEnabled(!readOnly);
         }
 
         // The generators modal lives inside EditorView, which this screen covers completely, so it

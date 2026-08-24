@@ -18,3 +18,41 @@
     width: 30px;
     height: 30px;
 }
+
+/* The History tab's rows. A row is a lane canvas and two labels, hand-built in LevelHistoryView, so
+   the numbers that place them live here rather than inline - this is the sheet this screen already
+   owns (root CLAUDE.md, Rule 6). The row height is UXML's `fixed-item-height` on `history-list`;
+   these two must stay in step, since a canvas painting a lane line taller than its row leaves a gap
+   between one row and the next. */
+.history-row {
+    flex-direction: row;
+    align-items: center;
+    padding-left: 8px;
+    padding-right: 8px;
+    border-radius: var(--radius-small);
+}
+
+.history-row:hover {
+    background-color: var(--color-background-hovered);
+}
+
+.history-row--current {
+    background-color: var(--color-background-checked);
+}
+
+.history-row__name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 22px;
+    -unity-text-align: middle-left;
+    padding-left: 8px;
+}
+
+.history-row__time {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 220px;
+    font-size: 20px;
+    color: var(--color-foreground1);
+    -unity-text-align: middle-right;
+}

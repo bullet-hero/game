@@ -43,6 +43,11 @@ namespace SimpleUITK
 			{
 				try
 				{
+					// Hide before disposing, exactly like UnregisterView does. A view that
+					// subscribes to something outside itself in ShowImpl releases it in HideImpl,
+					// so disposing a still-visible view left those subscriptions alive after the
+					// whole screen was gone - the next key press then reached a dead view.
+					HideForce(view);
 					Dispose(view);
 				}
 				catch (Exception exception)

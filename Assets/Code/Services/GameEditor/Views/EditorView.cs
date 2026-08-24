@@ -75,6 +75,7 @@ namespace BH.Services.GameEditor.Views
         private readonly SelectionSummaryService _selectionSummary;
         private readonly PingSelectionService _pingSelection;
         private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
+        private readonly List<ContextMenuItem> _addMenuItems = new(8);
 
         private readonly Button _settingsLevel;
         private readonly Button _settingsEditor;
@@ -87,6 +88,7 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _paste;
         private readonly Button _duplicate;
         private readonly Button _clipboardOpen;
+        private readonly Button _consoleOpen;
         private readonly Button _camera;
         private readonly Button _ping;
         private readonly Button _mute;
@@ -99,12 +101,14 @@ namespace BH.Services.GameEditor.Views
 
         private readonly VisualElement _playerInputIndicator;
 
-        private readonly Button _addShape;
-        private readonly Button _addEffect;
-        private readonly Button _addText;
-        private readonly Button _addRect;
-        private readonly Button _addPrefab;
-        private readonly Button _addAudio;
+        private readonly EditorReadOnlyService _readOnly;
+
+        private readonly VisualElement _leftPanel;
+        private readonly VisualElement _rightPanel;
+        private readonly VisualElement _bottomPanel;
+        private readonly VisualElement _readOnlyIndicator;
+
+        private readonly Button _addObject;
         private readonly Button _openGenerators;
         private readonly Button _prefabModeStatus;
         private readonly Button _multiSelectStatus;
@@ -148,6 +152,7 @@ namespace BH.Services.GameEditor.Views
         private readonly GridModeService _gridMode;
         private readonly ColliderViewModeService _colliderViewMode;
         private readonly GeneratorsView _generatorsView;
+        private readonly LogView _logView;
 
         private readonly CompositeDisposable _disposables;
 
@@ -186,9 +191,8 @@ namespace BH.Services.GameEditor.Views
             EditorCommandRegistry commands, SearchPaletteView searchPaletteView,
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
             DangerousActionView dangerousActionView, BusyGateService busy,
-            VisualElement root) : base(root)
+            EditorReadOnlyService readOnly, VisualElement root) : base(root)
         {
-
             _interopReportView = interopReportView;
             _dangerousActionView = dangerousActionView;
             _commands = commands;
@@ -199,6 +203,7 @@ namespace BH.Services.GameEditor.Views
             _contextMenuView = contextMenuView;
             _selectionSummary = selectionSummary;
             _pingSelection = pingSelection;
+            _readOnly = readOnly;
             _controls = controls;
             _gameData = gameData;
             _playerService = playerService;
@@ -225,6 +230,7 @@ namespace BH.Services.GameEditor.Views
             _gridMode = gridMode;
             _colliderViewMode = colliderViewMode;
             _generatorsView = generatorsView;
+            _logView = logView;
 
             _settingsLevel = root.Q<Button>("level-settings");
             _settingsEditor = root.Q<Button>("editor-settings");
@@ -249,13 +255,14 @@ namespace BH.Services.GameEditor.Views
 
             _playerInputIndicator = root.Q<VisualElement>("player-input-indicator");
 
-            _addShape = root.Q<Button>("add-shape");
-            _addEffect = root.Q<Button>("add-effect");
-            _addText = root.Q<Button>("add-text");
-            _addRect = root.Q<Button>("add-rect");
-            _addPrefab = root.Q<Button>("add-prefab");
-            _addAudio = root.Q<Button>("add-audio");
+            _leftPanel = root.Q<VisualElement>("left-panel");
+            _rightPanel = root.Q<VisualElement>("right-panel");
+            _bottomPanel = root.Q<VisualElement>("bottom-panel");
+            _readOnlyIndicator = root.Q<VisualElement>("editor-readonly-indicator");
+
+            _addObject = root.Q<Button>("add-object");
             _openGenerators = root.Q<Button>("open-generators");
+            _consoleOpen = root.Q<Button>("console-open");
             _prefabModeStatus = root.Q<Button>("prefab-mode-status");
             _multiSelectStatus = root.Q<Button>("multi-select-status");
 
@@ -349,13 +356,9 @@ namespace BH.Services.GameEditor.Views
             _searchContent.SubscribeCallback<ClickEvent>(OnSearchContentClicked).AddTo(_disposables);
             _searchCommands.SubscribeCallback<ClickEvent>(OnSearchCommandsClicked).AddTo(_disposables);
 
-            _addShape.SubscribeCallback<ClickEvent>(OnAddShape).AddTo(_disposables);
-            _addEffect.SubscribeCallback<ClickEvent>(OnAddEffect).AddTo(_disposables);
-            _addText.SubscribeCallback<ClickEvent>(OnAddText).AddTo(_disposables);
-            _addRect.SubscribeCallback<ClickEvent>(OnAddRect).AddTo(_disposables);
-            _addPrefab.SubscribeCallback<ClickEvent>(OnAddPrefab).AddTo(_disposables);
-            _addAudio.SubscribeCallback<ClickEvent>(OnAddAudio).AddTo(_disposables);
+            _addObject.SubscribeCallback<ClickEvent>(OnAddObject).AddTo(_disposables);
             _openGenerators.SubscribeCallback<ClickEvent>(OnOpenGenerators).AddTo(_disposables);
+            _consoleOpen.SubscribeCallback<ClickEvent>(OnConsoleOpenClicked).AddTo(_disposables);
 
             RegisterCommands();
 
@@ -449,6 +452,8 @@ namespace BH.Services.GameEditor.Views
             _timelineProgress.SubscribeCallbackValue(SetTimelineProgress).AddTo(_disposables);
 
             _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedo()).AddTo(_disposables);
+            _readOnly.Changed.Subscribe(ApplyReadOnly).AddTo(_disposables);
+            ApplyReadOnly(_readOnly.IsReadOnly);
             UpdateUndoRedo();
 
             _keybindings.On(ShortcutId.EditorPlayPause).Subscribe(_ => OnSpacePerformed()).AddTo(_disposables);
@@ -614,14 +619,16 @@ namespace BH.Services.GameEditor.Views
         private void OnPasteClicked(ClickEvent evt) => _clipboard.Paste();
         private void OnDuplicateClicked(ClickEvent evt) => _clipboard.Duplicate();
         private void OnClipboardOpenClicked(ClickEvent evt) => _clipboardView.Open();
+        private void OnConsoleOpenClicked(ClickEvent evt) => _logView.Open();
 
         // Same shape as RefreshMultiSelectStatus, and for the same reason: this is polled as well as
         // pushed (the answer changes with the active TAB, not only with the selection), and a
         // per-frame write into UI Toolkit is layout plus text shaping even when nothing moved.
         private void RefreshClipboardStatus()
         {
-            var canCopy = _clipboard.CanCopy;
-            var canPaste = _clipboard.CanPaste;
+            var editable = !_readOnly.IsReadOnly;
+            var canCopy = _clipboard.CanCopy && editable;
+            var canPaste = _clipboard.CanPaste && editable;
             // Nullable so the very first pass always writes - a plain bool starts at false, which is
             // also the correct answer on an empty selection, and the buttons would keep whatever
             // enabled state the UXML happened to give them.
@@ -740,6 +747,8 @@ namespace BH.Services.GameEditor.Views
 
             _commands.Register(EditorCommandIds.OpenGenerators, "Open Generators",
                 () => _generatorsView.Open(), EditorCommandIds.Category.Level);
+            _commands.Register(EditorCommandIds.OpenConsole, "Open Console",
+                () => _logView.Open(), EditorCommandIds.Category.View);
             _commands.Register(EditorCommandIds.OpenLevelSettings, "Open Level Settings",
                 () => Manager.Show<LevelSettingsView>(), EditorCommandIds.Category.Level);
             _commands.Register(EditorCommandIds.OpenEditorSettings, "Open Editor Settings",
@@ -918,6 +927,39 @@ namespace BH.Services.GameEditor.Views
             _gizmosPivot.SetCheckedPseudoState(mode == GizmosMode.Pivot);
         }
 
+        // THE SIX "+" BUTTONS ARE ONE BUTTON NOW. Each of them drew the same Plus icon with a small
+        // glyph in a corner, so the toolbar carried six identical-looking controls and a legend the
+        // author had to learn before any of them said what it made - six slots spent to say "create",
+        // once. The menu says the same six things in words, at the cost of one extra press.
+        //
+        // Its rows are the REGISTERED COMMANDS rather than direct calls, so this menu, the command
+        // palette and any shortcut bound to one of them cannot end up naming the same action
+        // differently - the same reason the viewport's own menu takes its selection row from there.
+        // Audio is behind a separator because it is the one row that does not make an OBJECT: it adds
+        // a track to the audio timeline, which is a different place to look afterwards.
+        private void OnAddObject(ClickEvent evt)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            _addMenuItems.Clear();
+            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddRect));
+            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddShape));
+            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddEffect));
+            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddText));
+            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddPrefab));
+            _addMenuItems.Add(ContextMenuItem.Separator());
+            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddAudio));
+
+            // Anchored under the button rather than at the press, so it drops like a dropdown and
+            // opens in the same place wherever inside the button the author happened to click. The
+            // menu still flips itself at a screen edge (AnchoredPopupLayoutMath). Nothing here acts on
+            // a position, so the anchor's surface half is the same number - unlike the viewport's menu,
+            // these create at the playhead and under the selection, exactly as the buttons did.
+            var bound = _addObject.worldBound;
+            var anchor = new float2(bound.xMin, bound.yMax);
+            _contextMenuView.Open(new ContextMenuAnchor(anchor, anchor), _addMenuItems);
+        }
+
         private void OnAddShape(ClickEvent evt)
         {
             var operation = _operationPool.Get<OpLevelCreateShapeObject>();
@@ -1031,8 +1073,36 @@ namespace BH.Services.GameEditor.Views
 
         private void UpdateUndoRedo()
         {
-            _undo.SetEnabled(_operationBuffer.CanUndo);
-            _redo.SetEnabled(_operationBuffer.CanRedo);
+            var editable = !_readOnly.IsReadOnly;
+            _undo.SetEnabled(_operationBuffer.CanUndo && editable);
+            _redo.SetEnabled(_operationBuffer.CanRedo && editable);
+        }
+
+        // READ-ONLY IS THE AFFORDANCE, NOT THE GATE. Everything that writes to a level is already
+        // refused by LevelEditor.IsLocked, which is what a keybinding and the command palette hit
+        // too; this only makes the refusal visible, so no control looks pressable while it is not.
+        //
+        // The viewport and the transport are deliberately LEFT ALONE. The mode exists so a history
+        // jump can be watched, and a jump nobody can pan, zoom or scrub through is a loading screen
+        // with extra steps.
+        //
+        // Folded into the existing writers rather than added beside them: Save greys itself off the
+        // busy slot (BusyButtonView), undo/redo and the clipboard buttons already have one writer
+        // each, and a second one would fight it in both directions - the trap BusyButtonView's own
+        // `available` parameter exists to avoid.
+        private void ApplyReadOnly(bool readOnly)
+        {
+            _leftPanel?.SetEnabled(!readOnly);
+            _rightPanel?.SetEnabled(!readOnly);
+            _bottomPanel?.SetEnabled(!readOnly);
+
+            _addObject.SetEnabled(!readOnly);
+            _openGenerators.SetEnabled(!readOnly);
+
+            if (_readOnlyIndicator != null)
+                _readOnlyIndicator.style.display = readOnly ? DisplayStyle.Flex : DisplayStyle.None;
+
+            UpdateUndoRedo();
         }
     }
 }

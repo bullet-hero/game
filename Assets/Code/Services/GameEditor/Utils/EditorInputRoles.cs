@@ -2,7 +2,6 @@
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.GameEditor.Services;
 using UnityEngine.UIElements;
-
 using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
 
 namespace BH.Services.GameEditor.Utils
@@ -122,6 +121,7 @@ namespace BH.Services.GameEditor.Utils
 
         /// <summary>PointerDownEvent.button, which carries no enum of its own.</summary>
         public const int LeftButton = 0;
+
         public const int RightButton = 1;
         public const int MiddleButton = 2;
 
@@ -171,17 +171,27 @@ namespace BH.Services.GameEditor.Utils
             return PressRole.ContextMenu;
         }
 
-        // A hold is the touch counterpart of the secondary press, and only of that: a mouse and a pen
-        // already have a button for it, and giving them a second, slower way in would make every
-        // paused drag open a menu. In the viewport a held finger belongs to the avatar for the same
-        // reason every other touch there does - ResolveViewportRoles denies it all three roles, and a
-        // menu opening on a surface that ignores taps would be the one thing still answering.
+        // A hold opens the menu on EVERY pointer, and letting the mouse in was a deliberate reversal:
+        // this table used to give it None on the grounds that it already has a second button, and that
+        // a slower way in would open a menu on every paused drag. The gesture is the one thing a phone
+        // teaches that a desktop then denies, and an author who learned it on one device was told it
+        // does not exist on the other. The cost is real and is bounded by exactly one number - a press
+        // that sits still for EditorSettings.LongPressDelay before it starts dragging opens a menu it
+        // did not ask for, and LongPressMoveThreshold is what decides how still "still" is - so those
+        // two are the knobs this gesture is tuned by, on every pointer at once.
+        //
+        // In the viewport a held FINGER belongs to the avatar for the same reason every other touch
+        // there does - ResolveViewportRoles denies it all three roles, and a menu opening on a surface
+        // that ignores taps would be the one thing still answering. A mouse keeps all three whatever
+        // the avatar is doing, since the avatar takes the SECONDARY button and never the primary one,
+        // so its hold stays - and while a preview player is up it is the only way into the viewport's
+        // menu that is left, the right-click one being steering by then.
 
         /// <summary> What holding a pointer still on <paramref name="surface"/> does. </summary>
         public static HoldRole ResolveHold(EditorSurface surface, string pointerType, bool avatarActive)
         {
-            if (pointerType != PointerType.touch) return HoldRole.None;
-            if (surface == EditorSurface.Viewport && avatarActive) return HoldRole.None;
+            if (pointerType == PointerType.touch && surface == EditorSurface.Viewport && avatarActive)
+                return HoldRole.None;
 
             return HoldRole.ContextMenu;
         }

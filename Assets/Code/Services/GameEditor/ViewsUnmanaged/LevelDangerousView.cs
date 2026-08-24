@@ -49,6 +49,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly InteropReportView _interopReport;
         private readonly Button _afterBeatExport;
         private readonly Label _afterBeatExportStatus;
+        private readonly BusyButtonView _afterBeatExportBusy;
+
+        private readonly BusyGateService _busy;
 
         private readonly LevelPackageService _packages;
         private readonly DropdownField _packageMode;
@@ -117,6 +120,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _protectStatus = root.Q<Label>("protect-level-status");
             _protectApply = root.Q<Button>("protect-level-apply");
 
+            _busy = busy;
+
             _deleteLevelRunner = new AsyncRunner<ClickEvent>(DeleteLevel);
             _levelFormatRunner = new AsyncRunner<ClickEvent>(SaveLevelFormat);
             _metadataFormatRunner = new AsyncRunner<ClickEvent>(SaveMetadataFormat);
@@ -125,8 +130,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelFormatBusy = new BusyButtonView(busy, _levelFormatSave);
             _metadataFormatBusy = new BusyButtonView(busy, _metadataFormatSave);
 
+            // These two are the only buttons on this panel that can be unusable for a reason of their
+            // own (neither export exists off-platform), so they are the two that hand their
+            // availability to the wrapper instead of writing `SetEnabled` beside it - see
+            // BusyButtonView's own header for what the two writers did to each other.
+            _afterBeatExportBusy = new BusyButtonView(busy, _afterBeatExport,
+                () => _afterBeatFolders.IsSupported);
+
             _packageExportRunner = new AsyncRunner<ClickEvent>(ExportPackage);
-            _packageExportBusy = new BusyButtonView(busy, _packageExport);
+            _packageExportBusy = new BusyButtonView(busy, _packageExport, () => _packages.IsSupported);
 
             _protectRunner = new AsyncRunner<ClickEvent>(ApplyProtection);
             _protectBusy = new BusyButtonView(busy, _protectApply);
@@ -152,6 +164,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _deleteBusy.Register().AddTo(_disposables);
             _levelFormatBusy.Register().AddTo(_disposables);
             _metadataFormatBusy.Register().AddTo(_disposables);
+            _afterBeatExportBusy.Register().AddTo(_disposables);
             _packageExportBusy.Register().AddTo(_disposables);
             _protectBusy.Register().AddTo(_disposables);
 
@@ -176,12 +189,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelFormat.index = SerializationModeUtils.ToIndex(_gameData.MetaInfo.LevelFormat);
             _metadataFormat.index = SerializationModeUtils.ToIndex(_gameData.MetaInfo.MetaFormat);
 
-            _afterBeatExport.SetEnabled(_afterBeatFolders.IsSupported);
+            // Only the two STATUS lines are written here; whether either button is usable is its
+            // BusyButtonView's answer now, and asking it to re-apply is how this screen says so.
+            _afterBeatExportBusy.Refresh();
             _afterBeatExportStatus.text = _afterBeatFolders.IsSupported
                 ? string.Empty
                 : "Not available on this platform";
 
-            _packageExport.SetEnabled(_packages.IsSupported);
+            _packageExportBusy.Refresh();
             _packageStatus.text = _packages.IsSupported
                 ? string.Empty
                 : "Not available on this platform";
@@ -290,9 +305,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // reason the format dropdowns do: it touches FILES rather than content, and it writes them
         // somewhere outside the game's own folders. What it CANNOT carry is not a footnote - the
         // console gets the one line that says how much, and the report window gets what.
+        // It TAKES the busy slot rather than only checking it, for the reason every other write path
+        // here does: a disabled button is an affordance and nothing more, and this one is reachable
+        // while a save is already running through any path that does not go near it. The whole write
+        // is synchronous, so the slot is held for exactly as long as the native picker and the write
+        // take - what it buys is the other direction, a save that cannot start underneath an export.
         private void ExportToAfterBeat(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
 
             var folder = _afterBeatFolders.PickAndWrite(_gameData.Level, _gameData.MetaInfo.Meta, out var report);
             if (string.IsNullOrEmpty(folder))

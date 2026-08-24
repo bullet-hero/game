@@ -44,7 +44,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   metadata/resources).
 - **ViewsUnmanaged/** — sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   their own parent, e.g. a `TabView` or a modal open/close call) — hierarchy view, camera input,
-  log/notifications, level create/open, level metadata/resources tabs, `BeatPanelView` (the left
+  log/notifications, level create/open, level metadata/resources tabs,
+  `LevelHistoryView` (the Level Settings **History** tab - the session's operation tree drawn like a
+  git log, newest first, one column per branch, with a click walking the level to that node; rows
+  are hand-built and virtualized by a stock `ListView`, and `HistoryGraphCell` paints ONE row's lanes
+  so nothing off screen is drawn and no single `Painter2D` mesh approaches the 65535-vertex cap
+  `AudioWaveformElement`'s header records), `BeatPanelView` (the left
   panel's third tab: tap a tempo in, commit the taps as one segment, create/clear segments, and a
   list that selects and focuses one — it lives here rather than in the inspector because tapping
   happens while nothing is selected yet, and must not be trapped behind a modal), `ClipboardView` (the
@@ -347,7 +352,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   press from answering differently per call),
   `RawTouchedPathsTests` (the override dot's whole state - the ancestor half is the part worth pinning,
   since a change down a collapsed branch is otherwise invisible; `RawEditService` itself stays out of
-  reach, being `GameData`/`LevelEditor`-bound exactly like `LevelRulesService`). Per root CLAUDE.md's Testing section, `Models`/`Utils`
+  reach, being `GameData`/`LevelEditor`-bound exactly like `LevelRulesService`),
+  `HistoryGraphLayoutTests` (the History tab's git-graph layout: newest-first order, which lanes
+  cross a row, and the row that emits the bend where a branch rejoins its parent - the layout is a
+  plain static class precisely so it is reachable at all, the rule `ShapeMeshGraph`'s header
+  records) and `EditorReadOnlyServiceTests` (nesting by count, and that a refused `Execute` RELEASES
+  the operation it was handed rather than leaking it out of the pool). Per root CLAUDE.md's Testing section, `Models`/`Utils`
   stay the highest-value target here — `AngleUnits`, `KeyTrackModificationPaths`, `LocalTracks`/
   `EventTracks` and `TimelineRulerMath` are the obvious next candidates.
 
@@ -413,6 +423,20 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   save path was rewritten to avoid. It only waits for the slot, since a load or a delete is
   repointing the level underneath it.
 
+- `LevelDirtyService` + `UnsavedChangesGuard` + `ViewsUnmanaged/UnsavedChangesView` — the one gate in
+  front of every level SWAP. `LevelDirtyService` answers "are there edits the file on disk does not
+  have" off `OperationBuffer.BufferUpdated`, cleared by `EditorService.LevelOpened`/`LevelSaved` — the
+  same three signals `AutosaveService` uses, deliberately NOT the same flag: autosave clears its own
+  when it takes a SNAPSHOT, and a backup leaves the level exactly as unsaved as it was.
+  `UnsavedChangesGuard.ConfirmReplaceAsync` is what both the level browser (`EditorLevelsView`) and
+  the create-level screen (`EditorCreateLevelView`) call before they throw the open level away; the
+  modal has **three** answers and **Save means save and STOP** — an author reaching for it is saying
+  "not yet", and going on to open the other level anyway would take the second decision for them.
+  Discard is the red button (`btn-dangerous1`) and the only one that loses work. The modal is ONE view
+  over `unsaved-changes` in `EditorSettingsScreen.uxml` (both askers live inside that screen and in
+  this assembly, unlike `LevelPassphraseView`'s two copies), `AddChild`ed by `EditorSettingsView` for
+  the same reason every unmanaged view here is, and its four labels are filled through
+  `LocalizedBinder` rather than bound in the `.uxml` — hence `runtime-text` on all four.
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab
   each is on + whether the two full-screen settings screens are up; also computes `PlayData`'s
   loop range (local-object loop vs. whole-level loop) every tick.
@@ -550,6 +574,31 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   - After a commit it reports a resource-id drift to `UserLogger` as **information, not a warning about
     the data**: `AddLevel` does not rebuild `RegistryManager`, so textures/fonts/audio keep resolving
     against ids the level no longer uses until a reload. See `GameEditor`'s `LevelSnapshotOperation`.
+- **`EditorReadOnlyService` + `OperationHistoryJumpService` — the History tab's engine.** The tab
+  (`ViewsUnmanaged/LevelHistoryView`) draws `GameEditor`'s `OperationGraph`; clicking a row walks the
+  level to that node. Four decisions carry it:
+  - **The walk runs ONE OPERATION PER FRAME** (`UseFrameBudget`, a `const bool` to switch to a
+    per-frame time budget instead). Every step fires `UndoApplied`/`RedoApplied`, which reaches
+    `PlayerService.ForceUpdate` through `EditorService`, so the level visibly re-simulates between
+    steps and a jump reads as the level rewinding rather than as a freeze. It is also honest about
+    the cost: `AnyApplied` has ~28 subscribers, several of which rebuild wholesale.
+  - **The loop lives here and not in `LevelEditor` for a mechanical reason**: applying takes
+    `ref LevelState`, and a `ref` parameter cannot cross an `await`. So the driver sits where
+    `GameData` does and calls `EditorExtensions.TryStepJump(target, gameData)` once per frame —
+    exactly the shape `EditorExtensions.Undo(editor, gameData)` already had.
+  - **The editor goes READ-ONLY rather than being blocked.** A full-screen panel would hide the very
+    thing being watched. The hard gate is `LevelEditor.IsLocked`, set by `EditorReadOnlyService`
+    (sessions nest by counting, `LoadingScreenService`'s shape) — everything that writes passes
+    through Execute/Undo/Redo, so one flag covers keybindings, the command palette and a gizmo drag
+    committing on release. `EditorView` and `LevelSettingsView` only make the refusal VISIBLE, and
+    they fold it into the existing writers rather than adding a second one (`UpdateUndoRedo`,
+    `RefreshClipboardStatus`) — the trap `BusyButtonView`'s own `available` parameter exists to
+    avoid. **`input-camera` and the transport stay enabled**: panning, zooming and scrubbing are what
+    "still interactive" means here.
+  - **The busy slot is held too**, which is what keeps `AutosaveService` (already checking `IsBusy`)
+    from writing mid-walk and makes a concurrent Ctrl+S refuse silently. **Cancel is safe by
+    construction**: every step lands on a real node, so a stopped walk is an ordinary position rather
+    than a half-state — nothing is unwound.
 - `AudioSelectionService` — `SelectionService`'s analog scoped to `AudioId`, drives
   `AudioTimelineView` and the Audio inspector tab.
 - `MultiSelectModeService` — the multi-selection mode. **Ctrl is the only modifier**, everywhere:
@@ -1057,10 +1106,15 @@ adding any gesture to this screen.
   - **The preview avatar is the only thing that redistributes ownership, and it reaches exactly one
     surface.** With an avatar up, the viewport's secondary press is steering and a held finger there
     is nothing; everywhere else both are the menu, whatever the viewport is doing.
-  - **A hold is the finger's secondary press, and only that.** A mouse and a pen already have a
-    button, so `ResolveHold` gives them `None` - a second, slower way in would open a menu on every
-    paused drag. `HoldRole.MultiSelect` is kept in the enum with no branch returning it, as the
-    record of what a hold used to do.
+  - **A hold opens the menu on every pointer, mouse included.** It used to be the finger's secondary
+    press and only that (`ResolveHold` answered `None` for a mouse and a pen, on the grounds that a
+    second, slower way in opens a menu on every paused drag); the gesture is now the same on a phone
+    and on a desktop, and that cost is real - `EditorSettings.LongPressDelay` and
+    `LongPressMoveThreshold` are the two numbers it is tuned by. The one exception is a held FINGER
+    in the viewport while the preview avatar exists; a mouse keeps its hold there, since the avatar
+    takes the secondary button and the hold is then the only way into that surface's menu.
+    `HoldRole.MultiSelect` is kept in the enum with no branch returning it, as the record of what a
+    hold used to do.
 - `ViewsUnmanaged/ContextMenuView` — the one menu, hosted by `context-menu-view` declared **last** in
   `EditorScreen.uxml` (over every modal - a menu is opened ON something). It used to live inside
   `BaseTimelineView`, which is exactly why it could never leave the bottom panel: an absolutely-
@@ -1357,6 +1411,21 @@ adding a generator means adding a class in the SDK and nothing at all here.
   `KeyTrackModificationPaths`), and revert through `OpLevelObjectRemoveModifications`/
   `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
   operation's own `ModificationPath` — never by UI code writing `placement.Modifications` directly.
+- **Creating an object is ONE toolbar button, not six.** `add-shape`/`add-effect`/`add-text`/
+  `add-rect`/`add-prefab`/`add-audio` were six copies of the same Plus icon with a different corner
+  glyph — six slots spent saying "create" once, plus a legend to learn. `add-object` opens the shared
+  context menu instead (`EditorView.OnAddObject`), anchored under the button so it drops like a
+  dropdown, and its rows are `ContextMenuItem.OfCommand` over the six `EditorCommandIds.AddXxx` that
+  the palette and the shortcuts already run — so nothing here can name an action differently from the
+  rest of the editor. Audio sits behind a separator: it is the one row that adds a TRACK rather than
+  an object.
+- **A write that greys a button gets its availability THROUGH `BusyButtonView`, never beside it.**
+  That wrapper takes an optional `available` predicate and exposes `Refresh()` for when the answer
+  changes (`LevelDangerousView`'s two exports, `EditorCreateLevelView`'s Create). A screen calling
+  `SetEnabled` itself alongside one is the bug that shape exists to remove: the two writers overwrote
+  each other, so a panel refreshed mid-save re-enabled a greyed button and the release at the end of
+  a write enabled one that was never usable on this platform. The level browser has no button at all —
+  a level is opened by choosing a row — so `EditorLevelsView` disables the whole `ListView` instead.
 - **The `multi-select-status` toolbar button is one instance of ONE control, not a status line of its
   own** — label, checked state and action all come from `Services/SelectionSummaryService`, exactly as
   they do for the same control inside every context menu (see "Input ownership and the context menu").
