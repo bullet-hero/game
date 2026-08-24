@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Threading;
+using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Resources;
@@ -25,7 +26,8 @@ namespace BH.Core.Services.Loaders
         {
         }
 
-        public async UniTask<object> Load(string uri, ResourceType type, CancellationToken token)
+        public async UniTask<object> Load(string uri, ResourceType type, ResourceContext context,
+            CancellationToken token)
         {
             switch (type)
             {
@@ -41,13 +43,12 @@ namespace BH.Core.Services.Loaders
                 {
                     var textureBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
                     if (textureBytes == null) return null;
-                    
-                    var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
-                    {
-                        filterMode = FilterMode.Bilinear,
-                        wrapMode = TextureWrapMode.Clamp,
-                    };
-                    if (!texture.LoadImage(textureBytes))
+
+                    var plan = TextureLoadPlanner.Resolve(context.TextureKind, context.TextureSettings,
+                        ImageHeaderReader.Read(textureBytes));
+
+                    var texture = TextureDecoder.Decode(textureBytes, plan, uri);
+                    if (texture == null)
                     {
                         BHLogger.LogWarning<FileResourceLoader>($"Can't parse file to texture {uri}");
                         return null;
@@ -64,10 +65,11 @@ namespace BH.Core.Services.Loaders
                         BHLogger.LogWarning<FileResourceLoader>($"Cannot load audio with extension {extension}");
                         return null;
                     }
-                    
+
                     try
                     {
-                        using var request = ResourceUtils.CreateAudioClipRequest(ResourceUtils.ToFileUri(uri), audioType);
+                        using var request =
+                            ResourceUtils.CreateAudioClipRequest(ResourceUtils.ToFileUri(uri), audioType);
                         request.timeout = _defaultTimeout;
                         await request.SendWebRequest().ToUniTask(cancellationToken: token);
 
@@ -76,6 +78,7 @@ namespace BH.Core.Services.Loaders
                             BHLogger.LogWarning<FileResourceLoader>($"Can't load audio by uri {uri}");
                             return null;
                         }
+
                         return DownloadHandlerAudioClip.GetContent(request);
                     }
                     catch (OperationCanceledException)
@@ -84,7 +87,8 @@ namespace BH.Core.Services.Loaders
                     }
                     catch (Exception e)
                     {
-                        BHLogger.LogWarning<FileResourceLoader>($"Couldn't read file as audio, uri: {uri}, exception: {e}");
+                        BHLogger.LogWarning<FileResourceLoader>(
+                            $"Couldn't read file as audio, uri: {uri}, exception: {e}");
                         return null;
                     }
                 }
@@ -97,7 +101,7 @@ namespace BH.Core.Services.Loaders
                         BHLogger.LogWarning<FileResourceLoader>($"Can't load font with extension {extension}");
                         return null;
                     }
-                    
+
                     var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
                     if (fontBytes == null) return null;
 

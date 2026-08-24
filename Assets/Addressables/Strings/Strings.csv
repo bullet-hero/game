@@ -724,7 +724,7 @@ More: <link=""guide_licensing_overview""><color=#59A6FF>Licensing: the whole thi
 "hint_settings_interface-stats-alignment-x",23638127288508453,"","Where the readout sits horizontally: 0 is the left edge, 1 the right","","Где сводка стоит по горизонтали: 0 - левый край, 1 - правый",""
 "hint_settings_interface-stats-alignment-y",23638127288508454,"","Where the readout sits vertically: 0 is the top edge, 1 the bottom","","Где сводка стоит по вертикали: 0 - верхний край, 1 - нижний",""
 "hint_settings_game-editor-autosave",23638127288508455,"","Write a copy of the level on a timer. It never overwrites your saved level - the copies are a safety net, not a save","","Писать копию уровня по таймеру. Ваш сохранённый уровень она не перезаписывает: копии - это страховка, а не сохранение",""
-"hint_settings_game-editor-autosave-rate",23638127288508456,"","Minutes between automatic copies","","Сколько минут между автоматическими копиями",""
+"hint_settings_game-editor-autosave-rate",23638127288508456,"","Seconds between automatic copies","","Сколько секунд между автоматическими копиями",""
 "hint_settings_game-editor-max-autosave-files",23638127288508457,"","How many copies are kept. The oldest is dropped when the limit is reached","","Сколько копий хранится. При достижении предела самая старая удаляется",""
 "hint_settings_game-editor-camera-min-size",23638127288508458,"","How far the editor viewport may zoom in","","Насколько близко можно приблизить вьюпорт редактора",""
 "hint_settings_game-editor-camera-max-size",23638127288508459,"","How far the editor viewport may zoom out","","Насколько далеко можно отдалить вьюпорт редактора",""
@@ -2863,9 +2863,9 @@ Next: <link=""guide_licensing_where-to-take""><color=#59A6FF>Where to get resour
 Дальше: <link=""guide_licensing_where-to-take""><color=#59A6FF>Где брать ресурсы</color></link>, <link=""guide_craft_rhythm""><color=#59A6FF>Ритм и структура</color></link>",""
 "guide_resources_images-fonts_header",24360084808130568,"","Images and fonts","","Изображения и шрифты",""
 "guide_resources_images-fonts_summary",24360084808130569,"","What loads, what size is sensible, and why a built-in shape nearly always beats an image","","Что грузится, какой размер разумен и почему встроенная фигура почти всегда лучше картинки",""
-"guide_resources_images-fonts_body",24360084808130570,"","<b>Images.</b> Anything the engine can decode from a file's bytes loads, which in practice means <color=#D4B483>png</color> and <color=#D4B483>jpg</color>. The game imposes no size limit of its own - the hardware does. On Android the guaranteed floor is 4096, in practice it is usually 8192 to 16384, and a desktop PC can report 32768
+"guide_resources_images-fonts_body",24360084808130570,"","<b>Images.</b> Anything the engine can decode from a file's bytes loads, which in practice means <color=#D4B483>png</color> and <color=#D4B483>jpg</color>. The game imposes no limit on the FILE - the hardware does. On Android the guaranteed floor is 4096, in practice it is usually 8192 to 16384, and a desktop PC can report 32768
 
-<b>The real limit is memory, not that number.</b> An image is decoded into <color=#D4B483>RGBA32</color>, uncompressed and with no mipmaps, so it occupies width times height times 4 bytes, always:
+<b>The real limit is memory, not that number.</b> An image is decoded into raw pixels, so a <color=#D4B483>png</color> occupies width times height times 4 bytes, and a <color=#D4B483>jpg</color>, which cannot carry transparency at all, three:
 - 512 by 512 - 1 MB
 - 1024 by 1024 - 4 MB
 - 2048 by 2048 - 16 MB
@@ -2876,7 +2876,11 @@ Next: <link=""guide_licensing_where-to-take""><color=#59A6FF>Where to get resour
 
 <color=#7FC97F><b>Recommendation:</b></color> treat 2048 as the ceiling for a mobile level and 4096 as the ceiling at all
 
-<b>There are no mipmaps, and that changes the conclusion.</b> Without them an image scaled down on screen does not smooth, it shimmers. A 4096 image occupying 200 pixels on screen looks worse than the same image resized to 256 beforehand, and costs 256 times the memory
+<b>What the device does with those numbers is the player's setting, not yours.</b> Every player's graphics settings carry three of them: whether images are packed into a compressed format as they load, the largest side one may occupy in memory, and whether reduced copies are built for drawing small. Compression divides the numbers above by four to eight, and the size cap divides them by the square of every step down. A phone compresses and caps at 2048 by default, a desktop keeps the full image and caps at 4096
+
+<b>Your own half of that decision is one field on the image: what KIND of picture it is.</b> A photograph survives scaling and compression better than anything else, a drawing with hard edges survives them less well, and <color=#D4B483>pixel art</color> refuses both - it is never compressed, never mip-mapped and never smoothed, whatever the device would have preferred. The field sits beside the image in the resources list, and it says what the picture IS rather than what to do with it - the doing is the player's
+
+<b>Mip-maps are what stop a small image from shimmering.</b> They are reduced copies the device draws instead of the full picture while it is small on screen, and they cost a third more memory. Without them - a player can turn them off, and pixel art never gets any - an image scaled down does not smooth, it crawls. A 4096 image occupying 200 pixels on screen still costs 256 times the memory of one resized to 256 beforehand
 
 <color=#7FC97F><b>Recommendation:</b></color> make the image roughly the size it will be on screen, rounded up to the next power of two
 
@@ -2890,9 +2894,9 @@ An image earns its place when what you need really is an image - a logo, a photo
 
 <color=#5EC8C8><b>Tip:</b></color> text also has a font cache - the set of characters prepared for drawing in advance. A generator rebuilds it from the text the level actually contains. Run it once the text stops changing
 
-Next: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</color></link>, <link=""guide_performance_mobile""><color=#59A6FF>Mobile devices</color></link>","","<b>Изображения.</b> Грузится всё, что движок умеет декодировать из байтов файла, на практике это <color=#D4B483>png</color> и <color=#D4B483>jpg</color>. Своего предела по размеру у игры нет, предел ставит железо. На Android гарантированный минимум 4096, на практике обычно 8192-16384, настольный ПК может сообщить и 32768
+Next: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</color></link>, <link=""guide_performance_mobile""><color=#59A6FF>Mobile devices</color></link>","","<b>Изображения.</b> Грузится всё, что движок умеет декодировать из байтов файла, на практике это <color=#D4B483>png</color> и <color=#D4B483>jpg</color>. Игра не ограничивает сам ФАЙЛ, ограничивает железо. На Android гарантированный минимум 4096, на практике обычно 8192-16384, настольный ПК может сообщить и 32768
 
-<b>Реальный предел не в этом числе, а в памяти.</b> Картинка декодируется в <color=#D4B483>RGBA32</color>, без сжатия и без мипмапов, то есть занимает ширину на высоту на 4 байта, всегда:
+<b>Реальный предел не в этом числе, а в памяти.</b> Картинка декодируется в сырые пиксели, поэтому <color=#D4B483>png</color> занимает ширину на высоту на 4 байта, а <color=#D4B483>jpg</color>, который вообще не умеет прозрачность, - три:
 - 512 на 512 - 1 МБ
 - 1024 на 1024 - 4 МБ
 - 2048 на 2048 - 16 МБ
@@ -2903,7 +2907,11 @@ Next: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 
 <color=#7FC97F><b>Рекомендация:</b></color> считайте 2048 потолком для мобильного уровня, а 4096 потолком вообще
 
-<b>Мипмапов нет, и это меняет вывод.</b> Без них картинка, уменьшенная на экране, не сглаживается, а рябит. Изображение 4096, занимающее на экране 200 пикселей, выглядит хуже, чем то же изображение, заранее уменьшенное до 256, и стоит в 256 раз больше памяти
+<b>Что устройство сделает с этими числами, решает игрок, а не вы.</b> В настройках графики каждого игрока есть три пункта: упаковывать ли картинки в сжатый формат при загрузке, какую наибольшую сторону они могут занимать в памяти и строить ли уменьшенные копии для мелкой отрисовки. Сжатие делит числа выше на четыре-восемь, предел размера делит их на квадрат каждого шага вниз. Телефон по умолчанию сжимает и режет по 2048, десктоп держит картинку целиком и режет по 4096
+
+<b>Ваша половина этого решения - одно поле у картинки: что на ней изображено.</b> Фотография переживает уменьшение и сжатие лучше всего, рисунок с резкими краями хуже, а <color=#D4B483>пиксель-арт</color> отказывается от обоих: он никогда не сжимается, не получает мип-карт и не сглаживается, что бы устройство ни предпочло. Поле стоит рядом с картинкой в списке ресурсов и говорит, ЧТО это за картинка, а не что с ней делать - делать будет игрок
+
+<b>Мип-карты - то, что не даёт мелкой картинке мерцать.</b> Это уменьшенные копии, которые устройство рисует вместо полной картинки, пока она мала на экране, и стоят они на треть больше памяти. Без них - игрок может их выключить, а пиксель-арт не получает их никогда - уменьшенная картинка не сглаживается, а рябит. Изображение 4096, занимающее на экране 200 пикселей, всё равно стоит в 256 раз больше памяти, чем оно же, уменьшенное заранее до 256
 
 <color=#7FC97F><b>Рекомендация:</b></color> делайте картинку примерно того размера, каким она будет на экране, округлив вверх до ближайшей степени двойки
 
@@ -3306,7 +3314,7 @@ Next: <link=""guide_performance_mobile""><color=#59A6FF>Mobile devices</color></
 <b>What sinks a phone first</b>, in order:
 1. Full-screen translucency in several layers
 2. Post-processing, Bloom above all - it scales with resolution rather than with the object count
-3. Large textures. A 4096 image is 64 MB of memory uncompressed, before anything is drawn
+3. Large textures. A 4096 image is 64 MB of memory before anything is drawn, and a quarter of that only if the player's own settings compress it
 4. Effects with a lot of particles
 5. And only then the number of shapes
 
@@ -3333,7 +3341,7 @@ Next: <link=""guide_craft_composition""><color=#59A6FF>Composition and the camer
 <b>Что сажает телефон первым</b>, по порядку:
 1. Полноэкранная полупрозрачность в несколько слоёв
 2. Постобработка, в первую очередь Bloom - он масштабируется от разрешения, а не от количества объектов
-3. Большие текстуры. Картинка 4096 это 64 МБ памяти без сжатия, ещё до того, как что-то нарисовано
+3. Большие текстуры. Картинка 4096 это 64 МБ памяти ещё до того, как что-то нарисовано, и вчетверо меньше только если настройки самого игрока её сожмут
 4. Эффекты с большим количеством частиц
 5. И только потом количество фигур
 
@@ -4090,3 +4098,199 @@ Next: <link=""guide_licensing_resource-meta""><color=#59A6FF>A resource's record
 <b>Как поделиться потом.</b> Официальный сервер, сайт и Steam Workshop. Вот тогда <link=""guide_licensing_overview""><color=#59A6FF>раздел про право</color></link> перестанет быть фоновым чтением и станет воротами
 
 Дальше: <link=""guide_licensing_resource-meta""><color=#59A6FF>Карточка ресурса</color></link>, <link=""guide_resources_folder-and-backups""><color=#59A6FF>Папка уровня и бэкапы</color></link>",""
+"settings_graphics-textures_title",24527283518693376,"","Textures","","Текстуры",""
+"settings_graphics-textures_compression",24527283552247808,"","Compression","","Сжатие",""
+"settings_graphics-textures-compression_tooltip",24527283556442112,"","Pack a level's images into a compressed format as they load. Four to eight times less memory per image, at the cost of block artefacts on gradients and hard edges. Auto compresses on phones, where memory is scarce, and keeps the full image on desktops. Read when a level loads, so it applies to the next one you open","","Упаковывать картинки уровня в сжатый формат при загрузке. В четыре-восемь раз меньше памяти на картинку ценой блочных артефактов на градиентах и резких краях. Авто сжимает на телефонах, где памяти мало, и держит картинку целиком на десктопах. Читается при загрузке уровня, поэтому действует со следующего открытого",""
+"settings_graphics-textures_size-limit",24527283556442113,"","Size Limit","","Предел размера",""
+"settings_graphics-textures-size-limit_tooltip",24527283556442114,"","The largest side an image may occupy in memory on this device. Anything bigger is scaled down as it loads, and the file on disk is never touched. Memory falls with the square of the side, so one step down saves more than compression does. Auto is 2048 on phones and 4096 on desktops","","Наибольшая сторона, которую картинка может занимать в памяти этого устройства. Всё, что больше, уменьшается при загрузке, а файл на диске не трогается. Память падает как квадрат стороны, поэтому шаг вниз экономит больше, чем сжатие. Авто это 2048 на телефонах и 4096 на десктопах",""
+"settings_graphics-textures_mipmaps",24527283556442115,"","Mipmaps","","Мип-карты",""
+"settings_graphics-textures-mipmaps_tooltip",24527283556442116,"","Build reduced copies of each image, so one drawn small does not shimmer as it moves. Costs a third more memory. Images their author marked as pixel art never get them","","Строить уменьшенные копии каждой картинки, чтобы нарисованная мелко не мерцала при движении. Стоит на треть больше памяти. Картинки, помеченные автором как пиксель-арт, их не получают",""
+"hint_settings_graphics-textures-compression",24527283556442117,"","Packs images into a <color=#D4B483>compressed</color> format at load. Four to eight times less memory, and block artefacts where a gradient or a hard edge meets a 4x4 block. Read when a level loads, not while one is open","","Упаковывает картинки в <color=#D4B483>сжатый</color> формат при загрузке. В четыре-восемь раз меньше памяти и блочные артефакты там, где градиент или резкий край попадает в блок 4x4. Читается при загрузке уровня, а не пока уровень открыт",""
+"hint_settings_graphics-textures-size-limit",24527283556442118,"","The cap on how large an image may be in memory here. Memory falls with the SQUARE of the side, so this saves more than compression, and it is the only one of the three that bounds what a level can cost at all","","Предел того, насколько большой может быть картинка в памяти этого устройства. Память падает как квадрат стороны, поэтому здесь экономится больше, чем на сжатии, и только этот пункт вообще ограничивает цену уровня",""
+"hint_settings_graphics-textures-mipmaps",24527283556442119,"","Reduced copies of each image, so one drawn small stops shimmering as it moves. A third more memory, and the only cure for that shimmer","","Уменьшенные копии каждой картинки, чтобы нарисованная мелко перестала мерцать при движении. На треть больше памяти, и другого лекарства от мерцания нет",""
+"level_resources_texture-kind",24527283556442120,"","What this image is - a photo, a drawing, pixel art. Purely artistic: it says what the picture IS, and each player's own graphics settings decide what their device does with pictures of that kind. Pixel art is never compressed, never mip-mapped and never smoothed","","Что это за картинка - фотография, рисунок, пиксель-арт. Чисто художественный выбор: он говорит, ЧТО изображено, а что с такими картинками сделает устройство, решают настройки графики каждого игрока. Пиксель-арт никогда не сжимается, не получает мип-карт и не сглаживается",""
+"op_level_texture_resource_kind",24527283556442121,"","Change Texture Kind","","Смена вида картинки",""
+"enum_texture-kind_auto",24527283556442122,"","Auto","","Авто",""
+"enum_texture-kind_photo",24527283556442123,"","Photo","","Фотография",""
+"enum_texture-kind_graphic",24527283556442124,"","Drawing","","Рисунок",""
+"enum_texture-kind_pixel-art",24527283556442125,"","Pixel Art","","Пиксель-арт",""
+"enum_texture-compression-mode_auto",24527283556442126,"","Auto","","Авто",""
+"enum_texture-compression-mode_off",24527283556442127,"","Off","","Выключено",""
+"enum_texture-compression-mode_on",24527283556442128,"","On","","Включено",""
+"enum_texture-mipmap-mode_auto",24527283556442129,"","Auto","","Авто",""
+"enum_texture-mipmap-mode_off",24527283556442130,"","Off","","Выключено",""
+"enum_texture-mipmap-mode_on",24527283556442131,"","On","","Включено",""
+"enum_texture-size-limit_auto",24527283556442132,"","Auto","","Авто",""
+"enum_texture-size-limit_unlimited",24527283556442133,"","Unlimited","","Без предела",""
+"enum_texture-size-limit_side1024",24527283556442134,"","1024","","1024",""
+"enum_texture-size-limit_side2048",24527283556442135,"","2048","","2048",""
+"enum_texture-size-limit_side4096",24527283556442136,"","4096","","4096",""
+"root_loading_reading",24532357041086464,"","Reading level","","Чтение уровня",""
+"root_loading_validating",24532357078835200,"","Checking level","","Проверка уровня",""
+"root_loading_resources",24532357078835201,"","Loading resources","","Загрузка ресурсов",""
+"root_loading_building",24532357078835202,"","Building level","","Сборка уровня",""
+"root_loading_saving",24532357078835203,"","Saving level","","Сохранение уровня",""
+"root_loading_creating",24532357078835204,"","Creating level","","Создание уровня",""
+"root_loading_deleting",24532357078835205,"","Deleting level","","Удаление уровня",""
+"editor_level_autosaved",24586637957652480,"","Backup written: {0}","","Записана резервная копия: {0}",""
+"editor_level_autosave-failed",24586637999595520,"","Backup failed, the level itself is untouched","","Не удалось записать резервную копию, сам уровень не пострадал",""
+"level_backups_open",24590575507333120,"","Restore from backup","","Восстановить из копии",""
+"level_backups_title",24590575549276160,"","Backups","","Резервные копии",""
+"level_backups_note",24590575549276161,"","Restoring replaces the open level with the copy you pick. What is on disk now is backed up first","","Восстановление заменит открытый уровень выбранной копией. То, что сейчас на диске, сначала уйдёт в копию",""
+"level_backups_refresh",24590575549276162,"","Refresh","","Обновить",""
+"level_backups_cancel",24590575549276163,"","Cancel","","Отмена",""
+"level_backups_empty",24590575549276164,"","No backups yet","","Копий пока нет",""
+"level_backups_confirm-title",24590575549276165,"","Restore backup","","Восстановление копии",""
+"level_backups_confirm-btn",24590575549276166,"","Restore","","Восстановить",""
+"level_backups_confirm-cancel",24590575549276167,"","Cancel","","Отмена",""
+"level_backups_confirm-message",24590575549276168,"","Replace the open level with {0}? Unsaved edits are lost - what is on disk now is backed up first","","Заменить открытый уровень на {0}? Несохранённые правки пропадут - то, что сейчас на диске, сначала уйдёт в копию",""
+"editor_level_backup-restored",24590575549276169,"","Restored from {0}","","Восстановлено из {0}",""
+"editor_level_backup-failed",24590575549276170,"","Restore failed, the level is unchanged","","Не удалось восстановить, уровень не изменён",""
+"hint_level_backups",24590575549276171,"","Every automatic copy of this level, newest first - the name is the moment it was taken. Nothing here is read until you pick one. Restoring replaces the level file on disk and reloads it, and the file it replaces is written to backups first, so a restore can itself be undone","","Все автоматические копии этого уровня, свежие сверху - имя файла и есть момент снятия. Пока вы не выберете копию, ничего не читается. Восстановление заменяет файл уровня на диске и перезагружает его, а заменяемый файл сначала уходит в копии, так что восстановление тоже можно откатить",""
+"settings_level-settings_export-package",24592663574470656,"","Export level","","Экспорт уровня",""
+"settings_level-settings_package-export",24592663704494080,"","Export","","Экспорт",""
+"settings_level-settings_package-passphrase",24592663704494081,"","Password","","Пароль",""
+"editor_package_exported",24592663704494082,"","Level exported: {0}","","Уровень экспортирован: {0}",""
+"editor_package_export-cancelled",24592663704494083,"","Export cancelled","","Экспорт отменён",""
+"editor_package_lossless",24592663704494084,"","Nothing was lost in the export","","При экспорте ничего не потеряно",""
+"editor_package_needs-passphrase",24592663704494085,"","This export mode needs a password","","Для этого режима экспорта нужен пароль",""
+"level_backups_open-folder",24596642236719104,"","Open Folder","","Открыть папку",""
+"gen_level_package",24597904739000320,"","Level Package","","Пакет уровня",""
+"hint_gen_level_package_header",24597904776749056,"","Import Level Package","","Импорт пакета уровня",""
+"hint_gen_level_package_body",24597904776749057,"","Opens a level packaged by this game - a .tar.gz, or a .tar.gz.gpg if it was closed with a passphrase - and builds a level out of what is inside it
+
+<color=#5EC8C8><b>Tip:</b></color> a package written by an older build opens as today's format. The document is migrated on the way in, so nothing has to be converted first
+
+<color=#E8B04B><b>Warning:</b></color> the imported level is given an id of its own by default, so it cannot overwrite a level already on this machine. Turn that off only to bring back a level this machine used to hold","","Открывает пакет уровня, собранный этой игрой - .tar.gz, а если он был закрыт паролем, то .tar.gz.gpg - и строит уровень из того, что внутри
+
+<color=#5EC8C8><b>Подсказка:</b></color> пакет из старой сборки откроется как сегодняшний формат. Документ мигрирует на входе, так что заранее ничего конвертировать не нужно
+
+<color=#E8B04B><b>Предупреждение:</b></color> импортированный уровень по умолчанию получает собственный id и не может перезаписать уровень, который уже есть на этой машине. Снимайте эту галку только чтобы вернуть уровень, который здесь когда-то был",""
+"gen_level_afterbeat",24599829047926784,"","Afterbeat Level","","Уровень Afterbeat",""
+"editor_protection_needed",24605247308554240,"","This level is protected - enter its password","","Уровень защищён - введите пароль",""
+"editor_protection_wrong",24605247400828928,"","Wrong password","","Неверный пароль",""
+"editor_protection_missing",24605247400828929,"","The level file is missing","","Файл уровня не найден",""
+"editor_protection_damaged",24605247400828930,"","The level file is damaged","","Файл уровня повреждён",""
+"editor_protection_set",24605247400828931,"","Level protected with a password","","Уровень защищён паролем",""
+"editor_protection_removed",24605247400828932,"","Password protection removed","","Защита паролем снята",""
+"level_passphrase_title",24607388899205120,"","This level is protected","","Уровень защищён",""
+"level_passphrase_open",24607389016645632,"","Open","","Открыть",""
+"level_passphrase_password",24607389016645633,"","Password","","Пароль",""
+"settings_level-settings_protect-level",24607389016645634,"","Protect level","","Защита уровня",""
+"settings_level-settings_protect-apply",24607389016645635,"","Apply","","Применить",""
+"settings_level-settings_protect-password",24607389016645636,"","New password (empty removes it)","","Новый пароль (пусто - снять защиту)",""
+"hint_editor_level-export_header",24607389016645637,"","Export level","","Экспорт уровня",""
+"hint_editor_level-export_body",24607389016645638,"","Writes this level somewhere outside the game, as a folder or as one archive file
+
+A package carries the level, its metadata and every file it uses - including a song that lives outside the level folder, which is copied in and re-pointed at the package
+
+<b>Folder</b> - the same shape a level has on disk. Zip it, send it, unzip it
+<b>Archive</b> - one <color=#D4B483>.tar.gz</color>, opened by any archiver
+<b>With a password</b> - one <color=#D4B483>.tar.gz.gpg</color>, opened by gpg
+
+<color=#5EC8C8><b>Tip:</b></color> anything that could not travel - a resource behind a URL, a file nothing references - is listed in the report afterwards
+
+<color=#E8B04B><b>Warning:</b></color> a password protects the content in transit and from casual copying. It is not DRM: anyone holding the file and the password can always open it","","Записывает уровень наружу - папкой или одним архивом
+
+Пакет несёт сам уровень, его метаданные и все используемые файлы, включая песню, которая лежит вне папки уровня: она копируется внутрь, а ссылка переписывается на пакет
+
+<b>Папка</b> - та же форма, в которой уровень лежит на диске. Заархивируйте, отправьте, распакуйте
+<b>Архив</b> - один <color=#D4B483>.tar.gz</color>, открывается любым архиватором
+<b>С паролем</b> - один <color=#D4B483>.tar.gz.gpg</color>, открывается gpg
+
+<color=#5EC8C8><b>Совет:</b></color> всё, что не смогло уехать - ресурс по ссылке, файл, на который никто не ссылается - перечислено в отчёте после экспорта
+
+<color=#E8B04B><b>Внимание:</b></color> пароль защищает содержимое в пересылке и от случайного копирования. Это не DRM: у кого есть файл и пароль, тот всегда его откроет",""
+"hint_editor_level-protection_header",24607389016645639,"","Protect level","","Защита уровня",""
+"hint_editor_level-protection_body",24607389016645640,"","Keeps this level's own document encrypted on disk, so opening it asks for a password
+
+What is protected is the <b>content</b> - objects, keyframes, themes. The metadata, the cover and the media stay readable, so the level browser still draws the card without the password
+
+The password is asked once per session and kept in memory only - never written anywhere, so autosave keeps working
+
+Leave the field empty and press Apply to remove the protection
+
+<color=#E86A5A><b>Caution:</b></color> nothing here can recover a forgotten password. There is no key kept anywhere and no way back into the file without it","","Держит документ уровня зашифрованным на диске, так что открытие спрашивает пароль
+
+Защищается <b>содержимое</b> - объекты, ключи, темы. Метаданные, обложка и медиа остаются читаемыми, поэтому браузер уровней рисует карточку и без пароля
+
+Пароль спрашивают один раз за сессию и держат только в памяти - он никуда не записывается, поэтому автосохранение продолжает работать
+
+Оставьте поле пустым и нажмите ""Применить"", чтобы снять защиту
+
+<color=#E86A5A><b>Осторожно:</b></color> забытый пароль здесь не восстановить. Никакого ключа нигде не хранится, и обратного пути в файл без него нет",""
+"guide_workflow_sharing_header",24619182896177152,"","Sharing a level by hand","","Как поделиться уровнем вручную",""
+"guide_workflow_sharing_summary",24619182959091712,"","What a package carries, the three shapes it can take, and the tar and gpg lines that make and open each of them","","Что несёт в себе пакет, в каких трёх видах он бывает и какими строчками tar и gpg создать и открыть каждый",""
+"guide_workflow_sharing_body",24619182959091713,"","A level is a folder of files, and a package is that folder made portable. Everything the level uses travels with it - the song, the images, the cover - so unpacking one on another machine gives a level that plays
+
+There are three shapes, and each opens with tools that already exist on the other side:
+<color=#D4B483>level.json.gpg</color> - the level document alone, behind a password, sitting in the level folder
+<color=#D4B483>LEVEL_FOLDER.tar.gz</color> - the whole folder as one archive. Explorer, 7-Zip, Keka and Ark all open it
+<color=#D4B483>LEVEL_FOLDER.tar.gz.gpg</color> - the same archive behind a password
+
+What cannot travel is a resource the level fetches from a link. It is left pointing where it points and the export report names it. A file lying in the level folder that nothing references is not packed either, and the report counts those
+
+Encrypt the level document. It writes <color=#D4B483>level.json.gpg</color> beside the original and leaves the original where it is, so delete it yourself once you have checked the result:
+<color=#D4B483>gpg -c --cipher-algo AES256 --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD level.json</color>
+
+Decrypt it back. The document is written out under its own name again, and the encrypted file stays:
+<color=#D4B483>gpg -d --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD level.json.gpg > level.json</color>
+
+Pack the level folder into one archive. The folder is packed from the inside, so the archive holds the level's own files rather than a folder containing them:
+<color=#D4B483>tar -czf LEVEL_FOLDER.tar.gz -C LEVEL_FOLDER .</color>
+
+Make the folder to unpack into. Both unpacking lines below need it to exist already, because tar will not create it - and the same line works in cmd, in PowerShell and in a terminal on Mac or Linux:
+<color=#D4B483>mkdir LEVEL_FOLDER</color>
+
+Unpack the archive into it:
+<color=#D4B483>tar -xzf LEVEL_FOLDER.tar.gz -C LEVEL_FOLDER</color>
+
+Pack and encrypt in one pass. Nothing is written between the two steps, so an unprotected archive never touches the disk at all:
+<color=#D4B483>tar -czf - -C LEVEL_FOLDER . | gpg -c --cipher-algo AES256 --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD -o LEVEL_FOLDER.tar.gz.gpg</color>
+
+Decrypt and unpack that one back into the same folder:
+<color=#D4B483>gpg -d --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD LEVEL_FOLDER.tar.gz.gpg | tar -xz -C LEVEL_FOLDER</color>
+
+Two things are placeholders. <color=#D4B483>LEVEL_FOLDER</color> is the level's own folder name, which is its id - the long string of digits and letters the folder in <color=#D4B483>levels</color> is called. <color=#D4B483>YOUR_PASSWORD</color> is the password itself, and a password written into a command line stays in the shell history afterwards - drop <color=#D4B483>--batch --pinentry-mode loopback --passphrase YOUR_PASSWORD</color> from any of those lines and gpg asks for it on screen instead
+
+<color=#5EC8C8><b>Tip:</b></color> all of them work in both directions - what the game writes, gpg and tar open, and what gpg and tar make, the game reads. That is the whole reason for using standard tools instead of a format of our own
+
+<color=#E86A5A><b>Caution:</b></color> <b>A FORGOTTEN PASSWORD CANNOT BE RECOVERED</b>. No key is kept anywhere - not in the game, not in the file, not by the developers. There is no reset, no recovery and no way in. A level whose password is lost is lost with it, so write the password down somewhere before you close the editor
+
+More: <link=""guide_resources_folder-and-backups""><color=#59A6FF>The level folder and backups</color></link>, <link=""guide_workflow_safety""><color=#59A6FF>Not losing your work</color></link>","","Уровень - это папка файлов, а пакет - та же папка, сделанная переносимой. Всё, что уровень использует, едет вместе с ним: песня, картинки, обложка - поэтому распакованный на другой машине уровень сразу играется
+
+Видов три, и каждый открывается инструментами, которые на той стороне уже есть:
+<color=#D4B483>level.json.gpg</color> - только документ уровня, под паролем, лежит в папке уровня
+<color=#D4B483>LEVEL_FOLDER.tar.gz</color> - вся папка одним архивом. Его открывают Проводник, 7-Zip, Keka и Ark
+<color=#D4B483>LEVEL_FOLDER.tar.gz.gpg</color> - тот же архив под паролем
+
+Не может уехать только ресурс, который уровень тянет по ссылке. Он остаётся указывать туда же, куда указывал, и отчёт экспорта его называет. Файл, лежащий в папке уровня, на который никто не ссылается, тоже не пакуется - отчёт считает и такие
+
+Зашифровать документ уровня. Рядом появится <color=#D4B483>level.json.gpg</color>, а исходник останется на месте - удалите его сами, когда проверите результат:
+<color=#D4B483>gpg -c --cipher-algo AES256 --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD level.json</color>
+
+Расшифровать обратно. Документ снова ляжет под своим именем, а зашифрованный файл никуда не денется:
+<color=#D4B483>gpg -d --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD level.json.gpg > level.json</color>
+
+Упаковать папку уровня в один архив. Папка пакуется изнутри, поэтому в архиве лежат сами файлы уровня, а не папка с ними:
+<color=#D4B483>tar -czf LEVEL_FOLDER.tar.gz -C LEVEL_FOLDER .</color>
+
+Создать папку, в которую распаковывать. Обеим строчкам распаковки ниже она нужна уже существующей, потому что tar её не создаёт - и эта строчка одинаково работает в cmd, в PowerShell и в терминале на Mac или Linux:
+<color=#D4B483>mkdir LEVEL_FOLDER</color>
+
+Распаковать в неё архив:
+<color=#D4B483>tar -xzf LEVEL_FOLDER.tar.gz -C LEVEL_FOLDER</color>
+
+Упаковать и зашифровать за один проход. Между двумя шагами ничего не записывается, поэтому незащищённый архив вообще не попадает на диск:
+<color=#D4B483>tar -czf - -C LEVEL_FOLDER . | gpg -c --cipher-algo AES256 --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD -o LEVEL_FOLDER.tar.gz.gpg</color>
+
+Расшифровать и распаковать такой архив обратно в ту же папку:
+<color=#D4B483>gpg -d --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD LEVEL_FOLDER.tar.gz.gpg | tar -xz -C LEVEL_FOLDER</color>
+
+Заменить нужно два места. <color=#D4B483>LEVEL_FOLDER</color> - это имя собственной папки уровня, то есть его id: длинная строка из цифр и букв, как называется папка внутри <color=#D4B483>levels</color>. <color=#D4B483>YOUR_PASSWORD</color> - сам пароль, и пароль, вписанный в командную строку, остаётся потом в истории оболочки - уберите из любой строки <color=#D4B483>--batch --pinentry-mode loopback --passphrase YOUR_PASSWORD</color>, и gpg спросит его на экране сам
+
+<color=#5EC8C8><b>Подсказка:</b></color> все они работают в обе стороны - что записала игра, открывают gpg и tar, а что сделали gpg и tar, читает игра. Ради этого стандартные инструменты и выбраны вместо собственного формата
+
+<color=#E86A5A><b>Внимание:</b></color> <b>ЗАБЫТЫЙ ПАРОЛЬ ВОССТАНОВИТЬ НЕЛЬЗЯ</b>. Никакого ключа нигде не хранится - ни в игре, ни в файле, ни у разработчиков. Нет ни сброса, ни восстановления, ни обходного пути. Уровень, от которого потерян пароль, потерян вместе с ним, поэтому запишите пароль куда-нибудь до того, как закроете редактор
+
+Дальше: <link=""guide_resources_folder-and-backups""><color=#59A6FF>Папка уровня и бэкапы</color></link>, <link=""guide_workflow_safety""><color=#59A6FF>Не потерять работу</color></link>",""

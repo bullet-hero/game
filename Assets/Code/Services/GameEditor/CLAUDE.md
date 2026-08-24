@@ -388,6 +388,31 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   outgrowing the per-frame buffers is routine rather than an emergency) — same reset-on-Dispose shape
   as `EditorAudioMuteService`/`EditorPostProcessingService`. See `GamePlayer`'s CLAUDE.md
   "Frame capacities".
+- `LevelBackupsView` (`ViewsUnmanaged/`) — the backups browser, opened from the Dangerous Zone tab
+  beside Delete level. Three things about it are decisions: the **list reads file NAMES only** (a
+  level is seconds of deserialization, and the timestamp in the name is the question the author is
+  asking); the **confirmation is a sibling element declared AFTER it** in `LevelSettingsScreen.uxml`,
+  since sibling order is draw order and the shared `DangerousActionView` lives in
+  `EditorScreen.uxml`, which this screen covers; and a **row IS the button** rather than a label with
+  one beside it, with `clickable` REPLACED per bind — rows are pooled, so an added callback would
+  keep firing for the file the row used to hold. Restoring itself is
+  `EditorService.RestoreBackupAsync` — a file copy plus an ordinary reload under one busy slot; see
+  `docs/issues/AUTOSAVE_HISTORY.md` section 8 for why the three file steps happen in that order.
+
+- `AutosaveService` — the editor's autosave, and it is POLICY only: the timer, the dirty flag and
+  the snapshot. The files are `Core`'s `LevelBackupService`
+  (`backups/<level id>/backup_level_<timestamp>.<the level's own format>`, outside the level's folder
+  on purpose). Three things about it are decisions rather than defaults, all recorded in
+  `docs/issues/AUTOSAVE_HISTORY.md`: the clock **only runs while the level is dirty** (so an idle
+  editor writes nothing and the delay between an edit and its copy is one number rather than a range);
+  dirtiness comes from `OperationBuffer.BufferUpdated`, the same signal the unsaved-changes indicator
+  uses, cleared by `EditorService.LevelOpened`/`LevelSaved` (the first is not an optimization —
+  opening a level clears the buffer, which raises `BufferUpdated` like any edit would); and it
+  **does not take the busy slot**, unlike every `EditorService` entry point, because it writes
+  somewhere a save cannot collide with and greying the toolbar on a timer is the interruption the
+  save path was rewritten to avoid. It only waits for the slot, since a load or a delete is
+  repointing the level underneath it.
+
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab
   each is on + whether the two full-screen settings screens are up; also computes `PlayData`'s
   loop range (local-object loop vs. whole-level loop) every tick.

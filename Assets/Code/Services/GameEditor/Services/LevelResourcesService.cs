@@ -75,13 +75,16 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
+
         public void RemoveTexture(TextureResourceId textureResourceId)
         {
             var operation = _operationPool.Get<OpLevelRemoveTextureResource>();
             operation.Init(textureResourceId, _registryManager);
             _levelEditor.Execute(operation, _gameData);
         }
-        public async UniTask<bool> ReimportTexture(TextureResourceId textureResourceId, CancellationToken token = default)
+
+        public async UniTask<bool> ReimportTexture(TextureResourceId textureResourceId,
+            CancellationToken token = default)
         {
             if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
 
@@ -103,6 +106,23 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
+        // The kind is an input to LOADING, so writing it changes nothing on its own - the image
+        // already in memory was decoded under the previous one. Reimporting is what applies it, and
+        // it runs after the operation rather than inside it for the reason every resource operation
+        // here gives: loading is async, an operation is not.
+        public async UniTask<bool> SetTextureKind(TextureResourceId textureResourceId, TextureKind kind,
+            CancellationToken token = default)
+        {
+            if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
+            if (resource.Kind == kind) return true;
+
+            var operation = _operationPool.Get<OpLevelTextureResourceKind>();
+            operation.Init(textureResourceId, kind);
+            _levelEditor.Execute(operation, _gameData);
+
+            return await ReimportTexture(textureResourceId, token);
+        }
+
         public async UniTask<bool> AddFont(ResourceUriType uriType, string uri, CancellationToken token = default)
         {
             uri = ResolveUri(uriType, uri);
@@ -121,12 +141,14 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
+
         public void RemoveFont(FontResourceId fontResourceId)
         {
             var operation = _operationPool.Get<OpLevelRemoveFontResource>();
             operation.Init(fontResourceId, _registryManager);
             _levelEditor.Execute(operation, _gameData);
         }
+
         public async UniTask<bool> ReimportFont(FontResourceId fontResourceId, CancellationToken token = default)
         {
             if (!_gameData.Level.Resources.Fonts.TryGetValue(fontResourceId, out var resource)) return false;
@@ -158,12 +180,14 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
+
         public void RemoveAudio(AudioResourceId audioResourceId)
         {
             var operation = _operationPool.Get<OpLevelRemoveAudioResource>();
             operation.Init(audioResourceId, _registryManager);
             _levelEditor.Execute(operation, _gameData);
         }
+
         public async UniTask<bool> ReimportAudio(AudioResourceId audioResourceId, CancellationToken token = default)
         {
             if (!_gameData.Level.Resources.Audios.TryGetValue(audioResourceId, out var resource)) return false;
@@ -185,7 +209,8 @@ namespace BH.Services.GameEditor.Services
         {
             var min = TypedResourceId.MaxUserDefinedValue + 1; // one above -1, i.e. 0
             foreach (var id in existingIds)
-                if (id.Value < min) min = id.Value;
+                if (id.Value < min)
+                    min = id.Value;
             return (TId)Activator.CreateInstance(typeof(TId), min - 1);
         }
 
@@ -283,6 +308,7 @@ namespace BH.Services.GameEditor.Services
                     i++;
                 } while (File.Exists(destPath));
             }
+
             File.Copy(sourcePath, destPath);
 
             return Path.GetFileName(destPath);

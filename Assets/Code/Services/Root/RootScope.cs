@@ -7,6 +7,7 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Progress;
 using BH.Shared.Localization;
 using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Build;
@@ -58,6 +59,13 @@ namespace BH.Services.Root
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 
+            // Registered before everything that reports into them, and early enough that VContainer's
+            // reverse-order disposal tears them down LAST - every screen and every level operation that
+            // could still be holding a session is already gone by then. `ILoadingProgress` (the half
+            // `Core` can see, since it cannot reference this layer) resolves off the same registration.
+            builder.Register<LoadingScreenService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<BusyGateService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeObjectIdPool>(Lifetime.Singleton).AsSelf();
@@ -70,6 +78,15 @@ namespace BH.Services.Root
             builder.Register<BuildSpecService>(Lifetime.Singleton).WithParameter(_buildSpec).AsSelf();
 
             var gameData = new GameData();
+
+            // The player's texture settings, registered as the LIVE object that lives on
+            // UserSettings: Core-layer services load a level's images under them (LevelLoaderService
+            // does it for every level logo in the list) and must not have to see GameData to do it.
+            // Live rather than copied, so a settings change is picked up by the next load with
+            // nothing to push - which is also why nothing applies these the way AntiAliasingApplier
+            // applies its own.
+            builder.RegisterInstance(gameData.Settings.Graphics.Textures).AsSelf();
+
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf()
                 .AsImplementedInterfaces();
@@ -82,6 +99,7 @@ namespace BH.Services.Root
             builder.Register<InframeCursorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelProtectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();

@@ -1,0 +1,34 @@
+/* The loading screen covers a screen swap, so it has to reach the PHYSICAL edge - it is the ground
+   the notch sits over while the panel behind it is being replaced. That is why it does not take
+   `.bg1`: that class rounds its corners and clips, which is right for a docked panel and wrong for
+   something whose whole job is to leave no gap. The colour is still the same rung `.bg1` paints
+   with, read through the token rather than restated. */
+
+.loading-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-background1);
+    align-items: center;
+    justify-content: center;
+}
+
+/* `LoadingImage.uxml` grows to fill, which is what the levels list wants of it - there it is the
+   only thing in an otherwise empty pane. Here it has a caption under it, so a grown spinner would
+   push that caption to the bottom edge of the screen. Neutralised for this panel only, by reaching
+   for the template's own inner container: overriding it on the `TemplateContainer` would not reach
+   the element that actually carries the rule. */
+
+.loading-panel #loading-image-container {
+    flex-grow: 0;
+}
+
+/* Reads as a caption under the spinner rather than as a heading: this is one word saying what is
+   being waited on, and the eye should land on the animation first. */
+
+.loading-stage {
+    -unity-text-align: middle-center;
+    margin-top: 8px;
+}

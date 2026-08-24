@@ -1,0 +1,166 @@
+using System;
+using BH.Core.Services;
+using BH.GameEditor.Services;
+using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Serialization.Serializers;
+using BH.Services.Root.Models;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using BH.Services.Shared.Progress;
+using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
+using UniRx;
+using UnityEngine;
+using VContainer.Unity;
+
+namespace BH.Services.GameEditor.Services
+{
+    // THE TIMER RUNS ONLY WHILE THERE IS SOMETHING TO SAVE. An author who leaves the editor open
+    // overnight writes nothing; one who moves a single object gets a copy `AutosaveRate` seconds
+    // later. Counting unconditionally and skipping the write when nothing changed would be the same
+    // number of files but a worse promise - the delay between an edit and its copy would depend on
+    // where in the cycle the edit landed, which is exactly what the author cannot see.
+    //
+    // WHAT MARKS IT DIRTY is `OperationBuffer.BufferUpdated`, the same signal the unsaved-changes
+    // indicator is built on - so "the editor thinks there are unsaved edits" and "a backup is owed"
+    // can never disagree. An edit that reaches the level without going through an operation is
+    // therefore invisible here, and that is a bug in the edit rather than a case to special-case.
+    //
+    // A BACKUP DOES NOT TAKE THE BUSY SLOT, unlike every entry point on `EditorService`, and the
+    // difference is what it touches: it writes to `backups/`, never to the level's folder, so it
+    // cannot collide with a save, and it changes nothing the author can see. Greying the toolbar for
+    // the ten seconds a large level takes to serialize - unasked, on a timer - is precisely the
+    // interruption this design exists to avoid. It only WAITS for the slot: while a load, a save or a
+    // delete is running the level is being repointed underneath it, so the copy would be of nothing
+    // in particular.
+    //
+    // The snapshot is taken the same way `EditorService.SaveInternal` takes one, and for the same
+    // reason (operations mutate `Level` in place on the main thread while the serializer walks it on
+    // a pool thread). What it deliberately does NOT do is refresh the capacity and font hints: those
+    // are advisory, they cost ~34 ms on a large level, and a backup is read by a human deciding to
+    // restore it, never by the loader's fast path.
+    public class AutosaveService : IInitializable, ITickable, IDisposable
+    {
+        // Mirrors `[RuleMinValue(1f)]` on `AutosaveRate`. A settings file edited by hand can carry
+        // anything, and a rate of zero would mean a copy per frame.
+        private const float MinRate = 1f;
+
+        private readonly GameData _gameData;
+        private readonly PlayData _playData;
+        private readonly OperationBuffer _operationBuffer;
+        private readonly EditorService _editorService;
+        private readonly LevelBackupService _backup;
+        private readonly BusyGateService _busy;
+        private readonly UserLogger _logger;
+
+        private readonly CompositeDisposable _disposables = new(3);
+
+        private float _elapsed;
+        private bool _changed;
+        private bool _writing;
+
+        public AutosaveService(GameData gameData, PlayData playData, OperationBuffer operationBuffer,
+            EditorService editorService, LevelBackupService backup, BusyGateService busy, UserLogger logger)
+        {
+            _gameData = gameData;
+            _playData = playData;
+            _operationBuffer = operationBuffer;
+            _editorService = editorService;
+            _backup = backup;
+            _busy = busy;
+            _logger = logger;
+        }
+
+        public void Initialize()
+        {
+            _operationBuffer.BufferUpdated.Subscribe(OnBufferUpdated).AddTo(_disposables);
+
+            // Both of these mean the file on disk now matches the model, so nothing is owed a copy -
+            // and `LevelOpened` has to be one of them: opening a level clears the operation buffer,
+            // which raises `BufferUpdated` like any other edit would.
+            _editorService.LevelOpened.Subscribe(OnLevelSettled).AddTo(_disposables);
+            _editorService.LevelSaved.Subscribe(OnLevelSettled).AddTo(_disposables);
+        }
+
+        public void Dispose()
+        {
+            _disposables.Dispose();
+        }
+
+        private void OnBufferUpdated(Unit _)
+        {
+            _changed = true;
+        }
+
+        private void OnLevelSettled(Unit _)
+        {
+            _changed = false;
+            _elapsed = 0f;
+        }
+
+        public void Tick()
+        {
+            var settings = _gameData.Settings.GameEditor;
+
+            if (!settings.Autosave || !_changed || !_playData.levelInitialized)
+            {
+                _elapsed = 0f;
+                return;
+            }
+
+            _elapsed += Time.unscaledDeltaTime;
+            if (_elapsed < Mathf.Max(settings.AutosaveRate, MinRate)) return;
+
+            // Neither of these resets the clock: the moment is still owed, it is only a bad moment.
+            // The next frame that is not busy takes it.
+            if (_writing || _busy.IsBusy) return;
+
+            Write(settings.MaxAutosaveFiles);
+        }
+
+        private void Write(int maxFiles)
+        {
+            if (_gameData.MetaInfo.IsNotValid() || _gameData.Level == null) return;
+
+            // ---- Main thread, nothing awaited. See the header: an `await` here is a torn copy.
+            var snapshot = _gameData.Level.Copy();
+            var levelId = _gameData.MetaInfo.Meta.LevelId;
+            var format = _gameData.MetaInfo.LevelFormat;
+
+            // Cleared at the SNAPSHOT rather than after the write, so an edit landing during the write
+            // is owed a copy of its own instead of being swallowed by the one already in flight.
+            _changed = false;
+            _elapsed = 0f;
+            _writing = true;
+            // ---- End of the frozen window.
+
+            WriteAsync(levelId, snapshot, format, maxFiles).Forget();
+        }
+
+        // NO CANCELLATION TOKEN, deliberately: a half-written backup is worse than a late one, and
+        // cancelling `File.WriteAllBytesAsync` is exactly how a truncated file happens. The work it
+        // holds onto is a snapshot nothing else can reach, so letting it finish after the editor
+        // closes costs one pool thread and nothing else.
+        private async UniTaskVoid WriteAsync(LevelId levelId, Level snapshot, SerializationType format,
+            int maxFiles)
+        {
+            try
+            {
+                var file = await _backup.SaveBackup(levelId, snapshot, format, maxFiles, DateTime.Now);
+                _logger.InfoKey("editor_level_autosaved", file.Name);
+            }
+            // A backup that cannot be written must never take the session with it - a full disk, a
+            // read-only folder or a locked file are all ordinary, and the level in memory is fine.
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Autosave failed ({e})", null, nameof(AutosaveService));
+                _logger.ErrorKey("editor_level_autosave-failed");
+            }
+            finally
+            {
+                _writing = false;
+            }
+        }
+    }
+}

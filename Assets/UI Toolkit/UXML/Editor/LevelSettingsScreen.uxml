@@ -838,6 +838,11 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264402681858)"/>
                     </Bindings>
                 </ui:Button>
+                <ui:Button text="Restore from backup" name="backups-open" class="btn-dangerous1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575507333120)"/>
+                    </Bindings>
+                </ui:Button>
                 <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
                     <ui:Label text="&quot;level&quot; File Format" class="text1" style="width: 40%;">
                         <Bindings>
@@ -876,6 +881,49 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264411070464)"/>
                         </Bindings>
                     </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
+                    <ui:Label text="Export level" class="text1" style="width: 40%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24592663574470656)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:DropdownField index="0" choices="Folder,Folder (protected level),Archive (.tar.gz),Archive + password (.tar.gz.gpg)" name="package-export-mode" class="dropdown1" style="flex-grow: 1;"/>
+                    <ui:Label text="" name="package-export-status" class="text1 runtime-text" style="flex-grow: 1;"/>
+                    <ui:Button text="Export" name="package-export" class="btn-dangerous1" style="width: 20%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24592663704494080)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_level-export" class="hint-btn--fill"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="package-export-passphrase-row" style="flex-direction: row; width: 100%; align-items: center; display: none;">
+                    <ui:VisualElement style="width: 40%;"/>
+                    <ui:TextField name="package-export-passphrase" password="true" placeholder-text="Password" class="field1" style="flex-grow: 1;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24592663704494081)"/>
+                        </Bindings>
+                    </ui:TextField>
+                    <ui:VisualElement style="width: 20%;"/>
+                </ui:VisualElement>
+                <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
+                    <ui:Label text="Protect level" class="text1" style="width: 40%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24607389016645634)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:TextField name="protect-level-password" password="true" placeholder-text="New password (empty removes it)" class="field1" style="flex-grow: 1;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24607389016645636)"/>
+                        </Bindings>
+                    </ui:TextField>
+                    <ui:Label text="" name="protect-level-status" class="text1 runtime-text" style="flex-grow: 1;"/>
+                    <ui:Button text="Apply" name="protect-level-apply" class="btn-dangerous1" style="width: 20%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24607389016645635)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_level-protection" class="hint-btn--fill"/>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -1616,6 +1664,83 @@
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement class="safe-area-bleed" name="backups-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 10%; right: 15%; bottom: 10%; left: 15%;">
+            <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_backups"/>
+                <ui:Label text="Backups" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276160)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Label text="Restoring replaces the open level" class="text1" style="font-size: 26px; white-space: normal; opacity: 0.7;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276161)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="No backups yet" name="backups-empty" class="text1" style="flex-grow: 1; font-size: 30px; -unity-text-align: middle-center; opacity: 0.7; display: none;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276164)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:ListView name="backups-list" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 15%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Open Folder" name="backups-open-folder" class="btn1" style="font-size: 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24596642236719104)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Refresh" name="backups-refresh" class="btn1" style="font-size: 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276162)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276163)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement class="safe-area-bleed" name="backups-confirm-window" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 20%; bottom: 25%; left: 20%;">
+            <ui:VisualElement name="top" style="height: 18%; flex-direction: row;">
+                <ui:Label text="Restore backup" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 44px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276165)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1;">
+                <ui:Label text="message" name="backups-confirm-message" class="text1 runtime-text" style="flex-grow: 1; font-size: 28px; white-space: normal; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 25%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Restore" name="backups-confirm" class="btn-dangerous1" style="font-size: 36px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276166)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Cancel" name="backups-confirm-cancel" class="btn1" style="font-size: 36px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276167)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:VisualElement style="flex-grow: 1;"/>
+            </ui:VisualElement>
+            <ui:Button text="" name="backups-confirm-close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

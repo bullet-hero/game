@@ -31,6 +31,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ViewManager _manager;
         private readonly LevelsCache _levelsCache;
         private readonly EditorService _editorService;
+        private readonly LevelProtectionService _protection;
+        private readonly LevelPassphraseView _passphrase;
+        private readonly LocalizationService _localizationForPrompt;
         
         private readonly AsyncRunner _levelsExplorerFetchRunner;
         private readonly AsyncRunner<LevelMetaInfo> _loadLevelRunner;
@@ -43,9 +46,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
-            LocalizationService localization, VisualElement root) : base(root)
+            LevelProtectionService protection, LocalizationService localization, VisualElement root)
+            : base(root)
         {
             _localization = localization;
+            _localizationForPrompt = localization;
+            _protection = protection;
+            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"));
             _gameData = gameData;
             _editorSettings = editorSettings;
             _manager = manager;
@@ -79,6 +86,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             logo.image = info.Logo;
             label.text = _localization.Resolve(info.Meta.LevelName);
             description.text = _localization.Resolve(info.Meta.LevelDescription);
+
+            // A glyph rather than a word: metadata is never encrypted, so the card is complete
+            // either way, and this only says which of them will ask for something.
+            element.Q<Label>("lock").text = info.LevelProtected ? LockGlyph : string.Empty;
         }
         private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
         {
@@ -88,10 +99,42 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var info = (LevelMetaInfo)item;
             _loadLevelRunner.CallAsync(info);
         }
+        private const string LockGlyph = "🔒";
+
+        // ASKED BEFORE THE LOAD, NEVER DURING IT: the passphrase is cached first, so everything
+        // downstream opens the level without knowing it was protected. A declined prompt leaves the
+        // browser exactly as it was.
+        //
+        // A cached passphrase that turns out WRONG is forgotten rather than kept, so the next click
+        // asks again instead of failing forever against an answer the author has already corrected.
         private async UniTask LoadLevel(LevelMetaInfo info, CancellationToken token)
         {
+            if (!await EnsurePassphrase(info, token)) return;
+
             await _editorService.LoadLevelAsync(info, token);
+
+            if (_editorService.LastLoadResult == ProtectedLoadResult.WrongPassphrase)
+            {
+                _protection.Forget(info.Meta.LevelId);
+                return;
+            }
+
+            if (_editorService.LastLoadResult != ProtectedLoadResult.Ok) return;
+
             _manager.Hide<EditorSettingsView>();
+        }
+
+        private async UniTask<bool> EnsurePassphrase(LevelMetaInfo info, CancellationToken token)
+        {
+            if (!info.LevelProtected) return true;
+            if (_protection.Has(info.Meta.LevelId)) return true;
+
+            var name = _localizationForPrompt.Resolve(info.Meta.LevelName);
+            var typed = await _passphrase.AskAsync(name, string.Empty, token);
+            if (typed == null) return false;
+
+            _protection.Set(info.Meta.LevelId, typed);
+            return true;
         }
         private void LevelsCacheOnEntriesUpdated()
         {
@@ -114,6 +157,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _passphrase.Dispose();
             _disposables.Dispose();
         }
         public void Tick()

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Services.Root.Models;
+using BH.Services.Shared.Progress;
 using BH.Shared.Logging;
 using UniRx;
 using UnityEngine;
@@ -11,10 +12,11 @@ namespace BH.Services.Root.Services
     public class ScopeManager : IDisposable
     {
         private readonly LifetimeScope _rootScope;
-        
+        private readonly LoadingScreenService _loading;
+
         private readonly Dictionary<string, LifetimeScope> _scopePrefabs;
         private readonly string _bootKey;
-        
+
         private LifetimeScope _activeScope;
         private string _activeKey;
 
@@ -24,10 +26,11 @@ namespace BH.Services.Root.Services
         public IObservable<string> OnLoad => _onLoad;
         public IObservable<string> OnUnloaded => _onUnloaded;
 
-        public ScopeManager(ScopeManagerSettings settings, LifetimeScope rootScope)
+        public ScopeManager(ScopeManagerSettings settings, LifetimeScope rootScope, LoadingScreenService loading)
         {
             _bootKey = settings.BootKey;
             _rootScope = rootScope;
+            _loading = loading;
 
             _scopePrefabs = new Dictionary<string, LifetimeScope>(settings.Bindings.Length);
             foreach (var binding in settings.Bindings)
@@ -72,28 +75,39 @@ namespace BH.Services.Root.Services
         }
 
         public void Boot() => Load(_bootKey);
-        
+
         public void Load(string key)
         {
             if (_activeScope) Unload();
 
+            // EVERY screen swap raises the loading screen, and the INCOMING screen's entry point is what
+            // lowers it (`LoadingScreenService.EndScreenLoad`) - see that method for why the pair is
+            // named rather than a `using`. Opening it here rather than at each call site is what makes
+            // the boot, both Play buttons and both exits out of a run covered without anyone opting in.
+            //
+            // It cannot cover everything: the old screen's panel is destroyed on the line above and the
+            // new one's is built one or more frames later (`RootChildLifetimeScope`), so for those few
+            // frames the loading screen has no panel to draw into either. Closing that would take a
+            // second `PanelRenderer`, which has no `sortingOrder` to put it on top of the screen's.
+            _loading.BeginScreenLoad();
+
             _activeKey = key;
             _onLoad.OnNext(_activeKey);
-            
+
             var scopePrefab = _scopePrefabs[_activeKey];
             BHLogger.Log<ScopeManager>($"Load scope {scopePrefab.GetType().Name}");
             var childScope = _rootScope.CreateChildFromPrefab(scopePrefab);
             _activeScope = childScope;
         }
-        
+
         public void Unload()
         {
             if (!_activeScope) return;
-            
+
             BHLogger.Log<ScopeManager>($"Unload scope {_activeScope.GetType().Name}");
             _activeScope.Dispose();
             _activeScope = null;
-            
+
             _onUnloaded.OnNext(_activeKey);
             _activeKey = null;
         }

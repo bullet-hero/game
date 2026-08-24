@@ -3,6 +3,7 @@ using System.IO;
 using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Enums.Resources;
+using BH.SDK.Models.SettingGroups.Graphics;
 using LightSide;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -26,13 +27,19 @@ namespace BH.Core.Utils
             return path.Contains("://") ? path : FilePathPrefix + path;
         }
 
-        public static ResourceContext CreateContext(LevelMetaInfo metaInfo)
+        // The settings are passed as the LIVE object off UserSettings rather than as a copy: a
+        // context outlives the moment it was built (one is held for as long as a level is open), and
+        // a copy would pin whatever the player had chosen when the level was opened.
+
+        public static ResourceContext CreateContext(LevelMetaInfo metaInfo,
+            TexturesGraphicsSettings textureSettings = null)
         {
-            return new ResourceContext(metaInfo.LevelDirectory.Name);
+            return new ResourceContext(metaInfo.LevelDirectory.Name, textureSettings);
         }
-        public static ResourceContext CreateContext(DirectoryInfo levelDirectory)
+        public static ResourceContext CreateContext(DirectoryInfo levelDirectory,
+            TexturesGraphicsSettings textureSettings = null)
         {
-            return new ResourceContext(levelDirectory.Name);
+            return new ResourceContext(levelDirectory.Name, textureSettings);
         }
         
         // Every audio request in the project is built here rather than at the two call sites, because

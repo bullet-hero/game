@@ -69,7 +69,7 @@ namespace BH.Core.Services
                     var absolutePath = PathUtils.GetPath(BasePathType.PersistentData,
                         FileNames.LevelDirectory, context.IdentifierDirectory, uri);
                     
-                    var obj = await _fileLoader.Load(absolutePath, type, token);
+                    var obj = await _fileLoader.Load(absolutePath, type, context, token);
                     if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
@@ -78,7 +78,7 @@ namespace BH.Core.Services
                 }
                 case ResourceUriType.AbsolutePath:
                 {
-                    var obj = await _fileLoader.Load(uri, type, token);
+                    var obj = await _fileLoader.Load(uri, type, context, token);
                     if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
@@ -87,7 +87,7 @@ namespace BH.Core.Services
                 }
                 case ResourceUriType.DirectUrl:
                 {
-                    var obj = await _webLoader.Load(uri, type, token);
+                    var obj = await _webLoader.Load(uri, type, context, token);
                     if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
@@ -96,7 +96,7 @@ namespace BH.Core.Services
                 }
                 case ResourceUriType.AddressableKey:
                 {
-                    var obj = await _addressableLoader.Load(uri, type, token);
+                    var obj = await _addressableLoader.Load(uri, type, context, token);
                     if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);
@@ -109,7 +109,7 @@ namespace BH.Core.Services
                         ? PathUtils.GetPath(BasePathType.StreamingAssets, uri)
                         : PathUtils.GetPath(BasePathType.StreamingAssets, context.IdentifierDirectory, uri);
                     
-                    var obj = await _fileLoader.Load(absolutePath, type, token);
+                    var obj = await _fileLoader.Load(absolutePath, type, context, token);
                     if (obj == null) return ResourceId.Null;
                     
                     var resourceId = _registry.Add(uri, uriType, type, obj);

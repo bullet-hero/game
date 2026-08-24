@@ -2,8 +2,11 @@
 using System.IO;
 using System.Reflection;
 using System.Threading;
+using BH.Core.Models;
 using BH.Core.Utils;
+using BH.SDK.Models;
 using BH.SDK.Serialization;
+using BH.SDK.Services.Crypto;
 using BH.SDK.Serialization.Serializers;
 using BH.SDK.Versions;
 using BH.Shared.Logging;
@@ -13,8 +16,31 @@ namespace BH.Core.Services
 {
     public class FileLoaderService
     {
+        // SERIALIZING A LEVEL IS THE LONGEST PIECE OF PURE MANAGED WORK IN THE APP, and it used to run
+        // on the main thread: `File.ReadAllBytesAsync` yielded, then `DeserializeEnvelope` blocked for
+        // as long as the level was big. Nothing repainted while it did, so a loading screen would have
+        // shown a frozen frame rather than a spinner. It moves to the thread pool because it is pure
+        // managed work over POCO models - no Unity API, no NativeCollection - which is exactly what
+        // `LevelStateBuilder.AddLevel` on the other side of the load is NOT.
+        //
+        // ONE LOCK, AND IT IS NOT ABOUT THIS CLASS. `SerializationService.GetDataSerializer` caches one
+        // `IDataSerializer` per `SerializationType`, and each wraps a single shared `JsonSerializer`,
+        // which is not thread-safe. On the main thread that never mattered; off it, two concurrent
+        // callers would corrupt each other, and there are several (the four library services fetch in
+        // batches, `RegistryManager` loads resources with `WhenAll`). It is static for the same reason
+        // the serializer cache is shared, and costs nothing when uncontended.
+        //
+        // A PLAIN `lock` INSIDE THE POOL DELEGATE, never a `SemaphoreSlim` held across an `await`, and
+        // that distinction cost a hung test to learn: an awaited acquire whose continuation is never
+        // resumed - a cancelled caller, a test run killed mid-flight - never reaches its `Release`, and
+        // a STATIC semaphore left taken deadlocks every serialization in the process until the domain
+        // reloads. A `lock` is entered and exited inside one synchronous delegate, so there is no state
+        // to strand. The cost is that a contended call parks a pool thread instead of yielding it,
+        // which is the right trade for something this rarely contended.
+        private static readonly object SerializerGate = new();
+
         private readonly SerializationService _serializationService;
-        
+
         public FileLoaderService(SerializationService serializationService)
         {
             _serializationService = serializationService;
@@ -23,7 +49,7 @@ namespace BH.Core.Services
         public async UniTask<TValue> Load<TValue>(BasePathType pathType, string path, CancellationToken token = default)
         {
             var uri = PathUtils.GetPath(pathType, path);
-            
+
             var json = await WebRequestUtils.LoadText(uri, 5, token);
             if (json == null) return default;
 
@@ -39,7 +65,7 @@ namespace BH.Core.Services
                 return default;
             }
         }
-        
+
         public async UniTask Save<TValue>(BasePathType pathType, string path, TValue value,
             CancellationToken token = new())
         {
@@ -48,7 +74,7 @@ namespace BH.Core.Services
             await File.WriteAllTextAsync(uri, text, token);
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
         }
-        
+
         // Envelope (versioned, format-agnostic) read/write - used for anything that needs Bson
         // support and/or migration, unlike Load/Save above which are JSON-only plain text. TValue
         // must carry a [DataVersion] attribute (every aggregate root - Level, LevelMeta, ThemeData,
@@ -65,10 +91,9 @@ namespace BH.Core.Services
             try
             {
                 var bytes = await File.ReadAllBytesAsync(file.FullName, token);
-                var serializer = _serializationService.GetDataSerializer(format);
-                var envelope = serializer.DeserializeEnvelope(bytes, typeof(TValue));
+                var value = await DeserializePayload<TValue>(bytes, format, token);
                 BHLogger.Log($"Load {typeof(TValue).Name} at {file.FullName}", null, nameof(FileLoaderService));
-                return (envelope.GetPayload<TValue>(), format);
+                return (value, format);
             }
             // A cancelled load is the caller walking away, not a broken file. Folding it into the
             // catch below logged an error per remaining level every time the browser closed
@@ -79,7 +104,8 @@ namespace BH.Core.Services
             }
             catch (Exception e)
             {
-                BHLogger.LogError($"Exception while loading envelope at {file.FullName} ({e})", null, nameof(FileLoaderService));
+                BHLogger.LogError($"Exception while loading envelope at {file.FullName} ({e})", null,
+                    nameof(FileLoaderService));
                 return (default, format);
             }
         }
@@ -89,16 +115,211 @@ namespace BH.Core.Services
         {
             var attribute = typeof(TValue).GetCustomAttribute<DataVersionAttribute>();
             if (attribute == null)
-                throw new InvalidOperationException($"{typeof(TValue).Name} has no [DataVersion] attribute, can't be saved as an envelope.");
+                throw new InvalidOperationException(
+                    $"{typeof(TValue).Name} has no [DataVersion] attribute, can't be saved as an envelope.");
 
-            var serializer = _serializationService.GetDataSerializer(format);
-            var bytes = serializer.SerializeEnvelope(attribute.Domain, new EnvelopeData(attribute.Version, value));
+            var bytes = await SerializePayload(attribute, value, format, token);
 
             var extension = format.ToFileExtension();
             var fileName = Path.Combine(directory.FullName, baseFileName + extension);
             await File.WriteAllBytesAsync(fileName, bytes, token);
-            DeleteOtherFormats(directory, baseFileName, extension);
+            DeleteOtherFormats(directory, baseFileName, baseFileName + extension);
             BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
+        }
+
+        #region Protected documents
+
+        // ONLY A LEVEL DOCUMENT IS EVER ENCRYPTED, which is why this is a pair of methods rather than
+        // a flag on the two above: a theme, an effect, a shape and a prefab are library files shared
+        // across levels, and a protected one would be a file the library cannot list. What is
+        // protected is the level's CONTENT - its metadata, its cover and its media stay readable, so
+        // a browser still draws the card and asks for the passphrase only when the level is opened.
+        //
+        // THE ENCRYPTED TWIN WINS WHEN BOTH ARE PRESENT. DeleteOtherFormats guarantees they never
+        // both are, so this only decides what happens when something outside this code put a stale
+        // plain file back - a restored backup, a hand-copied folder, an unpacked export. Preferring
+        // the plain one there would open a protected level without asking, which is the one outcome
+        // the feature exists to prevent.
+        //
+        // Nothing here throws for a wrong passphrase: which of the failures happened is a sentence
+        // shown to a player, and none of them is exceptional.
+
+        /// <summary> Reads a document that may be protected, saying why rather than throwing. </summary>
+        public async UniTask<ProtectedEnvelope<TValue>> LoadEnvelopeProtected<TValue>(
+            DirectoryInfo directory, string baseFileName, char[] passphrase, CancellationToken token = default)
+        {
+            var encrypted = PathUtils.FindProtectedDataFile(directory, baseFileName);
+            if (encrypted == null)
+            {
+                var plain = PathUtils.FindDataFile(directory, baseFileName);
+                if (plain == null) return ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.NotFound);
+
+                var (value, format) = await LoadEnvelope<TValue>(directory, baseFileName, token);
+                return value == null
+                    ? ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.Damaged, format)
+                    : new ProtectedEnvelope<TValue>(value, format, false, ProtectedLoadResult.Ok);
+            }
+
+            var (file, encryptedFormat) = encrypted.Value;
+            if (passphrase == null || passphrase.Length == 0)
+                return ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.PassphraseRequired,
+                    encryptedFormat, wasProtected: true);
+
+            byte[] plaintext;
+            try
+            {
+                var bytes = await File.ReadAllBytesAsync(file.FullName, token);
+                var opened = await DecryptPayload(bytes, passphrase, token);
+
+                if (!opened.Outcome.IsOk)
+                    return ProtectedEnvelope<TValue>.Failed(Translate(opened.Outcome.Result),
+                        encryptedFormat, wasProtected: true);
+
+                plaintext = opened.Plaintext;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Exception while opening {file.FullName} ({e})", null, nameof(FileLoaderService));
+                return ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.Damaged, encryptedFormat, true);
+            }
+
+            try
+            {
+                var value = await DeserializePayload<TValue>(plaintext, encryptedFormat, token);
+                BHLogger.Log($"Load {typeof(TValue).Name} at {file.FullName}", null, nameof(FileLoaderService));
+
+                return value == null
+                    ? ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.Damaged, encryptedFormat, true)
+                    : new ProtectedEnvelope<TValue>(value, encryptedFormat, true, ProtectedLoadResult.Ok);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                // It decrypted and would not deserialize: the passphrase was right and the document
+                // inside is not one of ours.
+                BHLogger.LogError($"Exception while reading {file.FullName} ({e})", null, nameof(FileLoaderService));
+                return ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.Damaged, encryptedFormat, true);
+            }
+        }
+
+        /// <summary> Writes a document behind a passphrase - or without one, which is how protection
+        /// is removed, since the sweep below then deletes the encrypted twin. </summary>
+        public async UniTask SaveEnvelopeProtected<TValue>(DirectoryInfo directory, string baseFileName,
+            TValue value, SerializationType format, char[] passphrase, CancellationToken token = default)
+        {
+            if (passphrase == null || passphrase.Length == 0)
+            {
+                await SaveEnvelope(directory, baseFileName, value, format, token);
+                return;
+            }
+
+            var attribute = typeof(TValue).GetCustomAttribute<DataVersionAttribute>();
+            if (attribute == null)
+                throw new InvalidOperationException(
+                    $"{typeof(TValue).Name} has no [DataVersion] attribute, can't be saved as an envelope.");
+
+            var bytes = await SerializePayload(attribute, value, format, token);
+
+            var innerName = baseFileName + format.ToFileExtension();
+            var encrypted = await EncryptPayload(bytes, innerName, passphrase, token);
+
+            var written = innerName + FileNames.EncryptedExtension;
+            var fileName = Path.Combine(directory.FullName, written);
+
+            await File.WriteAllBytesAsync(fileName, encrypted, token);
+            DeleteOtherFormats(directory, baseFileName, written);
+            BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
+        }
+
+        // Both halves run on the pool for the reason serialization already does: OpenPGP stretches
+        // the passphrase through millions of bytes of SHA-256 on purpose, which is a frozen frame on
+        // the main thread and nothing at all off it.
+        private static async UniTask<(PgpOpenOutcome Outcome, byte[] Plaintext)> DecryptPayload(
+            byte[] bytes, char[] passphrase, CancellationToken token)
+        {
+            // The delegate is typed rather than inferred: UniTask.RunOnThreadPool offers both a
+            // Func<UniTask<T>> and a Func<Task<T>> overload, and an async lambda matches neither
+            // unambiguously.
+            Func<UniTask<(PgpOpenOutcome, byte[])>> work = async () =>
+            {
+                using var source = new MemoryStream(bytes, false);
+                using var plaintext = new MemoryStream();
+
+                var outcome = await PgpSymmetricService.TryDecryptAsync(source, plaintext, passphrase,
+                    PgpSymmetricService.DefaultDecompressionLimit, token);
+
+                return (outcome, plaintext.ToArray());
+            };
+
+            return await UniTask.RunOnThreadPool(work, cancellationToken: token);
+        }
+
+        private static async UniTask<byte[]> EncryptPayload(byte[] bytes, string innerName,
+            char[] passphrase, CancellationToken token)
+        {
+            Func<UniTask<byte[]>> work = async () =>
+            {
+                using var buffer = new MemoryStream();
+
+                await PgpSymmetricService.EncryptBytesAsync(bytes, buffer, passphrase,
+                    PgpEncryptOptions.ForDocument(innerName), token);
+
+                return buffer.ToArray();
+            };
+
+            return await UniTask.RunOnThreadPool(work, cancellationToken: token);
+        }
+
+        private static ProtectedLoadResult Translate(PgpOpenResult result)
+        {
+            switch (result)
+            {
+                case PgpOpenResult.WrongPassphrase: return ProtectedLoadResult.WrongPassphrase;
+                case PgpOpenResult.Tampered: return ProtectedLoadResult.Damaged;
+                case PgpOpenResult.NotOpenPgp: return ProtectedLoadResult.Damaged;
+                default: return ProtectedLoadResult.Unsupported;
+            }
+        }
+
+        #endregion
+
+        // The serializer is resolved on the CALLING thread, never inside the delegate: resolving one
+        // writes into `SerializationService`'s own cache, so it is exactly the thing that must not race.
+        // What crosses onto the pool is the pure conversion, and `RunOnThreadPool` returns to the main
+        // thread on the way out, so every caller carries on where it was.
+
+        /// <summary> Deserializes an envelope's payload off the main thread. </summary>
+        private async UniTask<TValue> DeserializePayload<TValue>(byte[] bytes, SerializationType format,
+            CancellationToken token)
+        {
+            var serializer = _serializationService.GetDataSerializer(format);
+
+            return await UniTask.RunOnThreadPool(() =>
+            {
+                lock (SerializerGate)
+                    return serializer.DeserializeEnvelope(bytes, typeof(TValue)).GetPayload<TValue>();
+            }, cancellationToken: token);
+        }
+
+        /// <summary> Serializes a value into an envelope's bytes off the main thread. </summary>
+        private async UniTask<byte[]> SerializePayload<TValue>(DataVersionAttribute attribute, TValue value,
+            SerializationType format, CancellationToken token)
+        {
+            var serializer = _serializationService.GetDataSerializer(format);
+            var envelope = new EnvelopeData(attribute.Version, value);
+
+            return await UniTask.RunOnThreadPool(() =>
+            {
+                lock (SerializerGate)
+                    return serializer.SerializeEnvelope(attribute.Domain, envelope);
+            }, cancellationToken: token);
         }
 
         // One (directory, baseFileName) pair means exactly ONE file on disk, and this is what enforces
@@ -107,44 +328,58 @@ namespace BH.Core.Services
         // nothing would ever read again and kept loading the stale one. Runs after the write, never
         // before: a failed write must not take the only copy with it. Json/JsonPretty share ".json",
         // so switching between those two overwrites rather than deletes.
-        private static void DeleteOtherFormats(DirectoryInfo directory, string baseFileName, string writtenExtension)
+        // THE ENCRYPTED TWIN IS PART OF THE SAME RULE, and forgetting it is the exact bug this
+        // method exists to prevent, one layer down: removing a level's protection writes level.json
+        // and would leave level.json.gpg beside it, where PathUtils' probe finds the encrypted one
+        // and asks for a passphrase the author has just deleted. So the sweep names FILES rather
+        // than extensions, and every format contributes two of them.
+        private static void DeleteOtherFormats(DirectoryInfo directory, string baseFileName, string writtenFileName)
         {
             foreach (SerializationType other in Enum.GetValues(typeof(SerializationType)))
             {
                 var extension = other.ToFileExtension();
-                if (extension == writtenExtension) continue;
 
-                var stale = new FileInfo(Path.Combine(directory.FullName, baseFileName + extension));
-                if (!stale.Exists) continue;
+                DeleteIfStale(directory, baseFileName + extension, writtenFileName);
+                DeleteIfStale(directory, baseFileName + extension + FileNames.EncryptedExtension, writtenFileName);
+            }
+        }
 
-                try
-                {
-                    stale.Delete();
-                    BHLogger.Log($"Removed stale {stale.Name}", null, nameof(FileLoaderService));
-                }
-                catch (Exception e)
-                {
-                    BHLogger.LogError($"Can't remove stale {stale.FullName} ({e})", null, nameof(FileLoaderService));
-                }
+        private static void DeleteIfStale(DirectoryInfo directory, string fileName, string writtenFileName)
+        {
+            if (fileName == writtenFileName) return;
+
+            var stale = new FileInfo(Path.Combine(directory.FullName, fileName));
+            if (!stale.Exists) return;
+
+            try
+            {
+                stale.Delete();
+                BHLogger.Log($"Removed stale {stale.Name}", null, nameof(FileLoaderService));
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Can't remove stale {stale.FullName} ({e})", null, nameof(FileLoaderService));
             }
         }
 
         // Shared for ALL functions because disk write resource is limited
         private static CancellationTokenSource debounceSharedTokenSource = new();
-        
+
         public async UniTask DebounceSave<TValue>(BasePathType pathType, string path, TValue value,
             float delay = 0.5f, CancellationToken token = default)
         {
             try
             {
                 await UniTask.WaitForSeconds(delay, cancellationToken: token);
-                
+
                 debounceSharedTokenSource.Cancel();
                 debounceSharedTokenSource = new CancellationTokenSource();
-                
+
                 await Save(pathType, path, value, debounceSharedTokenSource.Token);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+            }
         }
     }
 }

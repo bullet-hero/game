@@ -1602,7 +1602,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508456
-    m_Localized: Minutes between automatic copies
+    m_Localized: Seconds between automatic copies
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508457
@@ -8726,42 +8726,64 @@ MonoBehaviour:
   - m_Id: 24360084808130570
     m_Localized: '<b>Images.</b> Anything the engine can decode from a file''s bytes
       loads, which in practice means <color=#D4B483>png</color> and <color=#D4B483>jpg</color>.
-      The game imposes no size limit of its own - the hardware does. On Android the
-      guaranteed floor is 4096, in practice it is usually 8192 to 16384, and a desktop
-      PC can report 32768
+      The game imposes no limit on the FILE - the hardware does. On Android the guaranteed
+      floor is 4096, in practice it is usually 8192 to 16384, and a desktop PC can
+      report 32768
 
 
-      <b>The real limit is memory, not that number.</b>
-      An image is decoded into <color=#D4B483>RGBA32</color>, uncompressed and with
-      no mipmaps, so it occupies width times height times 4 bytes, always:
+      <b>The real limit is memory, not that number.</b> An image
+      is decoded into raw pixels, so a <color=#D4B483>png</color> occupies width
+      times height times 4 bytes, and a <color=#D4B483>jpg</color>, which cannot
+      carry transparency at all, three:
 
-      -
-      512 by 512 - 1 MB
+      - 512 by 512 - 1 MB
 
-      - 1024 by 1024 - 4 MB
+      - 1024
+      by 1024 - 4 MB
 
       - 2048 by 2048 - 16 MB
 
+      - 4096 by 4096 - 64 MB
+
       -
-      4096 by 4096 - 64 MB
-
-      - 8192 by 8192 - 256 MB
+      8192 by 8192 - 256 MB
 
 
-      <color=#E86A5A><b>Caution:</b></color>
-      an 8192 texture is a quarter of a gigabyte for one picture. On a phone that
-      is not slow, it is a crash
+      <color=#E86A5A><b>Caution:</b></color> an 8192
+      texture is a quarter of a gigabyte for one picture. On a phone that is not
+      slow, it is a crash
 
 
-      <color=#7FC97F><b>Recommendation:</b></color>
-      treat 2048 as the ceiling for a mobile level and 4096 as the ceiling at all
+      <color=#7FC97F><b>Recommendation:</b></color> treat
+      2048 as the ceiling for a mobile level and 4096 as the ceiling at all
 
 
-      <b>There
-      are no mipmaps, and that changes the conclusion.</b> Without them an image
-      scaled down on screen does not smooth, it shimmers. A 4096 image occupying
-      200 pixels on screen looks worse than the same image resized to 256 beforehand,
-      and costs 256 times the memory
+      <b>What
+      the device does with those numbers is the player''s setting, not yours.</b>
+      Every player''s graphics settings carry three of them: whether images are packed
+      into a compressed format as they load, the largest side one may occupy in memory,
+      and whether reduced copies are built for drawing small. Compression divides
+      the numbers above by four to eight, and the size cap divides them by the square
+      of every step down. A phone compresses and caps at 2048 by default, a desktop
+      keeps the full image and caps at 4096
+
+
+      <b>Your own half of that decision
+      is one field on the image: what KIND of picture it is.</b> A photograph survives
+      scaling and compression better than anything else, a drawing with hard edges
+      survives them less well, and <color=#D4B483>pixel art</color> refuses both
+      - it is never compressed, never mip-mapped and never smoothed, whatever the
+      device would have preferred. The field sits beside the image in the resources
+      list, and it says what the picture IS rather than what to do with it - the
+      doing is the player''s
+
+
+      <b>Mip-maps are what stop a small image from
+      shimmering.</b> They are reduced copies the device draws instead of the full
+      picture while it is small on screen, and they cost a third more memory. Without
+      them - a player can turn them off, and pixel art never gets any - an image
+      scaled down does not smooth, it crawls. A 4096 image occupying 200 pixels on
+      screen still costs 256 times the memory of one resized to 256 beforehand
 
 
       <color=#7FC97F><b>Recommendation:</b></color>
@@ -9440,31 +9462,32 @@ MonoBehaviour:
       above all - it scales with resolution rather than with the object count
 
       3.
-      Large textures. A 4096 image is 64 MB of memory uncompressed, before anything
-      is drawn
+      Large textures. A 4096 image is 64 MB of memory before anything is drawn, and
+      a quarter of that only if the player''s own settings compress it
 
-      4. Effects with a lot of particles
+      4.
+      Effects with a lot of particles
 
-      5. And only then
-      the number of shapes
-
-
-      <color=#B48CE0><b>Worth knowing:</b></color> anti-aliasing
-      costs differently on a phone. <color=#D4B483>MSAA</color> resolves per sample,
-      so its cost grows with translucent overdraw - exactly where a weak phone already
-      suffers. <color=#D4B483>FXAA</color> is one full-screen pass regardless. That
-      is the player''s setting, but it explains why the same level behaves differently
-      on two similar phones
+      5. And only then the number of shapes
 
 
-      <color=#E86A5A><b>Caution:</b></color> the device
-      simulator shows proportions and cutouts and tells you nothing about performance.
-      One run on a real weak device is worth more than any amount of reasoning
+      <color=#B48CE0><b>Worth
+      knowing:</b></color> anti-aliasing costs differently on a phone. <color=#D4B483>MSAA</color>
+      resolves per sample, so its cost grows with translucent overdraw - exactly
+      where a weak phone already suffers. <color=#D4B483>FXAA</color> is one full-screen
+      pass regardless. That is the player''s setting, but it explains why the same
+      level behaves differently on two similar phones
 
 
-      Next:
-      <link="guide_craft_composition"><color=#59A6FF>Composition and the camera</color></link>,
-      <link="guide_performance_budget"><color=#59A6FF>The level''s budget</color></link>'
+      <color=#E86A5A><b>Caution:</b></color>
+      the device simulator shows proportions and cutouts and tells you nothing about
+      performance. One run on a real weak device is worth more than any amount of
+      reasoning
+
+
+      Next: <link="guide_craft_composition"><color=#59A6FF>Composition
+      and the camera</color></link>, <link="guide_performance_budget"><color=#59A6FF>The
+      level''s budget</color></link>'
     m_Metadata:
       m_Items: []
   - m_Id: 24360084812324879
@@ -10583,6 +10606,515 @@ MonoBehaviour:
       Next: <link="guide_licensing_resource-meta"><color=#59A6FF>A
       resource''s record</color></link>, <link="guide_resources_folder-and-backups"><color=#59A6FF>The
       level folder and backups</color></link>'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283518693376
+    m_Localized: Textures
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283552247808
+    m_Localized: Compression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442112
+    m_Localized: Pack a level's images into a compressed format as they load. Four
+      to eight times less memory per image, at the cost of block artefacts on gradients
+      and hard edges. Auto compresses on phones, where memory is scarce, and keeps
+      the full image on desktops. Read when a level loads, so it applies to the next
+      one you open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442113
+    m_Localized: Size Limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442114
+    m_Localized: The largest side an image may occupy in memory on this device. Anything
+      bigger is scaled down as it loads, and the file on disk is never touched. Memory
+      falls with the square of the side, so one step down saves more than compression
+      does. Auto is 2048 on phones and 4096 on desktops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442115
+    m_Localized: Mipmaps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442116
+    m_Localized: Build reduced copies of each image, so one drawn small does not
+      shimmer as it moves. Costs a third more memory. Images their author marked
+      as pixel art never get them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442117
+    m_Localized: Packs images into a <color=#D4B483>compressed</color> format at
+      load. Four to eight times less memory, and block artefacts where a gradient
+      or a hard edge meets a 4x4 block. Read when a level loads, not while one is
+      open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442118
+    m_Localized: The cap on how large an image may be in memory here. Memory falls
+      with the SQUARE of the side, so this saves more than compression, and it is
+      the only one of the three that bounds what a level can cost at all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442119
+    m_Localized: Reduced copies of each image, so one drawn small stops shimmering
+      as it moves. A third more memory, and the only cure for that shimmer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442120
+    m_Localized: 'What this image is - a photo, a drawing, pixel art. Purely artistic:
+      it says what the picture IS, and each player''s own graphics settings decide
+      what their device does with pictures of that kind. Pixel art is never compressed,
+      never mip-mapped and never smoothed'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442121
+    m_Localized: Change Texture Kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442122
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442123
+    m_Localized: Photo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442124
+    m_Localized: Drawing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442125
+    m_Localized: Pixel Art
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442126
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442127
+    m_Localized: Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442128
+    m_Localized: On
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442129
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442130
+    m_Localized: Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442131
+    m_Localized: On
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442132
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442133
+    m_Localized: Unlimited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442134
+    m_Localized: 1024
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442135
+    m_Localized: 2048
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442136
+    m_Localized: 4096
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357041086464
+    m_Localized: Reading level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835200
+    m_Localized: Checking level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835201
+    m_Localized: Loading resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835202
+    m_Localized: Building level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835203
+    m_Localized: Saving level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835204
+    m_Localized: Creating level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835205
+    m_Localized: Deleting level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24586637957652480
+    m_Localized: 'Backup written: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24586637999595520
+    m_Localized: Backup failed, the level itself is untouched
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575507333120
+    m_Localized: Restore from backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276160
+    m_Localized: Backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276161
+    m_Localized: Restoring replaces the open level with the copy you pick. What is
+      on disk now is backed up first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276162
+    m_Localized: Refresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276163
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276164
+    m_Localized: No backups yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276165
+    m_Localized: Restore backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276166
+    m_Localized: Restore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276167
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276168
+    m_Localized: Replace the open level with {0}? Unsaved edits are lost - what is
+      on disk now is backed up first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276169
+    m_Localized: Restored from {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276170
+    m_Localized: Restore failed, the level is unchanged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276171
+    m_Localized: Every automatic copy of this level, newest first - the name is the
+      moment it was taken. Nothing here is read until you pick one. Restoring replaces
+      the level file on disk and reloads it, and the file it replaces is written
+      to backups first, so a restore can itself be undone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663574470656
+    m_Localized: Export level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494080
+    m_Localized: Export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494081
+    m_Localized: Password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494082
+    m_Localized: 'Level exported: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494083
+    m_Localized: Export cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494084
+    m_Localized: Nothing was lost in the export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494085
+    m_Localized: This export mode needs a password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24596642236719104
+    m_Localized: Open Folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24597904739000320
+    m_Localized: Level Package
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24597904776749056
+    m_Localized: Import Level Package
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24597904776749057
+    m_Localized: 'Opens a level packaged by this game - a .tar.gz, or a .tar.gz.gpg
+      if it was closed with a passphrase - and builds a level out of what is inside
+      it
+
+
+      <color=#5EC8C8><b>Tip:</b></color> a package written by an older
+      build opens as today''s format. The document is migrated on the way in, so
+      nothing has to be converted first
+
+
+      <color=#E8B04B><b>Warning:</b></color>
+      the imported level is given an id of its own by default, so it cannot overwrite
+      a level already on this machine. Turn that off only to bring back a level this
+      machine used to hold'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24599829047926784
+    m_Localized: Afterbeat Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247308554240
+    m_Localized: This level is protected - enter its password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828928
+    m_Localized: Wrong password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828929
+    m_Localized: The level file is missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828930
+    m_Localized: The level file is damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828931
+    m_Localized: Level protected with a password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828932
+    m_Localized: Password protection removed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607388899205120
+    m_Localized: This level is protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645632
+    m_Localized: Open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645633
+    m_Localized: Password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645634
+    m_Localized: Protect level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645635
+    m_Localized: Apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645636
+    m_Localized: New password (empty removes it)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645637
+    m_Localized: Export level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645638
+    m_Localized: 'Writes this level somewhere outside the game, as a folder or as
+      one archive file
+
+
+      A package carries the level, its metadata and every
+      file it uses - including a song that lives outside the level folder, which
+      is copied in and re-pointed at the package
+
+
+      <b>Folder</b> - the same
+      shape a level has on disk. Zip it, send it, unzip it
+
+      <b>Archive</b>
+      - one <color=#D4B483>.tar.gz</color>, opened by any archiver
+
+      <b>With
+      a password</b> - one <color=#D4B483>.tar.gz.gpg</color>, opened by gpg
+
+
+      <color=#5EC8C8><b>Tip:</b></color>
+      anything that could not travel - a resource behind a URL, a file nothing references
+      - is listed in the report afterwards
+
+
+      <color=#E8B04B><b>Warning:</b></color>
+      a password protects the content in transit and from casual copying. It is not
+      DRM: anyone holding the file and the password can always open it'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645639
+    m_Localized: Protect level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645640
+    m_Localized: 'Keeps this level''s own document encrypted on disk, so opening
+      it asks for a password
+
+
+      What is protected is the <b>content</b> - objects,
+      keyframes, themes. The metadata, the cover and the media stay readable, so
+      the level browser still draws the card without the password
+
+
+      The password
+      is asked once per session and kept in memory only - never written anywhere,
+      so autosave keeps working
+
+
+      Leave the field empty and press Apply to
+      remove the protection
+
+
+      <color=#E86A5A><b>Caution:</b></color> nothing
+      here can recover a forgotten password. There is no key kept anywhere and no
+      way back into the file without it'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24619182896177152
+    m_Localized: Sharing a level by hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24619182959091712
+    m_Localized: What a package carries, the three shapes it can take, and the tar
+      and gpg lines that make and open each of them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24619182959091713
+    m_Localized: 'A level is a folder of files, and a package is that folder made
+      portable. Everything the level uses travels with it - the song, the images,
+      the cover - so unpacking one on another machine gives a level that plays
+
+
+      There
+      are three shapes, and each opens with tools that already exist on the other
+      side:
+
+      <color=#D4B483>level.json.gpg</color> - the level document alone,
+      behind a password, sitting in the level folder
+
+      <color=#D4B483>LEVEL_FOLDER.tar.gz</color>
+      - the whole folder as one archive. Explorer, 7-Zip, Keka and Ark all open it
+
+      <color=#D4B483>LEVEL_FOLDER.tar.gz.gpg</color>
+      - the same archive behind a password
+
+
+      What cannot travel is a resource
+      the level fetches from a link. It is left pointing where it points and the
+      export report names it. A file lying in the level folder that nothing references
+      is not packed either, and the report counts those
+
+
+      Encrypt the level
+      document. It writes <color=#D4B483>level.json.gpg</color> beside the original
+      and leaves the original where it is, so delete it yourself once you have checked
+      the result:
+
+      <color=#D4B483>gpg -c --cipher-algo AES256 --batch --pinentry-mode
+      loopback --passphrase YOUR_PASSWORD level.json</color>
+
+
+      Decrypt it back.
+      The document is written out under its own name again, and the encrypted file
+      stays:
+
+      <color=#D4B483>gpg -d --batch --pinentry-mode loopback --passphrase
+      YOUR_PASSWORD level.json.gpg > level.json</color>
+
+
+      Pack the level folder
+      into one archive. The folder is packed from the inside, so the archive holds
+      the level''s own files rather than a folder containing them:
+
+      <color=#D4B483>tar
+      -czf LEVEL_FOLDER.tar.gz -C LEVEL_FOLDER .</color>
+
+
+      Make the folder
+      to unpack into. Both unpacking lines below need it to exist already, because
+      tar will not create it - and the same line works in cmd, in PowerShell and
+      in a terminal on Mac or Linux:
+
+      <color=#D4B483>mkdir LEVEL_FOLDER</color>
+
+
+      Unpack
+      the archive into it:
+
+      <color=#D4B483>tar -xzf LEVEL_FOLDER.tar.gz -C
+      LEVEL_FOLDER</color>
+
+
+      Pack and encrypt in one pass. Nothing is written
+      between the two steps, so an unprotected archive never touches the disk at
+      all:
+
+      <color=#D4B483>tar -czf - -C LEVEL_FOLDER . | gpg -c --cipher-algo
+      AES256 --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD -o LEVEL_FOLDER.tar.gz.gpg</color>
+
+
+      Decrypt
+      and unpack that one back into the same folder:
+
+      <color=#D4B483>gpg -d
+      --batch --pinentry-mode loopback --passphrase YOUR_PASSWORD LEVEL_FOLDER.tar.gz.gpg
+      | tar -xz -C LEVEL_FOLDER</color>
+
+
+      Two things are placeholders. <color=#D4B483>LEVEL_FOLDER</color>
+      is the level''s own folder name, which is its id - the long string of digits
+      and letters the folder in <color=#D4B483>levels</color> is called. <color=#D4B483>YOUR_PASSWORD</color>
+      is the password itself, and a password written into a command line stays in
+      the shell history afterwards - drop <color=#D4B483>--batch --pinentry-mode
+      loopback --passphrase YOUR_PASSWORD</color> from any of those lines and gpg
+      asks for it on screen instead
+
+
+      <color=#5EC8C8><b>Tip:</b></color> all
+      of them work in both directions - what the game writes, gpg and tar open, and
+      what gpg and tar make, the game reads. That is the whole reason for using standard
+      tools instead of a format of our own
+
+
+      <color=#E86A5A><b>Caution:</b></color>
+      <b>A FORGOTTEN PASSWORD CANNOT BE RECOVERED</b>. No key is kept anywhere -
+      not in the game, not in the file, not by the developers. There is no reset,
+      no recovery and no way in. A level whose password is lost is lost with it,
+      so write the password down somewhere before you close the editor
+
+
+      More:
+      <link="guide_resources_folder-and-backups"><color=#59A6FF>The level folder
+      and backups</color></link>, <link="guide_workflow_safety"><color=#59A6FF>Not
+      losing your work</color></link>'
     m_Metadata:
       m_Items: []
   references:

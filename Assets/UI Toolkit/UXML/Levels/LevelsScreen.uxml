@@ -24,5 +24,30 @@
             <ui:VisualElement name="right" style="width: 10%;"/>
         </ui:VisualElement>
         <ui:VisualElement name="footer" style="height: 10%;"/>
+        <ui:VisualElement class="safe-area-bleed" name="level-passphrase" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+            <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 30%; right: 20%; bottom: 30%; left: 20%;">
+                <ui:Label text="" name="level-passphrase-title" class="text1 runtime-text" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center; white-space: normal;"/>
+                <ui:TextField name="level-passphrase-field" password="true" placeholder-text="Password" class="field1" style="margin-right: 20px; margin-left: 20px; font-size: 32px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24607389016645633)"/>
+                    </Bindings>
+                </ui:TextField>
+                <ui:VisualElement style="height: 30%; flex-direction: row; justify-content: center; align-items: center;">
+                    <ui:VisualElement style="flex-grow: 1;"/>
+                    <ui:Button name="level-passphrase-open" text="Open" class="btn1" style="font-size: 36px;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24607389016645632)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:VisualElement style="flex-grow: 1;"/>
+                    <ui:Button name="level-passphrase-cancel" text="Cancel" class="btn1" style="font-size: 36px;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2453537288192)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:VisualElement style="flex-grow: 1;"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

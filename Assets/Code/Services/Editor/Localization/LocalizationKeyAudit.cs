@@ -218,6 +218,7 @@ namespace BH.Services.Editor.Localization
                 if (pair.Key.StartsWith(GuideSectionPrefix, StringComparison.Ordinal)) continue;
                 articles.Add(pair.Key);
             }
+
             foreach (var key in articles)
             {
                 var shown = found[key];
@@ -288,7 +289,12 @@ namespace BH.Services.Editor.Localization
                    // Another format's own identifiers. Afterbeat names things "level_missing" and
                    // "game_version", which are shaped exactly like our keys and are not ours to
                    // translate - they are wire names in someone else's file format.
-                   || path.Contains("/Interop/");
+                   //
+                   // The SDK's Interop ROOT, never any folder called Interop: this used to match the
+                   // segment anywhere in the path, which also swallowed `Generators/Interop/` - so
+                   // `gen_level_afterbeat`, an ordinary generator name of ours, was invisible to this
+                   // audit and shipped with no entry at all while every sibling generator had one.
+                   || path.Contains("/BulletHeroSDK/Interop/");
         }
 
         // Line comments only, and that is enough: a key literal appears in a comment as prose ("the

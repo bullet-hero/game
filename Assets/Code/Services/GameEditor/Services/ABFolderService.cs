@@ -11,9 +11,11 @@ using BH.Shared.Logging;
 
 namespace BH.Services.GameEditor.Services
 {
-    // The SDK reads no files, deliberately, so everything about an Afterbeat level folder that
-    // involves a disk lives here: finding the documents inside it, reading them as text, copying the
-    // song across, and writing a folder back out.
+    // Everything about an Afterbeat level folder that involves a disk lives here: finding the
+    // documents inside it, reading them as text, copying the song across, and writing a folder back
+    // out. Not because the SDK cannot read a file - Services/Content does, and the level package
+    // pipeline reads and writes whole archives - but because WHICH files an Afterbeat folder holds
+    // is undocumented and differs per level, so probing it is the consumer's job.
     //
     // Which files a folder holds is PROBED rather than assumed, and that is not defensive coding -
     // the wiki page describing a level folder is a stub, so the names below were recovered from

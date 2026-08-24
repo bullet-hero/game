@@ -15,7 +15,7 @@ namespace BH.Core.Utils
         PersistentData = 2,
         Data = 3,
     }
-    
+
     public static class PathUtils
     {
         // The root of every persisted save (settings.json, levels/, resources/) - what "Open Game
@@ -31,9 +31,26 @@ namespace BH.Core.Utils
             var path = GetPath(BasePathType.PersistentData, FileNames.LevelDirectory);
             return new DirectoryInfo(path);
         }
+
         public static DirectoryInfo GetLevelDirectoryInfo(LevelId levelId)
         {
             var directoryPath = GetPath(BasePathType.PersistentData, FileNames.LevelDirectory);
+            directoryPath = Path.Combine(directoryPath, levelId.value.ToString());
+            return new DirectoryInfo(directoryPath);
+        }
+
+        // Sibling of levels/, never a child of one level's folder - see FileNames.BackupsDirectory
+        // for why. The per-level folder is named by the level ID rather than by its title: a title is
+        // edited, translated and duplicated, an ID is not, so the copies stay findable.
+        public static DirectoryInfo GetBackupsDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.BackupsDirectory);
+            return new DirectoryInfo(path);
+        }
+
+        public static DirectoryInfo GetBackupsDirectoryInfo(LevelId levelId)
+        {
+            var directoryPath = GetPath(BasePathType.PersistentData, FileNames.BackupsDirectory);
             directoryPath = Path.Combine(directoryPath, levelId.value.ToString());
             return new DirectoryInfo(directoryPath);
         }
@@ -43,16 +60,19 @@ namespace BH.Core.Utils
             var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.ThemesDirectory);
             return new DirectoryInfo(path);
         }
+
         public static DirectoryInfo GetEffectsDirectoryInfo()
         {
             var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.EffectsDirectory);
             return new DirectoryInfo(path);
         }
+
         public static DirectoryInfo GetShapesDirectoryInfo()
         {
             var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.ShapesDirectory);
             return new DirectoryInfo(path);
         }
+
         public static DirectoryInfo GetPrefabsDirectoryInfo()
         {
             var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.PrefabsDirectory);
@@ -63,16 +83,51 @@ namespace BH.Core.Utils
         // serialized variant actually exists on disk, trying .json first (the default format) then
         // .bson - this is the "resolved at load time, not stored in the model" format-detection this
         // project uses for level/metadata/theme/effect files instead of a persisted format field.
-        public static (FileInfo File, SerializationType Format)? FindDataFile(DirectoryInfo directory, string baseFileName)
+        public static (FileInfo File, SerializationType Format)? FindDataFile(DirectoryInfo directory,
+            string baseFileName)
         {
-            var jsonFile = new FileInfo(Path.Combine(directory.FullName, baseFileName + SerializationType.Json.ToFileExtension()));
+            var jsonFile = new FileInfo(Path.Combine(directory.FullName,
+                baseFileName + SerializationType.Json.ToFileExtension()));
             if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
 
-            var bsonFile = new FileInfo(Path.Combine(directory.FullName, baseFileName + SerializationType.Bson.ToFileExtension()));
+            var bsonFile = new FileInfo(Path.Combine(directory.FullName,
+                baseFileName + SerializationType.Bson.ToFileExtension()));
             if (bsonFile.Exists) return (bsonFile, SerializationType.Bson);
 
             return null;
         }
+
+        // A SEPARATE PROBE RATHER THAN A THIRD BRANCH ABOVE, and what decides that is which
+        // documents may be encrypted: only a LEVEL's. Themes, effects, shapes and prefabs are
+        // library files shared across levels, and a protected one would be a file the library cannot
+        // list - folding ".gpg" into FindDataFile would offer all twelve of its callers a state that
+        // eleven of them can never be in.
+        //
+        // The INNER extension is what answers "which SerializationType is this": level.json.gpg is
+        // json, level.bson.gpg is bson. That is exactly why the encrypted name keeps it (see
+        // FileNames.EncryptedExtension) - a level.gpg would have thrown the answer away and needed a
+        // header byte to get it back.
+
+        /// <summary> Finds the encrypted twin of a document, if there is one. </summary>
+        public static (FileInfo File, SerializationType Format)? FindProtectedDataFile(
+            DirectoryInfo directory, string baseFileName)
+        {
+            var jsonFile = new FileInfo(Path.Combine(directory.FullName,
+                baseFileName + SerializationType.Json.ToFileExtension() + FileNames.EncryptedExtension));
+            if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
+
+            var bsonFile = new FileInfo(Path.Combine(directory.FullName,
+                baseFileName + SerializationType.Bson.ToFileExtension() + FileNames.EncryptedExtension));
+            if (bsonFile.Exists) return (bsonFile, SerializationType.Bson);
+
+            return null;
+        }
+
+        /// <summary> Whether this level's own document is protected. One file probe, so a level
+        /// browser can draw the lock without reading anything. </summary>
+        public static bool IsLevelProtected(DirectoryInfo levelDirectory) =>
+            levelDirectory is { Exists: true }
+            && FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName) != null;
 
         public static string GetPath(BasePathType basePathType, string path)
         {
@@ -85,6 +140,7 @@ namespace BH.Core.Utils
                 _ => throw new ArgumentOutOfRangeException(nameof(basePathType), basePathType, null)
             };
         }
+
         public static string GetPath(BasePathType basePathType, string path1, string path2)
         {
             return basePathType switch
@@ -96,6 +152,7 @@ namespace BH.Core.Utils
                 _ => throw new ArgumentOutOfRangeException(nameof(basePathType), basePathType, null)
             };
         }
+
         public static string GetPath(BasePathType basePathType, string path1, string path2, string path3)
         {
             return basePathType switch
@@ -143,6 +200,7 @@ namespace BH.Core.Utils
                 BHLogger.LogWarning("No native folder access on this platform (Windows/Mac/Linux only).");
                 return;
             }
+
             if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
             {
                 BHLogger.LogWarning($"Can't open folder, doesn't exist: {path}");

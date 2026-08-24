@@ -251,6 +251,8 @@ A `unity-mcp` server exposes the running Unity Editor. Use it **without asking**
 
 Anything that **changes** content or editor state needs the author's explicit permission first: creating/editing/deleting assets, scripts, scenes, prefabs, components, materials, packages, builds, entering/exiting Play mode, executing menu items, or running arbitrary code in the Editor. Rule 1's "small, reported edit" allowance covers *what* may change, not *how* — going through MCP doesn't relax it, and every such change still gets reported.
 
+**One standing exception: syncing localization.** Importing `Strings.csv` into the string table, exporting the table back out, and pulling/pushing the Google Sheet are all allowed **without asking**, `execute_code` included — the text itself was written in a file the author can read and review, and the sync only moves it between the three copies of it (see `Assets/Addressables/CLAUDE.md`, §4). Two things this exception does *not* cover: `removeMissingPulledKeys`/`removeMissingEntries: true`, which DELETE entries rather than move them, and pulling against a sheet that has not just been verified with `diff`. Report every sync run and what it moved, same as any other change.
+
 Never claim a result the MCP server didn't actually return — report what the tool reported, including failures. Absent MCP (server down, no Editor running), fall back to the author verifying by hand; don't append standing disclaimers about it to every message.
 
 ### 8. Every test carries its three attributes
@@ -441,6 +443,48 @@ the padding *and* the `clip()`, which is what makes an opaque path possible at a
   which is why nothing may loop `[0, shapeCount)` over shapes any more. See `GamePlayer`'s CLAUDE.md,
   "The opaque/transparent split".
 
+### Loading a level's images
+
+Every image a level carries is the author's own file (the game ships none), decoded at runtime by
+`ImageConversion.LoadImage`. **How it is decoded is split in two, and the split is the design**: the
+author says what the picture IS, the player's device says what to do with pictures of that kind, and
+neither can express the other's half. A level has to play the same everywhere, so an author may not
+author a device's memory budget; a player must never be asked what a picture depicts.
+
+- **The author's half is one field** — `TextureResource.Kind` (SDK `TextureKind`: `Auto`/`Photo`/
+  `Graphic`/`PixelArt`), edited on the row in the editor's resources list and written by
+  `OpLevelTextureResourceKind`. Purely artistic, and additive with a zero default, so a level
+  written before it reads back as `Auto`.
+- **The player's half is three settings** — `UserSettings.Graphics.Textures`
+  (`TexturesGraphicsSettings`: `Compression`, `SizeLimit`, `Mipmaps`), every one of them defaulting
+  to `Auto` and resolving per platform: a phone compresses and caps at 2048, a desktop keeps the
+  full image and caps at 4096, and mip-maps are on everywhere. Read when a level's resources LOAD,
+  so nothing pushes them the way `AntiAliasingApplier` pushes its own; the editor's Reimport button
+  is what applies a change to an already-open level.
+- **The two meet in exactly one place**, `Core`'s `TextureLoadPlanner`. A kind may only ever
+  RESTRICT (pixel art is never compressed, never mip-mapped and always point-sampled, however the
+  player set those), and the size cap is the one lever no kind may refuse — it is what bounds the
+  worst case a level can inflict on a device.
+- **The plan reaches a loader through `ResourceContext`**, which now carries the player's settings
+  as a LIVE reference into `UserSettings` (so a change is picked up by the next load with nothing to
+  push) plus the one resource's kind, spliced in per resource by `RegistryManager`. Addressables
+  ignore it: a shipped asset's format was decided by its importer.
+- **`Core`'s `TextureDecoder` executes it**, and three measured facts shape what it does
+  (`Core.Tests`' `TextureDecodeContractTests` pins all three): `LoadImage` picks the format from the
+  CONTAINER, so every PNG decodes WITH an alpha channel whether or not it uses one; `Compress` picks
+  BC1 or BC3 from whether the source had alpha; and `Compress` on a side that is not a multiple of
+  four does **nothing at all** except log an error. So an opaque PNG is repacked into an alpha-less
+  format — which is the one change here that is not a quality trade at all, since an alpha channel
+  is exactly what forces a shape onto the transparent path — and a size is rounded before
+  compressing.
+- **`ImageHeaderReader` answers "can this file be transparent" from 33 bytes**, without decoding.
+  Content is deliberately never scanned: reading every pixel of every user image at load is the cost
+  `Core`'s CLAUDE.md already rejected, while the header is free and correct for the case that
+  matters.
+- **Nothing keeps a CPU copy any more.** Every path ends at `Apply(false, true)`, which halves what
+  an image costs on its own, and no consumer needed one: the generators' pixel input goes through a
+  blit and a readback instead.
+
 ### Prefab system
 
 Levels support reusable **Prefabs**: a `Prefab` resource (`Level.Resources.Prefabs`) holds its own
@@ -473,6 +517,38 @@ through the operation/undo-redo layer, and `Services.GameEditor`'s CLAUDE.md for
 `PrefabLibraryService` in `Services.Root`). Nested Prefab Mode (editing a nested placement's own
 template while already inside another Prefab Mode session) isn't supported yet.
 
+### Level packages: import, export and password protection
+
+A level is a folder of files, and a **package** is that folder made portable. Three artifacts, and
+the test of each is that something other than this game opens it: `<name>.tar.gz` (`tar -xzf`,
+Explorer, 7-Zip), `<name>.tar.gz.gpg` (`gpg -d | tar -xz`), and — for a level protected on disk —
+`level.json.gpg` (`gpg -d`). **Open standards only**; an in-house container was designed, rejected by
+the author and recorded as rejected. The whole design record, including what ZIP bought and what was
+given up with it, is `docs/issues/PACKAGE_HISTORY.md` — read it before touching any of this.
+
+- **The SDK owns the format and nothing else.** `Services/Content` (`IContentStore`, rooted by
+  construction — a directory or memory), `Services/Archive` (tar.gz), `Services/Crypto` (OpenPGP
+  symmetric, SEIPD v1 because GnuPG does not implement RFC 9580) and `Services/Package` (what a
+  package contains, written and read). Which folder the author picked and which thread the
+  compression runs on are the host's, which is what lets the same classes serve the editor and a
+  future server.
+- **The "SDK reads no files" rule is lifted.** Several headers used to state it as a motive and have
+  been corrected; `Interop/AfterBeat` still reads none, and says so about itself alone.
+- **Composition is computed from the MODEL, never from a directory listing**, and a resource living
+  outside the level folder (`AbsolutePath` — what creating a level around a song produces) is
+  **collected** into the package with its key rewritten, on a `Level.Copy()`. Otherwise the commonest
+  way to start a level exports silently mute.
+- **Only `level.*` is ever encrypted.** The metadata, the cover and the media stay readable so a
+  browser draws the card without the passphrase; what is protected is the content. A protected level
+  is `level.json.gpg`, the inner extension kept because it answers "which `SerializationType`" with
+  no header byte — and `FileLoaderService.DeleteOtherFormats` sweeps those twins, or removing
+  protection leaves a file that asks forever for a password that no longer exists.
+- **The passphrase lives in RAM for the session** (`Services.Root`'s `LevelProtectionService`,
+  `char[]`, never serialized or logged), asked once by whichever level browser is open, before the
+  scope switch.
+- Import is a level generator (`gen_level_package`) for the same reason the Afterbeat import is one;
+  export is a host service, since it consumes a level and writes files.
+
 ### Level data / SDK
 
 Level format models, serialization, validation rules, and Roslyn source generators live in `Assets/Plugins/BulletHeroSDK` (namespace `BH.SDK.*`), a separate git submodule/repo (`vertoker/bullet-hero-sdk`) — see Rule 4. Check its own README/TODO before making structural changes, and prefer editing the submodule's repo directly over patching it in place here.
@@ -493,6 +569,7 @@ keys, resolved through `BH.Core.Services.LocalizationService`. That file explain
 - **Git submodules** (see `.gitmodules`): `Assets/Plugins/BulletHeroSDK`, `Assets/Plugins/UnityIntervalTree`, `Assets/Plugins/UnityCollisionDetection2D` — separate repos, all owned by the same author. Changes meant to be reusable belong upstream, not as local patches.
 - **Vendored (non-submodule) plugins**: `Assets/Plugins/SimpleUITK` (the `RegisterView`/`RegisterViewUnmanaged`/`ViewManager` helper used by every scope), `Assets/Plugins/URPGlitch` (backs the two Glitch post-processing effects, see `GamePlayer`'s `PostProcessingProvider`), `Assets/Plugins/StandaloneFileBrowser` (native OS file-picker, used by `Services.GameEditor`'s `FileSystemService`).
 - **Package manager deps** (`Packages/manifest.json`): VContainer (DI), UniTask, UniRx, NaughtyAttributes, UniText (`media.lightside.unitext`, via a custom scoped registry), Addressables, `Unity.Entities`/`Entities.Graphics`, Input System, URP, VFX Graph.
+- **NuGet deps** (`Assets/packages.config`, installed by NuGetForUnity into `Assets/Packages`): `Newtonsoft.Json.Bson` (the SDK's BSON half), `BouncyCastle.Cryptography` 2.7.0 (OpenPGP — pure managed, AOT/IL2CPP-safe) and `SharpZipLib` 1.4.2 (tar; gzip comes from the BCL). Both crypto/archive packages must resolve their **zero-dependency** target folders — netstandard2.0 for BouncyCastle, **netstandard2.1** for SharpZipLib, whose netstandard2.0 group would pull `System.Memory` and `System.Threading.Tasks.Extensions`; the latter defines `ValueTask` a second time and breaks the build with `CS0433`. `Assets/link.xml` preserves both assemblies whole, since BouncyCastle resolves its algorithms by name and the Android linker cannot see that. `com.unity.sharp-zip-lib` was removed from `manifest.json` when this landed — it was never referenced.
 - FMOD and HotReload csproj files exist at the repo root but are not currently wired into `Assets/Code` — don't assume they're active integrations.
 
 ## Conventions
@@ -555,18 +632,39 @@ The difficulty constants carry an ordinal prefix in their *string* value (`VeryE
 
 ### What to run by default
 
-Run only the project's own `Self` categories — the ones starting with `BH.`:
+Run the three cheap difficulties, in the assemblies your own change touches:
 
 ```
-run_tests(mode: "EditMode", category_names: [
-  "BH.Shared", "BH.Core", "BH.GamePlayer", "BH.GameEditor",
-  "BH.Services.Shared", "BH.Services.GameEditor", "BH.SDK"
-])
+run_tests(mode: "EditMode",
+  assembly_names: ["Core.Tests", "..."],
+  category_names: ["1_very_easy", "2_easy", "3_normal"])
 ```
 
-Everything under `vertoker.*` (`vertoker.UnityIntervalTree`, `vertoker.CollisionDetection2D`) stays out of a routine run. Those are vendored packages with their own repos and their own release cycle; they're stable, they don't change when project code changes, and they alone account for the bulk of a full run's wall-clock. Run them only when their own code was touched — then run that package's category on its own, not the whole suite.
+The assemblies to pick from: `Shared.Tests`, `Core.Tests`, `GamePlayer.Tests`, `GameEditor.Tests`,
+`Services.Shared.Tests`, `Services.GameEditor.Tests`, `BulletHeroSDK.Tests`.
 
-The `BH.` prefix is the rule, not the list: a new project-layer test assembly gets a `BH.`-prefixed `Self` and joins the default run automatically. Widen the list when that happens.
+That is seconds; the same assemblies at every difficulty is minutes, almost all of it in a handful
+of `Hard`/`Extreme` fixtures — the AfterBeat corpus, the serialization budgets, packaging and crypto
+round trips, and the file/backup services that hit the disk. Waiting on those on every iteration is
+what makes an agent stop running tests at all.
+
+The two filter kinds **AND** across each other and **OR** within one, and both are needed:
+`assembly_names` alone drags the heavy tests back in, `category_names` alone pulls the vendored
+packages in. Fixed overhead per run is a couple of seconds, so narrowing to one assembly is nearly
+free.
+
+**Run the heavy ones only when the change touches what they cover** — SDK serialization, crypto,
+packaging or AfterBeat interop, or `Core`'s file/envelope/backup services. Then run that fixture
+(`test_names`) or that assembly at `["4_hard", "5_extreme"]`, and run the full set once before
+reporting the task done. The cheap lane is the iteration loop, not the final word.
+
+Everything under `vertoker.*` (`vertoker.UnityIntervalTree`, `vertoker.CollisionDetection2D`) stays
+out of every routine run: vendored packages with their own repos and release cycles, stable, and
+they don't change when project code changes. Run that package's assembly on its own when its own
+code was touched.
+
+Every project test assembly also carries a `BH.`-prefixed `Self` category, for when a run needs to
+be filtered by layer instead of by assembly.
 
 ## Verification
 

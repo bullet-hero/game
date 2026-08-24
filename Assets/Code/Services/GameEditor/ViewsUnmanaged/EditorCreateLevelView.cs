@@ -2,10 +2,13 @@
 using System.Threading;
 using BH.SDK.Generators;
 using BH.SDK.Generators.External;
+using BH.SDK.Generators.Import;
 using BH.SDK.Generators.Interop;
+using BH.SDK.Interop;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Resources;
+using BH.SDK.Services.Package;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
@@ -38,6 +41,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly GeneratorFormBuilder _formBuilder;
         private readonly FileSystemService _fileSystem;
         private readonly ABFolderService _afterBeatFolders;
+        private readonly LevelPackageService _packages;
         private readonly PrefabMaterializer _prefabMaterializer;
         private readonly UserLogger _userLogger;
         private readonly GameData _gameData;
@@ -60,11 +64,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private ILevelGenerator _current;
         private GeneratorForm _form;
 
+        // The last package that was read, kept because its FILES are needed one step later than its
+        // documents are: the level has to exist before there is a folder to copy them into.
+        private LevelImportOutcome _package;
+
         public EditorCreateLevelView(EditorService editorService, ViewManager manager,
             GeneratorFormBuilder formBuilder, FileSystemService fileSystem,
-            ABFolderService afterBeatFolders, PrefabMaterializer prefabMaterializer,
-            UserLogger userLogger, GameData gameData, InteropReportView interopReport,
-            ILocalizedText loc, VisualElement root) : base(root)
+            ABFolderService afterBeatFolders, LevelPackageService packages,
+            PrefabMaterializer prefabMaterializer, UserLogger userLogger, GameData gameData,
+            InteropReportView interopReport, ILocalizedText loc, VisualElement root) : base(root)
         {
             _loc = loc;
             _interopReport = interopReport;
@@ -73,6 +81,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _formBuilder = formBuilder;
             _fileSystem = fileSystem;
             _afterBeatFolders = afterBeatFolders;
+            _packages = packages;
             _prefabMaterializer = prefabMaterializer;
             _userLogger = userLogger;
             _gameData = gameData;
@@ -157,6 +166,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void AddExternalInputControls(object parameters)
         {
             AddABFolderControl(parameters);
+            AddPackageControl(parameters);
 
             if (parameters is not IAudioFileInput audio) return;
             if (!_fileSystem.IsSupported) return;
@@ -190,8 +200,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         // The Afterbeat import's own external input: a whole FOLDER rather than a file, because the
         // level, its metadata and its song are three separate files that only mean anything
-        // together. The documents are read into the parameters as text here - the SDK opens nothing
-        // itself.
+        // together. The documents are read into the parameters as text here, since which files an
+        // Afterbeat folder holds is the host's question to answer.
         private void AddABFolderControl(object parameters)
         {
             if (parameters is not IABLevelInput afterBeat) return;
@@ -226,6 +236,86 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             return $"{input.SourceFolder} ({audio})";
         }
 
+        // The package import's own external input: ONE file (or one folder), read whole before the
+        // level exists. The passphrase sits beside the button rather than inside the generator's
+        // parameters, and that is not a layout preference - a generator's parameters are what a
+        // PRESET serializes, so a Password field there would be a password written to disk.
+        //
+        // A protected package is answered by ASKING, not by refusing: the reader tells the two apart
+        // (nobody typed one / the one typed is wrong), so the field appears with the reason beside it
+        // and the same file is re-read on the next press without re-opening the picker.
+        private void AddPackageControl(object parameters)
+        {
+            if (parameters is not ILevelPackageInput package) return;
+            if (!_packages.IsSupported) return;
+
+            var row = new VisualElement { style = { flexGrow = 1 } };
+            row.AddToClassList("inspector-fields");
+
+            var passphrase = new TextField { isPasswordField = true, style = { flexGrow = 1 } };
+            passphrase.AddToClassList("field1");
+            passphrase.textEdition.placeholder = _loc.Get("settings_level-settings_package-passphrase");
+
+            var label = new Label(PackageLabel(package));
+            label.AddToClassList("text1");
+            label.style.flexGrow = 1;
+
+            var button = new Button { text = "Choose Level Package..." };
+            button.AddToClassList("btn1");
+            button.clicked += () => PickPackage(package, passphrase, label).Forget();
+
+            row.Add(passphrase);
+            row.Add(button);
+            _parameters.Add(row);
+            _parameters.Add(label);
+        }
+
+        private async UniTaskVoid PickPackage(ILevelPackageInput package, TextField passphrase, Label label)
+        {
+            var typed = string.IsNullOrEmpty(passphrase.value) ? null : passphrase.value.ToCharArray();
+
+            // Re-reading the SAME file when a passphrase has just been typed, and only opening the
+            // picker when there is nothing to re-read.
+            var outcome = _package.NeedsPassphrase && !string.IsNullOrEmpty(_package.SourcePath)
+                ? await _packages.ReadAsync(package, _package.SourcePath, typed)
+                : await _packages.PickAndReadAsync(package, typed);
+
+            if (outcome.WasCancelled) return;
+
+            _package = outcome;
+            label.text = PackageLabel(outcome);
+            RefreshEstimate();
+        }
+
+        private static string PackageLabel(ILevelPackageInput package) =>
+            package.LevelBytes == null || package.LevelBytes.Length == 0
+                ? "No level package chosen"
+                : package.SourcePath;
+
+        private static string PackageLabel(LevelImportOutcome outcome)
+        {
+            switch (outcome.Result)
+            {
+                case LevelPackageOpenResult.Ok:
+                    return $"{outcome.SourcePath} ({outcome.FileCount} file(s))";
+
+                case LevelPackageOpenResult.PassphraseRequired:
+                    return $"{outcome.SourcePath} - protected, enter the password and press again";
+
+                case LevelPackageOpenResult.WrongPassphrase:
+                    return $"{outcome.SourcePath} - wrong password";
+
+                case LevelPackageOpenResult.Damaged:
+                    return $"{outcome.SourcePath} - the file is damaged";
+
+                case LevelPackageOpenResult.Unsupported:
+                    return $"{outcome.SourcePath} - this build cannot read that package";
+
+                default:
+                    return $"{outcome.SourcePath} - not a level package";
+            }
+        }
+
         // The estimate is built by the form, so re-running it is what puts the object count on
         // screen once the folder is read. Rebuilding the whole form would throw away the rows the
         // author already filled in.
@@ -255,6 +345,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // generator pointed at is already on disk when the loader goes looking for it.
             if (parameters is IABLevelInput afterBeat && !string.IsNullOrEmpty(afterBeat.SourceFolder))
                 _afterBeatFolders.CopyResources(afterBeat.SourceFolder, meta);
+
+            // Same ordering, same reason: the package's own files land in the folder the new level
+            // is about to be written into, before anything goes looking for them.
+            if (parameters is ILevelPackageInput package && package.ImportResources)
+                await _packages.CopyResourcesAsync(_package, meta, token);
 
             // Before the level is built, not after: LevelStateBuilder reads the model, so a
             // placement materialized afterwards would be in the file and absent from the screen.
@@ -305,12 +400,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // line that says there is something to look at, and the window gets what to look at.
         private void ReportInterop()
         {
-            if (_current is not ABLevelGenerator generator) return;
-
-            var report = generator.LastReport;
+            var report = ReportOf(_current);
             if (report == null) return;
 
-            var summary = InteropTextService.Summary(report, ImportName);
+            var summary = InteropTextService.Summary(report, ImportNameOf(_current));
             if (report.IsClean)
             {
                 _userLogger.Info(summary);
@@ -318,9 +411,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
 
             _userLogger.Warn(summary);
-            _interopReport.Open(report, ImportName);
+            _interopReport.Open(report, ImportNameOf(_current));
         }
 
+        // Two importers, one reporting path. Both produce an InteropReport and neither can put it in
+        // GeneratedLevel, which is the format's struct rather than either converter's.
+        private static InteropReport ReportOf(ILevelGenerator generator) => generator switch
+        {
+            ABLevelGenerator afterBeat => afterBeat.LastReport,
+            LevelPackageGenerator package => package.LastReport,
+            _ => null,
+        };
+
+        private static string ImportNameOf(ILevelGenerator generator) =>
+            generator is LevelPackageGenerator ? PackageImportName : ImportName;
+
         private const string ImportName = "Afterbeat import";
+        private const string PackageImportName = "Level import";
     }
 }

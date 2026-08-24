@@ -33,7 +33,8 @@ namespace BH.Services.GameEditor.Services
         {
             if (!IsSupported)
             {
-                BHLogger.LogWarning<FileSystemService>("No native file picker on this platform (Windows/Mac/Linux only) — paste a path/URL instead.");
+                BHLogger.LogWarning<FileSystemService>(
+                    "No native file picker on this platform (Windows/Mac/Linux only) — paste a path/URL instead.");
                 return null;
             }
 
@@ -48,12 +49,35 @@ namespace BH.Services.GameEditor.Services
         {
             if (!IsSupported)
             {
-                BHLogger.LogWarning<FileSystemService>("No native folder picker on this platform (Windows/Mac/Linux only).");
+                BHLogger.LogWarning<FileSystemService>(
+                    "No native folder picker on this platform (Windows/Mac/Linux only).");
                 return null;
             }
 
             var paths = StandaloneFileBrowser.OpenFolderPanel(title, string.Empty, false);
             return paths.Length > 0 ? paths[0] : null;
+        }
+
+        // The only picker here that names a file that does not exist yet, which is why it takes a
+        // default name: an export offers one rather than making the author invent it, and the OS
+        // dialog is where they overrule it. The extension is handed over WITHOUT its dot, like
+        // OpenFile's, since that is what the plugin's filter type takes.
+
+        /// <param name="title">Dialog title</param>
+        /// <param name="defaultName">File name offered in the dialog, without an extension</param>
+        /// <param name="extensionWithoutDot">e.g. "gz" - a compound one is not a filter, see below</param>
+        /// <returns>The chosen absolute path, or null if unsupported/cancelled.</returns>
+        public string SaveFile(string title, string defaultName, string extensionWithoutDot)
+        {
+            if (!IsSupported)
+            {
+                BHLogger.LogWarning<FileSystemService>(
+                    "No native save dialog on this platform (Windows/Mac/Linux only).");
+                return null;
+            }
+
+            var path = StandaloneFileBrowser.SaveFilePanel(title, string.Empty, defaultName, extensionWithoutDot);
+            return string.IsNullOrEmpty(path) ? null : path;
         }
 
         /// <summary> Reveals a folder in the OS file explorer (Explorer/Finder/xdg-open). </summary>

@@ -1,4 +1,5 @@
-﻿using BH.GameEditor;
+﻿using BH.Core.Services;
+using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.InspectorBeat;
@@ -53,9 +54,9 @@ namespace BH.Services.GameEditor
             builder.Register<OperationPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationBuffer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEditor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            
+
             ConfigureUI(builder, panel);
-            
+
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<MarchingLinesPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -133,10 +134,17 @@ namespace BH.Services.GameEditor
             builder.Register<LevelPrefabsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ABFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelPackageService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // Both live here rather than in RootScope, and it is the same reason `EditorService`
+            // does: only the editor writes a level, so only the editor can owe it a backup.
+            builder.Register<LevelBackupService>(Lifetime.Singleton).AsSelf();
+            builder.Register<AutosaveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelRulesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<RawEditService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -204,7 +212,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
             builder.RegisterViewUnmanaged<CommunityView>(root, "community-view");
             builder.RegisterViewUnmanaged<GuidelinesView>(root, "guidelines-view");
-            
+
             builder.RegisterView<LevelSettingsView>(root, "level-settings-screen");
             builder.RegisterViewUnmanaged<EditorLevelView>(root, "play-view");
             builder.RegisterViewUnmanaged<ResourceMetaEditorView>(root, "resource-meta-editor-view");
@@ -232,7 +240,8 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<RawAddView>(root, "raw-add-view");
             builder.RegisterViewUnmanaged<RawView>(root, "raw-view");
             builder.RegisterViewUnmanaged<LevelDangerousView>(root, "dangerous-view");
-            
+            builder.RegisterViewUnmanaged<LevelBackupsView>(root, "backups-view");
+
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
             // SettingsView (and the device panel adopts the six device ones plus the shared gamepad block).
             builder.RegisterViewUnmanaged<ControlsActiveView>(root, "controls-active-summary");

@@ -23,7 +23,6 @@
     "com.unity.project-auditor-rules": "1.0.3",
     "com.unity.recorder": "5.1.6",
     "com.unity.render-pipelines.universal": "17.5.0",
-    "com.unity.sharp-zip-lib": "1.4.2",
     "com.unity.test-framework": "1.7.0",
     "com.unity.visualeffectgraph": "17.5.0",
     "com.vertoker.assemblybuilder": "https://github.com/vertoker/assemblybuilder.git?path=/Assets/AssemblyBuilder",

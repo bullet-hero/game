@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.SDK.Services.Package;
 using BH.Services.GameEditor.Services;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
@@ -8,6 +9,8 @@ using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
+using BH.Services.Shared.UI;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
@@ -25,6 +28,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     public class LevelDangerousView : View
     {
         private readonly Button _deleteLevelOpen;
+        private readonly Button _backupsOpen;
+        private readonly LevelBackupsView _backups;
         private readonly ILocalizedText _loc;
 
         private readonly ViewManager _manager;
@@ -45,22 +50,48 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _afterBeatExport;
         private readonly Label _afterBeatExportStatus;
 
+        private readonly LevelPackageService _packages;
+        private readonly DropdownField _packageMode;
+        private readonly Label _packageStatus;
+        private readonly Button _packageExport;
+        private readonly VisualElement _packagePassphraseRow;
+        private readonly TextField _packagePassphrase;
+        private readonly AsyncRunner<ClickEvent> _packageExportRunner;
+        private readonly BusyButtonView _packageExportBusy;
+
+        private readonly TextField _protectPassword;
+        private readonly Label _protectStatus;
+        private readonly Button _protectApply;
+        private readonly AsyncRunner<ClickEvent> _protectRunner;
+        private readonly BusyButtonView _protectBusy;
+
         private readonly AsyncRunner<ClickEvent> _deleteLevelRunner;
         private readonly AsyncRunner<ClickEvent> _levelFormatRunner;
         private readonly AsyncRunner<ClickEvent> _metadataFormatRunner;
 
+        // The three buttons on this panel that write. Delete additionally raises the loading screen
+        // (`EditorService`), which covers the whole panel - these only have to keep the press itself
+        // from repeating, and say which button is the one running.
+        private readonly BusyButtonView _deleteBusy;
+        private readonly BusyButtonView _levelFormatBusy;
+        private readonly BusyButtonView _metadataFormatBusy;
+
         private readonly CompositeDisposable _disposables;
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
-            ABFolderService afterBeatFolders, UserLogger userLogger,
-            InteropReportView interopReport, ScreenPanel panel, ILocalizedText loc, VisualElement root) : base(root)
+            ABFolderService afterBeatFolders, LevelPackageService packages, UserLogger userLogger,
+            LevelBackupsView backups, InteropReportView interopReport, ScreenPanel panel,
+            ILocalizedText loc, BusyGateService busy, VisualElement root) : base(root)
         {
             _loc = loc;
             _afterBeatFolders = afterBeatFolders;
+            _packages = packages;
             _userLogger = userLogger;
             _interopReport = interopReport;
 
             _deleteLevelOpen = root.Q<Button>("delete-level-open");
+            _backupsOpen = root.Q<Button>("backups-open");
+            _backups = backups;
 
             _manager = manager;
             _editor = editor;
@@ -76,27 +107,59 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _afterBeatExport = root.Q<Button>("afterbeat-export");
             _afterBeatExportStatus = root.Q<Label>("afterbeat-export-status");
 
+            _packageMode = root.Q<DropdownField>("package-export-mode");
+            _packageStatus = root.Q<Label>("package-export-status");
+            _packageExport = root.Q<Button>("package-export");
+            _packagePassphraseRow = root.Q<VisualElement>("package-export-passphrase-row");
+            _packagePassphrase = root.Q<TextField>("package-export-passphrase");
+
+            _protectPassword = root.Q<TextField>("protect-level-password");
+            _protectStatus = root.Q<Label>("protect-level-status");
+            _protectApply = root.Q<Button>("protect-level-apply");
+
             _deleteLevelRunner = new AsyncRunner<ClickEvent>(DeleteLevel);
             _levelFormatRunner = new AsyncRunner<ClickEvent>(SaveLevelFormat);
             _metadataFormatRunner = new AsyncRunner<ClickEvent>(SaveMetadataFormat);
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _disposables = new CompositeDisposable(8);
+            _deleteBusy = new BusyButtonView(busy, _deleteLevelConfirm);
+            _levelFormatBusy = new BusyButtonView(busy, _levelFormatSave);
+            _metadataFormatBusy = new BusyButtonView(busy, _metadataFormatSave);
+
+            _packageExportRunner = new AsyncRunner<ClickEvent>(ExportPackage);
+            _packageExportBusy = new BusyButtonView(busy, _packageExport);
+
+            _protectRunner = new AsyncRunner<ClickEvent>(ApplyProtection);
+            _protectBusy = new BusyButtonView(busy, _protectApply);
+
+            _disposables = new CompositeDisposable(12);
         }
 
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
             _deleteLevelOpen.SubscribeCallback<ClickEvent>(DeleteLevelOpen).AddTo(_disposables);
+            _backupsOpen.SubscribeCallback<ClickEvent>(BackupsOpen).AddTo(_disposables);
             _deleteLevelConfirm.SubscribeCallback<ClickEvent>(_deleteLevelRunner.CallAsync).AddTo(_disposables);
             _deleteLevelCancel.SubscribeCallback<ClickEvent>(DeleteLevelCancel).AddTo(_disposables);
             _confirmWindow.SubscribeBackdropClose(CloseConfirm).AddTo(_disposables);
             _levelFormatSave.SubscribeCallback<ClickEvent>(_levelFormatRunner.CallAsync).AddTo(_disposables);
             _metadataFormatSave.SubscribeCallback<ClickEvent>(_metadataFormatRunner.CallAsync).AddTo(_disposables);
             _afterBeatExport.SubscribeCallback<ClickEvent>(ExportToAfterBeat).AddTo(_disposables);
+            _packageExport.SubscribeCallback<ClickEvent>(_packageExportRunner.CallAsync).AddTo(_disposables);
+            _packageMode.SubscribeCallbackValue<string>(_ => RefreshPassphraseRow()).AddTo(_disposables);
+            _protectApply.SubscribeCallback<ClickEvent>(_protectRunner.CallAsync).AddTo(_disposables);
+
+            _deleteBusy.Register().AddTo(_disposables);
+            _levelFormatBusy.Register().AddTo(_disposables);
+            _metadataFormatBusy.Register().AddTo(_disposables);
+            _packageExportBusy.Register().AddTo(_disposables);
+            _protectBusy.Register().AddTo(_disposables);
 
             _deleteLevelRunner.AddTo(_disposables);
             _levelFormatRunner.AddTo(_disposables);
             _metadataFormatRunner.AddTo(_disposables);
+            _packageExportRunner.AddTo(_disposables);
+            _protectRunner.AddTo(_disposables);
         }
 
         // Both dropdowns show what the files on disk ACTUALLY are, so they are pushed on every show:
@@ -117,6 +180,108 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _afterBeatExportStatus.text = _afterBeatFolders.IsSupported
                 ? string.Empty
                 : "Not available on this platform";
+
+            _packageExport.SetEnabled(_packages.IsSupported);
+            _packageStatus.text = _packages.IsSupported
+                ? string.Empty
+                : "Not available on this platform";
+
+            RefreshPassphraseRow();
+            RefreshProtection();
+        }
+
+        // The status says what the level IS, not what the field holds: the field is where a NEW
+        // password is typed, and leaving it empty is how protection is removed - so a field echoing
+        // the current state would have to lie about one of the two.
+        private void RefreshProtection()
+        {
+            _protectPassword.value = string.Empty;
+            _protectStatus.text = _gameData.MetaInfo.LevelProtected
+                ? _loc.Get("editor_protection_set")
+                : string.Empty;
+        }
+
+        // The passphrase row exists only for the two modes that have anything to do with one. It is
+        // hidden rather than disabled: a greyed field beside three modes that never use it reads as
+        // something the author has failed to fill in.
+        private void RefreshPassphraseRow()
+        {
+            var needed = SelectedExportMode().IsProtected();
+
+            _packagePassphraseRow.style.display =
+                new StyleEnum<DisplayStyle>(needed ? DisplayStyle.Flex : DisplayStyle.None);
+        }
+
+        private LevelExportMode SelectedExportMode()
+        {
+            var index = _packageMode.index;
+            return index >= 0 && index <= (int)LevelExportMode.ArchiveProtected
+                ? (LevelExportMode)index
+                : LevelExportMode.Folder;
+        }
+
+        private const string PackageExportName = "Level export";
+
+        // Writes the level out as a package - a folder or one .tar.gz, either of them optionally
+        // behind a passphrase. It belongs beside the Afterbeat export for the same reason that one
+        // is here: it touches FILES rather than content, and writes them outside the game's folders.
+        //
+        // Everything heavy happens off the main thread inside the service; what is left here is the
+        // three things a view owes the author - which button is busy, where the file went, and what
+        // could not travel with it.
+        private async UniTask ExportPackage(ClickEvent evt, CancellationToken token)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var mode = SelectedExportMode();
+            var passphrase = mode.IsProtected() ? _packagePassphrase.value : null;
+
+            if (mode.IsProtected() && string.IsNullOrEmpty(passphrase))
+            {
+                _packageStatus.text = _loc.Get("editor_package_needs-passphrase");
+                _userLogger.WarnKey("editor_package_needs-passphrase");
+                return;
+            }
+
+            var outcome = await _packages.ExportAsync(_gameData.Level, _gameData.MetaInfo, mode,
+                passphrase?.ToCharArray(), token);
+
+            if (outcome.WasCancelled)
+            {
+                _packageStatus.text = _loc.Get("editor_package_export-cancelled");
+                return;
+            }
+
+            if (!outcome.Succeeded)
+            {
+                _packageStatus.text = outcome.Error;
+                _userLogger.Error(outcome.Error);
+                return;
+            }
+
+            _packageStatus.text = outcome.Destination;
+            _userLogger.InfoKey("editor_package_exported", outcome.Destination);
+
+            if (outcome.Report == null || outcome.Report.IsClean)
+            {
+                _userLogger.InfoKey("editor_package_lossless");
+                return;
+            }
+
+            _userLogger.Warn(InteropTextService.Summary(outcome.Report, PackageExportName));
+            _interopReport.Open(outcome.Report, PackageExportName);
+        }
+
+        // Adding, changing and removing a password are one press, and which of the three it is is
+        // decided by whether the field is empty. There is no confirmation: the level is written
+        // either way, nothing is destroyed, and the author can press it again with the old password
+        // to put things back - provided they still have it, which is what the hint says out loud.
+        private async UniTask ApplyProtection(ClickEvent evt, CancellationToken token)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            await _editor.SetProtection(_protectPassword.value, token);
+            RefreshProtection();
         }
 
         private const string ExportName = "Afterbeat export";
@@ -149,6 +314,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                              "put it in the exported folder by hand.");
             _interopReport.Open(report, ExportName);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -159,17 +325,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
         }
+
         private void DeleteLevelCancel(ClickEvent evt) => CloseConfirm();
+
+        // The browser is a MODAL of this screen rather than a tab of it, and is opened from here
+        // because restoring belongs where deleting does: it is the other operation that replaces
+        // the level's own file with something else.
+        private void BackupsOpen(ClickEvent evt) => _backups.Open();
 
         private void CloseConfirm()
         {
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
         }
+
         private async UniTask SaveLevelFormat(ClickEvent evt, CancellationToken token)
         {
             await _editor.SaveLevelAs(SerializationModeUtils.FromIndex(_levelFormat.index), token);
             RefreshFormats();
         }
+
         private async UniTask SaveMetadataFormat(ClickEvent evt, CancellationToken token)
         {
             await _editor.SaveMetaAs(SerializationModeUtils.FromIndex(_metadataFormat.index), token);

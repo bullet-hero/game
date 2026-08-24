@@ -10,6 +10,7 @@ using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -47,12 +48,14 @@ namespace BH.Services.GameEditor.Views
         // rather than writing the file per keystroke.
         private readonly AsyncRunner _settingsSaveRunner;
 
+        private readonly BusyButtonView _quitBusy;
+
         private readonly CompositeDisposable _disposables;
 
         public EditorSettingsView(EditorLevelsView levelsView, EditorCreateLevelView createLevelView,
             KeybindingsService keybindings, PlayData playData, EditorService editorService,
             ScopeManager scopeManager, FileSystemService fileSystem, GameData gameData,
-            FileLoaderService fileLoader, VisualElement root) : base(root)
+            FileLoaderService fileLoader, BusyGateService busy, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
             _playData = playData;
@@ -78,6 +81,10 @@ namespace BH.Services.GameEditor.Views
             mask.Set(0, true);
             _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
 
+            // Quit saves on the way out, so it is a write button like any other - and this screen is a
+            // sibling of the editor screen, which the editor's own blocking pass does not reach.
+            _quitBusy = new BusyButtonView(busy, _quit);
+
             _disposables = new CompositeDisposable(8);
         }
 
@@ -86,6 +93,7 @@ namespace BH.Services.GameEditor.Views
             base.InitializeImpl();
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
+            _quitBusy.Register().AddTo(_disposables);
             _openGameFolder.SubscribeCallback<ClickEvent>(OpenGameFolder).AddTo(_disposables);
             _openGameFolder.SetEnabled(PathUtils.CanOpenFolder);
 

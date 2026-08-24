@@ -38,7 +38,7 @@ namespace BH.Services.Shared
         public void SetMeta(LevelMetaInfo metaInfo)
         {
             MetaInfo = metaInfo;
-            ResourceContext = ResourceUtils.CreateContext(metaInfo);
+            ResourceContext = ResourceUtils.CreateContext(metaInfo, Settings.Graphics.Textures);
         }
         public void ClearMeta()
         {

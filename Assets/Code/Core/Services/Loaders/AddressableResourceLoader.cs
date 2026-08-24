@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Enums.Resources;
 using BH.Shared.Logging;
@@ -27,7 +28,11 @@ namespace BH.Core.Services.Loaders
             _handles.Clear();
         }
         
-        public async UniTask<object> Load(string uri, ResourceType type, CancellationToken token)
+        // The context is unused here and stays that way: an addressable is an asset the GAME
+        // ships, imported with its format, size and mip chain already decided by its importer -
+        // there is nothing left for a load plan to choose. Only a level's own files go through
+        // TextureLoadPlanner.
+        public async UniTask<object> Load(string uri, ResourceType type, ResourceContext context, CancellationToken token)
         {
             switch (type)
             {

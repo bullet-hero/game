@@ -181,6 +181,38 @@
                         </ui:Toggle>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-antialiasing-hdr" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:Label text="Textures" name="" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283518693376)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Compression" name="graphics-textures-compression" choices="Auto,Off,On" index="0" tooltip="Pack a level&apos;s images into a compressed format as they load. Four to eight times less memory per image, at the cost of block artefacts on gradients and hard edges. Auto compresses on phones, where memory is scarce, and keeps the full image on desktops. Read when a level loads, so it applies to the next one you open" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283552247808)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442112)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-compression" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Size Limit" name="graphics-textures-size-limit" choices="Auto,Unlimited,1024,2048,4096" index="0" tooltip="The largest side an image may occupy in memory on this device. Anything bigger is scaled down as it loads, and the file on disk is never touched. Memory falls with the square of the side, so one step down saves more than compression does. Auto is 2048 on phones and 4096 on desktops" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442113)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442114)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-size-limit" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Mipmaps" name="graphics-textures-mipmaps" choices="Auto,Off,On" index="0" tooltip="Build reduced copies of each image, so one drawn small does not shimmer as it moves. Costs a third more memory. Images their author marked as pixel art never get them" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442115)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442116)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-mipmaps" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:Label text="Graphics Audio" name="" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85869465169920)"/>

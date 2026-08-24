@@ -7307,6 +7307,326 @@ MonoBehaviour:
     m_Key: guide_reference_metadata_body
     m_Metadata:
       m_Items: []
+  - m_Id: 24527283518693376
+    m_Key: settings_graphics-textures_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283552247808
+    m_Key: settings_graphics-textures_compression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442112
+    m_Key: settings_graphics-textures-compression_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442113
+    m_Key: settings_graphics-textures_size-limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442114
+    m_Key: settings_graphics-textures-size-limit_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442115
+    m_Key: settings_graphics-textures_mipmaps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442116
+    m_Key: settings_graphics-textures-mipmaps_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442117
+    m_Key: hint_settings_graphics-textures-compression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442118
+    m_Key: hint_settings_graphics-textures-size-limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442119
+    m_Key: hint_settings_graphics-textures-mipmaps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442120
+    m_Key: level_resources_texture-kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442121
+    m_Key: op_level_texture_resource_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442122
+    m_Key: enum_texture-kind_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442123
+    m_Key: enum_texture-kind_photo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442124
+    m_Key: enum_texture-kind_graphic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442125
+    m_Key: enum_texture-kind_pixel-art
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442126
+    m_Key: enum_texture-compression-mode_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442127
+    m_Key: enum_texture-compression-mode_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442128
+    m_Key: enum_texture-compression-mode_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442129
+    m_Key: enum_texture-mipmap-mode_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442130
+    m_Key: enum_texture-mipmap-mode_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442131
+    m_Key: enum_texture-mipmap-mode_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442132
+    m_Key: enum_texture-size-limit_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442133
+    m_Key: enum_texture-size-limit_unlimited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442134
+    m_Key: enum_texture-size-limit_side1024
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442135
+    m_Key: enum_texture-size-limit_side2048
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24527283556442136
+    m_Key: enum_texture-size-limit_side4096
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357041086464
+    m_Key: root_loading_reading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835200
+    m_Key: root_loading_validating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835201
+    m_Key: root_loading_resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835202
+    m_Key: root_loading_building
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835203
+    m_Key: root_loading_saving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835204
+    m_Key: root_loading_creating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24532357078835205
+    m_Key: root_loading_deleting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24586637957652480
+    m_Key: editor_level_autosaved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24586637999595520
+    m_Key: editor_level_autosave-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575507333120
+    m_Key: level_backups_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276160
+    m_Key: level_backups_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276161
+    m_Key: level_backups_note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276162
+    m_Key: level_backups_refresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276163
+    m_Key: level_backups_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276164
+    m_Key: level_backups_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276165
+    m_Key: level_backups_confirm-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276166
+    m_Key: level_backups_confirm-btn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276167
+    m_Key: level_backups_confirm-cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276168
+    m_Key: level_backups_confirm-message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276169
+    m_Key: editor_level_backup-restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276170
+    m_Key: editor_level_backup-failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24590575549276171
+    m_Key: hint_level_backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663574470656
+    m_Key: settings_level-settings_export-package
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494080
+    m_Key: settings_level-settings_package-export
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494081
+    m_Key: settings_level-settings_package-passphrase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494082
+    m_Key: editor_package_exported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494083
+    m_Key: editor_package_export-cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494084
+    m_Key: editor_package_lossless
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24592663704494085
+    m_Key: editor_package_needs-passphrase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24596642236719104
+    m_Key: level_backups_open-folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24597904739000320
+    m_Key: gen_level_package
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24597904776749056
+    m_Key: hint_gen_level_package_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24597904776749057
+    m_Key: hint_gen_level_package_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24599829047926784
+    m_Key: gen_level_afterbeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247308554240
+    m_Key: editor_protection_needed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828928
+    m_Key: editor_protection_wrong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828929
+    m_Key: editor_protection_missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828930
+    m_Key: editor_protection_damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828931
+    m_Key: editor_protection_set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24605247400828932
+    m_Key: editor_protection_removed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607388899205120
+    m_Key: level_passphrase_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645632
+    m_Key: level_passphrase_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645633
+    m_Key: level_passphrase_password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645634
+    m_Key: settings_level-settings_protect-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645635
+    m_Key: settings_level-settings_protect-apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645636
+    m_Key: settings_level-settings_protect-password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645637
+    m_Key: hint_editor_level-export_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645638
+    m_Key: hint_editor_level-export_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645639
+    m_Key: hint_editor_level-protection_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24607389016645640
+    m_Key: hint_editor_level-protection_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24619182896177152
+    m_Key: guide_workflow_sharing_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24619182959091712
+    m_Key: guide_workflow_sharing_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24619182959091713
+    m_Key: guide_workflow_sharing_body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

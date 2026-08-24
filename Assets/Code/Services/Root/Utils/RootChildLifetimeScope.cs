@@ -66,6 +66,12 @@ namespace BH.Services.Root.Utils
             // if it doesn't, which is the loud failure this deserves.
             builder.RegisterViewUnmanaged<StatsOverlayView>(_panel.Root, "stats-overlay");
 
+            // Same call as the overlay above, and for a sharper reason: this one covers a SCREEN SWAP,
+            // so it has to exist on the screen being left and on the screen being entered alike. A
+            // screen missing it is a screen that goes blank for the whole of a level load - so every
+            // root asset MUST carry a "loading-screen" element, and the throw is what says so.
+            builder.RegisterViewUnmanaged<LoadingScreenView>(_panel.Root, "loading-screen");
+
             // The hint surfaces follow StatsOverlayView's reasoning exactly, and pay the same price:
             // a help affordance missing from the one screen someone is trying to learn is the worst
             // place for it to be missing, so both are registered once here and every screen root
@@ -93,15 +99,18 @@ namespace BH.Services.Root.Utils
                     if (frame > PanelReadyFrameBudget)
                     {
                         BHLogger.LogError($"'{name}' never received its visual tree, so this screen was " +
-                            "never built. Check that the scope's root asset and panel settings are both " +
-                            "assigned.", this, nameof(RootChildLifetimeScope));
+                                          "never built. Check that the scope's root asset and panel settings are both " +
+                                          "assigned.", this, nameof(RootChildLifetimeScope));
                         return;
                     }
 
                     await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate, destroyCancellationToken);
                 }
             }
-            catch (OperationCanceledException) { return; }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
 
             Build();
 

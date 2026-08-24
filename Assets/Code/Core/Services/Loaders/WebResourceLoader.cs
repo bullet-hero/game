@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Threading;
+using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Resources;
@@ -25,7 +26,7 @@ namespace BH.Core.Services.Loaders
             
         }
 
-        public async UniTask<object> Load(string uri, ResourceType type, CancellationToken token)
+        public async UniTask<object> Load(string uri, ResourceType type, ResourceContext context, CancellationToken token)
         {
             switch (type)
             {
@@ -39,28 +40,25 @@ namespace BH.Core.Services.Loaders
                 }
                 case ResourceType.Texture:
                 {
-                    using var request = UnityWebRequestTexture.GetTexture(uri);
-                    request.timeout = _defaultTimeout;
-                    try
+                    // Fetched as bytes rather than through UnityWebRequestTexture, unlike every
+                    // other resource kind here: DownloadHandlerTexture decodes the image itself and
+                    // hands back a finished readable RGBA32 texture, which is exactly the decision
+                    // TextureLoadPlan exists to make. One decoder for both loaders is also what
+                    // stops a level from looking different depending on where its image came from.
+                    var textureBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
+                    if (textureBytes == null) return null;
+
+                    var plan = TextureLoadPlanner.Resolve(context.TextureKind, context.TextureSettings,
+                        ImageHeaderReader.Read(textureBytes));
+
+                    var texture = TextureDecoder.Decode(textureBytes, plan, uri);
+                    if (texture == null)
                     {
-                        await request.SendWebRequest().ToUniTask(cancellationToken: token);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        throw;
-                    }
-                    catch (Exception e)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Couldn't load data as texture: {e}");
+                        BHLogger.LogWarning<WebResourceLoader>($"Can't parse downloaded data to texture {uri}");
                         return null;
                     }
-                    
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        BHLogger.LogWarning<WebResourceLoader>($"Can't load resource by url {uri} ({request.result})");
-                        return null;
-                    }
-                    return DownloadHandlerTexture.GetContent(request);
+
+                    return texture;
                 }
                 case ResourceType.Audio:
                 {

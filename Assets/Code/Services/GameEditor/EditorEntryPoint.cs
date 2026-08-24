@@ -5,6 +5,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using VContainer.Unity;
@@ -17,17 +18,19 @@ namespace BH.Services.GameEditor
         private readonly GameData _gameData;
         private readonly EditorSettings _settings;
         private readonly UserLogger _userLogger;
+        private readonly LoadingScreenService _loading;
 
         private Action<string> _previousClampSink;
         private bool _previousClampEnabled;
 
         public EditorEntryPoint(ViewManager viewManager, GameData gameData,
-            EditorSettings settings, UserLogger userLogger)
+            EditorSettings settings, UserLogger userLogger, LoadingScreenService loading)
         {
             _viewManager = viewManager;
             _gameData = gameData;
             _settings = settings;
             _userLogger = userLogger;
+            _loading = loading;
         }
 
         public UniTask StartAsync(CancellationToken token = new())
@@ -44,6 +47,11 @@ namespace BH.Services.GameEditor
                 _viewManager.Show<EditorView>();
                 _viewManager.Show<EditorSettingsView>();
             }
+
+            // The editor itself loads nothing - both branches above only show a screen. Opening a level
+            // from the picker is a separate operation with its own session (`EditorService`).
+            _loading.EndScreenLoad();
+
             return UniTask.CompletedTask;
         }
 

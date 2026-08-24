@@ -155,7 +155,10 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
   (see "Determinism"), `ShapeMeshUtils`/`ShapeShaderResolver` (see "Shapes: geometry and the two
   render paths"), `PathUtils`, `ResourceUtils`, `SerializationModeUtils`, `UIMath`,
-  `WebRequestUtils`.
+  `WebRequestUtils`, plus the three that own image loading — `ImageHeaderReader` (what a PNG's or
+  JPEG's header states, read without decoding), `TextureLoadPlanner` (author's `TextureKind` x
+  player's `TexturesGraphicsSettings` x device -> one `TextureLoadPlan`) and `TextureDecoder`
+  (executes it: decode, repack, resize, mips, compress, drop the CPU copy).
   - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
     `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
     object's immediate parent *everywhere*, so anything that needs a real draw order must sum the
@@ -426,10 +429,14 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   `ResourceId2MaterialIdOpaque` (one batch material per render path, picked per object by
   `BuildInstancesJob.GetMaterialId`), `ResourceId2MeshId`,
   `ResourceId2DefaultUV`, `ResourceId2TextureOpaque`. The last one answers "yes" for a user image
-  only when its format carries no alpha channel at all — a format that *has* alpha is never scanned
-  (that would be a CPU read of every user texture at load), so it is conservatively transparent and
-  loses nothing but early-Z. Keeping opacity here rather than in `GameResources` is what makes the
-  verdict computable from `LevelState` alone, which is all a `LevelEditorOperation` ever sees.
+  only when its format carries no alpha channel at all — content is still never scanned (that would
+  be a CPU read of every user texture at load), so anything with an alpha channel is conservatively
+  transparent and loses nothing but early-Z. **What changed is how often that verdict is "yes"**:
+  `TextureDecoder` reads the FILE HEADER (33 bytes, no decode) and repacks an image whose container
+  cannot be transparent into an alpha-less format, so an ordinary opaque PNG — which `LoadImage`
+  always hands back as ARGB32 — now reaches this map as opaque instead of paying for blending
+  forever. Keeping opacity here rather than in `GameResources` is what makes the verdict computable
+  from `LevelState` alone, which is all a `LevelEditorOperation` ever sees.
 
 `GamePlayer` owns what happens with the verdict (two entity pools, the partitioned index space, the
 depth tie-break) — see its CLAUDE.md.
@@ -478,11 +485,31 @@ is the only teardown path and routes back through the same loader + `ResourceUti
 `RegistryManager` is the only caller that should ever touch `ResourceManager` directly — everything
 else goes through `RegistryManager`'s typed `Get*`/`AddUser*`/`RemoveUser*` API.
 
+**An image is the one resource kind with a PLAN behind it**, and `ResourceContext` is what carries
+it: alongside the level directory it now holds the player's `TexturesGraphicsSettings` (a LIVE
+reference into `UserSettings`, so a settings change needs nothing pushed) and the one resource's
+authored `TextureKind`, spliced in per resource by `RegistryManager.LoadResourceAsync`. Both loaders
+that read a level's own files resolve that pair through `Utils/TextureLoadPlanner` and execute the
+result through `Utils/TextureDecoder`; `AddressableResourceLoader` ignores it entirely, since a
+shipped asset's format was decided by its importer. See the root CLAUDE.md, "Loading a level's
+images", for the split the planner implements and the three measured Unity facts the decoder is
+written against.
+
 `FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
 uses one process-wide shared `CancellationTokenSource` so overlapping debounced saves collapse into
 one write) and `LevelLoaderService` (meta/level file read+write, level directory create/delete) sit
 one layer above `ResourceManager`/`FileLoaderService` and are what `Services.*` screens actually call
 for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMetaInfo` return types.
+
+`LevelBackupService` is the third of that family and the odd one out: it writes the editor's
+autosaves to `backups/<level id>/backup_level_<timestamp>.<level's own format>`, **outside** the
+level's folder and outside `levels/` entirely. A backup carries the level alone (no metadata, no
+resources), survives the level being deleted, and is read back by nobody — restoring one is a copy
+plus a rename to `level.json`. Rotation is by COUNT (`GameEditorSettings.MaxAutosaveFiles`), applied
+after the write and best-effort, and it leans on the timestamp name sorting chronologically rather
+than on file times, which a copied folder loses. `Services.GameEditor`'s `AutosaveService` owns the
+policy (the timer, the dirty flag, the snapshot); this owns the files. See
+`docs/issues/AUTOSAVE_HISTORY.md`.
 
 **One (directory, base name) pair names exactly ONE file, and `SaveEnvelope` is what enforces it**:
 after writing, it deletes the same base name under every *other* `SerializationType`'s extension.

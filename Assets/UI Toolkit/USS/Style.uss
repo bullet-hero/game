@@ -1665,3 +1665,29 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-toggle-on-background);
 }
+
+/* ============================================================
+   busy
+   ============================================================ */
+
+/* The spinner a `BusyButtonView` lays over its button while a write is running. It is created in
+   code rather than authored into each button's own `.uxml`, because the same wrapper is put on nine
+   buttons across four screens and several of them come out of shared templates - so the look lives
+   here, as a control class, and the wrapper only adds the class and turns the element.
+
+   Absolutely positioned and centred over the button rather than laid out beside its label: the
+   button is disabled while this is up, so nothing under it can be read as available anyway, and
+   inserting a child into the flow would resize every toolbar it sits in. */
+
+.busy-spinner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("project://database/Assets/Art/Sprites/UI/Circle%20Dotted.psd?fileID=2800000&guid=ad2cb4b1f33294b498193908c8b7427a&type=3#Circle Dotted");
+    background-size: var(--size-image-width) var(--size-image-width);
+    background-position: center;
+    background-repeat: no-repeat;
+    -unity-background-image-tint-color: var(--color-btn-foreground-highlighted);
+}

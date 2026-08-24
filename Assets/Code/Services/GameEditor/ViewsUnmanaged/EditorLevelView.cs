@@ -1,9 +1,12 @@
+﻿using System;
 using BH.Core.Models.Groups;
 using BH.GamePlayer.Models;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.ViewsUnmanaged;
 using SimpleUITK;
 using UnityEngine.UIElements;
@@ -23,6 +26,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ScopeManager _scopeManager;
 
         private readonly Button _play;
+        private readonly BusyButtonView _playBusy;
+
+        private IDisposable _playBusyHandle;
 
         private readonly PlayerLifeOptionsView _lifeOptionsView;
         private readonly PlayerSpeedOptionsView _speedOptionsView;
@@ -33,13 +39,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _seedClear;
 
         public EditorLevelView(GameData gameData, EditorService editorService, ScopeManager scopeManager,
-            VisualElement root) : base(root)
+            BusyGateService busy, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _editorService = editorService;
             _scopeManager = scopeManager;
 
             _play = Root.Q<Button>("play");
+
+            // Play SAVES before it hands off to the Game scope, so it is a write button - and the one
+            // whose press must not be repeatable, since the second one would load the scope twice.
+            _playBusy = new BusyButtonView(busy, _play);
 
             _lifeOptionsView = new PlayerLifeOptionsView(LevelPlayerInfo.Default.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(LevelPlayerInfo.Default.Speed, root.Q("speed-options"));
@@ -54,6 +64,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
             _play.RegisterCallback<ClickEvent>(Play);
+            _playBusyHandle = _playBusy.Register();
             _seedRandomize.RegisterCallback<ClickEvent>(RandomizeSeed);
             _seedClear.RegisterCallback<ClickEvent>(ClearSeed);
 
@@ -68,6 +79,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.DisposeImpl();
             _play.UnregisterCallback<ClickEvent>(Play);
+            _playBusyHandle?.Dispose();
             _seedRandomize.UnregisterCallback<ClickEvent>(RandomizeSeed);
             _seedClear.UnregisterCallback<ClickEvent>(ClearSeed);
 

@@ -31,6 +31,8 @@ namespace BH.Services.Menu.Views
         private readonly MenuSettings _menuSettings;
         private readonly KeybindingsService _keybindings;
         private readonly LevelsCache _levelsCache;
+        private readonly LevelProtectionService _protection;
+        private readonly LevelPassphraseView _passphrase;
         
         private readonly AsyncRunner _levelsExplorerFetchRunner;
         private readonly AsyncRunner<LevelMetaInfo> _loadLevelRunner;
@@ -43,10 +45,12 @@ namespace BH.Services.Menu.Views
         private readonly CompositeDisposable _disposables;
         
         public LevelsView(GameData gameData, MenuSettings menuSettings, KeybindingsService keybindings,
-            LevelsExplorer levelsExplorer, LevelsCache levelsCache, LocalizationService localization,
-            VisualElement root) : base(root)
+            LevelsExplorer levelsExplorer, LevelsCache levelsCache, LevelProtectionService protection,
+            LocalizationService localization, VisualElement root) : base(root)
         {
             _localization = localization;
+            _protection = protection;
+            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"));
             _gameData = gameData;
             _menuSettings = menuSettings;
             _keybindings = keybindings;
@@ -82,6 +86,10 @@ namespace BH.Services.Menu.Views
             label.text = _localization.Resolve(info.Meta.LevelName);
             description.text = _localization.Resolve(info.Meta.LevelDescription);
 
+            // A glyph rather than a word: metadata is never encrypted, so the card is complete
+            // either way, and this only says which of them will ask for something.
+            element.Q<Label>("lock").text = info.LevelProtected ? LockGlyph : string.Empty;
+
             // A row shows the rating straight off LevelMeta, which the browser already has in
             // memory. Nothing here opens level.json - that is hundreds of files for one badge each.
             var rating = info.Meta.LevelAgeRating;
@@ -97,11 +105,25 @@ namespace BH.Services.Menu.Views
             var info = (LevelMetaInfo)item;
             _loadLevelRunner.CallAsync(info);
         }
-        private UniTask LoadLevel(LevelMetaInfo info, CancellationToken token)
+        private const string LockGlyph = "🔒";
+
+        // ASKED HERE, BEFORE THE SCOPE SWITCH, which is the whole point of prompting from the
+        // browser: by the time the game scope starts loading, the passphrase is already cached and
+        // nothing downstream has to know the level was protected. A declined prompt leaves the
+        // browser exactly as it was.
+        private async UniTask LoadLevel(LevelMetaInfo info, CancellationToken token)
         {
+            if (info.LevelProtected && !_protection.Has(info.Meta.LevelId))
+            {
+                var name = _localization.Resolve(info.Meta.LevelName);
+                var typed = await _passphrase.AskAsync(name, string.Empty, token);
+                if (typed == null) return;
+
+                _protection.Set(info.Meta.LevelId, typed);
+            }
+
             _gameData.SetMeta(info);
             Manager.Show<LevelView>();
-            return UniTask.CompletedTask;
         }
         private void LevelsCacheOnEntriesUpdated()
         {

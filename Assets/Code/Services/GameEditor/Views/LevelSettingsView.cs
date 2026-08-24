@@ -9,6 +9,7 @@ using BH.Services.GameEditor.ViewsUnmanaged.Raw;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -33,6 +34,8 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _save;
         private readonly Button _openLevelFolder;
         private readonly ButtonMaskGroupWrapper _buttonGroupWrapper;
+        private readonly BusyButtonView _saveBusy;
+        private readonly BusyButtonView _quitBusy;
 
         private readonly GeneratorsView _generatorsView;
 
@@ -59,6 +62,7 @@ namespace BH.Services.GameEditor.Views
         private readonly RawView _rawView;
         private readonly RawAddView _rawAddView;
         private readonly LevelDangerousView _dangerousView;
+        private readonly LevelBackupsView _backupsView;
 
         private readonly CompositeDisposable _disposables;
 
@@ -84,9 +88,11 @@ namespace BH.Services.GameEditor.Views
             LevelPrefabsView prefabsView, PrefabLibraryBrowserView prefabLibraryBrowserView,
             LevelRulesView rulesView, LevelFontCacheView fontCacheView,
             RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
+            LevelBackupsView backupsView,
             GeneratorsView generatorsView,
             EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
-            ScopeManager scopeManager, GameData gameData, VisualElement root) : base(root)
+            ScopeManager scopeManager, GameData gameData, BusyGateService busy,
+            VisualElement root) : base(root)
         {
             _editor = editor;
             _keybindings = keybindings;
@@ -122,6 +128,7 @@ namespace BH.Services.GameEditor.Views
             _rawView = rawView;
             _rawAddView = rawAddView;
             _dangerousView = dangerousView;
+            _backupsView = backupsView;
 
             AddChild(_levelView);
             AddChild(_coreView);
@@ -150,10 +157,19 @@ namespace BH.Services.GameEditor.Views
             // the library browser modals above.
             AddChild(_rawAddView);
             AddChild(_dangerousView);
+            // Opened from the Dangerous Zone tab, never by the tab button group - same treatment as
+            // the library browser modals above.
+            AddChild(_backupsView);
 
             var mask = new BitMask64(false, true);
             mask.Set(0, true);
             _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
+
+            // Both write, and this screen is a SIBLING of the editor screen rather than a child of it -
+            // so the editor's own "disable everything" pass does not reach either button, and each one
+            // has to carry the slot itself.
+            _saveBusy = new BusyButtonView(busy, _save);
+            _quitBusy = new BusyButtonView(busy, _quit);
 
             _disposables = new CompositeDisposable(8);
         }
@@ -174,6 +190,9 @@ namespace BH.Services.GameEditor.Views
             _close.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
             _quit.SubscribeCallback<ClickEvent>(Quit).AddTo(_disposables);
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
+
+            _saveBusy.Register().AddTo(_disposables);
+            _quitBusy.Register().AddTo(_disposables);
             _openLevelFolder.SubscribeCallback<ClickEvent>(OnOpenLevelFolderClicked).AddTo(_disposables);
 
             _buttonGroupWrapper.Add(Root, "play", _levelView);

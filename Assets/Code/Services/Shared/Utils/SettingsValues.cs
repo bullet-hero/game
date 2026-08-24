@@ -50,6 +50,16 @@ namespace BH.Services.Shared.Utils
         public readonly DropdownField Graphics_AntiAliasing_Msaa;
         public readonly Toggle Graphics_AntiAliasing_Hdr;
 
+        // All three take their dropdown index straight from the enum value, unlike the anti-aliasing
+        // pair above: every one of them starts at Auto = 0 and offers every member in declaration
+        // order, so there is no list to disagree with.
+        public readonly DropdownField Graphics_Textures_Compression;
+        private readonly LocalizedEnumDropdown<TextureCompressionMode> Graphics_Textures_Compression_Choices;
+        public readonly DropdownField Graphics_Textures_SizeLimit;
+        private readonly LocalizedEnumDropdown<TextureSizeLimit> Graphics_Textures_SizeLimit_Choices;
+        public readonly DropdownField Graphics_Textures_Mipmaps;
+        private readonly LocalizedEnumDropdown<TextureMipmapMode> Graphics_Textures_Mipmaps_Choices;
+
         public readonly Toggle Graphics_Audio_Render;
         public readonly Toggle Graphics_Audio_RenderEffects;
         public readonly Slider Graphics_Audio_ResyncJumpTime;
@@ -142,6 +152,16 @@ namespace BH.Services.Shared.Utils
             Graphics_AntiAliasing_Msaa = root.Q<DropdownField>("graphics-antialiasing-msaa");
             Graphics_AntiAliasing_Hdr = root.Q<Toggle>("graphics-antialiasing-hdr");
 
+            Graphics_Textures_Compression = root.Q<DropdownField>("graphics-textures-compression");
+            Graphics_Textures_Compression_Choices =
+                new LocalizedEnumDropdown<TextureCompressionMode>(Graphics_Textures_Compression, text);
+            Graphics_Textures_SizeLimit = root.Q<DropdownField>("graphics-textures-size-limit");
+            Graphics_Textures_SizeLimit_Choices =
+                new LocalizedEnumDropdown<TextureSizeLimit>(Graphics_Textures_SizeLimit, text);
+            Graphics_Textures_Mipmaps = root.Q<DropdownField>("graphics-textures-mipmaps");
+            Graphics_Textures_Mipmaps_Choices =
+                new LocalizedEnumDropdown<TextureMipmapMode>(Graphics_Textures_Mipmaps, text);
+
             Graphics_Audio_Render = root.Q<Toggle>("graphics-audio-render");
             Graphics_Audio_RenderEffects = root.Q<Toggle>("graphics-audio-render-effects");
             Graphics_Audio_ResyncJumpTime = root.Q<Slider>("graphics-audio-resync-jump-time");
@@ -220,6 +240,20 @@ namespace BH.Services.Shared.Utils
                 .SubscribeCallbackValue(Graphics_AntiAliasing_Msaa_Changed, Graphics_AntiAliasing_Msaa)
                 .AddTo(_disposables);
             Graphics_AntiAliasing_Hdr.SubscribeCallbackValue(Graphics_AntiAliasing_Hdr_Changed).AddTo(_disposables);
+
+            Graphics_Textures_Compression_Choices.Register().AddTo(_disposables);
+            Graphics_Textures_SizeLimit_Choices.Register().AddTo(_disposables);
+            Graphics_Textures_Mipmaps_Choices.Register().AddTo(_disposables);
+
+            Graphics_Textures_Compression
+                .SubscribeCallbackValue(Graphics_Textures_Compression_Changed, Graphics_Textures_Compression)
+                .AddTo(_disposables);
+            Graphics_Textures_SizeLimit
+                .SubscribeCallbackValue(Graphics_Textures_SizeLimit_Changed, Graphics_Textures_SizeLimit)
+                .AddTo(_disposables);
+            Graphics_Textures_Mipmaps
+                .SubscribeCallbackValue(Graphics_Textures_Mipmaps_Changed, Graphics_Textures_Mipmaps)
+                .AddTo(_disposables);
 
             Graphics_Audio_Render.SubscribeCallbackValue(Graphics_Audio_Render_Changed).AddTo(_disposables);
             Graphics_Audio_RenderEffects.SubscribeCallbackValue(Graphics_Audio_RenderEffects_Changed)
@@ -435,6 +469,29 @@ namespace BH.Services.Shared.Utils
         private void Graphics_AntiAliasing_Hdr_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.Graphics.AntiAliasing.Hdr = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        // These three are read when a level's resources LOAD, so nothing applies them here the way
+        // AntiAliasingApplier applies its own - the next level (or the next Reimport in the editor)
+        // is when they take effect. That is stated in each field's tooltip rather than enforced by
+        // reloading every open texture behind the player's back.
+
+        private void Graphics_Textures_Compression_Changed(ChangeEvent<string> e, DropdownField field)
+        {
+            _gameData.Settings.Graphics.Textures.Compression = (TextureCompressionMode)field.index;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_Textures_SizeLimit_Changed(ChangeEvent<string> e, DropdownField field)
+        {
+            _gameData.Settings.Graphics.Textures.SizeLimit = (TextureSizeLimit)field.index;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_Textures_Mipmaps_Changed(ChangeEvent<string> e, DropdownField field)
+        {
+            _gameData.Settings.Graphics.Textures.Mipmaps = (TextureMipmapMode)field.index;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -704,6 +761,10 @@ namespace BH.Services.Shared.Utils
                 AntiAliasingModeUtils.MsaaToIndex(_gameData.Settings.Graphics.AntiAliasing.Msaa);
             Graphics_AntiAliasing_Hdr.value = _gameData.Settings.Graphics.AntiAliasing.Hdr;
 
+            Graphics_Textures_Compression.index = (int)_gameData.Settings.Graphics.Textures.Compression;
+            Graphics_Textures_SizeLimit.index = (int)_gameData.Settings.Graphics.Textures.SizeLimit;
+            Graphics_Textures_Mipmaps.index = (int)_gameData.Settings.Graphics.Textures.Mipmaps;
+
             Graphics_Audio_Render.value = _gameData.Settings.Graphics.Audio.Render;
             Graphics_Audio_RenderEffects.value = _gameData.Settings.Graphics.Audio.RenderEffects;
             Graphics_Audio_ResyncJumpTime.value = _gameData.Settings.Graphics.Audio.ResyncJumpTime;
@@ -782,6 +843,13 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.AntiAliasing.Msaa =
                 AntiAliasingModeUtils.MsaaFromIndex(Graphics_AntiAliasing_Msaa.index);
             _gameData.Settings.Graphics.AntiAliasing.Hdr = Graphics_AntiAliasing_Hdr.value;
+
+            _gameData.Settings.Graphics.Textures.Compression =
+                (TextureCompressionMode)Graphics_Textures_Compression.index;
+            _gameData.Settings.Graphics.Textures.SizeLimit =
+                (TextureSizeLimit)Graphics_Textures_SizeLimit.index;
+            _gameData.Settings.Graphics.Textures.Mipmaps =
+                (TextureMipmapMode)Graphics_Textures_Mipmaps.index;
 
             _gameData.Settings.Graphics.Audio.Render = Graphics_Audio_Render.value;
             _gameData.Settings.Graphics.Audio.RenderEffects = Graphics_Audio_RenderEffects.value;

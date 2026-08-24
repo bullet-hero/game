@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
@@ -9,6 +11,7 @@ using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
+using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.SDK.Services;
 using BH.SDK.Utils;
@@ -16,6 +19,9 @@ using BH.SDK.Serialization.Serializers;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
+using BH.Shared.Logging;
+using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using VContainer.Unity;
@@ -33,13 +39,32 @@ namespace BH.Services.GameEditor.Services
         private readonly UserLogger _logger;
         private readonly EditorAvatarService _editorAvatar;
         private readonly LevelPlayer _levelPlayer;
+        private readonly BusyGateService _busy;
+        private readonly LoadingScreenService _loading;
+        private readonly LevelBackupService _backups;
 
         private readonly CompositeDisposable _disposables;
 
+        // WHAT THESE TWO SAY IS "the file on disk and the model in memory just agreed", and that is
+        // the only thing a listener can act on - neither carries the level, since every listener
+        // already has `GameData`. `AutosaveService` is the first one: a backup exists to cover edits
+        // nothing else has, so both a fresh level and a manual save reset its clock.
+        private readonly Subject<Unit> _levelOpened = new();
+        private readonly Subject<Unit> _levelSaved = new();
+
+        /// <summary> Fires once a level has been loaded or created and is fully in memory. </summary>
+        public IObservable<Unit> LevelOpened => _levelOpened;
+
+        /// <summary> Fires once level.* and metadata.* on disk match the open level. </summary>
+        public IObservable<Unit> LevelSaved => _levelSaved;
+
         public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayData playData, LevelEditor editor,
             OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger,
-            EditorAvatarService editorAvatar, LevelPlayer levelPlayer)
+            EditorAvatarService editorAvatar, LevelPlayer levelPlayer,
+            BusyGateService busy, LoadingScreenService loading, LevelBackupService backups,
+            LevelProtectionService protection)
         {
+            _protection = protection;
             _gameData = gameData;
             _levelLoader = levelLoader;
             _playData = playData;
@@ -49,8 +74,61 @@ namespace BH.Services.GameEditor.Services
             _logger = logger;
             _editorAvatar = editorAvatar;
             _levelPlayer = levelPlayer;
+            _busy = busy;
+            _loading = loading;
+            _backups = backups;
 
-            _disposables = new CompositeDisposable(4);
+            _disposables = new CompositeDisposable(4) { _levelOpened, _levelSaved };
+        }
+
+        private readonly LevelProtectionService _protection;
+
+        /// <summary> Why the last level load ended the way it did. A view asks this to tell a
+        /// declined passphrase apart from a damaged file. </summary>
+        public ProtectedLoadResult LastLoadResult { get; private set; } = ProtectedLoadResult.Ok;
+
+        private static string MessageFor(ProtectedLoadResult result)
+        {
+            switch (result)
+            {
+                case ProtectedLoadResult.PassphraseRequired: return "editor_protection_needed";
+                case ProtectedLoadResult.WrongPassphrase: return "editor_protection_wrong";
+                case ProtectedLoadResult.NotFound: return "editor_protection_missing";
+                default: return "editor_protection_damaged";
+            }
+        }
+
+        // ADDING, CHANGING AND REMOVING PROTECTION ARE ONE OPERATION, and it is a FILE operation:
+        // the model in memory is already what gets written, so there is no reload, no resimulation
+        // and no undo entry - exactly the reasoning SaveLevelAs/SaveMetaAs are built on. What makes
+        // it more than a save is the two things that have to move with it: the session's cached
+        // passphrase, or the next autosave writes a file nobody can open, and MetaInfo's own flag,
+        // or the save after that writes the level back out in the clear.
+
+        /// <summary> Writes the level behind a new passphrase, or - given none - back in the clear. </summary>
+        public async UniTask SetProtection(string passphrase, CancellationToken token = new())
+        {
+            if (!_gameData.ValidLevel) return;
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            var info = _gameData.MetaInfo;
+            var levelId = info.Meta.LevelId;
+            var wanted = string.IsNullOrEmpty(passphrase) ? null : passphrase.ToCharArray();
+
+            _levelLoader.ValidateLevelDirectory(info.LevelDirectory);
+            await _levelLoader.SaveLevelProtected(info.LevelDirectory, _gameData.Level, info.LevelFormat,
+                wanted, token);
+
+            _protection.Set(levelId, wanted);
+            if (wanted != null) Array.Clear(wanted, 0, wanted.Length);
+
+            _gameData.SetMeta(info.WithLevelProtection(!string.IsNullOrEmpty(passphrase)));
+
+            _levelSaved.OnNext(Unit.Default);
+            _logger.InfoKey(string.IsNullOrEmpty(passphrase)
+                ? "editor_protection_removed"
+                : "editor_protection_set");
         }
 
         public void Initialize()
@@ -65,27 +143,29 @@ namespace BH.Services.GameEditor.Services
             _disposables.Add(Disposable.Create(() =>
             {
                 _editorAvatar.DestroyIfExists();
-                
+
                 if (_gameData.IsEditorRoundTrip)
                 {
                     _playerService.ClearFrame();
                     return;
                 }
+
                 _playerService.DisposeLevel();
             }));
 
             _editor.UndoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
             _editor.RedoApplied.Subscribe(EditorUpdated).AddTo(_disposables);
         }
+
         public void Dispose()
         {
             _disposables.Dispose();
         }
-        
+
         private void OnTimeSimulated(PlayData playData)
         {
             // TODO add realization for playmode in editor
-            
+
             if (playData.timeLevel > _playerService.SecondsDuration)
             {
                 playData.timeLevel = FrameRules.MinTime;
@@ -96,28 +176,120 @@ namespace BH.Services.GameEditor.Services
                 _playerService.Stop();
             }
         }
+
         private void EditorUpdated(LevelEditorOperation operation)
         {
             _playerService.ForceUpdate();
         }
 
+        // EVERY ENTRY POINT BELOW TAKES THE BUSY SLOT FIRST, and the gate has to be here rather than
+        // only on the buttons that reach these: `ShortcutId.EditorSave` (Ctrl+S) and the command
+        // palette both call straight through, and two concurrent `File.WriteAllBytesAsync` calls
+        // against one path is what that used to mean. A refused call returns silently - the author
+        // pressed the same thing twice, they did not ask for a second save.
+
         public async UniTask LoadLevelAsync(LevelMetaInfo info, CancellationToken token = new())
+        {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            // Loading covers the whole editor rather than greying one button: the screen behind it is
+            // about to be pointed at a different level, so nothing on it is answerable meanwhile.
+            using var session = _loading.Begin(LoadingStage.Reading);
+
+            await LoadLevelInternal(info, token);
+        }
+
+        // RESTORING IS A FILE OPERATION FOLLOWED BY AN ORDINARY LOAD, and the two have to happen
+        // under ONE slot: between overwriting `level.*` and reading it back, the level in memory and
+        // the level on disk are different documents, and a save landing in that window would write
+        // the old one straight back over the restored file.
+        //
+        // The metadata is deliberately untouched - a backup carries the level alone (see
+        // `LevelBackupService`), so the title, the logo and the audio the level references are the
+        // ones it already had. `LoadLevelInternal` re-resolves the FORMAT from disk, which is what
+        // makes restoring a bson backup into a json level correct without anything being told.
+        //
+        // The author's unsaved edits are lost, which is what the confirmation in front of this is
+        // for; what was on DISK is not, since the restore backs it up first.
+
+        /// <summary> Replaces the open level's file with one of its backups and reloads it. </summary>
+        public async UniTask RestoreBackupAsync(FileInfo backup, CancellationToken token = new())
+        {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            if (!_playData.levelInitialized) return;
+            _gameData.AssertMeta();
+
+            using var session = _loading.Begin(LoadingStage.Reading);
+
+            var info = _gameData.MetaInfo;
+            var maxFiles = _gameData.Settings.GameEditor.MaxAutosaveFiles;
+
+            try
+            {
+                await _backups.RestoreBackup(backup, info.LevelDirectory, info.Meta.LevelId, maxFiles,
+                    DateTime.Now, token);
+            }
+            // Nothing has been overwritten if this threw before the write, and the level in memory is
+            // untouched either way - so the level stays open and the author is told, rather than the
+            // editor being left pointed at a level it did not manage to replace.
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Restore failed ({e})", null, nameof(EditorService));
+                _logger.ErrorKey("editor_level_backup-failed");
+                return;
+            }
+
+            await LoadLevelInternal(info, token);
+            _logger.InfoKey("editor_level_backup-restored", backup.Name);
+        }
+
+        // The ungated half, for the same reason `SaveInternal` is one: `RestoreBackupAsync` already
+        // holds the slot, and the public `LoadLevelAsync` would refuse itself here.
+        private async UniTask LoadLevelInternal(LevelMetaInfo info, CancellationToken token)
         {
             if (_playData.levelInitialized)
                 DisposeLevel();
 
-            var (level, levelFormat) = await _levelLoader.LoadLevel(info.LevelDirectory, token);
+            // Whatever this session was told, if anything. Asking is the level BROWSER's job and
+            // happens before the scope switch, so by the time a load runs the answer is either
+            // cached or the author declined - and a load that cannot open the file has to say so
+            // rather than leave an empty editor looking like a corrupt level.
+            var passphrase = _protection.Get(info.Meta.LevelId);
+            var loaded = await _levelLoader.LoadLevelProtected(info.LevelDirectory, passphrase, token);
 
-            _gameData.SetMeta(info.WithLevelFormat(levelFormat));
+            if (!loaded.IsOk)
+            {
+                LastLoadResult = loaded.Result;
+                _logger.WarnKey(MessageFor(loaded.Result));
+                return;
+            }
+
+            LastLoadResult = ProtectedLoadResult.Ok;
+
+            _gameData.SetMeta(info.WithLevelFormat(loaded.Format).WithLevelProtection(loaded.WasProtected));
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
-            _gameData.SetLevel(level);
+            _gameData.SetLevel(loaded.Value);
 
+            _loading.Report(LoadingStage.Resources);
             await _playerService.InitLevel(token);
+            _loading.Report(LoadingStage.Building);
+
+            _levelOpened.OnNext(Unit.Default);
         }
+
         public async UniTask CreateLevelAsync(Level level, LevelMeta meta,
-            SerializationType levelFormat = SerializationType.Json, SerializationType metaFormat = SerializationType.Json,
+            SerializationType levelFormat = SerializationType.Json,
+            SerializationType metaFormat = SerializationType.Json,
             CancellationToken token = new())
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            using var session = _loading.Begin(LoadingStage.Creating);
+
             if (_playData.levelInitialized)
                 DisposeLevel();
 
@@ -140,7 +312,13 @@ namespace BH.Services.GameEditor.Services
             //
             // Save runs LAST rather than before InitLevel because it needs the built LevelState: the
             // capacity and font hints it refreshes are read off it, not off the model.
-            await Save();
+            //
+            // The UNGATED half, because this call already holds the slot - the public `Save` would
+            // refuse itself here, which is exactly the shape a re-entrancy guard has to avoid.
+            _levelOpened.OnNext(Unit.Default);
+
+            _loading.Report(LoadingStage.Saving);
+            await SaveInternal(token);
         }
 
         private void DisposeLevel()
@@ -149,12 +327,49 @@ namespace BH.Services.GameEditor.Services
             _playerService.DisposeLevel();
         }
 
-        public async UniTask Save()
+        public async UniTask Save(CancellationToken token = new())
+        {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            await SaveInternal(token);
+        }
+
+        // SAVING WRITES A SNAPSHOT, NOT THE LIVE LEVEL, and that is what shrinks the freeze from the
+        // whole write to the snapshot itself. What actually forced a freeze was never the double press
+        // - it was that operations mutate `Level` in place on the main thread while `SerializeEnvelope`
+        // walks it on a pool thread, which is a `Collection was modified` or a torn file. Freeze,
+        // snapshot, thaw, serialize the snapshot: the author edits through the write.
+        //
+        // MEASURED on this project's own two levels, since the whole design rests on the ratio:
+        //
+        //            level.json     snapshot     serialize     hint sweeps
+        //   small        3.2 MB        31 ms       2796 ms         (noise)
+        //   large       13.8 MB       124 ms       9627 ms       11 + 23 ms
+        //
+        // So the blocked window goes from ~10 s to ~160 ms on the worst level here, and both halves
+        // scale linearly with the level - the ratio does not move as levels grow.
+        //
+        // The hint sweeps stay on the LIVE level and inside the freeze, deliberately: they are 34 ms
+        // together, and computing them on the snapshot instead would leave the model in memory
+        // disagreeing with the file it was just written to (the Raw tab reads that model). Awaiting
+        // them would be worse still - an edit landing between the sweep and the snapshot writes hints
+        // that describe a level that was never saved.
+        //
+        // Saving does NOT raise the loading screen: the level stays open and unchanged, so covering the
+        // editor would take a screen away for an operation that changes nothing on it. The busy slot
+        // and the spinner on the button that started it are the whole feedback.
+        private async UniTask SaveInternal(CancellationToken token)
         {
             if (!_playData.levelInitialized) return;
-            
+
             _gameData.AssertLevel();
             _gameData.AssertMeta();
+
+            var level = _gameData.Level;
+
+            // ---- Everything from here to the snapshot runs on the main thread with nothing awaited.
+            // ---- An `await` in this block is a bug: it is what lets an edit land mid-snapshot.
 
             // Refresh the advisory per-frame capacity measurement (see LevelHints.Limits). Saving is
             // the only place it's recomputed - it's a whole-level sweep, and a stale hint costs
@@ -162,21 +377,54 @@ namespace BH.Services.GameEditor.Services
             // LevelState rather than being re-derived, so the hint splits the two shape pools the
             // same way the running player does (see PlayerService.EnsureLevelCapacity).
             var shaders = _gameData.LevelState.ShapeInstances.Shaders;
-            _gameData.Level.Hints.Limits = LevelCapacityUtils.GetPeakUsage(_gameData.Level,
-                shape => shaders.TryGetValue(shape.ObjectId, out var opaque) && opaque);
+            var opaqueShapes = new HashSet<ObjectId>();
+            foreach (var pair in shaders)
+                if (pair.Value)
+                    opaqueShapes.Add(pair.Key);
+
+            level.Hints.Limits = LevelCapacityUtils.GetPeakUsage(level,
+                shape => opaqueShapes.Contains(shape.ObjectId));
 
             // Same deal for the per-font character sets (see LevelHints.FontCharacters): also
             // advisory, also a whole-level sweep, and also pointless to recompute on every keystroke
             // - a set that lags the text by one save costs an unwarmed glyph, nothing more. The
             // gen_font_cache generator is the on-demand rebuild for a level that arrived from
             // elsewhere; this is what keeps the author's own levels current without them asking.
-            FontCharacterService.Apply(_gameData.Level.Hints, _gameData.Level.Game);
+            FontCharacterService.Apply(level.Hints, level.Game);
 
+            // A FRESH COPY PER SAVE, and the alternative was measured rather than assumed. Keeping one
+            // snapshot for the session and refilling it with `Update`/`Pull` should allocate less; on
+            // this project's own levels it does not, because `GameLevel.Pull` re-copies `Objects`
+            // wholesale (`Objects = src.Objects.CopyDictionary()`) and the objects ARE the level:
+            //
+            //           Copy    Update    Pull
+            //   small    34        35      32   ms
+            //   large   131       120     124   ms
+            //
+            // So a retained buffer would hold a second full level graph for the whole session - the
+            // very cost that ruled out keeping a live shadow copy - and buy nothing back. A per-save
+            // copy is garbage the moment the write ends. Make `GameLevel.Pull` merge `Objects` in
+            // place and this becomes worth revisiting; it is a two-line change here.
+            var snapshot = level.Copy();
+            var meta = _gameData.MetaInfo.Meta.Copy();
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
-            _levelLoader.ValidateLevelDirectory(levelDirectory);
-            await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta, _gameData.MetaInfo.MetaFormat);
-            await _levelLoader.SaveLevel(levelDirectory, _gameData.Level, _gameData.MetaInfo.LevelFormat);
+            var levelFormat = _gameData.MetaInfo.LevelFormat;
+            var metaFormat = _gameData.MetaInfo.MetaFormat;
 
+            // A protected level is written back protected, from the passphrase this session already
+            // holds - which is the whole reason the cache exists: without it autosave would stop
+            // being something that happens on its own.
+            var passphrase = _gameData.MetaInfo.LevelProtected
+                ? _protection.Get(_gameData.MetaInfo.Meta.LevelId)
+                : null;
+
+            // ---- End of the frozen window. Everything below reads the snapshot alone.
+
+            _levelLoader.ValidateLevelDirectory(levelDirectory);
+            await _levelLoader.SaveMetaInfo(levelDirectory, meta, metaFormat, token);
+            await _levelLoader.SaveLevelProtected(levelDirectory, snapshot, levelFormat, passphrase, token);
+
+            _levelSaved.OnNext(Unit.Default);
             _logger.InfoKey("editor_level_saved");
         }
 
@@ -190,6 +438,9 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Rewrites level.* in another format and points MetaInfo at it. </summary>
         public async UniTask SaveLevelAs(SerializationType format, CancellationToken token = new())
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             if (!_playData.levelInitialized) return;
 
             _gameData.AssertLevel();
@@ -206,6 +457,9 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Rewrites metadata.* in another format and points MetaInfo at it. </summary>
         public async UniTask SaveMetaAs(SerializationType format, CancellationToken token = new())
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             if (!_playData.levelInitialized) return;
 
             _gameData.AssertMeta();
@@ -220,13 +474,20 @@ namespace BH.Services.GameEditor.Services
 
         public async UniTask Delete()
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            // Unlike a save, this DOES cover the screen: the level behind it is being disposed, so
+            // every panel is about to be pointed at nothing.
+            using var session = _loading.Begin(LoadingStage.Deleting);
+
             _gameData.AssertLevel();
             _gameData.AssertMeta();
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             DisposeLevel();
             await _levelLoader.DeleteLevel(levelDirectory);
-            
+
             _logger.InfoKey("editor_level_deleted");
         }
     }
