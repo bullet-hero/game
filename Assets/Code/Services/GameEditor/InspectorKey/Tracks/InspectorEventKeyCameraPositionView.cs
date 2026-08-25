@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorEventKeyCameraPositionView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-cameraposition-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Camera.Position"),
+                new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Camera.Position"),
                 typeof(OpCameraKeyPositionValue), editor, operationPool, gameData) { }
 
         protected override List<PosKey> GetKeyframes(Level level) => level.Game.CameraEvents.Positions;

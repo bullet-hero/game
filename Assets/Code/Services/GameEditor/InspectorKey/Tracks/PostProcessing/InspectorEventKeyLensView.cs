@@ -60,17 +60,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.LensDistortion.IntensityMin,
                     PostProcessingRules.LensDistortion.IntensityMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "LensDistortion.Intensity");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "LensDistortion.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
-            _multiplier = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
+            _multiplier = new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, loc,
                 ValueRange.Of(PostProcessingRules.LensDistortion.MultiplierMin,
                     PostProcessingRules.LensDistortion.MultiplierMax), "LensDistortion.Multiplier") { style = { flexGrow = 1 } };
-            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
+            _center = new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, loc,
                 ValueRange.Of(PostProcessingRules.LensDistortion.CenterMin,
                     PostProcessingRules.LensDistortion.CenterMax), "LensDistortion.Center") { style = { flexGrow = 1 } };
             _scale = new BoundedFieldRow(loc.Get("field_common_scale"),
                 ValueRange.Of(PostProcessingRules.LensDistortion.ScaleMin, PostProcessingRules.LensDistortion.ScaleMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "LensDistortion.Scale");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "LensDistortion.Scale");
             binder.Bind(_scale, "field_common_scale", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_intensity);

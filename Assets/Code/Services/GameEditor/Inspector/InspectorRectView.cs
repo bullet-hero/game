@@ -92,7 +92,7 @@ namespace BH.Services.GameEditor.Inspector
             _objectType = root.Q<DropdownField>("inspector-type");
             _objectName = root.Q<TextField>("inspector-name");
 
-            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay)
+            _span = new FrameSpanView(editorSettings.Templates.FrameSpanView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay)
             {
                 FramerateSource = () => GameData.ValidLevel ? GameData.Level.Settings.Framerate : 0,
             };
@@ -108,8 +108,8 @@ namespace BH.Services.GameEditor.Inspector
             // it is deliberately left alone: its value is derived, not authored.
             ValueFieldClamp.SetRangeTooltip(_layer, LayerRange);
 
-            _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
-            _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
+            _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _nameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-name-override"), Names.Name);
             _activeOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-active-override"), Names.Active);

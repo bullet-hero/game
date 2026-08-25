@@ -52,7 +52,7 @@ namespace BH.Services.GameEditor.Services
     /// It is a BaseInframeService, so it keeps drawing while playback is paused - like the selection
     /// border and the gizmo handles, and unlike anything that only makes sense while running.
     ///
-    /// It is OFF by default (GameEditorSettings.PreviewColliderOnSelect), which is the opposite call
+    /// It is OFF by default (GameEditorSettings.Selection.PreviewColliderOnSelect), which is the opposite call
     /// to every other overlay here: this one covers the object the author has just picked and is
     /// about to work on, so most of the time it is in the way rather than informative. The setting is
     /// a preference rather than a session toggle for the reason GridSize is one - it describes how
@@ -114,7 +114,7 @@ namespace BH.Services.GameEditor.Services
 
             // Releasing rather than merely skipping: the setting can be turned off with something
             // selected, and overlays left behind would stay on screen until the next deselect.
-            if (!GameData.Settings.GameEditor.PreviewColliderOnSelect)
+            if (!GameData.Settings.GameEditor.Selection.PreviewColliderOnSelect)
             {
                 ReleaseAll(ref levelState);
                 return;
@@ -122,7 +122,7 @@ namespace BH.Services.GameEditor.Services
 
             Reconcile(ref levelState, ref levelFrameState);
 
-            var color = ColliderOverlayMath.ResolveColor(_settings.ColliderOpacitySelection);
+            var color = ColliderOverlayMath.ResolveColor(GameData.Settings.GameEditor.Selection.ColliderOpacitySelection);
             foreach (var pair in _overlays)
                 UpdateOverlay(pair.Key, pair.Value, color, ref levelState, ref levelFrameState);
         }

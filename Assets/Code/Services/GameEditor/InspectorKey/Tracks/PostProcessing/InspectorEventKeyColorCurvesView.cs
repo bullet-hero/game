@@ -53,11 +53,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active.AddToClassList("toggle1");
             _hueVsHue = new BoundedFieldRow(loc.Get("field_common_hue-vs-hue"),
                 ValueRange.Of(PostProcessingRules.ColorCurves.HueVsHueMin, PostProcessingRules.ColorCurves.HueVsHueMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ColorCurves.HueVsHue");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ColorCurves.HueVsHue");
             binder.Bind(_hueVsHue, "field_common_hue-vs-hue", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _satVsSat = new BoundedFieldRow(loc.Get("field_common_sat-vs-sat"),
                 ValueRange.Of(PostProcessingRules.ColorCurves.SatVsSatMin, PostProcessingRules.ColorCurves.SatVsSatMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ColorCurves.SatVsSat");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ColorCurves.SatVsSat");
             binder.Bind(_satVsSat, "field_common_sat-vs-sat", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_hueVsHue);

@@ -87,6 +87,17 @@ namespace BH.Services.Root
             // applies its own.
             builder.RegisterInstance(gameData.Settings.Graphics.Textures).AsSelf();
 
+            // The same arrangement for the same reason, one group over: how many resources load at
+            // once and how long a fetch waits are the player's, and RegistryManager/ResourceManager
+            // are Core-layer services that must not see GameData to read them. Both used to take
+            // those two numbers off ResourceSettings while the settings screen wrote this copy and
+            // nothing read it - see docs/issues/EDITOR_SETTINGS_HISTORY.md.
+            builder.RegisterInstance(gameData.Settings.General).AsSelf();
+
+            // And once more for the editor's own group, which GameEditor-layer types take (they see
+            // the SDK but not Services.Shared, so GameData is out of reach there by design).
+            builder.RegisterInstance(gameData.Settings.GameEditor).AsSelf();
+
             builder.Register<LevelStateBuilder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf()
                 .AsImplementedInterfaces();

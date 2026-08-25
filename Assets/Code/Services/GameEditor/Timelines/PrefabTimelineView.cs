@@ -116,8 +116,8 @@ namespace BH.Services.GameEditor.Timelines
             OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
             EditorPanelsService panels, ContextMenuView contextMenu, EditorAvatarService avatar,
             ILocalizedText text, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, avatar, settings.TimelineConfig,
-                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _text = text;
             _gameData = gameData;
@@ -137,11 +137,11 @@ namespace BH.Services.GameEditor.Timelines
             _breadcrumb = root.Q<VisualElement>("prefab-timeline-breadcrumb");
             _placeholder = root.Q<VisualElement>("prefab-timeline-placeholder");
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
-            _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this);
-            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
-            _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
+            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
         }
 
         protected override void InitializeImpl()
@@ -235,8 +235,8 @@ namespace BH.Services.GameEditor.Timelines
                     _prefabTaggedIds.Add(outerId);
             }
 
-            var minLane = _editorSettings.DefaultMinLayer;
-            var maxLane = _editorSettings.DefaultMaxLayer;
+            var minLane = _editorSettings.Timeline.DefaultMinLayer;
+            var maxLane = _editorSettings.Timeline.DefaultMaxLayer;
 
             foreach (var pair in prefab.Objects)
             {
@@ -587,7 +587,7 @@ namespace BH.Services.GameEditor.Timelines
         // _bindings so it naturally falls through to null (no tint) here too.
         Color? ITimelineItemsSource.GetItemTint(int id) =>
             _bindings.TryGet(id, out var objectId) && _prefabTaggedIds.Contains(objectId)
-                ? _editorSettings.PrefabItemTintColor : null;
+                ? _editorSettings.Timeline.PrefabItemTintColor : null;
 
         // ==================== ITimelineLaneSource ====================
 

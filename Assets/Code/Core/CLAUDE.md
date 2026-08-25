@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Core
+﻿# CLAUDE.md — Assets/Code/Core
 
 This file is scoped to `Core` (asmdef), the engine-agnostic domain layer: level runtime state,
 resource loading, and math/data helpers shared by `GamePlayer` and every `Services.*` assembly.
@@ -505,7 +505,7 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
 autosaves to `backups/<level id>/backup_level_<timestamp>.<level's own format>`, **outside** the
 level's folder and outside `levels/` entirely. A backup carries the level alone (no metadata, no
 resources), survives the level being deleted, and is read back by nobody — restoring one is a copy
-plus a rename to `level.json`. Rotation is by COUNT (`GameEditorSettings.MaxAutosaveFiles`), applied
+plus a rename to `level.json`. Rotation is by COUNT (`GameEditorSettings.Savings.MaxAutosaveFiles`), applied
 after the write and best-effort, and it leans on the timestamp name sorting chronologically rather
 than on file times, which a copied folder loses. `Services.GameEditor`'s `AutosaveService` owns the
 policy (the timer, the dirty flag, the snapshot); this owns the files. See
@@ -520,7 +520,7 @@ overwrites rather than deletes. The deletion runs **after** the write, never bef
 must not take the only copy with it. Which format a save uses is still the caller's argument —
 `LevelMetaInfo.LevelFormat`/`MetaFormat` (what the files on disk *are*, resolved by extension at
 load, carried over by `WithLevelFormat`/`WithMetaFormat`) for a level, and
-`GameEditorSettings.LevelSerializeMode`/`ResourcesSerializeMode`/`CopySerializeMode` (the author's
+`GameEditorSettings.Serialization.LevelMode`/`Serialization.ResourcesMode`/`Serialization.CopyMode` (the author's
 per-device preference) for a new level, a library export and the clipboard respectively.
 `Utils/SerializationModeUtils` is the display/index half every mode dropdown maps through — its
 `Choices` order IS the mapping, since UI Toolkit dropdowns here bind by `index`.

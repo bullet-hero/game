@@ -294,7 +294,15 @@ namespace BH.Services.Editor.Localization
                    // segment anywhere in the path, which also swallowed `Generators/Interop/` - so
                    // `gen_level_afterbeat`, an ordinary generator name of ours, was invisible to this
                    // audit and shipped with no entry at all while every sibling generator had one.
-                   || path.Contains("/BulletHeroSDK/Interop/");
+                   || path.Contains("/BulletHeroSDK/Interop/")
+                   // OUR OWN wire names, from a format generation that has passed. A historical
+                   // snapshot must quote its json keys as literals rather than read Names.cs - that
+                   // is the Versions README's own rule, since Names tracks CURRENT naming and a
+                   // snapshot that followed a rename would stop matching the files it exists to
+                   // read. Some of those keys are shaped exactly like a localization key and start
+                   // with a real scope word (`level_serialize_mode`), so without this every
+                   // generation added here would report keys nobody can translate.
+                   || path.Contains("/BulletHeroSDK/Versions/");
         }
 
         // Line comments only, and that is enough: a key literal appears in a comment as prose ("the

@@ -99,16 +99,16 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _shapePreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("effect-core-shape-preview").Add(_shapePreview);
 
-            _lifetimeBounds = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text,
+            _lifetimeBounds = new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text,
                 ValueRange.Of(EffectRules.Core.LifetimeBounds_Min, EffectRules.Core.LifetimeBounds_Max, 0f, "s"),
                 "Effect.LifetimeBounds") { style = { flexGrow = 1 } };
             root.Q<VisualElement>("effect-core-lifetime-bounds").Add(_lifetimeBounds);
-            _particlePivot = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text,
+            _particlePivot = new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text,
                 ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment),
                 "Effect.ParticlePivot") { style = { flexGrow = 1 } };
             root.Q<VisualElement>("effect-core-particle-pivot").Add(_particlePivot);
 
-            _particleCountRunner = new AsyncRunner<ChangeEvent<int>>(OnParticleCountChanged, settings.DirtyFieldDelay);
+            _particleCountRunner = new AsyncRunner<ChangeEvent<int>>(OnParticleCountChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _render.SubscribeCallbackValue(OnRenderChanged).AddTo(_disposables);
             _loop.SubscribeCallbackValue(OnLoopChanged).AddTo(_disposables);

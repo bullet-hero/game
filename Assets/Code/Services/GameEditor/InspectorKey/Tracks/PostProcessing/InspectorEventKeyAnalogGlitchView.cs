@@ -56,22 +56,22 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _scanLineJitter = new BoundedFieldRow(loc.Get("field_common_scan-line-jitter"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.ScanLineJitterMin,
                     PostProcessingRules.AnalogGlitch.ScanLineJitterMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.ScanLineJitter");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "AnalogGlitch.ScanLineJitter");
             binder.Bind(_scanLineJitter, "field_common_scan-line-jitter", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _verticalJump = new BoundedFieldRow(loc.Get("field_common_vertical-jump"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.VerticalJumpMin,
                     PostProcessingRules.AnalogGlitch.VerticalJumpMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.VerticalJump");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "AnalogGlitch.VerticalJump");
             binder.Bind(_verticalJump, "field_common_vertical-jump", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _horizontalShake = new BoundedFieldRow(loc.Get("field_common_horizontal-shake"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.HorizontalShakeMin,
                     PostProcessingRules.AnalogGlitch.HorizontalShakeMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.HorizontalShake");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "AnalogGlitch.HorizontalShake");
             binder.Bind(_horizontalShake, "field_common_horizontal-shake", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _colorDrift = new BoundedFieldRow(loc.Get("field_common_color-drift"),
                 ValueRange.Of(PostProcessingRules.AnalogGlitch.ColorDriftMin,
                     PostProcessingRules.AnalogGlitch.ColorDriftMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "AnalogGlitch.ColorDrift");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "AnalogGlitch.ColorDrift");
             binder.Bind(_colorDrift, "field_common_color-drift", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_scanLineJitter);

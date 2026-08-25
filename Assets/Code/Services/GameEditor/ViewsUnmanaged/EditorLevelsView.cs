@@ -82,7 +82,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _disposables = new CompositeDisposable(4);
         }
 
-        private VisualElement MakeItem() => _editorSettings.LevelPreviewTemplate.Instantiate();
+        private VisualElement MakeItem() => _editorSettings.Templates.LevelPreview.Instantiate();
 
         private void BindItem(VisualElement element, int index)
         {

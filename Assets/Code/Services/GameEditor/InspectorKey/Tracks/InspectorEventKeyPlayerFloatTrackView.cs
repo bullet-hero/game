@@ -35,7 +35,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             Type operationType, EditorSettings settings, LevelEditor editor,
             OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, foldoutName,
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text,
+                new FloatValueView(settings.Templates.FloatValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text,
                     ValueRange.Of(minValue, float.PositiveInfinity), valueName),
                 operationType, editor, operationPool, gameData)
         {

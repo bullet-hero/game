@@ -76,8 +76,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _active = new Toggle(loc.Get("field_common_active"));
             binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
-            _position = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc,
+            _color = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _position = new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, loc,
                 ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Checkpoint.Position") { style = { flexGrow = 1 } };
             _space = new DropdownField(loc.Get("field_common_space"), SpaceChoices, 0);
             binder.BindLabel(_space, "field_common_space");
@@ -92,7 +92,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _textRunner = new AsyncRunner<ChangeEvent<string>>(OnTextChanged, settings.DirtyFieldDelay);
+            _textRunner = new AsyncRunner<ChangeEvent<string>>(OnTextChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
             _name.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
             _active.SubscribeCallbackValue(OnActiveChanged).AddTo(_disposables);
             _color.ValueChanged.Subscribe(OnColorChanged).AddTo(_disposables);

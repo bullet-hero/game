@@ -79,7 +79,7 @@ namespace BH.Services.Root
                 // the SDK has no platform to ask, and this one is a statement about who owns the editor
                 // viewport's touches. Only a FRESH file gets it - an existing one carries the author's
                 // own choice, and re-seeding on every launch would overwrite it.
-                settings.GameEditor.PlayerActiveDefault = InputPlatformRules.GetDefaultPlayerActive(platform);
+                settings.GameEditor.Player.ActiveDefault = InputPlatformRules.GetDefaultPlayerActive(platform);
 
                 await _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, settings);
             }

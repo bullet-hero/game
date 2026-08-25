@@ -20,7 +20,7 @@ namespace BH.Services.GameEditor.Utils
     ///
     /// The HUE is a constant rather than a setting. A hitbox means one thing, an author has no reason
     /// to recolour it, and a colour field on an asset is a way for it to end up invisible. Only the
-    /// opacity is tunable (EditorSettings.ColliderOpacitySelection / ColliderOpacityView).
+    /// opacity is tunable (GameEditorSettings.Selection.ColliderOpacitySelection / ColliderOpacityView).
     /// </summary>
     public static class ColliderOverlayMath
     {

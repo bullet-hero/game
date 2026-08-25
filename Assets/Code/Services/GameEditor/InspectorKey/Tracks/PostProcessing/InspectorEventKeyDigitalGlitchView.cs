@@ -53,7 +53,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.DigitalGlitch.IntensityMin,
                     PostProcessingRules.DigitalGlitch.IntensityMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "DigitalGlitch.Intensity");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "DigitalGlitch.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_intensity);

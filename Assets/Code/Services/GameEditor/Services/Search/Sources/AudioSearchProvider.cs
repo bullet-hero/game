@@ -169,8 +169,8 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         // is not - so the icon keeps meaning what it always meant here and on the transport bar.
         private Texture2D PlayIcon(int rawId)
             => TryGetOwnSource(rawId, out var source) && source.isPlaying
-                ? _editorSettings.PlayEnable
-                : _editorSettings.PlayDisable;
+                ? _editorSettings.Icons.PlayEnable
+                : _editorSettings.Icons.PlayDisable;
 
         public override void Activate(in SearchEntry entry) => _navigation.GoToResource(SearchDomain.Audio);
     }

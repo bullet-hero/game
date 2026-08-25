@@ -29,13 +29,13 @@ namespace BH.Services.GameEditor.Services
     /// (Utils/GridMath). Line count therefore tracks the SCREEN, not the level: panning across ten
     /// thousand cells allocates nothing after the first frame, because every line's world position
     /// is recomputed from its index each tick and the object list only grows when the visible count
-    /// does. Past EditorSettings.GridMaxLinesPerAxis the grid switches itself off entirely instead of
+    /// does. Past EditorSettings.World.GridMaxLinesPerAxis the grid switches itself off entirely instead of
     /// being thinned - see GridMath's own header.
     ///
     /// The HUE is never authored: it is the inverse of the camera background the level is showing on
     /// the current frame (LevelFrameState.FrameBackground, the same value EditorCameraService paints
     /// the camera with), so a grid drawn over a level that animates its background follows it rather
-    /// than disappearing into it. Only the opacity is the author's (GameEditorSettings.GridOpacity),
+    /// than disappearing into it. Only the opacity is the author's (GameEditorSettings.Grid.Opacity),
     /// and the background's own alpha never takes part - see ResolveColor.
     ///
     /// Lines sit on ONE shared layer (ValueRules.MinLayerGrid), unlike every other overlay here,
@@ -96,11 +96,11 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
-            var cell = GameData.Settings.GameEditor.GridSize;
+            var cell = GameData.Settings.GameEditor.Grid.Size;
             var center = ((float3)(Vector3)_camera.transform.position).xy;
             var halfSize = new float2(_camera.orthographicSize * _camera.aspect, _camera.orthographicSize);
 
-            if (!GridMath.TryResolve(center, halfSize, cell, _settings.GridMaxLinesPerAxis,
+            if (!GridMath.TryResolve(center, halfSize, cell, _settings.World.GridMaxLinesPerAxis,
                     out var firstIndex, out var count))
             {
                 Release(_vertical, 0, ref levelState);
@@ -109,7 +109,7 @@ namespace BH.Services.GameEditor.Services
             }
 
             var color = ResolveColor(ref levelFrameState);
-            var thickness = _settings.GridLineThickness * ComputeSizeMultiplier();
+            var thickness = _settings.World.GridLineThickness * ComputeSizeMultiplier();
 
             // A line spans the whole visible extent of the OTHER axis, grown by one cell so its ends
             // are always off screen - a line that stopped exactly at the viewport edge would show
@@ -145,7 +145,7 @@ namespace BH.Services.GameEditor.Services
                 ? levelFrameState.FrameBackground.Value
                 : new float4(0f, 0f, 0f, 1f);
 
-            var opacity = math.saturate(GameData.Settings.GameEditor.GridOpacity);
+            var opacity = math.saturate(GameData.Settings.GameEditor.Grid.Opacity);
             return new float4(1f - background.x, 1f - background.y, 1f - background.z, opacity);
         }
 

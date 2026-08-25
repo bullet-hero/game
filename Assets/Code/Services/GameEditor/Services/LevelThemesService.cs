@@ -95,7 +95,7 @@ namespace BH.Services.GameEditor.Services
         public UniTask ExportToLibrary(ThemeId themeId, CancellationToken token = default)
         {
             var theme = _gameData.Level.Resources.Themes[themeId];
-            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
+            var format = _gameData.Settings.GameEditor.Serialization.ResourcesMode;
             return _themeLibrary.SaveTheme(theme.Copy(), format, token);
         }
     }

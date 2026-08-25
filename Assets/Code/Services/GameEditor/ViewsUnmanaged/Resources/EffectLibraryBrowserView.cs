@@ -94,7 +94,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private VisualElement MakeItem()
         {
-            var element = _editorSettings.EffectLibraryItemTemplate.Instantiate();
+            var element = _editorSettings.Templates.EffectLibraryItem.Instantiate();
             var state = new ItemState();
             element.userData = state;
             element.RegisterCallback<ClickEvent>(_ => state.OnPick?.Invoke());

@@ -147,7 +147,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private void SetIcon(Button button, bool isPlaying)
         {
-            button.style.backgroundImage = new StyleBackground(isPlaying ? _editorSettings.PlayEnable : _editorSettings.PlayDisable);
+            button.style.backgroundImage = new StyleBackground(isPlaying ? _editorSettings.Icons.PlayEnable : _editorSettings.Icons.PlayDisable);
         }
     }
 }

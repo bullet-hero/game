@@ -12,7 +12,7 @@ namespace BH.Services.GameEditor.Utils
     /// only ever returns a transform.
     ///
     /// Every Build method takes a `sizeMultiplier` - GizmosOverlayService computes it once per Tick
-    /// from the real camera's zoom (orthographicSize) plus EditorSettings.GizmoScaleModifier, so the
+    /// from the real camera's zoom (orthographicSize) plus GameEditorSettings.Gizmos.Scale, so the
     /// whole gizmo keeps a roughly constant ON-SCREEN size regardless of zoom, the same way Unity's
     /// own move/rotate/scale gizmos do.
     /// </summary>

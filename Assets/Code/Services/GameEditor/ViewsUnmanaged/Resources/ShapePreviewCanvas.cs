@@ -55,8 +55,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (_triangles.Count == 0) return;
 
             var painter = ctx.painter2D;
-            painter.strokeColor = _settings.ShapeDimColor;
-            painter.fillColor = _settings.ShapePreviewFillColor;
+            painter.strokeColor = _settings.ShapeEditor.DimColor;
+            painter.fillColor = _settings.ShapeEditor.PreviewFillColor;
             painter.lineWidth = 1f;
 
             for (var i = 0; i < _triangles.Count; i++)

@@ -372,9 +372,9 @@ namespace BH.Services.GameEditor.Services
         private void UpdatePanelSizes()
         {
             var layout = PanelLayoutMath.Resolve(
-                _leftPanel.IsOpen ? _editorSettings.LeftWidthPercent : 0f,
-                _rightPanel.IsOpen ? _editorSettings.RightWidthPercent : 0f,
-                _bottomPanel.IsOpen ? _editorSettings.BottomHeightPercent : 0f);
+                _leftPanel.IsOpen ? _editorSettings.Panels.LeftWidthPercent : 0f,
+                _rightPanel.IsOpen ? _editorSettings.Panels.RightWidthPercent : 0f,
+                _bottomPanel.IsOpen ? _editorSettings.Panels.BottomHeightPercent : 0f);
 
             if (_leftPanel.OnOpenPanel != null) _leftPanel.OnOpenPanel.style.flexGrow = layout.LeftWidth;
             if (_rightPanel.OnOpenPanel != null) _rightPanel.OnOpenPanel.style.flexGrow = layout.RightWidth;
@@ -404,14 +404,14 @@ namespace BH.Services.GameEditor.Services
             if (IsLocalTimelineActive && TryGetSingleSelectedBounds(out var bounds))
             {
                 _playData.loopRangeActive = true;
-                _playData.loopWraps = _editorSettings.LocalTimeLoop;
+                _playData.loopWraps = _gameData.Settings.GameEditor.Timeline.LocalLoop;
                 _playData.loopStartFrame = bounds.Span.StartFrame;
                 _playData.loopEndFrame = bounds.Span.EndFrame;
                 return;
             }
 
             _playData.loopRangeActive = true;
-            _playData.loopWraps = _editorSettings.GlobalTimeLoop;
+            _playData.loopWraps = _gameData.Settings.GameEditor.Timeline.GlobalLoop;
             _playData.loopStartFrame = 0;
             _playData.loopEndFrame = _gameData.Level.Settings.FrameDuration;
         }

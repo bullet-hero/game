@@ -200,7 +200,7 @@ namespace BH.Services.GameEditor.Services
             // shape answers with its own drawn shape and collider, everything else with its rect,
             // see PickObjectsJob.
             using var picked = new NativeArray<PickResult>(_player.LevelFrameState.FrameIds.InstanceCount, Allocator.TempJob);
-            var pickInvisibleAABB = _gameData.Settings.GameEditor.PickInvisibleAABB;
+            var pickInvisibleAABB = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
             var pickedCount = OverlapDetectionProvider.PickAll(worldPosition, pickInvisibleAABB,
                 ref _gameData.LevelState, ref _player.LevelFrameState, picked);
 

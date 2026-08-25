@@ -166,7 +166,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private VisualElement CreateModificationRow(string text, ModificationKey key)
         {
-            var row = EditorSettings.ModificationItemTemplate.Instantiate();
+            var row = EditorSettings.Templates.ModificationItem.Instantiate();
             var label = row.Q<Label>("text");
             label.text = text;
             label.RegisterCallback<ClickEvent>(_ => OnModificationRowClicked(key));

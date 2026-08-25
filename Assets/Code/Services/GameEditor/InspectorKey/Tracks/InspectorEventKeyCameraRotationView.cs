@@ -1,3 +1,4 @@
+using BH.SDK.Models.SettingGroups.GameEditor;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor.Composites.Values;
 using BH.GameEditor.Operations.LevelKeyframeValues;
@@ -21,17 +22,17 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 {
     public class InspectorEventKeyCameraRotationView : InspectorEventKeyValueTrackView<IFloat, AngleKey, FloatValueView>
     {
-        private readonly EditorSettings _settings;
+        private readonly EditorInterfaceSettings _settings;
         private readonly CircularAngleView _circularAngle;
         private readonly IDisposable _circularAngleSubscription;
 
         public InspectorEventKeyCameraRotationView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-camerarotation-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, AngleUnits.DisplayRange(settings), "Camera.Rotation"),
+                new FloatValueView(settings.Templates.FloatValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, AngleUnits.DisplayRange(gameData.Settings.GameEditor.Interface), "Camera.Rotation"),
                 typeof(OpCameraKeyRotationValue), editor, operationPool, gameData)
         {
-            _settings = settings;
+            _settings = gameData.Settings.GameEditor.Interface;
 
             _circularAngle = new CircularAngleView
             {
@@ -44,7 +45,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         protected override List<AngleKey> GetKeyframes(Level level) => level.Game.CameraEvents.Rotations;
         // AngleKey.Angle is always radians (jobs/SDK) - only the UI boundary converts, per
-        // EditorSettings.RotationDisplayUnit (see AngleUnits).
+        // the author's own RotationDisplayUnit (see AngleUnits).
         protected override IFloat ExtractValue(AngleKey keyframe)
         {
             _circularAngle.SetAngle(keyframe.Angle); // already radians - no AngleUnits conversion needed here

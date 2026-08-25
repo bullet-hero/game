@@ -71,8 +71,8 @@ namespace BH.Services.GameEditor.Inspector
             _name.isDelayed = true;
             _frameDuration.isDelayed = true;
 
-            _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
-            _frameDurationChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameDurationChanged, editorSettings.DirtyFieldDelay);
+            _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _frameDurationChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameDurationChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
         }
 
         protected override void InitializeImpl()

@@ -11228,6 +11228,225 @@ MonoBehaviour:
     m_Localized: '{0} branch(es) dropped'
     m_Metadata:
       m_Items: []
+  - m_Id: 24985948600131584
+    m_Localized: Camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686016
+    m_Localized: Preview Player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686017
+    m_Localized: Grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686018
+    m_Localized: Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686019
+    m_Localized: Gizmos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686020
+    m_Localized: Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686021
+    m_Localized: Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686022
+    m_Localized: File Format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686023
+    m_Localized: History Length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686024
+    m_Localized: Invert Pan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686025
+    m_Localized: Pan Sensitivity X
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686026
+    m_Localized: Pan Sensitivity Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686027
+    m_Localized: Zoom Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686028
+    m_Localized: Zoom To Cursor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686029
+    m_Localized: Player On By Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686030
+    m_Localized: Reset Gizmos With Player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686031
+    m_Localized: Long Press Delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686032
+    m_Localized: Long Press Travel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686033
+    m_Localized: Selected Hitbox Opacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686034
+    m_Localized: Hitbox View Opacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686035
+    m_Localized: Gizmo Handle Scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686036
+    m_Localized: Snap Radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686037
+    m_Localized: Clip Edge Grab Width
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686038
+    m_Localized: Loop Level Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686039
+    m_Localized: Loop Local Timeline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686040
+    m_Localized: Field Commit Delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686041
+    m_Localized: Rotation Unit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686042
+    m_Localized: Report Clamped Values
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686043
+    m_Localized: How many editing steps the session keeps before the oldest branch
+      is dropped. More costs memory and nothing else
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686044
+    m_Localized: Whether dragging moves the level with the pointer or moves the camera
+      instead. Both feel right to somebody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686045
+    m_Localized: How far the view travels horizontally per unit of pointer movement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686046
+    m_Localized: How far the view travels vertically per unit of pointer movement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686047
+    m_Localized: How much one notch of the wheel zooms
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686048
+    m_Localized: Zoom towards the cursor instead of the middle of the viewport. Off
+      keeps the centre still while you zoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686049
+    m_Localized: Whether the test player is already there when the editor opens.
+      On touch it also takes the viewport, so a phone usually wants this off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686050
+    m_Localized: Drop the active gizmo mode when the test player is switched on,
+      so a drag handle is not left under your finger
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686051
+    m_Localized: How long a row or clip must be held before it enters multi-select.
+      Raise it if selections happen by accident
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686052
+    m_Localized: How far the pointer may drift during that hold before it counts
+      as a drag instead. Raise it for an unsteady hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686053
+    m_Localized: How solid a selected object's hitbox is drawn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686054
+    m_Localized: The same, for the view that shows every hitbox at once - fainter,
+      because hundreds of them overlap there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686055
+    m_Localized: How big the viewport drag handles are drawn. A handle sized for
+      a mouse is hard to hit with a thumb
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686056
+    m_Localized: How close a dragged edge must land before it snaps onto a candidate
+      frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686057
+    m_Localized: The width of a clip's edge that resizes it. The rest of the clip
+      slides instead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686058
+    m_Localized: Whether the playhead wraps at the end of the level instead of stopping
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686059
+    m_Localized: The same for the local timeline, which repeats one object's own
+      lifetime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686060
+    m_Localized: How long an inspector field waits after your last keystroke before
+      it commits. Zero commits every keystroke, and makes every one of them undoable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686061
+    m_Localized: The unit rotation fields are shown and typed in. Angles are always
+      stored in radians either way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686062
+    m_Localized: Report it in the console when a value you typed was pulled back
+      into its allowed range. The clamp happens either way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686063
+    m_Localized: Radians
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686064
+    m_Localized: Degrees
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24986342030041088
+    m_Localized: Saving
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

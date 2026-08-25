@@ -27,10 +27,10 @@ namespace BH.Services.GameEditor.InspectorAudio
     /// MixLevel field (every AudioEffect subclass has one) is enough to drive all of them without
     /// duplicating the Foldout/field-wiring/commit boilerplate 11 times.
     ///
-    /// Fields are Sliders built from EditorSettings.AudioEffectSliderTemplate (Assets/UI Toolkit/
+    /// Fields are Sliders built from EditorSettings.Templates.AudioEffectSlider (Assets/UI Toolkit/
     /// UXML/Values/AudioEffectSliderView.uxml) - same "CloneTree into a wrapper, Q by name" idiom
     /// FloatValueView uses for its own template. MixLevel gets an extra Enabled Toggle
-    /// (EditorSettings.AudioEffectToggleTemplate) right next to it: AudioRules.MixLevel_Disabled
+    /// (EditorSettings.Templates.AudioEffectToggle) right next to it: AudioRules.MixLevel_Disabled
     /// (-80dB) is this codebase's "effect off" convention (see AudioRules.IsActiveMixLevel), so the
     /// toggle is the explicit UI for that - off always commits MixLevel_Disabled regardless of
     /// where the slider sits, on commits the slider's own value (see OnFieldChanged).
@@ -102,17 +102,17 @@ namespace BH.Services.GameEditor.InspectorAudio
             _foldout = root.Q<Foldout>(foldoutName);
             SetFoldoutText(false);
 
-            _enabledToggle = CreateToggle(settings.AudioEffectToggleTemplate, "Enabled", _foldout);
+            _enabledToggle = CreateToggle(settings.Templates.AudioEffectToggle, "Enabled", _foldout);
             _enabledToggle.SubscribeCallbackValue<bool>(OnEnabledToggled).AddTo(_disposables);
 
-            _mixLevelSlider = CreateSlider(settings.AudioEffectSliderTemplate, "Mix Level",
+            _mixLevelSlider = CreateSlider(settings.Templates.AudioEffectSlider, "Mix Level",
                 AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled, _foldout);
             _mixLevelSlider.SubscribeCallbackValue<float>(_ => OnFieldChanged()).AddTo(_disposables);
 
             _fields = new Slider[specs.Length];
             for (var i = 0; i < specs.Length; i++)
             {
-                var slider = CreateSlider(settings.AudioEffectSliderTemplate, specs[i].Label, specs[i].Min, specs[i].Max, _foldout);
+                var slider = CreateSlider(settings.Templates.AudioEffectSlider, specs[i].Label, specs[i].Min, specs[i].Max, _foldout);
                 slider.SubscribeCallbackValue<float>(_ => OnFieldChanged()).AddTo(_disposables);
                 _fields[i] = slider;
             }

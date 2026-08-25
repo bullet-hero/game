@@ -129,7 +129,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var local = (Vector2)evt.localPosition;
             var world = LocalToShape(local);
-            var pickRadius = ScreenToShapeDistance(_settings.ShapePointHandleRadius + 4f);
+            var pickRadius = ScreenToShapeDistance(_settings.ShapeEditor.PointHandleRadius + 4f);
 
             switch (_mode)
             {
@@ -270,7 +270,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private float2 Snap(float2 point)
         {
-            var step = _settings.ShapeGridSnapStep;
+            var step = _settings.ShapeEditor.GridSnapStep;
             if (step <= 0f) return point;
             return new float2(math.round(point.x / step) * step, math.round(point.y / step) * step);
         }
@@ -321,7 +321,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private void DrawBorder(Painter2D painter)
         {
-            painter.strokeColor = _settings.ShapeDimColor;
+            painter.strokeColor = _settings.ShapeEditor.DimColor;
             painter.lineWidth = 1f;
             painter.BeginPath();
             painter.MoveTo(new Vector2(0f, 0f));
@@ -338,7 +338,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var b = ShapeToLocal(_graph.Points[triangle.y]);
             var c = ShapeToLocal(_graph.Points[triangle.z]);
 
-            painter.fillColor = _settings.ShapeTriangleFillColor;
+            painter.fillColor = _settings.ShapeEditor.TriangleFillColor;
             painter.BeginPath();
             painter.MoveTo(a);
             painter.LineTo(b);
@@ -352,7 +352,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var loose = _looseEdges.Contains(edge);
             var pending = _edgeStart >= 0 && edge.Contains(_edgeStart);
 
-            painter.strokeColor = loose ? _settings.ShapeInvalidColor : _settings.ShapeEdgeColor;
+            painter.strokeColor = loose ? _settings.ShapeEditor.InvalidColor : _settings.ShapeEditor.EdgeColor;
             painter.lineWidth = pending ? 3f : 2f;
             painter.BeginPath();
             painter.MoveTo(ShapeToLocal(_graph.Points[edge.A]));
@@ -363,11 +363,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void DrawPoint(Painter2D painter, int index)
         {
             var position = ShapeToLocal(_graph.Points[index]);
-            var radius = _settings.ShapePointHandleRadius;
+            var radius = _settings.ShapeEditor.PointHandleRadius;
 
-            var color = _settings.ShapeEdgeColor;
-            if (_loosePoints.Contains(index)) color = _settings.ShapeInvalidColor;
-            if (index == _selectedPoint || index == _edgeStart) color = _settings.ShapeSelectedColor;
+            var color = _settings.ShapeEditor.EdgeColor;
+            if (_loosePoints.Contains(index)) color = _settings.ShapeEditor.InvalidColor;
+            if (index == _selectedPoint || index == _edgeStart) color = _settings.ShapeEditor.SelectedColor;
 
             painter.fillColor = color;
             painter.BeginPath();

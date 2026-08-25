@@ -127,7 +127,7 @@ namespace BH.GamePlayer.Providers
         /// shape or collider where it has one, by its rect otherwise (see PickObjectsJob). Returns
         /// how many were written; the buffer bounds it. </summary>
         /// <param name="pickInvisibleAABB">Ignore silhouettes and pick every object by its whole
-        /// rect - the author's own preference (GameEditorSettings.PickInvisibleAABB).</param>
+        /// rect - the author's own preference (GameEditorSettings.Selection.PickInvisibleAABB).</param>
         public static int PickAll(float2 point, bool pickInvisibleAABB, ref LevelState levelState,
             ref LevelFrameState levelFrameState, NativeArray<PickResult> buffer)
         {

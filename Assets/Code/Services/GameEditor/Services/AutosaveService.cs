@@ -101,7 +101,7 @@ namespace BH.Services.GameEditor.Services
 
         public void Tick()
         {
-            var settings = _gameData.Settings.GameEditor;
+            var settings = _gameData.Settings.GameEditor.Savings;
 
             if (!settings.Autosave || !_changed || !_playData.levelInitialized)
             {

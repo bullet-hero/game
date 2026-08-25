@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
-    // Findings come from EditorSettings.RuleIssueItemTemplate (RuleIssueItem.uxml) so the row can be
+    // Findings come from EditorSettings.Templates.RuleIssueItem (RuleIssueItem.uxml) so the row can be
     // laid out in UI Builder; the journal rows below stay hand-built, being a single label with
     // nothing to arrange.
     //
@@ -171,7 +171,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private VisualElement MakeIssueItem()
         {
-            var row = _editorSettings.RuleIssueItemTemplate.Instantiate();
+            var row = _editorSettings.Templates.RuleIssueItem.Instantiate();
             var state = new IssueItemState();
             row.userData = state;
             row.Q<Button>("rule-fix").RegisterCallback<ClickEvent>(_ => state.OnFix?.Invoke());

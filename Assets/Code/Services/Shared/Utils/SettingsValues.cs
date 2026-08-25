@@ -113,6 +113,29 @@ namespace BH.Services.Shared.Utils
         public readonly DropdownField GameEditor_ResourcesSerializeMode;
         public readonly DropdownField GameEditor_CopySerializeMode;
 
+        public readonly IntegerField GameEditor_Savings_HistoryLength;
+        public readonly Toggle GameEditor_Camera_Invert;
+        public readonly FloatField GameEditor_Camera_SensitivityX;
+        public readonly FloatField GameEditor_Camera_SensitivityY;
+        public readonly FloatField GameEditor_Camera_WheelMultiplier;
+        public readonly Toggle GameEditor_Camera_ZoomToMouse;
+        public readonly Toggle GameEditor_Player_ActiveDefault;
+        public readonly Toggle GameEditor_Player_ResetGizmos;
+        public readonly FloatField GameEditor_Selection_LongPressDelay;
+        public readonly FloatField GameEditor_Selection_LongPressThreshold;
+        public readonly Slider GameEditor_Selection_ColliderOpacity;
+        public readonly Slider GameEditor_Selection_ColliderOpacityView;
+        public readonly FloatField GameEditor_Gizmos_Scale;
+        public readonly FloatField GameEditor_Timeline_SnapThreshold;
+        public readonly FloatField GameEditor_Timeline_EdgeHandle;
+        public readonly Toggle GameEditor_Timeline_LoopGlobal;
+        public readonly Toggle GameEditor_Timeline_LoopLocal;
+        public readonly FloatField GameEditor_Interface_DirtyFieldDelay;
+        public readonly Toggle GameEditor_Interface_LogClamps;
+
+        public readonly DropdownField GameEditor_Interface_RotationUnit;
+        private readonly LocalizedEnumDropdown<AngleDisplayUnit> GameEditor_Interface_RotationUnit_Choices;
+
         private readonly CompositeDisposable _disposables = new();
 
         private readonly Subject<Unit> _onAnyChanged = new();
@@ -213,6 +236,30 @@ namespace BH.Services.Shared.Utils
             GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
             GameEditor_ResourcesSerializeMode = root.Q<DropdownField>("game-editor-resources-serialize-mode");
             GameEditor_CopySerializeMode = root.Q<DropdownField>("game-editor-copy-serialize-mode");
+
+            GameEditor_Savings_HistoryLength = root.Q<IntegerField>("game-editor-history-length");
+            GameEditor_Camera_Invert = root.Q<Toggle>("game-editor-camera-invert");
+            GameEditor_Camera_SensitivityX = root.Q<FloatField>("game-editor-camera-sensitivity-x");
+            GameEditor_Camera_SensitivityY = root.Q<FloatField>("game-editor-camera-sensitivity-y");
+            GameEditor_Camera_WheelMultiplier = root.Q<FloatField>("game-editor-camera-wheel-multiplier");
+            GameEditor_Camera_ZoomToMouse = root.Q<Toggle>("game-editor-camera-zoom-to-mouse");
+            GameEditor_Player_ActiveDefault = root.Q<Toggle>("game-editor-player-active-default");
+            GameEditor_Player_ResetGizmos = root.Q<Toggle>("game-editor-player-reset-gizmos");
+            GameEditor_Selection_LongPressDelay = root.Q<FloatField>("game-editor-selection-long-press-delay");
+            GameEditor_Selection_LongPressThreshold = root.Q<FloatField>("game-editor-selection-long-press-threshold");
+            GameEditor_Selection_ColliderOpacity = root.Q<Slider>("game-editor-selection-collider-opacity");
+            GameEditor_Selection_ColliderOpacityView = root.Q<Slider>("game-editor-selection-collider-opacity-view");
+            GameEditor_Gizmos_Scale = root.Q<FloatField>("game-editor-gizmos-scale");
+            GameEditor_Timeline_SnapThreshold = root.Q<FloatField>("game-editor-timeline-snap-threshold");
+            GameEditor_Timeline_EdgeHandle = root.Q<FloatField>("game-editor-timeline-edge-handle");
+            GameEditor_Timeline_LoopGlobal = root.Q<Toggle>("game-editor-timeline-loop-global");
+            GameEditor_Timeline_LoopLocal = root.Q<Toggle>("game-editor-timeline-loop-local");
+            GameEditor_Interface_DirtyFieldDelay = root.Q<FloatField>("game-editor-interface-dirty-field-delay");
+            GameEditor_Interface_LogClamps = root.Q<Toggle>("game-editor-interface-log-clamps");
+
+            GameEditor_Interface_RotationUnit = root.Q<DropdownField>("game-editor-interface-rotation-unit");
+            GameEditor_Interface_RotationUnit_Choices =
+                new LocalizedEnumDropdown<AngleDisplayUnit>(GameEditor_Interface_RotationUnit, text);
         }
 
         public void Register()
@@ -335,6 +382,30 @@ namespace BH.Services.Shared.Utils
             GameEditor_CopySerializeMode
                 .SubscribeCallbackValue(GameEditor_CopySerializeMode_Changed, GameEditor_CopySerializeMode)
                 .AddTo(_disposables);
+
+            GameEditor_Savings_HistoryLength.SubscribeCallbackValue(GameEditor_Savings_HistoryLength_Changed).AddTo(_disposables);
+            GameEditor_Camera_Invert.SubscribeCallbackValue(GameEditor_Camera_Invert_Changed).AddTo(_disposables);
+            GameEditor_Camera_SensitivityX.SubscribeCallbackValue(GameEditor_Camera_SensitivityX_Changed).AddTo(_disposables);
+            GameEditor_Camera_SensitivityY.SubscribeCallbackValue(GameEditor_Camera_SensitivityY_Changed).AddTo(_disposables);
+            GameEditor_Camera_WheelMultiplier.SubscribeCallbackValue(GameEditor_Camera_WheelMultiplier_Changed).AddTo(_disposables);
+            GameEditor_Camera_ZoomToMouse.SubscribeCallbackValue(GameEditor_Camera_ZoomToMouse_Changed).AddTo(_disposables);
+            GameEditor_Player_ActiveDefault.SubscribeCallbackValue(GameEditor_Player_ActiveDefault_Changed).AddTo(_disposables);
+            GameEditor_Player_ResetGizmos.SubscribeCallbackValue(GameEditor_Player_ResetGizmos_Changed).AddTo(_disposables);
+            GameEditor_Selection_LongPressDelay.SubscribeCallbackValue(GameEditor_Selection_LongPressDelay_Changed).AddTo(_disposables);
+            GameEditor_Selection_LongPressThreshold.SubscribeCallbackValue(GameEditor_Selection_LongPressThreshold_Changed).AddTo(_disposables);
+            GameEditor_Selection_ColliderOpacity.SubscribeCallbackValue(GameEditor_Selection_ColliderOpacity_Changed).AddTo(_disposables);
+            GameEditor_Selection_ColliderOpacityView.SubscribeCallbackValue(GameEditor_Selection_ColliderOpacityView_Changed).AddTo(_disposables);
+            GameEditor_Gizmos_Scale.SubscribeCallbackValue(GameEditor_Gizmos_Scale_Changed).AddTo(_disposables);
+            GameEditor_Timeline_SnapThreshold.SubscribeCallbackValue(GameEditor_Timeline_SnapThreshold_Changed).AddTo(_disposables);
+            GameEditor_Timeline_EdgeHandle.SubscribeCallbackValue(GameEditor_Timeline_EdgeHandle_Changed).AddTo(_disposables);
+            GameEditor_Timeline_LoopGlobal.SubscribeCallbackValue(GameEditor_Timeline_LoopGlobal_Changed).AddTo(_disposables);
+            GameEditor_Timeline_LoopLocal.SubscribeCallbackValue(GameEditor_Timeline_LoopLocal_Changed).AddTo(_disposables);
+            GameEditor_Interface_DirtyFieldDelay.SubscribeCallbackValue(GameEditor_Interface_DirtyFieldDelay_Changed).AddTo(_disposables);
+            GameEditor_Interface_LogClamps.SubscribeCallbackValue(GameEditor_Interface_LogClamps_Changed).AddTo(_disposables);
+
+            GameEditor_Interface_RotationUnit_Choices.Register().AddTo(_disposables);
+            GameEditor_Interface_RotationUnit_Choices.Value
+                .Subscribe(GameEditor_Interface_RotationUnit_Changed).AddTo(_disposables);
         }
 
         public void Unregister()
@@ -653,55 +724,55 @@ namespace BH.Services.Shared.Utils
 
         private void GameEditor_Autosave_Changed(ChangeEvent<bool> e)
         {
-            _gameData.Settings.GameEditor.Autosave = e.newValue;
+            _gameData.Settings.GameEditor.Savings.Autosave = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_AutosaveRate_Changed(ChangeEvent<float> e)
         {
-            _gameData.Settings.GameEditor.AutosaveRate = e.newValue;
+            _gameData.Settings.GameEditor.Savings.AutosaveRate = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_MaxAutosaveFiles_Changed(ChangeEvent<int> e)
         {
-            _gameData.Settings.GameEditor.MaxAutosaveFiles = e.newValue;
+            _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_CameraMinSize_Changed(ChangeEvent<float> e)
         {
-            _gameData.Settings.GameEditor.CameraMinSize = e.newValue;
+            _gameData.Settings.GameEditor.Camera.MinSize = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_CameraMaxSize_Changed(ChangeEvent<float> e)
         {
-            _gameData.Settings.GameEditor.CameraMaxSize = e.newValue;
+            _gameData.Settings.GameEditor.Camera.MaxSize = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_MultiSelectRequiresHold_Changed(ChangeEvent<bool> e)
         {
-            _gameData.Settings.GameEditor.MultiSelectRequiresHold = e.newValue;
+            _gameData.Settings.GameEditor.Selection.MultiRequiresHold = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_RenderInframes_Changed(ChangeEvent<bool> e)
         {
-            _gameData.Settings.GameEditor.RenderInframes = e.newValue;
+            _gameData.Settings.GameEditor.Interface.RenderInframes = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_PreviewColliderOnSelect_Changed(ChangeEvent<bool> e)
         {
-            _gameData.Settings.GameEditor.PreviewColliderOnSelect = e.newValue;
+            _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_PickInvisibleAABB_Changed(ChangeEvent<bool> e)
         {
-            _gameData.Settings.GameEditor.PickInvisibleAABB = e.newValue;
+            _gameData.Settings.GameEditor.Selection.PickInvisibleAABB = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -710,7 +781,7 @@ namespace BH.Services.Shared.Utils
         // own RuleMinValue says the same thing about the stored value).
         private void GameEditor_GridSize_Changed(ChangeEvent<float> e)
         {
-            _gameData.Settings.GameEditor.GridSize = math.max(e.newValue, ValueRules.MinGridSize);
+            _gameData.Settings.GameEditor.Grid.Size = math.max(e.newValue, ValueRules.MinGridSize);
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -719,25 +790,147 @@ namespace BH.Services.Shared.Utils
         // GridOverlayService.ResolveColor).
         private void GameEditor_GridOpacity_Changed(ChangeEvent<float> e)
         {
-            _gameData.Settings.GameEditor.GridOpacity = math.saturate(e.newValue);
+            _gameData.Settings.GameEditor.Grid.Opacity = math.saturate(e.newValue);
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_LevelSerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
         {
-            _gameData.Settings.GameEditor.LevelSerializeMode = SerializationModeUtils.FromIndex(field.index);
+            _gameData.Settings.GameEditor.Serialization.LevelMode = SerializationModeUtils.FromIndex(field.index);
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_ResourcesSerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
         {
-            _gameData.Settings.GameEditor.ResourcesSerializeMode = SerializationModeUtils.FromIndex(field.index);
+            _gameData.Settings.GameEditor.Serialization.ResourcesMode = SerializationModeUtils.FromIndex(field.index);
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void GameEditor_CopySerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
         {
-            _gameData.Settings.GameEditor.CopySerializeMode = SerializationModeUtils.FromIndex(field.index);
+            _gameData.Settings.GameEditor.Serialization.CopyMode = SerializationModeUtils.FromIndex(field.index);
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Savings_HistoryLength_Changed(ChangeEvent<int> e)
+        {
+            _gameData.Settings.GameEditor.Savings.HistoryLength = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Camera_Invert_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Camera.Invert = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Camera_SensitivityX_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Camera.MoveSensitivityX = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Camera_SensitivityY_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Camera.MoveSensitivityY = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Camera_WheelMultiplier_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Camera.WheelMultiplier = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Camera_ZoomToMouse_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Camera.ZoomToMouse = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Player_ActiveDefault_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Player.ActiveDefault = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Player_ResetGizmos_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Player.ResetGizmos = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Selection_LongPressDelay_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Selection.LongPressDelay = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Selection_LongPressThreshold_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Selection_ColliderOpacity_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection = math.saturate(e.newValue);
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Selection_ColliderOpacityView_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Selection.ColliderOpacityView = math.saturate(e.newValue);
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Gizmos_Scale_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Gizmos.Scale = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Timeline_SnapThreshold_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Timeline.SnapThresholdPx = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Timeline_EdgeHandle_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Timeline.EdgeHandlePx = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Timeline_LoopGlobal_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Timeline.GlobalLoop = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Timeline_LoopLocal_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Timeline.LocalLoop = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Interface_DirtyFieldDelay_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.GameEditor.Interface.DirtyFieldDelay = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Interface_LogClamps_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Interface.LogValueClamps = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        // Read by INDEX through the wrapper, never by text - a translated "Degrees" would
+        // otherwise fail to parse back into the enum.
+        private void GameEditor_Interface_RotationUnit_Changed(AngleDisplayUnit value)
+        {
+            _gameData.Settings.GameEditor.Interface.RotationDisplayUnit = value;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -806,23 +999,45 @@ namespace BH.Services.Shared.Utils
             Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;
             RefreshStatsAlignmentPresets();
 
-            GameEditor_Autosave.value = _gameData.Settings.GameEditor.Autosave;
-            GameEditor_AutosaveRate.value = _gameData.Settings.GameEditor.AutosaveRate;
-            GameEditor_MaxAutosaveFiles.value = _gameData.Settings.GameEditor.MaxAutosaveFiles;
-            GameEditor_CameraMinSize.value = _gameData.Settings.GameEditor.CameraMinSize;
-            GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.CameraMaxSize;
-            GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.MultiSelectRequiresHold;
-            GameEditor_RenderInframes.value = _gameData.Settings.GameEditor.RenderInframes;
-            GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.PreviewColliderOnSelect;
-            GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.PickInvisibleAABB;
-            GameEditor_GridSize.value = _gameData.Settings.GameEditor.GridSize;
-            GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.GridOpacity;
+            GameEditor_Autosave.value = _gameData.Settings.GameEditor.Savings.Autosave;
+            GameEditor_AutosaveRate.value = _gameData.Settings.GameEditor.Savings.AutosaveRate;
+            GameEditor_MaxAutosaveFiles.value = _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles;
+            GameEditor_CameraMinSize.value = _gameData.Settings.GameEditor.Camera.MinSize;
+            GameEditor_CameraMaxSize.value = _gameData.Settings.GameEditor.Camera.MaxSize;
+            GameEditor_MultiSelectRequiresHold.value = _gameData.Settings.GameEditor.Selection.MultiRequiresHold;
+            GameEditor_RenderInframes.value = _gameData.Settings.GameEditor.Interface.RenderInframes;
+            GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect;
+            GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
+            GameEditor_GridSize.value = _gameData.Settings.GameEditor.Grid.Size;
+            GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.Grid.Opacity;
             GameEditor_LevelSerializeMode.index =
-                SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
+                SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.LevelMode);
             GameEditor_ResourcesSerializeMode.index =
-                SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.ResourcesSerializeMode);
+                SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.ResourcesMode);
             GameEditor_CopySerializeMode.index =
-                SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.CopySerializeMode);
+                SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.CopyMode);
+
+            GameEditor_Savings_HistoryLength.value = _gameData.Settings.GameEditor.Savings.HistoryLength;
+            GameEditor_Camera_Invert.value = _gameData.Settings.GameEditor.Camera.Invert;
+            GameEditor_Camera_SensitivityX.value = _gameData.Settings.GameEditor.Camera.MoveSensitivityX;
+            GameEditor_Camera_SensitivityY.value = _gameData.Settings.GameEditor.Camera.MoveSensitivityY;
+            GameEditor_Camera_WheelMultiplier.value = _gameData.Settings.GameEditor.Camera.WheelMultiplier;
+            GameEditor_Camera_ZoomToMouse.value = _gameData.Settings.GameEditor.Camera.ZoomToMouse;
+            GameEditor_Player_ActiveDefault.value = _gameData.Settings.GameEditor.Player.ActiveDefault;
+            GameEditor_Player_ResetGizmos.value = _gameData.Settings.GameEditor.Player.ResetGizmos;
+            GameEditor_Selection_LongPressDelay.value = _gameData.Settings.GameEditor.Selection.LongPressDelay;
+            GameEditor_Selection_LongPressThreshold.value = _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold;
+            GameEditor_Selection_ColliderOpacity.value = _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection;
+            GameEditor_Selection_ColliderOpacityView.value = _gameData.Settings.GameEditor.Selection.ColliderOpacityView;
+            GameEditor_Gizmos_Scale.value = _gameData.Settings.GameEditor.Gizmos.Scale;
+            GameEditor_Timeline_SnapThreshold.value = _gameData.Settings.GameEditor.Timeline.SnapThresholdPx;
+            GameEditor_Timeline_EdgeHandle.value = _gameData.Settings.GameEditor.Timeline.EdgeHandlePx;
+            GameEditor_Timeline_LoopGlobal.value = _gameData.Settings.GameEditor.Timeline.GlobalLoop;
+            GameEditor_Timeline_LoopLocal.value = _gameData.Settings.GameEditor.Timeline.LocalLoop;
+            GameEditor_Interface_DirtyFieldDelay.value = _gameData.Settings.GameEditor.Interface.DirtyFieldDelay;
+            GameEditor_Interface_LogClamps.value = _gameData.Settings.GameEditor.Interface.LogValueClamps;
+            GameEditor_Interface_RotationUnit_Choices.SetValueWithoutNotify(
+                _gameData.Settings.GameEditor.Interface.RotationDisplayUnit);
         }
 
         public void Pull()
@@ -892,21 +1107,43 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Interface.StatsAlignmentX = Interface_StatsAlignmentX.value;
             _gameData.Settings.Interface.StatsAlignmentY = Interface_StatsAlignmentY.value;
 
-            _gameData.Settings.GameEditor.Autosave = GameEditor_Autosave.value;
-            _gameData.Settings.GameEditor.AutosaveRate = GameEditor_AutosaveRate.value;
-            _gameData.Settings.GameEditor.MaxAutosaveFiles = GameEditor_MaxAutosaveFiles.value;
-            _gameData.Settings.GameEditor.CameraMinSize = GameEditor_CameraMinSize.value;
-            _gameData.Settings.GameEditor.CameraMaxSize = GameEditor_CameraMaxSize.value;
-            _gameData.Settings.GameEditor.MultiSelectRequiresHold = GameEditor_MultiSelectRequiresHold.value;
-            _gameData.Settings.GameEditor.RenderInframes = GameEditor_RenderInframes.value;
-            _gameData.Settings.GameEditor.PreviewColliderOnSelect = GameEditor_PreviewColliderOnSelect.value;
-            _gameData.Settings.GameEditor.PickInvisibleAABB = GameEditor_PickInvisibleAABB.value;
-            _gameData.Settings.GameEditor.LevelSerializeMode =
+            _gameData.Settings.GameEditor.Savings.Autosave = GameEditor_Autosave.value;
+            _gameData.Settings.GameEditor.Savings.AutosaveRate = GameEditor_AutosaveRate.value;
+            _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles = GameEditor_MaxAutosaveFiles.value;
+            _gameData.Settings.GameEditor.Camera.MinSize = GameEditor_CameraMinSize.value;
+            _gameData.Settings.GameEditor.Camera.MaxSize = GameEditor_CameraMaxSize.value;
+            _gameData.Settings.GameEditor.Selection.MultiRequiresHold = GameEditor_MultiSelectRequiresHold.value;
+            _gameData.Settings.GameEditor.Interface.RenderInframes = GameEditor_RenderInframes.value;
+            _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect = GameEditor_PreviewColliderOnSelect.value;
+            _gameData.Settings.GameEditor.Selection.PickInvisibleAABB = GameEditor_PickInvisibleAABB.value;
+            _gameData.Settings.GameEditor.Serialization.LevelMode =
                 SerializationModeUtils.FromIndex(GameEditor_LevelSerializeMode.index);
-            _gameData.Settings.GameEditor.ResourcesSerializeMode =
+            _gameData.Settings.GameEditor.Serialization.ResourcesMode =
                 SerializationModeUtils.FromIndex(GameEditor_ResourcesSerializeMode.index);
-            _gameData.Settings.GameEditor.CopySerializeMode =
+            _gameData.Settings.GameEditor.Serialization.CopyMode =
                 SerializationModeUtils.FromIndex(GameEditor_CopySerializeMode.index);
+
+            _gameData.Settings.GameEditor.Savings.HistoryLength = GameEditor_Savings_HistoryLength.value;
+            _gameData.Settings.GameEditor.Camera.Invert = GameEditor_Camera_Invert.value;
+            _gameData.Settings.GameEditor.Camera.MoveSensitivityX = GameEditor_Camera_SensitivityX.value;
+            _gameData.Settings.GameEditor.Camera.MoveSensitivityY = GameEditor_Camera_SensitivityY.value;
+            _gameData.Settings.GameEditor.Camera.WheelMultiplier = GameEditor_Camera_WheelMultiplier.value;
+            _gameData.Settings.GameEditor.Camera.ZoomToMouse = GameEditor_Camera_ZoomToMouse.value;
+            _gameData.Settings.GameEditor.Player.ActiveDefault = GameEditor_Player_ActiveDefault.value;
+            _gameData.Settings.GameEditor.Player.ResetGizmos = GameEditor_Player_ResetGizmos.value;
+            _gameData.Settings.GameEditor.Selection.LongPressDelay = GameEditor_Selection_LongPressDelay.value;
+            _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold = GameEditor_Selection_LongPressThreshold.value;
+            _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection = GameEditor_Selection_ColliderOpacity.value;
+            _gameData.Settings.GameEditor.Selection.ColliderOpacityView = GameEditor_Selection_ColliderOpacityView.value;
+            _gameData.Settings.GameEditor.Gizmos.Scale = GameEditor_Gizmos_Scale.value;
+            _gameData.Settings.GameEditor.Timeline.SnapThresholdPx = GameEditor_Timeline_SnapThreshold.value;
+            _gameData.Settings.GameEditor.Timeline.EdgeHandlePx = GameEditor_Timeline_EdgeHandle.value;
+            _gameData.Settings.GameEditor.Timeline.GlobalLoop = GameEditor_Timeline_LoopGlobal.value;
+            _gameData.Settings.GameEditor.Timeline.LocalLoop = GameEditor_Timeline_LoopLocal.value;
+            _gameData.Settings.GameEditor.Interface.DirtyFieldDelay = GameEditor_Interface_DirtyFieldDelay.value;
+            _gameData.Settings.GameEditor.Interface.LogValueClamps = GameEditor_Interface_LogClamps.value;
+            _gameData.Settings.GameEditor.Interface.RotationDisplayUnit =
+                GameEditor_Interface_RotationUnit_Choices.Value.Value;
         }
     }
 }

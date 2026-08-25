@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyAnchorMinView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-anchormin-foldout",
-                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMin"),
+                new AlignmentValueView(settings.Templates.AlignmentValueView, settings.Templates.Vector2ValueView, settings.Templates.AlignmentPresetsView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMin"),
                 typeof(OpKeyAnchorMinValue), editor, operationPool, gameData, Names.AnchorMin) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.AnchorsMin;

@@ -130,7 +130,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // LevelThemesView - avoids stacking click handlers on pooled/reused rows.
         private VisualElement MakeItem()
         {
-            var element = _editorSettings.LevelPrefabItemTemplate.Instantiate();
+            var element = _editorSettings.Templates.LevelPrefabItem.Instantiate();
             var state = new ItemState();
             element.userData = state;
             element.Q<Button>("edit").RegisterCallback<ClickEvent>(evt =>

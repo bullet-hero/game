@@ -139,7 +139,8 @@ namespace BH.Services.GameEditor.Services
         }
         
         private float ComputeSizeMultiplier()
-            => (_camera.orthographicSize / _cameraSettings.DefaultSize) * _settings.GizmoScaleModifier;
+            => (_camera.orthographicSize / _cameraSettings.DefaultSize)
+               * GameData.Settings.GameEditor.Gizmos.Scale;
 
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
@@ -245,15 +246,15 @@ namespace BH.Services.GameEditor.Services
         
         private float4 AxisColor(bool isXAxis, AnchorPoint anchorPoint)
         {
-            if (anchorPoint == AnchorPoint.Min) return _settings.GizmoAnchorMinColor.ToFloat4();
-            if (anchorPoint == AnchorPoint.Max) return _settings.GizmoAnchorMaxColor.ToFloat4();
-            return (isXAxis ? _settings.GizmoAxisXColor : _settings.GizmoAxisYColor).ToFloat4();
+            if (anchorPoint == AnchorPoint.Min) return _settings.Gizmos.AnchorMinColor.ToFloat4();
+            if (anchorPoint == AnchorPoint.Max) return _settings.Gizmos.AnchorMaxColor.ToFloat4();
+            return (isXAxis ? _settings.Gizmos.AxisXColor : _settings.Gizmos.AxisYColor).ToFloat4();
         }
         private float4 CenterColor(AnchorPoint anchorPoint)
         {
-            if (anchorPoint == AnchorPoint.Min) return _settings.GizmoAnchorMinColor.ToFloat4();
-            if (anchorPoint == AnchorPoint.Max) return _settings.GizmoAnchorMaxColor.ToFloat4();
-            return _settings.GizmoCenterColor.ToFloat4();
+            if (anchorPoint == AnchorPoint.Min) return _settings.Gizmos.AnchorMinColor.ToFloat4();
+            if (anchorPoint == AnchorPoint.Max) return _settings.Gizmos.AnchorMaxColor.ToFloat4();
+            return _settings.Gizmos.CenterColor.ToFloat4();
         }
 
         private List<GizmoHandleInstance> BuildPointHandle(ObjectId parentId, float2 origin,
@@ -321,7 +322,7 @@ namespace BH.Services.GameEditor.Services
             var ring = _idPool.Get();
             _builder.AddInframeShape(ring, parentId, true, ShapeId.Circle.T16,
                 GizmosShapeFactory.BuildRotationRing(origin, layer, sizeMultiplier),
-                _settings.GizmoRotationColor.ToFloat4(), ref levelState);
+                _settings.Gizmos.RotationColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(ring, GizmoHandlePart.Ring, AnchorPoint.None, layer));
 
             return list;
@@ -343,35 +344,35 @@ namespace BH.Services.GameEditor.Services
             var shaftX = _idPool.Get();
             _builder.AddInframeShape(shaftX, parentId, true, ShapeId.Square.Fill,
                 GizmosShapeFactory.BuildScaleShaft(origin, new float2(1f, 0f), shaftXLayer, sizeMultiplier),
-                _settings.GizmoAxisXColor.ToFloat4(), ref levelState);
+                _settings.Gizmos.AxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftX, GizmoHandlePart.ShaftX, AnchorPoint.None, shaftXLayer));
 
             var boxXLayer = _layers.Get();
             var boxX = _idPool.Get();
             _builder.AddInframeShape(boxX, parentId, true, ShapeId.Square.Fill,
                 GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(1f, 0f), boxXLayer, sizeMultiplier),
-                _settings.GizmoAxisXColor.ToFloat4(), ref levelState);
+                _settings.Gizmos.AxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxX, GizmoHandlePart.AxisX, AnchorPoint.None, boxXLayer));
 
             var shaftYLayer = _layers.Get();
             var shaftY = _idPool.Get();
             _builder.AddInframeShape(shaftY, parentId, true, ShapeId.Square.Fill,
                 GizmosShapeFactory.BuildScaleShaft(origin, new float2(0f, 1f), shaftYLayer, sizeMultiplier),
-                _settings.GizmoAxisYColor.ToFloat4(), ref levelState);
+                _settings.Gizmos.AxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftY, GizmoHandlePart.ShaftY, AnchorPoint.None, shaftYLayer));
 
             var boxYLayer = _layers.Get();
             var boxY = _idPool.Get();
             _builder.AddInframeShape(boxY, parentId, true, ShapeId.Square.Fill,
                 GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(0f, 1f), boxYLayer, sizeMultiplier),
-                _settings.GizmoAxisYColor.ToFloat4(), ref levelState);
+                _settings.Gizmos.AxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxY, GizmoHandlePart.AxisY, AnchorPoint.None, boxYLayer));
 
             var centerLayer = _layers.Get();
             var center = _idPool.Get();
             _builder.AddInframeShape(center, parentId, true, ShapeId.Square.Fill,
                 GizmosShapeFactory.BuildScaleCenterHandle(origin, centerLayer, sizeMultiplier),
-                _settings.GizmoCenterColor.ToFloat4(), ref levelState);
+                _settings.Gizmos.CenterColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(center, GizmoHandlePart.Center, AnchorPoint.None, centerLayer));
 
             return list;

@@ -142,7 +142,7 @@ namespace BH.Services.GameEditor.Tests
         public void RequiresHoldOff_AppliesWithoutAModifier()
         {
             var service = Service(out _, out var gameData);
-            gameData.Settings.GameEditor.MultiSelectRequiresHold = false;
+            gameData.Settings.GameEditor.Selection.MultiRequiresHold = false;
 
             service.Enter(); // non-sticky: only the setting can make this apply
             Assert.IsTrue(service.IsMultiSelectNow);
@@ -159,7 +159,7 @@ namespace BH.Services.GameEditor.Tests
         public void RequiresHoldOff_InactiveModeStillDoesNotApply()
         {
             var service = Service(out _, out var gameData);
-            gameData.Settings.GameEditor.MultiSelectRequiresHold = false;
+            gameData.Settings.GameEditor.Selection.MultiRequiresHold = false;
 
             Assert.IsFalse(service.IsMultiSelectNow);
         }

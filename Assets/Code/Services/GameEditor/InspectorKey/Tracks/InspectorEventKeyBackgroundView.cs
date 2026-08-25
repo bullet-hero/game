@@ -19,7 +19,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorEventKeyBackgroundView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, IThemeRefPicker themeRefPicker, ILocalizedText text)
             : base(root, "keyframe-background-foldout",
-                new Color3ValueView(settings.Color3ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, text),
+                new Color3ValueView(settings.Templates.Color3ValueView, settings.Templates.ColorWheelView, themeRefPicker, text),
                 typeof(OpGameKeyBackgroundValue), editor, operationPool, gameData) { }
 
         protected override List<Color3Key> GetKeyframes(Level level) => level.Game.Events.Backgrounds;

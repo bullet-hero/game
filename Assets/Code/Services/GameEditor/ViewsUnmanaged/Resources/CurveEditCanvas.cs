@@ -222,7 +222,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             for (var i = 0; i < _keys.Count; i++)
             {
                 var screen = WorldToLocal(_keys[i].Time, _keys[i].Value);
-                if (Vector2.Distance(screen, local) > _settings.CurvePointHandleRadius + HitSlopPx) continue;
+                if (Vector2.Distance(screen, local) > _settings.Curves.PointHandleRadius + HitSlopPx) continue;
 
                 SetSelected(i);
                 _draggedIndex = i;
@@ -256,7 +256,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var painter = ctx.painter2D;
 
-            painter.strokeColor = _settings.ShapeDimColor;
+            painter.strokeColor = _settings.ShapeEditor.DimColor;
             painter.lineWidth = 1f;
             painter.BeginPath();
             painter.MoveTo(new Vector2(0f, 0f));
@@ -268,8 +268,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             if (_keys.Count == 0) return;
 
-            painter.strokeColor = _settings.CurveLineColor;
-            painter.lineWidth = _settings.CurveLineWidth;
+            painter.strokeColor = _settings.Curves.LineColor;
+            painter.lineWidth = _settings.Curves.LineWidth;
             painter.BeginPath();
             if (_keys.Count == 1)
             {
@@ -299,8 +299,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void DrawHandle(Painter2D painter, Vector2 p, bool selected)
         {
-            var r = _settings.CurvePointHandleRadius;
-            painter.fillColor = selected ? _settings.CurveSelectedPointColor : _settings.CurvePointColor;
+            var r = _settings.Curves.PointHandleRadius;
+            painter.fillColor = selected ? _settings.Curves.SelectedPointColor : _settings.Curves.PointColor;
             painter.BeginPath();
             painter.MoveTo(new Vector2(p.x, p.y - r));
             painter.LineTo(new Vector2(p.x + r, p.y));

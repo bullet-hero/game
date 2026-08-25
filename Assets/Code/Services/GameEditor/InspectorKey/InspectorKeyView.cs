@@ -117,7 +117,7 @@ namespace BH.Services.GameEditor.InspectorKey
             // it lines up with the span block above it column for column. The ease button stays
             // authored where it was and moves into the view's slot - same reparenting
             // InspectorRectView does with the span's override slot.
-            _frameView = new FrameKeyView(settings.FrameKeyViewTemplate)
+            _frameView = new FrameKeyView(settings.Templates.FrameKeyView)
             {
                 FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
             };
@@ -132,7 +132,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _easePreview = new EasePreviewCanvas(settings) { style = { width = Length.Percent(100), height = Length.Percent(100) } };
             _ease.Add(_easePreview);
 
-            _frameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameChanged, settings.DirtyFieldDelay);
+            _frameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _trackViews = new Dictionary<KeyTrack, IInspectorKeyTrackView>
             {

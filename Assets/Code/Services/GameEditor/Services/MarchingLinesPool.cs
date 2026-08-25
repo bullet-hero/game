@@ -69,12 +69,12 @@ namespace BH.Services.GameEditor.Services
             _playData = playData;
             _settings = settings;
 
-            _dashes = new NativeBlockAllocator<MarchingDashSlot>(settings.MarchingLinePoolCapacity, Allocator.Persistent);
+            _dashes = new NativeBlockAllocator<MarchingDashSlot>(settings.World.MarchingLinePoolCapacity, Allocator.Persistent);
             _layers = new NativePool<float, LayerPolicy>(LayerPolicy.DefaultSelection,
-                settings.MarchingLinePoolCapacity, Allocator.Persistent);
+                settings.World.MarchingLinePoolCapacity, Allocator.Persistent);
 
-            _lines = new NativeList<MarchingLine>(settings.MarchingLinePoolCapacity, Allocator.Persistent);
-            _freeLines = new NativeList<int>(settings.MarchingLinePoolCapacity, Allocator.Persistent);
+            _lines = new NativeList<MarchingLine>(settings.World.MarchingLinePoolCapacity, Allocator.Persistent);
+            _freeLines = new NativeList<int>(settings.World.MarchingLinePoolCapacity, Allocator.Persistent);
         }
         public void Dispose()
         {
@@ -341,7 +341,7 @@ namespace BH.Services.GameEditor.Services
             _freeLines.Add(lineIndex);
         }
 
-        private float TotalPhase() => _playData.timeInframe * _settings.MarchingLineSpeed;
+        private float TotalPhase() => _playData.timeInframe * _settings.World.MarchingLineSpeed;
         private int CurrentPhaseStep() => (int)math.floor(TotalPhase());
 
         // Fractional position (world units, [0, stepLength)) within the current dash cell -

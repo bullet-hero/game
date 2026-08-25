@@ -19,7 +19,7 @@ namespace BH.GameEditor.Composites.Fields
     //
     // A wide interval gets no slider. Position is +-10000 and the generic value range is +-1e6: at
     // that width one pixel of travel is tens of units, so the slider is not an imprecise editor, it
-    // is a wrong one. The cutoff is the caller's (EditorSettings.MaxSliderSpan), not a constant
+    // is a wrong one. The cutoff is the caller's (EditorSettings.Inspector.MaxSliderSpan), not a constant
     // here, because it is a display preference rather than a property of the data.
 
     /// <summary>

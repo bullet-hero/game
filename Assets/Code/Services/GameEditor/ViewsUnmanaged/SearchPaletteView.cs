@@ -32,7 +32,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     //
     // The list virtualises because the object domain alone can reach LevelRules.MaxObjects, and an
     // empty query matches all of it. SearchService caps what it hands over
-    // (EditorSettings.SearchMaxResults), so the ListView never sees more than that - the cap and the
+    // (EditorSettings.Search.MaxResults), so the ListView never sees more than that - the cap and the
     // virtualisation solve different halves of the same problem and both are needed.
 
     /// <summary> The editor's search palette - level content in one mode, commands in the other. </summary>

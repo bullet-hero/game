@@ -2,6 +2,7 @@
 using BH.SDK.Generators;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.Shared;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -80,7 +81,12 @@ namespace BH.Services.GameEditor.Tests
         public void SetUp()
         {
             _settings = ScriptableObject.CreateInstance<EditorSettings>();
-            _builder = new GeneratorFormBuilder(_settings, null, null, null, null, null, null, null, new FakeLocalizedText());
+            // A real GameData rather than null: the builder reads the author's own commit
+            // debounce off UserSettings now, and a default-constructed GameData is exactly the
+            // shipped defaults. Every other collaborator stays null - none is reached by a
+            // field-to-editor mapping.
+            _builder = new GeneratorFormBuilder(_settings, null, null, new GameData(), null, null, null, null,
+                new FakeLocalizedText());
         }
 
         [TearDown]

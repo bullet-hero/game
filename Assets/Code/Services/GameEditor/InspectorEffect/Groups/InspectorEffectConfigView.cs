@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _stopFrame = root.Q<IntegerField>("effect-config-stop-frame");
             _stopFrame.isDelayed = true;
 
-            _stopFrameRunner = new AsyncRunner<ChangeEvent<int>>(OnStopFrameChanged, settings.DirtyFieldDelay);
+            _stopFrameRunner = new AsyncRunner<ChangeEvent<int>>(OnStopFrameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _hasStopFrame.SubscribeCallbackValue(OnHasStopFrameChanged).AddTo(_disposables);
             _stopFrame.SubscribeCallbackValue(_stopFrameRunner.CallAsync).AddTo(_disposables);

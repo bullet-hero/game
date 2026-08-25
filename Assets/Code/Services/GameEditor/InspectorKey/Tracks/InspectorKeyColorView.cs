@@ -87,7 +87,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _colorViews = new Color4ValueView[4];
             for (var i = 0; i < 4; i++)
             {
-                var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, text);
+                var view = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, text);
                 view.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
                 _colorViews[i] = view;
                 _foldout.Add(view);

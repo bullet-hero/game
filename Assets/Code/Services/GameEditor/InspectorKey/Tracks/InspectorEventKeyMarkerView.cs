@@ -86,7 +86,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _colorLabel = new Label(loc.Get("field_common_color"));
             binder.BindText(_colorLabel, "field_common_color");
             _colorLabel.AddToClassList("text1");
-            _color = new ColorWheelView(settings.ColorWheelViewTemplate, includeAlpha: true);
+            _color = new ColorWheelView(settings.Templates.ColorWheelView, includeAlpha: true);
 
             _foldout.Add(_name);
             _foldout.Add(_descriptionLabel);
@@ -98,7 +98,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _operationPool = operationPool;
             _gameData = gameData;
 
-            _textRunner = new AsyncRunner<ChangeEvent<string>>(OnTextChanged, settings.DirtyFieldDelay);
+            _textRunner = new AsyncRunner<ChangeEvent<string>>(OnTextChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
             _name.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
             _description.SubscribeCallbackValue(_textRunner.CallAsync).AddTo(_disposables);
             _color.ColorChanged.Subscribe(OnColorChanged).AddTo(_disposables);

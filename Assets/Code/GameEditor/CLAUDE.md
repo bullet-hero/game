@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/GameEditor
+﻿# CLAUDE.md — Assets/Code/GameEditor
 
 This file is scoped to the `GameEditor` asmdef — the engine/UI-agnostic level-*editing* domain
 logic: an operation/command pattern implementing undo/redo over `Level`/`LevelMeta`/`LevelState`.
@@ -462,7 +462,7 @@ policy lives with the thing that owns a frame, and every decision in it is testa
     `Services.GameEditor`'s `EditorEntryPoint`) and `Enabled` are the two switches. Snapping is
     deliberately never reported — a step is the field's resolution, not the author overstepping.
   - `BoundedFieldRow` / `BoundedIntFieldRow` — slider + number field for a narrow interval, number
-    field alone past `EditorSettings.MaxSliderSpan`. The number field is built here rather than via
+    field alone past `EditorSettings.Inspector.MaxSliderSpan`. The number field is built here rather than via
     `Slider.showInputField` on purpose: the built-in one clamps *inside* the slider before any
     `ChangeEvent` escapes, so the typed value never reaches us and there would be nothing to report.
     `SetValueWithoutNotify` shows the model's value untouched, out of range included — an existing

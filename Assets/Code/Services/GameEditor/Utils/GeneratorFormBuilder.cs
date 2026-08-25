@@ -308,24 +308,24 @@ namespace BH.Services.GameEditor.Utils
             // than flattening a themeable color or a random-range float down to a plain number.
             if (typeof(IFloat).IsAssignableFrom(type))
                 return Bind(
-                    new FloatValueView(_settings.FloatValueViewTemplate, _settings.DirtyFieldDelay, _loc,
+                    new FloatValueView(_settings.Templates.FloatValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IFloat)value, field, form, row);
             if (typeof(IVector2).IsAssignableFrom(type))
                 return Bind(
-                    new Vector2ValueView(_settings.Vector2ValueViewTemplate, _settings.DirtyFieldDelay, _loc,
+                    new Vector2ValueView(_settings.Templates.Vector2ValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IVector2)value, field, form, row);
             if (typeof(IVector3).IsAssignableFrom(type))
                 return Bind(
-                    new Vector3ValueView(_settings.Vector3ValueViewTemplate, _settings.DirtyFieldDelay, _loc,
+                    new Vector3ValueView(_settings.Templates.Vector3ValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IVector3)value, field, form, row);
             if (typeof(IColor4).IsAssignableFrom(type))
-                return Bind(new Color4ValueView(_settings.Color4ValueViewTemplate, _settings.ColorWheelViewTemplate,
+                return Bind(new Color4ValueView(_settings.Templates.Color4ValueView, _settings.Templates.ColorWheelView,
                     _themeRefPicker, _loc), (IColor4)value, field, form, row);
             if (typeof(IColor3).IsAssignableFrom(type))
-                return Bind(new Color3ValueView(_settings.Color3ValueViewTemplate, _settings.ColorWheelViewTemplate,
+                return Bind(new Color3ValueView(_settings.Templates.Color3ValueView, _settings.Templates.ColorWheelView,
                     _themeRefPicker, _loc), (IColor3)value, field, form, row);
             if (typeof(IString).IsAssignableFrom(type))
                 return CreateStringValueView(field, form, (IString)value, row);
@@ -338,7 +338,7 @@ namespace BH.Services.GameEditor.Utils
             var editor = new IntegerField { value = value, isDelayed = true };
             editor.AddToClassList("field1");
             editor.style.flexGrow = 1;
-            var runner = form.CreateRunner(_settings.DirtyFieldDelay, () =>
+            var runner = form.CreateRunner(_gameData.Settings.GameEditor.Interface.DirtyFieldDelay, () =>
             {
                 var current = editor.value;
                 if (hints.TryGetRange(field.Name, out var range)) current = range.Clamp(current);
@@ -356,7 +356,7 @@ namespace BH.Services.GameEditor.Utils
             var editor = new IntegerField { value = (int)value, isDelayed = true };
             editor.AddToClassList("field1");
             editor.style.flexGrow = 1;
-            var runner = form.CreateRunner(_settings.DirtyFieldDelay, () =>
+            var runner = form.CreateRunner(_gameData.Settings.GameEditor.Interface.DirtyFieldDelay, () =>
             {
                 var current = editor.value;
                 if (hints.TryGetRange(field.Name, out var range)) current = range.Clamp(current);
@@ -373,7 +373,7 @@ namespace BH.Services.GameEditor.Utils
             var editor = new FloatField { value = value, isDelayed = true };
             editor.AddToClassList("field1");
             editor.style.flexGrow = 1;
-            var runner = form.CreateRunner(_settings.DirtyFieldDelay, () =>
+            var runner = form.CreateRunner(_gameData.Settings.GameEditor.Interface.DirtyFieldDelay, () =>
             {
                 var current = editor.value;
                 if (hints.TryGetRange(field.Name, out var range)) current = range.Clamp(current);
@@ -400,7 +400,7 @@ namespace BH.Services.GameEditor.Utils
             var editor = new TextField { value = value ?? string.Empty, isDelayed = true };
             editor.AddToClassList("searchfield1");
             editor.style.flexGrow = 1;
-            var runner = form.CreateRunner(_settings.DirtyFieldDelay,
+            var runner = form.CreateRunner(_gameData.Settings.GameEditor.Interface.DirtyFieldDelay,
                 () => form.Write(field.Name, editor.value));
             editor.SubscribeCallbackValue<string>(_ => runner.CallAsync()).AddTo(form.Disposables);
             return editor;
@@ -431,7 +431,7 @@ namespace BH.Services.GameEditor.Utils
             container.Add(x);
             container.Add(y);
 
-            var runner = form.CreateRunner(_settings.DirtyFieldDelay,
+            var runner = form.CreateRunner(_gameData.Settings.GameEditor.Interface.DirtyFieldDelay,
                 () => form.Write(field.Name, new Vector2Value(x.value, y.value)));
             x.SubscribeCallbackValue<float>(_ => runner.CallAsync()).AddTo(form.Disposables);
             y.SubscribeCallbackValue<float>(_ => runner.CallAsync()).AddTo(form.Disposables);

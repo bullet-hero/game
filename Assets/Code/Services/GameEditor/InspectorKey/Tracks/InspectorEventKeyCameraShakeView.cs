@@ -55,16 +55,16 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             var shake = ValueRange.Of(ValueRules.MinShake, ValueRules.MaxShake);
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"), shake,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.Intensity");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "CameraShake.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _speed = new BoundedFieldRow(loc.Get("field_common_speed"), shake,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.Speed");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "CameraShake.Speed");
             binder.Bind(_speed, "field_common_speed", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _intensityX = new BoundedFieldRow(loc.Get("field_common_intensity-x"), shake,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.IntensityX");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "CameraShake.IntensityX");
             binder.Bind(_intensityX, "field_common_intensity-x", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _intensityY = new BoundedFieldRow(loc.Get("field_common_intensity-y"), shake,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "CameraShake.IntensityY");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "CameraShake.IntensityY");
             binder.Bind(_intensityY, "field_common_intensity-y", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_intensity);
             _foldout.Add(_speed);

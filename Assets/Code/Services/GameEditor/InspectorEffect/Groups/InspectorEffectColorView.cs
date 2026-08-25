@@ -116,11 +116,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _gradientRow.Add(gradientEdit);
             _foldout.Add(_gradientRow);
 
-            var colorARow = CreateColorRow("Color", settings, _foldout, themeRefPicker, _loc);
+            var colorARow = CreateColorRow("Color", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
             _colorARow = colorARow.row; _colorALabel = colorARow.label; _colorAView = colorARow.view;
-            var colorBRow = CreateColorRow("Color B", settings, _foldout, themeRefPicker, _loc);
+            var colorBRow = CreateColorRow("Color B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
             _colorBRow = colorBRow.row; _colorBView = colorBRow.view;
-            var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout, _loc);
+            var speedRangeRow = CreateVector2Row("Speed Range", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
 
             _typeChoices.Register().AddTo(_disposables);
@@ -132,26 +132,26 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static (VisualElement row, Label label, Color4ValueView view) CreateColorRow(string label, EditorSettings settings, VisualElement parent, IThemeRefPicker themeRefPicker, ILocalizedText loc)
+        private static (VisualElement row, Label label, Color4ValueView view) CreateColorRow(string label, EditorSettings settings, float dirtyFieldDelay, VisualElement parent, IThemeRefPicker themeRefPicker, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            var view = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
         }
-        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
+        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, float dirtyFieldDelay, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Color") { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Templates.Vector2ValueView, dirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Color") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, view);

@@ -125,7 +125,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _briefInfo = root.Q<Label>("brief-info");
             _delete = root.Q<Button>("inspector-delete");
             _name = root.Q<TextField>("inspector-audio-name");
-            _span = new FrameSpanView(editorSettings.FrameSpanViewTemplate, editorSettings.DirtyFieldDelay)
+            _span = new FrameSpanView(editorSettings.Templates.FrameSpanView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay)
             {
                 FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
             };
@@ -152,11 +152,11 @@ namespace BH.Services.GameEditor.InspectorAudio
             _volume.lowValue = AudioRules.MinVolume;
             _volume.highValue = AudioRules.MaxVolume;
 
-            _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, editorSettings.DirtyFieldDelay);
-            _offsetTimeRunner = new AsyncRunner<ChangeEvent<float>>(OnOffsetTimeChanged, editorSettings.DirtyFieldDelay);
-            _speedRunner = new AsyncRunner<ChangeEvent<float>>(OnSpeedChanged, editorSettings.DirtyFieldDelay);
-            _volumeRunner = new AsyncRunner<ChangeEvent<float>>(OnVolumeChanged, editorSettings.DirtyFieldDelay);
-            _layerRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, editorSettings.DirtyFieldDelay);
+            _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _offsetTimeRunner = new AsyncRunner<ChangeEvent<float>>(OnOffsetTimeChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _speedRunner = new AsyncRunner<ChangeEvent<float>>(OnSpeedChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _volumeRunner = new AsyncRunner<ChangeEvent<float>>(OnVolumeChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _layerRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _lowpassView = new InspectorAudioLowpassView(root, editorSettings, editor, operationPool, gameData);
             _highpassView = new InspectorAudioHighpassView(root, editorSettings, editor, operationPool, gameData);
@@ -521,7 +521,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         }
         private void SetPreviewIcon(bool isPlaying)
         {
-            _previewPlay.style.backgroundImage = new StyleBackground(isPlaying ? _editorSettings.PlayEnable : _editorSettings.PlayDisable);
+            _previewPlay.style.backgroundImage = new StyleBackground(isPlaying ? _editorSettings.Icons.PlayEnable : _editorSettings.Icons.PlayDisable);
         }
     }
 }

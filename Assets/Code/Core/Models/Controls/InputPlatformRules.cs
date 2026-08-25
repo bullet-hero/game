@@ -119,7 +119,7 @@ namespace BH.Core.Models.Controls
         // Services.GameEditor's ViewportPointerRoles), so whether it starts switched on is a statement
         // about who the finger belongs to on this platform. A mouse loses nothing to the player, a
         // finger loses the whole viewport - hence the split. It seeds a fresh settings file only;
-        // GameEditorSettings.PlayerActiveDefault is the author's own from then on.
+        // GameEditorSettings.Player.ActiveDefault is the author's own from then on.
 
         /// <summary> Whether the editor's preview player starts switched on, on this platform. </summary>
         public static bool GetDefaultPlayerActive(PlatformKind kind) => kind != PlatformKind.Mobile;

@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyAnchorMaxView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-anchormax-foldout",
-                new AlignmentValueView(settings.AlignmentValueViewTemplate, settings.Vector2ValueViewTemplate, settings.AlignmentPresetsViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMax"),
+                new AlignmentValueView(settings.Templates.AlignmentValueView, settings.Templates.Vector2ValueView, settings.Templates.AlignmentPresetsView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMax"),
                 typeof(OpKeyAnchorMaxValue), editor, operationPool, gameData, Names.AnchorMax) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.AnchorsMax;

@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Shared
+﻿# CLAUDE.md — Assets/Code/Shared
 
 This file is scoped to the `Shared` asmdef — the bottom layer of the dependency stack (rootNamespace
 `BH`, everything lives directly under `BH.Shared` or a sub-namespace). It has **no dependents below
@@ -55,7 +55,7 @@ directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2
 - **`AsyncRunner`** / **`AsyncRunner<T1..T4>`** — debounce/cancel-and-restart wrapper around a
   `Func<..., CancellationToken, UniTask>`. `CallAsync()`/`CallTaskAsync()` cancel any in-flight call
   first, then optionally wait `delay` seconds before invoking — this is the standard pattern for
-  "debounced text field commit" across `Services.*` (see `EditorSettings.DirtyFieldDelay` usage in
+  "debounced text field commit" across `Services.*` (see `GameEditorSettings.Interface.DirtyFieldDelay` usage in
   `Services.GameEditor`). `OperationCanceledException` from the cancel is swallowed intentionally.
 
 ## `Collections/`

@@ -36,12 +36,12 @@ namespace BH.Services.GameEditor.Timelines
     /// a single object) and there's no per-track value editing (that's InspectorKeyView's job for
     /// object tracks - no level-global counterpart exists yet) - only structural Add/Remove/Move,
     /// via the same ILevelKeyframeOperation family every LevelKeyOperationTypes entry implements
-    /// (horizontal drag only - see EditorSettings.EventsTimelineItemsDrawerConfig).
+    /// (horizontal drag only - see EditorSettings.Timeline.EventsItems).
     ///
     /// Rows are grouped (Game/Camera/PostProcessing/Player Events); each group gets one extra
     /// "header" lane with no items - a spacer row showing just that group's name (ITimelineLaneSource
     /// .IsHeaderLane), rendered via LaneTextDrawer's separate headerTemplate (bigger/brighter Label,
-    /// see EditorSettings.EventsLaneTextDrawerConfig) and with no LaneLinesDrawer center line
+    /// see EditorSettings.Timeline.EventsLaneText) and with no LaneLinesDrawer center line
     /// through it (LaneLinesDrawer skips any lane IsHeaderLane reports true for). Purely a visual
     /// grouping aid - no collapse/expand, every track lane is always shown.
     /// </summary>
@@ -162,8 +162,8 @@ namespace BH.Services.GameEditor.Timelines
             TimelineToolModeService toolMode, LevelEditor levelEditor,
             OperationPool operationPool, PlayerService playerService, ContextMenuView contextMenu,
             EditorAvatarService avatar, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, avatar, settings.EventsTimelineConfig,
-                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.EventsConfig,
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -175,24 +175,24 @@ namespace BH.Services.GameEditor.Timelines
             _beatSelection = beatSelection;
             _panels = panels;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
             // `this` as ITimelineLaneSource - lets LaneLinesDrawer skip the center line on header/spacer lanes.
-            _laneLinesDrawer = new LaneLinesDrawer(settings.EventsLaneLinesDrawerConfig, this);
+            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.EventsLaneLines, this);
             // Beat segments are the one thing here with a real span, so they alone keep their width
             // in frames; every keyframe point keeps its width in pixels (see IsPointItem there).
-            _itemsDrawer = new TimelineItemsDrawer(settings.EventsTimelineItemsDrawerConfig, this)
+            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.EventsItems, this)
             {
-                PointWidthPx = settings.EventsTimelineItemsDrawerConfig.laneHeight,
+                PointWidthPx = settings.Timeline.EventsItems.laneHeight,
             };
-            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
-            _laneTextDrawer = new LaneTextDrawer(settings.EventsLaneTextDrawerConfig, this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _laneTextDrawer = new LaneTextDrawer(settings.Timeline.EventsLaneText, this);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
 
             // Drawn here too, even though the beat lane already shows the segments themselves: what
             // an author does on this timeline is put camera punches and theme switches ON the beat,
             // and a segment's bar says where the tempo runs, not where its beats fall.
             _beats = new TimelineBeatBinding(gameData, toolMode);
-            _beatGridDrawer = new BeatGridDrawer(settings.BeatGridDrawerConfig, _beats);
+            _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
         }
 
         protected override void InitializeImpl()
@@ -662,7 +662,7 @@ namespace BH.Services.GameEditor.Timelines
             _keySelection.Select(keyId);
         }
 
-        // Vertical drag is disabled at the drawer level (EditorSettings.EventsTimelineItemsDrawerConfig
+        // Vertical drag is disabled at the drawer level (EditorSettings.Timeline.EventsItems
         // .allowVerticalDrag = false) - lanes here are level-global tracks, not something a keyframe
         // can move between - so drag.deltaLane is always 0 here and only Frame ever needs applying.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)

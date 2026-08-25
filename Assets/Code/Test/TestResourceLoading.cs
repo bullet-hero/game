@@ -2,6 +2,7 @@
 using BH.Core;
 using BH.Core.Services;
 using BH.SDK.Models.Enums.Resources;
+using BH.SDK.Models.SettingGroups;
 using LightSide;
 using UnityEngine;
 
@@ -22,7 +23,9 @@ namespace Test
 
         private async void OnEnable()
         {
-            _resourceManager = new ResourceManager(resourceSettings);
+            // A scratch scene has no UserSettings behind it, so the defaults stand in for the
+            // player's own timeout - this is a manual harness, not a composed app.
+            _resourceManager = new ResourceManager(resourceSettings, new GeneralSettings());
             
             var resourceId = await _resourceManager.Load(uri, uriType, type);
             Debug.Log($"Resource ID: {resourceId}");

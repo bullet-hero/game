@@ -1,4 +1,5 @@
-﻿using System;
+﻿using BH.SDK.Models.SettingGroups;
+using System;
 using System.Collections.Generic;
 using BH.GameEditor.Base;
 using UniRx;
@@ -64,9 +65,14 @@ namespace BH.GameEditor.Services
 
         public bool IsDirty => _graph.IsDirty;
 
-        public OperationBuffer(LevelEditorSettings levelEditorSettings, OperationPool operationPool)
+        // The capacity is the AUTHOR's (UserSettings.GameEditor.Savings.HistoryLength), read here
+        // and not again: a SESSION's history is one tree, and resizing it mid-session would have to
+        // decide which branch to drop, which is a content decision nothing here is entitled to make.
+        // A change therefore reaches the next time the editor opens, which is also when the tree it
+        // would resize is empty.
+        public OperationBuffer(OperationPool operationPool, GameEditorSettings editorSettings)
         {
-            _graph = new OperationGraph(operationPool, levelEditorSettings.OperationGraphLength);
+            _graph = new OperationGraph(operationPool, editorSettings.Savings.HistoryLength);
         }
 
         public void ResetDirty() => _graph.ResetDirty();

@@ -125,7 +125,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // without ever removing the old one. BindItem only repoints ItemState's delegates.
         private VisualElement MakeItem()
         {
-            var element = _editorSettings.LevelResourceItemTemplate.Instantiate();
+            var element = _editorSettings.Templates.LevelResourceItem.Instantiate();
             var state = new ItemState();
             element.userData = state;
             _pooledElements.Add(element);

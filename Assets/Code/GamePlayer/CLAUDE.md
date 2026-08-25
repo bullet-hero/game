@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/GamePlayer
+﻿# CLAUDE.md — Assets/Code/GamePlayer
 
 This file is scoped to `GamePlayer` (asmdef, `allowUnsafeCode: true`), the runtime **level-playback
 /simulation engine**. It depends on `Core`, `Shared`, the SDK, and the vendored
@@ -421,7 +421,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
   with its rect, and so does a shape whose two ids resolve to no triangles at all (Null, or dangling:
   nothing is drawn for it either, and selectability is not lethality). The AABB stays the broadphase
   in every branch, which is exact rather than conservative since geometry is fitted to its own
-  bounding box. `GameEditorSettings.PickInvisibleAABB` (off) restores the old whole-rect behaviour.
+  bounding box. `GameEditorSettings.Selection.PickInvisibleAABB` (off) restores the old whole-rect behaviour.
 - **`TextsProvider`** vs **`TextCharacterCache`** — easy to conflate. `TextsProvider` renders
   per-frame `TextObject` instances (pool sized `FrameCapacities.Texts`), driven every `Simulate`.
   `TextCharacterCache` is the font **glyph atlas warm-up cache** (keyed by `FontResourceId`), driven

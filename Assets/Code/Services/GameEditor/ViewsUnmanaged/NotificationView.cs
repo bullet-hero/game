@@ -53,7 +53,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private async void Add(UserLogger.Entry entry)
         {
-            var message = _editorSettings.ConsoleMessageTemplate.Instantiate();
+            var message = _editorSettings.Templates.ConsoleMessage.Instantiate();
             var button = message.Q<Button>();
             button.text = entry.GetNotifyText(_loggerSettings, _logger.Text);
 
@@ -63,7 +63,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             try
             {
-                await UniTask.WaitForSeconds(_editorSettings.ConsoleMessageExistTime, cancellationToken: cts.Token);
+                await UniTask.WaitForSeconds(_editorSettings.Console.MessageExistTime, cancellationToken: cts.Token);
             }
             catch (OperationCanceledException) { }
             finally

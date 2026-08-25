@@ -97,7 +97,7 @@ namespace BH.Services.GameEditor.Services
         public UniTask ExportToLibrary(EffectId effectId, CancellationToken token = default)
         {
             var effect = _gameData.Level.Resources.Effects[effectId];
-            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
+            var format = _gameData.Settings.GameEditor.Serialization.ResourcesMode;
             return _effectLibrary.SaveEffect(effect.Copy(), format, token);
         }
     }

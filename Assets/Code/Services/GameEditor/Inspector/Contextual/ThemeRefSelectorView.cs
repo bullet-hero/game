@@ -169,7 +169,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             for (var i = 0; i < ValueRules.ThemeCount; i++)
             {
                 if (i == _selectedIndex)
-                    _cells[i].SetBorderColor(_editorSettings.SelectorCurrentColor, _editorSettings.SelectorCurrentBorderWidth);
+                    _cells[i].SetBorderColor(_editorSettings.Selectors.CurrentColor, _editorSettings.Selectors.CurrentBorderWidth);
                 else
                     _cells[i].SetBorderColor(Color.clear, 0f);
             }

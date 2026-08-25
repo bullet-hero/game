@@ -13,14 +13,13 @@ namespace BH.GameEditor
         [SerializeField] private int _operationPoolCapacity = 4;
         public int OperationPoolCapacity => _operationPoolCapacity;
 
-        // ONE NUMBER FOR THE WHOLE TREE, and larger than the 128 the two ring buffers used to share,
-        // because an abandoned branch is now kept rather than released - branches multiply nodes, and
-        // spending the old budget on them would silently shorten how far Ctrl+Z reaches.
-
-        /// <summary> How many operations the session's history tree holds before it evicts - see
-        /// <see cref="Services.OperationGraph"/>. </summary>
-        [SerializeField] private int _operationGraphLength = 512;
-
-        public int OperationGraphLength => _operationGraphLength;
+        // How long the history tree is used to be here too, as ONE NUMBER FOR THE WHOLE TREE. It is
+        // still one number, but it is the AUTHOR's now - UserSettings.GameEditor.Savings
+        // .HistoryLength, beside the autosave count, since the two answer the same question from two
+        // directions: how much work is this person willing to lose, paid for in memory here and in
+        // disk there. See docs/issues/EDITOR_SETTINGS_HISTORY.md.
+        //
+        // What is left in this asset is the two POOL sizes, which are reserves rather than
+        // preferences: they decide how much is allocated up front, never how far Ctrl+Z reaches.
     }
 }

@@ -49,7 +49,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (_points.Count < 2) return;
 
             var painter = ctx.painter2D;
-            painter.strokeColor = _settings.ShapeDimColor;
+            painter.strokeColor = _settings.ShapeEditor.DimColor;
             painter.lineWidth = 2f;
 
             painter.BeginPath();

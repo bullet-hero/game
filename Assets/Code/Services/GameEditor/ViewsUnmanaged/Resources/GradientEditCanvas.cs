@@ -243,10 +243,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         // ==================== Layout ====================
 
-        private float BarTop => contentRect.height * 0.5f - _settings.GradientBarHeight * 0.5f;
-        private float BarBottom => BarTop + _settings.GradientBarHeight;
-        private float ColorHandleY => BarTop - _settings.GradientStopHandleRadius - 2f;
-        private float AlphaHandleY => BarBottom + _settings.GradientStopHandleRadius + 2f;
+        private float BarTop => contentRect.height * 0.5f - _settings.Curves.GradientBarHeight * 0.5f;
+        private float BarBottom => BarTop + _settings.Curves.GradientBarHeight;
+        private float ColorHandleY => BarTop - _settings.Curves.GradientStopHandleRadius - 2f;
+        private float AlphaHandleY => BarBottom + _settings.Curves.GradientStopHandleRadius + 2f;
 
         private float TimeToX(float time) => time * contentRect.width;
         private float XToTime(float x) => contentRect.width > 0f ? Mathf.Clamp01(x / contentRect.width) : 0f;
@@ -256,7 +256,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void OnPointerDown(PointerDownEvent evt)
         {
             var local = (Vector2)evt.localPosition;
-            var radius = _settings.GradientStopHandleRadius + HitSlopPx;
+            var radius = _settings.Curves.GradientStopHandleRadius + HitSlopPx;
 
             for (var i = 0; i < _colorKeys.Count; i++)
             {
@@ -347,7 +347,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 painter.Fill();
             }
 
-            painter.strokeColor = _settings.ShapeDimColor;
+            painter.strokeColor = _settings.ShapeEditor.DimColor;
             painter.lineWidth = 1f;
             painter.BeginPath();
             painter.MoveTo(new Vector2(0f, barTop));
@@ -366,8 +366,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void DrawDiamondHandle(Painter2D painter, Vector2 p, bool selected)
         {
-            var r = _settings.GradientStopHandleRadius;
-            painter.fillColor = selected ? _settings.CurveSelectedPointColor : _settings.CurvePointColor;
+            var r = _settings.Curves.GradientStopHandleRadius;
+            painter.fillColor = selected ? _settings.Curves.SelectedPointColor : _settings.Curves.PointColor;
             painter.BeginPath();
             painter.MoveTo(new Vector2(p.x, p.y - r));
             painter.LineTo(new Vector2(p.x + r, p.y));
@@ -378,8 +378,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void DrawTriangleHandle(Painter2D painter, Vector2 p, bool selected)
         {
-            var r = _settings.GradientStopHandleRadius;
-            painter.fillColor = selected ? _settings.CurveSelectedPointColor : _settings.CurvePointColor;
+            var r = _settings.Curves.GradientStopHandleRadius;
+            painter.fillColor = selected ? _settings.Curves.SelectedPointColor : _settings.Curves.PointColor;
             painter.BeginPath();
             painter.MoveTo(new Vector2(p.x, p.y - r));
             painter.LineTo(new Vector2(p.x + r, p.y + r));

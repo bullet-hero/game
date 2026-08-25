@@ -61,7 +61,7 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary>
         /// Whether multi-selection applies to the click happening right now. Releasing Ctrl while
-        /// <see cref="BH.SDK.Models.SettingGroups.GameEditorSettings.MultiSelectRequiresHold"/> is on
+        /// <see cref="BH.SDK.Models.SettingGroups.GameEditorSettings.Selection.MultiRequiresHold"/> is on
         /// turns this false WITHOUT leaving the mode or clearing anything - what was already picked
         /// stays picked, only the next plain click replaces it. Turn that setting off (Settings >
         /// Game Editor) and the mode applies on its own, modifier or not.
@@ -72,7 +72,7 @@ namespace BH.Services.GameEditor.Services
         // Read live off UserSettings rather than cached: the author can flip it in the settings
         // screen without leaving the editor, and a cached copy would keep answering the old way
         // until the scope was rebuilt.
-        private bool RequiresHold => _gameData.Settings.GameEditor.MultiSelectRequiresHold;
+        private bool RequiresHold => _gameData.Settings.GameEditor.Selection.MultiRequiresHold;
 
         /// <summary>
         /// What every click policy asks instead of reading a modifier itself - see

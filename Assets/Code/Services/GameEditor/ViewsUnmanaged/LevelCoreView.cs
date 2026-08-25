@@ -114,10 +114,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _framerate.isDelayed = true;
             _seed.isDelayed = true;
 
-            _lengthSecondsRunner = new AsyncRunner<ChangeEvent<float>>(OnLengthSecondsChanged, editorSettings.DirtyFieldDelay);
-            _lengthFramesRunner = new AsyncRunner<ChangeEvent<int>>(OnLengthFramesChanged, editorSettings.DirtyFieldDelay);
-            _framerateRunner = new AsyncRunner<ChangeEvent<int>>(OnFramerateChanged, editorSettings.DirtyFieldDelay);
-            _seedRunner = new AsyncRunner<ChangeEvent<int>>(OnSeedChanged, editorSettings.DirtyFieldDelay);
+            _lengthSecondsRunner = new AsyncRunner<ChangeEvent<float>>(OnLengthSecondsChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _lengthFramesRunner = new AsyncRunner<ChangeEvent<int>>(OnLengthFramesChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _framerateRunner = new AsyncRunner<ChangeEvent<int>>(OnFramerateChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _seedRunner = new AsyncRunner<ChangeEvent<int>>(OnSeedChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _disposables = new CompositeDisposable(13);
         }

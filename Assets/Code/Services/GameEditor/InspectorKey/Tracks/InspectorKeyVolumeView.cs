@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyVolumeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-volume-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(AudioRules.MinVolume, AudioRules.MaxVolume), "Volume"),
+                new FloatValueView(settings.Templates.FloatValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(AudioRules.MinVolume, AudioRules.MaxVolume), "Volume"),
                 typeof(OpKeyVolumeValue), editor, operationPool, gameData)
         {
         }

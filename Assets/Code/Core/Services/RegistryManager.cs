@@ -8,6 +8,7 @@ using BH.Core.Models.Primitives;
 using BH.Core.Models.Scriptables;
 using BH.Core.Services.Registries;
 using BH.SDK.Models;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Models.Data;
 using BH.SDK.Models.Interfaces.Primitives;
 using BH.SDK.Models.Primitives;
@@ -36,14 +37,34 @@ namespace BH.Core.Services
         private readonly Dictionary<FontResourceId, ResourceId> _fontId2Id; // fontResourceId 2 resourceId
         private readonly Dictionary<AudioResourceId, ResourceId> _audioId2Id; // audioResourceId 2 resourceId
 
-        private readonly SemaphoreSlim _loadSemaphore;
+        // How many resources load at once is the PLAYER's (UserSettings.General
+        // .ResourceParallelLoadCount) - a fast machine on a fast connection wants more of them in
+        // flight, a phone does not. It used to come off ResourceSettings, a project asset, while the
+        // settings screen wrote the player's copy and nothing read it at all
+        // (docs/issues/EDITOR_SETTINGS_HISTORY.md).
+        //
+        // A SemaphoreSlim cannot be resized, so the live value is honoured by REPLACING it - and only
+        // at the one moment when that is provably safe: nothing holding a permit (_inFlight) and
+        // nothing waiting for one (CurrentCount back at capacity). Anything in flight keeps the
+        // instance it acquired from, since the acquire and its release both go through one local.
+        // The replaced semaphore is dropped rather than disposed: nothing here ever touches
+        // AvailableWaitHandle, which is the only thing SemaphoreSlim.Dispose actually frees, and
+        // disposing one a waiter is still parked on is how this turns into an exception nobody can
+        // reproduce.
+
+        private readonly GeneralSettings _generalSettings;
+        private SemaphoreSlim _loadSemaphore;
+        private int _loadSemaphoreCapacity;
+        private int _inFlight;
 
         public RegistryManager(ResourceManager resourceManager,
-            GameResources gameResources, ResourceSettings resourceSettings)
+            GameResources gameResources, ResourceSettings resourceSettings,
+            GeneralSettings generalSettings)
         {
             _resourceManager = resourceManager;
             _gameResources = gameResources;
             _resourceSettings = resourceSettings;
+            _generalSettings = generalSettings;
 
             // A missing opaque material is survivable, so it degrades to the transparent one and
             // says so once, rather than throwing at composition time and taking the whole app with
@@ -67,8 +88,23 @@ namespace BH.Core.Services
             _fontId2Id = new Dictionary<FontResourceId, ResourceId>(resourceSettings.DefaultUserResourcesCapacity);
             _audioId2Id = new Dictionary<AudioResourceId, ResourceId>(resourceSettings.DefaultUserResourcesCapacity);
 
-            _loadSemaphore = new SemaphoreSlim(resourceSettings.ResourceLoadingLimitCount,
-                resourceSettings.ResourceLoadingLimitCount);
+            _loadSemaphoreCapacity = ResolveParallelLoadCount();
+            _loadSemaphore = new SemaphoreSlim(_loadSemaphoreCapacity, _loadSemaphoreCapacity);
+        }
+
+        private int ResolveParallelLoadCount() => Math.Max(1, _generalSettings.ResourceParallelLoadCount);
+
+        /// <summary> The gate to acquire from, rebuilt first if the player moved the count and no
+        /// load is holding or awaiting a permit. </summary>
+        private SemaphoreSlim ResolveLoadSemaphore()
+        {
+            var desired = ResolveParallelLoadCount();
+            if (desired == _loadSemaphoreCapacity) return _loadSemaphore;
+            if (_inFlight != 0 || _loadSemaphore.CurrentCount != _loadSemaphoreCapacity) return _loadSemaphore;
+
+            _loadSemaphoreCapacity = desired;
+            _loadSemaphore = new SemaphoreSlim(desired, desired);
+            return _loadSemaphore;
         }
 
         public TypedResourceId GetTypedResourceId(ResourceId resourceId) => _id2TypedId[resourceId];
@@ -322,7 +358,9 @@ namespace BH.Core.Services
 
             var tasks = resource.Sources.Select(async key =>
             {
-                await _loadSemaphore.WaitAsync().AsUniTask();
+                var semaphore = ResolveLoadSemaphore();
+                await semaphore.WaitAsync().AsUniTask();
+                _inFlight++;
                 try
                 {
                     return await _resourceManager.Load(key.Uri, key.UriType, resource.Type, loadContext, token);
@@ -337,7 +375,8 @@ namespace BH.Core.Services
                 }
                 finally
                 {
-                    _loadSemaphore.Release();
+                    _inFlight--;
+                    semaphore.Release();
                 }
             });
             await foreach (var result in UniTask.WhenEach(tasks))

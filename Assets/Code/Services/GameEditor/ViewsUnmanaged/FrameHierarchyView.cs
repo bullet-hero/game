@@ -1,4 +1,5 @@
-﻿using System;
+﻿using BH.SDK.Models.SettingGroups.GameEditor;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BH.Core.Models.Instances;
@@ -44,6 +45,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly LevelPlayer _player;
         private readonly SelectionService _selection;
         private readonly GameData _gameData;
+
+        // Read per gesture rather than captured: the long-press pair is an accessibility setting, so
+        // an author who has just lengthened it has to get the longer press on the very next row.
+        private EditorSelectionSettings Selection => _gameData.Settings.GameEditor.Selection;
         private readonly PlayData _playData;
         private readonly UserLogger _logger;
         private readonly OperationPool _operationPool;
@@ -216,10 +221,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // Both ways into this row's context menu: a hold on touch, the secondary button on a
             // mouse (EditorInputRoles owns which is which). The row itself needs no selecting: the
             // TreeView already selected it on pointer-down, long before either of these fires.
-            _rowLongPresses.Add(new LongPressGesture(element, _editorSettings.LongPressDelay,
-                _editorSettings.LongPressMoveThreshold, position => OpenRowMenu(row, position)));
+            _rowLongPresses.Add(new LongPressGesture(element, Selection.LongPressDelay,
+                Selection.LongPressMoveThreshold, position => OpenRowMenu(row, position)));
             _rowSecondaryPresses.Add(new SecondaryPressGesture(element,
-                _editorSettings.LongPressMoveThreshold, e => OnRowSecondaryPress(row, e)));
+                Selection.LongPressMoveThreshold, e => OnRowSecondaryPress(row, e)));
             return row;
         }
 
@@ -303,7 +308,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // Toolkit too, but text is the one property here whose change costs a re-shape, so the
             // comparison is worth making explicit at the call site.
             if (row.Name.text != item.Name) row.Name.text = item.Name;
-            row.Logo.style.backgroundImage = _editorSettings.ObjectTypeLogos[(int)item.Type];
+            row.Logo.style.backgroundImage = _editorSettings.Icons.ObjectTypeLogos[(int)item.Type];
 
             var objectId = item.ObjectId;
             row.Id = objectId;
@@ -626,7 +631,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // default: those rows are engine-owned, cannot be selected or edited, and appear and vanish
         // on their own as the playhead moves. It used to be a Toggle inside this panel's own options
         // window, which was the only thing that window - and the tab's whole header - existed for.
-        private bool RenderInframes => _gameData.Settings.GameEditor.RenderInframes;
+        private bool RenderInframes => _gameData.Settings.GameEditor.Interface.RenderInframes;
 
         private void OnSettingsChanged(UserSettings settings) => ForceUpdateFrame();
 

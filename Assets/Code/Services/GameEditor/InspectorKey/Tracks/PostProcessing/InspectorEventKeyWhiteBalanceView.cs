@@ -54,11 +54,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _temperature = new BoundedFieldRow(loc.Get("field_common_temperature"),
                 ValueRange.Of(PostProcessingRules.WhiteBalance.TemperatureMin,
                     PostProcessingRules.WhiteBalance.TemperatureMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "WhiteBalance.Temperature");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "WhiteBalance.Temperature");
             binder.Bind(_temperature, "field_common_temperature", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _tint = new BoundedFieldRow(loc.Get("field_common_tint"),
                 ValueRange.Of(PostProcessingRules.WhiteBalance.TintMin, PostProcessingRules.WhiteBalance.TintMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "WhiteBalance.Tint");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "WhiteBalance.Tint");
             binder.Bind(_tint, "field_common_tint", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_temperature);

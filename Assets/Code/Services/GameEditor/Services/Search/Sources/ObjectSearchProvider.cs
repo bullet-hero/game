@@ -58,7 +58,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             var scope = _gameData.ActiveObjectScope;
             if (scope == null) return;
 
-            var chunk = _editorSettings.SearchIndexChunkSize;
+            var chunk = _editorSettings.Search.IndexChunkSize;
             var sinceYield = 0;
 
             foreach (var obj in scope.Objects.Values)
@@ -148,7 +148,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             if (scope == null || !scope.Objects.TryGetValue(entry.Payload.AsObjectId(), out var obj))
                 return null;
 
-            var logos = _editorSettings.ObjectTypeLogos;
+            var logos = _editorSettings.Icons.ObjectTypeLogos;
             var index = (int)FrameHierarchyEntry.ConvertObject(obj.GetModelType());
 
             return index >= 0 && index < logos.Length ? logos[index] : null;

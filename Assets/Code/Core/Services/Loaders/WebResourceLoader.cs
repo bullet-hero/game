@@ -7,6 +7,7 @@ using BH.Core.Utils;
 using BH.SDK.Models.Enums.Resources;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
+using BH.SDK.Models.SettingGroups;
 using LightSide;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -15,11 +16,23 @@ namespace BH.Core.Services.Loaders
 {
     public class WebResourceLoader : IResourceLoader, IDisposable
     {
-        private readonly int _defaultTimeout;
+        // The timeout is the PLAYER's (UserSettings.General.ResourceWebTimeout), held as the live
+        // group rather than as a captured number so a change reaches the next request with nothing
+        // to push - the same arrangement TexturesGraphicsSettings already has. It used to come off
+        // ResourceSettings, a project asset, while the settings screen wrote the player's copy and
+        // nothing ever read it (docs/issues/EDITOR_SETTINGS_HISTORY.md).
+        //
+        // Seconds, and UnityWebRequest.timeout is an int, so the float is rounded at this one
+        // boundary; a value below one second would mean "no timeout" to UnityWebRequest, which is
+        // the opposite of what asking for a short one means, hence the floor of 1.
 
-        public WebResourceLoader(int defaultTimeout = 10)
+        private readonly GeneralSettings _settings;
+
+        private int Timeout => Mathf.Max(1, Mathf.RoundToInt(_settings.ResourceWebTimeout));
+
+        public WebResourceLoader(GeneralSettings settings)
         {
-            _defaultTimeout = defaultTimeout;
+            _settings = settings;
         }
         public void Dispose()
         {
@@ -32,11 +45,11 @@ namespace BH.Core.Services.Loaders
             {
                 case ResourceType.Bytes:
                 {
-                    return await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
+                    return await WebRequestUtils.LoadBytes(uri, Timeout, token);
                 }
                 case ResourceType.Text:
                 {
-                    return await WebRequestUtils.LoadText(uri, _defaultTimeout, token);
+                    return await WebRequestUtils.LoadText(uri, Timeout, token);
                 }
                 case ResourceType.Texture:
                 {
@@ -45,7 +58,7 @@ namespace BH.Core.Services.Loaders
                     // hands back a finished readable RGBA32 texture, which is exactly the decision
                     // TextureLoadPlan exists to make. One decoder for both loaders is also what
                     // stops a level from looking different depending on where its image came from.
-                    var textureBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
+                    var textureBytes = await WebRequestUtils.LoadBytes(uri, Timeout, token);
                     if (textureBytes == null) return null;
 
                     var plan = TextureLoadPlanner.Resolve(context.TextureKind, context.TextureSettings,
@@ -70,7 +83,7 @@ namespace BH.Core.Services.Loaders
                     }
                     
                     using var request = ResourceUtils.CreateAudioClipRequest(uri, audioType);
-                    request.timeout = _defaultTimeout;
+                    request.timeout = Timeout;
                     try
                     {
                         await request.SendWebRequest().ToUniTask(cancellationToken: token);
@@ -101,7 +114,7 @@ namespace BH.Core.Services.Loaders
                         return null;
                     }
                     
-                    var fontBytes = await WebRequestUtils.LoadBytes(uri, _defaultTimeout, token);
+                    var fontBytes = await WebRequestUtils.LoadBytes(uri, Timeout, token);
                     if (fontBytes == null) return null;
                     
                     var fontAsset = UniTextFont.CreateFontAsset(fontBytes);

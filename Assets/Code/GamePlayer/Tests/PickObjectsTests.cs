@@ -242,7 +242,7 @@ namespace BH.GamePlayer.Tests
             finally { fixture.Dispose(); }
         }
 
-        // The author's own preference (GameEditorSettings.PickInvisibleAABB): the padding back, for
+        // The author's own preference (GameEditorSettings.Selection.PickInvisibleAABB): the padding back, for
         // everything, tested before any geometry is looked at.
         [Test]
         [Author(Metadata.Author.Vertoker)]

@@ -58,15 +58,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active = new Toggle(loc.Get("field_common_active"));
             binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
-            _center = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Of(PostProcessingRules.Vignette.CenterMin, PostProcessingRules.Vignette.CenterMax), "Vignette.Center") { style = { flexGrow = 1 } };
+            _color = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _center = new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, loc, ValueRange.Of(PostProcessingRules.Vignette.CenterMin, PostProcessingRules.Vignette.CenterMax), "Vignette.Center") { style = { flexGrow = 1 } };
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.Vignette.IntensityMin, PostProcessingRules.Vignette.IntensityMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "Vignette.Intensity");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "Vignette.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _smoothness = new BoundedFieldRow(loc.Get("field_common_smoothness"),
                 ValueRange.Of(PostProcessingRules.Vignette.SmoothnessMin, PostProcessingRules.Vignette.SmoothnessMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "Vignette.Smoothness");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "Vignette.Smoothness");
             binder.Bind(_smoothness, "field_common_smoothness", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _rounded = new Toggle(loc.Get("field_common_rounded"));
             binder.BindLabel(_rounded, "field_common_rounded");

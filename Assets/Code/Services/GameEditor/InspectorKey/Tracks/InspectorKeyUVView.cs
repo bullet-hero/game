@@ -61,9 +61,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _foldout.Clear();
             _foldout.style.display = DisplayStyle.None; // hidden until Bind() - only the selected key's track shows
 
-            _tilling = new Vector2Fields(settings.Vector2FieldsTemplate, settings.DirtyFieldDelay,
+            _tilling = new Vector2Fields(settings.Templates.Vector2Fields, gameData.Settings.GameEditor.Interface.DirtyFieldDelay,
                 ValueRange.Of(ValueRules.MinUv, ValueRules.MaxUv), "UV.Tilling");
-            _offset = new Vector2Fields(settings.Vector2FieldsTemplate, settings.DirtyFieldDelay,
+            _offset = new Vector2Fields(settings.Templates.Vector2Fields, gameData.Settings.GameEditor.Interface.DirtyFieldDelay,
                 ValueRange.Of(ValueRules.MinUv, ValueRules.MaxUv), "UV.Offset");
             _tilling.style.flexGrow = 1; // stretch to the Foldout's full width (VisualElements don't grow by default)
             _offset.style.flexGrow = 1;

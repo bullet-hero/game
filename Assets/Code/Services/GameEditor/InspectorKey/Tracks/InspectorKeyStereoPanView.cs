@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyStereoPanView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-stereopan-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(AudioRules.MinStereoPan, AudioRules.MaxStereoPan), "StereoPan"),
+                new FloatValueView(settings.Templates.FloatValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(AudioRules.MinStereoPan, AudioRules.MaxStereoPan), "StereoPan"),
                 typeof(OpKeyStereoPanValue), editor, operationPool, gameData)
         {
         }

@@ -76,7 +76,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"), _text);
             _levelLicense = new LicenseValueView(root.Q<VisualElement>("metadata-level-license"), _text, editorSettings.LicenseInfo);
             _levelAuthors = new AuthorsEditorView(root.Q<VisualElement>("metadata-level-authors-list"),
-                root.Q<Button>("metadata-level-authors-add"), editorSettings.AuthorItemTemplate,
+                root.Q<Button>("metadata-level-authors-add"), editorSettings.Templates.AuthorItem,
                 localizedEditor, _text);
 
             _logoPreview = root.Q<Image>("metadata-level-logo-preview");

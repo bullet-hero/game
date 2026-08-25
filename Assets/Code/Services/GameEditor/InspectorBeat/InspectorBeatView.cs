@@ -97,17 +97,17 @@ namespace BH.Services.GameEditor.InspectorBeat
             // exactly as they do on an object or an audio track. Without the anchors (a segment has
             // no parent to follow) and without an override slot: a beat segment is level data, never
             // part of a prefab, so there is nothing to override per instance.
-            _span = new FrameSpanView(settings.FrameSpanViewTemplate, settings.DirtyFieldDelay,
+            _span = new FrameSpanView(settings.Templates.FrameSpanView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay,
                 showAnchors: false)
             {
                 FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
             };
             Root.Q<VisualElement>("inspector-beat-span").Add(_span);
 
-            _color = new ColorWheelView(settings.ColorWheelViewTemplate, includeAlpha: true);
+            _color = new ColorWheelView(settings.Templates.ColorWheelView, includeAlpha: true);
             Root.Q<VisualElement>("inspector-beat-color").Add(_color);
 
-            _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, settings.DirtyFieldDelay);
+            _nameRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             // Built from the SDK's own constants rather than from literals, so what the field allows
             // is what validation enforces (see Composites/Fields/ValueRange).

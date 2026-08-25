@@ -62,15 +62,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _lift = new Toggle(loc.Get("field_common_lift"));
             binder.BindLabel(_lift, "field_common_lift");
             _lift.AddToClassList("toggle1");
-            _liftColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _liftColor = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _gamma = new Toggle(loc.Get("field_common_gamma"));
             binder.BindLabel(_gamma, "field_common_gamma");
             _gamma.AddToClassList("toggle1");
-            _gammaColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _gammaColor = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _gain = new Toggle(loc.Get("field_common_gain"));
             binder.BindLabel(_gain, "field_common_gain");
             _gain.AddToClassList("toggle1");
-            _gainColor = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _gainColor = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_lift);
             _foldout.Add(_liftColor);

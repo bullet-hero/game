@@ -506,6 +506,11 @@
             <ui:Tab label="Game Editor">
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_game-editor" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView class="scrollview1">
+                    <ui:Label text="Saving" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24986342030041088)"/>
+                        </Bindings>
+                    </ui:Label>
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Toggle style="flex-grow: 1;" label="Auto Save" name="game-editor-autosave" value="true" class="toggle1">
                             <Bindings>
@@ -531,6 +536,19 @@
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-max-autosave-files" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
+                        <ui:IntegerField style="flex-grow: 1;" label="History Length" name="game-editor-history-length" value="512" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686023)"/>
+                            </Bindings>
+                        </ui:IntegerField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-history-length" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Camera" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948600131584)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
                         <ui:FloatField style="flex-grow: 1;" label="Camera Min Size" value="0.1" name="game-editor-camera-min-size" class="field1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74544710152192)"/>
@@ -547,6 +565,95 @@
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-max-size" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Invert Pan" name="game-editor-camera-invert" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686024)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-invert" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Pan Sensitivity X" name="game-editor-camera-sensitivity-x" value="1" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686025)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-sensitivity-x" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Pan Sensitivity Y" name="game-editor-camera-sensitivity-y" value="1" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686026)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-sensitivity-y" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Zoom Speed" name="game-editor-camera-wheel-multiplier" value="0.1" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686027)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-wheel-multiplier" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Zoom To Cursor" name="game-editor-camera-zoom-to-mouse" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686028)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-zoom-to-mouse" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Preview Player" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686016)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Player On By Default" name="game-editor-player-active-default" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686029)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-player-active-default" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Reset Gizmos With Player" name="game-editor-player-reset-gizmos" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686030)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-player-reset-gizmos" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Grid" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686017)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Grid Size" value="1" name="game-editor-grid-size" tooltip="Side of one cell of the editor&apos;s viewport grid, in world units. A position drag snaps onto half of it, so both the crossings and the cell centres are reachable." class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264759197699)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264763392000)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-size" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Grid Opacity" value="0.25" high-value="1" name="game-editor-grid-opacity" tooltip="How strongly the viewport grid&apos;s lines show. Their colour is always the inverse of the camera background of the current frame; this is the only part of it that is authored." class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264763392001)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264763392002)"/>
+                            </Bindings>
+                        </ui:Slider>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-opacity" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Selection" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686018)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
                         <ui:Toggle style="flex-grow: 1;" label="Multi Select Requires Hold" name="game-editor-multi-select-requires-hold" value="true" tooltip="On: multi-selection only applies while Ctrl is held, so a plain click replaces the selection. Off: once multi-select mode is on, every click adds to it." class="toggle1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264755003392)"/>
@@ -554,14 +661,6 @@
                             </Bindings>
                         </ui:Toggle>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-multi-select-requires-hold" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Render Inframes" name="game-editor-render-inframes" value="false" tooltip="List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves." class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909696)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909697)"/>
-                            </Bindings>
-                        </ui:Toggle>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Toggle style="flex-grow: 1;" label="Preview Collider On Select" name="game-editor-preview-collider-on-select" value="false" tooltip="Draw the collider of every selected object as a translucent fill. Off by default: the fill covers the object you are working on. The viewport&apos;s collider view button shows every collider in the frame instead." class="toggle1">
@@ -582,23 +681,129 @@
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-pick-invisible-aabb" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:FloatField style="flex-grow: 1;" label="Grid Size" value="1" name="game-editor-grid-size" tooltip="Side of one cell of the editor&apos;s viewport grid, in world units. A position drag snaps onto half of it, so both the crossings and the cell centres are reachable." class="field1">
+                        <ui:FloatField style="flex-grow: 1;" label="Long Press Delay" name="game-editor-selection-long-press-delay" value="0.5" class="field1">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264759197699)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264763392000)"/>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686031)"/>
                             </Bindings>
                         </ui:FloatField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-size" class="hint-btn--field"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-selection-long-press-delay" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:Slider style="flex-grow: 1;" label="Grid Opacity" value="0.25" high-value="1" name="game-editor-grid-opacity" tooltip="How strongly the viewport grid&apos;s lines show. Their colour is always the inverse of the camera background of the current frame; this is the only part of it that is authored." class="slider1">
+                        <ui:FloatField style="flex-grow: 1;" label="Long Press Travel" name="game-editor-selection-long-press-threshold" value="8" class="field1">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264763392001)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264763392002)"/>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686032)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-selection-long-press-threshold" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Selected Hitbox Opacity" name="game-editor-selection-collider-opacity" value="0.5" high-value="1" class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686033)"/>
                             </Bindings>
                         </ui:Slider>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-opacity" class="hint-btn--field"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-selection-collider-opacity" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Hitbox View Opacity" name="game-editor-selection-collider-opacity-view" value="0.25" high-value="1" class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686034)"/>
+                            </Bindings>
+                        </ui:Slider>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-selection-collider-opacity-view" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Gizmos" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686019)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Gizmo Handle Scale" name="game-editor-gizmos-scale" value="1" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686035)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-gizmos-scale" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Timeline" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686020)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Snap Radius" name="game-editor-timeline-snap-threshold" value="10" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686036)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-timeline-snap-threshold" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Clip Edge Grab Width" name="game-editor-timeline-edge-handle" value="8" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686037)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-timeline-edge-handle" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Loop Level Timeline" name="game-editor-timeline-loop-global" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686038)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-timeline-loop-global" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Loop Local Timeline" name="game-editor-timeline-loop-local" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686039)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-timeline-loop-local" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Interface" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686021)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:FloatField style="flex-grow: 1;" label="Field Commit Delay" name="game-editor-interface-dirty-field-delay" value="0.05" class="field1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686040)"/>
+                            </Bindings>
+                        </ui:FloatField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-interface-dirty-field-delay" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Rotation Unit" name="game-editor-interface-rotation-unit" index="1" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686041)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-interface-rotation-unit" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Report Clamped Values" name="game-editor-interface-log-clamps" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686042)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-interface-log-clamps" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Render Inframes" name="game-editor-render-inframes" value="false" tooltip="List the objects effects spawn while they play in the Frame Hierarchy. Off by default: those rows are engine-owned - they cannot be selected or edited, and they appear and vanish on their own as the playhead moves." class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909696)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909697)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                    </ui:VisualElement>
+                    <ui:Label text="File Format" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686022)"/>
+                        </Bindings>
+                    </ui:Label>
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:DropdownField style="flex-grow: 1;" label="Level Serialize Mode" name="game-editor-level-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format new levels are created with - level and metadata files alike. Reading always follows the file itself, so this never makes existing levels unreadable." class="dropdown2">
                             <Bindings>

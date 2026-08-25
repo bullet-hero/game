@@ -93,7 +93,7 @@ namespace BH.Services.GameEditor.Services.Search
         /// <summary> The synchronous half - filter, score and rank what the index already holds. </summary>
         public void Collect(SearchQuery query, List<Result> results)
         {
-            var limit = Math.Max(1, _editorSettings.SearchMaxResults);
+            var limit = Math.Max(1, _editorSettings.Search.MaxResults);
 
             for (var s = 0; s < _sources.All.Count; s++)
             {

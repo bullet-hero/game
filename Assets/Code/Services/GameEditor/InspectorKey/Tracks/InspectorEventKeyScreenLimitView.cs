@@ -86,21 +86,21 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             _panelFixed = new VisualElement();
             _fixedWidth = new BoundedIntFieldRow("Width", width,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Fixed.Width");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Fixed.Width");
             _fixedHeight = new BoundedIntFieldRow("Height", height,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Fixed.Height");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Fixed.Height");
             _panelFixed.Add(_fixedWidth);
             _panelFixed.Add(_fixedHeight);
 
             _panelBounds = new VisualElement();
             _minWidth = new BoundedIntFieldRow("Min Width", width,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MinWidth");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MinWidth");
             _minHeight = new BoundedIntFieldRow("Min Height", height,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MinHeight");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MinHeight");
             _maxWidth = new BoundedIntFieldRow("Max Width", width,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MaxWidth");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MaxWidth");
             _maxHeight = new BoundedIntFieldRow("Max Height", height,
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ScreenLimit.Bounds.MaxHeight");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ScreenLimit.Bounds.MaxHeight");
             _panelBounds.Add(_minWidth);
             _panelBounds.Add(_minHeight);
             _panelBounds.Add(_maxWidth);

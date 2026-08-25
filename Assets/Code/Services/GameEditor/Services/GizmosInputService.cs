@@ -212,14 +212,14 @@ namespace BH.Services.GameEditor.Services
             var objectTransform = levelFrameState.FrameInstances.GlobalTransforms[frameIndex];
 
             var worldDelta = e.WorldPosition - drag.StartWorldPosition;
-            var snapConfig = _settings.GizmosSnapConfig;
+            var snapConfig = _settings.Gizmos.SnapConfig;
             var snap = _gizmosMode.SnapEnabled;
             // The magnet stays the switch; the grid only says how FAR apart the stops are. A visible
             // grid whose lines a drag ignored would be the more confusing of the two, so while it is
             // up the step is its own (half a cell - see GridMath.SnapStep), and the asset's tuned
             // constant is what applies when there is no grid to line up with.
             var positionStep = _gridMode.Enabled
-                ? GridMath.SnapStep(_gameData.Settings.GameEditor.GridSize)
+                ? GridMath.SnapStep(_gameData.Settings.GameEditor.Grid.Size)
                 : snapConfig.positionStep;
 
             switch (drag.Mode)
@@ -374,7 +374,7 @@ namespace BH.Services.GameEditor.Services
         {
             var levelFrameState = _player.LevelFrameState;
             ref var levelState = ref _gameData.LevelState;
-            var config = _settings.GizmosHitTestConfig;
+            var config = _settings.Gizmos.HitTestConfig;
 
             foreach (var pair in _overlay.ActiveHandles)
             foreach (var handle in pair.Value)

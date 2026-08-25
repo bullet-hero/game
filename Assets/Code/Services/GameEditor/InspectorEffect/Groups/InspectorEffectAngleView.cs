@@ -115,11 +115,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _curveRow.Add(_curveEdit);
             _foldout.Add(_curveRow);
 
-            var speedRangeRow = CreateVector2Row("Speed Range", settings, _foldout, _loc);
+            var speedRangeRow = CreateVector2Row("Speed Range", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
-            var angleARow = CreateFloatRow("Angle", settings, _foldout, _loc);
+            var angleARow = CreateFloatRow("Angle", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _angleARow = angleARow.row; _angleALabel = angleARow.label; _angleAView = angleARow.view;
-            var angleBRow = CreateFloatRow("Angle B", settings, _foldout, _loc);
+            var angleBRow = CreateFloatRow("Angle B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _angleBRow = angleBRow.row; _angleBView = angleBRow.view;
 
             _typeChoices.Register().AddTo(_disposables);
@@ -131,26 +131,26 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
+        private static (VisualElement row, Label label, FloatValueView view) CreateFloatRow(string label, EditorSettings settings, float dirtyFieldDelay, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
+            var view = new FloatValueView(settings.Templates.FloatValueView, dirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);
         }
-        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
+        private static (VisualElement row, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, float dirtyFieldDelay, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Templates.Vector2ValueView, dirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Angle") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, view);

@@ -59,7 +59,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.ChromaticAberration.IntensityMin,
                     PostProcessingRules.ChromaticAberration.IntensityMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "ChromaticAberration.Intensity");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "ChromaticAberration.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_intensity);

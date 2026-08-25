@@ -32,7 +32,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     //
     // The file-format dropdowns stay hand-written: they describe how the level is WRITTEN
     // (json/bson/pretty json), not what is generated, so they belong to this screen rather than to
-    // any generator's parameters. Both start on GameEditorSettings.LevelSerializeMode and stay
+    // any generator's parameters. Both start on GameEditorSettings.Serialization.LevelMode and stay
     // overridable for this one creation - the setting is the author's usual answer, not a lock.
 
     /// <summary> The Create Level screen: pick a level generator, fill its form, write the files. </summary>
@@ -119,7 +119,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _createLevelRunner.AddTo(_disposables);
             _createLevelBusy.Register().AddTo(_disposables);
 
-            var defaultFormat = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.LevelSerializeMode);
+            var defaultFormat = SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.LevelMode);
             _levelFormat.index = defaultFormat;
             _metadataFormat.index = defaultFormat;
 

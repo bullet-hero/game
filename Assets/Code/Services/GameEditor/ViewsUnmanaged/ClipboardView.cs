@@ -162,7 +162,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Refresh();
         }
 
-        // GameEditorSettings.CopySerializeMode picks the shape of what lands in the system clipboard,
+        // GameEditorSettings.Serialization.CopyMode picks the shape of what lands in the system clipboard,
         // and it only ever means compact vs. indented here: the clipboard carries TEXT, so Bson has no
         // form to take and resolves to the same compact JSON as Json (SerializationTypeExtensions
         // .ToFormatting). Paste reads either without being told which - it is one document.
@@ -170,7 +170,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             try
             {
-                var format = _gameData.Settings.GameEditor.CopySerializeMode;
+                var format = _gameData.Settings.GameEditor.Serialization.CopyMode;
                 GUIUtility.systemCopyBuffer = _serialization.SerializeData(_clipboard.Buffer, format);
                 ShowResult("Copied every buffer to the system clipboard.", false);
             }

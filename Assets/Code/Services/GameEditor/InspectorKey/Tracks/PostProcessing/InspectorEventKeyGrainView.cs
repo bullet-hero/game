@@ -70,7 +70,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _type.AddToClassList("dropdown1");
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.FilmGrain.IntensityMin, PostProcessingRules.FilmGrain.IntensityMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "FilmGrain.Intensity");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "FilmGrain.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _foldout.Add(_active);
             _foldout.Add(_type);

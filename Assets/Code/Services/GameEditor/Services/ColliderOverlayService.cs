@@ -35,7 +35,7 @@ namespace BH.Services.GameEditor.Services
     ///
     /// Two bounds keep it affordable. Off-screen colliders are culled against the camera rect
     /// (ColliderOverlayMath), so the count follows the SCREEN rather than the level - the grid's own
-    /// rule. And past EditorSettings.ColliderViewMaxObjects the mode switches ITSELF OFF with a
+    /// rule. And past EditorSettings.World.ColliderViewMaxObjects the mode switches ITSELF OFF with a
     /// message, rather than drawing some of them: a partial answer to "where are all the colliders"
     /// reads as a complete one.
     /// </summary>
@@ -110,7 +110,7 @@ namespace BH.Services.GameEditor.Services
 
             CollectCandidates(ref levelFrameState);
 
-            var max = _settings.ColliderViewMaxObjects;
+            var max = _settings.World.ColliderViewMaxObjects;
             if (_candidates.Count > max)
             {
                 var count = _candidates.Count;
@@ -121,7 +121,7 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
-            var color = ColliderOverlayMath.ResolveColor(_settings.ColliderOpacityView);
+            var color = ColliderOverlayMath.ResolveColor(GameData.Settings.GameEditor.Selection.ColliderOpacityView);
 
             Resize(_candidates.Count, ref levelState);
             for (var i = 0; i < _candidates.Count; i++)

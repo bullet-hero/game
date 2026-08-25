@@ -100,7 +100,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // is the "open editor" button; remove stops propagation so it doesn't also open it.
         private VisualElement MakeItem()
         {
-            var element = _editorSettings.LevelEffectItemTemplate.Instantiate();
+            var element = _editorSettings.Templates.LevelEffectItem.Instantiate();
             var state = new ItemState();
             element.userData = state;
             element.RegisterCallback<ClickEvent>(_ => state.OnEdit?.Invoke());

@@ -176,7 +176,7 @@ namespace BH.Services.GameEditor.Utils
         // a slower way in would open a menu on every paused drag. The gesture is the one thing a phone
         // teaches that a desktop then denies, and an author who learned it on one device was told it
         // does not exist on the other. The cost is real and is bounded by exactly one number - a press
-        // that sits still for EditorSettings.LongPressDelay before it starts dragging opens a menu it
+        // that sits still for GameEditorSettings.Selection.LongPressDelay before it starts dragging opens a menu it
         // did not ask for, and LongPressMoveThreshold is what decides how still "still" is - so those
         // two are the knobs this gesture is tuned by, on every pointer at once.
         //

@@ -47,7 +47,7 @@ namespace BH.Services.GameEditor.Services
         // seeds the value into a fresh settings file; from then on it is the author's own.
 
         /// <summary> Whether the preview player starts switched on. </summary>
-        public bool ActiveDefault => GameData.Settings.GameEditor.PlayerActiveDefault;
+        public bool ActiveDefault => GameData.Settings.GameEditor.Player.ActiveDefault;
 
         /// <summary> Whether the viewport's touches currently belong to the avatar, and when that
         /// changes. Consumed by EditorView, which says so on screen. </summary>
@@ -260,7 +260,7 @@ namespace BH.Services.GameEditor.Services
             // just gone deaf, so every gizmo on screen is now a control that ignores being touched.
             // Dropping to None is one-way on purpose - restoring the old mode on the way out would
             // undo an author's own click if they picked a gizmo while the player was up.
-            if (GameData.Settings.GameEditor.GizmosResetOnPlayer)
+            if (GameData.Settings.GameEditor.Player.ResetGizmos)
                 _gizmosMode.SetMode(GizmosMode.None);
         }
         private void DestroyAvatar()

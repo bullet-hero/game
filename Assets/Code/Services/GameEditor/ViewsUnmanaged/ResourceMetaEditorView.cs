@@ -55,11 +55,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _description = new StringValueView(Root.Q<VisualElement>("resource-meta-description"), _text);
             _url = Root.Q<TextField>("resource-meta-url");
             _sources = new SourcesEditorView(Root.Q<VisualElement>("resource-meta-sources-list"),
-                Root.Q<Button>("resource-meta-sources-add"), editorSettings.SourceItemTemplate,
+                Root.Q<Button>("resource-meta-sources-add"), editorSettings.Templates.SourceItem,
                 localizedEditor, _text);
             _license = new LicenseValueView(Root.Q<VisualElement>("resource-meta-license"), _text, editorSettings.LicenseInfo);
             _authors = new AuthorsEditorView(Root.Q<VisualElement>("resource-meta-authors-list"),
-                Root.Q<Button>("resource-meta-authors-add"), editorSettings.AuthorItemTemplate,
+                Root.Q<Button>("resource-meta-authors-add"), editorSettings.Templates.AuthorItem,
                 localizedEditor, _text);
             _apply = Root.Q<Button>("apply");
             _remove = Root.Q<Button>("remove");

@@ -86,8 +86,8 @@ namespace BH.Services.GameEditor.Timelines
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService,
             ContextMenuView contextMenu, EditorAvatarService avatar, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar,
-                BuildLaneHeightConfig(settings.TimelineConfig, settings.AudioLaneHeight),
-                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
+                BuildLaneHeightConfig(settings.Timeline.Config, settings.Timeline.AudioLaneHeight),
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -99,21 +99,21 @@ namespace BH.Services.GameEditor.Timelines
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
-            _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.LaneLinesDrawerConfig, settings.AudioLaneHeight));
-            _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.TimelineItemsDrawerConfig, settings.AudioLaneHeight),
-                this, DrawWaveform, settings.TimelineEdgeHandlePx);
-            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
-            _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.LaneTextDrawerConfig, settings.AudioLaneHeight), this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
-            _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.Timeline.LaneLines, settings.Timeline.AudioLaneHeight));
+            _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.Timeline.Items, settings.Timeline.AudioLaneHeight),
+                this, DrawWaveform, gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, settings.Timeline.AudioLaneHeight), this);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
+            _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             // Level frames, unconverted - same as LevelTimelineView.
             _beats = new TimelineBeatBinding(gameData, toolMode);
-            _beatGridDrawer = new BeatGridDrawer(settings.BeatGridDrawerConfig, _beats);
+            _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
         }
 
-        // Audio lanes are taller than the shared Timeline section's default (EditorSettings.AudioLaneHeight,
+        // Audio lanes are taller than the shared Timeline section's default (EditorSettings.Timeline.AudioLaneHeight,
         // to fit a waveform) - every laneHeight-bearing Config is a plain struct, so a full copy with just
         // that one field overridden keeps the base view's own content sizing (ConfigData.laneHeight) and
         // every drawer that positions things per-lane in agreement, instead of only some of them knowing
@@ -510,7 +510,7 @@ namespace BH.Services.GameEditor.Timelines
 
             float ToClipTime(float travelled) => speed < 0f ? clip.length - travelled : travelled;
 
-            waveform.SetData(peaks, startFrac, endFrac, startClipTime, endClipTime, _settings.AudioWaveformColor);
+            waveform.SetData(peaks, startFrac, endFrac, startClipTime, endClipTime, _settings.Timeline.AudioWaveformColor);
         }
 
         // ==================== Time cursor <-> PlayData (same pattern as LevelTimelineView) ====================

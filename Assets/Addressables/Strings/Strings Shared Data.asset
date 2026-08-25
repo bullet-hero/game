@@ -7711,6 +7711,210 @@ MonoBehaviour:
     m_Key: editor_history_dropped
     m_Metadata:
       m_Items: []
+  - m_Id: 24985948600131584
+    m_Key: settings_game-editor_camera_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686016
+    m_Key: settings_game-editor_player_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686017
+    m_Key: settings_game-editor_grid_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686018
+    m_Key: settings_game-editor_selection_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686019
+    m_Key: settings_game-editor_gizmos_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686020
+    m_Key: settings_game-editor_timeline_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686021
+    m_Key: settings_game-editor_interface_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686022
+    m_Key: settings_game-editor_serialization_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686023
+    m_Key: settings_game-editor_history-length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686024
+    m_Key: settings_game-editor_camera-invert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686025
+    m_Key: settings_game-editor_camera-sensitivity-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686026
+    m_Key: settings_game-editor_camera-sensitivity-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686027
+    m_Key: settings_game-editor_camera-wheel-multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686028
+    m_Key: settings_game-editor_camera-zoom-to-mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686029
+    m_Key: settings_game-editor_player-active-default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686030
+    m_Key: settings_game-editor_player-reset-gizmos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686031
+    m_Key: settings_game-editor_selection-long-press-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686032
+    m_Key: settings_game-editor_selection-long-press-threshold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686033
+    m_Key: settings_game-editor_selection-collider-opacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686034
+    m_Key: settings_game-editor_selection-collider-opacity-view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686035
+    m_Key: settings_game-editor_gizmos-scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686036
+    m_Key: settings_game-editor_timeline-snap-threshold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686037
+    m_Key: settings_game-editor_timeline-edge-handle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686038
+    m_Key: settings_game-editor_timeline-loop-global
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686039
+    m_Key: settings_game-editor_timeline-loop-local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686040
+    m_Key: settings_game-editor_interface-dirty-field-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686041
+    m_Key: settings_game-editor_interface-rotation-unit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686042
+    m_Key: settings_game-editor_interface-log-clamps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686043
+    m_Key: hint_settings_game-editor-history-length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686044
+    m_Key: hint_settings_game-editor-camera-invert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686045
+    m_Key: hint_settings_game-editor-camera-sensitivity-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686046
+    m_Key: hint_settings_game-editor-camera-sensitivity-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686047
+    m_Key: hint_settings_game-editor-camera-wheel-multiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686048
+    m_Key: hint_settings_game-editor-camera-zoom-to-mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686049
+    m_Key: hint_settings_game-editor-player-active-default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686050
+    m_Key: hint_settings_game-editor-player-reset-gizmos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686051
+    m_Key: hint_settings_game-editor-selection-long-press-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686052
+    m_Key: hint_settings_game-editor-selection-long-press-threshold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686053
+    m_Key: hint_settings_game-editor-selection-collider-opacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686054
+    m_Key: hint_settings_game-editor-selection-collider-opacity-view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686055
+    m_Key: hint_settings_game-editor-gizmos-scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686056
+    m_Key: hint_settings_game-editor-timeline-snap-threshold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686057
+    m_Key: hint_settings_game-editor-timeline-edge-handle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686058
+    m_Key: hint_settings_game-editor-timeline-loop-global
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686059
+    m_Key: hint_settings_game-editor-timeline-loop-local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686060
+    m_Key: hint_settings_game-editor-interface-dirty-field-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686061
+    m_Key: hint_settings_game-editor-interface-rotation-unit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686062
+    m_Key: hint_settings_game-editor-interface-log-clamps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686063
+    m_Key: enum_angle-display-unit_radians
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24985948633686064
+    m_Key: enum_angle-display-unit_degrees
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24986342030041088
+    m_Key: settings_game-editor_savings_title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

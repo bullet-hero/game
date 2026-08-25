@@ -100,7 +100,7 @@ namespace BH.Services.GameEditor.Services
         public UniTask ExportToLibrary(PrefabId prefabId, CancellationToken token = default)
         {
             var prefab = _gameData.Level.Resources.Prefabs[prefabId];
-            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
+            var format = _gameData.Settings.GameEditor.Serialization.ResourcesMode;
             return _prefabLibrary.SavePrefab(prefab.Copy(), format, token);
         }
     }

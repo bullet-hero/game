@@ -225,7 +225,7 @@ namespace BH.Services.GameEditor.Services
             using var session = _loading.Begin(LoadingStage.Reading);
 
             var info = _gameData.MetaInfo;
-            var maxFiles = _gameData.Settings.GameEditor.MaxAutosaveFiles;
+            var maxFiles = _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles;
 
             try
             {

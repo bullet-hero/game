@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Services/GameEditor
+﻿# CLAUDE.md — Assets/Code/Services/GameEditor
 
 This file is scoped to `Services.GameEditor` (asmdef), the VContainer scope + UI Toolkit screens
 for the **in-game level editor** (not a Unity Editor extension — see root CLAUDE.md's "In-game
@@ -22,7 +22,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `EditorEntryPoint.cs` — `IAsyncStartable`, shows `EditorView` + `EditorSettingsView` on scope start,
   and claims `GameEditor`'s `ValueClampReporter` for the editor's lifetime: `Sink` is repointed at
   `UserLogger.Warn` so a clamped field reports into the console the author already has open, and
-  `Enabled` comes from `EditorSettings.LogValueClamps`. Both are restored on `Dispose` — the static
+  `Enabled` comes from `GameEditorSettings.Interface.LogValueClamps`. Both are restored on `Dispose` — the static
   outlives the scope, and leaving it pointing at a disposed `UserLogger` would make the next screen's
   first clamp report into a dead object (same reset-on-Dispose shape as `EditorAudioMuteService`).
 
@@ -370,7 +370,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   its own drawn shape OR its collider, everything else (and a shape carrying neither) answers with
   its rect, skipping inactive objects, and handing back the stack already sorted front to back. It
   was whole-rect for everything until the shape library made a rect mostly padding; the author can
-  ask for that back with `GameEditorSettings.PickInvisibleAABB` (off by default), which
+  ask for that back with `GameEditorSettings.Selection.PickInvisibleAABB` (off by default), which
   `SelectionService.Process` reads per click. `SelectionData` owns only the WALK through that stack: a second
   click at the same point steps one deeper, and it steps only when the point AND the set of objects
   under it are both unchanged — a click elsewhere, or a stack that moved on under a still cursor,
@@ -615,7 +615,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   which was the one way the status button could disagree with what was actually selected.
   **`IsActive` and `IsMultiSelectNow` are different questions and must not be conflated.** `IsActive`
   is the mode itself; `IsMultiSelectNow` is whether it applies to the click happening *right now*,
-  which under `GameEditorSettings.MultiSelectRequiresHold` (default **on**) additionally needs Ctrl
+  which under `GameEditorSettings.Selection.MultiRequiresHold` (default **on**) additionally needs Ctrl
   held at that instant. Releasing Ctrl turns the second false **without leaving the mode or clearing
   anything** - what was picked stays picked, only the next plain click replaces it; turning the
   setting OFF makes the mode apply on its own, so an ordinary click adds instead of replacing.
@@ -644,7 +644,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `PrefabLibraryService`). `LevelPrefabsService` differs from Theme/Effect/Shape: prefabs have no
   game-defined preset tier ("prefabs are always per-level authored data"), so `AddFromLibrary`/
   `ExportToLibrary` are its only bridge to reuse across levels. **`ExportToLibrary` takes no format
-  argument** — all four read `GameEditorSettings.ResourcesSerializeMode` themselves, since the wire
+  argument** — all four read `GameEditorSettings.Serialization.ResourcesMode` themselves, since the wire
   format is one device-wide preference rather than a per-export decision. That is why the resource
   rows no longer carry an `export-format` dropdown each (four `Level*Item.uxml` templates and the
   four views' `== "Bson" ? Bson : Json` ternaries went with them — see `Core`'s
@@ -660,8 +660,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   (`editor-player-active`) is **also the input-ownership switch**: creating the avatar claims every
   viewport touch (see `EditorInputCameraView` above), emits `TouchOwnershipChanged` for `EditorView`'s
   on-screen notice, and drops the gizmo mode to `None` (gated by
-  `GameEditorSettings.GizmosResetOnPlayer` — handles that cannot be grabbed are worse than no handles).
-  The toggle's starting state is `GameEditorSettings.PlayerActiveDefault`, seeded per platform into a
+  `GameEditorSettings.Player.ResetGizmos` — handles that cannot be grabbed are worse than no handles).
+  The toggle's starting state is `GameEditorSettings.Player.ActiveDefault`, seeded per platform into a
   fresh settings file by `RootEntryPoint`/`InputPlatformRules.GetDefaultPlayerActive` (off on mobile)
   and the author's own from then on. Claims are released on `Dispose`, same shape as the service's
   existing `ClaimKeys`/`OverrideHoldButton` pair.
@@ -984,14 +984,14 @@ paused (`BaseInframeService`).
   lines are on screen right now is the current VIEW (`Services/GridModeService`, session state, off
   by default, toggled by `viewport-grid` in the input panel and by the `Toggle Viewport Grid`
   command). How the grid LOOKS when it is up describes how the author works, so it is remembered:
-  `GameEditorSettings.GridSize` (default `1`, floored at `ValueRules.MinGridSize`) and
-  `GameEditorSettings.GridOpacity` (default `0.25`, `[0,1]`) — both per-device `settings.json`,
+  `GameEditorSettings.Grid.Size` (default `1`, floored at `ValueRules.MinGridSize`) and
+  `GameEditorSettings.Grid.Opacity` (default `0.25`, `[0,1]`) — both per-device `settings.json`,
   both edited in Settings > Game Editor.
 - **Virtualization is the whole implementation** (`Utils/GridMath`, `Tests/GridMathTests`): the grid
   is infinite and only its intersection with the camera rect exists as objects, so the line count
   follows the SCREEN and panning across ten thousand cells allocates nothing after the first frame.
   A line's world position is its index times the cell, never an accumulated sum. Past
-  `EditorSettings.GridMaxLinesPerAxis` the grid **switches itself off entirely** rather than being
+  `EditorSettings.World.GridMaxLinesPerAxis` the grid **switches itself off entirely** rather than being
   thinned: at that zoom the cells are thinner than a pixel, where more lines is less information for
   more overdraw. One axis failing drops both — half a grid reads as a bug, not as a limit.
 - **The HUE is never authored: it is the inverse of the camera background of the CURRENT FRAME**
@@ -1025,7 +1025,7 @@ render objects like the grid and the gizmos, and both drawing while playback is 
 
 - **Per selection** (`SelectionColliderOverlayService`): the collider of every selected object, at
   the louder of the two opacities. **Off by default**, behind the one preference here that starts
-  false — `GameEditorSettings.PreviewColliderOnSelect` (Settings > Game Editor). It is a preference
+  false — `GameEditorSettings.Selection.PreviewColliderOnSelect` (Settings > Game Editor). It is a preference
   rather than a session toggle for `GridSize`'s reason (it describes how the author works), and it
   starts off because the fill covers the object they have just picked and are about to work on.
 - **The whole frame, behind a session toggle** (`ColliderViewModeService` + `ColliderOverlayService`,
@@ -1051,7 +1051,7 @@ render objects like the grid and the gizmos, and both drawing while playback is 
   one `LayerPolicy` slot per fill rather than the grid's single shared layer: translucent fills at an
   equal z pick their own draw order and flicker.
 - **Off-screen fills are culled and the count is capped.** Culling is against the camera rect, so the
-  count follows the SCREEN (the grid's rule); past `EditorSettings.ColliderViewMaxObjects` the mode
+  count follows the SCREEN (the grid's rule); past `EditorSettings.World.ColliderViewMaxObjects` the mode
   switches ITSELF off with a message rather than drawing some of them — a partial answer to "where
   are all the colliders" reads as a complete one. That cap sits inside
   `ResourceSettings.InframeCapacity`, which is shared with every other overlay here; raising one
@@ -1109,7 +1109,7 @@ adding any gesture to this screen.
   - **A hold opens the menu on every pointer, mouse included.** It used to be the finger's secondary
     press and only that (`ResolveHold` answered `None` for a mouse and a pen, on the grounds that a
     second, slower way in opens a menu on every paused drag); the gesture is now the same on a phone
-    and on a desktop, and that cost is real - `EditorSettings.LongPressDelay` and
+    and on a desktop, and that cost is real - `GameEditorSettings.Selection.LongPressDelay` and
     `LongPressMoveThreshold` are the two numbers it is tuned by. The one exception is a held FINGER
     in the viewport while the preview avatar exists; a mouse keeps its hold there, since the avatar
     takes the secondary button and the hold is then the only way into that surface's menu.
@@ -1204,7 +1204,7 @@ matrix math.
   Each mode's geometry constants sit in their own `#region` deliberately, so tuning Position's arrow
   length can't disturb Scale's numbers. Every `Build*` takes a `sizeMultiplier` that
   `GizmosOverlayService` recomputes each `Tick` from the camera's `orthographicSize` +
-  `EditorSettings.GizmoScaleModifier`, keeping constant **on-screen** size at any zoom.
+  `GameEditorSettings.Gizmos.Scale`, keeping constant **on-screen** size at any zoom.
 
 ## Generators (no UI is written per generator — read this before adding one)
 
@@ -1234,7 +1234,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
   current framerate beside its target), which is why `GeneratorsView.Select` calls
   `GeneratorExternalInputsService.Fill` **before** `Build`: a control reads its value once, at
   creation, so filling afterwards would leave the author looking at a default. Returns a
-  `GeneratorForm` the caller disposes; typed fields commit debounced through `AsyncRunner`+`EditorSettings.DirtyFieldDelay`,
+  `GeneratorForm` the caller disposes; typed fields commit debounced through `AsyncRunner`+`GameEditorSettings.Interface.DirtyFieldDelay`,
   toggles/dropdowns commit instantly, and every commit re-runs the `Visible` predicates (one field
   can show/hide another).
   **Every editor writes through `GeneratorForm.Write(fieldName, value)`, never `FieldInfo.SetValue`
@@ -1285,7 +1285,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - `ViewsUnmanaged/EditorCreateLevelView.cs` — the same treatment for `Level` generators: preset
   buttons come from `GeneratorRegistry.OfKind(GeneratorKind.Level)`, parameters from the same
   auto-form. The two file-format dropdowns stay hand-written (they describe how the level is
-  *written*, not what is generated); both start on `GameEditorSettings.LevelSerializeMode` and stay
+  *written*, not what is generated); both start on `GameEditorSettings.Serialization.LevelMode` and stay
   overridable for this one creation — the setting is the author's usual answer, not a lock.
 - `Services/GeneratorExternalInputsService.cs` — the host half of
   `GeneratorRequirements.ExternalAnalysis`. A generator declares *what* it needs by implementing one
@@ -1399,7 +1399,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
   (`InspectorRectView`'s name/frame fields, `LevelMetadataView`, `BaseLevelResourceView`'s Add
   button) — always read the *field's own current `.value`*, not the event's payload, since UI
   Toolkit's `ChangeEvent<T>` is pooled and reset by the time a debounced callback runs.
-  `EditorSettings.DirtyFieldDelay` is the shared delay.
+  `GameEditorSettings.Interface.DirtyFieldDelay` is the shared delay.
 - **`UIFocusUtils.IsEditingText(root)`** (now `BH.Services.Shared.Utils`) must guard any polled
   shortcut handler (Delete, Space, digits 1-7, ...) that isn't itself routed through UI Toolkit
   focus, or it fires while the author is typing in an unrelated text field. The `Cancel` action is
@@ -1485,7 +1485,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
   stop being derived from the id) is invisible to it and is covered by the `LevelEditor.AnyApplied` /
   `PlayerService.LevelInitialized` subscriptions that invalidate it outright. Extend both together.
 - **Inframes are OFF, and it is a preference rather than a panel toggle.**
-  `GameEditorSettings.RenderInframes` (SDK, per-device `settings.json`, default false) decides
+  `GameEditorSettings.Interface.RenderInframes` (SDK, per-device `settings.json`, default false) decides
   whether the objects an effect SPAWNS get rows of their own - engine-owned rows that cannot be
   selected or edited and that appear and vanish on their own as the playhead moves, i.e. a
   diagnostic view of the simulation rather than the content the tree exists to navigate. It used to
@@ -1517,7 +1517,7 @@ adding a generator means adding a class in the SDK and nothing at all here.
   take no range at all yet), `InspectorRectView`'s Layer, `InspectorEventKeyScreenLimitView`,
   `InspectorEventKeyCameraShakeView`, `InspectorEffectCoreView`/`ConfigView`.
 - **Rotation is stored/processed in radians everywhere except the UI boundary** — only
-  `InspectorKeyRotationView` (via `Utils/AngleUnits`) converts to/from `EditorSettings.RotationDisplayUnit`.
+  `InspectorKeyRotationView` (via `Utils/AngleUnits`) converts to/from `GameEditorSettings.Interface.RotationDisplayUnit`.
 - Selection border/camera-bounds overlays (`InframeSelectionService`, `InframeCameraRectService`)
   subclass `BaseInframeService` (`Services.Root.Utils`) and read `defaults.xxx` as the fallback for
   zero-keyframe slices — see root CLAUDE.md's note on empty keyframe collections being valid data.

@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyPositionView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-position-foldout",
-                new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, text,
+                new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text,
                     ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Position"),
                 typeof(OpKeyPositionValue), editor, operationPool, gameData, Names.Position) { }
 

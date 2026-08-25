@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core.Utils;
+using BH.SDK.Models.SettingGroups.GameEditor;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Settings;
@@ -61,6 +62,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CameraDragViewportSettings _settings;
         private readonly MultiSelectModeService _multiSelectMode;
         private readonly EditorSettings _editorSettings;
+        private readonly GameData _gameData;
+
+        // Read per gesture rather than cached, and that is deliberate: these are the author's own
+        // preferences, so a change made in Settings has to reach the very next drag rather than the
+        // next time the editor is opened. Nothing here is hot enough for a property lookup to matter.
+        private EditorCameraSettings CameraSettings => _gameData.Settings.GameEditor.Camera;
 
         // A finger has no modifier key, so without this there is no way into multi-select mode from
         // the canvas at all - the hierarchy and the timelines would be the only entry points, and
@@ -112,7 +119,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public EditorInputCameraView(Camera camera, PanelSettings panelSettings,
             CameraDragViewportSettings settings, MultiSelectModeService multiSelectMode, EditorSettings editorSettings,
-            VisualElement viewportPanel, VisualElement root) : base(root)
+            GameData gameData, VisualElement viewportPanel, VisualElement root) : base(root)
         {
             _camera = camera;
             _panelSettings = panelSettings;
@@ -120,6 +127,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _settings = settings;
             _multiSelectMode = multiSelectMode;
             _editorSettings = editorSettings;
+            _gameData = gameData;
 
             _pool = ObjectPoolFactory.CreateDefault<Entry>(MaxPointers);
             _entries = new Dictionary<int, Entry>(MaxPointers);
@@ -137,7 +145,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // the three roles), so it is watched separately rather than folded into the pointer state
             // machine - a press with no role must stay out of it, since every mouse button shares one
             // pointerId and an entry made for this one would block the next real press.
-            _secondaryPress = new SecondaryPressGesture(Root, _editorSettings.LongPressMoveThreshold,
+            _secondaryPress = new SecondaryPressGesture(Root, _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold,
                 OnSecondaryPress);
 
             _camera.transform.position = _settings.DefaultPosition;
@@ -217,7 +225,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var viewport = ResolveViewportRect();
             var height = CameraMath.CalculateContainHeightViewport(size, _camera.aspect, viewport) * margin;
 
-            var orthographicSize = math.clamp(height * 0.5f, _settings.MinSize, _settings.MaxSize);
+            var orthographicSize = math.clamp(height * 0.5f, CameraSettings.MinSize, CameraSettings.MaxSize);
             var halfSize = new float2(orthographicSize * _camera.aspect, orthographicSize);
             var position = CameraMath.CalculateViewportCenterPosition(center, halfSize, viewport);
 
@@ -307,7 +315,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             CancelLongPress(); // a second pointer is a pinch, never a hold
             if (_entries.Count == 1 && entry.Selects && !entry.Claimed)
                 _longPress = Root.schedule.Execute(() => FireLongPress(entry))
-                    .StartingIn((long)(_editorSettings.LongPressDelay * 1000f));
+                    .StartingIn((long)(_gameData.Settings.GameEditor.Selection.LongPressDelay * 1000f));
         }
 
         // A hold is the finger's secondary press, so it opens the menu rather than entering
@@ -357,9 +365,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     if (entry.Claimed || !entry.Pans) break;
 
                     var delta = entry.LocalPosition - entry.StartLocalPosition;
-                    var invertMultiplier = _settings.InvertMultiplier;
-                    delta.x *= invertMultiplier.x * _settings.MoveSensitivity.x;
-                    delta.y *= invertMultiplier.y * _settings.MoveSensitivity.y;
+                    var settings = CameraSettings;
+                    var invertMultiplier = settings.Invert ? -1f : 1f;
+                    delta.x *= invertMultiplier * settings.MoveSensitivityX;
+                    delta.y *= invertMultiplier * settings.MoveSensitivityY;
 
                     _camera.transform.position = (_cameraStart + delta).ToVector3();
                     break;
@@ -377,7 +386,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     var oldLocalCenter = _camera.ScreenToLocal2D(_panelSettings, oldScreenCenter);
 
                     var scaleFactor = startDistance / distance;
-                    var newSize = math.clamp(_cameraSize * scaleFactor, _settings.MinSize, _settings.MaxSize);
+                    var newSize = math.clamp(_cameraSize * scaleFactor, CameraSettings.MinSize, CameraSettings.MaxSize);
                     _camera.orthographicSize = newSize;
 
                     var screenCenter = GetScreenPosition(entries.entry1, entries.entry2);
@@ -478,11 +487,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnWheel(WheelEvent e)
         {
             var delta = e.delta.y;
-            var scrollMultiplier = 1f + delta * _settings.WheelMultiplier;
+            var settings = CameraSettings;
+            var scrollMultiplier = 1f + delta * settings.WheelMultiplier;
             var newSize = math.clamp(_camera.orthographicSize * scrollMultiplier,
-                _settings.MinSize, _settings.MaxSize);
+                settings.MinSize, settings.MaxSize);
 
-            if (_settings.ZoomToMouse)
+            if (settings.ZoomToMouse)
             {
                 var lastScreenWorldPosition = Root.LocalToWorld(e.mousePosition);
                 var lastWorldPosition = _camera.ScreenToLocal2D(_panelSettings, lastScreenWorldPosition);

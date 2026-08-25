@@ -104,8 +104,8 @@ namespace BH.Services.GameEditor.Services
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var multiplier = ComputeSizeMultiplier();
-            var thickness = _settings.InframeSelectionLineThickness * multiplier;
-            var step = _settings.InframeSelectionLineStepLength * multiplier;
+            var thickness = _settings.World.InframeSelectionLineThickness * multiplier;
+            var step = _settings.World.InframeSelectionLineStepLength * multiplier;
 
             Reconcile(thickness, step, ref levelState, ref levelFrameState);
 
@@ -158,8 +158,8 @@ namespace BH.Services.GameEditor.Services
             _endpointBuffer.Clear();
             CollectEndpoints(frameId, thickness, step, ref levelFrameState, _endpointBuffer);
 
-            var colorA = _settings.MarchingLineColorA;
-            var colorB = _settings.MarchingLineColorB;
+            var colorA = _settings.World.MarchingLineColorA;
+            var colorB = _settings.World.MarchingLineColorB;
 
             foreach (var strip in _endpointBuffer)
             {
@@ -180,8 +180,8 @@ namespace BH.Services.GameEditor.Services
             _endpointBuffer.Clear();
             CollectEndpoints(objectId, thickness, step, ref levelFrameState, _endpointBuffer);
 
-            var colorA = _settings.MarchingLineColorA;
-            var colorB = _settings.MarchingLineColorB;
+            var colorA = _settings.World.MarchingLineColorA;
+            var colorB = _settings.World.MarchingLineColorB;
 
             if (_endpointBuffer.Count != lines.Count)
             {

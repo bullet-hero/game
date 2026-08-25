@@ -21,7 +21,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorEventKeyCameraZoomView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-camerazoom-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinZoom, ValueRules.MaxZoom), "Camera.Zoom"),
+                new FloatValueView(settings.Templates.FloatValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinZoom, ValueRules.MaxZoom), "Camera.Zoom"),
                 typeof(OpCameraKeyZoomValue), editor, operationPool, gameData) { }
 
         protected override List<ZoomKey> GetKeyframes(Level level) => level.Game.CameraEvents.Zooms;

@@ -111,9 +111,9 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var curveYRow = CreateCurveRow(OnCurveYEditClicked, _foldout);
             _curveYRow = curveYRow.row; _curveYSummary = curveYRow.summary;
 
-            var scaleARow = CreateVector2Row("Scale", settings, _foldout, _loc);
+            var scaleARow = CreateVector2Row("Scale", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _scaleARow = scaleARow.row; _scaleALabel = scaleARow.label; _scaleAView = scaleARow.view;
-            var scaleBRow = CreateVector2Row("Scale B", settings, _foldout, _loc);
+            var scaleBRow = CreateVector2Row("Scale B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _scaleBRow = scaleBRow.row; _scaleBView = scaleBRow.view;
 
             _typeChoices.Register().AddTo(_disposables);
@@ -142,14 +142,14 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             parent.Add(row);
             return (row, summary);
         }
-        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, VisualElement parent, ILocalizedText loc)
+        private static (VisualElement row, Label label, Vector2ValueView view) CreateVector2Row(string label, EditorSettings settings, float dirtyFieldDelay, VisualElement parent, ILocalizedText loc)
         {
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
             var labelElement = new Label(label);
             labelElement.AddToClassList("text1");
             row.Add(labelElement);
-            var view = new Vector2ValueView(settings.Vector2ValueViewTemplate, settings.DirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Scale") { style = { flexGrow = 1 } };
+            var view = new Vector2ValueView(settings.Templates.Vector2ValueView, dirtyFieldDelay, loc, ValueRange.Unbounded, "Effect.Scale") { style = { flexGrow = 1 } };
             row.Add(view);
             parent.Add(row);
             return (row, labelElement, view);

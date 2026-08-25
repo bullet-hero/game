@@ -57,13 +57,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active.AddToClassList("toggle1");
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.Bloom.IntensityMin, PostProcessingRules.Bloom.IntensityMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "Bloom.Intensity");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "Bloom.Intensity");
             binder.Bind(_intensity, "field_common_intensity", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
             _scatter = new BoundedFieldRow(loc.Get("field_common_scatter"),
                 ValueRange.Of(PostProcessingRules.Bloom.ScatterMin, PostProcessingRules.Bloom.ScatterMax),
-                settings.MaxSliderSpan, settings.DirtyFieldDelay, "Bloom.Scatter");
+                settings.Inspector.MaxSliderSpan, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, "Bloom.Scatter");
             binder.Bind(_scatter, "field_common_scatter", static (element, text) => ((BoundedFieldRow)element).SetLabel(text));
-            _color = new Color4ValueView(settings.Color4ValueViewTemplate, settings.ColorWheelViewTemplate, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _color = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_intensity);
             _foldout.Add(_scatter);

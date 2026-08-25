@@ -277,10 +277,10 @@ namespace BH.Services.GameEditor.Views
             _viewportGrid = root.Q<Button>("viewport-grid");
             _viewportColliders = root.Q<Button>("viewport-colliders");
 
-            _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.PlayEnable,
-                _editorSettings.PlayDisable);
-            _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.EditorMuteEnable,
-                _editorSettings.EditorMuteDisable);
+            _playButton = new ToggleImageButtonWrapper(root.Q<Button>("toggle-play"), _editorSettings.Icons.PlayEnable,
+                _editorSettings.Icons.PlayDisable);
+            _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.Icons.EditorMuteEnable,
+                _editorSettings.Icons.EditorMuteDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
             _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
             _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),

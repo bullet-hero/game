@@ -145,8 +145,8 @@ namespace BH.Services.GameEditor.Timelines
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
             PlayData playData, PlayerService playerService, ContextMenuView contextMenu,
             EditorAvatarService avatar, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, avatar, settings.TimelineConfig,
-                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _keySelection = keySelection;
@@ -159,22 +159,22 @@ namespace BH.Services.GameEditor.Timelines
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
-            _laneLinesDrawer = new LaneLinesDrawer(settings.LocalLaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.LocalTimelineItemsDrawerConfig, this)
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LocalLaneLines);
+            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.LocalItems, this)
             {
                 // Every item here is a point, so no IsPointItem predicate - see PointWidthPx.
-                PointWidthPx = settings.LocalTimelineItemsDrawerConfig.laneHeight,
+                PointWidthPx = settings.Timeline.LocalItems.laneHeight,
             };
-            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
-            _laneTextDrawer = new LaneTextDrawer(settings.LocalLaneTextDrawerConfig, this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 0);
-            _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LocalLaneText, this);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
+            _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             // Rebased into the bound thing's own span, exactly like the markers above it: a beat the
             // selection cannot reach does not exist on this timeline.
             _beats = new TimelineBeatBinding(gameData, toolMode);
-            _beatGridDrawer = new BeatGridDrawer(settings.BeatGridDrawerConfig, _beats);
+            _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
 
             _content = Root.Q<VisualElement>("local-timeline-content");
             _placeholder = Root.Q<VisualElement>("local-timeline-placeholder");
@@ -618,7 +618,7 @@ namespace BH.Services.GameEditor.Timelines
             _keySelection.OnRemove.Subscribe(OnKeySelectionRemove).AddTo(Disposables);
         }
 
-        // Vertical drag is disabled at the drawer level (EditorSettings.LocalTimelineItemsDrawerConfig
+        // Vertical drag is disabled at the drawer level (EditorSettings.Timeline.LocalItems
         // .allowVerticalDrag = false) - lanes here are field tracks, not something a keyframe can
         // move between - so drag.deltaLane is always 0 here and only Frame ever needs applying.
         private void OnItemsDragged((int[] ids, int deltaFrame, int deltaLane) drag)
@@ -849,7 +849,7 @@ namespace BH.Services.GameEditor.Timelines
         string ITimelineItemsSource.GetItemText(int id) => string.Empty; // points don't show inline text in this pass
         Color? ITimelineItemsSource.GetItemTint(int id) =>
             _items.TryGetValue(id, out var item) && item.Lane < _laneIsPrefabRelated.Length && _laneIsPrefabRelated[item.Lane]
-                ? _editorSettings.PrefabItemTintColor : null;
+                ? _editorSettings.Timeline.PrefabItemTintColor : null;
 
         // ==================== ITimelineLaneSource ====================
 

@@ -69,7 +69,7 @@ namespace BH.Services.GameEditor
             _previousClampEnabled = ValueClampReporter.Enabled;
 
             ValueClampReporter.Sink = _userLogger.Warn;
-            ValueClampReporter.Enabled = _settings.LogValueClamps;
+            ValueClampReporter.Enabled = _gameData.Settings.GameEditor.Interface.LogValueClamps;
         }
 
         public void Dispose()

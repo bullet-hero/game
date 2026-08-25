@@ -81,7 +81,7 @@ namespace BH.Services.GameEditor.Services
             _levelEditor.Execute(operation, _gameData);
         }
         // The wire format is read here rather than taken as an argument: it is one device-wide
-        // preference (GameEditorSettings.ResourcesSerializeMode), not a per-export decision, so the
+        // preference (GameEditorSettings.Serialization.ResourcesMode), not a per-export decision, so the
         // resource rows that used to carry a dropdown each no longer have one to pass down.
 
         /// <summary> Exports a shape from the current level into the device library. Throws if a
@@ -89,7 +89,7 @@ namespace BH.Services.GameEditor.Services
         public UniTask ExportToLibrary(ShapeId shapeId, CancellationToken token = default)
         {
             var shape = _gameData.Level.Resources.CompositeShapes[shapeId];
-            var format = _gameData.Settings.GameEditor.ResourcesSerializeMode;
+            var format = _gameData.Settings.GameEditor.Serialization.ResourcesMode;
             return _shapeLibrary.SaveShape(shape.Copy(), format, token);
         }
     }

@@ -182,7 +182,7 @@ namespace BH.Services.GameEditor.Inspector
                 ? anyCollision
                 : false;
             _collisionActive.style.backgroundImage = collisionOn
-                ? EditorSettings.CollisionEnable : EditorSettings.CollisionDisable;
+                ? EditorSettings.Icons.CollisionEnable : EditorSettings.Icons.CollisionDisable;
             MixedValueUI.Set(_collisionActive,
                 !MixedValue.AllEqual(objects, o => o.ColliderId.IsEnabled()));
 

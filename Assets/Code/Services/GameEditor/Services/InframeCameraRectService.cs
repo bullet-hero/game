@@ -29,10 +29,10 @@ namespace BH.Services.GameEditor.Services
 
         protected override void Create(ref LevelState levelState)
         {
-            var thickness = _editorSettings.InframeCameraLineThickness;
-            var step = _editorSettings.InframeCameraLineStepLength;
-            var colorA = _editorSettings.MarchingLineColorA;
-            var colorB = _editorSettings.MarchingLineColorB;
+            var thickness = _editorSettings.World.InframeCameraLineThickness;
+            var step = _editorSettings.World.InframeCameraLineStepLength;
+            var colorA = _editorSettings.World.MarchingLineColorA;
+            var colorB = _editorSettings.World.MarchingLineColorB;
 
             // Zero-size placeholders - Update() runs every tick from frame 1 onward and
             // immediately replaces these with the real camera bounds, so we don't depend on
@@ -51,10 +51,10 @@ namespace BH.Services.GameEditor.Services
         }
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
-            var thickness = _editorSettings.InframeCameraLineThickness;
-            var step = _editorSettings.InframeCameraLineStepLength;
-            var colorA = _editorSettings.MarchingLineColorA;
-            var colorB = _editorSettings.MarchingLineColorB;
+            var thickness = _editorSettings.World.InframeCameraLineThickness;
+            var step = _editorSettings.World.InframeCameraLineStepLength;
+            var colorA = _editorSettings.World.MarchingLineColorA;
+            var colorB = _editorSettings.World.MarchingLineColorB;
 
             var edges = GetEdges(levelFrameState.FrameInstances.CameraTransform.HalfSize, thickness);
 

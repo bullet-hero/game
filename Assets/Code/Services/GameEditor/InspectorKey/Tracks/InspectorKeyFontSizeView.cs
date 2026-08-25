@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         public InspectorKeyFontSizeView(VisualElement root, EditorSettings settings,
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-fontsize-foldout",
-                new FloatValueView(settings.FloatValueViewTemplate, settings.DirtyFieldDelay, text, ValueRange.Of(TextRules.MinFontSize, TextRules.MaxFontSize), "FontSize"),
+                new FloatValueView(settings.Templates.FloatValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(TextRules.MinFontSize, TextRules.MaxFontSize), "FontSize"),
                 typeof(OpKeyTextFontSizeValue), editor, operationPool, gameData, Names.FontSize) { }
 
         protected override List<FloatKey> GetKeyframes(RectObject obj) => ((TextObject)obj).FontSizes;

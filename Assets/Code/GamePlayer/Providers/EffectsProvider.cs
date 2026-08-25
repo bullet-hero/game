@@ -156,22 +156,11 @@ namespace BH.GamePlayer.Providers
             _activeTransforms.Dispose();
             if (_root) Object.Destroy(_root.gameObject);
         }
-
-        // Gating Apply rather than construction: the pool is allocated once per session and a user
-        // flipping this mid-session must not pay for rebuilding it. Off means every live instance is
-        // disabled through the ordinary count-down path, so turning it back on re-enables exactly
-        // what the current frame asks for - there is no second "restore" path to keep correct.
-
+        
         /// <summary> Mirrors GraphicsSettings.Effects.Render - false disables every VFX instance and
         /// skips the whole per-frame effect pipeline. </summary>
         public bool Render { get; set; } = true;
-
-        // The effect framerate and scrub window are the settings the SDK calls the main lever for
-        // keeping heavy levels playable on phones, and they reached the pool exactly once, at
-        // construction: EffectTimeData.SetSettings existed and nothing called it, so changing either
-        // in the options screen did nothing until the app restarted. Every live slot carries its own
-        // copy of the pair, hence the sweep.
-
+        
         /// <summary> Re-reads the effect framerate/scrub settings into the default and into every
         /// live slot. Call whenever GraphicsSettings changes. </summary>
         public void SetSettings(GraphicsSettings graphicsSettings)
@@ -255,26 +244,7 @@ namespace BH.GamePlayer.Providers
             }
             _currentCount = count;
         }
-
-        // EffectCoreState.render is handled HERE and never pushed into the graph - see the block in
-        // EffectMath.GetEffectCore for why (it drove the `alive` attribute, so false meant spawning
-        // dead particles forever, which this device's driver refused). A slot that draws nothing is a
-        // disabled slot: it costs no spawn, no simulation, no property push and no draw, which is
-        // strictly more than the graph flag ever saved.
-        //
-        // Hiding is deliberately NOT the same operation as handing the slot to another object.
-        // Folding the two together (Disable clearing the ObjectId, Enable calling Reinit) made a
-        // per-frame Render flag - a strobe, which is ordinary authored content here - cost two
-        // Reinits, a full property re-push and a replay from zero EVERY frame. Since the graph is
-        // paused and disabled it stands exactly where it was left, so a slot coming back needs
-        // nothing but its enabled bit: the missed time is caught up by the ordinary forward walk,
-        // and RenderEffectSimulateJob leaves a hidden slot's CurrentTime alone so the two stay in
-        // step. Only AcquireSlot/ReleaseSlot - a slot changing hands - reset identity and time.
-        //
-        // This does NOT break the count-driven pool convention - the active range stays dense and
-        // _activeTransforms keeps every slot of it, so an invisible effect still tracks its object
-        // and comes back in place.
-
+        
         /// <summary> Mirrors each active slot's authored Render flag onto the VisualEffect component
         /// itself, hiding and showing whole pool slots inside the active range. </summary>
         private void SyncRender(ref LevelFrameState state)

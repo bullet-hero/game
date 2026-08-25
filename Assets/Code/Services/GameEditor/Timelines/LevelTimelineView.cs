@@ -86,8 +86,8 @@ namespace BH.Services.GameEditor.Timelines
             PlayerService playerService, ContextMenuView contextMenu, EditorAvatarService avatar,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
             EditorCommandRegistry commands, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, avatar, settings.TimelineConfig,
-                settings.TimelineSnapThresholdPx, settings.LongPressMoveThreshold, root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -101,19 +101,19 @@ namespace BH.Services.GameEditor.Timelines
             _selectionReveal = selectionReveal;
             _commands = commands;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.FrameLinesDrawerConfig);
-            _laneLinesDrawer = new LaneLinesDrawer(settings.LaneLinesDrawerConfig);
-            _itemsDrawer = new TimelineItemsDrawer(settings.TimelineItemsDrawerConfig, this, null,
-                settings.TimelineEdgeHandlePx);
-            _frameTextDrawer = new FrameTextDrawer(settings.FrameTextDrawerConfig);
-            _laneTextDrawer = new LaneTextDrawer(settings.LaneTextDrawerConfig, this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.TimeArrowDrawerConfig, 42);
-            _markersDrawer = new MarkersDrawer(settings.MarkersDrawerConfig, this);
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
+            _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this, null,
+                gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 42);
+            _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             // Level frames ARE this timeline's frames, so the grid needs no conversion either - see
             // LocalTimelineView for the one where it does.
             _beats = new TimelineBeatBinding(gameData, toolMode);
-            _beatGridDrawer = new BeatGridDrawer(settings.BeatGridDrawerConfig, _beats);
+            _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
         }
 
         protected override void InitializeImpl()
@@ -184,8 +184,8 @@ namespace BH.Services.GameEditor.Timelines
             _objectIdToTimelineId.Clear();
             _prefabTaggedIds.Clear();
 
-            var minLane = _editorSettings.DefaultMinLayer;
-            var maxLane = _editorSettings.DefaultMaxLayer;
+            var minLane = _editorSettings.Timeline.DefaultMinLayer;
+            var maxLane = _editorSettings.Timeline.DefaultMaxLayer;
 
             // Prefab-sourced tagging (see GetItemTint): a placement's own id, plus every id it
             // materialized (its ObjectIds.Values) - collected in its own pass since a placement can
@@ -657,7 +657,7 @@ namespace BH.Services.GameEditor.Timelines
         Color? ITimelineItemsSource.GetItemTint(int id)
         {
             return _bindings.TryGet(id, out var objectId) && _prefabTaggedIds.Contains(objectId)
-                ? _editorSettings.PrefabItemTintColor
+                ? _editorSettings.Timeline.PrefabItemTintColor
                 : null;
         }
 
