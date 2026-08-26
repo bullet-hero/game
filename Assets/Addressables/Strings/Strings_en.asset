@@ -11447,6 +11447,56 @@ MonoBehaviour:
     m_Localized: Saving
     m_Metadata:
       m_Items: []
+  - m_Id: 25060421261058048
+    m_Localized: Bot Steers The Player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612480
+    m_Localized: Show What The Bot Sees
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612481
+    m_Localized: Clearance Field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612482
+    m_Localized: Chosen Target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612483
+    m_Localized: Reach Rings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612484
+    m_Localized: Hands the preview player over to the bot instead of to you. It plays
+      by the same rules - it takes damage and it can be cornered - and it keeps working
+      at any playback speed, backwards included. Right after a scrub it plays worse
+      for a moment while it rebuilds what it knows about the future
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612485
+    m_Localized: The master switch for the bot's diagnostic overlays. Off by default.
+      Everything under it is on, so opening this shows the whole picture at once
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612486
+    m_Localized: Draws how much room the bot believes each part of the screen has,
+      worst case over everything it can see ahead. Red is a place it expects to be
+      hit. Nothing is drawn where it considers itself safe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612487
+    m_Localized: Draws the point the bot is currently heading for. It sticks to a
+      choice until a clearly better one appears, so a target that stops moving is
+      the bot being satisfied rather than stuck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612488
+    m_Localized: Draws how far the bot believes it can get before the end of the
+      window it plans over - the inner ring by walking, the outer one by spending
+      the dash. It never picks a target outside them
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

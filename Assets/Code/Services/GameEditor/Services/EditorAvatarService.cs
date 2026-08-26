@@ -49,6 +49,14 @@ namespace BH.Services.GameEditor.Services
         /// <summary> Whether the preview player starts switched on. </summary>
         public bool ActiveDefault => GameData.Settings.GameEditor.Player.ActiveDefault;
 
+        // What the preview player's toggle currently MEANS: the author steering, or the bot. Read
+        // live off GameData rather than latched, exactly as MultiRequiresHold is - it is a
+        // preference of the person editing and has to take effect without recreating the avatar.
+
+        /// <summary> Whether the preview player is being driven by the bot. </summary>
+        protected override bool BotActive
+            => Active && GameData.Settings.GameEditor.Player.BotControl;
+
         /// <summary> Whether the viewport's touches currently belong to the avatar, and when that
         /// changes. Consumed by EditorView, which says so on screen. </summary>
         public IObservable<bool> TouchOwnershipChanged => _touchOwnershipChanged;
@@ -80,8 +88,8 @@ namespace BH.Services.GameEditor.Services
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
             LevelPlayer player, InframeAvatarService inframeAvatar, ControlService controls,
             GizmosInputService gizmosInput, GizmosModeService gizmosMode,
-            EditorInputCameraView inputCamera, VisualElement inputPanel)
-            : base(playerService, gameData, keybindings, player, inframeAvatar, controls)
+            EditorInputCameraView inputCamera, VisualElement inputPanel, BotService bot)
+            : base(playerService, gameData, keybindings, player, inframeAvatar, controls, bot)
         {
             Controller = new AvatarController(settings, gameData, player, gameCycleService);
             _settings = settings;
@@ -197,11 +205,13 @@ namespace BH.Services.GameEditor.Services
             Controller.RunData.avatarPosition = float2.zero;
             if (Active) CreateAvatar();
         }
+
         protected override void OnLevelStopped()
         {
             Player.OverlapDetectionProvider.UpdateOverlap(float2.zero, 0f);
             if (HasAvatar) DestroyAvatar();
         }
+
         protected override void OnLevelSimulated(bool frameChanged)
         {
             if (!HasAvatar) return;
@@ -210,7 +220,14 @@ namespace BH.Services.GameEditor.Services
 
             var radius = Controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;
             Controller.RunData.avatarPosition = ClampToCameraView(Controller.RunData.avatarPosition, radius);
-            Player.OverlapDetectionProvider.UpdateOverlap(Controller.RunData.avatarPosition, radius);
+
+            // Same i-frame gate the game screen carries - see GameAvatarService. The visible cost is
+            // this screen's own: ColliderOverlayService collects the player's circle from
+            // OverlapDetectionProvider.CircleData, so the player's collider fill blinks off across a
+            // dash. That is the honest picture of what the collision pass is testing, and the only
+            // on-screen tell that i-frames exist at all.
+            Player.OverlapDetectionProvider.UpdateOverlap(Controller.RunData.avatarPosition,
+                Controller.InInvulnerability ? 0f : radius);
 
             // Stored back on purpose - AvatarData is a struct and SetRun writes its own per-frame
             // bookkeeping into it (see InframeAvatarService.GetAvatar).
@@ -231,6 +248,14 @@ namespace BH.Services.GameEditor.Services
         // default, so the ordinary state is no focus at all - see UIFocusUtils.IsFocusOutside.
         private void DriveAvatarGated()
         {
+            // The gate below is about the AUTHOR's hands - it exists so a Shift-click on a hierarchy
+            // row cannot fling the preview player across the canvas - and says nothing about a bot.
+            if (BotActive)
+            {
+                DriveAvatar(Controller);
+                return;
+            }
+
             var input = GetInput(Controller.RunData.avatarPosition, Controller.CollisionRadius,
                 Controller.InDamage);
 
@@ -263,6 +288,7 @@ namespace BH.Services.GameEditor.Services
             if (GameData.Settings.GameEditor.Player.ResetGizmos)
                 _gizmosMode.SetMode(GizmosMode.None);
         }
+
         private void DestroyAvatar()
         {
             InframeAvatar.DestroyAvatar(_avatarId);

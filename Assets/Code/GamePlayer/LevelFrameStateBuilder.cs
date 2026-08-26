@@ -19,29 +19,65 @@ namespace BH.GamePlayer
         {
             _playerSettings = playerSettings;
         }
+
         public void Dispose()
         {
-            
         }
-        
+
+        // The subset of Build that answers "where is everything solid" and nothing else. It exists for
+        // the bot's lookahead, which builds a SECOND frame every few ticks and reads only three things
+        // out of it - which ids are alive, where the camera is, and each object's composed transform,
+        // collider and active mask.
+        //
+        // What it skips and what that costs: the theme (so FrameTheme is stale and every colour
+        // BuildInstancesJob resolves is wrong - unread, since nothing here draws), the player tracks,
+        // the audio pass, the background colour and the whole post-processing pass. Nothing skipped
+        // feeds a global transform or a collider id, which is the entire contract.
+        //
+        // It is additive and removable: Build is untouched, and deleting this method costs the bot
+        // some speed and nothing else. Anything that RENDERS a frame must call Build.
+
+        /// <summary>
+        /// Builds only the geometry of a frame - ids, camera, transforms, colliders. See the note
+        /// above for what is deliberately left stale.
+        /// </summary>
+        public void BuildGeometry(ref LevelFrameState frameState, ref LevelState state, FrameData data)
+        {
+            {
+                var handles = new NativeArray<JobHandle>(2, Allocator.Temp);
+                handles[0] = BuildIds(ref frameState, ref state, data);
+                handles[1] = BuildCamera(ref frameState.FrameInstances, ref state.Camera,
+                    ref state.Settings, data);
+
+                var handle = JobHandle.CombineDependencies(handles);
+                handles.Dispose();
+                handle.Complete();
+            }
+
+            if (!frameState.FrameIds.HasIds) return;
+
+            BuildInstances(ref frameState, ref state, data).Complete();
+            BuildInstancesParenting(ref state, ref frameState).Complete();
+        }
+
         public void Build(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             // Step 1
-            
+
             {
                 var handles = new NativeArray<JobHandle>(4, Allocator.Temp);
                 handles[0] = BuildIds(ref frameState, ref state, data);
                 handles[1] = BuildTheme(ref frameState.FrameTheme, ref state.Themes, data);
                 handles[2] = BuildCamera(ref frameState.FrameInstances, ref state.Camera, ref state.Settings, data);
                 handles[3] = BuildPlayer(ref frameState.FramePlayerData, ref state.Player, ref state.Settings, data);
-            
+
                 var handle = JobHandle.CombineDependencies(handles);
                 handles.Dispose();
                 handle.Complete();
             }
-            
+
             // Step 2
-            
+
             var hasIds = frameState.FrameIds.HasIds;
             var hasAudioIds = frameState.FrameIds.HasAudioIds;
             if (hasIds && hasAudioIds)
@@ -52,7 +88,7 @@ namespace BH.GamePlayer
                     handles[1] = BuildInstances(ref frameState, ref state, data);
                     handles[2] = BuildCameraColor(ref frameState, ref state, data);
                     handles[3] = BuildPostProcessing(ref frameState, ref state, data);
-            
+
                     var handle = JobHandle.CombineDependencies(handles);
                     handles.Dispose();
                     handle.Complete();
@@ -69,7 +105,7 @@ namespace BH.GamePlayer
                     handles[0] = BuildInstances(ref frameState, ref state, data);
                     handles[1] = BuildCameraColor(ref frameState, ref state, data);
                     handles[2] = BuildPostProcessing(ref frameState, ref state, data);
-            
+
                     var handle = JobHandle.CombineDependencies(handles);
                     handles.Dispose();
                     handle.Complete();
@@ -86,7 +122,7 @@ namespace BH.GamePlayer
                     handles[0] = BuildAudio(ref frameState, ref state, data);
                     handles[1] = BuildCameraColor(ref frameState, ref state, data);
                     handles[2] = BuildPostProcessing(ref frameState, ref state, data);
-            
+
                     var handle = JobHandle.CombineDependencies(handles);
                     handles.Dispose();
                     handle.Complete();
@@ -95,17 +131,17 @@ namespace BH.GamePlayer
         }
 
         // Step 1
-        
+
         private JobHandle BuildIds(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildIdsJob
             {
                 Data = data,
-                
+
                 Frame2Id = state.Ids.Frame2Id,
                 Audio2Id = state.Ids.Audio2Id,
                 InframeIds = state.Ids.InframeIds,
-                
+
                 ObjectTypes = state.Instances.ObjectTypes,
                 ShapeInstances = state.ShapeInstances,
 
@@ -114,7 +150,9 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
-        private JobHandle BuildTheme(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, FrameData data)
+
+        private JobHandle BuildTheme(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes,
+            FrameData data)
         {
             var job = new BuildThemeJob
             {
@@ -125,7 +163,9 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
-        private JobHandle BuildEffects(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes, FrameData data)
+
+        private JobHandle BuildEffects(ref NativeReference<ThemeMatrix> frameTheme, ref ThemesGroup themes,
+            FrameData data)
         {
             var job = new BuildThemeJob
             {
@@ -136,7 +176,8 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
-        private JobHandle BuildCamera(ref InstancesFrameGroup frameInstances, ref CameraGroup camera, 
+
+        private JobHandle BuildCamera(ref InstancesFrameGroup frameInstances, ref CameraGroup camera,
             ref SettingsGroup settings, FrameData data)
         {
             var job = new BuildCameraJob
@@ -149,6 +190,7 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
+
         private JobHandle BuildCameraColor(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildCameraColorJob
@@ -162,6 +204,7 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
+
         private JobHandle BuildPlayer(ref NativeReference<PlayerFrameData> framePlayerData,
             ref PlayerGroup player, ref SettingsGroup settings, FrameData data)
         {
@@ -175,6 +218,7 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
+
         private JobHandle BuildPostProcessing(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildPostProcessingJob
@@ -188,9 +232,9 @@ namespace BH.GamePlayer
             var handle = job.Schedule();
             return handle;
         }
-        
+
         // Step 2
-        
+
         private JobHandle BuildAudio(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildAudioJob
@@ -204,40 +248,41 @@ namespace BH.GamePlayer
             var handle = job.Schedule(frameState.FrameIds.AudioTrackCount, constants.jobInnerBatchCount);
             return handle;
         }
+
         private JobHandle BuildInstances(ref LevelFrameState frameState, ref LevelState state, FrameData data)
         {
             var job = new BuildInstancesJob
             {
                 FrameData = data,
                 FrameTheme = frameState.FrameTheme,
-                
+
                 Seed = state.Settings.Seed,
                 Id2ParentId = state.Ids.Id2ParentId,
                 RectInstancesGroup = state.Instances,
                 ShapeInstances = state.ShapeInstances,
                 EffectInstances = state.EffectInstances,
                 TextInstances = state.TextInstances,
-                
+
                 FrameObjectTypes = frameState.FrameInstances.FrameObjectTypes,
                 LocalActiveMasks = frameState.FrameInstances.LocalActiveMasks,
                 LocalTransforms = frameState.FrameInstances.LocalTransforms,
-                
+
                 ColliderIds = frameState.FrameShapeInstances.ColliderIds,
                 MaterialIds = frameState.FrameShapeInstances.MaterialIds,
                 MeshIds = frameState.FrameShapeInstances.MeshIds,
                 ShapeUVs = frameState.FrameShapeInstances.ShapeUVs,
                 ShapeColorMatrices = frameState.FrameShapeInstances.ShapeColorMatrices,
-                
+
                 EffectData = frameState.FrameEffectInstances.EffectData,
                 EffectUpdateMasks = frameState.FrameEffectInstances.EffectUpdateMasks,
                 EffectProperties = frameState.FrameEffectInstances.EffectProperties,
                 EffectRenders = frameState.FrameEffectInstances.EffectRenders,
-                
+
                 TextObjectIds = frameState.FrameTextInstances.TextObjectIds,
                 FrameTextData = frameState.FrameTextInstances.FrameTextData,
-                
+
                 ParentFrameIndexes = frameState.FrameIds.ParentFrameIndexes,
-                
+
                 Ids = frameState.FrameIds.Ids,
                 Id2Index = frameState.FrameIds.Id2Index,
                 Index2ShapeIndex = frameState.FrameIds.Index2ShapeIndex,
@@ -247,24 +292,24 @@ namespace BH.GamePlayer
             var handle = job.Schedule(frameState.FrameIds.InstanceCount, constants.jobInnerBatchCount);
             return handle;
         }
-        
+
         // Step 3
-        
+
         private JobHandle BuildInstancesParenting(ref LevelState state, ref LevelFrameState frameState)
         {
             var job = new BuildInstancesParentingJob
             {
                 MaxChildInherit = _playerSettings.MaxChildInherit,
-                
+
                 FrameIds = frameState.FrameIds,
-                
+
                 FrameObjectTypes = frameState.FrameInstances.FrameObjectTypes,
                 LocalActiveMasks = frameState.FrameInstances.LocalActiveMasks,
                 LocalTransforms = frameState.FrameInstances.LocalTransforms,
-                
+
                 GlobalActiveMasks = frameState.FrameInstances.GlobalActiveMasks,
                 GlobalTransforms = frameState.FrameInstances.GlobalTransforms,
-                
+
                 ShapeVisibles = frameState.FrameShapeInstances.ShapeVisibles,
                 ShapeMatrices = frameState.FrameShapeInstances.ShapeMatrices,
                 MeshIds = frameState.FrameShapeInstances.MeshIds,

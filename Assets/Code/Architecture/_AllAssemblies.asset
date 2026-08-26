@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d3da380ca85b4d3aaf70d3bf059a7421, type: 3}
-  m_Name: AllAssemblies
+  m_Name: _AllAssemblies
   m_EditorClassIdentifier: AssemblyBuilder::AssemblyBuilder.AssemblyBuilderCollection
   _builders:
   - {fileID: 11400000, guid: d2beac7a107a35c4c9e39a49aae6a6dd, type: 2}
@@ -22,12 +22,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 69073f3bfe01bfe499cdd874bd774461, type: 2}
   - {fileID: 11400000, guid: 37aecb9b92c44c14890efccbe1f21758, type: 2}
   - {fileID: 11400000, guid: 38ce7852dab100e47840771c5b9f299c, type: 2}
-  - {fileID: 11400000, guid: 46ddef874c5e38842a1aee17883ca508, type: 2}
-  - {fileID: 11400000, guid: 24e422cfb4d1b7d4db6142d99ea5ff84, type: 2}
-  - {fileID: 11400000, guid: d1b5df794e2a45848ba7343504faf19a, type: 2}
-  - {fileID: 11400000, guid: 3f9b5c1a0dbee8e4d9b2c9128849a505, type: 2}
-  - {fileID: 11400000, guid: 0e551bb75f9fa3a48a8085053ea9e84a, type: 2}
-  - {fileID: 11400000, guid: 255d3657b35a70542afb05973016e619, type: 2}
-  - {fileID: 11400000, guid: 8c443b338043f3d49806f4f8592ef3a0, type: 2}
-  - {fileID: 11400000, guid: 2a12927af3e6124408b632ff6b3f5c18, type: 2}
-  - {fileID: 11400000, guid: 4abffeee6365f614aa350616c7757a2b, type: 2}
+  - {fileID: 11400000, guid: bd687e2a052bd83438ccdc4d5d28f609, type: 2}
+  - {fileID: 11400000, guid: d773b309b009de14a9d082a06035ebac, type: 2}

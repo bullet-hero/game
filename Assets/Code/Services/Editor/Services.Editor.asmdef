@@ -13,6 +13,10 @@
         "GUID:6572381e8157783499bf6ce8f56b9292",
         "GUID:803bc461fe52405087fcfd354dbab330",
         "GUID:994f0b13104c4fa5a2eb6dd811ef17ee",
+        "GUID:955d0fd1c8dfb7345ae01cb6c55300e3",
+        "GUID:b0214a6008ed146ff8f122a6a9c2f6cc",
+        "GUID:ed10b464fb424ae4987f80dfc642c278",
+        "GUID:75469ad4d38634e559750d17036d5f7c",
         "GUID:f88fb04354076c646a4107a491394033",
         "GUID:eec0964c48f6f4e40bc3ec2257ccf8c5",
         "GUID:2e77701fe0ceda44fb763f03ee704c37",
@@ -27,5 +31,6 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
+    "versionDefines": [],
     "noEngineReferences": false
 }

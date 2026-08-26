@@ -42,6 +42,7 @@ namespace BH.Core
             _registryManager = registryManager;
             _localization = localization;
         }
+
         public void Create(ref LevelState levelState)
         {
             levelState = new LevelState(_resourceSettings, _gameResources, _registryManager.Textures,
@@ -49,6 +50,7 @@ namespace BH.Core
             levelState.Themes.AddGameDefined(_gameResources.ThemeMatrixPresets);
             levelState.EffectInstances.AddGameDefined(_gameResources.EffectDataPresets, levelState.Curves);
         }
+
         // seedOverride is whoever launched this run wanting one specific seed (the menu's and the
         // editor's launch fields both feed it); LevelRules.NullSeed - the default - means they
         // did not, and the level's own Seed, or a generated one, applies instead. Every other caller
@@ -62,41 +64,43 @@ namespace BH.Core
             levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
             levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);
-            
+
             levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
             levelState.ShapeInstances.AddUserDefined(srcLevel.Resources, textureRegistry, _registryManager.ShapeMeshes);
-            levelState.EffectInstances.AddUserDefined(srcLevel.Resources, textureRegistry, levelState.Curves, framerate);
-            
+            levelState.EffectInstances.AddUserDefined(srcLevel.Resources, textureRegistry, levelState.Curves,
+                framerate);
+
             AddObjects(srcLevel, ref levelState, framerate);
             AddAudio(srcLevel, ref levelState, framerate);
             AddCompositeShapes(srcLevel, ref levelState.CompositeShapes);
         }
+
         public void RemoveLevel(Level srcLevel, ref LevelState levelState)
         {
             if (srcLevel == null) return;
             if (!levelState.Initialized) return;
-            
+
             RemoveCompositeShapes(ref levelState.CompositeShapes);
             RemoveAudio(ref levelState.Audio, ref levelState.Ids);
             RemoveObjects(ref levelState);
-            
+
             levelState.EffectInstances.RemoveUserDefined(srcLevel.Resources, levelState.Curves);
             levelState.ShapeInstances.RemoveUserDefined(srcLevel.Resources);
             levelState.Themes.RemoveUserDefined(srcLevel.Resources.Themes);
-            
+
             levelState.PostProcessing.Clear();
             levelState.Player.Clear();
             levelState.Camera.Clear();
             levelState.Settings.SetDefault();
         }
 
-        public void AddInframe(ObjectId objectId, ObjectId parentObjectId, bool visible, 
+        public void AddInframe(ObjectId objectId, ObjectId parentObjectId, bool visible,
             RectTransform2D transform, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.RectObject, visible, transform);
         }
-        
+
         // An overlay says WHICH SHAPE it is and, almost always, nothing about a texture: it wants an
         // arrow, a ring, a bar, and a flat colour on it. So textureResourceId defaults to Null (no
         // image, just the tint) and opaque stays opt-in and last, keeping every existing call site's
@@ -112,6 +116,7 @@ namespace BH.Core
             levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, active, transform);
             levelState.ShapeInstances.AddInframe(objectId, shapeId, textureResourceId, color, opaque);
         }
+
         /// <summary> Adds one inframe shape with a per-corner colour matrix. </summary>
         public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool active,
             ShapeId shapeId, RectTransform2D transform, float4x4 colors, ref LevelState levelState,
@@ -121,8 +126,9 @@ namespace BH.Core
             levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, active, transform);
             levelState.ShapeInstances.AddInframe(objectId, shapeId, textureResourceId, colors, opaque);
         }
-        
-        public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, EffectId effectId, bool visible, FixedBitArray64 dirtyMask,
+
+        public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, EffectId effectId, bool visible,
+            FixedBitArray64 dirtyMask,
             EffectState effectState, RectTransform2D transform, TimeData timeData, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
@@ -132,41 +138,44 @@ namespace BH.Core
             levelState.EffectInstances.AddState(effectId, effectState);
             levelState.EffectInstances.AddInstance(objectId, instance);
         }
-        
-        public void AddInframeText(ObjectId objectId, ObjectId parentObjectId, bool visible, TextInstance textInstance, 
+
+        public void AddInframeText(ObjectId objectId, ObjectId parentObjectId, bool visible, TextInstance textInstance,
             RectTransform2D transform, string text, float4 color, FloatKeyState fontSize, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.TextObject, visible, transform);
             levelState.TextInstances.AddInframe(objectId, textInstance, text, color, fontSize, levelState.Texts);
         }
-        
+
         public void RemoveInframe(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
         }
+
         public void RemoveInframeShape(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
             levelState.ShapeInstances.Remove(objectId);
         }
+
         public void RemoveInframeEffect(ObjectId objectId, EffectId effectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
-            
+
             levelState.EffectInstances.RemoveState(effectId, levelState.Curves);
             levelState.EffectInstances.RemoveInstance(objectId);
         }
+
         public void RemoveInframeText(ObjectId objectId, ref LevelState levelState)
         {
             levelState.Ids.RemoveInframe(objectId);
             levelState.Instances.Remove(objectId);
             levelState.TextInstances.Remove(objectId, levelState.Texts);
         }
-        
+
         // The two frame ranges written here are deliberately NOT the same span, and swapping them is
         // silent. Frame2Id decides which frames the object is visible on, so it takes the RESOLVED
         // span - clipped by every ancestor. Instances (RectInstance.startFrame) is the base every
@@ -214,7 +223,17 @@ namespace BH.Core
                     break;
             }
         }
+
         public void RemoveObject(ObjectId objectId, ref LevelState levelState)
+        {
+            RemoveObjectInstance(objectId, ref levelState);
+            levelState.Ids.RemoveDefault(objectId);
+        }
+
+        // Split off RemoveObject so the whole-level teardown can reuse it without the span removal -
+        // see IdsGroup's teardown pair for why that one call is what made closing a heavy level
+        // quadratic. Everything below is a hash-map removal and stays O(1) per object.
+        private void RemoveObjectInstance(ObjectId objectId, ref LevelState levelState)
         {
             switch (levelState.Instances.ObjectTypes[objectId])
             {
@@ -236,18 +255,22 @@ namespace BH.Core
                     levelState.Instances.Remove(objectId);
                     break;
             }
+
             levelState.Ids.RemoveDefault(objectId);
         }
-        
+
         // Resource-level Add/Remove for a single EffectData (see EffectInstancesGroup - EffectState
         // is a shared resource keyed by EffectId, not per-ObjectId data), used by
         // OpLevelAddEffectResource/OpLevelRemoveEffectResource (Level Settings' effect manager)
         // instead of the AddObject/RemoveObject path, which only ever touches per-ObjectId
         // Instances.
-        public void AddEffectResource(EffectId effectId, EffectData effectData, ref LevelState levelState, int framerate)
+        public void AddEffectResource(EffectId effectId, EffectData effectData, ref LevelState levelState,
+            int framerate)
         {
-            levelState.EffectInstances.AddState(effectId, effectData, _registryManager.Textures, levelState.Curves, framerate);
+            levelState.EffectInstances.AddState(effectId, effectData, _registryManager.Textures, levelState.Curves,
+                framerate);
         }
+
         public void RemoveEffectResource(EffectId effectId, ref LevelState levelState)
         {
             levelState.EffectInstances.RemoveState(effectId, levelState.Curves);
@@ -258,6 +281,7 @@ namespace BH.Core
             levelState.Ids.AddAudio(track.AudioId, track.Span);
             levelState.Audio.Add(track, framerate);
         }
+
         public void RemoveAudioTrack(AudioId audioId, ref LevelState levelState)
         {
             levelState.Ids.RemoveAudio(audioId);
@@ -287,29 +311,39 @@ namespace BH.Core
         // added everywhere else - reading the roster off Frame2Id would leak exactly those objects.
         // Inframe objects are skipped because they belong to the editor, not to the level being
         // closed (see LevelStateBuilder's AddInframe* path).
+        //
+        // The SPANS are dropped in one call rather than inside the loop, and that is the difference
+        // between a level swap and a hang: RemoveDefault removes from the interval tree by scanning
+        // it, so N of them cost O(N^2) - see IdsGroup's teardown pair. Nothing about the loop needs
+        // the tree to shrink as it goes, since the whole of it is going.
         private void RemoveObjects(ref LevelState levelState)
         {
             var ids = levelState.Instances.ObjectTypes.GetKeyArray(Allocator.Temp);
             foreach (var objectId in ids)
             {
                 if (objectId.IsInframe()) continue;
-                RemoveObject(objectId, ref levelState);
+                RemoveObjectInstance(objectId, ref levelState);
+                levelState.Ids.RemoveDefaultKeepSpan(objectId);
             }
+
             ids.Dispose();
+
+            levelState.Ids.ClearSpans();
         }
-        
+
         private void AddAudio(Level srcLevel, ref LevelState levelState, int framerate)
         {
             foreach (var track in srcLevel.Audio.Tracks.Values)
                 AddAudioTrack(track, ref levelState, framerate);
             levelState.Ids.RebuildAudios();
         }
+
         private void RemoveAudio(ref AudioGroup audioGroup, ref IdsGroup idsGroup)
         {
             idsGroup.ClearAudio();
             audioGroup.Clear();
         }
-        
+
         // Both tiers land in the same group and are indistinguishable afterwards, which is what lets
         // one ShapeId field reference either, and both expand exactly the coordinates they store -
         // the same ones their render mesh was built from. Nothing normalizes on the way through:
@@ -337,6 +371,7 @@ namespace BH.Core
                 compositeShapeGroup.Add(compositeShape.ShapeId, triangles, triangles.Count);
             }
         }
+
         private void RemoveCompositeShapes(ref CompositeShapeGroup compositeShapeGroup)
         {
             compositeShapeGroup.Clear();

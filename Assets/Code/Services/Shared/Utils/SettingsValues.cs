@@ -121,6 +121,11 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_Camera_ZoomToMouse;
         public readonly Toggle GameEditor_Player_ActiveDefault;
         public readonly Toggle GameEditor_Player_ResetGizmos;
+        public readonly Toggle GameEditor_Player_BotControl;
+        public readonly Toggle GameEditor_Player_BotDebug;
+        public readonly Toggle GameEditor_Player_BotDebugGrid;
+        public readonly Toggle GameEditor_Player_BotDebugTarget;
+        public readonly Toggle GameEditor_Player_BotDebugReach;
         public readonly FloatField GameEditor_Selection_LongPressDelay;
         public readonly FloatField GameEditor_Selection_LongPressThreshold;
         public readonly Slider GameEditor_Selection_ColliderOpacity;
@@ -245,6 +250,11 @@ namespace BH.Services.Shared.Utils
             GameEditor_Camera_ZoomToMouse = root.Q<Toggle>("game-editor-camera-zoom-to-mouse");
             GameEditor_Player_ActiveDefault = root.Q<Toggle>("game-editor-player-active-default");
             GameEditor_Player_ResetGizmos = root.Q<Toggle>("game-editor-player-reset-gizmos");
+            GameEditor_Player_BotControl = root.Q<Toggle>("game-editor-player-bot");
+            GameEditor_Player_BotDebug = root.Q<Toggle>("game-editor-player-bot-debug");
+            GameEditor_Player_BotDebugGrid = root.Q<Toggle>("game-editor-player-bot-debug-grid");
+            GameEditor_Player_BotDebugTarget = root.Q<Toggle>("game-editor-player-bot-debug-target");
+            GameEditor_Player_BotDebugReach = root.Q<Toggle>("game-editor-player-bot-debug-reach");
             GameEditor_Selection_LongPressDelay = root.Q<FloatField>("game-editor-selection-long-press-delay");
             GameEditor_Selection_LongPressThreshold = root.Q<FloatField>("game-editor-selection-long-press-threshold");
             GameEditor_Selection_ColliderOpacity = root.Q<Slider>("game-editor-selection-collider-opacity");
@@ -391,6 +401,11 @@ namespace BH.Services.Shared.Utils
             GameEditor_Camera_ZoomToMouse.SubscribeCallbackValue(GameEditor_Camera_ZoomToMouse_Changed).AddTo(_disposables);
             GameEditor_Player_ActiveDefault.SubscribeCallbackValue(GameEditor_Player_ActiveDefault_Changed).AddTo(_disposables);
             GameEditor_Player_ResetGizmos.SubscribeCallbackValue(GameEditor_Player_ResetGizmos_Changed).AddTo(_disposables);
+            GameEditor_Player_BotControl.SubscribeCallbackValue(GameEditor_Player_BotControl_Changed).AddTo(_disposables);
+            GameEditor_Player_BotDebug.SubscribeCallbackValue(GameEditor_Player_BotDebug_Changed).AddTo(_disposables);
+            GameEditor_Player_BotDebugGrid.SubscribeCallbackValue(GameEditor_Player_BotDebugGrid_Changed).AddTo(_disposables);
+            GameEditor_Player_BotDebugTarget.SubscribeCallbackValue(GameEditor_Player_BotDebugTarget_Changed).AddTo(_disposables);
+            GameEditor_Player_BotDebugReach.SubscribeCallbackValue(GameEditor_Player_BotDebugReach_Changed).AddTo(_disposables);
             GameEditor_Selection_LongPressDelay.SubscribeCallbackValue(GameEditor_Selection_LongPressDelay_Changed).AddTo(_disposables);
             GameEditor_Selection_LongPressThreshold.SubscribeCallbackValue(GameEditor_Selection_LongPressThreshold_Changed).AddTo(_disposables);
             GameEditor_Selection_ColliderOpacity.SubscribeCallbackValue(GameEditor_Selection_ColliderOpacity_Changed).AddTo(_disposables);
@@ -860,6 +875,36 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void GameEditor_Player_BotControl_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Player.BotControl = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Player_BotDebug_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Player.BotDebug = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Player_BotDebugGrid_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Player.BotDebugGrid = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Player_BotDebugTarget_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Player.BotDebugTarget = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void GameEditor_Player_BotDebugReach_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Player.BotDebugReach = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void GameEditor_Selection_LongPressDelay_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.GameEditor.Selection.LongPressDelay = e.newValue;
@@ -1025,6 +1070,11 @@ namespace BH.Services.Shared.Utils
             GameEditor_Camera_ZoomToMouse.value = _gameData.Settings.GameEditor.Camera.ZoomToMouse;
             GameEditor_Player_ActiveDefault.value = _gameData.Settings.GameEditor.Player.ActiveDefault;
             GameEditor_Player_ResetGizmos.value = _gameData.Settings.GameEditor.Player.ResetGizmos;
+            GameEditor_Player_BotControl.value = _gameData.Settings.GameEditor.Player.BotControl;
+            GameEditor_Player_BotDebug.value = _gameData.Settings.GameEditor.Player.BotDebug;
+            GameEditor_Player_BotDebugGrid.value = _gameData.Settings.GameEditor.Player.BotDebugGrid;
+            GameEditor_Player_BotDebugTarget.value = _gameData.Settings.GameEditor.Player.BotDebugTarget;
+            GameEditor_Player_BotDebugReach.value = _gameData.Settings.GameEditor.Player.BotDebugReach;
             GameEditor_Selection_LongPressDelay.value = _gameData.Settings.GameEditor.Selection.LongPressDelay;
             GameEditor_Selection_LongPressThreshold.value = _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold;
             GameEditor_Selection_ColliderOpacity.value = _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection;
@@ -1131,6 +1181,11 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Camera.ZoomToMouse = GameEditor_Camera_ZoomToMouse.value;
             _gameData.Settings.GameEditor.Player.ActiveDefault = GameEditor_Player_ActiveDefault.value;
             _gameData.Settings.GameEditor.Player.ResetGizmos = GameEditor_Player_ResetGizmos.value;
+            _gameData.Settings.GameEditor.Player.BotControl = GameEditor_Player_BotControl.value;
+            _gameData.Settings.GameEditor.Player.BotDebug = GameEditor_Player_BotDebug.value;
+            _gameData.Settings.GameEditor.Player.BotDebugGrid = GameEditor_Player_BotDebugGrid.value;
+            _gameData.Settings.GameEditor.Player.BotDebugTarget = GameEditor_Player_BotDebugTarget.value;
+            _gameData.Settings.GameEditor.Player.BotDebugReach = GameEditor_Player_BotDebugReach.value;
             _gameData.Settings.GameEditor.Selection.LongPressDelay = GameEditor_Selection_LongPressDelay.value;
             _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold = GameEditor_Selection_LongPressThreshold.value;
             _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection = GameEditor_Selection_ColliderOpacity.value;

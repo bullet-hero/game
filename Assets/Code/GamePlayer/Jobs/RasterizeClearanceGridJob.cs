@@ -1,0 +1,226 @@
+﻿using System.Runtime.CompilerServices;
+using System.Threading;
+using BH.Core.Models.States;
+using BH.GamePlayer.Models;
+using BH.GamePlayer.Utils;
+using BH.SDK.Models.Primitives;
+using BH.Shared.Collections;
+using BH.Shared.Transforms;
+using BH.Shared.Utils;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace BH.GamePlayer.Jobs
+{
+    // One frame's colliders turned into one slot's clearance grid: for every cell, how far the nearest
+    // collider is, saturated at the influence radius.
+    //
+    // It SCATTERS over shapes rather than gathering over cells, and that is the difference between
+    // affordable and not. Gathering is O(cells * shapes) with a triangle loop inside - 576 cells over
+    // 500 shapes is 288k tests for ONE slot of ONE tick. Scattering is bounded by the influence
+    // radius instead: a shape touches (2R / cellSize)^2 cells and no more, whatever else is on screen.
+    //
+    // Scattering per TRIANGLE was considered and rejected, though its bounds are tighter: every
+    // triangle would re-inflate by R independently, so a 128-triangle collider would cost 128 discs
+    // instead of one - strictly worse for exactly the shapes that motivate the idea.
+    //
+    // The iteration itself is NOT this job's own invention: the four guards below are copied from
+    // CollisionCircleShapeJob, and the reason is in ShapeIndexSpace's own header. A loop over a plain
+    // count sees the opaque pool only, and a bot that cannot see transparent objects walks into them
+    // with nothing on screen or in a log to explain it.
+
+#if BH_USE_BURST
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor =
+ Unity.Burst.OptimizeFor.Performance)]
+#endif
+    public struct RasterizeClearanceGridJob : IJobParallelFor
+    {
+        [ReadOnly] public ShapeIndexSpace ShapeSpace;
+        [ReadOnly] public NativeArray<int> ShapeIndex2Index;
+        [ReadOnly] public NativeArray<ShapeId> ColliderIds;
+        [ReadOnly] public NativeArray<bool> GlobalActiveMasks;
+        [ReadOnly] public NativeArray<RectTransform2D> GlobalTransforms;
+        [ReadOnly] public NativeListedHashMap<ShapeId, TriangleShapeState> CompositeShapes;
+
+        /// <summary> The camera this slot's grid is laid over - its OWN, not the live one. </summary>
+        [ReadOnly] public RectTransform2D CameraTransform;
+
+        [ReadOnly] public int2 Resolution;
+
+        /// <summary> Index of this slot's first cell inside the ring. </summary>
+        [ReadOnly] public int SlotBase;
+
+        [ReadOnly] public float InfluenceRadius;
+        [ReadOnly] public bool UseTriangleDistance;
+
+        // Every shape writes wherever its own footprint lands, which is never the index it was
+        // scheduled at - hence the attribute, exactly as BuildInstancesJob carries it for the same
+        // reason. Correctness across the overlap comes from the atomic below, not from the ranges.
+        [NativeDisableParallelForRestriction] public NativeArray<int> Cells;
+
+        public void Execute(int shapeIndex)
+        {
+            // The two pools sit at opposite ends of one index space, so the slots between them are
+            // not objects - see ShapeIndexSpace.
+            if (!ShapeSpace.IsLive(shapeIndex)) return;
+
+            var colliderId = ColliderIds[shapeIndex];
+            if (!colliderId.IsEnabled()) return;
+
+            var instanceIndex = ShapeIndex2Index[shapeIndex];
+            if (!GlobalActiveMasks[instanceIndex]) return;
+
+            var transform = GlobalTransforms[instanceIndex];
+            if (!TryResolveCellRange(transform, out var min, out var max)) return;
+
+            var centre = transform.GetCenterPoint();
+            var halfExtents = math.abs(transform.FullSize) * 0.5f;
+            var rotation = transform.rotation;
+
+            // Fetched unconditionally, because the two sides of the box need it for different reasons
+            // and only one of them is optional - see the branch below.
+            //
+            // AN EMPTY SLICE MUST DISABLE BOTH, not run them. RefineByTriangles answers "distance to
+            // the nearest triangle", and a soup with no triangles is infinitely far from everything -
+            // so a collider whose id resolves to nothing here would be erased from the field entirely
+            // rather than merely measured coarsely. The box is the fallback, and the box is never
+            // wrong in the dangerous direction.
+            var triangles = CompositeShapes.GetSlice(colliderId);
+            var hasTriangles = triangles.Length > 0;
+            math.sincos(rotation, out var sin, out var cos);
+
+            for (var y = min.y; y <= max.y; y++)
+            for (var x = min.x; x <= max.x; x++)
+            {
+                var cell = new int2(x, y);
+                var point = BotMath.UvToWorld(BotMath.CellCentreUv(cell, Resolution), CameraTransform);
+
+                var distance = BotMath.SignedBoxDistance(point, centre, halfExtents, rotation);
+                if (distance >= InfluenceRadius) continue;
+
+                // THE TWO SIDES OF THE BOX ASK DIFFERENT QUESTIONS, AND ONLY ONE OF THEM IS OPTIONAL.
+                //
+                // Outside, the box is merely PESSIMISTIC - it reports a sliced shape as nearer than it
+                // is, which costs the bot some room and never costs it a life. That is a refinement,
+                // it stays behind UseTriangleDistance, and it is off by default because it is where
+                // nearly all the cost is: every cell within the influence radius of every collider,
+                // walking a soup that reaches 64 triangles for a 32-gon outline. Measured on
+                // weathergirl at 28 ms in the worst tick and 4 ms on average, against 1 ms without.
+                //
+                // Inside, the box is WRONG, and a hollow collider turns that into a catastrophe.
+                // weathergirl frames its whole stage with a 148x90 "Custom 4-gon Outline" - a border
+                // filling 45% of its own bounding box - so every cell of the room inside it read as
+                // several units DEEP in a lethal object. The field saturated onto its floor across the
+                // entire screen, every cell tied, and the bot stood still inside a phantom while the
+                // real triangles never touched it. So this half is never optional. It is also the
+                // cheap half: it asks "am I in the shape at all" and stops at the first triangle that
+                // contains the point, which for a filled shape is the first one tested.
+                //
+                // Zero back means yes, and the box's own depth stands - the triangle metric has no
+                // depth to offer, and flattening the interior to zero would undo section 9.3. Anything
+                // positive means the point is in a HOLE, and that distance is the truth.
+                if (hasTriangles)
+                {
+                    if (distance <= 0f)
+                        distance = InsideBoxDistance(point, transform, triangles, distance, sin, cos);
+                    else if (UseTriangleDistance)
+                        distance = RefineByTriangles(point, transform, triangles, distance, sin, cos);
+                }
+
+                AtomicMin(SlotBase + BotMath.CellIndex(cell, Resolution),
+                    BotMath.EncodeClearance(distance, InfluenceRadius));
+            }
+        }
+
+        // The world AABB of the collider's own rotated box, grown by the influence radius, mapped into
+        // this slot's uv and taken as a cell rectangle. Four corners rather than two, because a
+        // rotated CAMERA turns a world-aligned box into a rotated quad in uv - taking the min and max
+        // of two corners would clip a shape's footprint on the diagonal.
+
+        private bool TryResolveCellRange(in RectTransform2D transform, out int2 min, out int2 max)
+        {
+            min = default;
+            max = default;
+            if (!BotMath.IsUsableCamera(CameraTransform)) return false;
+
+            var aabb = transform.GetAABB();
+            var lo = aabb.Min - InfluenceRadius;
+            var hi = aabb.Max + InfluenceRadius;
+
+            var uvMin = new float2(float.MaxValue, float.MaxValue);
+            var uvMax = new float2(float.MinValue, float.MinValue);
+            for (var corner = 0; corner < 4; corner++)
+            {
+                var world = new float2((corner & 1) == 0 ? lo.x : hi.x, (corner & 2) == 0 ? lo.y : hi.y);
+                var uv = BotMath.WorldToUv(world, CameraTransform);
+                uvMin = math.min(uvMin, uv);
+                uvMax = math.max(uvMax, uv);
+            }
+
+            if (uvMax.x < 0f || uvMax.y < 0f || uvMin.x > 1f || uvMin.y > 1f) return false;
+
+            // THE GRID IS THE ONLY BOUND, and a per-shape cap on top of it was a real bug rather than
+            // a saving. A cap trimmed a screen-filling collider to its middle columns and left the
+            // outer ones holding the "clear" value they were initialized with - so the bot sat inside
+            // a lethal object, in the part of it the rasterizer had been told not to look at, and
+            // nothing anywhere reported a thing. Cost is bounded by shrinking the GRID instead, which
+            // makes every shape cheaper without making any of them wrong.
+            min = BotMath.ClampCell(BotMath.UvToCell(uvMin, Resolution), Resolution);
+            max = BotMath.ClampCell(BotMath.UvToCell(uvMax, Resolution), Resolution);
+
+            return true;
+        }
+
+        /// <summary> The exact distance to the collider's triangles, using the box distance as the
+        /// lower bound it provably is - once a triangle reaches it, nothing else can do better. </summary>
+        private float RefineByTriangles(float2 point, in RectTransform2D transform,
+            NativeSlice<TriangleShapeState> triangles, float lowerBound, float sin, float cos)
+        {
+            var best = InfluenceRadius;
+            for (var i = 0; i < triangles.Length; i++)
+            {
+                var global = transform.LocalToGlobalFast(triangles[i], sin, cos);
+                var closest = TriangleUtils.GetClosestPointOnTriangle(point,
+                    global.point1, global.point2, global.point3);
+
+                best = math.min(best, math.distance(point, closest));
+                if (best <= lowerBound) return lowerBound;
+            }
+
+            return best;
+        }
+
+        /// <summary> Inside the collider's box: the box depth when the point really is in the shape,
+        /// the distance out to it when the point sits in a hole. </summary>
+        private float InsideBoxDistance(float2 point, in RectTransform2D transform,
+            NativeSlice<TriangleShapeState> triangles, float boxDepth, float sin, float cos)
+        {
+            // Lower bound zero, so the walk stops at the first triangle that CONTAINS the point -
+            // which is the first one for a filled shape, i.e. the common case costs one test.
+            var toShape = RefineByTriangles(point, transform, triangles, 0f, sin, cos);
+            return toShape > 0f ? toShape : boxDepth;
+        }
+
+        // Lock-free min over a shared cell. The encoding is what makes it one CompareExchange rather
+        // than a lock: over non-negative floats the signed int order IS the float order, and
+        // BotMath.EncodeClearance folds every value that is not a positive float onto +0 - see its own
+        // note for why the sign bit is the whole trap. Interlocked inside a job is already this
+        // folder's established pattern (CollisionCircleShapeJob's hit counter).
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private unsafe void AtomicMin(int index, int encoded)
+        {
+            var slot = (int*)NativeArrayUnsafeUtility.GetUnsafePtr(Cells) + index;
+
+            var current = Volatile.Read(ref *slot);
+            while (encoded < current)
+            {
+                var prior = Interlocked.CompareExchange(ref *slot, encoded, current);
+                if (prior == current) return;
+                current = prior;
+            }
+        }
+    }
+}

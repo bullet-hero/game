@@ -20,7 +20,11 @@
         "GUID:e9f491f746852a34dbfa1495d011d9df",
         "GUID:d306df52bcd66d5448e3872b930e0b9f",
         "GUID:75b5bb7ace391224fb4c495600f4d52f",
-        "GUID:301ec66a5a4dbfe45b74729e961ed69e"
+        "GUID:27619889b8ba8c24980f49ee34dbb44a",
+        "GUID:0acc523941302664db1f4e527237feb3",
+        "GUID:c0dd0d10738d4ad4a9de57c559d0ca1b",
+        "GUID:301ec66a5a4dbfe45b74729e961ed69e",
+        "GUID:78f47af8b6c2bd54dbe5259302210d12"
     ],
     "includePlatforms": [
         "Editor"
@@ -35,5 +39,6 @@
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"
     ],
+    "versionDefines": [],
     "noEngineReferences": false
 }

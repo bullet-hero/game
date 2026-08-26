@@ -42,6 +42,7 @@ namespace BH.Services.Root.Services
         private readonly Subject<Unit> _levelStopped = new();
         private readonly Subject<bool> _levelSimulated = new();
         private readonly Subject<PlayData> _levelTimeSimulated = new();
+        private readonly Subject<Unit> _forceUpdated = new();
         
         public IObservable<Unit> LevelInitialized => _levelInitialized;
         public IObservable<Unit> LevelDisposed => _levelDisposed;
@@ -49,6 +50,15 @@ namespace BH.Services.Root.Services
         public IObservable<Unit> LevelStopped => _levelStopped;
         public IObservable<bool> LevelSimulated => _levelSimulated;
         public IObservable<PlayData> LevelTimeSimulated => _levelTimeSimulated;
+
+        // The playhead's CONTENT changed while its number stood still - an edit, an undo, a step
+        // of a history jump, a reseed. Nothing about the frame index can notice that, so anything
+        // caching what a frame contains has to be told. Every editor path that mutates a level
+        // already routes through ForceUpdate, which is why one observable here covers all of them
+        // without Services.Root learning that GameEditor exists.
+
+        /// <summary> The current frame has to be re-read: its content changed underneath it. </summary>
+        public IObservable<Unit> ForceUpdated => _forceUpdated;
         
         public PlayerService(GameData gameData, PlayData data, LevelPlayer player, RegistryManager registryManager,
             LevelStateBuilder levelStateBuilder, ResourceSettings resourceSettings, UserLogger userLogger)
@@ -87,6 +97,7 @@ namespace BH.Services.Root.Services
             _levelStopped.Dispose();
             _levelTimeSimulated.Dispose();
             _levelSimulated.Dispose();
+            _forceUpdated.Dispose();
             
             _gameData.LevelState.Dispose();
             _registryManager.UnregisterGameDefined();
@@ -404,6 +415,7 @@ namespace BH.Services.Root.Services
         {
             _forceFrameChanged = true;
             _player.ForceRefreshEffects();
+            _forceUpdated.OnNext(Unit.Default);
         }
     }
 }

@@ -7915,6 +7915,46 @@ MonoBehaviour:
     m_Key: settings_game-editor_savings_title
     m_Metadata:
       m_Items: []
+  - m_Id: 25060421261058048
+    m_Key: settings_game-editor-player_bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612480
+    m_Key: settings_game-editor-player_bot-debug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612481
+    m_Key: settings_game-editor-player_bot-debug-grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612482
+    m_Key: settings_game-editor-player_bot-debug-target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612483
+    m_Key: settings_game-editor-player_bot-debug-reach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612484
+    m_Key: hint_settings_game-editor-player-bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612485
+    m_Key: hint_settings_game-editor-player-bot-debug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612486
+    m_Key: hint_settings_game-editor-player-bot-debug-grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612487
+    m_Key: hint_settings_game-editor-player-bot-debug-target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25060421294612488
+    m_Key: hint_settings_game-editor-player-bot-debug-reach
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

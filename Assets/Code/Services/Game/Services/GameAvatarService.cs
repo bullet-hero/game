@@ -21,18 +21,28 @@ namespace BH.Services.Game.Services
 
         public GameAvatarService(AvatarSettings settings, PlayerService playerService,
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
-            LevelPlayer player, InframeAvatarService inframeAvatar, ControlService controls)
-            : base(playerService, gameData, keybindings, player, inframeAvatar, controls)
+            LevelPlayer player, InframeAvatarService inframeAvatar, ControlService controls,
+            BotService bot)
+            : base(playerService, gameData, keybindings, player, inframeAvatar, controls, bot)
         {
             _controller = new AvatarController(settings, gameData, player, gameCycleService);
             _settings = settings;
             _gameCycleService = gameCycleService;
         }
 
+        // The launch's own AutoLevel flag, finally consumed - it has been plumbed through
+        // LevelPlayerInfo since before there was a bot to read it. PlayerInfo can legitimately be
+        // uninitialized (Game entered directly, with no launch screen behind it), which reads as
+        // "not an autoplay".
+
+        /// <summary> Whether this run was launched as an automatic one. </summary>
+        protected override bool BotActive
+            => GameData.PlayerInfo.Initialized && GameData.PlayerInfo.AutoLevel;
+
         public override void Initialize()
         {
             base.Initialize();
-            
+
             _gameCycleService.GameDamage.Subscribe(_controller.Damage).AddTo(Disposables);
         }
 
@@ -41,6 +51,7 @@ namespace BH.Services.Game.Services
             _controller.Reset();
             _avatarId = InframeAvatar.CreateAvatar();
         }
+
         protected override void OnLevelStopped()
         {
             Player.OverlapDetectionProvider.UpdateOverlap(float2.zero, 0f);
@@ -48,15 +59,21 @@ namespace BH.Services.Game.Services
             InframeAvatar.DestroyAvatar(_avatarId);
             _avatarId = -1;
         }
+
         protected override void OnLevelSimulated(bool frameChanged)
         {
             if (!HasAvatar) return;
 
             DriveAvatar(_controller);
-            
+
             var radius = _controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);
-            Player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition, radius);
+
+            // The clamp above keeps the REAL radius - an i-framed avatar is still bounded by the camera.
+            // Only the collision query is told the avatar is not there: CircleCollisionData.IsValid
+            // requires Radius > 0, so a zero skips the whole pass rather than merely ignoring its result.
+            Player.OverlapDetectionProvider.UpdateOverlap(_controller.RunData.avatarPosition,
+                _controller.InInvulnerability ? 0f : radius);
 
             // Stored back on purpose - AvatarData is a struct and SetRun writes its own per-frame
             // bookkeeping into it (see InframeAvatarService.GetAvatar).

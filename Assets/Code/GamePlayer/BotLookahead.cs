@@ -1,0 +1,498 @@
+﻿using System;
+using BH.Core;
+using BH.Core.Models;
+using BH.GamePlayer.Jobs;
+using BH.GamePlayer.Models;
+using BH.GamePlayer.Models.Bot;
+using BH.GamePlayer.Utils;
+using BH.SDK.Rules;
+using BH.Shared;
+using BH.Shared.Transforms;
+using BH.Shared.Utils;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace BH.GamePlayer
+{
+    // The bot's whole view of the future, and the one piece of this feature that costs anything.
+    //
+    // It is a ring of GRIDS, not of frame states, and that distinction is the design. A
+    // LevelFrameState is every per-frame buffer at the level's own capacity, so K of them is K times
+    // the working set of the entire simulation; K clearance grids is a few hundred kilobytes. One
+    // scratch frame state is unavoidable - a Build has to write somewhere - and K is not.
+    //
+    // Nothing in the simulation core knows this type exists. LevelPlayer.Simulate is untouched, the
+    // scratch is built into with a builder of this class's own, and the whole feature is removed by
+    // deleting the file plus BotService plus Models/Bot. That separability is a requirement, not a
+    // nicety: the editor simulates while paused, so a lookahead folded into Simulate would cost a
+    // Build per frame for a bot that is switched off.
+    //
+    // MEMORY IS TAKEN LAZILY AND NEVER GIVEN BACK. Once a session has switched the bot on, the ring
+    // and the scratch live until this object is disposed - a level stop only invalidates. Paying the
+    // allocation again on the next toggle, the next level or an Editor -> Game round trip is the
+    // thing being avoided; the session's peak footprint is the accepted price.
+
+    /// <summary>
+    /// A rolling window of future clearance grids, and the decision made out of it.
+    /// </summary>
+    public sealed class BotLookahead : IDisposable
+    {
+        private readonly LevelPlayerSettings _playerSettings;
+        private readonly BotRuntimeSettings _settings;
+        private readonly LevelFrameStateBuilder _builder;
+
+        private LevelFrameState _scratch;
+
+        private NativeArray<int> _ring;
+        private NativeArray<BotSlotMap> _slots;
+        private NativeArray<float> _collapsed;
+        private NativeArray<int> _firstHit;
+
+        // The route wave's outputs plus its own scratch. Allocated once with everything else and never
+        // freed, the same discipline the ring follows - a Dijkstra that allocated per tick would cost
+        // far more than the search itself.
+        private NativeArray<float> _routeCost;
+        private NativeArray<float> _routeDistance;
+        private NativeArray<int> _routeFrom;
+        private NativeArray<float> _routeScratchCost;
+        private NativeArray<float> _routeScratchDistance;
+        private NativeArray<int> _routeScratchFrom;
+        private NativeArray<int> _routeHeap;
+        private NativeArray<int> _routeHeapIndex;
+        private NativeReference<BotDecision> _decision;
+
+        private BotRingKey _key;
+
+        /// <summary> Physical ring index the logical head slot currently sits at. The ring rotates
+        /// rather than shifting - a shift would copy the whole window every tick. </summary>
+        private int _head;
+
+        private RectTransform2D _headCamera;
+        private float _secondsPerSlot;
+
+        private float2 _lastTarget;
+        private bool _hasLastTarget;
+        private float2 _wander;
+
+        // Measured rather than estimated, because the honest answer to "what does the bot cost" is
+        // split three ways and only one of the three is obvious. Cheap: one Stopwatch tick per phase.
+        private readonly System.Diagnostics.Stopwatch _clock = new();
+        private double _buildMs;
+        private double _rasterizeMs;
+        private double _decideMs;
+
+        public BotLookahead(LevelPlayerSettings playerSettings, in BotRuntimeSettings settings,
+            FrameCapacities capacities)
+        {
+            _playerSettings = playerSettings;
+            _settings = settings;
+            _builder = new LevelFrameStateBuilder(playerSettings);
+
+            _scratch = new LevelFrameState(playerSettings.Resolve(capacities));
+
+            _ring = new NativeArray<int>(settings.RingCellCount, Allocator.Persistent);
+            _slots = new NativeArray<BotSlotMap>(settings.RingSlots, Allocator.Persistent);
+            _collapsed = new NativeArray<float>(settings.CellCount, Allocator.Persistent);
+            _firstHit = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
+            _routeCost = new NativeArray<float>(settings.CellCount, Allocator.Persistent);
+            _routeDistance = new NativeArray<float>(settings.CellCount, Allocator.Persistent);
+            _routeFrom = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
+            _routeScratchCost = new NativeArray<float>(settings.CellCount, Allocator.Persistent);
+            _routeScratchDistance = new NativeArray<float>(settings.CellCount, Allocator.Persistent);
+            _routeScratchFrom = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
+            _routeHeap = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
+            _routeHeapIndex = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
+            _decision = new NativeReference<BotDecision>(Allocator.Persistent);
+
+            _key = BotRingKey.Invalid;
+        }
+
+        /// <summary> How many slots of the window currently hold real data. </summary>
+        public int ValidSlots { get; private set; }
+
+        /// <summary> The level is paused, so the head slot is the only slot there is. </summary>
+        public bool IsFrozen => _key.IsFrozen;
+
+        // Frozen counts as WARM, and that is the whole reason the two are separate questions. The
+        // horizon is full - there is simply none of it, because a stopped level has no future
+        // distinct from its present. Answering "cold" here would forbid the bot from ever dashing on
+        // a paused level, which is exactly the case where a dash is provably safe to plan.
+
+        /// <summary> Is the horizon behind the current decision full? </summary>
+        public bool IsWarm => IsFrozen ? ValidSlots >= 1 : ValidSlots >= _settings.RingSlots;
+
+        /// <summary> The collapsed grid, for the editor's debug overlay. Read only; it is rewritten
+        /// by the next <see cref="TryDecide"/>. </summary>
+        public NativeArray<float> CollapsedGrid => _collapsed;
+
+        public int2 Resolution => _settings.Resolution;
+
+        /// <summary> What the grid's clearance saturates at - read back rather than restated,
+        /// so a debug view normalizing against it cannot drift from the bot's own tuning. </summary>
+        public float InfluenceRadius => _settings.InfluenceRadius;
+
+        /// <summary> Milliseconds the last tick spent building future frames - the dominant cost, and
+        /// the one that is a whole second simulation rather than anything this class does. </summary>
+        public double BuildMs => _buildMs;
+
+        /// <summary> Milliseconds the last tick spent turning frames into grids. </summary>
+        public double RasterizeMs => _rasterizeMs;
+
+        /// <summary> Milliseconds the last tick spent collapsing the window and choosing. </summary>
+        public double DecideMs => _decideMs;
+
+        /// <summary> How many future frames the last tick actually built. </summary>
+        public int LastBuilds { get; private set; }
+
+        /// <summary> The stride the ring is currently walking the level with, signed. </summary>
+        public int Stride => _key.Stride;
+
+        /// <summary> The camera the collapsed grid is addressed in. </summary>
+        public RectTransform2D GridCamera => _headCamera;
+
+        /// <summary> Drops the window without giving its memory back - a level stop, a level swap, an
+        /// edit. The next Advance re-anchors and starts refilling. </summary>
+        public void Invalidate()
+        {
+            _key = BotRingKey.Invalid;
+            ValidSlots = 0;
+            _hasLastTarget = false;
+        }
+
+        /// <summary> Grows the scratch frame state to match the live one. Never shrinks: following
+        /// LevelPlayer.ResetCapacity down would make the next level pay for the growth again, and a
+        /// scratch larger than the frame costs nothing but the memory already taken. </summary>
+        public void EnsureCapacity(FrameCapacities capacities)
+        {
+            if (!_scratch.Initialized) return;
+            if (_scratch.EnsureCapacity(_playerSettings.Resolve(capacities)).Any) Invalidate();
+        }
+
+        /// <summary>
+        /// Rolls the window onto this tick and builds what it can afford. Returns how many future
+        /// frames were actually built.
+        /// </summary>
+        public int Advance(ref LevelState state, ref LevelFrameState live, in BotTickContext tick)
+        {
+            if (!_scratch.Initialized || !live.Initialized || !state.Initialized) return 0;
+
+            var stride = BotMath.ResolveStride(_settings.HorizonSeconds, tick.Framerate, tick.Speed,
+                _settings.RingSlots);
+
+            if (!TryRoll(stride, tick)) Reanchor(stride, tick);
+
+            _headCamera = live.FrameInstances.CameraTransform;
+            _wander = BotMath.WanderDirection(tick.Seed, tick.Time.Time,
+                _settings.WanderPeriod);
+            _secondsPerSlot = BotMath.SlotAheadSeconds(1, _key.Stride, tick.Framerate, tick.Speed);
+
+            // The head slot is rasterized from the LIVE frame rather than built: it costs no Build,
+            // it is by construction exactly what the collision pass is testing this tick, and it
+            // removes a whole class of "the head went stale by one frame" bugs.
+            _buildMs = 0d;
+            _rasterizeMs = 0d;
+
+            RasterizeSlot(0, _headCamera, ref state, ref live);
+            ValidSlots = math.max(ValidSlots, 1);
+
+            LastBuilds = BuildTail(ref state, tick);
+            return LastBuilds;
+        }
+
+        /// <summary>
+        /// Collapses the window and picks where to stand. Call after <see cref="Advance"/>.
+        /// </summary>
+        public bool TryDecide(in BotFrameContext frame, out BotDecision decision)
+        {
+            decision = BotDecision.None;
+            if (ValidSlots <= 0 || !BotMath.IsUsableCamera(_headCamera)) return false;
+
+            _clock.Restart();
+            new CollapseClearanceWindowJob
+            {
+                Ring = _ring,
+                Slots = _slots,
+                SlotCount = ValidSlots,
+                Resolution = _settings.Resolution,
+                // Inflated by what the grid cannot see - see BotMath.SamplingMargin. Resolved off the
+                // head camera alone rather than per slot: a slot's own cell size would be a square
+                // root per cell per slot for a number that barely moves across half a second.
+                AvatarRadius = frame.AvatarRadius + BotMath.SamplingMargin(
+                    _headCamera.FullSize, _settings.Resolution,
+                    _settings.SamplingMarginRadii * frame.AvatarRadius),
+                EdgeWeight = _settings.EdgeWeight,
+                InfluenceRadius = _settings.InfluenceRadius,
+                Collapsed = _collapsed,
+                FirstHit = _firstHit,
+            }.Schedule(_collapsed.Length, constants.jobInnerBatchCount).Complete();
+
+            // One wave out of the avatar's own cell, answering "how far, and through what" for every
+            // cell at once. Serial by nature and cheap by size: a few thousand relaxations against the
+            // couple of milliseconds the rasterizer above already spent.
+            var avatarCell = BotMath.ClampCell(
+                BotMath.UvToCell(BotMath.WorldToUv(frame.AvatarPosition, _headCamera),
+                    _settings.Resolution), _settings.Resolution);
+
+            new RouteClearanceGridJob
+            {
+                Collapsed = _collapsed,
+                FirstHit = _firstHit,
+                Resolution = _settings.Resolution,
+                CellSize = math.abs(_headCamera.FullSize) /
+                           math.max((float2)_settings.Resolution, 1f),
+                Origin = avatarCell,
+                RouteCost = _routeCost,
+                RouteDistance = _routeDistance,
+                RouteFrom = _routeFrom,
+                Cost = _routeScratchCost,
+                Distance = _routeScratchDistance,
+                From = _routeScratchFrom,
+                Heap = _routeHeap,
+                HeapIndex = _routeHeapIndex,
+            }.Run();
+
+            new PickBotTargetJob
+            {
+                Collapsed = _collapsed,
+                FirstHit = _firstHit,
+                RouteCost = _routeCost,
+                RouteDistance = _routeDistance,
+                RouteFrom = _routeFrom,
+                AvatarCell = avatarCell,
+                CameraTransform = _headCamera,
+                Resolution = _settings.Resolution,
+                SlotCount = ValidSlots,
+                AvatarPosition = frame.AvatarPosition,
+                PreviousTarget = _lastTarget,
+                HasPrevious = _hasLastTarget,
+                WalkRadius = BotMath.WalkRadius(frame.WalkSpeed, _settings.HorizonSeconds),
+                DashRadius = BotMath.DashRadius(frame.WalkSpeed, frame.DashSpeed, frame.DashTime,
+                    _settings.HorizonSeconds),
+                CanDash = frame.CanDash,
+                IsWarm = IsWarm,
+                Comfort = math.max(_settings.ComfortRadii * frame.AvatarRadius,
+                    _settings.TargetDeadband),
+                WanderDirection = _wander,
+                WanderWeight = _settings.WanderWeight,
+                WanderSpeed = _settings.WanderSpeed,
+                CameraBiasWeight = _settings.CameraBiasWeight,
+                CameraSweetSpot = _settings.CameraSweetSpot,
+                SwitchMargin = _settings.SwitchMargin,
+                HoldRadius = _settings.HoldRadius,
+                Deadband = _settings.TargetDeadband,
+                ArriveRadius = _settings.ArriveRadius,
+                DashGainThreshold = _settings.DashGainThreshold,
+                HorizonSeconds = _settings.HorizonSeconds,
+                DashUrgency = _settings.DashUrgency,
+                SecondsPerSlot = _secondsPerSlot,
+                DashInvulnerability = frame.DashInvulnerability,
+                Result = _decision,
+            }.Run();
+
+            _decideMs = _clock.Elapsed.TotalMilliseconds;
+
+            decision = _decision.Value;
+            if (!decision.Valid) return false;
+
+            // Remembered in WORLD space, so a camera moving under the bot is not itself a reason for
+            // it to change its mind - the hysteresis is about the level, not about the view.
+            _lastTarget = decision.Target;
+            _hasLastTarget = true;
+            return true;
+        }
+
+        public void Dispose()
+        {
+            _builder?.Dispose();
+            _scratch.Dispose();
+
+            if (_ring.IsCreated) _ring.Dispose();
+            if (_slots.IsCreated) _slots.Dispose();
+            if (_collapsed.IsCreated) _collapsed.Dispose();
+            if (_firstHit.IsCreated) _firstHit.Dispose();
+            if (_routeCost.IsCreated) _routeCost.Dispose();
+            if (_routeDistance.IsCreated) _routeDistance.Dispose();
+            if (_routeFrom.IsCreated) _routeFrom.Dispose();
+            if (_routeScratchCost.IsCreated) _routeScratchCost.Dispose();
+            if (_routeScratchDistance.IsCreated) _routeScratchDistance.Dispose();
+            if (_routeScratchFrom.IsCreated) _routeScratchFrom.Dispose();
+            if (_routeHeap.IsCreated) _routeHeap.Dispose();
+            if (_routeHeapIndex.IsCreated) _routeHeapIndex.Dispose();
+            if (_decision.IsCreated) _decision.Dispose();
+        }
+
+        #region Rolling
+
+        /// <summary> Can the cached window answer for this tick, and if so, roll it forward. </summary>
+        private bool TryRoll(int stride, in BotTickContext tick)
+        {
+            if (ValidSlots <= 0) return false;
+            if (_key.Framerate != tick.Framerate || _key.Seed != tick.Seed) return false;
+            if (_key.LevelVersion != tick.LevelVersion) return false;
+            if (BotMath.StrideChanged(_key.Stride, stride)) return false;
+
+            var advanced = _key.SlotsAdvanced(tick.Frame);
+            if (advanced < 0 || advanced > _settings.MaxAdvanceSlotsPerTick) return false;
+            if (advanced == 0) return true;
+
+            // The anchor moves by WHOLE slots, not onto the current frame. Snapping it to the playhead
+            // would re-phase the sampling grid every roll and quietly demand that the frame land on a
+            // boundary - which is the thing that used to destroy the window twice in every three ticks.
+            _head = Wrap(_head + advanced);
+            _key = new BotRingKey(_key.AnchorFrame + advanced * _key.Stride, _key.Stride,
+                _key.Framerate, _key.Seed, _key.LevelVersion);
+            ValidSlots = math.max(ValidSlots - advanced, 0);
+            return true;
+        }
+
+        // A discontinuity does NOT rebuild the window here, and that is deliberate rather than lazy.
+        // Rebuilding K slots in one tick is K Builds, i.e. a guaranteed hitch on every scrub - and
+        // the editor scrubs continuously. The window refills over the following ticks instead, and
+        // the bot steers on the horizon it has; a cold ring also refuses to dash, so a short horizon
+        // degrades the bot's play without ever making it commit to something it cannot see.
+
+        private void Reanchor(int stride, in BotTickContext tick)
+        {
+            _key = new BotRingKey(tick.Frame, stride, tick.Framerate, tick.Seed, tick.LevelVersion);
+            _head = 0;
+            ValidSlots = 0;
+        }
+
+        /// <summary> Builds the next few tail slots, within this tick's budget. </summary>
+        private int BuildTail(ref LevelState state, in BotTickContext tick)
+        {
+            var target = _key.IsFrozen ? 1 : _settings.RingSlots;
+            var built = 0;
+
+            while (ValidSlots < target && built < _settings.MaxBuildsPerTick)
+            {
+                BuildSlot(ValidSlots, ref state, tick);
+                ValidSlots++;
+                built++;
+            }
+
+            return built;
+        }
+
+        private void BuildSlot(int slot, ref LevelState state, in BotTickContext tick)
+        {
+            var frame = _key.AnchorFrame + slot * _key.Stride;
+
+            // Past either end of the level nothing plays, so there is nothing to dodge - filled as
+            // clear against the live camera rather than built, which also costs no Build.
+            if (frame < FrameRules.MinFrame || frame >= tick.FrameDuration)
+            {
+                FillSlotClear(slot, _headCamera, tick);
+                return;
+            }
+
+            var data = new FrameData(FrameUtils.ToTime(frame, tick.Framerate), frame, false,
+                tick.Speed, tick.Time);
+
+            _clock.Restart();
+            _builder.BuildGeometry(ref _scratch, ref state, data);
+            _buildMs += _clock.Elapsed.TotalMilliseconds;
+
+            // Same discipline LevelPlayer.Simulate uses, with one difference stated on purpose: this
+            // reports NOTHING. A lookahead frame dropping objects degrades the bot, not the picture,
+            // and a warning per tick on a heavy level would drown the log the player actually reads.
+            if (_scratch.FrameIds.HasOverflow && TryGrowScratch())
+            {
+                _clock.Restart();
+                _builder.BuildGeometry(ref _scratch, ref state, data);
+                _buildMs += _clock.Elapsed.TotalMilliseconds;
+            }
+
+            RasterizeSlot(slot, _scratch.FrameInstances.CameraTransform, ref state, ref _scratch);
+        }
+
+        private bool TryGrowScratch()
+        {
+            var required = new FrameCapacities(
+                _scratch.FrameIds.RequiredInstanceCount,
+                _scratch.FrameIds.RequiredShapeOpaqueCount,
+                _scratch.FrameIds.RequiredShapeTransparentCount,
+                _scratch.FrameIds.RequiredEffectInstanceCount,
+                _scratch.FrameIds.RequiredTextInstanceCount,
+                _scratch.FrameIds.RequiredAudioTrackCount);
+
+            var target = _playerSettings.Resolve(
+                FrameCapacities.Scale(required, _playerSettings.GrowthFactor));
+            return _scratch.EnsureCapacity(target).Any;
+        }
+
+        #endregion
+
+        #region Slots
+
+        private int Wrap(int index)
+        {
+            var slots = _settings.RingSlots;
+            index %= slots;
+            return index < 0 ? index + slots : index;
+        }
+
+        private int SlotBase(int slot) => Wrap(_head + slot) * _settings.CellCount;
+
+        private void RasterizeSlot(int slot, in RectTransform2D camera, ref LevelState state,
+            ref LevelFrameState source)
+        {
+            var slotBase = SlotBase(slot);
+            ClearSlot(slotBase);
+            WriteSlotAhead(slot, camera, slotBase);
+
+            if (!BotMath.IsUsableCamera(camera)) return;
+
+            _clock.Restart();
+            new RasterizeClearanceGridJob
+                {
+                    ShapeSpace = source.FrameIds.ShapeSpace,
+                    ShapeIndex2Index = source.FrameIds.ShapeIndex2Index,
+                    ColliderIds = source.FrameShapeInstances.ColliderIds,
+                    GlobalActiveMasks = source.FrameInstances.GlobalActiveMasks,
+                    GlobalTransforms = source.FrameInstances.GlobalTransforms,
+                    CompositeShapes = state.CompositeShapes.CompositeShapes,
+                    CameraTransform = camera,
+                    Resolution = _settings.Resolution,
+                    SlotBase = slotBase,
+                    InfluenceRadius = _settings.InfluenceRadius,
+                    UseTriangleDistance = _settings.UseTriangleDistance,
+                    Cells = _ring,
+                }.Schedule(source.FrameIds.ShapeSpace.ScheduleCount, constants.jobInnerBatchCount)
+                .Complete();
+            _rasterizeMs += _clock.Elapsed.TotalMilliseconds;
+        }
+
+        private void FillSlotClear(int slot, in RectTransform2D camera, in BotTickContext tick)
+        {
+            var slotBase = SlotBase(slot);
+            ClearSlot(slotBase);
+            WriteSlotAhead(slot, camera, slotBase);
+        }
+
+        private void ClearSlot(int slotBase)
+        {
+            var clear = BotMath.EncodeClearance(_settings.InfluenceRadius,
+                _settings.InfluenceRadius);
+            var end = slotBase + _settings.CellCount;
+            for (var i = slotBase; i < end; i++) _ring[i] = clear;
+        }
+
+        private void WriteSlotAhead(int slot, in RectTransform2D camera, int slotBase)
+        {
+            var ahead = slot * _secondsPerSlot;
+            var slack = BotMath.SlotSlack(ahead, _settings.DecaySeconds, _settings.InfluenceRadius);
+
+            if (!BotMath.ComposeSlotMap(_headCamera, camera, out var m, out var t))
+            {
+                m = float2x2.identity;
+                t = float2.zero;
+            }
+
+            _slots[slot] = new BotSlotMap(slotBase, m, t, camera.FullSize, slack);
+        }
+
+        #endregion
+    }
+}

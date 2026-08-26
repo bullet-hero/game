@@ -1,0 +1,228 @@
+using System.Text;
+using BH.GamePlayer.Models.Bot;
+using Unity.Mathematics;
+
+namespace BH.Services.Game.Tests
+{
+    // WHAT A FAILED CORPUS RUN HAS TO HAND BACK, given that nobody watched it happen.
+    //
+    // The moment of the hit is not enough on its own. Every failure this bot has produced so far was
+    // a decision made a beat EARLIER - a horizon that was still cold, a target picked across a band
+    // that had not closed yet, a dash spent on reach that should have been spent on time - and the
+    // frame it finally lands on says nothing about which. So the run keeps a rolling window of the
+    // ticks before it and prints them as a strip.
+    //
+    // It is a RING of blittable structs, filled every tick and never grown: the run is thousands of
+    // ticks long and a growing list of them would be the most expensive thing in the loop. Only the
+    // tail is ever formatted, and only on the path that is about to fail anyway.
+    //
+    // The aggregates on the other hand are printed WHETHER OR NOT the case passes, because a case
+    // that passes while the bot was never warm, or while collision was off, has not tested anything -
+    // and that is invisible in a green line.
+
+    /// <summary>
+    /// A rolling window of the bot's per-tick decisions, plus the totals for the whole run.
+    /// </summary>
+    public sealed class BotRunTrace
+    {
+        /// <summary> Ticks kept. 240 is four seconds at the fixed step - long enough to hold the whole
+        /// approach to a hit, short enough to read. </summary>
+        public const int Capacity = 240;
+
+        /// <summary> Ticks printed on a failure. </summary>
+        public const int Tail = 60;
+
+        private readonly BotTick[] _ring = new BotTick[Capacity];
+        private int _head;
+
+        public int Ticks { get; private set; }
+
+        public int WarmTicks { get; private set; }
+        public int NegativeTicks { get; private set; }
+        public int CollisionTicks { get; private set; }
+        public int StillTicks { get; private set; }
+
+        public float MinClearance { get; private set; } = float.MaxValue;
+        public float Distance { get; private set; }
+
+        public int DashesReach { get; private set; }
+        public int DashesEscape { get; private set; }
+        public int DashesTime { get; private set; }
+
+        public double MaxBuildMs { get; private set; }
+        public double SumBuildMs { get; private set; }
+        public double MaxDecideMs { get; private set; }
+        public double MaxRasterizeMs { get; private set; }
+        public double SumRasterizeMs { get; private set; }
+
+        public int MinHorizon { get; private set; } = int.MaxValue;
+
+        /// <summary> Widest camera seen, and the grid laid over it - what decides whether the field can
+        /// resolve a bullet at all. </summary>
+        public float2 WidestCamera { get; private set; }
+        public int2 Resolution { get; private set; }
+        public float AvatarRadius { get; private set; }
+
+        private float2 _previousPosition;
+        private bool _hasPrevious;
+
+        public int Dashes => DashesReach + DashesEscape + DashesTime;
+
+        public void Record(int frame, float timeLevel, float2 position, bool collision,
+            in BotDecision decision, int horizon, bool warm, double buildMs, double rasterizeMs,
+            double decideMs, float2 camera, int2 resolution, float avatarRadius)
+        {
+            _ring[_head] = new BotTick(frame, timeLevel, position, decision, horizon, warm);
+            _head = (_head + 1) % Capacity;
+            Ticks++;
+
+            if (warm) WarmTicks++;
+            if (collision) CollisionTicks++;
+            if (decision.Valid && decision.Clearance < 0f) NegativeTicks++;
+            if (decision.Valid && math.lengthsq(decision.Direction) <= math.EPSILON) StillTicks++;
+            if (decision.Valid) MinClearance = math.min(MinClearance, decision.Clearance);
+
+            if (horizon < MinHorizon) MinHorizon = horizon;
+            if (camera.x > WidestCamera.x) WidestCamera = camera;
+            Resolution = resolution;
+            if (avatarRadius > AvatarRadius) AvatarRadius = avatarRadius;
+
+            switch (decision.DashReason)
+            {
+                case BotDashReason.Reach: DashesReach++; break;
+                case BotDashReason.Escape: DashesEscape++; break;
+                case BotDashReason.Time: DashesTime++; break;
+            }
+
+            if (buildMs > MaxBuildMs) MaxBuildMs = buildMs;
+            SumBuildMs += buildMs;
+            if (rasterizeMs > MaxRasterizeMs) MaxRasterizeMs = rasterizeMs;
+            SumRasterizeMs += rasterizeMs;
+            if (decideMs > MaxDecideMs) MaxDecideMs = decideMs;
+
+            if (_hasPrevious) Distance += math.distance(position, _previousPosition);
+            _previousPosition = position;
+            _hasPrevious = true;
+        }
+
+        /// <summary> The last <see cref="Tail"/> ticks, oldest first, one line each. </summary>
+        public string FormatTail(int count = Tail)
+        {
+            var kept = math.min(math.min(count, Capacity), Ticks);
+            if (kept <= 0) return "  (no ticks recorded)";
+
+            var text = new StringBuilder();
+            text.AppendLine(
+                "  frame     time  position          target            direction     clr    impact  dash    horizon");
+
+            for (var i = kept; i > 0; i--)
+            {
+                var index = (_head - i + Capacity * 2) % Capacity;
+                text.AppendLine(_ring[index].Format());
+            }
+
+            return text.ToString().TrimEnd();
+        }
+
+        /// <summary> One block of totals, printed whether the case passed or failed. </summary>
+        public string FormatSummary(float step)
+        {
+            if (Ticks == 0) return "  (no ticks recorded)";
+
+            var text = new StringBuilder();
+            text.AppendLine($"  ticks       {Ticks} ({Ticks * step:0.0} s of level time)");
+            text.AppendLine($"  travelled   {Distance:0.0} world units " +
+                            $"({(float)StillTicks / Ticks * 100f:0.0}% of ticks standing still)");
+            text.AppendLine($"  clearance   min {MinClearance:0.000}, " +
+                            $"negative on {(float)NegativeTicks / Ticks * 100f:0.0}% of ticks");
+            text.AppendLine($"  horizon     warm on {(float)WarmTicks / Ticks * 100f:0.0}% of ticks, " +
+                            $"shallowest {MinHorizon} slots");
+            text.AppendLine($"  dashes      {Dashes} " +
+                            $"(reach {DashesReach}, escape {DashesEscape}, time {DashesTime})");
+            text.AppendLine($"  collision   live on {(float)CollisionTicks / Ticks * 100f:0.0}% of ticks");
+
+            // The number that decides whether any of the rest is answerable: a cell many times wider
+            // than the avatar cannot hold the information the bot is asking the field for.
+            var cell = math.abs(WidestCamera) / math.max((float2)Resolution, 1f);
+            text.AppendLine($"  grid        {Resolution.x}x{Resolution.y} over a camera up to " +
+                            $"{WidestCamera.x:0.0}x{WidestCamera.y:0.0} -> cell {cell.x:0.00}x{cell.y:0.00}, " +
+                            $"i.e. {math.max(cell.x, cell.y) / math.max(AvatarRadius, 1e-4f):0.0}x " +
+                            "the avatar radius");
+            text.Append($"  cost        build max {MaxBuildMs:0.00} / mean {SumBuildMs / Ticks:0.00} ms, " +
+                        $"raster max {MaxRasterizeMs:0.00} / mean {SumRasterizeMs / Ticks:0.00} ms, " +
+                        $"decide max {MaxDecideMs:0.00} ms");
+            return text.ToString();
+        }
+
+        /// <summary> Whatever about this run makes its verdict worth doubting. </summary>
+        public string FormatWarnings()
+        {
+            if (Ticks == 0) return null;
+
+            var text = new StringBuilder();
+            if (CollisionTicks == 0)
+                text.AppendLine("  WARNING collision was never live - this case cannot detect a regression");
+            if (WarmTicks * 4 < Ticks * 3)
+                text.AppendLine("  WARNING the horizon was cold for over a quarter of the run - " +
+                                "the bot was steering half blind, and the machine is the likely reason");
+            if (Dashes == 0)
+                text.AppendLine("  NOTE the bot never dashed");
+            return text.Length == 0 ? null : text.ToString().TrimEnd();
+        }
+
+        // Blittable and small on purpose - one of these is written every tick of a run thousands of
+        // ticks long, and the whole point of a ring is that the loop allocates nothing.
+
+        /// <summary> One tick's worth of what the bot decided and where it stood. </summary>
+        private readonly struct BotTick
+        {
+            private readonly int _frame;
+            private readonly float _timeLevel;
+            private readonly float2 _position;
+            private readonly float2 _target;
+            private readonly float2 _direction;
+            private readonly float _clearance;
+            private readonly float _secondsToImpact;
+            private readonly BotDashReason _dash;
+            private readonly bool _dashPressed;
+            private readonly bool _valid;
+            private readonly int _horizon;
+            private readonly bool _warm;
+
+            public BotTick(int frame, float timeLevel, float2 position, in BotDecision decision,
+                int horizon, bool warm)
+            {
+                _frame = frame;
+                _timeLevel = timeLevel;
+                _position = position;
+                _target = decision.Target;
+                _direction = decision.Direction;
+                _clearance = decision.Clearance;
+                _secondsToImpact = decision.SecondsToImpact;
+                _dash = decision.DashReason;
+                _dashPressed = decision.DashPressed;
+                _valid = decision.Valid;
+                _horizon = horizon;
+                _warm = warm;
+            }
+
+            public string Format()
+            {
+                if (!_valid)
+                    return $"  {_frame,6} {_timeLevel,8:0.00}  " +
+                           $"({_position.x,6:0.00},{_position.y,6:0.00})  " +
+                           "-- no decision --";
+
+                var impact = float.IsPositiveInfinity(_secondsToImpact) ? "     -" :
+                    $"{_secondsToImpact,6:0.000}";
+                var dash = _dashPressed ? _dash.ToString() : "-";
+
+                return $"  {_frame,6} {_timeLevel,8:0.00}  " +
+                       $"({_position.x,6:0.00},{_position.y,6:0.00})  " +
+                       $"({_target.x,6:0.00},{_target.y,6:0.00})  " +
+                       $"({_direction.x,5:0.00},{_direction.y,5:0.00})  " +
+                       $"{_clearance,6:0.00} {impact}  {dash,-6}  {_horizon,2}{(_warm ? " W" : " -")}";
+            }
+        }
+    }
+}

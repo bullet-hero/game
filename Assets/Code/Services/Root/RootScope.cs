@@ -34,6 +34,7 @@ namespace BH.Services.Root
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
         [SerializeField] private AvatarSettings _avatarSettings;
+        [SerializeField] private BotSettings _botSettings;
         [SerializeField] private BuildSpec _buildSpec;
 
         protected override void Configure(IContainerBuilder builder)
@@ -56,6 +57,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_resourceSettings);
             builder.RegisterInstance(_gameResources);
             builder.RegisterInstance(_avatarSettings);
+            builder.RegisterInstance(_botSettings);
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 
@@ -102,6 +104,12 @@ namespace BH.Services.Root
             builder.Register<LevelPlayer>(Lifetime.Singleton).WithParameter(gameData.Settings).AsSelf()
                 .AsImplementedInterfaces();
             builder.Register<PlayerService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // AsSelf only, deliberately: the bot has no lifecycle of its own to tick and must
+            // not be constructed by an interface sweep. It is built on the first frame a screen
+            // actually asks it for input, which is what keeps a session that never autoplays
+            // from allocating the lookahead at all.
+            builder.Register<BotService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // The control core is root-lifetime on purpose: last-used device and gyro calibration have

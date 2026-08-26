@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3da380ca85b4d3aaf70d3bf059a7421, type: 3}
+  m_Name: _AllTests
+  m_EditorClassIdentifier: AssemblyBuilder::AssemblyBuilder.AssemblyBuilderCollection
+  _builders:
+  - {fileID: 11400000, guid: 46ddef874c5e38842a1aee17883ca508, type: 2}
+  - {fileID: 11400000, guid: 24e422cfb4d1b7d4db6142d99ea5ff84, type: 2}
+  - {fileID: 11400000, guid: d1b5df794e2a45848ba7343504faf19a, type: 2}
+  - {fileID: 11400000, guid: 3f9b5c1a0dbee8e4d9b2c9128849a505, type: 2}
+  - {fileID: 11400000, guid: 255d3657b35a70542afb05973016e619, type: 2}
+  - {fileID: 11400000, guid: 0faa066571849ac4bb89091ea254bcac, type: 2}
+  - {fileID: 11400000, guid: 0e551bb75f9fa3a48a8085053ea9e84a, type: 2}

@@ -88,6 +88,10 @@ namespace BH.Services.GameEditor
             builder.Register<SelectionColliderOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ColliderViewModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ColliderOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // What the BOT is thinking, on the same terms: a BaseInframeService that owns no objects
+            // at all while its master preference is off, which is the default.
+            builder.Register<BotDebugOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeKeybindingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The beat grid's own pair: what is selected on the Events timeline's Beat lane, and the

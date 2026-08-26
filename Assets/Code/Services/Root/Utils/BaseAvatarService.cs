@@ -36,12 +36,13 @@ namespace BH.Services.Root.Utils
         public readonly GameData GameData;
         public readonly InframeAvatarService InframeAvatar;
         public readonly ControlService Controls;
+        public readonly BotService Bot;
 
         protected readonly CompositeDisposable Disposables = new();
 
         protected BaseAvatarService(PlayerService playerService, GameData gameData,
             KeybindingsService keybindings, LevelPlayer player, InframeAvatarService inframeAvatar,
-            ControlService controls)
+            ControlService controls, BotService bot)
         {
             _playerService = playerService;
             GameData = gameData;
@@ -49,6 +50,7 @@ namespace BH.Services.Root.Utils
             Player = player;
             InframeAvatar = inframeAvatar;
             Controls = controls;
+            Bot = bot;
         }
 
         public virtual void Initialize()
@@ -61,13 +63,26 @@ namespace BH.Services.Root.Utils
 
             Keybindings.SubscribeInteract(InteractOnPerformed).AddTo(Disposables);
         }
+
         public void Dispose()
         {
             Disposables.Dispose();
         }
 
-        protected virtual bool AllowInput => _playerService.AllowInput;
+        // Two gates, not one, and the split is the point. AllowInput is narrowed by subclasses with
+        // questions about the HUMAN's hands - is a gizmo being dragged, is a text field focused - and
+        // none of those say anything about whether the level should go on being played. The bot
+        // answers to the simulation's own gate instead.
+
+        /// <summary> Is the level actually running? </summary>
+        protected bool AllowSimulation => _playerService.AllowInput;
+
+        protected virtual bool AllowInput => AllowSimulation;
         protected bool IsLevelStarted => _playerService.IsStarted;
+
+        /// <summary> Whether this avatar is currently driven by the bot instead of by a device. The
+        /// screen decides: a launch flag in game, a preference in the editor. </summary>
+        protected virtual bool BotActive => false;
 
         protected abstract void OnLevelStarted();
         protected abstract void OnLevelStopped();
@@ -100,13 +115,21 @@ namespace BH.Services.Root.Utils
             return Controls.GetInput(avatarPosition, cursorRadius, inDamage);
         }
 
+        /// <summary> This frame's input for one controller, from whichever SOURCE currently owns it -
+        /// the bot, or the device the player is holding. The single substitution point. </summary>
+        protected AvatarInput GetInput(AvatarController controller)
+        {
+            if (BotActive && AllowSimulation) return Bot.GetInput(controller);
+            return GetInput(controller.RunData.avatarPosition, controller.CollisionRadius,
+                controller.InDamage);
+        }
+
         /// <summary> Runs one frame of the controller against the current input, including the dash. Dash
         /// is applied BEFORE the move so the dash speed applies on the very frame it was requested -
         /// applying it after would waste a frame of a fixed-length dash. </summary>
         protected AvatarInput DriveAvatar(AvatarController controller)
         {
-            var input = GetInput(controller.RunData.avatarPosition, controller.CollisionRadius,
-                controller.InDamage);
+            var input = GetInput(controller);
 
             if (input.DashPressed)
                 controller.Dash(input.GetDashDirection(controller.RunData.avatarPosition));
