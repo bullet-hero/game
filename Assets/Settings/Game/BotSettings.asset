@@ -47,4 +47,5 @@ MonoBehaviour:
   _maxBuildsPerTick: 1
   _maxAdvanceSlotsPerTick: 4
   _dashLanding: 1
+  _skipSettledCells: 1
   _diagnosticsInterval: 0

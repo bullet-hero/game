@@ -20,9 +20,20 @@ namespace BH.GamePlayer.Jobs
     // Every distance is measured in WORLD units. A radius test in uv would be an ellipse in the
     // world, and the bot would reach further sideways than upwards for no reason it could explain.
 
+    // THE GATE IS A DEBUGGING SWITCH, AND THESE JOBS OBEY IT LIKE EVERY OTHER ONE. Exempting them was
+    // tried and reverted: the number it produced was right and the shape was wrong. `BH_USE_BURST` is
+    // renamed out in ProjectSettings because Burst-compiled code is what a debugger cannot step into -
+    // NOT for the VFX bug that BuildInstancesJob's TODO blamed for years, which is fixed - so a job
+    // that ignores the define is a job the author cannot step into on the day they need to.
+    //
+    // What the exemption measured is worth keeping, because it is the difference between the two
+    // configurations and it is enormous: on weathergirl this job costs 2.8 us per cell managed and
+    // about a fortieth of that compiled - `raster max 22.20 ms` against `0.56`, on the same 7500-cell
+    // tick. A SHIPPED BUILD HAS BURST ON, so a frame budget argued from a define-off measurement is
+    // off by a factor of forty. See BOT_CORPUS_LOG.md.
 #if BH_USE_BURST
-    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor =
- Unity.Burst.OptimizeFor.Performance)]
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low,
+        Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
     public struct PickBotTargetJob : IJob
     {

@@ -712,9 +712,14 @@ question re-opens with an asset value. The numbers are in `BOT_CORPUS_LOG.md`.
 - **The bot knows future colliders, not patterns.** A beam drawn with a Null `ColliderId` that turns
   solid later is dodged only once the collider exists — correctly, since that is when it becomes
   dangerous.
-- **Burst is off** (`BH_USE_BURST` is disabled by default and `BuildInstancesJob`'s attribute is
-  commented out for an unresolved VFX bug), so the extra Build is not accelerated. Measure with the
-  diagnostics line before raising `RingSlots`.
+- **Burst is off while DEBUGGING, and on in a shipped build.** `BH_USE_BURST` is renamed out in
+  `ProjectSettings` because Burst-compiled code is what a debugger cannot step into - not, as this
+  line and `BuildInstancesJob`'s TODO both claimed for a long time, because of a VFX bug, which was
+  fixed. The distinction matters more than it looks: measured on weathergirl, the bot's rasterizer
+  costs **22 ms a tick managed and 0.6 ms Bursted**. Every cost in this document taken with the
+  define off is therefore the debugging configuration, and any budget argued from it is off by a
+  factor of forty. Measure with the diagnostics line before raising `RingSlots`, and say which
+  configuration the number came from.
 - **The path check is one segment, not a route.** A pocket reachable only by going the wrong way first
   is still invisible to the bot. Widening this to an actual search was rejected for the plan's original
   reason and would be a different feature.

@@ -858,3 +858,316 @@ does not release the case either**. `editor/state` freezes with `tests.is_runnin
 every later `run_tests` answers `busy`, until the case's own 30-minute `[Timeout]`. The only fast
 release is the Test Runner window's own stop button, which is a UI action nothing here can perform.
 `read_console` still answering while the state is frozen is what distinguishes BUSY from HUNG.
+
+## Optimising the rasterizer, and first replacing the instrument that was going to judge it
+
+Target set by the author: **raster max under 4 ms**, without giving up the clearing.
+
+### Milliseconds could not answer the question, and one run proved it
+
+The first hypothesis went in, and the corpus reported `raster max 20.5 -> 56.83 ms`, `build max
+1.6 -> 25.31`, `decide max 10 -> 40.44`. Every phase tripled or worse under a change that can only
+ever SKIP work - including two phases the change does not touch at all.
+
+The mean did not move (1.23 -> 1.27 ms), and that is the tell. The runs had moved to the ParrelSync
+clone, which sits **unfocused**: Unity throttles a background Editor, so the per-tick MAXIMUM of a
+wall-clock measurement reports how the OS scheduled the worker threads, not how much the job did.
+The mean averages that away; the max is made of it.
+
+**So the max in milliseconds is not a build-to-build measure at all, and chasing 4 ms with it would
+have been chasing noise.** It is still the number the goal is stated in, so it is measured once, at
+the end, in a focused Editor - the same split as "the cheap test lane is the iteration loop, not the
+final word".
+
+### What replaced it
+
+`RasterizeClearanceGridJob.Work` - two counters, `cells entered` and `closest-point solves`,
+accumulated with ONE `Interlocked.Add` per shape rather than per test, so the counting cannot distort
+what it measures. Both are a function of the level, the seed and the tick alone, so two builds are
+comparable whatever the machine was doing, and the solve count is what the milliseconds are made of.
+`BotRunTrace` reports `work raster cells max/mean, solves max/mean`, and the report says on the line
+itself which of the two numbers to compare builds on.
+
+### Hypothesis 1: a cell no shape can improve is not paid for
+
+The grid is an atomic MIN, so the only thing a shape can do to a cell is LOWER it - and until now
+every shape paid the full price (box distance, then the triangle walk) for cells whose answer it
+could not possibly beat. Two skips, cheapest first:
+
+- **at the floor** - encoded 0 IS `clearance == -InfluenceRadius`, so nothing can lower it and not
+  even the box distance is worth computing;
+- **the lower bound already loses** - the OBB contains the shape, so its distance is a lower bound on
+  whatever the triangles would refine it to, outside (refinement only grows it) and inside
+  (`InsideBoxDistance` returns that same depth or a positive hole distance).
+
+Behind `BotSettings._skipSettledCells`, so it is measured on its own rather than argued about.
+
+**It is not bit-exact, and that was claimed wrongly at first.** `EncodeClearance` stores
+`clearance + InfluenceRadius`, so decoding is a float32 round trip and the comparison can be a ULP
+off. Physically nothing - it is a distance field in world units - but the run is chaotic, so the two
+arms land on different trace fingerprints and the hit counts are not comparable at that granularity.
+
+**Measured on weathergirl@1234, one bit apart:**
+
+| arm | cells max | cells mean | solves max | solves mean | raster max ms |
+|---|---:|---:|---:|---:|---:|
+| skip off | 8656 | 536 | 4909 | 308 | 20.73 |
+| skip on | **7686** | **427** | **3840** | **280** | 19.74 |
+
+A fifth of the triangle solves in the worst tick and a fifth of the cell visits on average, for three
+compares. Both arms produced identical trace fingerprints to the last digit, so the ULP caveat above
+did not bite on this level.
+
+### And the same measurement says the rasterizer is not the problem
+
+**A fifth of the work came off and the millisecond maximum moved by one.** Put the two numbers side
+by side and the arithmetic cannot be what those twenty milliseconds are:
+
+- the worst tick does **8656 cell visits and 4909 closest-point solves**. A solve is tens of
+  nanoseconds of managed code and a cell visit is a `UvToWorld` plus a distance to an OBB, the same
+  order - call the whole worst tick one to two milliseconds, which is exactly what the MEAN says
+  (1.25 ms);
+- a tick issues **two** `Schedule().Complete()` pairs, the live slot and one built slot.
+
+So the ~19 ms above the arithmetic is the job system waiting on worker threads in a throttled
+Editor - dispatch latency, not work. Optimising the arithmetic further can honestly cut the
+deterministic counters and move the millisecond maximum by nothing at all.
+
+**The 4 ms goal therefore cannot be measured where these runs happen**, and the next measurement has
+to be one of: a focused Editor, or `Application.runInBackground`. Recorded rather than worked around,
+because the alternative is a series of hypotheses that all look like they failed.
+
+### The throttle theory was wrong, and the harness change stays anyway
+
+`Application.runInBackground = true` went into the corpus harness' `SetUp` (restored in `TearDown`,
+beside the pinned `captureDeltaTime` and the muted audio - it is what this harness needs to be a
+measurement, not a Player Setting). Then the same case was re-run.
+
+| | raster max | build max | decide max |
+|---|---:|---:|---:|
+| throttled | 19.74 | 7.47 | 14.04 |
+| not throttled | **22.09** | **2.83** | 14.11 |
+
+**`build` halved and `raster` did not move.** So the throttle was real and was costing the BUILD, and
+the rasterizer's twenty milliseconds are something else entirely. The harness change is kept: it made
+one of the three numbers honest, and it costs nothing.
+
+That leaves the contradiction sharper than before: the worst tick counts **7686 cell visits and 3837
+solves** and takes **22 ms**, i.e. 2.8 us per cell visit, which no amount of arithmetic explains.
+
+Three candidates, and counting is what tells them apart rather than reasoning:
+
+- **The two maxima are different ticks.** `MaxRasterizeMs` and `MaxRasterCells` are independent
+  maxima over the run, so the expensive tick need not be the busy one.
+- **Dispatch.** The job is an `IJobParallelFor` over `ShapeSpace.ScheduleCount`, and that space is
+  PARTITIONED - opaque at one end, transparent at the other, dead slots between (see
+  `ShapeIndexSpace`). A parallel job pays for its whole index space whether or not the indices are
+  live, and every dead one still runs four guards on a worker.
+- **Contention.** Many overlapping shapes hammer the same 576 cells from eight workers, and
+  `AtomicMin`'s CompareExchange spins on every loss. That is time no count of WORK can show, which is
+  exactly why the first two counters could not explain it.
+
+So the tally grew two more entries - `shapes` (survivors of the four guards) and `CAS retries` - plus
+`scheduled`, taken straight off the dispatch. The report line is `dispatch shapes max, scheduled max,
+CAS retries max/mean`.
+
+### Four hypotheses, four refutations, and the arithmetic error underneath all of them
+
+`peaks at raster tick 10799 of 15538` and `warm cost raster 19.51` - the same as the overall maximum.
+So the spike is a single tick in the MIDDLE of the run:
+
+- **contention: refuted.** `CAS retries max 1`. Not one shape in the run ever lost a compare-exchange
+  twice.
+- **dispatch: refuted.** `scheduled max 2556` against 177 live shapes. Microseconds.
+- **warm-up: refuted.** The peak is at tick 10799, and excluding the first sixty ticks changes the
+  maximum by nothing.
+- **throttling: refuted** (above). It was costing the BUILD, not this.
+
+**And then the peak was made to report its own work, which is what should have been measured first.**
+Comparing INDEPENDENT maxima is not a comparison at all: "the worst tick does 7686 cells and takes
+22 ms" was two different ticks the whole time.
+
+```
+at the peak  cells 7414, solves 2696, shapes 18, scheduled 1566, retries 0
+```
+
+**Eighteen shapes, and the cost is exactly linear in cells after all.** 427 cells in the mean tick is
+1.20 ms; 7414 cells in the peak tick is 22.20 ms. Both are **2.8 us per cell**, the same number twice.
+There was never an anomaly to explain - the error was mine, in estimating a cell visit at a hundred
+nanoseconds when managed `Unity.Mathematics` in a job, with struct copies and `NativeSlice` bounds
+checks, costs nearly thirty times that.
+
+### So the answer is the compiler, and the project-wide gate was never about these jobs
+
+At 2.8 us a cell, **4 ms is 1400 cells against 7414** - a 5.3x gap. Skipping cells took 11% off the
+peak; nothing of that shape closes five times.
+
+`BH_USE_BURST` is switched off by RENAMING it (`BH_USE_BURST_` in ProjectSettings). The reason
+written on it - a VFX bug in `EffectMath.SetEffect` - **was out of date**: the author confirms that
+bug was fixed long ago, and the define is off **for debugging**, because Burst-compiled code is what
+a debugger cannot step into. A shipped build has Burst ON.
+
+That correction changes what this whole section was measuring, and it is worth stating plainly:
+**every millisecond above was the DEBUGGING configuration.** The rasterizer's twenty milliseconds
+are not what the game pays; they are what the author's debugging session pays. The four hypotheses
+spent chasing them were chasing a number that does not ship.
+
+**It changes the numbers, and that is the price.** `FloatMode.Fast` reassociates, so the field differs
+from the managed one by ULPs - physically nothing in a world-unit distance field, but the run is
+chaotic, so trace fingerprints move and hit counts before and after Burst are not comparable
+line-by-line. All three seeds have to be re-measured rather than one.
+
+`Rasterize_InParallel_MatchesTheSerialAnswer` had to stop comparing BITS for the same reason:
+`Schedule` runs the compiled job and `RunSerial` calls `Execute` directly, which does not, so the two
+sides are Burst-fast against managed IEEE and disagreed by one ULP. It compares decoded world units
+with a tolerance now - which is what it was always about, since a lost update under contention is a
+whole cell's worth of clearance, not a ULP.
+
+### The result
+
+weathergirl@1234, the same case, one attribute apart:
+
+| | raster max | raster mean | decide max | build max |
+|---|---:|---:|---:|---:|
+| managed | 22.20 | 1.20 | 13.85 | 2.41 |
+| **Burst** | **0.56** | **0.06** | **0.53** | 2.93 |
+
+**Forty times on the rasterizer and twenty-six on the decision.** The 4 ms target is met with a
+factor of seven to spare, and the peak tick still does the same 7545 cell visits - the work did not
+change at all, only what a cell visit costs.
+
+What remains is `build`, at 2.93 ms max and 0.26 mean: that is the future-frame SIMULATION, which
+runs through `BuildInstancesJob` - the one job the gate is actually for - so it keeps the managed
+cost by necessity rather than by oversight. The three maxima are at three different ticks (8597,
+10733, 950), so no single frame pays their sum.
+
+**The optimisation that mattered was not an optimisation** - it was a compiler the measurement had
+been taken without. Skipping settled cells is kept and is worth its 11-20%.
+
+### And the exemption was reverted at the author's instruction
+
+The four jobs are back behind `#if BH_USE_BURST`, like every other job in the project. Exempting
+them was the wrong shape even though the number it produced was right: the define is a DEBUGGING
+switch, and a job that ignores it is a job the author cannot step into when they need to. The
+measurement stands as the answer to "what does this cost in a build" - **0.6 ms against 22** - and
+that answer is now recorded in `CLAUDE.md` beside the define, so the next person to measure the bot
+knows which configuration they are in before they draw a conclusion.
+
+**What this closes.** The 4 ms budget was never in danger in a shipped build; it was violated only
+with Burst off, where nothing else in the game meets a frame budget either.
+
+### Four times the cells saw much more and died just as often
+
+With Burst on, a finer grid was affordable for the first time, and both surviving verdicts pointed at
+it: `NOWHERE TO GO` is "no reachable cell was safe", `THOUGHT IT WAS SAFE` is "the field was wrong",
+and a cell measuring **13.9 avatar radii** is a plausible cause of either. 32x18 -> 64x36.
+
+| | volcano@1234 | weathergirl@1234 |
+|---|---:|---:|
+| hits | 1 -> **2** | 3 -> 3 |
+| cell, in avatar radii | 13.9 -> **7.0** | 13.9 -> **6.9** |
+| safe cells seen in the trace | 0 | 75-113 |
+| ticks with negative clearance | 6.4% -> **2.8%** | 4.4% -> **2.4%** |
+| raster max | 0.38 -> 0.92 | 0.57 -> 1.91 ms |
+
+**Every perception number improved and not one hit was prevented.** The field is measurably better -
+half the cell size, half the lethal ticks, and a hundred safe cells where the coarse grid found none -
+and the bot died the same number of times. That is the log's own standing conclusion arriving again
+from a new direction: **what kills this bot is not what it cannot see.**
+
+Reverted, and the cost is the second reason: four times the cells with the define OFF is four times
+22 ms, which is the author's debugging session rather than the game.
+
+**This is the second refutation of a finer grid** (see "And the cell is not the bottleneck either").
+The first was taken before the route, before the dash corrections and before Burst made it cheap; the
+question was worth re-opening and the answer did not move. Treat resolution as settled.
+
+## Seeing further, not seeing better
+
+Two independent refutations now say the same thing - a finer grid saw much more and prevented
+nothing, and every earlier attempt to sharpen the field did the same - so the remaining verdicts were
+re-read for what they say rather than for what is easy to act on:
+
+- **`NOWHERE TO GO`** (weathergirl, dominant): the best REACHABLE cell was itself lethal.
+- **`IT KNEW`** (volcano): the bot's own cell was already lethal and the escape was too slow.
+
+Neither is a perception complaint. **Both are about being LATE**, and the horizon is where late lives.
+
+### The far half of the horizon was almost invisible
+
+`SlotSlack = (1 - exp(-ahead / DecaySeconds)) * InfluenceRadius`. At `HorizonSeconds` 1.5 and
+`DecaySeconds` **0.75**, the last slot carries `exp(-2) = 0.135` - so it is forgiven 6.9 of 8 units.
+The ring builds a second and a half of future and the decision is made off roughly its first third.
+The other two thirds are paid for on every tick and then discounted almost to nothing.
+
+Matching the decay to the horizon (**0.75 -> 1.5**) leaves the last slot at `exp(-1) = 0.368`,
+forgiven 5.06 instead of 6.9. The hard rule is untouched: a lethal cell is still never forgiven past
+zero (`BotMath.Forgive`), so this does not restore the DEPTH of a future hit - the thing that was
+measured at eleven hits against five - it only stops the far half of the window being discounted into
+irrelevance.
+
+| weathergirl@1234, Burst off | hits | standing still | negative clearance |
+|---|---:|---:|---:|
+| decay 0.75 | 3, **six runs in a row** | 32.0% | 4.4% |
+| decay 1.5 | **2** | 28.3% | 3.7% |
+
+Six identical results and then a different one is worth more than the usual single-run comparison.
+And the two side numbers say it did not simply make the bot timid, which was the risk: it moves MORE
+and spends less time in danger.
+
+### And the two levels want opposite things, which is the actual finding
+
+| decay 0.75 -> 1.5, Burst off | volcano | weathergirl |
+|---|---:|---:|
+| seed 1234 | 2 -> **1** | 3 -> **2** |
+| seed 8675309 | 1 -> **5** | 3 -> **1** |
+
+Nine hits against nine - a wash in total, and not a wash at all in structure. **weathergirl improved
+at both seeds; volcano collapsed at one.** That split lines up exactly with the verdicts each level
+fails on:
+
+- weathergirl fails `NOWHERE TO GO` - the best REACHABLE cell was lethal, which is a complaint about
+  knowing too late, and a longer effective window is precisely the fix;
+- volcano fails `IT KNEW` - the bot's own cell was lethal and the escape was too slow, which a longer
+  window does not help and can hurt: on 8675309 the escape dashes went 19 -> 38 and the ticks spent
+  in danger 6.1% -> 8.2%. The bot began leaving early for a threat a second and a half out and
+  arrived in one that was not there before.
+
+That is the multiplicative-decay failure from section 1 arriving from the other side: **the horizon's
+job is to say WHEN, and any setting that lets distance-in-time read as danger-now buys one level and
+sells another.** The additive slack conflates them by construction, which is the deeper thing to fix
+if this keeps recurring.
+
+Probing 1.0 as the compromise: the direction is confirmed twice for weathergirl, and the question is
+whether it can be had without volcano's price.
+
+### Refuted, and the refutation is about the METRIC rather than about the knob
+
+Three values, four cases each, Burst off throughout:
+
+| DecaySeconds | volcano@1234 | volcano@8675309 | weathergirl@1234 | weathergirl@8675309 | total |
+|---|---:|---:|---:|---:|---:|
+| **0.75** (shipped) | 2 | 1 | 3 | 3 | **9** |
+| 1.0 | 4 | 3 | 3 | - | >=10 |
+| 1.5 | 1 | 5 | 2 | 1 | **9** |
+
+**Non-monotone on both volcano seeds** - 2, 4, 1 and 1, 3, 5 - across a single parameter moved in one
+direction. Nothing that responds like that is responding to the parameter. The incumbent 0.75 is
+tied-best, so the knob was already at its measured optimum and the "six runs at 3, then a 2" that
+made 1.5 look promising was one chaotic trajectory, not an effect.
+
+**The real finding is the noise floor.** A corpus run is deterministic by construction - same build
+plus same seed gives the same number, so repeats are worthless and the only axis is SEEDS. With
+three, a level's hit count moves by 1-3 under changes that are provably neutral (the ULP shift from
+Burst did exactly that), and there is no way to tell a real 1-2 hit improvement from a different
+trajectory.
+
+**So single-run tuning has reached its limit, and some earlier conclusions in this log inherit that
+caveat** - anything whose whole evidence was one seed moving by one or two. The ones that stand are
+the ones with a MECHANISM visible in the trace rather than only a count: the two-cycle at volcano
+frame 7032 (four ticks alternating between two positions), the camera term's -181 clearance, the
+plateau of sixty identical ticks. A number that only moved is not the same as a defect that was seen.
+
+**What it would take to keep tuning honestly**: more seeds in `BotCorpus.Seeds` - eight or ten rather
+than three - at roughly nine minutes per level per seed with Burst off, or about one minute with it
+on. That is the prerequisite for the next tuning pass, not another guess at a parameter.

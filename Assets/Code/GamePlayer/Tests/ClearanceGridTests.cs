@@ -112,10 +112,16 @@ namespace BH.GamePlayer.Tests
             return cells;
         }
 
+        // ALLOCATED PER CALL AND NEVER READ, AS TempJob RATHER THAN Temp. The tally is diagnostics,
+        // but Unity's safety system does not know that: every NativeContainer field must be
+        // constructed before a job is scheduled (leaving it default fails to SCHEDULE rather than to
+        // assert), and Temp memory is rejected outright for a scheduled job. It leaks a couple of
+        // longs per fixture call, which is what a TempJob allocation in a test is for.
         private static RasterizeClearanceGridJob Rasterizer(Shapes shapes, NativeArray<int> cells,
             RectTransform2D camera, bool useTriangles = false)
             => new()
             {
+                Work = new NativeArray<long>(4, Allocator.TempJob),
                 ShapeSpace = new ShapeIndexSpace(shapes.ColliderIds.Length, shapes.ColliderIds.Length,
                     shapes.ColliderIds.Length),
                 ShapeIndex2Index = shapes.ShapeIndex2Index,
@@ -373,6 +379,15 @@ namespace BH.GamePlayer.Tests
             }
         }
 
+        // COMPARED IN WORLD UNITS, NOT AS BITS, and that is not a loosening - it is the difference
+        // between the two things this could be asserting. What it is FOR is that no update is lost
+        // under contention, and a lost update is a whole cell's worth of clearance, not a ULP.
+        //
+        // Bit equality stopped being available the moment the job was Burst-compiled: `Schedule` runs
+        // the compiled version and `RunSerial` calls Execute directly, which does not, so the two
+        // sides are Burst-with-FloatMode.Fast against managed IEEE. They disagreed by exactly one
+        // ULP (1082130433 against 1082130432) - reassociation, doing what it was asked to do.
+
         /// <summary> The lock-free min, run for real. Many shapes crowding the same cells is the case
         /// where a lost update would show, and a serial pass over the same data is the reference. </summary>
         [Test]
@@ -406,7 +421,8 @@ namespace BH.GamePlayer.Tests
                 Rasterizer(shapes, parallel, Camera()).Schedule(count, 8).Complete();
 
                 for (var i = 0; i < serial.Length; i++)
-                    Assert.AreEqual(serial[i], parallel[i], $"cell {i}");
+                    Assert.AreEqual(BotMath.DecodeClearance(serial[i], Influence),
+                        BotMath.DecodeClearance(parallel[i], Influence), 1e-3f, $"cell {i}");
             }
             finally
             {

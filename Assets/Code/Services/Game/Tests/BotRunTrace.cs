@@ -54,6 +54,47 @@ namespace BH.Services.Game.Tests
         public double MaxDecideMs { get; private set; }
         public double MaxRasterizeMs { get; private set; }
         public double SumRasterizeMs { get; private set; }
+
+        // THE NUMBER TO COMPARE TWO BUILDS ON. Milliseconds cannot do it: measured in a background
+        // Editor, this job's per-tick maximum tripled under a change that can only skip work, because
+        // an unfocused Unity is throttled and the max then reports the OS scheduler. These are a
+        // function of the level, the seed and the tick, so they are identical across machines and
+        // across runs - and the solve count is what the milliseconds are made of.
+        public long MaxRasterCells { get; private set; }
+        public long SumRasterCells { get; private set; }
+        public long MaxRasterSolves { get; private set; }
+        public long SumRasterSolves { get; private set; }
+        public long MaxRasterShapes { get; private set; }
+        public long MaxRasterRetries { get; private set; }
+        public long SumRasterRetries { get; private set; }
+        public long MaxRasterScheduled { get; private set; }
+
+        // WHICH TICK THE MAXIMUM WAS, AND WHAT THE MAXIMUM IS ONCE THE FIRST SECOND IS EXCLUDED.
+        // Every explanation for the rasterizer's twenty milliseconds was refuted by counting - the
+        // work, the dispatch and the contention are all small - which leaves the one thing a MAXIMUM
+        // hides by construction: a single tick. A managed job pays for its first execution (the
+        // delegate is compiled then), and one warm-up spike owns the maximum for the whole run.
+        //
+        // WarmMax is the number the frame budget is actually about: what it costs while playing.
+        public int MaxRasterizeTick { get; private set; }
+        public double WarmMaxRasterizeMs { get; private set; }
+        public int MaxBuildTick { get; private set; }
+        public double WarmMaxBuildMs { get; private set; }
+        public int MaxDecideTick { get; private set; }
+        public double WarmMaxDecideMs { get; private set; }
+
+        /// <summary> Ticks ignored by the Warm maxima - a second at the capture rate. </summary>
+        public const int WarmUpTicks = 60;
+
+        // INDEPENDENT MAXIMA CANNOT BE COMPARED WITH EACH OTHER, and four hypotheses were spent
+        // before that was the answer. "The worst tick does 7686 cells and takes 22 ms" was never a
+        // fact: the busiest tick and the slowest tick are two different ticks, and only the work
+        // sampled AT the slow one says what that tick was doing.
+        public long PeakCells { get; private set; }
+        public long PeakSolves { get; private set; }
+        public long PeakShapes { get; private set; }
+        public long PeakScheduled { get; private set; }
+        public long PeakRetries { get; private set; }
         public double MaxProbeMs { get; private set; }
         public double SumProbeMs { get; private set; }
 
@@ -88,7 +129,9 @@ namespace BH.Services.Game.Tests
         public void Record(int frame, float timeLevel, float2 position, bool collision,
             in BotDecision decision, int horizon, bool warm, double buildMs, double rasterizeMs,
             double decideMs, double probeMs, int probePoints,
-            float2 camera, int2 resolution, float avatarRadius)
+            float2 camera, int2 resolution, float avatarRadius,
+            long rasterCells = 0L, long rasterSolves = 0L, long rasterShapes = 0L,
+            long rasterRetries = 0L, long rasterScheduled = 0L)
         {
             _ring[_head] = new BotTick(frame, timeLevel, position, decision, horizon, warm);
             _head = (_head + 1) % Capacity;
@@ -112,11 +155,35 @@ namespace BH.Services.Game.Tests
                 case BotDashReason.Time: DashesTime++; break;
             }
 
-            if (buildMs > MaxBuildMs) MaxBuildMs = buildMs;
+            if (buildMs > MaxBuildMs) { MaxBuildMs = buildMs; MaxBuildTick = Ticks; }
             SumBuildMs += buildMs;
-            if (rasterizeMs > MaxRasterizeMs) MaxRasterizeMs = rasterizeMs;
+            if (rasterizeMs > MaxRasterizeMs)
+            {
+                MaxRasterizeMs = rasterizeMs;
+                MaxRasterizeTick = Ticks;
+                PeakCells = rasterCells;
+                PeakSolves = rasterSolves;
+                PeakShapes = rasterShapes;
+                PeakScheduled = rasterScheduled;
+                PeakRetries = rasterRetries;
+            }
             SumRasterizeMs += rasterizeMs;
-            if (decideMs > MaxDecideMs) MaxDecideMs = decideMs;
+
+            if (Ticks > WarmUpTicks)
+            {
+                if (buildMs > WarmMaxBuildMs) WarmMaxBuildMs = buildMs;
+                if (rasterizeMs > WarmMaxRasterizeMs) WarmMaxRasterizeMs = rasterizeMs;
+                if (decideMs > WarmMaxDecideMs) WarmMaxDecideMs = decideMs;
+            }
+            if (rasterCells > MaxRasterCells) MaxRasterCells = rasterCells;
+            SumRasterCells += rasterCells;
+            if (rasterSolves > MaxRasterSolves) MaxRasterSolves = rasterSolves;
+            SumRasterSolves += rasterSolves;
+            if (rasterShapes > MaxRasterShapes) MaxRasterShapes = rasterShapes;
+            if (rasterRetries > MaxRasterRetries) MaxRasterRetries = rasterRetries;
+            SumRasterRetries += rasterRetries;
+            if (rasterScheduled > MaxRasterScheduled) MaxRasterScheduled = rasterScheduled;
+            if (decideMs > MaxDecideMs) { MaxDecideMs = decideMs; MaxDecideTick = Ticks; }
             if (probeMs > MaxProbeMs) MaxProbeMs = probeMs;
             SumProbeMs += probeMs;
             if (probePoints > ProbePoints) ProbePoints = probePoints;
@@ -184,6 +251,21 @@ namespace BH.Services.Game.Tests
                             $"{WidestCamera.x:0.0}x{WidestCamera.y:0.0} -> cell {cell.x:0.00}x{cell.y:0.00}, " +
                             $"i.e. {math.max(cell.x, cell.y) / math.max(AvatarRadius, 1e-4f):0.0}x " +
                             "the avatar radius");
+            text.AppendLine($"  work        raster cells max {MaxRasterCells} / mean " +
+                            $"{SumRasterCells / math.max(Ticks, 1)}, solves max {MaxRasterSolves} " +
+                            $"/ mean {SumRasterSolves / math.max(Ticks, 1)} " +
+                            "- DETERMINISTIC, compare builds on these");
+            text.AppendLine($"  dispatch    shapes max {MaxRasterShapes}, scheduled max " +
+                            $"{MaxRasterScheduled}, CAS retries max {MaxRasterRetries} / mean " +
+                            $"{SumRasterRetries / math.max(Ticks, 1)}");
+            text.AppendLine($"  warm cost   build {WarmMaxBuildMs:0.00}, raster " +
+                            $"{WarmMaxRasterizeMs:0.00}, decide {WarmMaxDecideMs:0.00} ms max after " +
+                            $"tick {WarmUpTicks} - THE FRAME BUDGET IS ABOUT THIS ONE");
+            text.AppendLine($"  peaks at    build tick {MaxBuildTick}, raster tick " +
+                            $"{MaxRasterizeTick}, decide tick {MaxDecideTick} of {Ticks}");
+            text.AppendLine($"  at the peak cells {PeakCells}, solves {PeakSolves}, shapes " +
+                            $"{PeakShapes}, scheduled {PeakScheduled}, retries {PeakRetries} " +
+                            "- WHAT THE SLOWEST TICK WAS ACTUALLY DOING");
             text.Append($"  cost        build max {MaxBuildMs:0.00} / mean {SumBuildMs / Ticks:0.00} ms, " +
                         $"raster max {MaxRasterizeMs:0.00} / mean {SumRasterizeMs / Ticks:0.00} ms, " +
                         $"decide max {MaxDecideMs:0.00} ms, " +

@@ -232,6 +232,10 @@ namespace BH.GamePlayer
         /// that a dash steers rather than committing to a straight line. </summary>
         [SerializeField] private bool _dashLanding = true;
 
+        /// <summary> Whether the rasterizer skips a cell no shape can improve. Purely a cost setting -
+        /// see RasterizeClearanceGridJob; off restores the behaviour it replaced. </summary>
+        [SerializeField] private bool _skipSettledCells = true;
+
         [Header("Diagnostics")]
         /// <summary> Seconds between diagnostic log lines while the bot runs. 0 is silent. </summary>
         [SerializeField, Min(0f)] private float _diagnosticsInterval;
@@ -286,7 +290,7 @@ namespace BH.GamePlayer
                 math.max(_dashSteeringResponse, 0f),
                 math.clamp(_dashUrgency, 0.1f, 1f),
                 math.max(_diagnosticsInterval, 0f),
-                _dashLanding);
+                _dashLanding, _skipSettledCells);
         }
     }
 }

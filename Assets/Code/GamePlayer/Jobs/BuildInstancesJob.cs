@@ -27,8 +27,14 @@ using FrameUtils = BH.Shared.Utils.FrameUtils;
 
 namespace BH.GamePlayer.Jobs
 {
+    // THE VFX BUG THIS USED TO BLAME IS FIXED, and the TODO saying otherwise outlived it by long
+    // enough to mislead: `BH_USE_BURST` is renamed out in ProjectSettings for DEBUGGING - compiled
+    // code is what a debugger cannot step into - and a shipped build has it ON.
+    //
+    // Worth knowing before quoting any cost measured with it off, because the gap is not small: the
+    // bot's rasterizer, on the same tick and the same work, costs 22 ms managed and 0.6 ms compiled.
+
 #if BH_USE_BURST
-    // TODO fix bug with visual effects, it disable by itself because burst compiler (see EffectMath.SetEffect)
     [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
     public struct BuildInstancesJob : IJobParallelFor

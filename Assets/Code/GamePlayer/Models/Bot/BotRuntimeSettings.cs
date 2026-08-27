@@ -152,6 +152,9 @@ namespace BH.GamePlayer.Models.Bot
         /// <summary> Whether a dash is refused over where it would land. </summary>
         public readonly bool DashLanding;
 
+        /// <summary> Whether the rasterizer skips a cell no shape can improve. </summary>
+        public readonly bool SkipSettledCells;
+
         public BotRuntimeSettings(float horizonSeconds, int ringSlots, int2 resolution,
             float influenceRadius, float decaySeconds, float edgeWeight, float switchMargin,
             float targetDeadband, float dashGainThreshold, int maxBuildsPerTick,
@@ -167,7 +170,8 @@ namespace BH.GamePlayer.Models.Bot
             float holdRadius,
             float arriveRadius, float steeringResponse, float dashSteeringResponse,
             float dashUrgency,
-            float diagnosticsInterval, bool dashLanding = true)
+            float diagnosticsInterval, bool dashLanding = true,
+            bool skipSettledCells = true)
         {
             HorizonSeconds = horizonSeconds;
             RingSlots = ringSlots;
@@ -204,6 +208,7 @@ namespace BH.GamePlayer.Models.Bot
             DashUrgency = dashUrgency;
             DiagnosticsInterval = diagnosticsInterval;
             DashLanding = dashLanding;
+            SkipSettledCells = skipSettledCells;
         }
 
         /// <summary> Points the narrowphase tests per tick: the avatar itself, then a fan. </summary>

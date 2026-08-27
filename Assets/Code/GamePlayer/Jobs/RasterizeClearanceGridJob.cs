@@ -31,9 +31,20 @@ namespace BH.GamePlayer.Jobs
     // count sees the opaque pool only, and a bot that cannot see transparent objects walks into them
     // with nothing on screen or in a log to explain it.
 
+    // THE GATE IS A DEBUGGING SWITCH, AND THESE JOBS OBEY IT LIKE EVERY OTHER ONE. Exempting them was
+    // tried and reverted: the number it produced was right and the shape was wrong. `BH_USE_BURST` is
+    // renamed out in ProjectSettings because Burst-compiled code is what a debugger cannot step into -
+    // NOT for the VFX bug that BuildInstancesJob's TODO blamed for years, which is fixed - so a job
+    // that ignores the define is a job the author cannot step into on the day they need to.
+    //
+    // What the exemption measured is worth keeping, because it is the difference between the two
+    // configurations and it is enormous: on weathergirl this job costs 2.8 us per cell managed and
+    // about a fortieth of that compiled - `raster max 22.20 ms` against `0.56`, on the same 7500-cell
+    // tick. A SHIPPED BUILD HAS BURST ON, so a frame budget argued from a define-off measurement is
+    // off by a factor of forty. See BOT_CORPUS_LOG.md.
 #if BH_USE_BURST
-    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor =
- Unity.Burst.OptimizeFor.Performance)]
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low,
+        Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
     public struct RasterizeClearanceGridJob : IJobParallelFor
     {
@@ -55,10 +66,33 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public float InfluenceRadius;
         [ReadOnly] public bool UseTriangleDistance;
 
+        /// <summary> Whether a cell no shape can improve is skipped before it is paid for. Off is the
+        /// behaviour before that optimisation, kept so its contribution can be measured on its own
+        /// rather than argued about. </summary>
+        [ReadOnly] public bool SkipSettledCells;
+
         // Every shape writes wherever its own footprint lands, which is never the index it was
         // scheduled at - hence the attribute, exactly as BuildInstancesJob carries it for the same
         // reason. Correctness across the overlap comes from the atomic below, not from the ranges.
         [NativeDisableParallelForRestriction] public NativeArray<int> Cells;
+
+        // WALL-CLOCK CANNOT ANSWER "DID THAT OPTIMISATION HELP", AND MEASURING IT TAUGHT THAT THE HARD
+        // WAY: run in a background Editor, this job's per-tick MAXIMUM tripled under a change that can
+        // only ever skip work, because an unfocused Unity is throttled and the max then measures the
+        // OS scheduler rather than the job. The mean stayed put, which is the tell.
+        //
+        // These two are a function of the level, the seed and the tick alone, so two builds are
+        // comparable whatever the machine was doing. [0] counts cells ENTERED (survivors of the two
+        // skips), [1] counts closest-point solves, which is where the time actually goes. One
+        // Interlocked.Add per shape rather than per test, so the counting cannot distort what it
+        // measures.
+
+        /// <summary> Deterministic work tally: [0] cells entered, [1] triangle solves, [2] shapes
+        /// that survived the four guards, [3] CAS retries lost to contention. The last two exist
+        /// because the first two could not explain the milliseconds: a tick doing 7686 cell visits
+        /// took 22 ms, which is 2.8 us a cell and cannot be arithmetic. What they separate is
+        /// SCHEDULING (many dead indices) from CONTENTION (many shapes fighting over 576 cells). </summary>
+        [NativeDisableParallelForRestriction] public NativeArray<long> Work;
 
         /// <summary> Triangles a shape may cache in world space for its own footprint. The built-in
         /// catalogue tops out at 64, for a 32-gon outline. </summary>
@@ -124,6 +158,10 @@ namespace BH.GamePlayer.Jobs
                 }
             }
 
+            var cellsEntered = 0L;
+            Solves = 0;
+            Retries = 0;
+
             for (var y = min.y; y <= max.y; y++)
             for (var x = min.x; x <= max.x; x++)
             {
@@ -136,7 +174,7 @@ namespace BH.GamePlayer.Jobs
                 // nothing, and the work to find that out was the triangle walk.
                 //
                 // Two skips, cheapest first. Both are exact - neither drops a write the old code made.
-                var current = ReadCell(cellIndex);
+                var current = SkipSettledCells ? ReadCell(cellIndex) : int.MaxValue;
 
                 // At the floor already (encoded 0 IS clearance -InfluenceRadius, see EncodeClearance),
                 // so nothing can lower it and not even the box distance is worth computing.
@@ -151,7 +189,14 @@ namespace BH.GamePlayer.Jobs
                 // triangles would refine it to - both outside (the refinement only ever grows it) and
                 // inside (InsideBoxDistance returns either this same depth or a positive hole
                 // distance). A lower bound that already loses to what is stored can never win.
-                if (distance >= BotMath.DecodeClearance(current, InfluenceRadius)) continue;
+                //
+                // NOT BIT-EXACT, and the difference is worth naming rather than claiming otherwise:
+                // EncodeClearance stores `clearance + InfluenceRadius`, so decoding it back is a
+                // float32 round trip and the comparison is against a value that can be a ULP off.
+                // Physically that is nothing - it is a distance field in world units - but the run is
+                // chaotic, so two builds either side of this land on different trace fingerprints.
+                if (SkipSettledCells
+                    && distance >= BotMath.DecodeClearance(current, InfluenceRadius)) continue;
 
                 // THE TWO SIDES OF THE BOX ASK DIFFERENT QUESTIONS, AND ONLY ONE OF THEM IS OPTIONAL.
                 //
@@ -184,8 +229,33 @@ namespace BH.GamePlayer.Jobs
                             cachedCount, distance, sin, cos);
                 }
 
+                cellsEntered++;
                 AtomicMin(cellIndex, BotMath.EncodeClearance(distance, InfluenceRadius));
             }
+
+            AddWork(cellsEntered, Solves);
+        }
+
+        // A FIELD RATHER THAN A REF PARAMETER THREADED THROUGH FOUR SIGNATURES: the job struct is a
+        // per-worker COPY, so this is worker-local by construction and needs no synchronisation until
+        // the one add below.
+
+        /// <summary> Closest-point solves the shape being rasterized has paid for. </summary>
+        private int Solves;
+
+        /// <summary> CompareExchange attempts the shape lost to another worker and had to repeat. </summary>
+        private int Retries;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private unsafe void AddWork(long cells, long solves)
+        {
+            if (Work.Length < 4) return;
+
+            var basePtr = (long*)NativeArrayUnsafeUtility.GetUnsafePtr(Work);
+            Interlocked.Add(ref *basePtr, cells);
+            Interlocked.Add(ref *(basePtr + 1), solves);
+            Interlocked.Add(ref *(basePtr + 2), 1L);
+            Interlocked.Add(ref *(basePtr + 3), Retries);
         }
 
         // The world AABB of the collider's own rotated box, grown by the influence radius, mapped into
@@ -254,6 +324,7 @@ namespace BH.GamePlayer.Jobs
                     ? cached[i]
                     : transform.LocalToGlobalFast(triangles[i], sin, cos);
 
+                Solves++;
                 var closest = TriangleUtils.GetClosestPointOnTriangle(point,
                     global.point1, global.point2, global.point3);
 
@@ -310,6 +381,8 @@ namespace BH.GamePlayer.Jobs
             {
                 var prior = Interlocked.CompareExchange(ref *slot, encoded, current);
                 if (prior == current) return;
+
+                Retries++;
                 current = prior;
             }
         }

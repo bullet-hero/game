@@ -96,6 +96,7 @@ namespace BH.Services.Game.Tests
         private float _captureDeltaTime;
         private int _targetFrameRate;
         private float _timeScale;
+        private bool _runInBackground;
 
         private BotCorpusCase _staged;
         private bool _hasStaged;
@@ -132,6 +133,21 @@ namespace BH.Services.Game.Tests
             _captureDeltaTime = Time.captureDeltaTime;
             _targetFrameRate = Application.targetFrameRate;
             _timeScale = Time.timeScale;
+
+            // OR THE COST NUMBERS MEASURE THE WINDOW MANAGER. An unfocused Editor throttles Play
+            // mode, and these runs happen in the ParrelSync clone, which is unfocused by definition -
+            // it exists so a four-minute corpus run does not lock the Editor the author is using.
+            //
+            // The hit count survives that (the clock is captureDeltaTime, so the SIMULATION does not
+            // care), but the per-tick MAXIMUM of every cost does not: measured throttled, this job's
+            // maximum tripled under a change that can only skip work, while its mean stayed put. That
+            // is the throttle showing up as job-dispatch latency, and it made the millisecond budget
+            // unmeasurable - see BOT_CORPUS_LOG.md.
+            //
+            // It belongs here rather than in a Player Setting for the same reason muting the audio
+            // does: it is what this harness needs to be a measurement, and it is restored in TearDown.
+            _runInBackground = Application.runInBackground;
+            Application.runInBackground = true;
         }
 
         [TearDown]
@@ -147,6 +163,7 @@ namespace BH.Services.Game.Tests
             Time.captureDeltaTime = _captureDeltaTime;
             Application.targetFrameRate = _targetFrameRate;
             Time.timeScale = _timeScale;
+            Application.runInBackground = _runInBackground;
 
             if (!_hasStaged) return;
             BotCorpus.Unstage(_staged);
@@ -284,7 +301,12 @@ namespace BH.Services.Game.Tests
                         player.LevelFrameState.FrameInstances.CameraTransform.FullSize,
                         lookahead?.Resolution ?? int2.zero,
                         // Zero while the dash makes it untouchable, so the trace keeps the largest.
-                        player.OverlapDetectionProvider.CircleData.Radius);
+                        player.OverlapDetectionProvider.CircleData.Radius,
+                        lookahead?.RasterCells ?? 0L,
+                        lookahead?.RasterSolves ?? 0L,
+                        lookahead?.RasterShapes ?? 0L,
+                        lookahead?.RasterRetries ?? 0L,
+                        lookahead?.RasterScheduled ?? 0L);
 
                     peak = MemoryProbe.Max(peak, MemoryProbe.Take());
                 }

@@ -93,6 +93,10 @@ namespace BH.GamePlayer
         private readonly System.Diagnostics.Stopwatch _clock = new();
         private double _buildMs;
         private double _rasterizeMs;
+
+        // THE MEASURE AN OPTIMISATION IS ACTUALLY JUDGED ON - see RasterizeClearanceGridJob.Work for
+        // why milliseconds could not be. Allocated once with everything else and never freed.
+        private NativeArray<long> _work;
         private double _decideMs;
 
         public BotLookahead(LevelPlayerSettings playerSettings, in BotRuntimeSettings settings,
@@ -155,6 +159,24 @@ namespace BH.GamePlayer
 
         /// <summary> Milliseconds the last tick spent turning frames into grids. </summary>
         public double RasterizeMs => _rasterizeMs;
+
+        /// <summary> Cells the rasterizer entered last tick - deterministic, unlike the milliseconds
+        /// beside it. </summary>
+        public long RasterCells => _work.IsCreated ? _work[0] : 0L;
+
+        /// <summary> Closest-point solves it paid for last tick. </summary>
+        public long RasterSolves => _work.IsCreated ? _work[1] : 0L;
+
+        /// <summary> Shapes that survived the four guards last tick. </summary>
+        public long RasterShapes => _work.IsCreated ? _work[2] : 0L;
+
+        /// <summary> CompareExchange attempts lost to another worker - the cost of contention, which
+        /// no count of WORK can show. </summary>
+        public long RasterRetries => _work.IsCreated ? _work[3] : 0L;
+
+        /// <summary> Job indices dispatched last tick, live or not. A parallel job pays for its whole
+        /// index space, and the shape space is a partitioned one with dead slots in the middle. </summary>
+        public long RasterScheduled { get; private set; }
 
         /// <summary> Milliseconds the last tick spent collapsing the window and choosing. </summary>
         public double DecideMs => _decideMs;
@@ -229,6 +251,7 @@ namespace BH.GamePlayer
             // removes a whole class of "the head went stale by one frame" bugs.
             _buildMs = 0d;
             _rasterizeMs = 0d;
+            ResetWork();
 
             RasterizeSlot(0, _headCamera, ref state, ref live);
             ValidSlots = math.max(ValidSlots, 1);
@@ -513,6 +536,7 @@ namespace BH.GamePlayer
             _builder?.Dispose();
             _scratch.Dispose();
 
+            if (_work.IsCreated) _work.Dispose();
             if (_ring.IsCreated) _ring.Dispose();
             if (_slots.IsCreated) _slots.Dispose();
             if (_collapsed.IsCreated) _collapsed.Dispose();
@@ -668,9 +692,24 @@ namespace BH.GamePlayer
                     InfluenceRadius = _settings.InfluenceRadius,
                     UseTriangleDistance = _settings.UseTriangleDistance,
                     Cells = _ring,
+                    Work = _work,
+                    SkipSettledCells = _settings.SkipSettledCells,
                 }.Schedule(source.FrameIds.ShapeSpace.ScheduleCount, constants.jobInnerBatchCount)
                 .Complete();
+
+            RasterScheduled += source.FrameIds.ShapeSpace.ScheduleCount;
             _rasterizeMs += _clock.Elapsed.TotalMilliseconds;
+        }
+
+        /// <summary> Zeroes the tally, and allocates it on the first tick that needs it - the same
+        /// lazy-once discipline every other buffer here follows. </summary>
+        private void ResetWork()
+        {
+            if (!_work.IsCreated)
+                _work = new NativeArray<long>(4, Allocator.Persistent);
+
+            for (var i = 0; i < _work.Length; i++) _work[i] = 0L;
+            RasterScheduled = 0L;
         }
 
         private void FillSlotClear(int slot, in RectTransform2D camera, in BotTickContext tick)
