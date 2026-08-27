@@ -128,10 +128,30 @@ namespace BH.GamePlayer.Jobs
             for (var x = min.x; x <= max.x; x++)
             {
                 var cell = new int2(x, y);
+                var cellIndex = SlotBase + BotMath.CellIndex(cell, Resolution);
+
+                // A CELL THIS SHAPE CANNOT IMPROVE IS A CELL IT MUST NOT PAY FOR, and until now every
+                // shape paid for all of them. The grid is an atomic MIN, so the only thing a shape can
+                // do to a cell is lower it; a shape whose own answer is already the larger one changes
+                // nothing, and the work to find that out was the triangle walk.
+                //
+                // Two skips, cheapest first. Both are exact - neither drops a write the old code made.
+                var current = ReadCell(cellIndex);
+
+                // At the floor already (encoded 0 IS clearance -InfluenceRadius, see EncodeClearance),
+                // so nothing can lower it and not even the box distance is worth computing.
+                if (current == 0) continue;
+
                 var point = BotMath.UvToWorld(BotMath.CellCentreUv(cell, Resolution), CameraTransform);
 
                 var distance = BotMath.SignedBoxDistance(point, centre, halfExtents, rotation);
                 if (distance >= InfluenceRadius) continue;
+
+                // The box CONTAINS the shape, so its distance is a lower bound on whatever the
+                // triangles would refine it to - both outside (the refinement only ever grows it) and
+                // inside (InsideBoxDistance returns either this same depth or a positive hole
+                // distance). A lower bound that already loses to what is stored can never win.
+                if (distance >= BotMath.DecodeClearance(current, InfluenceRadius)) continue;
 
                 // THE TWO SIDES OF THE BOX ASK DIFFERENT QUESTIONS, AND ONLY ONE OF THEM IS OPTIONAL.
                 //
@@ -164,8 +184,7 @@ namespace BH.GamePlayer.Jobs
                             cachedCount, distance, sin, cos);
                 }
 
-                AtomicMin(SlotBase + BotMath.CellIndex(cell, Resolution),
-                    BotMath.EncodeClearance(distance, InfluenceRadius));
+                AtomicMin(cellIndex, BotMath.EncodeClearance(distance, InfluenceRadius));
             }
         }
 
@@ -273,6 +292,13 @@ namespace BH.GamePlayer.Jobs
         // BotMath.EncodeClearance folds every value that is not a positive float onto +0 - see its own
         // note for why the sign bit is the whole trap. Interlocked inside a job is already this
         // folder's established pattern (CollisionCircleShapeJob's hit counter).
+
+        /// <summary> The cell as it stands, racily. Only ever used to SKIP work: another thread
+        /// lowering it between this read and the write can only make the skip more correct, and the
+        /// write itself is the atomic below. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private unsafe int ReadCell(int index)
+            => Volatile.Read(ref *((int*)NativeArrayUnsafeUtility.GetUnsafePtr(Cells) + index));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private unsafe void AtomicMin(int index, int encoded)

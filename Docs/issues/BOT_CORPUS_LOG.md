@@ -805,3 +805,56 @@ The tuning is `_steeringResponse` **0.045** and `_dashSteeringResponse` **0.02**
 `BotSettings.asset`. At 60 fps those are per-frame blends of 0.31 and 0.57 - the dash turn lands
 inside about two frames, the walk inside about four.
 
+
+### The whole corpus, all three seeds
+
+The seed axis exists to tell "cleared it" from "cleared it at one drift phase" (see `BotCorpus`),
+so the section is not finished until every level has been played at all three.
+
+| seed | smoke | volcano | weathergirl | total |
+|---|---|---:|---:|---:|
+| 1234 | pass | 2 | 1 | 3 |
+| 8675309 | pass | 1 | 3 | 4 |
+| 20260826 | pass | 1 | 1 | **2** |
+
+**Nine hits across all three seeds, against nine on ONE seed when the section opened.** smoke clears
+everywhere; neither volcano nor weathergirl is clean at any seed yet, so the goal is not met - but
+what is left is one or two episodes a run rather than a handful.
+
+Against the four and five volcano and weathergirl opened this section with, the level of the problem
+has changed rather than the problem being solved: nine hits a seed became three or four.
+
+**What the remaining hits ARE has changed, and that is the more useful signal.** Through the whole
+session the dominant verdict was `IT KNEW` - the bot saw the danger, ran at it at full speed and was
+caught in transit, which is a steering question, and steering is what this section spent itself on.
+weathergirl's surviving first hit is `NOWHERE TO GO` at BOTH new seeds: the best REACHABLE cell was
+itself lethal, at -1.16 and -5.13. No amount of steering answers that one - it is a horizon, a
+reach, or a stretch of level that is not passable at this width of view. volcano's are still
+`IT KNEW`, but one apiece instead of four.
+
+So the two levels now fail for two DIFFERENT reasons, and the next measurement should not treat
+them as one problem.
+
+### Where these runs happen now
+
+In the **ParrelSync clone**, not the main Editor - a corpus run locks the Editor it runs in for
+about four minutes a level and cannot be aborted (below). Two things the clone needed, both once:
+
+- a junction for `TestLevels` (ParrelSync links only `Assets`, `ProjectSettings` and `Packages`,
+  while `BotCorpus.Root` is `<project folder>/TestLevels/BotCorpus`), and
+- a domain reload afterwards, since NUnit builds the test tree at load.
+
+Without the first, a run reports `total: 0, resultState: Passed` - the empty-corpus SENTINEL case,
+i.e. a green result that executed nothing. **A corpus run that passes in under a second found
+nothing; it did not clear anything.**
+
+`ProjectSettings` is symlinked, so both Editors share one `persistentDataPath` and therefore one
+`levels/__bot_*` staging folder. Never run the corpus in both at once.
+
+### Harness note, again: a corpus run cannot be interrupted at all
+
+Recorded once already for "stop play mode", and it is broader than that: **exiting Play mode by hand
+does not release the case either**. `editor/state` freezes with `tests.is_running` stuck true and
+every later `run_tests` answers `busy`, until the case's own 30-minute `[Timeout]`. The only fast
+release is the Test Runner window's own stop button, which is a UI action nothing here can perform.
+`read_console` still answering while the state is frozen is what distinguishes BUSY from HUNG.
