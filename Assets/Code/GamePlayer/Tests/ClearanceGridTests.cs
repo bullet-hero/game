@@ -1,7 +1,9 @@
 ﻿using BH.Core.Models.States;
+using BH.GamePlayer.Bots.Reflex;
+using BH.GamePlayer.Bots.Reflex.Jobs;
+using BH.GamePlayer.Bots.Reflex.Models;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
-using BH.GamePlayer.Models.Bot;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
@@ -49,7 +51,7 @@ namespace BH.GamePlayer.Tests
         private static RectTransform2D Box(float2 position, float rotation = 0f)
             => new(position, rotation, new float2(2f, 2f), new float2(1f, 1f));
 
-        private static int Index(int x, int y) => BotMath.CellIndex(new int2(x, y), Resolution);
+        private static int Index(int x, int y) => ReflexMath.CellIndex(new int2(x, y), Resolution);
 
         #region Rasterizing
 
@@ -107,7 +109,7 @@ namespace BH.GamePlayer.Tests
         private static NativeArray<int> NewGrid()
         {
             var cells = new NativeArray<int>(Size * Size, Allocator.Temp);
-            var clear = BotMath.EncodeClearance(Influence, Influence);
+            var clear = ReflexMath.EncodeClearance(Influence, Influence);
             for (var i = 0; i < cells.Length; i++) cells[i] = clear;
             return cells;
         }
@@ -143,7 +145,7 @@ namespace BH.GamePlayer.Tests
         }
 
         private static float Clearance(NativeArray<int> cells, int x, int y)
-            => BotMath.DecodeClearance(cells[Index(x, y)], Influence);
+            => ReflexMath.DecodeClearance(cells[Index(x, y)], Influence);
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -368,8 +370,8 @@ namespace BH.GamePlayer.Tests
                 RunSerial(Rasterizer(shapes, refined, Camera(), useTriangles: true), 1);
 
                 for (var i = 0; i < boxOnly.Length; i++)
-                    Assert.GreaterOrEqual(BotMath.DecodeClearance(refined[i], Influence),
-                        BotMath.DecodeClearance(boxOnly[i], Influence) - 0.001f, $"cell {i}");
+                    Assert.GreaterOrEqual(ReflexMath.DecodeClearance(refined[i], Influence),
+                        ReflexMath.DecodeClearance(boxOnly[i], Influence) - 0.001f, $"cell {i}");
             }
             finally
             {
@@ -403,7 +405,7 @@ namespace BH.GamePlayer.Tests
             var serial = new NativeArray<int>(Size * Size, Allocator.TempJob);
             try
             {
-                var clear = BotMath.EncodeClearance(Influence, Influence);
+                var clear = ReflexMath.EncodeClearance(Influence, Influence);
                 for (var i = 0; i < serial.Length; i++) serial[i] = clear;
                 for (var i = 0; i < parallel.Length; i++) parallel[i] = clear;
 
@@ -421,8 +423,8 @@ namespace BH.GamePlayer.Tests
                 Rasterizer(shapes, parallel, Camera()).Schedule(count, 8).Complete();
 
                 for (var i = 0; i < serial.Length; i++)
-                    Assert.AreEqual(BotMath.DecodeClearance(serial[i], Influence),
-                        BotMath.DecodeClearance(parallel[i], Influence), 1e-3f, $"cell {i}");
+                    Assert.AreEqual(ReflexMath.DecodeClearance(serial[i], Influence),
+                        ReflexMath.DecodeClearance(parallel[i], Influence), 1e-3f, $"cell {i}");
             }
             finally
             {
@@ -439,7 +441,7 @@ namespace BH.GamePlayer.Tests
         private sealed class Window
         {
             public NativeArray<int> Ring;
-            public NativeArray<BotSlotMap> Slots;
+            public NativeArray<ReflexSlotMap> Slots;
             public NativeArray<float> Collapsed;
             public NativeArray<int> FirstHit;
             public int SlotCount;
@@ -462,13 +464,13 @@ namespace BH.GamePlayer.Tests
             var window = new Window
             {
                 Ring = new NativeArray<int>(cells * cameras.Length, Allocator.Temp),
-                Slots = new NativeArray<BotSlotMap>(cameras.Length, Allocator.Temp),
+                Slots = new NativeArray<ReflexSlotMap>(cameras.Length, Allocator.Temp),
                 Collapsed = new NativeArray<float>(cells, Allocator.Temp),
                 FirstHit = new NativeArray<int>(cells, Allocator.Temp),
                 SlotCount = cameras.Length,
             };
 
-            var clear = BotMath.EncodeClearance(Influence, Influence);
+            var clear = ReflexMath.EncodeClearance(Influence, Influence);
             for (var i = 0; i < window.Ring.Length; i++) window.Ring[i] = clear;
 
             for (var slot = 0; slot < cameras.Length; slot++)
@@ -477,9 +479,9 @@ namespace BH.GamePlayer.Tests
                 job.SlotBase = slot * cells;
                 RunSerial(job, shapes.ColliderIds.Length);
 
-                BotMath.ComposeSlotMap(cameras[0], cameras[slot], out var m, out var t);
-                var slack = BotMath.SlotSlack(slot * secondsPerSlot, decaySeconds, Influence);
-                window.Slots[slot] = new BotSlotMap(slot * cells, m, t, cameras[slot].FullSize, slack);
+                ReflexMath.ComposeSlotMap(cameras[0], cameras[slot], out var m, out var t);
+                var slack = ReflexMath.SlotSlack(slot * secondsPerSlot, decaySeconds, Influence);
+                window.Slots[slot] = new ReflexSlotMap(slot * cells, m, t, cameras[slot].FullSize, slack);
             }
 
             return window;
@@ -591,8 +593,8 @@ namespace BH.GamePlayer.Tests
                     Assert.AreEqual(-1f, nearWindow.Collapsed[Index(4, 4)], 0.001f);
                     Assert.LessOrEqual(farWindow.Collapsed[Index(4, 4)], 0f);
 
-                    Assert.Greater(BotMath.SlotSlack(4 * 0.2f, 0.05f, Influence),
-                        BotMath.SlotSlack(1 * 0.02f, 0.05f, Influence),
+                    Assert.Greater(ReflexMath.SlotSlack(4 * 0.2f, 0.05f, Influence),
+                        ReflexMath.SlotSlack(1 * 0.02f, 0.05f, Influence),
                         "a slot further ahead has to be forgiven more");
                 }
                 finally
@@ -704,7 +706,7 @@ namespace BH.GamePlayer.Tests
         ///
         /// The number it lands on is the FLOOR rather than the 21.5 units it really is: outside is
         /// outside, and letting the magnitude through let one slot's border swamp every obstacle in
-        /// the window. See BotMath.EdgeClearance. </summary>
+        /// the window. See ReflexMath.EdgeClearance. </summary>
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

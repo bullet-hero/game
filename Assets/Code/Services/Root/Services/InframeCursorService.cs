@@ -52,7 +52,7 @@ namespace BH.Services.Root.Services
         private bool _hasObjects;
 
         /// <summary>Size of the cursor at CursorScale 1 and player size 1, in world units.</summary>
-        private const float BaseSize = 0.175f;
+        private const float BaseSize = 0.2625f;
 
         /// <summary>How much of the back circle the front one covers - the rest of it reads as the
         /// outline.</summary>

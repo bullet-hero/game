@@ -1,5 +1,5 @@
 using System.Text;
-using BH.GamePlayer.Models.Bot;
+using BH.GamePlayer.Bots.Reflex.Models;
 using Unity.Mathematics;
 
 namespace BH.Services.Game.Tests
@@ -127,7 +127,7 @@ namespace BH.Services.Game.Tests
         public int Dashes => DashesReach + DashesEscape + DashesTime;
 
         public void Record(int frame, float timeLevel, float2 position, bool collision,
-            in BotDecision decision, int horizon, bool warm, double buildMs, double rasterizeMs,
+            in ReflexDecision decision, int horizon, bool warm, double buildMs, double rasterizeMs,
             double decideMs, double probeMs, int probePoints,
             float2 camera, int2 resolution, float avatarRadius,
             long rasterCells = 0L, long rasterSolves = 0L, long rasterShapes = 0L,
@@ -150,9 +150,9 @@ namespace BH.Services.Game.Tests
 
             switch (decision.DashReason)
             {
-                case BotDashReason.Reach: DashesReach++; break;
-                case BotDashReason.Escape: DashesEscape++; break;
-                case BotDashReason.Time: DashesTime++; break;
+                case ReflexDashReason.Reach: DashesReach++; break;
+                case ReflexDashReason.Escape: DashesEscape++; break;
+                case ReflexDashReason.Time: DashesTime++; break;
             }
 
             if (buildMs > MaxBuildMs) { MaxBuildMs = buildMs; MaxBuildTick = Ticks; }
@@ -302,7 +302,7 @@ namespace BH.Services.Game.Tests
             private readonly float2 _direction;
             private readonly float _clearance;
             private readonly float _secondsToImpact;
-            private readonly BotDashReason _dash;
+            private readonly ReflexDashReason _dash;
             private readonly bool _dashPressed;
             private readonly bool _valid;
             private readonly bool _deflected;
@@ -311,7 +311,7 @@ namespace BH.Services.Game.Tests
             private readonly int _safeCells;
             private readonly float _bestAnywhere;
 
-            public BotTick(int frame, float timeLevel, float2 position, in BotDecision decision,
+            public BotTick(int frame, float timeLevel, float2 position, in ReflexDecision decision,
                 int horizon, bool warm)
             {
                 _frame = frame;

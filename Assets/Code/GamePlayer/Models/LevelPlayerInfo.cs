@@ -1,4 +1,5 @@
-﻿using BH.SDK.Rules;
+﻿using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Models
 {
@@ -14,7 +15,14 @@ namespace BH.GamePlayer.Models
         public readonly bool Initialized;
         
         public readonly bool UseCheckpoints;
-        public readonly bool AutoLevel;
+
+        // WHICH BOT, NOT WHETHER A BOT. It replaced a bool, and the reason a launch carries the whole
+        // choice rather than an on/off next to a preference elsewhere is that a run is the unit the
+        // player compares in: picking a different bot for the next attempt is the same kind of
+        // decision as picking a different speed or a different seed, and all three live here.
+
+        /// <summary> Which bot plays this run, if any. </summary>
+        public readonly BotKind Bot;
 
         public readonly int LifeCount;
         public readonly float Speed;
@@ -30,12 +38,12 @@ namespace BH.GamePlayer.Models
 
         public bool Immortality => LifeCount == 0;
 
-        public LevelPlayerInfo(bool useCheckpoints, bool autoLevel, int lifeCount, float speed,
+        public LevelPlayerInfo(bool useCheckpoints, BotKind bot, int lifeCount, float speed,
             int seed = 0, LaunchSource launchSource = LaunchSource.Unknown)
         {
             Initialized = true;
             UseCheckpoints = useCheckpoints;
-            AutoLevel = autoLevel;
+            Bot = bot;
             LifeCount = lifeCount;
             Speed = speed;
             LaunchSource = launchSource;
@@ -46,12 +54,12 @@ namespace BH.GamePlayer.Models
             Seed = seed;
         }
 
-        public static LevelPlayerInfo Default => new(true, false, 3, 1f, 0, LaunchSource.Unknown);
+        public static LevelPlayerInfo Default => new(true, BotKind.None, 3, 1f, 0, LaunchSource.Unknown);
 
         public override string ToString()
         {
             return !Initialized ? "Not initialized"
-                : $"UseCheckpoints:{UseCheckpoints}, AutoLevel:{AutoLevel}, LifeCount:{LifeCount}, Speed:{Speed}, Seed:{Seed}, LaunchSource:{LaunchSource}";
+                : $"UseCheckpoints:{UseCheckpoints}, Bot:{Bot}, LifeCount:{LifeCount}, Speed:{Speed}, Seed:{Seed}, LaunchSource:{LaunchSource}";
         }
     }
 }

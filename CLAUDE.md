@@ -425,6 +425,42 @@ don't read `obj.Layer` and call it the answer). Authored layers are clamped to
 `ValueRules.[Min|Max]Layer`; the bands above that (`MinLayerSelection`, `MinLayerGizmos`) are reserved
 for the editor's own overlays so they always draw on top of level content.
 
+### Bots
+
+A bot plays a level in the player's place. **`Docs/Bots/` is the record** — `README.md` for what is
+true of every bot, then one file per bot (`REFLEX_BOT.md`, `WARM_BOT.md`). Read it before touching
+any of this; only the load-bearing shape is repeated here.
+
+- **`BotKind` (SDK) names WHO plays** — `None`/`Reflex`/`Warm`, `byte`, `None = 0` so an older
+  settings file needs no migration. **The version is never in the enum**: it lives in the display
+  name ("Reflex Bot v1"), because a member is what the player CHOSE and a version is what the
+  implementation currently IS. **A RUN is the only place the choice lives** (`LevelPlayerInfo.Bot`,
+  picked beside lives and speed) — a run is the unit a player compares in. The editor's preview
+  player keeps a plain `bool` (`EditorPlayerSettings.BotControl`) because only the reflex bot fits
+  that screen: it needs nothing prepared and survives a scrub, where a baked route has nothing to
+  replay while the level changes under it. `EditorAvatarService` maps the bool to `BotKind.Reflex`.
+- **`IBotDriver` (`Services.Root/Services/Bots/`) is the whole contract**: `Invalidate()` and
+  `bool TryGetInput(controller, out input)`. **`false` is a legal answer** — the player keeps their
+  own device for that frame — which is what lets a kind ship before its implementation does, as
+  `WarmBotDriver` does now. `BotService` is the dispatcher and the only thing that knows there is
+  more than one bot: it owns the per-frame cache, every invalidation subscription, and the laziness
+  that keeps a session which never autoplays from allocating anything.
+- **One substitution point**, `BaseAvatarService.GetInput(AvatarController)`, and **two gates**:
+  `AllowInput` is about the human's hands (a gizmo drag, a focused field), a bot answers to
+  `AllowSimulation`.
+- **A bot cannot cheat, by construction rather than by promise.** The only thing it may produce is
+  one `AvatarInput` — the same struct a keyboard produces — so it has the same speed, dash, hitbox
+  and damage a player has. Anything that would let a bot act outside that struct is a bug in this
+  design, not a feature to add. The player is told this, and the four other promises, in
+  `hint_menu_level-bot_*` and `guide_workflow_bot_*`.
+- **Nothing bot-shaped goes into the simulation core.** `LevelPlayer.Simulate` has not gained a line
+  for either bot, because the editor simulates while paused — anything folded in there is paid for
+  on the one screen where bots are off by default.
+- **Measured by `BotCorpusTests`** (`Services.Game.Tests`, the project's only PlayMode assembly):
+  real levels the bot must clear untouched, kept outside git. A corpus run cannot be interrupted and
+  belongs in a ParrelSync clone; its noise floor at three seeds is 1-3 hits, so **a count that moved
+  is not a defect that was seen**.
+
 ### Shapes and the two render paths
 
 What used to be a `TextureObject` — a quad with a shape painted into its texture — is now a
@@ -617,7 +653,7 @@ keys, resolved through `BH.Core.Services.LocalizationService`. That file explain
 
 ## Testing
 
-- Structured project-owned test assemblies exist per-layer, all EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`): `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`). Other assemblies (`Services.Game`, `Services.Menu`, `Services.Root`) don't have one yet — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`.
+- Structured project-owned test assemblies exist per-layer, all EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`): `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`), `Assets/Code/Services/Root/Tests` (`Services.Root.Tests.asmdef`). `Services.Menu` is the only assembly with no test project — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`. **A `Tests/` folder without its own `.asmdef` compiles INTO the assembly above it**, which drags NUnit into a runtime assembly and breaks the build — so that ask blocks the file rather than merely delaying it.
 - **`Services.Shared.Tests` also carries the project-wide localization locks**, which is worth knowing before adding a reference to it: `LocalizationCoverageTests` reads files only, `LocalizationTableTests` opens the string table and calls `Services.Editor`'s own audits. That assembly is `includePlatforms: ["Editor"]` and references `Unity.Localization`/`Unity.Localization.Editor`/`Services.Editor` for exactly that — added through the AssemblyBuilder asset, never by hand. See `Assets/Code/Services/Shared/CLAUDE.md` and `Assets/Addressables/CLAUDE.md`.
 - `Assets/Code/Test/` contains ad-hoc manual/PlayMode test scripts (no asmdef, compiled into the default assembly) — not an automated suite.
 - Submodule plugins ship their own tests (`BulletHeroSDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
@@ -676,7 +712,7 @@ run_tests(mode: "EditMode",
 ```
 
 The assemblies to pick from: `Shared.Tests`, `Core.Tests`, `GamePlayer.Tests`, `GameEditor.Tests`,
-`Services.Shared.Tests`, `Services.GameEditor.Tests`, `BulletHeroSDK.Tests`.
+`Services.Shared.Tests`, `Services.GameEditor.Tests`, `Services.Root.Tests`, `BulletHeroSDK.Tests`.
 
 That is seconds; the same assemblies at every difficulty is minutes, almost all of it in a handful
 of `Hard`/`Extreme` fixtures — the AfterBeat corpus, the serialization budgets, packaging and crypto

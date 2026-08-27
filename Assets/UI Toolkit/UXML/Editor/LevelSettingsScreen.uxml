@@ -199,11 +199,14 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378708)"/>
                             </Bindings>
                         </ui:Toggle>
-                        <ui:Toggle text="Auto Level (Bot)" name="auto-level-toggle" class="toggle1">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378709)"/>
-                            </Bindings>
-                        </ui:Toggle>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Bot" name="bot-kind" choices="No Bot,Reflex Bot v1,Warm Bot v1" index="0" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378709)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_menu_level-bot" class="hint-btn--field"/>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Random Seed" class="text1">
                         <Bindings>

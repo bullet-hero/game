@@ -3,10 +3,12 @@ using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Bots;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
@@ -50,12 +52,19 @@ namespace BH.Services.GameEditor.Services
         public bool ActiveDefault => GameData.Settings.GameEditor.Player.ActiveDefault;
 
         // What the preview player's toggle currently MEANS: the author steering, or the bot. Read
-        // live off GameData rather than latched, exactly as MultiRequiresHold is - it is a
-        // preference of the person editing and has to take effect without recreating the avatar.
+        // live off GameData rather than latched, exactly as MultiRequiresHold is - it is a preference
+        // of the person editing and has to take effect without recreating the avatar.
+        //
+        // THE EDITOR PICKS THE BOT AND THE AUTHOR PICKS WHETHER THERE IS ONE, which is why a bool
+        // becomes a kind here rather than being stored as one. Only the reflex bot fits this screen:
+        // it needs no preparation and it survives a scrub, where a baked route has nothing to replay
+        // while the level is being changed under it. The choice between bots belongs to a RUN.
 
-        /// <summary> Whether the preview player is being driven by the bot. </summary>
-        protected override bool BotActive
-            => Active && GameData.Settings.GameEditor.Player.BotControl;
+        /// <summary> Which bot drives the preview player, if any. </summary>
+        protected override BotKind ActiveBot
+            => Active && GameData.Settings.GameEditor.Player.BotControl
+                ? BotKind.Reflex
+                : BotKind.None;
 
         /// <summary> Whether the viewport's touches currently belong to the avatar, and when that
         /// changes. Consumed by EditorView, which says so on screen. </summary>
@@ -250,7 +259,7 @@ namespace BH.Services.GameEditor.Services
         {
             // The gate below is about the AUTHOR's hands - it exists so a Shift-click on a hierarchy
             // row cannot fling the preview player across the canvas - and says nothing about a bot.
-            if (BotActive)
+            if (ActiveBot != BotKind.None)
             {
                 DriveAvatar(Controller);
                 return;

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer.Models;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
@@ -124,7 +125,8 @@ namespace BH.Services.Game.Tests
             yield return loader.LoadMetaInfo(staged).ToCoroutine(loaded => meta = loaded);
             Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
             gameData.SetMeta(meta);
-            gameData.SetPlayerInfo(new LevelPlayerInfo(false, true, 3, 1f, 1234, LaunchSource.Menu));
+            gameData.SetPlayerInfo(new LevelPlayerInfo(false, BotKind.Reflex, 3, 1f, 1234,
+                LaunchSource.Menu));
 
             // SAMPLED FROM HERE, NOT FROM THE TOP OF THE CASE. Everything above is the scene, the
             // root scope and the metadata - the same for every level - and folding it in would put a

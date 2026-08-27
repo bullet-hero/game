@@ -1,7 +1,9 @@
 using System;
 using BH.GamePlayer;
 using BH.GamePlayer.Utils;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Bots;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Controls;
@@ -80,9 +82,9 @@ namespace BH.Services.Root.Utils
         protected virtual bool AllowInput => AllowSimulation;
         protected bool IsLevelStarted => _playerService.IsStarted;
 
-        /// <summary> Whether this avatar is currently driven by the bot instead of by a device. The
-        /// screen decides: a launch flag in game, a preference in the editor. </summary>
-        protected virtual bool BotActive => false;
+        /// <summary> Which bot currently drives this avatar instead of a device, if any. The screen
+        /// decides: the launch's own choice in game, a preference in the editor. </summary>
+        protected virtual BotKind ActiveBot => BotKind.None;
 
         protected abstract void OnLevelStarted();
         protected abstract void OnLevelStopped();
@@ -115,11 +117,18 @@ namespace BH.Services.Root.Utils
             return Controls.GetInput(avatarPosition, cursorRadius, inDamage);
         }
 
+        // THE SINGLE SUBSTITUTION POINT, AND A BOT MAY DECLINE IT. TryGetInput answering false is an
+        // ordinary outcome rather than an error - a bot that is chosen but not implemented, or one
+        // that has nothing to say about this level - and what it means is exactly what the line below
+        // does with it: the player keeps their own device, on this frame, with nothing else told.
+
         /// <summary> This frame's input for one controller, from whichever SOURCE currently owns it -
-        /// the bot, or the device the player is holding. The single substitution point. </summary>
+        /// a bot, or the device the player is holding. </summary>
         protected AvatarInput GetInput(AvatarController controller)
         {
-            if (BotActive && AllowSimulation) return Bot.GetInput(controller);
+            if (AllowSimulation && Bot.TryGetInput(ActiveBot, controller, out var botInput))
+                return botInput;
+
             return GetInput(controller.RunData.avatarPosition, controller.CollisionRadius,
                 controller.InDamage);
         }

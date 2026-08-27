@@ -63,6 +63,11 @@ namespace BH.Services.GameEditor.Models
                 new GuideArticle("guide_workflow_speed"),
                 new GuideArticle("guide_workflow_safety"),
 
+                // After safety and before sharing: letting a bot play is how an author checks the
+                // work, and what it is worth checking FOR only makes sense once the level is
+                // something you would mind losing.
+                new GuideArticle("guide_workflow_bot"),
+
                 // Last in the section on purpose: handing a level to somebody else is what an
                 // author does once the work is worth keeping, and the article leans on the two
                 // before it - the level folder is what a package is made of, and a password is one

@@ -120,7 +120,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5813158014976
-    m_Key: menu_levelview_options-autolevel_title
+    m_Key: menu_levelview_options-bot
     m_Metadata:
       m_Items: []
   - m_Id: 6761431429120
@@ -2632,7 +2632,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378709
-    m_Key: settings_level-settings_auto-level-toggle
+    m_Key: settings_level-settings_bot
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378710
@@ -7953,6 +7953,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 25060421294612488
     m_Key: hint_settings_game-editor-player-bot-debug-reach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897260744704
+    m_Key: enum_bot-kind_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104832
+    m_Key: enum_bot-kind_reflex
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104833
+    m_Key: enum_bot-kind_warm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104834
+    m_Key: hint_menu_level-bot_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104835
+    m_Key: hint_menu_level-bot_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104836
+    m_Key: guide_workflow_bot_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104837
+    m_Key: guide_workflow_bot_summary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104838
+    m_Key: guide_workflow_bot_body
     m_Metadata:
       m_Items: []
   m_Metadata:

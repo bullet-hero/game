@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.Core.Models.Groups;
 using BH.GamePlayer.Models;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.Root.Services;
@@ -8,6 +9,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.ViewsUnmanaged;
+using BH.Shared.Localization;
 using SimpleUITK;
 using UnityEngine.UIElements;
 
@@ -33,13 +35,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly PlayerLifeOptionsView _lifeOptionsView;
         private readonly PlayerSpeedOptionsView _speedOptionsView;
         private readonly Toggle _checkpointsToggle;
-        private readonly Toggle _autoLevelToggle;
+        private readonly DropdownField _botField;
+        private readonly LocalizedEnumDropdown<BotKind> _bot;
         private readonly IntegerField _seed;
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
 
         public EditorLevelView(GameData gameData, EditorService editorService, ScopeManager scopeManager,
-            BusyGateService busy, VisualElement root) : base(root)
+            BusyGateService busy, ILocalizedText text, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _editorService = editorService;
@@ -54,7 +57,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lifeOptionsView = new PlayerLifeOptionsView(LevelPlayerInfo.Default.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(LevelPlayerInfo.Default.Speed, root.Q("speed-options"));
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
-            _autoLevelToggle = root.Q<Toggle>("auto-level-toggle");
+            _botField = root.Q<DropdownField>("bot-kind");
+            _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
             _seed = root.Q<IntegerField>("seed-value");
             _seedRandomize = root.Q<Button>("seed-randomize");
             _seedClear = root.Q<Button>("seed-clear");
@@ -63,6 +67,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
+            _bot.Register();
             _play.RegisterCallback<ClickEvent>(Play);
             _playBusyHandle = _playBusy.Register();
             _seedRandomize.RegisterCallback<ClickEvent>(RandomizeSeed);
@@ -72,12 +77,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _speedOptionsView.Initialize();
 
             _checkpointsToggle.value = LevelPlayerInfo.Default.UseCheckpoints;
-            _autoLevelToggle.value = LevelPlayerInfo.Default.AutoLevel;
+            _bot.SetValueWithoutNotify(LevelPlayerInfo.Default.Bot);
             _seed.value = LevelPlayerInfo.Default.Seed;
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _bot.Dispose();
             _play.UnregisterCallback<ClickEvent>(Play);
             _playBusyHandle?.Dispose();
             _seedRandomize.UnregisterCallback<ClickEvent>(RandomizeSeed);
@@ -101,7 +107,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // the only reading that cannot silently pin a run to a number nobody chose.
             var seed = LevelRules.ClampSeed(_seed.value);
 
-            _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value, _autoLevelToggle.value,
+            _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value, _bot.Value.Value,
                 _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed, LaunchSource.Editor));
             _scopeManager.Load("Game");
         }

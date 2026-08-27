@@ -1,3 +1,5 @@
+using BH.GamePlayer.Bots.Reflex;
+using BH.GamePlayer.Bots.Reflex.Jobs;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Utils;
 using NUnit.Framework;
@@ -19,7 +21,7 @@ namespace BH.GamePlayer.Tests
         private const int Size = 9;
         private static readonly int2 Resolution = new(Size, Size);
 
-        private static int Index(int x, int y) => BotMath.CellIndex(new int2(x, y), Resolution);
+        private static int Index(int x, int y) => ReflexMath.CellIndex(new int2(x, y), Resolution);
 
         private sealed class Wave
         {

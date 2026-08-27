@@ -25,7 +25,7 @@
 "menu_levelview_options-speed_option-two",4897004580864,"","2.0","","2.0",""
 "menu_levelview_options-speed_option-custom",4943531995136,"","Custom","","Своё",""
 "menu_levelview_options-checkpoints_title",5695797194752,"","Checkpoints","","Контрольные точки",""
-"menu_levelview_options-autolevel_title",5813158014976,"","Auto Level (Bot)","","Авто уровень (бот)",""
+"menu_levelview_options-bot",5813158014976,"","Bot","","Бот",""
 "game_pause-window_title",6761431429120,"","Pause","","Пауза",""
 "game_pause-window_continue-btn",6921142136832,"","Continue","","Продолжить",""
 "game_pause-window_restart-btn",7155356266496,"","Restart","","Рестарт",""
@@ -1353,7 +1353,7 @@ More: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 "settings_level-settings_speed-text",24195264331378706,"","Speed","","Скорость",""
 "settings_level-settings_custom-option-2",24195264331378707,"","Custom","","Своё",""
 "settings_level-settings_checkpoints-toggle",24195264331378708,"","Checkpoints","","Чекпоинты",""
-"settings_level-settings_auto-level-toggle",24195264331378709,"","Auto Level (Bot)","","Автоуровень (бот)",""
+"settings_level-settings_bot",24195264331378709,"","Bot","","Бот",""
 "settings_level-settings_random-seed",24195264331378710,"","Random Seed","","Случайный сид",""
 "settings_level-settings_seed-value",24195264339767296,"","Seed","","Сид",""
 "hint_level_play-seed",24195264339767297,"","0 = use the level's own seed, or a new one each run","","0 - использовать сид самого уровня либо новый на каждый запуск",""
@@ -4391,8 +4391,64 @@ More: <link=""hint_level_raw""><color=#59A6FF>Raw</color></link>","","Кажда
 "settings_game-editor-player_bot-debug-grid",25060421294612481,"","Clearance Field","","Поле просвета",""
 "settings_game-editor-player_bot-debug-target",25060421294612482,"","Chosen Target","","Выбранная цель",""
 "settings_game-editor-player_bot-debug-reach",25060421294612483,"","Reach Rings","","Круги досягаемости",""
-"hint_settings_game-editor-player-bot",25060421294612484,"","Hands the preview player over to the bot instead of to you. It plays by the same rules - it takes damage and it can be cornered - and it keeps working at any playback speed, backwards included. Right after a scrub it plays worse for a moment while it rebuilds what it knows about the future","","Отдаёт пробного игрока боту вместо вас. Он играет по тем же правилам - получает урон и может оказаться в тупике - и работает на любой скорости проигрывания, включая обратную. Сразу после перемотки он ненадолго играет хуже, пока восстанавливает знание о будущем",""
+"hint_settings_game-editor-player-bot",25060421294612484,"","Hands the preview player over to <color=#D4B483>Reflex Bot v1</color> instead of to you. It is the only bot offered here, because it needs nothing prepared in advance and keeps working while you edit - at any playback speed, backwards included. It plays by the same rules you do: it takes damage and it can be cornered. Right after a scrub it plays worse for a moment while it rebuilds what it knows about the future. Choosing between bots belongs to a run, on the Play tab of this screen","","Отдаёт пробного игрока <color=#D4B483>Reflex Bot v1</color> вместо вас. Здесь предлагается только он: ему ничего не нужно готовить заранее, и он продолжает работать, пока вы правите уровень - на любой скорости проигрывания, включая обратную. Играет по тем же правилам, что и вы: получает урон и может оказаться в тупике. Сразу после перемотки ненадолго играет хуже, пока восстанавливает знание о будущем. Выбор между ботами - дело запуска, на вкладке Играть этого экрана",""
 "hint_settings_game-editor-player-bot-debug",25060421294612485,"","The master switch for the bot's diagnostic overlays. Off by default. Everything under it is on, so opening this shows the whole picture at once","","Общий выключатель отладочных наложений бота. По умолчанию выключен, а всё под ним включено - открыв его, вы сразу видите всю картину",""
 "hint_settings_game-editor-player-bot-debug-grid",25060421294612486,"","Draws how much room the bot believes each part of the screen has, worst case over everything it can see ahead. Red is a place it expects to be hit. Nothing is drawn where it considers itself safe","","Рисует, сколько места, по мнению бота, есть в каждой части экрана - по худшему случаю за всё, что он видит впереди. Красное - место, где он ждёт попадания. Там, где он считает себя в безопасности, не рисуется ничего",""
 "hint_settings_game-editor-player-bot-debug-target",25060421294612487,"","Draws the point the bot is currently heading for. It sticks to a choice until a clearly better one appears, so a target that stops moving is the bot being satisfied rather than stuck","","Рисует точку, к которой бот сейчас идёт. Он держится выбора, пока не появится заметно лучший, поэтому неподвижная цель означает, что бот доволен, а не застрял",""
 "hint_settings_game-editor-player-bot-debug-reach",25060421294612488,"","Draws how far the bot believes it can get before the end of the window it plans over - the inner ring by walking, the outer one by spending the dash. It never picks a target outside them","","Рисует, как далеко бот считает возможным добраться до конца окна, которое он планирует: внутренний круг - шагом, внешний - рывком. Цель вне них он не выбирает никогда",""
+"enum_bot-kind_none",25671897260744704,"","No Bot","","Без бота",""
+"enum_bot-kind_reflex",25671897290104832,"","Reflex Bot v1","","Reflex Bot v1",""
+"enum_bot-kind_warm",25671897290104833,"","Warm Bot v1","","Warm Bot v1",""
+"hint_menu_level-bot_header",25671897290104834,"","Bots","","Боты",""
+"hint_menu_level-bot_body",25671897290104835,"","<b>A bot plays the level for you, with your own controls.</b> It watches what is coming, works out where there is room, and moves the same character you would - it walks, it dashes, it takes damage and it dies
+
+<b>It is not a guarantee that the level gets cleared.</b> A bot is a player that never gets tired, not a player that never loses. On a level built around a pattern you have to enter correctly a second early, it will be hit - and nothing is broken when that happens
+
+<b>It costs performance while it runs.</b> Working out where the room is takes real work on every frame, so on a weak device expect a lower framerate, and on a heavy level expect the first seconds to be the worst
+
+<color=#B48CE0><b>Worth knowing:</b></color> a bot cannot cheat, and that is how it is built rather than a promise. It has exactly the controls you have and nothing more - the same speed, the same dash, the same hitbox, the same damage. There is no path through the game that lets it pass through something you could not
+
+<b>Bots get better on levels the developers have never seen.</b> A level that beats one is worth sending in: open an issue on <link=""https://github.com/vertoker/bullet-hero-sdk""><color=#59A6FF>the SDK repository</color></link>, say which bot lost and where, and attach the level folder","","<b>Бот проходит уровень за вас вашим же управлением.</b> Он смотрит, что летит, соображает, где есть место, и двигает того же персонажа, что и вы - ходит, рывком уходит, получает урон и умирает
+
+<b>Это не гарантия прохождения.</b> Бот - игрок, который не устаёт, а не игрок, который не проигрывает. На уровне, построенном вокруг связки, в которую надо войти правильно за секунду до неё, он получит попадание - и ничего при этом не сломалось
+
+<b>Пока бот работает, он нагружает устройство.</b> Расчёт свободного места - это настоящая работа на каждом кадре, поэтому на слабом устройстве ждите просадки кадров, а на тяжёлом уровне - что хуже всего будет в первые секунды
+
+<color=#B48CE0><b>Интересно:</b></color> бот не может читерить, и это устройство, а не обещание. У него ровно то же управление, что у вас, и ничего сверх - та же скорость, тот же рывок, тот же хитбокс, тот же урон. В игре нет пути, которым он прошёл бы сквозь то, сквозь что не прошли бы вы
+
+<b>Боты становятся лучше на уровнях, которых разработчики не видели.</b> Уровень, который обыграл бота, стоит прислать: заведите issue в <link=""https://github.com/vertoker/bullet-hero-sdk""><color=#59A6FF>репозитории SDK</color></link>, напишите, какой бот и где проиграл, и приложите папку уровня",""
+"guide_workflow_bot_header",25671897290104836,"","Letting a bot play your level","","Как бот играет ваш уровень",""
+"guide_workflow_bot_summary",25671897290104837,"","What a bot does, what it never promises, what it costs, and how to use one to test the level you are building","","Что бот делает, чего он не обещает, чем нагружает и как проверять им уровень, который вы строите",""
+"guide_workflow_bot_body",25671897290104838,"","<b>A bot plays the level for you, with your own controls.</b> It watches what is coming, works out where there is room, and moves the same character you would - it walks, it dashes, it takes damage and it dies. You pick one before a run, next to lives and speed
+
+<b>It is not a guarantee that the level gets cleared.</b> A bot is a player that never gets tired, not a player that never loses. On a section built around a pattern you have to enter correctly a second early, it will be hit - and nothing is broken when that happens
+
+<b>It costs performance while it runs.</b> Working out where the room is takes real work on every frame, so on a weak device expect a lower framerate, and on a heavy level expect the first seconds to be the worst
+
+<color=#B48CE0><b>Worth knowing:</b></color> a bot cannot cheat, and that is how it is built rather than a promise. It has exactly the controls a player has and nothing more - the same speed, the same dash, the same hitbox, the same damage. There is no path through the game that lets it pass through something a player could not
+
+<b>In the editor a bot steers the preview player.</b> Settings, <color=#D4B483>Game Editor</color>, <color=#D4B483>Player</color>: tick <color=#D4B483>Bot Steers The Player</color>, then switch the preview player on in the toolbar. There is no choice of bot there, and that is deliberate - only <color=#D4B483>Reflex Bot v1</color> needs nothing prepared in advance and keeps working while you edit, at any playback speed, backwards included. Right after a scrub it plays worse for a moment while it rebuilds what it knows about what is coming
+
+<color=#5EC8C8><b>Tip:</b></color> a bot is a readability check, not a difficulty check. Where it walks calmly through a section you find hard, the section is readable and you are unpractised. Where it is hit again and again in one place, look at that place - it is usually a hazard that arrives with no room to leave, and a human reads that no better
+
+<b>The overlays say what it sees.</b> Under the same settings, <color=#D4B483>Show What The Bot Sees</color> draws how much room it believes each part of the screen has, the point it is heading for, and how far it thinks it can get. Red is where it expects to be hit. Turn it on while playback is paused, which is where the picture holds still
+
+<b>Bots get better on levels the developers have never seen.</b> A level that beats one is worth sending in: open an issue on <link=""https://github.com/vertoker/bullet-hero-sdk""><color=#59A6FF>the SDK repository</color></link>, say which bot lost and where, and attach the level folder. That is the whole way a bot improves - the levels it already clears teach it nothing
+
+Next: <link=""guide_craft_readability""><color=#59A6FF>Readability and fairness</color></link>, <link=""guide_craft_difficulty""><color=#59A6FF>Difficulty</color></link>","","<b>Бот проходит уровень за вас вашим же управлением.</b> Он смотрит, что летит, соображает, где есть место, и двигает того же персонажа, что и вы - ходит, рывком уходит, получает урон и умирает. Выбирается перед запуском, рядом с жизнями и скоростью
+
+<b>Это не гарантия прохождения.</b> Бот - игрок, который не устаёт, а не игрок, который не проигрывает. На участке, построенном вокруг связки, в которую надо войти правильно за секунду до неё, он получит попадание - и ничего при этом не сломалось
+
+<b>Пока бот работает, он нагружает устройство.</b> Расчёт свободного места - это настоящая работа на каждом кадре, поэтому на слабом устройстве ждите просадки кадров, а на тяжёлом уровне - что хуже всего будет в первые секунды
+
+<color=#B48CE0><b>Интересно:</b></color> бот не может читерить, и это устройство, а не обещание. У него ровно то же управление, что у игрока, и ничего сверх - та же скорость, тот же рывок, тот же хитбокс, тот же урон. В игре нет пути, которым он прошёл бы сквозь то, сквозь что не прошёл бы игрок
+
+<b>В редакторе бот управляет пробным игроком.</b> Настройки, <color=#D4B483>Редактор уровней</color>, <color=#D4B483>Игрок</color>: поставьте галочку <color=#D4B483>Игроком управляет бот</color>, а потом включите пробного игрока на панели инструментов. Выбора бота там нет, и это намеренно - только <color=#D4B483>Reflex Bot v1</color> не требует ничего готовить заранее и продолжает работать, пока вы правите уровень, на любой скорости проигрывания, включая обратную. Сразу после перемотки он ненадолго играет хуже, пока восстанавливает знание о том, что впереди
+
+<color=#5EC8C8><b>Подсказка:</b></color> бот - проверка читаемости, а не сложности. Там, где он спокойно проходит участок, который вам тяжёл, участок читается, а вам не хватает практики. Там, где он раз за разом получает попадание в одном месте, посмотрите на это место - обычно это опасность, которая приходит, не оставив места уйти, и человек прочитает её не лучше
+
+<b>Наложения показывают, что он видит.</b> В тех же настройках <color=#D4B483>Показывать, что видит бот</color> рисует, сколько места, по его мнению, есть в каждой части экрана, точку, к которой он идёт, и как далеко он рассчитывает добраться. Красное - место, где он ждёт попадания. Включайте на паузе, там картинка стоит на месте
+
+<b>Боты становятся лучше на уровнях, которых разработчики не видели.</b> Уровень, который обыграл бота, стоит прислать: заведите issue в <link=""https://github.com/vertoker/bullet-hero-sdk""><color=#59A6FF>репозитории SDK</color></link>, напишите, какой бот и где проиграл, и приложите папку уровня. Это единственный способ, которым бот становится лучше - уровни, которые он уже проходит, не учат его ничему
+
+Далее: <link=""guide_craft_readability""><color=#59A6FF>Читаемость и честность</color></link>, <link=""guide_craft_difficulty""><color=#59A6FF>Сложность</color></link>",""

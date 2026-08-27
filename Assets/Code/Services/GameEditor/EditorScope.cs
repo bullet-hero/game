@@ -2,9 +2,9 @@
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.Services.GameEditor.Inspector;
-using BH.Services.GameEditor.InspectorBeat;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.InspectorAudio;
+using BH.Services.GameEditor.InspectorBeat;
 using BH.Services.GameEditor.InspectorEffect;
 using BH.Services.GameEditor.InspectorKey;
 using BH.Services.GameEditor.Services;
@@ -91,7 +91,7 @@ namespace BH.Services.GameEditor
 
             // What the BOT is thinking, on the same terms: a BaseInframeService that owns no objects
             // at all while its master preference is off, which is the default.
-            builder.Register<BotDebugOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<ReflexDebugOverlayService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<GizmosModeKeybindingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<AudioSelectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // The beat grid's own pair: what is selected on the Events timeline's Beat lane, and the

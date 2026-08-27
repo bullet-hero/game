@@ -1,26 +1,29 @@
-using System.Collections;
 using System.Collections.Generic;
+using System.Collections;
 using System.Text;
 using BH.Core.Models;
 using BH.Core.Services;
-using BH.GamePlayer;
+using BH.GamePlayer.Bots.Reflex.Models;
+using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Models;
-using BH.GamePlayer.Models.Bot;
+using BH.GamePlayer;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Primitives;
-using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Bots;
+using BH.Services.Root;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using Random = UnityEngine.Random;
 using UniRx;
 using Unity.Mathematics;
-using UnityEngine;
 using UnityEngine.SceneManagement;
-using Random = UnityEngine.Random;
 using UnityEngine.TestTools;
-using VContainer;
+using UnityEngine;
 using VContainer.Unity;
+using VContainer;
 
 namespace BH.Services.Game.Tests
 {
@@ -38,7 +41,7 @@ namespace BH.Services.Game.Tests
     // objects, so this costs almost nothing.
     //
     // Determinism is bought with Time.captureDeltaTime and a pinned seed, and it is not a nicety:
-    // the bot's own horizon SHRINKS when frames get long (BotSettings.MaxBuildsPerTick), so a suite
+    // the bot's own horizon SHRINKS when frames get long (ReflexBotSettings.MaxBuildsPerTick), so a suite
     // running at whatever framerate the editor felt like would be testing a different, weaker bot on
     // every machine - and would flake. Everything that moves the level or the avatar reads exactly
     // one clock (PlayerService.ProcessTime's Time.deltaTime), which is what makes one setting enough.
@@ -52,7 +55,7 @@ namespace BH.Services.Game.Tests
     public class BotCorpusTests
     {
         /// <summary> Fixed simulation step. 60 is what the tuning was done against, and what
-        /// BotSettings' one-build-per-tick sizing assumes. </summary>
+        /// ReflexBotSettings' one-build-per-tick sizing assumes. </summary>
         private const float Step = 1f / 60f;
 
 
@@ -142,7 +145,7 @@ namespace BH.Services.Game.Tests
             // care), but the per-tick MAXIMUM of every cost does not: measured throttled, this job's
             // maximum tripled under a change that can only skip work, while its mean stayed put. That
             // is the throttle showing up as job-dispatch latency, and it made the millisecond budget
-            // unmeasurable - see BOT_CORPUS_LOG.md.
+            // unmeasurable - see Docs/Bots/README.md.
             //
             // It belongs here rather than in a Player Setting for the same reason muting the audio
             // does: it is what this harness needs to be a measurement, and it is restored in TearDown.
@@ -228,7 +231,7 @@ namespace BH.Services.Game.Tests
             Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
             gameData.SetMeta(meta);
 
-            gameData.SetPlayerInfo(new LevelPlayerInfo(false, true, Lives, 1f, seed,
+            gameData.SetPlayerInfo(new LevelPlayerInfo(false, BotKind.Reflex, Lives, 1f, seed,
                 LaunchSource.Menu));
 
             // Nothing here changes what collides - it takes the parts of a frame that only exist to
@@ -256,7 +259,7 @@ namespace BH.Services.Game.Tests
                        if (playData.timeLevel - lastHit < DamageTimeout) return;
 
                        lastHit = playData.timeLevel;
-                       hits.Add(BotHit.Capture(collision, playData, playerService, botService));
+                       hits.Add(BotHit.Capture(collision, playData, playerService, botService.Reflex));
                    }))
             {
                 // WHAT THE RUN COSTS TO HOLD, sampled every tick for the same reason the fingerprint
@@ -290,11 +293,13 @@ namespace BH.Services.Game.Tests
                     // it is still in the ring.
                     if (hits.Count > 0 && firstTail == null) firstTail = trace.FormatTail();
 
-                    var lookahead = botService.HasLookahead ? botService.Lookahead : null;
+                    var reflex = botService.Reflex;
+                    var lookahead = reflex is { HasLookahead: true } ? reflex.Lookahead : null;
                     trace.Record(playData.frameLevel, playData.timeLevel,
-                        botService.LastAvatarPosition,
+                        reflex?.LastAvatarPosition ?? default,
                         player.LevelFrameState.FramePlayerData.Value.Collision,
-                        botService.LastDecision, botService.Horizon, botService.IsWarm,
+                        reflex?.LastDecision ?? default, reflex?.Horizon ?? 0,
+                        reflex is { IsHorizonFull: true },
                         lookahead?.BuildMs ?? 0d, lookahead?.RasterizeMs ?? 0d,
                         lookahead?.DecideMs ?? 0d, lookahead?.ProbeMs ?? 0d,
                         lookahead?.ProbeCount ?? 0,
@@ -325,7 +330,7 @@ namespace BH.Services.Game.Tests
 
                 if (hits.Count > 0)
                     Assert.Fail(Report(level, seed, hits, firstTail, gameData, playerService,
-                        botService, trace));
+                        botService.Reflex, trace));
 
                 Assert.Less(trace.Ticks, budget,
                     $"'{level.Name}' never finished - the run was cut off at its frame budget");
@@ -355,10 +360,10 @@ namespace BH.Services.Game.Tests
         // it means the bot knew perfectly well and its escape was simply too slow.
 
         private static string Report(in BotCorpusCase level, int seed, List<BotHit> hits,
-            string firstTail, GameData gameData, PlayerService playerService, BotService botService,
+            string firstTail, GameData gameData, PlayerService playerService, ReflexBotDriver reflex,
             BotRunTrace trace)
         {
-            var lookahead = botService.HasLookahead ? botService.Lookahead : null;
+            var lookahead = reflex is { HasLookahead: true } ? reflex.Lookahead : null;
             var hit = hits[0];
             var name = ObjectName(gameData, hit.ObjectId);
 
@@ -390,7 +395,7 @@ namespace BH.Services.Game.Tests
             report.AppendLine($"  verdict   {Verdict(hit.Decision)}");
 
             if (lookahead != null)
-                report.AppendLine($"  horizon   {hit.Horizon} slots, warm {hit.IsWarm}, " +
+                report.AppendLine($"  horizon   {hit.Horizon} slots, warm {hit.IsHorizonFull}, " +
                                   $"stride {hit.Stride}, builds {hit.Builds}  |  " +
                                   $"last tick build {lookahead.BuildMs:0.00} ms  " +
                                   $"raster {lookahead.RasterizeMs:0.00} ms  " +
@@ -413,7 +418,7 @@ namespace BH.Services.Game.Tests
         }
 
         /// <summary> Which of the three failures this is, and therefore where to look. </summary>
-        private static string Verdict(in BotDecision decision)
+        private static string Verdict(in ReflexDecision decision)
         {
             if (!decision.Valid)
                 return "NO DECISION - the job returned nothing; the field or the reach filter is at fault";
@@ -453,7 +458,7 @@ namespace BH.Services.Game.Tests
             public readonly float WalkRadius;
             public readonly float DashRadius;
             public readonly int Horizon;
-            public readonly bool IsWarm;
+            public readonly bool IsHorizonFull;
 
             // READ OFF THE RING AT REPORT TIME THESE TWO LIED, AND LIED IN THE ONE DIRECTION THAT
             // LOOKS LIKE A BUG IN THE BOT. The report is built after the loop, by which point the
@@ -463,11 +468,11 @@ namespace BH.Services.Game.Tests
             // horizon was warm on 99.7% of ticks.
             public readonly int Stride;
             public readonly int Builds;
-            public readonly BotDecision Decision;
+            public readonly ReflexDecision Decision;
 
             private BotHit(ObjectId objectId, float2 collisionPoint, float2 avatarPosition, int frame,
                 float timeLevel, float progress, float walkRadius, float dashRadius, int horizon,
-                bool isWarm, int stride, int builds, in BotDecision decision)
+                bool isHorizonFull, int stride, int builds, in ReflexDecision decision)
             {
                 ObjectId = objectId;
                 CollisionPoint = collisionPoint;
@@ -478,19 +483,20 @@ namespace BH.Services.Game.Tests
                 WalkRadius = walkRadius;
                 DashRadius = dashRadius;
                 Horizon = horizon;
-                IsWarm = isWarm;
+                IsHorizonFull = isHorizonFull;
                 Stride = stride;
                 Builds = builds;
                 Decision = decision;
             }
 
             public static BotHit Capture(in CollisionResult collision, PlayData playData,
-                PlayerService playerService, BotService botService)
-                => new(collision.ObjectId, collision.CollisionPoint, botService.LastAvatarPosition,
+                PlayerService playerService, ReflexBotDriver reflex)
+                => new(collision.ObjectId, collision.CollisionPoint,
+                    reflex?.LastAvatarPosition ?? default,
                     playData.frameLevel, playData.timeLevel, playerService.GetLevelProgress(),
-                    botService.LastWalkRadius, botService.LastDashRadius, botService.Horizon,
-                    botService.IsWarm, botService.Lookahead?.Stride ?? 0,
-                    botService.Lookahead?.LastBuilds ?? 0, botService.LastDecision);
+                    reflex?.LastWalkRadius ?? 0f, reflex?.LastDashRadius ?? 0f, reflex?.Horizon ?? 0,
+                    reflex is { IsHorizonFull: true }, reflex?.Lookahead?.Stride ?? 0,
+                    reflex?.Lookahead?.LastBuilds ?? 0, reflex?.LastDecision ?? default);
         }
     }
 }

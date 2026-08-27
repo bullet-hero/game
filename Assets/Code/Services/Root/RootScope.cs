@@ -2,18 +2,21 @@
 using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.GamePlayer;
+using BH.GamePlayer.Bots.Reflex;
 using BH.SDK.Serialization;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Bots;
 using BH.Services.Shared;
+using BH.Services.Shared.Avatars;
+using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Progress;
 using BH.Shared.Localization;
-using BH.Services.Shared.Avatars;
-using BH.Services.Shared.Build;
 using SimpleUITK;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
@@ -34,7 +37,8 @@ namespace BH.Services.Root
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
         [SerializeField] private AvatarSettings _avatarSettings;
-        [SerializeField] private BotSettings _botSettings;
+        [FormerlySerializedAs("_botSettings")]
+        [SerializeField] private ReflexBotSettings _reflexBotSettings;
         [SerializeField] private BuildSpec _buildSpec;
 
         protected override void Configure(IContainerBuilder builder)
@@ -57,7 +61,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_resourceSettings);
             builder.RegisterInstance(_gameResources);
             builder.RegisterInstance(_avatarSettings);
-            builder.RegisterInstance(_botSettings);
+            builder.RegisterInstance(_reflexBotSettings);
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 

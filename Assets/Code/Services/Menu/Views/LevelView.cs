@@ -3,6 +3,7 @@ using BH.Core.Extensions;
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 using BH.Services.Root;
 using BH.Services.Root.Services;
@@ -43,7 +44,8 @@ namespace BH.Services.Menu.Views
         private readonly PlayerLifeOptionsView _lifeOptionsView;
         private readonly PlayerSpeedOptionsView _speedOptionsView;
         private readonly Toggle _checkpointsToggle;
-        private readonly Toggle _autoLevelToggle;
+        private readonly DropdownField _botField;
+        private readonly LocalizedEnumDropdown<BotKind> _bot;
         private readonly IntegerField _seed;
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
@@ -75,7 +77,8 @@ namespace BH.Services.Menu.Views
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(_playerInfo.Speed, root.Q("speed-options"));
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
-            _autoLevelToggle = root.Q<Toggle>("auto-level-toggle");
+            _botField = root.Q<DropdownField>("bot-kind");
+            _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
             _seed = root.Q<IntegerField>("seed-value");
             _seedRandomize = root.Q<Button>("seed-randomize");
             _seedClear = root.Q<Button>("seed-clear");
@@ -84,6 +87,7 @@ namespace BH.Services.Menu.Views
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
+            _bot.Register();
             _back.RegisterCallback<ClickEvent>(Close);
             _play.RegisterCallback<ClickEvent>(Play);
             _authors.RegisterCallback<ClickEvent>(OpenAuthors);
@@ -94,6 +98,7 @@ namespace BH.Services.Menu.Views
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _bot.Dispose();
             _back.UnregisterCallback<ClickEvent>(Close);
             _play.UnregisterCallback<ClickEvent>(Play);
             _authors.UnregisterCallback<ClickEvent>(OpenAuthors);
@@ -129,14 +134,13 @@ namespace BH.Services.Menu.Views
             _speedOptionsView.Initialize();
             _speedOptionsView.SetValueWithoutNotify(_playerInfo.Speed);
             _checkpointsToggle.value = _playerInfo.UseCheckpoints;
-            _autoLevelToggle.value = _playerInfo.AutoLevel;
+            _bot.SetValueWithoutNotify(_playerInfo.Bot);
             _seed.value = _playerInfo.Seed;
         }
         protected override void HideImpl()
         {
             base.HideImpl();
 
-            _gameData.ClearMeta();
             _logo.image = null;
             _name.text = null;
             _description.text = null;
@@ -154,6 +158,13 @@ namespace BH.Services.Menu.Views
         private void Close(ClickEvent e)
         {
             CloseModals();
+
+            // CLEARED HERE AND NOT IN HideImpl, for the same reason the modals are: a hide is not
+            // only the author leaving this card. ViewManager.Clear hides every view before disposing
+            // it, so tearing MenuScope down after Play ran ClearMeta on the way out and GameEntryPoint
+            // then read a null LevelDirectory - the selection is exactly what has to SURVIVE that
+            // teardown, since GameData is how a level crosses from one scope to the next.
+            _gameData.ClearMeta();
             Hide();
         }
         private void OpenAuthors(ClickEvent e)
@@ -178,7 +189,8 @@ namespace BH.Services.Menu.Views
             var seed = LevelRules.ClampSeed(_seed.value);
 
             _gameData.SetPlayerInfo(new LevelPlayerInfo(_checkpointsToggle.value,
-                _autoLevelToggle.value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed, LaunchSource.Menu));
+                _bot.Value.Value, _lifeOptionsView.LifeCount, _speedOptionsView.Speed, seed,
+                LaunchSource.Menu));
             _scopeManager.Load("Game");
         }
     }

@@ -124,7 +124,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5813158014976
-    m_Localized: Auto Level (Bot)
+    m_Localized: Bot
     m_Metadata:
       m_Items: []
   - m_Id: 6761431429120
@@ -3672,7 +3672,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378709
-    m_Localized: Auto Level (Bot)
+    m_Localized: Bot
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378710
@@ -11468,10 +11468,13 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 25060421294612484
-    m_Localized: Hands the preview player over to the bot instead of to you. It plays
-      by the same rules - it takes damage and it can be cornered - and it keeps working
-      at any playback speed, backwards included. Right after a scrub it plays worse
-      for a moment while it rebuilds what it knows about the future
+    m_Localized: 'Hands the preview player over to <color=#D4B483>Reflex Bot v1</color>
+      instead of to you. It is the only bot offered here, because it needs nothing
+      prepared in advance and keeps working while you edit - at any playback speed,
+      backwards included. It plays by the same rules you do: it takes damage and
+      it can be cornered. Right after a scrub it plays worse for a moment while it
+      rebuilds what it knows about the future. Choosing between bots belongs to a
+      run, on the Play tab of this screen'
     m_Metadata:
       m_Items: []
   - m_Id: 25060421294612485
@@ -11495,6 +11498,127 @@ MonoBehaviour:
     m_Localized: Draws how far the bot believes it can get before the end of the
       window it plans over - the inner ring by walking, the outer one by spending
       the dash. It never picks a target outside them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897260744704
+    m_Localized: No Bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104832
+    m_Localized: Reflex Bot v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104833
+    m_Localized: Warm Bot v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104834
+    m_Localized: Bots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104835
+    m_Localized: '<b>A bot plays the level for you, with your own controls.</b> It
+      watches what is coming, works out where there is room, and moves the same character
+      you would - it walks, it dashes, it takes damage and it dies
+
+
+      <b>It
+      is not a guarantee that the level gets cleared.</b> A bot is a player that
+      never gets tired, not a player that never loses. On a level built around a
+      pattern you have to enter correctly a second early, it will be hit - and nothing
+      is broken when that happens
+
+
+      <b>It costs performance while it runs.</b>
+      Working out where the room is takes real work on every frame, so on a weak
+      device expect a lower framerate, and on a heavy level expect the first seconds
+      to be the worst
+
+
+      <color=#B48CE0><b>Worth knowing:</b></color> a bot
+      cannot cheat, and that is how it is built rather than a promise. It has exactly
+      the controls you have and nothing more - the same speed, the same dash, the
+      same hitbox, the same damage. There is no path through the game that lets it
+      pass through something you could not
+
+
+      <b>Bots get better on levels the
+      developers have never seen.</b> A level that beats one is worth sending in:
+      open an issue on <link="https://github.com/vertoker/bullet-hero-sdk"><color=#59A6FF>the
+      SDK repository</color></link>, say which bot lost and where, and attach the
+      level folder'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104836
+    m_Localized: Letting a bot play your level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104837
+    m_Localized: What a bot does, what it never promises, what it costs, and how
+      to use one to test the level you are building
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25671897290104838
+    m_Localized: '<b>A bot plays the level for you, with your own controls.</b> It
+      watches what is coming, works out where there is room, and moves the same character
+      you would - it walks, it dashes, it takes damage and it dies. You pick one
+      before a run, next to lives and speed
+
+
+      <b>It is not a guarantee that
+      the level gets cleared.</b> A bot is a player that never gets tired, not a
+      player that never loses. On a section built around a pattern you have to enter
+      correctly a second early, it will be hit - and nothing is broken when that
+      happens
+
+
+      <b>It costs performance while it runs.</b> Working out where
+      the room is takes real work on every frame, so on a weak device expect a lower
+      framerate, and on a heavy level expect the first seconds to be the worst
+
+
+      <color=#B48CE0><b>Worth
+      knowing:</b></color> a bot cannot cheat, and that is how it is built rather
+      than a promise. It has exactly the controls a player has and nothing more -
+      the same speed, the same dash, the same hitbox, the same damage. There is no
+      path through the game that lets it pass through something a player could not
+
+
+      <b>In
+      the editor a bot steers the preview player.</b> Settings, <color=#D4B483>Game
+      Editor</color>, <color=#D4B483>Player</color>: tick <color=#D4B483>Bot Steers
+      The Player</color>, then switch the preview player on in the toolbar. There
+      is no choice of bot there, and that is deliberate - only <color=#D4B483>Reflex
+      Bot v1</color> needs nothing prepared in advance and keeps working while you
+      edit, at any playback speed, backwards included. Right after a scrub it plays
+      worse for a moment while it rebuilds what it knows about what is coming
+
+
+      <color=#5EC8C8><b>Tip:</b></color>
+      a bot is a readability check, not a difficulty check. Where it walks calmly
+      through a section you find hard, the section is readable and you are unpractised.
+      Where it is hit again and again in one place, look at that place - it is usually
+      a hazard that arrives with no room to leave, and a human reads that no better
+
+
+      <b>The
+      overlays say what it sees.</b> Under the same settings, <color=#D4B483>Show
+      What The Bot Sees</color> draws how much room it believes each part of the
+      screen has, the point it is heading for, and how far it thinks it can get.
+      Red is where it expects to be hit. Turn it on while playback is paused, which
+      is where the picture holds still
+
+
+      <b>Bots get better on levels the developers
+      have never seen.</b> A level that beats one is worth sending in: open an issue
+      on <link="https://github.com/vertoker/bullet-hero-sdk"><color=#59A6FF>the SDK
+      repository</color></link>, say which bot lost and where, and attach the level
+      folder. That is the whole way a bot improves - the levels it already clears
+      teach it nothing
+
+
+      Next: <link="guide_craft_readability"><color=#59A6FF>Readability
+      and fairness</color></link>, <link="guide_craft_difficulty"><color=#59A6FF>Difficulty</color></link>'
     m_Metadata:
       m_Items: []
   references:

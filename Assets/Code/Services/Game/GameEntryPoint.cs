@@ -51,6 +51,11 @@ namespace BH.Services.Game
             }
             else
             {
+                // Names the failure at the boundary it belongs to: the selection is handed over by
+                // GameData across the scope switch, and a menu screen that clears it on the way out
+                // used to surface as a NullReferenceException deep inside PathUtils instead.
+                _gameData.AssertMeta();
+
                 var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
                 _gameData.SetLevel(level);
 

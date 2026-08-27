@@ -248,6 +248,16 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   tiers on purpose — it is "roll another one", which would do nothing on a seeded level otherwise —
   writes only `LevelState`, and is not undoable, since a runtime seed is playback state rather than
   level content.
+- `Services/Bots/` — the bot layer. `IBotDriver` is the whole contract (`Invalidate` +
+  `bool TryGetInput`), `BotService` is the dispatcher and the ONLY thing that knows there is more
+  than one bot, `ReflexBotDriver` is Reflex Bot v1's host half, `WarmBotDriver` is a kind that
+  declines. **`false` is a legal answer** — the player keeps their own device for that frame — which
+  is what lets a kind ship before its implementation does. Registered `AsSelf()` only, deliberately:
+  an interface sweep would construct it eagerly and a session that never autoplays must allocate no
+  lookahead. `BotService` owns the per-frame cache (keyed on frame AND kind, since an Editor → Game
+  round trip has two avatar services asking within one frame), every invalidation subscription, and
+  the lazy per-kind construction; `CreateDriver` is static over a `BotDependencies` value so the
+  mapping is checkable without a loaded level. `Docs/Bots/` is the record for all of it.
 - `Services/ScopeManager.cs` — swaps the active child scope by string key, driven off
   `ScopeManagerSettings` (`BootKey` + `Key → LifetimeScope prefab` map). `Load(key)` always
   `Unload()`s first (only one child scope alive at a time), then

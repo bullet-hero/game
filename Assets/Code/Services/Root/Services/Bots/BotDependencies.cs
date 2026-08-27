@@ -1,0 +1,44 @@
+using BH.GamePlayer;
+using BH.GamePlayer.Bots.Reflex;
+using BH.Services.Root.Models;
+using BH.Services.Shared;
+using BH.Services.Shared.Avatars;
+
+namespace BH.Services.Root.Services.Bots
+{
+    // EVERYTHING A DRIVER COULD NEED, CARRIED AS ONE VALUE. It exists so that resolving a BotKind to
+    // a driver is a FUNCTION OF ITS ARGUMENTS rather than a method on a live service - which is what
+    // lets BotService.CreateDriver be static, and therefore what lets the mapping be tested without
+    // standing up a camera, a volume, a registry and a loaded level.
+    //
+    // It is deliberately the union of what every driver wants rather than a per-driver bundle: the
+    // dispatcher builds whichever kind is asked for and cannot know in advance which one that is. A
+    // driver takes what it needs out of it and ignores the rest, which is why the reflex one still
+    // lists its seven dependencies in its own constructor - what a driver depends on stays readable
+    // at the driver.
+
+    /// <summary> The dependency set a bot driver is built from. </summary>
+    public readonly struct BotDependencies
+    {
+        public readonly GameData GameData;
+        public readonly PlayData PlayData;
+        public readonly PlayerService PlayerService;
+        public readonly LevelPlayer Player;
+        public readonly LevelPlayerSettings PlayerSettings;
+        public readonly ReflexBotSettings ReflexSettings;
+        public readonly AvatarSettings AvatarSettings;
+
+        public BotDependencies(GameData gameData, PlayData playData, PlayerService playerService,
+            LevelPlayer player, LevelPlayerSettings playerSettings, ReflexBotSettings reflexSettings,
+            AvatarSettings avatarSettings)
+        {
+            GameData = gameData;
+            PlayData = playData;
+            PlayerService = playerService;
+            Player = player;
+            PlayerSettings = playerSettings;
+            ReflexSettings = reflexSettings;
+            AvatarSettings = avatarSettings;
+        }
+    }
+}

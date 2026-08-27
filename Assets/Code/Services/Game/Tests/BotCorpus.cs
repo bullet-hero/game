@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BH.Core.Utils;
+using BH.GamePlayer.Bots.Reflex;
 using BH.SDK.Models;
 using NUnit.Framework;
 using UnityEngine;
@@ -69,7 +70,7 @@ namespace BH.Services.Game.Tests
         // THE SEED IS THE SECOND AXIS, AND IT IS NOT A REPEAT COUNT. A corpus run is deterministic by
         // construction - that is what made it a measurement at all - so running one case three times
         // measures the harness, not the bot. What the seed actually moves is the bot's OWN drift: the
-        // wander heading is hashed from it (BotMath.WanderDirection), so a different seed is a
+        // wander heading is hashed from it (ReflexMath.WanderDirection), so a different seed is a
         // different phase of the one input the bot has that nothing in the level determines.
         //
         // A bot that clears a level at one drift phase and not at another cleared it by luck, and this

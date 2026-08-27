@@ -875,6 +875,9 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        // A TOGGLE RATHER THAN A BOT PICKER, and deliberately - only the reflex bot fits this screen
+        // (EditorPlayerSettings' own header says why), so the author answers whether there is a bot
+        // and EditorAvatarService answers which. A run is where the choice lives.
         private void GameEditor_Player_BotControl_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.GameEditor.Player.BotControl = e.newValue;

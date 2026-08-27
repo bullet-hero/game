@@ -1,5 +1,7 @@
 ﻿using BH.GamePlayer;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Bots;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
@@ -30,14 +32,14 @@ namespace BH.Services.Game.Services
             _gameCycleService = gameCycleService;
         }
 
-        // The launch's own AutoLevel flag, finally consumed - it has been plumbed through
-        // LevelPlayerInfo since before there was a bot to read it. PlayerInfo can legitimately be
-        // uninitialized (Game entered directly, with no launch screen behind it), which reads as
-        // "not an autoplay".
+        // The launch's own choice, and nothing here interprets it: whether that kind has a driver
+        // behind it, and whether that driver has anything to say this frame, are BotService's
+        // questions. PlayerInfo can legitimately be uninitialized (Game entered directly, with no
+        // launch screen behind it), which reads as "nobody chose a bot".
 
-        /// <summary> Whether this run was launched as an automatic one. </summary>
-        protected override bool BotActive
-            => GameData.PlayerInfo.Initialized && GameData.PlayerInfo.AutoLevel;
+        /// <summary> Which bot this run was launched with. </summary>
+        protected override BotKind ActiveBot
+            => GameData.PlayerInfo.Initialized ? GameData.PlayerInfo.Bot : BotKind.None;
 
         public override void Initialize()
         {

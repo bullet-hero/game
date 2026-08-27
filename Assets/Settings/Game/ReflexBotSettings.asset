@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3874f0fafe8b85945a7c4dafd85a288e, type: 3}
+  m_Name: ReflexBotSettings
+  m_EditorClassIdentifier: GamePlayer::BH.GamePlayer.Bots.Reflex.ReflexBotSettings
+  _horizonSeconds: 1.5
+  _ringSlots: 30
+  _editorHorizonScale: 0.5
+  _resolution: {x: 32, y: 18}
+  _influenceRadius: 8
+  _useTriangleDistance: 0
+  _decaySeconds: 0.75
+  _edgeWeight: 0.6
+  _switchMargin: 0.1
+  _targetDeadband: 0.05
+  _dashGainThreshold: 0.5
+  _dashUrgency: 0.75
+  _comfortRadii: 9
+  _wanderWeight: 0.05
+  _wanderPeriod: 2.5
+  _wanderSpeed: 0.35
+  _cameraBiasWeight: 0.08
+  _cameraSweetSpot: 0.5
+  _samplingMarginRadii: 12
+  _probeDirections: 0
+  _probeSteps: 3
+  _probeSeconds: 0.12
+  _probeHoldTicks: 8
+  _alarmRadius: 0
+  _minReachCells: 0
+  _erodeCells: 1
+  _recoverySeconds: 1
+  _holdRadius: 1.5
+  _minHoldCells: 0
+  _arriveRadius: 1.2
+  _steeringResponse: 0.04
+  _dashSteeringResponse: 0.01
+  _maxBuildsPerTick: 1
+  _maxAdvanceSlotsPerTick: 4
+  _dashLanding: 1
+  _skipSettledCells: 1
+  _diagnosticsInterval: 0

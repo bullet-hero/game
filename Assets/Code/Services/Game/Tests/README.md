@@ -49,7 +49,7 @@ was. The line to read first:
 - **clearance above zero** — the bot believed it was safe and was wrong. A clearance-field question:
   the rasterizer, the distance metric, the collapse.
 
-`docs/issues/BOT_HISTORY.md` §9 is the catalogue of which is which.
+`Docs/Bots/REFLEX_BOT.md` is what each verdict means and what has already been ruled out.
 
 ## Running
 
