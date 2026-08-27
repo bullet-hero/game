@@ -5,7 +5,7 @@ namespace BH.Services.Shared.Avatars
     // What one frame of control resolves to, whatever produced it. Two shapes, not three: either there
     // is a cursor to chase (every Absolute and Relative mode, on every device) or there is a bare
     // direction (every Direction mode). The avatar itself never learns which device is driving it, and
-    // that is what keeps six devices x three modes from reaching AvatarController as eighteen cases.
+    // that is what keeps four devices x three modes from reaching AvatarController as twelve cases.
     //
     // The chase is deliberate and not a snap: the avatar drives towards Target at its own moveSpeed and
     // lags behind a fast mouse, so a cursor mode is a different way to steer rather than teleporting.

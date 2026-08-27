@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Threading;
 using BH.Core.Services;
+using BH.SDK.Models.Enums.Settings;
+using BH.Services.Game.Services;
 using BH.Services.Game.Views;
-using BH.Services.Root;
 using BH.Services.Root.Services;
+using BH.Services.Root.Services.Bots;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
+using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -21,12 +24,13 @@ namespace BH.Services.Game
         private readonly ViewManager _viewManager;
         private readonly LevelLoaderService _levelLoader;
         private readonly LoadingScreenService _loading;
+        private readonly BotService _bots;
 
         private readonly CompositeDisposable _disposables = new();
 
         public GameEntryPoint(GameData gameData, PlayerService playerService,
             GameCycleService levelService, ViewManager viewManager, LevelLoaderService levelLoader,
-            LoadingScreenService loading)
+            LoadingScreenService loading, BotService bots)
         {
             _gameData = gameData;
             _playerService = playerService;
@@ -34,6 +38,7 @@ namespace BH.Services.Game
             _viewManager = viewManager;
             _levelLoader = levelLoader;
             _loading = loading;
+            _bots = bots;
         }
 
         public async UniTask StartAsync(CancellationToken token = new())
@@ -64,11 +69,63 @@ namespace BH.Services.Game
                 await _playerService.InitLevel(token);
             }
 
+            await PrepareBotAsync(token);
+
             _viewManager.Show<GameView>();
 
             // After Show, never before: the loading screen is what covers the frames in which this
             // screen's panel exists but every one of its views is still hidden.
             _loading.EndScreenLoad();
+        }
+
+        // THE ONLY PLACE A BOT IS GIVEN TIME BEFORE A RUN, and it sits here rather than inside
+        // PlayerService for one reason: PlayerService is shared with the editor, and the editor must
+        // not pay for this. Reaching it from the game screen's own entry point is what makes "the warm
+        // bot bakes in normal play only" a fact about the call graph rather than a flag somebody could
+        // forget to check - and it covers the Editor -> Game round trip too, which skips InitLevel but
+        // is still a run of the level.
+        //
+        // IT IS ITS OWN STAGE AND ITS OWN CANCEL. A bake is the one stage in this project that knows
+        // an honest fraction of itself, and it is long enough that the player must be able to say no -
+        // at which point the driver has no route, declines every frame, and they play the level with
+        // their own hands. Nothing else has to be told; that is what the bool on IBotDriver is for.
+
+        private async UniTask PrepareBotAsync(CancellationToken token)
+        {
+            var kind = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.Bot : BotKind.None;
+            if (kind == BotKind.None) return;
+
+            // THE LEVEL IS ALREADY RUNNING BY THE TIME WE GET HERE, and that is fine for a load that
+            // takes a frame and fatal for one that takes a minute: both InitLevel and
+            // ResumeExistingLevel end in Restart, which sets PlayData.playLevel, and PlayerService
+            // ticks whether or not a screen is drawn. A bake yields the frame back thousands of times,
+            // so without this the player would arrive thirty seconds into their own level.
+            //
+            // Restarting afterwards rather than merely resuming is what puts the playhead back on
+            // frame zero, and it is safe to call twice: ObserveStart/ObserveStop are guarded by
+            // IsStarted, and GameCycleService.Start only re-reads the life count.
+            _playerService.Pause();
+
+            try
+            {
+                using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+                using (_loading.Begin(LoadingStage.Baking, cancellation.Cancel))
+                {
+                    var host = new LoadingBotPrebakeHost(_loading);
+
+                    // The linked token is what a Cancel press arrives as. It is NOT rethrown:
+                    // abandoning the bake abandons the bake, never the level load around it - the
+                    // player asked to start playing sooner, not to go back to the menu.
+                    await _bots.PrepareAsync(kind, host, cancellation.Token)
+                        .SuppressCancellationThrow();
+                }
+            }
+            finally
+            {
+                // In a finally because a cancelled bake must leave the level exactly as playable as a
+                // finished one - the whole point of cancelling is to start playing.
+                _playerService.Restart();
+            }
         }
 
         public void Dispose()

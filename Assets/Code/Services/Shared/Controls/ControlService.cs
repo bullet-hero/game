@@ -22,7 +22,7 @@ using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
 namespace BH.Services.Shared.Controls
 {
     // The control core's front door: everything above it (the avatar services, the on-screen controls,
-    // the settings screen) asks this one type, and everything below it (six drivers, the resolver, the
+    // the settings screen) asks this one type, and everything below it (four drivers, the resolver, the
     // cursor math) is reached from nowhere else.
     //
     // A root-lifetime singleton, deliberately. Two pieces of state have to survive a screen swap or the

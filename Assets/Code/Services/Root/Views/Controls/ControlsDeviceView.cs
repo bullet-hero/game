@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 namespace BH.Services.Root.Views.Controls
 {
     // The selected row's own tuning, and the only panel that owns other panels: the four knobs every device
-    // shares live here, exactly one of the six device panels is shown below them, and the pad-wide block
+    // shares live here, exactly one of the four device panels is shown below them, and the pad-wide block
     // joins whichever of the three gamepad devices is selected.
     //
     // The six are adopted as children rather than resolved through a switch: each one already knows its own

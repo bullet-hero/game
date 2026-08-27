@@ -184,7 +184,8 @@ namespace BH.Services.Game.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Extreme)]
-        public IEnumerator Corpus_Level_IsClearedWithoutDamage(BotCorpusCase level, int seed)
+        public IEnumerator Corpus_Level_IsClearedWithoutDamage(BotCorpusCase level, int seed,
+            BotKind bot)
         {
             if (level.IsEmpty)
             {
@@ -231,7 +232,7 @@ namespace BH.Services.Game.Tests
             Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
             gameData.SetMeta(meta);
 
-            gameData.SetPlayerInfo(new LevelPlayerInfo(false, BotKind.Reflex, Lives, 1f, seed,
+            gameData.SetPlayerInfo(new LevelPlayerInfo(false, bot, Lives, 1f, seed,
                 LaunchSource.Menu));
 
             // Nothing here changes what collides - it takes the parts of a frame that only exist to

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using BH.Core.Models;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
+using BH.GamePlayer.Utils;
 using BH.Shared;
 using NaughtyAttributes;
 using Unity.Mathematics;
@@ -25,11 +26,6 @@ namespace BH.Services.Shared.Avatars
         public AvatarRunData RunData;
 
         private bool _prevMove;
-
-        /// <summary> How close to a cursor counts as standing on it, in world units. Well under what a
-        /// player can see (the avatar is ~0.5 across) and well over the noise a resting stick, a moving
-        /// camera or a pointer between two pixels can produce. </summary>
-        private const float ArrivedDistance = 0.01f;
 
         private TimePoint _dashTime;
         private bool _initialDashHasMove;
@@ -63,7 +59,7 @@ namespace BH.Services.Shared.Avatars
         // is an EDGE, so nothing here runs for it and whoever needs it watches InDamage fall:
         //
         //   1. the hit itself       - Damage(), one call, records when and which way. See its own note.
-        //   2. the uncontrolled fly - InDamage, the [damageTime] window, where GetTargetMove drives the
+        //   2. the uncontrolled fly - InDamage, the [damageTime] window, where AvatarStepMath drives the
         //                             knockback and ignores every input, dash included.
         //   3. control returns      - the frame InDamage goes false. There is no third method, because
         //                             there is nothing to remember: the ordinary branch simply applies
@@ -220,36 +216,34 @@ namespace BH.Services.Shared.Avatars
             var deltaDashTime = _dashTime.GetDelta(time);
             var inDash = TimePoint.IsActive(deltaDashTime, _settings.dashTime);
 
-            var direction = controlsEnabled ? input.Direction : float2.zero;
-            var length = math.length(direction);
+            // Stage 2, read through the property rather than restated here: the control layer asks
+            // the same question a layer up, and two copies of the window test could drift apart.
+            var inDamage = InDamage;
+            var targetIdleAngle = math.round(RunData.avatarAngle / BHMath.HalfPI) * BHMath.HalfPI;
+
+            // THE POSITION IS NOT COMPUTED IN THIS CLASS ANY MORE. AvatarStepMath owns it, and the
+            // warm bot's verifier calls that same function to replay a baked route against the real
+            // collision pass - a verifier stepping the avatar with its own copy of the arithmetic
+            // would certify a route the game will not actually fly. Everything below the call is the
+            // LOOK of the avatar, which stays this class's own and goes nowhere.
+            var state = new AvatarStepState(RunData.avatarPosition, targetIdleAngle, inDash, inDamage,
+                _initialDashHasMove, _dashDirection, _knockoutDirection);
+
+            // Size scales speed because a bigger avatar covers a bigger part of the screen per step,
+            // so leaving its speed alone makes it feel slower the larger it gets, and the dodge it has
+            // to make grows while the distance it can travel does not. sizeSpeedInfluence is what
+            // decides how much of that carries over - it is a feel setting, not a rule of the format,
+            // which is why it lives on the avatar and not in ValueRules.
+            var speeds = new AvatarStepSpeeds(_settings.moveSpeed, _settings.dashSpeed,
+                _settings.knockoutSpeed, AvatarStepMath.GetSpeedScale(frameData.Size, frameData.Speed,
+                    _settings.sizeSpeedInfluence));
 
             var hasTarget = controlsEnabled && input.HasTarget;
-            var distanceToTarget = 0f;
-            var arrived = false;
+            var direction = controlsEnabled ? input.Direction : float2.zero;
+            var step = AvatarStepMath.Step(state, hasTarget, input.Target, direction, speeds,
+                time.DeltaTime);
 
-            if (hasTarget && inDash && _initialDashHasMove)
-            {
-                direction = _dashDirection;
-                length = 1f;
-            }
-            else if (hasTarget)
-            {
-                var toTarget = input.Target - RunData.avatarPosition;
-                distanceToTarget = math.length(toTarget);
-
-                // Inside the arrival radius the avatar IS on its target: no direction, which also means
-                // nextMove stays false - and that is the visible half of the fix, since the twitch was
-                // never the position moving but the squish spring, the eye tween and the move trail
-                // restarting on every frame that claimed movement.
-                arrived = distanceToTarget <= ArrivedDistance;
-
-                direction = !arrived && distanceToTarget > math.EPSILON
-                    ? toTarget / distanceToTarget
-                    : float2.zero;
-                length = math.length(direction);
-            }
-
-            var nextMove = length > 0;
+            var nextMove = step.Moving;
             // var startMove = nextMove && !_prevMove;
             var stopMove = !nextMove && _prevMove;
             _prevMove = nextMove;
@@ -266,47 +260,16 @@ namespace BH.Services.Shared.Avatars
             if (!_customEmote) UpdateDefaultEmote();
             _emote.MoveTo(_targetEmote, _settings.emoteEyelidsLerpSpeed);
 
-            // Stage 2, read through the property rather than restated here: the control layer asks the
-            // same question a layer up, and two copies of the window test could drift apart. The effect
-            // beside it is a shorter window of its own and is not a stage - it just flashes on the hit.
-            var inDamage = InDamage;
+            // The two windows below are shorter than the stages they sit beside and are not stages
+            // themselves - they just flash on the hit and on the dash. inDamage was read before the
+            // step, since the step is what it outranks.
             RunData.renderDamageEffect = TimePoint.IsActive(deltaDamageTime, _settings.damageEffectTime);
             RunData.renderDashEffect = TimePoint.IsActive(deltaDashTime, _settings.dashEffectTime);
 
             var squish = inDash ? _settings.dashSquish : _settings.moveSquish;
-            var targetIdleAngle = math.round(RunData.avatarAngle / BHMath.HalfPI) * BHMath.HalfPI;
-            GetTargetMove(direction, inDamage, inDash, nextMove, targetIdleAngle, length,
-                out var targetDirection, out var targetSpeed);
-            var targetMoveAngle = math.atan2(targetDirection.y, targetDirection.x);
+            var targetMoveAngle = step.MoveAngle;
 
-            // Both scalings land on targetSpeed rather than on the three settings they come from, so
-            // walking, dashing and the knockback a hit gives are scaled by exactly the same number -
-            // a dash that kept its own speed while the walk was halved would cover a distance the
-            // whole dashSpeed/dashTime balance was never tuned for.
-            //
-            // Size scales speed because a bigger avatar covers a bigger part of the screen per step,
-            // so leaving its speed alone makes it feel slower the larger it gets, and the dodge it
-            // has to make grows while the distance it can travel does not. sizeSpeedInfluence is what
-            // decides how much of that carries over - it is a feel setting, not a rule of the format,
-            // which is why it lives on the avatar and not in ValueRules.
-            targetSpeed *= GetSpeedScale(frameData.Size, frameData.Speed, _settings.sizeSpeedInfluence);
-
-            // Data
-            var step = targetSpeed * time.DeltaTime;
-
-            // Arriving is a SNAP onto the target, not a step of exactly the remaining distance. The two
-            // look identical and are not: `position += dir * dist` where `dir = toTarget / dist` leaves a
-            // rounding residue of about one float epsilon, which is the same order as the "is there any
-            // distance left" test below it - so a held, motionless cursor alternated between "moving" and
-            // "stopped" every frame, and the avatar sat there flickering its squish, its eyes and its
-            // move trail. Landing exactly on the target makes the next frame's distance exactly zero.
-            //
-            // An avatar that has already arrived falls through to the ordinary line below, where its own
-            // direction is zero and the step adds nothing - while a knockback, which sets a direction of
-            // its own, still moves. Following the last hundredth of a unit would be chasing noise.
-            if (hasTarget && !inDash && !arrived && distanceToTarget <= step)
-                RunData.avatarPosition = input.Target;
-            else RunData.avatarPosition += targetDirection * step;
+            RunData.avatarPosition = step.Position;
             RunData.backgroundShadowOffset = _settings.backgroundShadowOffset;
 
             RunData.avatarScale = frameData.Visible ? _settings.avatarScale * frameData.Size : 0f;
@@ -416,47 +379,15 @@ namespace BH.Services.Shared.Avatars
             RunData.textRightBottom = _emote.textRightBottom;
         }
 
+        // KEPT AS A FORWARDER RATHER THAN MOVED, because it is called from outside: the reflex bot
+        // reaches for it to make its own reach and the avatar's real step come out of one formula.
+        // The formula itself now lives beside the step it scales.
+
         /// <summary> What every speed the avatar has is multiplied by: the level's own Speed track,
         /// times as much of the player's size as <paramref name="sizeSpeedInfluence"/> lets through. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetSpeedScale(float size, float speed, float sizeSpeedInfluence)
-            => math.lerp(1f, size, math.saturate(sizeSpeedInfluence)) * speed;
-
-        private void GetTargetMove(float2 direction, bool inDamage, bool inDash, bool nextMove, float targetIdleAngle,
-            float length, out float2 targetDirection, out float targetSpeed)
-        {
-            // Stage 2 outranks every other branch, the dash included, and that ordering is the whole
-            // meaning of "uncontrolled": a hit takes movement away, so a dash that still steered during
-            // it would let the player cancel their own knockback by pressing a button.
-            if (inDamage)
-            {
-                targetDirection = _knockoutDirection;
-                targetSpeed = _settings.knockoutSpeed;
-            }
-            else if (inDash)
-            {
-                if (nextMove)
-                {
-                    targetDirection = direction;
-                    targetSpeed = _settings.dashSpeed;
-                }
-                else if (_initialDashHasMove)
-                {
-                    targetDirection = BHMath.GetVector(targetIdleAngle);
-                    targetSpeed = _settings.dashSpeed * length;
-                }
-                else
-                {
-                    targetDirection = BHMath.GetVector(targetIdleAngle);
-                    targetSpeed = _settings.dashSpeed;
-                }
-            }
-            else
-            {
-                targetDirection = direction;
-                targetSpeed = _settings.moveSpeed;
-            }
-        }
+            => AvatarStepMath.GetSpeedScale(size, speed, sizeSpeedInfluence);
 
         private void UpdateDefaultEmote()
         {

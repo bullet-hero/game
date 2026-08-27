@@ -207,6 +207,7 @@
                             </ui:DropdownField>
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_menu_level-bot" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:Label text="" name="bot-warning" class="text2 runtime-text bot-warning" picking-mode="Ignore" style="display: none;"/>
                     </ui:VisualElement>
                     <ui:Label text="Random Seed" class="text1">
                         <Bindings>

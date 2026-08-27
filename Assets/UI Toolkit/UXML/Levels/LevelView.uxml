@@ -95,6 +95,7 @@
                         </ui:DropdownField>
                         <BH.Services.Shared.Elements.HintWindowButton key="hint_menu_level-bot" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:Label text="" name="bot-warning" class="text2 runtime-text bot-warning" picking-mode="Ignore" style="display: none;"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="seed-options" style="flex-grow: 0;">
                     <ui:IntegerField label="Player Seed" value="0" name="seed-value" class="field1">

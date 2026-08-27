@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using BH.GamePlayer;
 using BH.GamePlayer.Bots.Reflex;
+using BH.GamePlayer.Bots.Warm;
 using BH.SDK.Models.Enums.Settings;
+using Cysharp.Threading.Tasks;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
@@ -63,10 +66,10 @@ namespace BH.Services.Root.Services.Bots
 
         public BotService(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, ReflexBotSettings reflexSettings,
-            AvatarSettings avatarSettings)
+            WarmBotSettings warmSettings, AvatarSettings avatarSettings)
         {
             _dependencies = new BotDependencies(gameData, playData, playerService, player,
-                playerSettings, reflexSettings, avatarSettings);
+                playerSettings, reflexSettings, warmSettings, avatarSettings);
             _playerService = playerService;
 
             _playerService.LevelInitialized.Subscribe(_ => Invalidate()).AddTo(_disposables);
@@ -81,6 +84,13 @@ namespace BH.Services.Root.Services.Bots
         /// see <see cref="IBotDriver"/> for why no diagnostics surface sits on the contract. </summary>
         public ReflexBotDriver Reflex
             => _drivers.TryGetValue(BotKind.Reflex, out var driver) ? (ReflexBotDriver)driver : null;
+
+        /// <summary> The warm bot, or null if this session has never run it. Asked for BY NAME for the
+        /// same reason the reflex one is: what a screen wants of it - how the bake ended, how many
+        /// hits the route still predicts - is that bot's own vocabulary, and hoisting it onto
+        /// <see cref="IBotDriver"/> would make every future bot pretend to have a route. </summary>
+        public WarmBotDriver Warm
+            => _drivers.TryGetValue(BotKind.Warm, out var driver) ? (WarmBotDriver)driver : null;
 
         /// <summary> Drops what every live driver worked out about the level. </summary>
         public void Invalidate()
@@ -113,6 +123,25 @@ namespace BH.Services.Root.Services.Bots
 
             input = _cached;
             return _tickedDriven;
+        }
+
+        // WHAT A BOT MAY DO BEFORE THE RUN, and the whole of how this class knows about it. A kind
+        // whose driver does not implement IBotPrebake costs one type check and returns immediately -
+        // which is every kind but one, and will stay that way unless a bot genuinely needs the hook.
+        //
+        // RESOLVING HERE IS ALSO WHAT BUILDS THE DRIVER. A bake is the first thing that happens to a
+        // warm bot, before any frame asks it for input, so this is the call that ends its laziness -
+        // and a session that never picks it still allocates nothing.
+
+        /// <summary> Gives <paramref name="kind"/> the chance to work something out before the level
+        /// starts. Does nothing for a bot with nothing to prepare. </summary>
+        public UniTask PrepareAsync(BotKind kind, IBotPrebakeHost host, CancellationToken token)
+        {
+            if (kind == BotKind.None) return UniTask.CompletedTask;
+
+            return Resolve(kind) is IBotPrebake prebake
+                ? prebake.PrepareAsync(host, token)
+                : UniTask.CompletedTask;
         }
 
         public void Dispose()
@@ -159,7 +188,9 @@ namespace BH.Services.Root.Services.Bots
                 BotKind.Reflex => new ReflexBotDriver(dependencies.GameData, dependencies.PlayData,
                     dependencies.PlayerService, dependencies.Player, dependencies.PlayerSettings,
                     dependencies.ReflexSettings, dependencies.AvatarSettings),
-                BotKind.Warm => new WarmBotDriver(),
+                BotKind.Warm => new WarmBotDriver(dependencies.GameData, dependencies.PlayData,
+                    dependencies.PlayerService, dependencies.Player, dependencies.PlayerSettings,
+                    dependencies.WarmSettings, dependencies.AvatarSettings),
                 _ => null,
             };
     }

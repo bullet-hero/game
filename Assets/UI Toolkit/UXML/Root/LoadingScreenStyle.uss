@@ -32,3 +32,20 @@
     -unity-text-align: middle-center;
     margin-top: 8px;
 }
+
+/* Both of these are DISPLAYED BY THE VIEW, not by the stylesheet, and both start hidden: an
+   ordinary load offers neither a number nor a way out, and must look exactly as it did before they
+   existed. `display: none` here is the resting state, so a screen that never turns them on cannot
+   flash them for a frame on the way up. */
+
+.loading-progress {
+    display: none;
+    -unity-text-align: middle-center;
+    margin-top: 0;
+}
+
+.loading-cancel {
+    display: none;
+    margin-top: 16px;
+    min-width: 220px;
+}

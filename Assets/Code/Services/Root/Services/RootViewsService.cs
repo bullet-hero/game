@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using BH.Services.Root.Utils;
+using SimpleUITK;
+using VContainer.Unity;
+
+namespace BH.Services.Root.Services
+{
+    // The screen-independent half of what `RootChildService` used to do per screen, and it is done
+    // ONCE because there is one panel now. The views registered here have no owner, which is what
+    // keeps `ViewLayer.Dispose` (`ClearOwner`) from taking them down with a screen: Settings opened
+    // from the pause menu is the same Settings the menu opens, and the loading screen has to survive
+    // the very swap it exists to cover.
+    public class RootViewsService : IInitializable, IDisposable
+    {
+        private readonly ScreenPanel _panel;
+        private readonly ViewManager _viewManager;
+        private readonly SafeAreaService _safeArea;
+        private readonly IReadOnlyList<View> _views;
+
+        public RootViewsService(ScreenPanel panel, ViewManager viewManager,
+            SafeAreaService safeArea, IReadOnlyList<View> views)
+        {
+            _panel = panel;
+            _viewManager = viewManager;
+            _safeArea = safeArea;
+            _views = views;
+        }
+
+        // The safe-area walk moved here and the CONTROL SURFACE deliberately did not. The walk is about
+        // the panel - it descends from the root and every screen added into it is inherited. The
+        // surface is about the screen: `ControlPointerGuard` looks for the one element the game is
+        // played through, and that element arrives with a screen's layer and leaves with it. Resolved
+        // once against the panel root it is always absent, which reads as "the pointer is over the UI"
+        // everywhere and takes the avatar's input away entirely.
+        public void Initialize()
+        {
+            _safeArea.Register(_panel?.Root);
+
+            foreach (var view in _views)
+                _viewManager.RegisterView(view);
+        }
+
+        // Clear rather than ClearOwner: this runs when the app itself is going away, and by then
+        // every screen has already dropped its own layer (`ScopeManager.Dispose` unloads the active
+        // screen before this container tears down).
+        public void Dispose()
+        {
+            _viewManager.Clear();
+            _safeArea.Unregister(_panel?.Root);
+        }
+    }
+}

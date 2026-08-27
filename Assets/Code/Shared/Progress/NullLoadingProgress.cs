@@ -10,6 +10,7 @@ namespace BH.Shared.Progress
 
         public IDisposable Begin(LoadingStage stage) => this;
         public void Report(LoadingStage stage) { }
+        public void ReportProgress(float normalized) { }
         public void Dispose() { }
     }
 }

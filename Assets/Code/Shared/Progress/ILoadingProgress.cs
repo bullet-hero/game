@@ -26,5 +26,10 @@ namespace BH.Shared.Progress
 
         /// <summary> Moves the open session to another stage. Does nothing when none is open. </summary>
         void Report(LoadingStage stage);
+
+        /// <summary> How far the current stage has got, in [0, 1]. A NEGATIVE value means the stage
+        /// has no honest number - which is what every stage but one reports, by never calling
+        /// this at all. </summary>
+        void ReportProgress(float normalized);
     }
 }

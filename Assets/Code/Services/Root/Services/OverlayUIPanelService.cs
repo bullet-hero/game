@@ -56,15 +56,24 @@ namespace BH.Services.Root.Services
         private readonly PanelSettings _panelSettings;
 
         private RenderTexture _texture;
+        private bool _initialized;
         private bool _clearColorBefore;
         private Color _clearColorValueBefore;
 
         public OverlayUIPanelService(PanelSettings panelSettings) => _panelSettings = panelSettings;
 
+        // IDEMPOTENT ON PURPOSE, AND THE ORDER IS WHY. The target texture has to be in place BEFORE the
+        // one `PanelRenderer` exists, or the panel spends its first frames rendering into nothing - so
+        // `RootScope` constructs this service and initializes it by hand in `Awake`, then hands the same
+        // instance to the container, which initializes every `IInitializable` again. A second call must
+        // not re-read `clearColor`, since by then it is reading back the value this service just wrote
+        // and `Dispose` would restore that instead of the asset's own.
         public void Initialize()
         {
             if (!_panelSettings) return;
+            if (_initialized) return;
 
+            _initialized = true;
             _clearColorBefore = _panelSettings.clearColor;
             _clearColorValueBefore = _panelSettings.colorClearValue;
 

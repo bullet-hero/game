@@ -1,59 +1,64 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using BH.Services.Root.Utils;
+using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.Keybindings;
 using SimpleUITK;
-using UnityEngine.UIElements;
 using VContainer.Unity;
-using Object = UnityEngine.Object;
 
 namespace BH.Services.Root.Services
 {
+    // WHAT A SCREEN OWNS IS ITS LAYER AND NOTHING ELSE. The panel, the safe-area walk and the
+    // control core's UI root all belong to `RootScope` now and are set up once per session - this
+    // service used to hand each of them the screen's own panel root, because there was one panel per
+    // screen. Two things are still per-screen: which views are registered, and which shortcut
+    // context is live.
     public class RootChildService : IInitializable, IDisposable
     {
-        private readonly ScreenPanel _panel;
-        private readonly ViewManager _viewManager;
+        private readonly ViewLayer _layer;
+        private readonly KeybindingsService _keybindings;
         private readonly ControlService _controls;
-        private readonly SafeAreaService _safeArea;
+        private readonly ShortcutContext _context;
         private readonly IReadOnlyList<View> _views;
 
-        public RootChildService(ScreenPanel panel, ViewManager viewManager,
-            ControlService controls, SafeAreaService safeArea, IReadOnlyList<View> views)
+        public RootChildService(ViewLayer layer, KeybindingsService keybindings,
+            ControlService controls, ShortcutContext context, IReadOnlyList<View> views)
         {
-            _panel = panel;
-            _viewManager = viewManager;
+            _layer = layer;
+            _keybindings = keybindings;
             _controls = controls;
-            _safeArea = safeArea;
+            _context = context;
             _views = views;
         }
+
         public void Initialize()
         {
-            var root = _panel?.Root;
+            // Before the views, not after: a view that subscribes to one of its own shortcuts in
+            // Initialize must find the dispatcher already pointed at this screen.
+            _keybindings.SetContext(_context);
 
-            // The control core is handed the screen root from here because it needs to know what a
-            // pointer is over, and this is the one place that knows which screen is up - every screen's
-            // tree passes through this service exactly once.
-            _controls.SetUiRoot(root);
+            // THE LAYER, NOT THE PANEL. `ControlPointerGuard` resolves "the one element the game is
+            // played through" (the `control-surface` class - the game screen, the editor's viewport)
+            // out of what it is handed, and that element only exists inside a screen. Handed the panel
+            // root instead, it finds nothing, falls back to the root itself, and then every pick lands
+            // on something deeper than the root - which reads as "the pointer is over the UI" over the
+            // whole screen and leaves the avatar with no input at all.
+            _controls.SetUiRoot(_layer.Root);
 
-            // Every screen is inset from here rather than per scope, so that a new screen cannot be
-            // written without one - the whole point of the root padding (see SafeAreaService).
-            _safeArea.Register(root);
-
-            foreach (var view in _views)
-                _viewManager.RegisterView(view);
+            _layer.Register(_views);
         }
-        // Every view's teardown here touches its own VisualElements, so this must run while the
-        // screen's tree is still alive. What keeps it that way is `ScopeManager.Dispose` unloading
-        // the active screen rather than waiting for Unity to destroy its GameObject - see the note
-        // on that method.
+
+        // Every view's teardown touches its own VisualElements, so this must run while the layer's
+        // subtree is still in the panel - which is exactly the order `ViewLayer.Dispose` guarantees.
+        // What keeps the panel itself alive for it is that the panel outlives every screen now.
         public void Dispose()
         {
-            _viewManager.Clear();
-            _controls.ClearUiRoot(_panel?.Root);
-            _safeArea.Unregister(_panel?.Root);
+            _controls.ClearUiRoot(_layer.Root);
+            _layer.Dispose();
 
-            if (_panel != null && _panel.Renderer)
-                Object.Destroy(_panel.Renderer.gameObject);
+            // Back to Global rather than left pointing at a screen that no longer exists: between two
+            // screens no screen-specific shortcut may fire.
+            _keybindings.SetContext(ShortcutContext.Global);
         }
     }
 }

@@ -8,6 +8,7 @@ using BH.SDK.Rules;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.ViewsUnmanaged;
 using SimpleUITK;
 using UnityEngine.UIElements;
@@ -46,6 +47,7 @@ namespace BH.Services.Menu.Views
         private readonly Toggle _checkpointsToggle;
         private readonly DropdownField _botField;
         private readonly LocalizedEnumDropdown<BotKind> _bot;
+        private readonly BotWarningLabel _botWarning;
         private readonly IntegerField _seed;
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
@@ -79,6 +81,7 @@ namespace BH.Services.Menu.Views
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
             _botField = root.Q<DropdownField>("bot-kind");
             _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
+            _botWarning = new BotWarningLabel(root.Q<Label>("bot-warning"), text);
             _seed = root.Q<IntegerField>("seed-value");
             _seedRandomize = root.Q<Button>("seed-randomize");
             _seedClear = root.Q<Button>("seed-clear");
@@ -88,6 +91,11 @@ namespace BH.Services.Menu.Views
         {
             base.InitializeImpl();
             _bot.Register();
+
+            // Driven off the FIELD rather than off the localized wrapper, because what the line
+            // answers is "what would pressing Play cost now" - a question about the current
+            // selection, not about the moment it changed.
+            _botField.RegisterValueChangedCallback(OnBotChanged);
             _back.RegisterCallback<ClickEvent>(Close);
             _play.RegisterCallback<ClickEvent>(Play);
             _authors.RegisterCallback<ClickEvent>(OpenAuthors);
@@ -99,6 +107,7 @@ namespace BH.Services.Menu.Views
         {
             base.DisposeImpl();
             _bot.Dispose();
+            _botField.UnregisterValueChangedCallback(OnBotChanged);
             _back.UnregisterCallback<ClickEvent>(Close);
             _play.UnregisterCallback<ClickEvent>(Play);
             _authors.UnregisterCallback<ClickEvent>(OpenAuthors);
@@ -110,6 +119,11 @@ namespace BH.Services.Menu.Views
         // Both only touch the field - this screen commits nothing until Play, so there is no
         // operation and nothing to undo, unlike the identically named pair on the editor's Core tab
         // which edits the level's own stored seed.
+        // The index IS the enum value - BotKind starts at None = 0 and every member is offered, in
+        // order - which is the same reading back LocalizedEnumDropdown does, and for the same reason:
+        // parsing the visible string stops working the moment the language changes.
+        private void OnBotChanged(ChangeEvent<string> e) => _botWarning.Apply((BotKind)_botField.index);
+
         private void RandomizeSeed(ClickEvent e) => _seed.value = SettingsGroup.GenerateSeed();
         private void ClearSeed(ClickEvent e) => _seed.value = LevelRules.NullSeed;
 
@@ -135,6 +149,7 @@ namespace BH.Services.Menu.Views
             _speedOptionsView.SetValueWithoutNotify(_playerInfo.Speed);
             _checkpointsToggle.value = _playerInfo.UseCheckpoints;
             _bot.SetValueWithoutNotify(_playerInfo.Bot);
+            _botWarning.Apply(_playerInfo.Bot);
             _seed.value = _playerInfo.Seed;
         }
         protected override void HideImpl()

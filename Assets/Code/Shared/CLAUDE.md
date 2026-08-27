@@ -210,6 +210,26 @@ depends on nothing above `Core`.
   rich-text `<color>` tag; also `AutoColorize(text)` which auto-wraps `[bracketed]` and `*single-star*`
   spans in two different default colors (used for structured log message formatting).
 
+## `Progress/`
+
+`ILoadingProgress`, `LoadingStage`, `NullLoadingProgress` — **the contract lives here, the
+implementation does not**, and the split is forced rather than stylistic: the `Reading` and
+`Validating` stages are born in `Core`'s `LevelLoaderService`, and `Core` cannot reference
+`Services.Shared` because the layers run bottom-up. So the two members `Core` actually needs sit in
+the assembly everything already references, while the state a screen reads back lives up in
+`Services.Shared`'s `LoadingScreenService`.
+
+- **Reporting is ADVISORY**: it never blocks, never throws, and a caller with no screen behind it is
+  a no-op (`NullLoadingProgress`). That is what lets `Core` report unconditionally without knowing
+  whether anything is listening.
+- **A stage is named after what the PLAYER is waiting for**, not after the method that happens to be
+  running.
+- **A percentage is the exception, not the rule.** Every stage but one is a single sweep over the
+  whole level with no honest halfway point, so a bar over it would either lie or tick once per stage
+  — which is what the stage name already says, in words. A stage may OFFER a number; every other
+  one declines by never calling.
+
+
 ## `Rendering/`
 
 The one URP-facing folder in this assembly (and the reason `Shared.asmdef` references URP at all).
@@ -232,6 +252,15 @@ The one URP-facing folder in this assembly (and the reason `Shared.asmdef` refer
   rather than injection because a `ScriptableRendererFeature` is an asset the pipeline instantiates and
   takes part in no container; it holds no URP types on purpose, so the owning service does not need URP
   references to reach it.
+
+- **`OverlayUIOwnershipFeature`** — one line, and **a MEASURING TOOL rather than part of how this
+  project renders its UI**: it takes overlay UI away from URP and hands it back to the engine. The
+  shipping path is the offscreen panel above. It is kept because it is the only way to reach the
+  SECOND of the two Unity defects this project ran into (with URP drawing the overlay, UI Toolkit's
+  stencil clipping fails whenever the camera needs an intermediate texture, i.e. whenever
+  post-processing is on — measured as independent of Forward vs Forward+ and of `UIDocument` vs
+  `PanelRenderer`), and reaching a defect is what a bug report needs. Do not wire it into the
+  shipping renderer.
 
 ## `Spatial/`
 
@@ -345,6 +374,17 @@ Static helper classes, one concern per file.
   overloads (fastest, requires `T` to have no padding-sensitive `Equals` semantics) and
   generic-comparer overloads (`IEqualityComparer<T>` per-element, for when byte-equality isn't
   correct — e.g. a struct with float NaN-sensitive fields).
+
+- **`FrameTimeSampler`** — one window's worth of frame timings, resolved TOGETHER into a
+  `FrameTimeStats` so a reader never sees an average and a minimum measured over different sets of
+  samples. `Services.Root`'s `StatsOverlayView` is the consumer.
+- **`LocalizationKeyFormat`** — the one place that knows what a localization key looks like, and
+  it exists because the format is a RULE rather than a habit: `<scope>_<domain>_<key>`, at least
+  three segments, a single underscore between them, kebab-case inside one. The table once carried
+  `menu__quit-window__title`, an entry with an EMPTY key and a duplicated key, and nothing in the
+  project could have caught any of the three. It sits here rather than beside either caller because
+  it has two on opposite sides of the project: the runtime hint service resolving a key, and the
+  Editor tool validating one. See `Assets/Addressables/CLAUDE.md`.
 
 ## `AsmRefs/`
 

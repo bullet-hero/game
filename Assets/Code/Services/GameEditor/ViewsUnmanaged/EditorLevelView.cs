@@ -37,6 +37,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Toggle _checkpointsToggle;
         private readonly DropdownField _botField;
         private readonly LocalizedEnumDropdown<BotKind> _bot;
+        private readonly BotWarningLabel _botWarning;
         private readonly IntegerField _seed;
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
@@ -59,6 +60,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _checkpointsToggle = root.Q<Toggle>("checkpoints-toggle");
             _botField = root.Q<DropdownField>("bot-kind");
             _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
+            _botWarning = new BotWarningLabel(root.Q<Label>("bot-warning"), text);
             _seed = root.Q<IntegerField>("seed-value");
             _seedRandomize = root.Q<Button>("seed-randomize");
             _seedClear = root.Q<Button>("seed-clear");
@@ -68,6 +70,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
             _bot.Register();
+
+            // THIS TAB LAUNCHES THE GAME SCREEN, so it pays exactly what the menu's own picker pays -
+            // the warm bot's bake runs on every launch, round trip included. The editor's SEPARATE
+            // preview player (Settings > Game Editor > Player) is the one that does not, because it
+            // never goes through GameEntryPoint at all.
+            _botField.RegisterValueChangedCallback(OnBotChanged);
             _play.RegisterCallback<ClickEvent>(Play);
             _playBusyHandle = _playBusy.Register();
             _seedRandomize.RegisterCallback<ClickEvent>(RandomizeSeed);
@@ -78,12 +86,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _checkpointsToggle.value = LevelPlayerInfo.Default.UseCheckpoints;
             _bot.SetValueWithoutNotify(LevelPlayerInfo.Default.Bot);
+            _botWarning.Apply(LevelPlayerInfo.Default.Bot);
             _seed.value = LevelPlayerInfo.Default.Seed;
         }
+
+        private void OnBotChanged(ChangeEvent<string> e)
+            => _botWarning.Apply((BotKind)_botField.index);
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _bot.Dispose();
+            _botField.UnregisterValueChangedCallback(OnBotChanged);
             _play.UnregisterCallback<ClickEvent>(Play);
             _playBusyHandle?.Dispose();
             _seedRandomize.UnregisterCallback<ClickEvent>(RandomizeSeed);

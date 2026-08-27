@@ -227,10 +227,11 @@ a literal value, resolved against this matrix by index. This is why all three jo
 
 - **Jobs/** — the Build chain (see pipeline above) plus render/collision jobs. Every job struct is
   wrapped `#if BH_USE_BURST [BurstCompile(FloatPrecision.Low, FloatMode.Fast,
-  OptimizeFor.Performance)] #endif` — copy this attribute verbatim for any new job. Two files have
-  it **commented out**, not just gated: `BuildInstancesJob` (`// TODO fix bug with visual effects,
-  it disable by itself because burst compiler (see EffectMath.SetEffect)`) and
-  `RenderShapeInstancesChunkJob` (no reason given) — check before assuming Burst is live there.
+  OptimizeFor.Performance)] #endif` — copy this attribute verbatim for any new job. **No job is
+  exempt any more**: the two that once carried the attribute commented out are gated like the rest,
+  and `BuildInstancesJob`'s TODO blaming a VFX bug outlived the fix by long enough to mislead (its
+  header now says so). The define being off in `ProjectSettings` is a DEBUGGING choice — see root
+  CLAUDE.md — so anything measured with Burst off measures that configuration, not the game.
 - **Models/** — plain data types: root-level (`AABB2D`, `CircleCollisionData`, `CollisionResult`,
   `LevelPlayerInfo`, `PlayerFrameData`, `TextFrameData`), `Audio/` (`AudioProperties`,
   `TrackTimeControl`), `Effects/` (`EffectCommandBuffer`, `EffectControlData`, `EffectProperties`,
@@ -244,16 +245,40 @@ a literal value, resolved against this matrix by index. This is why all three jo
 - **Utils/** — static math/helpers consumed by the Jobs (`FrameMath`, `LevelPlayerMath`,
   `AudioMath`, `EffectMath`, `PostProcessingMath` — parallel to `EffectMath`/`AudioMath`, one `Get*`
   per effect, theme-aware for Bloom/Vignette/LiftGammaGain/ShadowsMidtonesHighlights,
-  `CollisionUtils`, `NameUtils`).
-- **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit. `TrackTimeControlTests` (the audio sync
-  decision struct — see `AudioProvider` below) plus `LevelPlayerMathTests`
-  (`LevelPlayerMath.FindMatchIndexes`, including the regression case below), `FrameCapacitiesTests`
-  (the whole `FrameCapacities` algebra — `Max`/`Clamp`/`Scale`/`AnyGreater`/`Plus`/`GetTotalBytes`,
-  `FromHint`/`ToHint` round-trip, and `LevelCapacityProfile`'s memory-derived `Maximum` fallbacks)
-  and `LevelFrameStateCapacityTests` (`EnsureCapacity` grows only the requested family and never
-  lowers one, `FrameIds` always reallocates since it spans every family, `Resize` is the only path
-  that shrinks, `HasOverflow`). Jobs and providers remain untested at this layer — Burst/Jobs/DOTS
-  mostly need PlayMode/integration coverage instead. Per root CLAUDE.md's Testing priority, new
+  `CollisionUtils`, `NameUtils`, `AvatarStepMath`).
+  - **`AvatarStepMath` is the AVATAR's movement, living here rather than beside `AvatarController`**
+    (`Services.Shared`), and the dependency is why: that assembly references this one and not the
+    reverse, so the warm bot's bake — native, jobs-bound, therefore this assembly's — could never
+    have reached upward for it. `AvatarController` calls it for the one thing that is not a look: its
+    position. **There is exactly one copy on purpose.** The bake VERIFIES a route by replaying the
+    avatar frame by frame against the real collision pass, and a verifier stepping with its own copy
+    of that arithmetic certifies a route the game will not actually fly. Its three value types
+    (`AvatarStepState`/`Speeds`/`Result`) are in `Models/`.
+- **Bots/** — `Reflex/` (the lookahead, its five jobs, its tunables and the pure math they share)
+  and `Warm/` (the whole-level route bake: `WarmBake`'s four sliced phases, `PropagateWarmLayerJob`,
+  its tunables and its own math). Nothing in the simulation core references either (see the sections
+  below). The two share the clearance field verbatim - `Warm` schedules `RasterizeClearanceGridJob`
+  and reads `ReflexMath` rather than restating any of it, because two bots planning against two
+  subtly different fields is how one of them ends up wrong in a way nobody can reproduce in the
+  other.
+- **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit, ~25 fixtures. The core four:
+  `TrackTimeControlTests` (the audio sync decision struct — see `AudioProvider` below),
+  `LevelPlayerMathTests` (`LevelPlayerMath.FindMatchIndexes`, including the regression case below),
+  `FrameCapacitiesTests` (the whole `FrameCapacities` algebra — `Max`/`Clamp`/`Scale`/`AnyGreater`/
+  `Plus`/`GetTotalBytes`, `FromHint`/`ToHint` round-trip, and `LevelCapacityProfile`'s
+  memory-derived `Maximum` fallbacks) and `LevelFrameStateCapacityTests` (`EnsureCapacity` grows only
+  the requested family and never lowers one, `FrameIds` always reallocates since it spans every
+  family, `Resize` is the only path that shrinks, `HasOverflow`).
+  **"Jobs are untested at this layer" stopped being true.** A job whose inputs are arrays rather than
+  a `LevelState` is tested by calling `Execute` directly instead of scheduling it — what needs
+  pinning is the arithmetic, not Unity's scheduler, and nothing then has to build a level. That
+  covers the shape index/batch/material jobs (`ShapeIndexPartitionTests`, `ShapeIndexAssignmentTests`,
+  `ShapeBatchOrderTests`, `ShapeMaterialSelectionTests`, `ShapeCollisionRangeTests`),
+  `TextComposeJobTests`, `PickObjectsTests`, and four of the reflex bot's five jobs
+  (`ClearanceGridTests` for rasterize + collapse, `RouteClearanceGridTests`, `ReflexSteeringTests`
+  for the pick, plus `ReflexMathTests`/`ReflexRingKeyTests` for the pure halves — the exact-collision
+  probe is shipped off and untested). **Providers stay untested**: they own real `AudioSource`/
+  `VisualEffect`/entity objects and need PlayMode. Per root CLAUDE.md's Testing priority, new
   plain-data/math additions to `Models/`/`Utils/` should get tests here first.
 - **PostProcessing/** (top-level folder) — just the original `README.md` design spec (PA→URP volume
   parameter mapping notes). **The implementation itself lives elsewhere in this assembly, not in
@@ -489,6 +514,39 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
   `InstancesFrameGroup` by `Instances`. `ShapeInstancesFrameGroup` stays **one** struct across both
   render paths — the split is an index range inside it, not a second group (see below).
 
+## The reflex bot's lookahead (`Bots/Reflex/`)
+
+`Docs/Bots/README.md` (what is true of every bot) and `Docs/Bots/REFLEX_BOT.md` (this one's shipped
+tuning, its measured negatives, its corpus results) are **the record** — none of that is restated
+here. What matters inside *this* assembly:
+
+- **It is a passenger, not a stage of the pipeline.** `LevelPlayer.Simulate` has not gained a line
+  for it, and that is a requirement rather than tidiness: the editor simulates while paused, so
+  anything folded into `Simulate` is paid for on the one screen where the bot is off by default. The
+  host — `Services.Root`'s `ReflexBotDriver` — owns a `ReflexLookahead` and ticks it itself.
+- **A ring of GRIDS, not of frame states.** A `LevelFrameState` is every per-frame buffer at the
+  level's own capacity, so K of them is K times the whole simulation's working set; K clearance grids
+  is a few hundred kilobytes. One scratch `LevelFrameState` is unavoidable — a Build has to write
+  somewhere — and K is not. That is why `ReflexLookahead` takes `EnsureCapacity(FrameCapacities)`
+  like everything else here: its scratch is sized off the same six numbers.
+- **Two `LevelFrameStateBuilder`s run over one `LevelState`** (the live one and the lookahead's),
+  which is sound only because `NativeQuickIntervalTree.Query` does not mutate the tree. Nothing has
+  misbehaved, but this was reasoned about rather than read — if bot playback ever produces frames the
+  live simulation disagrees with, that is the first place to look.
+- **The jobs are gated on `BH_USE_BURST` like every other job here.** Exempting them was tried and
+  rejected: the define is a debugging switch, and a job that ignores it cannot be stepped into. The
+  gap is why it keeps coming up — `RasterizeClearanceGridJob` costs **22 ms managed against 0.6 ms
+  compiled** on the same tick, so a budget argued from the debugging configuration is worthless.
+- **Wall-clock milliseconds cannot judge a change to the rasterizer.** An unfocused Unity is
+  throttled, so a per-tick maximum measures the OS scheduler — a change that could only ever skip
+  work tripled it while the mean stayed flat. `RasterizeClearanceGridJob.Work` (cells entered,
+  closest-point solves, one `Interlocked.Add` per shape) is the deterministic instrument that
+  replaced it: a function of the level, the seed and the tick alone.
+- **Memory is taken lazily and never given back** — `Invalidate()` marks the ring stale and the ring
+  refills at `MaxBuildsPerTick` per tick, `Dispose()` is the only release. Same rule as every other
+  native buffer in this assembly.
+
+
 ## Conventions specific to this folder
 
 - **Empty keyframe collections are valid data** (see root CLAUDE.md) — every `FrameMath.Get*`/
@@ -563,8 +621,9 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
 - `Models/Effects/EffectProperties.cs` + `Utils/EffectMath.cs` — the packed-struct/property-index/
   mask machinery; any new effect parameter touches both (plus the SDK's `EffectGameStatic`).
 - `Jobs/BuildInstancesJob.cs` — the single largest Build job (transform resolution + all three
-  `ObjectType` branches); also the one with Burst compilation commented out due to an unresolved VFX
-  bug.
+  `ObjectType` branches). Its header is worth reading for one reason that is not about this job at
+  all: the VFX bug its TODO used to blame is long fixed, and `BH_USE_BURST` is off in
+  `ProjectSettings` for DEBUGGING, not because of it.
 - `Jobs/BuildInstancesParentingJob.cs` — small file, but the `stackalloc` parent-chain walk plus the
   inlined texture-matrix phone-perf optimization is easy to misread as dead code if skimmed.
 - `Providers/EffectsProvider.cs` — five-step `Apply` mixing jobs and main-thread VFX calls; the
@@ -611,3 +670,7 @@ disposed field-by-field. They are structure-of-arrays per-object-type frame buff
 - `Utils/PostProcessingMath.cs` + `Models/PostProcessing/*FrameData.cs` — parallel structure to
   `EffectMath`/`EffectProperties`, one `Get*`/`Lerp` pair per effect; any new PostProcessing effect
   touches both plus `PostProcessingProvider`.
+- `Bots/Reflex/ReflexLookahead.cs` + `Bots/Reflex/Jobs/PickReflexTargetJob.cs` — the two biggest
+  files in the folder and the whole of the bot's decision. The lookahead owns the ring, the scratch
+  frame state and the build budget; the pick job owns every tie-break, the hysteresis and both
+  reasons to spend a dash. Read `Docs/Bots/REFLEX_BOT.md` before changing a number in either.

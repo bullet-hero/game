@@ -24,6 +24,7 @@ using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
+using SimpleUITK;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -37,25 +38,19 @@ namespace BH.Services.GameEditor
         [SerializeField] private CameraDragViewportSettings _cameraDragViewportSettings;
         [SerializeField] private GameSettings _gameSettings;
 
-        protected override void ConfigureChild(IContainerBuilder builder, ScreenPanel panel)
+        protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
         {
             builder.RegisterInstance(_editorSettings);
             builder.RegisterInstance(_levelEditorSettings);
             builder.RegisterInstance(_cameraDragViewportSettings);
             builder.RegisterInstance(_gameSettings);
 
-            // The screen this instance answers for: a shortcut outside it is resolved but never
-            // dispatched here. The panel root is what its Cancel focus guard reads.
-            builder.Register<KeybindingsService>(Lifetime.Singleton)
-                .WithParameter(ShortcutContext.Editor)
-                .WithParameter(panel.Root)
-                .AsImplementedInterfaces().AsSelf();
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<OperationPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationBuffer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelEditor>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
-            ConfigureUI(builder, panel);
+            ConfigureUI(builder, layer);
 
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<MarchingLinesPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -161,9 +156,9 @@ namespace BH.Services.GameEditor
             builder.Register<EditorEntryPoint>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
 
-        private static void ConfigureUI(IContainerBuilder builder, ScreenPanel panel)
+        private static void ConfigureUI(IContainerBuilder builder, ViewLayer layer)
         {
-            var root = panel.Root;
+            var root = layer.Root;
 
             // Disables UI Toolkit's built-in arrow-key/Tab/gamepad focus-ring navigation across
             // the whole editor UI - see UIFocusUtils.DisableFocusNavigation.
@@ -256,21 +251,9 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<LevelBackupsView>(root, "backups-view");
 
             // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
-            // SettingsView (and the device panel adopts the six device ones plus the shared gamepad block).
-            builder.RegisterViewUnmanaged<ControlsActiveView>(root, "controls-active-summary");
-            builder.RegisterViewUnmanaged<ControlsCommonView>(root, "controls-common");
-            builder.RegisterViewUnmanaged<ControlsPriorityView>(root, "controls-priority");
-            builder.RegisterViewUnmanaged<ControlsKeyboardMouseView>(root, "controls-keyboard-mouse-group");
-            builder.RegisterViewUnmanaged<ControlsTouchscreenView>(root, "controls-touchscreen-group");
-            builder.RegisterViewUnmanaged<ControlsGamepadView>(root, "controls-gamepad-group");
-            builder.RegisterViewUnmanaged<ControlsDeviceGyroView>(root, "controls-device-gyro-group");
-            builder.RegisterViewUnmanaged<ControlsUnsupportedView>(root, "controls-unsupported");
-            builder.RegisterViewUnmanaged<ControlsDeviceView>(root, "controls-device-panel");
+            // SettingsView (and the device panel adopts the four device ones plus the shared gamepad block).
 
             // Its rows are built from ShortcutCatalog, so the .uxml carries the containers only.
-            builder.RegisterViewUnmanaged<KeybindingsView>(root, "keybindings-panel");
-            builder.RegisterView<SettingsView>(root, "settings-screen");
-            builder.RegisterView<ErrorView>(root, "error-screen");
 
             // Not a View - it builds forms into whatever container a caller hands it (GeneratorsView
             // for Content/Modifier generators, EditorCreateLevelView for Level ones). Registered here

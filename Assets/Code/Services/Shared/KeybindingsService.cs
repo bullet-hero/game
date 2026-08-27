@@ -50,7 +50,7 @@ namespace BH.Services.Shared
 
         /// <summary>This screen, plus Global - a shortcut nothing screen-specific owns is live
         /// everywhere.</summary>
-        private readonly ShortcutContext _context;
+        private ShortcutContext _context;
 
         private readonly InputAction _cancelAction;
         private readonly InputAction _interactAction;
@@ -87,6 +87,25 @@ namespace BH.Services.Shared
         /// <summary> Whether the service is currently swallowing input to report a captured key
         /// instead of dispatching it. </summary>
         public bool IsCapturing => _capturing;
+
+        // THE SCREEN CHANGES, THE SERVICE DOES NOT. This is app-wide (one panel, one dispatcher), so
+        // "which screen is up" is state rather than a constructor argument: `RootChildService` sets
+        // it as its screen loads and puts it back to Global as that screen unloads. Global is the
+        // resting state on purpose - between two screens no screen-specific shortcut may fire.
+        //
+        // Subscriptions are NOT touched here. A screen's views subscribe in their own Initialize and
+        // release in their own Dispose, and a stream nobody is left subscribed to costs nothing; what
+        // the context decides is only which entries are polled.
+
+        /// <summary> Points the dispatcher at a screen. </summary>
+        public void SetContext(ShortcutContext context)
+        {
+            var resolved = context | ShortcutContext.Global;
+            if (_context == resolved) return;
+
+            _context = resolved;
+            Rebuild();
+        }
 
         #region Shortcuts
 

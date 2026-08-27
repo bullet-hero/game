@@ -2,6 +2,8 @@ using System;
 using BH.Shared.Logging;
 using BH.Shared.Progress;
 using UniRx;
+using Unity.Mathematics;
+using UnityEngine;
 
 namespace BH.Services.Shared.Progress
 {
@@ -34,11 +36,16 @@ namespace BH.Services.Shared.Progress
 
         private static readonly LoadingStage[] LoggedStages =
         {
-            LoadingStage.Reading, LoadingStage.Validating, LoadingStage.Resources,
-            LoadingStage.Building, LoadingStage.Saving, LoadingStage.Creating, LoadingStage.Deleting,
+            LoadingStage.Unloading, LoadingStage.Reading, LoadingStage.Validating,
+            LoadingStage.Resources, LoadingStage.Building, LoadingStage.Saving, LoadingStage.Creating,
+            LoadingStage.Deleting, LoadingStage.Baking,
         };
 
+        /// <summary> What <see cref="Progress"/> reads as while no stage offers a number. </summary>
+        public const float NoProgress = -1f;
+
         private readonly Subject<LoadingStage> _changed = new();
+        private readonly Subject<float> _progressChanged = new();
 
         private readonly System.Diagnostics.Stopwatch _clock = new();
         private readonly double[] _stageMs = new double[Enum.GetValues(typeof(LoadingStage)).Length];
@@ -47,6 +54,7 @@ namespace BH.Services.Shared.Progress
         private int _depth;
         private bool _disposed;
         private IDisposable _screenSession;
+        private Action _cancel;
 
         /// <summary> True while at least one session is open. </summary>
         public bool IsActive => _depth > 0;
@@ -57,6 +65,21 @@ namespace BH.Services.Shared.Progress
         /// <summary> Fires on every stage change, including the one back to
         /// <see cref="LoadingStage.None"/> when the last session closes. </summary>
         public IObservable<LoadingStage> Changed => _changed;
+
+        // A NUMBER IS OFFERED BY A STAGE, NEVER DEMANDED OF ONE. Every stage but Baking is one sweep
+        // with no honest halfway point, so they never call ReportProgress and this stays negative for
+        // the whole of an ordinary load - which is what keeps the screen looking exactly as it did
+        // before this existed. See LoadingStage's own header for why a bar over the rest is a lie.
+
+        /// <summary> How far the current stage has got, in [0, 1], or <see cref="NoProgress"/> when
+        /// it has no honest number. </summary>
+        public float Progress { get; private set; } = NoProgress;
+
+        /// <summary> Fires whenever <see cref="Progress"/> moves. </summary>
+        public IObservable<float> ProgressChanged => _progressChanged;
+
+        /// <summary> Whether the running operation offered a way out of itself. </summary>
+        public bool CanCancel => _cancel != null;
 
         public IDisposable Begin(LoadingStage stage)
         {
@@ -77,21 +100,61 @@ namespace BH.Services.Shared.Progress
             SetStage(stage);
         }
 
+        public void ReportProgress(float normalized)
+        {
+            // Same advisory contract Report carries: a service reporting outside a load has nowhere
+            // to land, and that is not an error worth throwing over.
+            if (_depth <= 0 || _disposed) return;
+
+            SetProgress(normalized < 0f ? NoProgress : math.saturate(normalized));
+        }
+
+        // A CANCEL IS A PROPERTY OF THE OPERATION, NOT OF THE SCREEN, so it arrives with the session
+        // that opened it and leaves with it - there is no way to be left showing a button that
+        // cancels something already finished. Nested sessions may each bring their own; the innermost
+        // one wins, which is the same rule the stage follows, and closing it restores nothing because
+        // an operation whose inner step is cancellable and whose outer step is not is a shape nothing
+        // here has. If one appears, this is where it would be stacked rather than replaced.
+
+        /// <summary> Opens a session the player may abandon. Disposing it clears the offer. </summary>
+        public IDisposable Begin(LoadingStage stage, Action cancel)
+        {
+            var session = Begin(stage);
+            SetCancel(cancel);
+            return new CancellableSession(this, session);
+        }
+
+        /// <summary> Abandons the running operation, if it offered a way to. Idempotent: the offer is
+        /// dropped before it is invoked, so a second press cannot cancel twice. </summary>
+        public void Cancel()
+        {
+            var cancel = _cancel;
+            if (cancel == null) return;
+
+            SetCancel(null);
+            cancel();
+        }
+
         // THE ONE SESSION THAT IS NOT LEXICAL, hence its own named pair rather than a `using`. A screen
         // swap is opened by `ScopeManager.Load` and closed by the INCOMING screen's entry point - two
         // different classes, with the old screen's container disposed and the new one's built in
         // between, so no `IDisposable` handle can be threaded from one to the other. Putting it on
-        // `Load` rather than on each caller is what makes every transition covered, including the app's
-        // own boot, without anyone having to remember.
+        // `Load` rather than on each caller is what makes every transition covered without anyone
+        // having to remember.
+        //
+        // IT OPENS BEFORE THE OUTGOING SCREEN IS TORN DOWN, which is also where the clock starts:
+        // unloading a screen takes its whole container with it - a loaded level included - and that is
+        // the slowest part of leaving a run. Opening it after the teardown, as this used to, both hid
+        // the wait it exists to cover and left it out of every number reported below.
 
         /// <summary> Opens the loading session that spans a screen swap. </summary>
-        public void BeginScreenLoad()
+        public void BeginScreenLoad(LoadingStage stage = LoadingStage.Unloading)
         {
             // A screen that never called `EndScreenLoad` (a scope with no entry point of its own) must
             // not leave the counter above zero forever - the next swap closes it.
             EndScreenLoad();
 
-            _screenSession = Begin(LoadingStage.Reading);
+            _screenSession = Begin(stage);
         }
 
         /// <summary> Closes it. Safe to call when none is open - a screen that starts instantly still
@@ -108,7 +171,29 @@ namespace BH.Services.Shared.Progress
         {
             EndScreenLoad();
             _disposed = true;
+            _cancel = null;
             _changed.Dispose();
+            _progressChanged.Dispose();
+        }
+
+        private void SetProgress(float progress)
+        {
+            if (Mathf.Approximately(Progress, progress)) return;
+
+            Progress = progress;
+            _progressChanged.OnNext(progress);
+        }
+
+        // The cancel offer changes what the screen SHOWS, so it raises the same signal a stage change
+        // does rather than a second one nobody would remember to subscribe to. A view redrawing itself
+        // on a stage it has already drawn costs one comparison; a view that never hears about the
+        // button appearing costs the player the only way out of a bake.
+        private void SetCancel(Action cancel)
+        {
+            if (_cancel == cancel) return;
+
+            _cancel = cancel;
+            if (!_disposed) _changed.OnNext(Stage);
         }
 
         private void SetStage(LoadingStage stage)
@@ -122,6 +207,11 @@ namespace BH.Services.Shared.Progress
             if (Stage == stage) return;
 
             ChargeElapsedToCurrentStage();
+
+            // A NUMBER NEVER OUTLIVES THE STAGE THAT REPORTED IT. Leaving it standing would show the
+            // bake's last percentage over whatever ran next, which reads as that stage being 97% done
+            // and stuck.
+            SetProgress(NoProgress);
 
             Stage = stage;
             _changed.OnNext(stage);
@@ -188,6 +278,7 @@ namespace BH.Services.Shared.Progress
             _depth--;
             if (_depth != 0) return;
 
+            SetCancel(null);
             SetStage(LoadingStage.None);
             ReportTimings();
         }
@@ -207,6 +298,31 @@ namespace BH.Services.Shared.Progress
 
                 _owner.End();
                 _owner = null;
+            }
+        }
+
+        /// <summary> A session that also owns the offer to abandon it. </summary>
+        private sealed class CancellableSession : IDisposable
+        {
+            private LoadingScreenService _owner;
+            private readonly IDisposable _session;
+
+            public CancellableSession(LoadingScreenService owner, IDisposable session)
+            {
+                _owner = owner;
+                _session = session;
+            }
+
+            public void Dispose()
+            {
+                if (_owner == null) return;
+
+                // Cleared BEFORE the session closes: the close is what may drop the depth to zero and
+                // blank the screen, and a button surviving that frame is a button that cancels
+                // nothing.
+                _owner.SetCancel(null);
+                _owner = null;
+                _session.Dispose();
             }
         }
     }

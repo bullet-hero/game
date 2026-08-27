@@ -385,8 +385,10 @@ MonoBehaviour:
   _resourceSettings: {fileID: 11400000, guid: 792cb68e21d12cb48a8214fc00524d12, type: 2}
   _gameResources: {fileID: 11400000, guid: da66b22c740589147ab2bb49a5db19aa, type: 2}
   _avatarSettings: {fileID: 11400000, guid: a99680e39bf6ce14ba4acac4f47337cb, type: 2}
-  _botSettings: {fileID: 11400000, guid: d7294c59f9b021448b280af4aaac891f, type: 2}
+  _reflexBotSettings: {fileID: 11400000, guid: d7294c59f9b021448b280af4aaac891f, type: 2}
+  _warmBotSettings: {fileID: 11400000, guid: 5f88242c851c4c94f9e82469ce626b54, type: 2}
   _buildSpec: {fileID: 11400000, guid: 2973c8e9f60d9d54e94503ab2113ee95, type: 2}
+  _rootAsset: {fileID: 9197481963319205126, guid: d1ecea5760664a1448755b3206db35f9, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -44,7 +44,7 @@ level folder and never appears in the table.
 ```
 Assets/Addressables/Strings/
     Strings.asset                 StringTableCollection
-    Strings Shared Data.asset     the KEY LIST (171 keys) - key <-> numeric id
+    Strings Shared Data.asset     the KEY LIST (~2000 keys) - key <-> numeric id
     Strings_en.asset              English values, by id
     Strings_ru.asset              Russian values, by id
     Strings.csv                   the exchange format (see below)
@@ -74,6 +74,14 @@ Two consequences that decide almost every workflow below:
 
 The `text=`/`label=` attribute is a design-time fallback for UI Builder; the binding overwrites it
 at runtime.
+
+**There is one text that is deliberately NOT in this table**, and knowing about it prevents a long
+search: a `BuildSpec`'s own `Texts` (`Services.Shared`'s `Build/`, one asset per platform-channel
+pair). The string table is Addressable and ships WHOLE no matter who references it, so a key that
+must not exist in another build cannot live here at all. `LocalizationTextService` consults
+`BuildSpecService` first and the table second. The cost is paid where it is stated: that text does
+not go through `Strings.csv`, the sheet, or a translator. See root CLAUDE.md, "Build specifications".
+
 
 ## 3. The key grammar is a rule, not a habit
 

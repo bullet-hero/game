@@ -12,39 +12,66 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 
 ## Composition root
 
-- `RootScope.cs` — the actual persistent root `LifetimeScope` (not a `RootChildLifetimeScope` — this
-  is the scope every child scope is created *from*). Registers `ErrorReportService` **first**,
+- `RootScope.cs` — the actual persistent root `LifetimeScope` (not a `RootChildLifetimeScope` —
+  this is the scope every child scope is created *from*). Registers `ErrorReportService` **first**,
   deliberately — its exception hooks must be wired before any other container member's
-  `Initialize`/`Start` gets a chance to throw (see "Error reporting" below). Then every other
-  app-wide singleton via `builder.Register<T>(Lifetime.Singleton)`: `SerializationService`,
-  `FileLoaderService`/`LevelLoaderService`/`LevelStateBuilder`/`PrefabMaterializer`/
-  `ResourceManager`/`RegistryManager`/`FontCharacterCache` (all `BH.Core.Services`),
-  `InframeObjectIdPool`/`InframeEffectIdPool` (`BH.Core.Services.Pools` — replaced the old single
-  `LevelStateInframePool` class), `LevelPlayer`/`PlayerService` (the simulation driver),
-  `LevelsCache`/`LevelsExplorer`, `ThemeLibraryService`/`EffectLibraryService`/
-  `ColliderLibraryService`/`PrefabLibraryService` (device-wide resource libraries, see below),
-  `InframeAvatarService`, `ViewManager`/`UserLogger`, the single `GameData` instance
-  (`RegisterInstance`, shared app-wide mutable state — namespace `BH.Services.Shared`), `ScopeManager`,
-  `SettingsApplier`, `RootEntryPoint`. Also holds the serialized refs (`PlayData`,
-  `SerializationSettings`, `ViewManagerConfig`, `Camera`, `Volume`, `PanelSettings`,
-  `UserLoggerSettings`, `LevelPlayerSettings`, `ScopeManagerSettings`, `ResourceSettings`,
-  `GameResources`, `AvatarSettings`) that get `RegisterInstance`d for everything downstream to
-  inject — `AvatarSettings` moved here from being registered per-scope in `Services.Game`, so every
-  screen now shares one instance.
+  `Initialize`/`Start` gets a chance to throw (see "Error reporting" below). After that, roughly in
+  this order:
+  - **the serialized asset refs**, `RegisterInstance`d for everything downstream to inject:
+    `PlayData`, `SerializationSettings`, `ViewManagerConfig`, `Camera`, `Volume`, `PanelSettings`,
+    `UserLoggerSettings`, `LevelPlayerSettings`, `ScopeManagerSettings`, `ResourceSettings`,
+    `GameResources`, `AvatarSettings`, `ReflexBotSettings`, and the single `BuildSpec` — that last
+    one is not a convenience, it is the whole asset-exclusion mechanism (root CLAUDE.md, "Build
+    specifications"). `AvatarSettings` moved here from being registered per-scope in
+    `Services.Game`, so every screen shares one instance.
+  - **loading/serialization**: `SerializationService`, `LoadingScreenService`, `BusyGateService`
+    (both `Services.Shared.Progress`), `FileLoaderService`/`LevelLoaderService`/`LevelStateBuilder`/
+    `PrefabMaterializer`/`ResourceManager`/`RegistryManager`/`GameResourceMetaRegistry`/
+    `FontCharacterCache` (all `BH.Core.Services`), `InframeObjectIdPool`/`InframeEffectIdPool`
+    (`BH.Core.Services.Pools` — they replaced the old single `LevelStateInframePool`),
+    `LocalizationService` (the LEVEL's own inline strings, not the UI's) and `BuildSpecService`.
+  - **simulation and control**: `LevelPlayer`/`PlayerService`, `BotService` (`AsSelf()` only, see
+    `Services/Bots/` below), `InframeAvatarService`, `ControlService` and `InframeCursorService`.
+  - **content and browsing**: `LevelsCache`/`LevelsExplorer`, `LevelProtectionService`, and the
+    device-wide libraries `ThemeLibraryService`/`EffectLibraryService`/`ShapeLibraryService`/
+    `ColliderLibraryService`/`PrefabLibraryService` (see below).
+  - **presentation and app state**: `ViewManager`/`UserLogger`, the single `GameData` instance
+    (`RegisterInstance`, shared app-wide mutable state — namespace `BH.Services.Shared`),
+    `OverlayUIPanelService`, `SafeAreaService`, `ScopeManager`, `CameraColorService`,
+    `AntiAliasingApplier`, `LocalizationTextService`/`LocalizedBinder`, `SettingsApplier`,
+    `HintService`, and `RootEntryPoint` last.
+  - **a few `UserSettings` sub-objects are `RegisterInstance`d by reference** —
+    `Settings.Graphics.Textures`, `Settings.General`, `Settings.GameEditor` — so a consumer reads
+    the live group rather than a copy taken at boot.
 - `RootEntryPoint.cs` — `IAsyncStartable`: on boot, loads `UserSettings` from disk (creating a
   default file if missing) into `GameData.PullSettings`, calls `PlayerService.InitGame()`, sets
   `GameData.RootEnabled = true`, then `ScopeManager.Boot()` to load the first screen. `Dispose`
   mirrors this in reverse (`RootEnabled = false`, `PlayerService.DisposeGame()`).
+- **`RootScope.Awake` builds the app's ONE `PanelRenderer`**, from `Assets/UI Toolkit/UXML/Root.uxml`,
+  and waits for its tree before calling `Build()` — which is why `RootEntryPoint` (and with it
+  `ScopeManager.Boot`) starts a frame or two into the run. Order inside `Awake` is load-bearing:
+  `OverlayUIPanelService` is constructed and initialized BY HAND first, because the panel must have a
+  target texture before the component exists, and only then handed to the container as an instance
+  (its `Initialize` is idempotent for exactly that second call). `Root.uxml` is two sibling hosts in a
+  fixed order — `screen-host` (where a screen's subtree goes) and `overlay-host` after it (loading,
+  error, hints, stats).
+- **`RootScope.ConfigureSharedUI`** registers everything that is every screen's and no screen's:
+  `KeybindingsService`, the nine `Controls*View` panels, `KeybindingsView`, `SettingsView`,
+  `ErrorView`, `StatsOverlayView`, `LoadingScreenView`, the two hint surfaces and `HintRouter`. All of
+  it used to be registered three times over, once per screen scope, against three copies of the same
+  markup in `MenuRoot`/`GameRoot`/`EditorRoot.uxml`.
 - `Utils/RootChildLifetimeScope.cs` — the abstract base every screen scope (`MenuScope`,
-  `GameScope`, `EditorScope` in their own `Services.*` assemblies) derives from. Builds a
-  `PanelRenderer` GameObject from the scope's own `VisualTreeAsset`/`PanelSettings`, registers
-  `RootChildService`, then hands off to the subclass's `ConfigureChild(builder, document)`. This is
-  the file to read to understand how a screen's UI root gets created — it's not visible from inside
-  any individual screen's own `*Scope.cs`.
+  `GameScope`, `EditorScope` in their own `Services.*` assemblies) derives from. It builds no panel
+  any more: it creates a `SimpleUITK` `ViewLayer` — the screen's own `VisualTreeAsset` instantiated
+  into `screen-host` — registers `RootChildService`, then hands off to the subclass's
+  `ConfigureChild(builder, layer)`, which resolves its elements from `layer.Root`. The layer is marked
+  `safe-area-bleed`, since the safe-area walk stops at the first element it insets and a layer taking
+  the inset itself would move every screen inside it twice.
 - `Services/OverlayUIPanelService.cs` — **the UI is not a screen-space overlay panel; it renders into a
   render texture this service owns**, and `Shared`'s `OverlayUICompositeFeature` composites that texture
-  over the finished frame. Registered **before `ScopeManager`** deliberately: the first screen is created
-  from its `Boot()` and the panel must already have a target. Read the service's header for the reason
+  over the finished frame. Constructed and initialized in `RootScope.Awake` **before the panel exists**,
+  then registered as an instance: the target must be there before the `PanelRenderer` is, or the panel
+  spends its first frames rendering into nothing. Read the service's header for the reason
   it exists at all — UI Toolkit's rendering is broken in the presence of URP post-processing (Bloom most
   sharply) and *no* overlay-panel configuration survives it. Three things here are requirements, not
   choices: the texture carries a **depth-stencil** buffer (the stencil is what a `ScrollView` clips
@@ -53,8 +80,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `PanelSettings.asset`, correct for an overlay panel, but in a texture it would accumulate every past
   frame). `PanelSettings` is one shared asset, so `Dispose` restores every field this service touched.
 - `Services/SafeAreaService.cs` — insets **every** screen from `Screen.safeArea`, so a new screen
-  cannot be written that lays out under a cutout. `RootChildService` registers/unregisters the panel
-  root, which is why no screen scope mentions it. **Every inset is a margin, never a padding** — Yoga
+  cannot be written that lays out under a cutout. `RootViewsService` registers the one panel root
+  once per session, which is why no screen scope mentions it. **Every inset is a margin, never a padding** — Yoga
   lays an absolutely positioned child out against the parent's border box and ignores its padding,
   and every direct child of a screen root here is absolute, so a root padding is a silent no-op. The
   service walks down from the root making one three-way decision per element: unmarked → inset by
@@ -73,11 +100,18 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   picks the stencil path regardless of any hint — which is why the same dropdown worked or broke
   seemingly at random.
 - `Services/RootChildService.cs` — `IInitializable`/`IDisposable` companion `RootChildLifetimeScope`
-  always registers: on `Initialize`, hands the document root to `ControlService` (the one place that
-  knows which screen is up), then registers every `View` in the child scope's container with
-  `ViewManager`; on `Dispose`, clears the `ViewManager` and destroys the `PanelRenderer` GameObject.
-  This is what makes tearing down a screen (e.g. `ScopeManager.Unload()`) clean up its whole UI tree
-  without each screen having to do it manually.
+  always registers, and it now owns only what is genuinely per-screen: on `Initialize` it points
+  `KeybindingsService` at this screen's `ShortcutContext` (before the views, so a view subscribing to
+  its own shortcut finds the dispatcher already pointed here) and registers this screen's views
+  through `ViewLayer.Register`; on `Dispose` it disposes the layer and puts the context back to
+  `Global`. **`ViewLayer.Register` skips a view that already has a manager** — VContainer merges the
+  parent container's collection into the child's, so the list a screen is handed includes every
+  app-wide view registered before it.
+- `Services/RootViewsService.cs` — the screen-INDEPENDENT half of the above, done once: it hands the
+  panel root to `ControlService` and `SafeAreaService`, and registers the app-wide views with NO
+  owner, which is what keeps `ViewLayer.Dispose` (`ClearOwner`) from taking Settings or the loading
+  screen down with a screen. Its own `Dispose` is a full `ViewManager.Clear()`, correct because by
+  then the app itself is going away.
 
 ## Hints (the `?` buttons)
 
@@ -91,7 +125,7 @@ split across two assemblies for one reason each:
   everything already references - no new asmdef, no asmdef edit.
 - **`Services/HintService.cs`** (registered in `RootScope`, app-wide) resolves a key to text.
 - **`Services/HintRouter.cs`** + **`ViewsUnmanaged/HintTooltipView.cs`/`HintWindowView.cs`**
-  (registered in `RootChildLifetimeScope`, per screen) show it.
+  (registered once in `RootScope`, in the panel's `overlay-host`) show it.
 
 **The window navigates, and the body is selectable.** `HintWindowView` listens for
 `PointerUpLinkTagEvent`, so a `<link="key">` inside a body opens that key - which is what makes the
@@ -133,10 +167,10 @@ the `Unity.ResourceManager` reference this assembly deliberately lacks - the sam
 visible consequence: change language with a hint window open and its text stays stale until it is
 reopened.
 
-**Registered in `RootChildLifetimeScope`, so every screen root asset MUST carry the hint elements**
-- exactly `StatsOverlayView`'s bargain, and the same loud failure if one doesn't.
-`UXML/Root/HintWindow.uxml` and `HintTooltip.uxml` are instanced in `EditorRoot`/`MenuRoot`/
-`GameRoot` as `hint-window-container`/`hint-tooltip-container`. The containers are named `*-container`
+**Registered once in `RootScope`, so the hint elements live in `Root.uxml` and every screen inherits
+them** - which is what `StatsOverlayView` and the loading screen get from the same arrangement.
+`UXML/Root/HintWindow.uxml` and `HintTooltip.uxml` are instanced in `Root.uxml`'s `overlay-host`
+as `hint-window-container`/`hint-tooltip-container`. The containers are named `*-container`
 on purpose: `<ui:Instance name="x">` names the TemplateContainer, and `Q("x")` would then hand each
 view the container instead of the backdrop inside it, breaking every `evt.target == Root` dismissal
 check. They sit above every screen and modal but BELOW `error-screen`.
@@ -161,27 +195,58 @@ Keys`) checks every authored key and catches a key used as both kinds.
 New folder, `Assets/Code/Services/Root/Views/` — two screens shared by every `Services.*` scope,
 moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorView`):
 
-- `Views/SettingsView.cs` — the shared full-screen Settings UI. Registered per-screen exactly as
-  before (`builder.RegisterView<SettingsView>(root, "settings-screen")` in `GameScope`/`MenuScope`/
-  `EditorScope`), just relocated out of `Services.Shared` — its actual `UserSettings` field-binding
-  logic (`Utils/SettingsValues.cs`) still lives in `Services.Shared`.
+- `Views/SettingsView.cs` — the shared full-screen Settings UI. **One instance for the session**,
+  registered in `RootScope.ConfigureSharedUI` against `Root.uxml`'s own `settings-screen`, so the
+  Settings the pause menu opens is the very same object the main menu opens; it used to be registered
+  three times, once per screen scope. Its `UserSettings` field-binding logic
+  (`Utils/SettingsValues.cs`) still lives in `Services.Shared`.
 - `Views/ErrorView.cs` — crash/error overlay, shown via `ErrorReportService.OnError`; lets the player
-  copy/save a report or open the reports folder. Registered per-scope the same way as `SettingsView`
-  (one instance per screen, all fed by the single app-wide `ErrorReportService`).
+  copy/save a report or open the reports folder. Registered the same way as `SettingsView`, in the
+  panel's `overlay-host` so it draws above every screen.
+- `Views/Keybindings/KeybindingsView.cs` — the Settings screen's Keybindings tab. Its rows are
+  built in CODE from `ShortcutCatalog`, not laid out in `.uxml`, for the reason
+  `ControlsPriorityView` builds its list the same way: the catalog decides how many there are, so a
+  hand-written row per shortcut would be a second place to keep in step and would go stale the first
+  time a shortcut is added. It derives from `View` rather than from `BaseControlsPanelView` even
+  though the two want almost the same contract, and that is not cosmetic — the base hard-codes its
+  settings to `GameData.Settings.Controls` and calls `ControlService.ResetSession()` inside every
+  write, which a keybinding edit has no business doing.
+- `Views/Controls/` — the Settings screen's Controls tab, **seven panels rather than one view**:
+  `BaseControlsPanelView`/`BaseControlsDevicePanelView` plus `ControlsCommonView`,
+  `ControlsPriorityView`, `ControlsActiveView`, the four device groups
+  (`ControlsKeyboardMouseView`/`ControlsTouchscreenView`/`ControlsGamepadView`/
+  `ControlsDeviceGyroView`), `ControlsUnsupportedView` and the `ControlsDeviceView` host. The split
+  is not cosmetic: the settings tree really is that many independent groups, and one 800-line view
+  binding all of them made the per-device parts impossible to find and impossible to show
+  conditionally without a switch per field. Two rules every panel follows, each because breaking it
+  produces a SILENT bug — **`Write()` ignores edits made while pushing** (dropdowns have no
+  `SetValueWithoutNotify` for their string value, so a push would otherwise write the pushed value
+  back into the model as if the player had typed it), and **`MarkChanged()` resets the control
+  session** (recency, the cursor and every driver's gesture state are derived from these settings, so
+  a changed mode has to start from a clean slate). Panels never save: they raise `OnAnyChanged` and
+  `SettingsView` debounces the one write, the same contract `SettingsValues` has. All of them are
+  registered once in `RootScope`, like `SettingsView` itself.
 
 ## ViewsUnmanaged/
 
 - `ViewsUnmanaged/StatsOverlayView.cs` — the diagnostics readout (frame timings, per-frame buffer
-  usage, level size, process memory) drawn over *every* screen. Registered **in
-  `RootChildLifetimeScope` itself**, not per scope (`RegisterViewUnmanaged`, so it belongs to no
-  navigation stack and a Back press can never reach it) — which means every screen's root asset MUST
-  carry a `stats-overlay` element or the registration throws and that screen never builds. It is
+  usage, level size, process memory) drawn over *every* screen. Registered **once, in `RootScope`**
+  against `Root.uxml`'s `overlay-host` (`RegisterViewUnmanaged`, so it belongs to no navigation stack
+  and a Back press can never reach it) — a diagnostics readout missing from the one screen being
+  diagnosed is the worst place for it to be missing, and one panel means it cannot be. It is
   driven purely by `UserSettings.Interface` (`StatsActive` + the alignment pair) through
   `GameData.OnSettingsChanged`; `Core`'s `UIMath.AlignmentToUIAnchor` is what turns the level-space
   alignment into UI Toolkit's own Y-down space, and `Shared`'s `FrameTimeSampler` owns the rolling
   window. Three cadences on purpose: sample every tick, rebuild the text at 10 Hz, walk the level
   (`BH.SDK.Utils.LevelStatsUtils`) once a second — a per-frame text rebuild makes the overlay show up
   in the numbers it is measuring, and the level walk is O(objects).
+- `ViewsUnmanaged/LoadingScreenView.cs` — registered once in `RootScope`, in the panel's
+  `overlay-host`, and it is the reason the one-panel arrangement exists at all: it has to be up WHILE
+  a screen is being swapped, so it can belong to neither screen. Not a managed `View` — nothing but
+  the service shows or hides it, and a Back press must never reach it. It still reads
+  `LoadingScreenService.IsActive` back on build rather than being pushed at, which is what covers the
+  boot, before any screen exists.
+
 
 ## Central services (read these first)
 
@@ -205,6 +270,34 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   game-defined preset tier (unlike Theme/Effect/Collider), so this is the only cross-level sharing
   mechanism for prefabs — consumed by `Services.GameEditor`'s `Level*Service`s'
   `AddFromLibrary`/`ExportToLibrary`.
+- `Services/ShapeLibraryService.cs` — the same shape again for `CompositeShapes`
+  (`PersistentData/resources/shapes/<ShapeId>.json|bson`), including the incremental
+  `List`/`EntriesUpdated`-per-item design. Listed separately only because a shape is also a
+  COLLIDER: one library feeds both of `ShapeObject`'s two ids.
+- `Services/LocalizationTextService.cs` — **the one path from a key NAME to localized text in
+  C#**. It lives here because this is the layer that already reaches `UnityEngine.Localization`
+  (`SettingsApplier` mirrors the language into it), it outlives every screen swap, and all three
+  screen assemblies reference the interface it implements. UXML binds by numeric entry id and needs
+  nothing from here; everything a screen builds in CODE does — a generator's `NameKey`, an
+  operation's `OperationNameKey`, a rule's message, an enum dropdown's choices. `HintService` was
+  this path for hints alone and is now one caller among many. It consults `BuildSpecService` first
+  and the string table second, which is how a build answers a key no other build may contain (root
+  CLAUDE.md, "Build specifications").
+- `Services/LevelProtectionService.cs` — the passphrase cache for protected levels, and it never
+  touches a disk. A protected level would otherwise ask on every open: once for the menu and once
+  more for the editor, and again every time autosave fires. **What is NOT here is the point** —
+  nothing serializes it (no settings file, no save), nothing logs it (no bug report, no console),
+  and it is a `char[]` rather than a `string` so it can be ZEROED. Session-lifetime only. See root
+  CLAUDE.md, "Level packages".
+- `Services/InframeCursorService.cs` — the cursor is **a real inframe object in world space**,
+  exactly like the avatar, not a UI overlay: it is drawn by the same renderer as the level, so it
+  letterboxes with the level, scales with the camera, sits at a layer relative to level content, and
+  cannot drift away from the thing it is steering the moment the camera zooms. It exists only while
+  the leading device is in a cursor mode — a `Direction`-mode device has no cursor by definition,
+  and drawing one there would be a dot that never moves independently.
+- `Services/CameraColorService.cs` — keeps the real `Camera`'s background in step with whichever
+  screen is up, off `ScopeManager` + `GameResources`. `Services.Game`'s `GameCameraService` takes
+  the same field over while a level plays; this is what answers for every screen that has no level.
 - `Services/InframeAvatarService.cs` — `CreateAvatar()`/`DestroyAvatar(id)`/`GetAvatar(id)`/
   `SetAvatar(id, data)`, owns a `Dictionary<int, AvatarData>` keyed by an incrementing counter.
   **`AvatarData` is a struct, so `GetAvatar` returns a COPY and every mutation must be stored back
@@ -263,16 +356,27 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   `Unload()`s first (only one child scope alive at a time), then
   `_rootScope.CreateChildFromPrefab(scopePrefab)`. This is the *only* way Menu/Game/Editor screens
   are switched — never instantiate a screen scope prefab directly.
-  **The active screen is unloaded on `Application.quitting` as well as from `Dispose`, and both are
-  correctness requirements rather than tidiness.** A screen's visual tree belongs to its
-  `PanelRenderer`, fed by the one shared `PanelSettings`, and `OverlayUIPanelService.Dispose` clears that asset's `targetTexture`, which
-  makes UI Toolkit release every element of the panel. VContainer disposes in reverse registration
-  order, so `ScopeManager` goes first — either the screen unloads there, while its tree is alive, or
-  it waits for Unity to destroy its own GameObject and `RootChildService.Dispose` then walks a
-  released tree ("You can't modify a VisualElement after its resources are released", thrown once per
-  view whose teardown touches its own elements, e.g. `SourcesEditorView.ClearRows`). Registering
-  `OverlayUIPanelService` after `ScopeManager` instead is not an option — the panel must have a
-  target before `Boot()` creates the first screen.
+  **A screen swap no longer touches the panel at all**, which is what closed the black frame between
+  two screens: `Load` used to destroy the outgoing screen's `PanelRenderer` and wait frames for the
+  incoming one's, and in that gap the loading indicator had nowhere to draw however loud the loading
+  service was. One app-wide panel, and a screen is a `ViewLayer` inside it.
+  **`Load` is asynchronous for a second reason**: it raises the loading screen on the OUTGOING screen
+  and waits `FramesToPaintLoadingScreen` (2) for that frame to be drawn before unloading anything.
+  Raising an element's `display` does not paint it - the next frame does - so tearing the screen down
+  in the same call ran the whole swap behind a frame that still showed the old screen, and the
+  indicator surfaced for the tail of it. A second `Load` while one is in flight is DROPPED rather than
+  queued (the swap the player asked for is already running, under a screen that covers the button),
+  and the wait is cancelled on quit so nothing is built into a container that is going away.
+  **`Boot` bypasses all of it** and calls `Open` directly: there is no outgoing screen, so there is
+  nothing to cover and no reason to spend the frames.
+  **The active screen is still unloaded on `Application.quitting` as well as from `Dispose`, and both
+  are correctness requirements rather than tidiness.** The visual tree belongs to that one
+  `PanelRenderer` fed by the shared `PanelSettings`, and `OverlayUIPanelService.Dispose` clears the
+  asset's `targetTexture`, which makes UI Toolkit release every element of the panel. VContainer
+  disposes in reverse registration order, so `ScopeManager` goes first — either the screen unloads
+  there, while the tree is alive, or its views are disposed against a released one ("You can't modify
+  a VisualElement after its resources are released", thrown once per view whose teardown touches its
+  own elements, e.g. `SourcesEditorView.ClearRows`).
   On the way OUT of the app, `Dispose` alone is too late for a different reason: it runs from
   `LifetimeScope.OnDestroy`, by which point Unity may already have destroyed the screen's own
   `PanelRenderer` object, so the ordering above has nothing left to order. `Application.quitting`
@@ -327,6 +431,13 @@ These three abstract classes are **used from other `Services.*` assemblies** (e.
 `Services.GameEditor`'s `InframeSelectionService`, `InframeCameraRectService`) to hook into
 `GameData.LevelState`/`LevelPlayer.LevelFrameState` without each subclass reimplementing
 create/dispose/tick plumbing. Picking the right one matters:
+
+`Utils/` also holds **`ScreenPanel`** — the app's one `PanelRenderer` plus the root element of its
+loaded tree, and the reason the container is handed that rather than the component: `PanelRenderer`
+(which replaced the deprecated `UIDocument` in Unity 6.5) keeps `rootVisualElement` internal, so the
+tree is reachable only through `RegisterUIReloadCallback`. `ScreenPanel` is what captures it once,
+`RootScope.Awake` is its only builder, and its two `*HostName` constants name the halves of
+`Root.uxml` that everything else addresses.
 
 - `BaseInframeService` — `IInitializable, IDisposable, ITickable`. `Create` runs once at scope
   `Initialize`, `Update(ref levelState, ref levelFrameState)` runs every `Tick()` unconditionally,

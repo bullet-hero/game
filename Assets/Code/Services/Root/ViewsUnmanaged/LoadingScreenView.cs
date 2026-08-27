@@ -29,15 +29,21 @@ namespace BH.Services.Root.ViewsUnmanaged
         /// <summary> Localization key prefix; the stage's own name completes it. </summary>
         private const string StageKeyPrefix = "root_loading_";
 
+        /// <summary> The one key here that is written out rather than derived from a stage. </summary>
+        private const string CancelKey = "root_loading_cancel";
+
         private readonly LoadingScreenService _loading;
         private readonly ILocalizedText _text;
 
         private readonly LoadingImageView _image;
         private readonly Label _stage;
+        private readonly Label _progress;
+        private readonly Button _cancel;
 
         private readonly CompositeDisposable _disposables = new();
 
         private LoadingStage _shownStage = LoadingStage.None;
+        private int _shownPercent = -1;
 
         public LoadingScreenView(LoadingScreenService loading, ILocalizedText text, VisualElement root)
             : base(root, ManagedMode.View)
@@ -47,6 +53,8 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             _image = new LoadingImageView(root.Q("loading-image"));
             _stage = root.Q<Label>("stage");
+            _progress = root.Q<Label>("progress");
+            _cancel = root.Q<Button>("cancel");
         }
 
         protected override void InitializeImpl()
@@ -54,6 +62,8 @@ namespace BH.Services.Root.ViewsUnmanaged
             base.InitializeImpl();
 
             _loading.Changed.Subscribe(OnStageChanged).AddTo(_disposables);
+            _loading.ProgressChanged.Subscribe(OnProgressChanged).AddTo(_disposables);
+            _cancel.RegisterCallback<ClickEvent>(OnCancel);
 
             // A language switch while a level is loading is not a scenario anyone plans for, but the
             // shown text is resolved and therefore stale after one - and re-resolving is one lookup.
@@ -61,11 +71,14 @@ namespace BH.Services.Root.ViewsUnmanaged
 
             Apply(_loading.IsActive);
             RefreshStage(force: true);
+            RefreshProgress(force: true);
+            RefreshCancel();
         }
 
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+            _cancel.UnregisterCallback<ClickEvent>(OnCancel);
             _disposables.Dispose();
         }
 
@@ -78,6 +91,23 @@ namespace BH.Services.Root.ViewsUnmanaged
         {
             Apply(_loading.IsActive);
             RefreshStage(force: false);
+
+            // The cancel offer rides the stage signal rather than one of its own - see
+            // LoadingScreenService.SetCancel for why a second subscription nobody remembers is worse
+            // than one redundant comparison per stage change.
+            RefreshCancel();
+        }
+
+        private void OnProgressChanged(float progress) => RefreshProgress(force: false);
+
+        // The button is disabled on the press rather than only hidden by the service's answer: the
+        // service drops the offer synchronously, but the operation it cancels finishes on its own
+        // schedule, and a button still live for those frames invites a second press at something that
+        // is already stopping.
+        private void OnCancel(ClickEvent e)
+        {
+            _cancel.SetEnabled(false);
+            _loading.Cancel();
         }
 
         private void Apply(bool active)
@@ -111,6 +141,35 @@ namespace BH.Services.Root.ViewsUnmanaged
             _stage.text = stage == LoadingStage.None
                 ? string.Empty
                 : _text.Get(StageKeyPrefix + stage.ToString().ToLowerInvariant());
+        }
+
+        // ROUNDED TO WHOLE PERCENT AND COMPARED AS AN INT, because the sweep reports every slice -
+        // dozens of times a second - and writing a Label is layout plus text shaping. What the player
+        // can read changes a hundred times over a bake; what the service says changes thousands.
+
+        private void RefreshProgress(bool force)
+        {
+            var progress = _loading.Progress;
+            var percent = progress < 0f ? -1 : (int)(progress * 100f);
+            if (!force && percent == _shownPercent) return;
+
+            _shownPercent = percent;
+
+            _progress.style.display = percent < 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            if (percent >= 0) _progress.text = percent + "%";
+        }
+
+        private void RefreshCancel()
+        {
+            var canCancel = _loading.CanCancel;
+
+            _cancel.style.display = canCancel ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!canCancel) return;
+
+            // Re-enabled every time the offer appears: the same view outlives many loads, and the
+            // press that disabled it belongs to the one that is over.
+            _cancel.SetEnabled(true);
+            _cancel.text = _text.Get(CancelKey);
         }
     }
 }

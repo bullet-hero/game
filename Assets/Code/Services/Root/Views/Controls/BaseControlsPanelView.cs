@@ -13,7 +13,7 @@ namespace BH.Services.Root.Views.Controls
 {
     // The Controls tab is seven panels, each its own .uxml and its own unmanaged view, and this is what
     // they share. The split is not cosmetic: the settings tree is seven independent groups (common,
-    // priority, the six devices, the pad-wide block), and one 800-line view binding all of them made the
+    // priority, the four devices, the pad-wide block), and one 800-line view binding all of them made the
     // per-device parts impossible to find and impossible to show conditionally without a switch per field.
     //
     // Two rules every panel follows, and both exist because breaking either produces a silent bug:

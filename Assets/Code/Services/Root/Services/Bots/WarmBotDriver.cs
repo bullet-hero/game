@@ -1,41 +1,238 @@
+using System;
+using System.Threading;
+using BH.GamePlayer;
+using BH.GamePlayer.Bots.Warm;
+using BH.GamePlayer.Bots.Warm.Models;
+using BH.Services.Root.Models;
+using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
+using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Root.Services.Bots
 {
-    // WARM BOT v1, AND IT DRIVES NOTHING YET. Choosing it is already meaningful: the kind exists, it
-    // is stored, it survives a settings round trip, it appears in every picker, and it declines - so
-    // the player keeps their own controls and nothing anywhere has to special-case "the bot that is
-    // not finished". That is what the bool on IBotDriver was for.
+    // WARM BOT v1 - the host half of it. It owns the bake, drives it a slice of a frame at a time
+    // while the loading screen is up, and afterwards turns the route that came back into one
+    // AvatarInput per frame.
     //
     // WHY IT IS A DIFFERENT BOT RATHER THAN A SETTING ON THE REFLEX ONE. Reflex knows nothing about
     // the level until it plays it: it looks a fraction of a second ahead, every frame, and pays for
     // that lookahead for as long as it runs - which is why it can be cornered by a pattern that had
-    // to be entered correctly a second earlier. A warm bot inverts both halves. It works the route
-    // out ONCE, before the run, against the whole level rather than a horizon, and then plays it
-    // back - so what it costs is a bake rather than a frame budget, and what it can do is commit to
-    // a plan no amount of lookahead would have found.
+    // to be entered correctly a second earlier. This one inverts both halves. It works the route out
+    // ONCE, before the run, against the whole level rather than a horizon, and then plays it back -
+    // so what it costs is a bake rather than a frame budget, and what it can do is commit to a plan
+    // no amount of lookahead would have found.
     //
-    // Neither replaces the other. A baked route is only as good as the level being deterministic and
-    // unchanged, which is exactly what an editor scrubbing through an edit is not - so the reflex bot
-    // stays the one that works everywhere, and this one is the one that can be good.
+    // IT DRIVES IN TARGET MODE, WHICH IS THE OPPOSITE OF WHAT THE REFLEX DRIVER DOES, and for the
+    // opposite reason. Reflex has a heading and no destination - it knows which way is roomier, not
+    // where it is going - so a direction is the honest shape for it. This one has a destination and
+    // no opinion at all about heading, and handing the avatar a target lets its own chase, its step
+    // clamp and its arrival snap absorb the difference between the frame rate the route was verified
+    // at and the one the player is running. Nothing announces a cursor either way: a bot is
+    // substituted in ABOVE ControlService, so HasCursor stays false for a player who is not there.
     //
-    // WHAT HAS TO EXIST BEFORE IT PLAYS is recorded in Docs/Bots/WARM_BOT.md rather than here.
+    // A ROUTE OUTLIVES A RESTART, AND NO OTHER BOT'S STATE DOES. See WarmBakeKey: what invalidates a
+    // lookahead is the playhead moving, and what invalidates a route is the LEVEL changing. So
+    // Invalidate here drops the playback bookkeeping and leaves the route standing, and the key is
+    // re-checked every frame against the live level rather than trusted.
 
-    /// <summary> The baked-route bot. Not implemented yet: it hands the avatar back to the player. </summary>
-    public sealed class WarmBotDriver : IBotDriver
+    /// <summary> Bakes a route before the run and follows it. </summary>
+    public sealed class WarmBotDriver : IBotDriver, IBotPrebake
     {
+        private readonly GameData _gameData;
+        private readonly PlayData _playData;
+        private readonly PlayerService _playerService;
+        private readonly LevelPlayer _player;
+        private readonly LevelPlayerSettings _playerSettings;
+        private readonly WarmBotSettings _settings;
+        private readonly AvatarSettings _avatarSettings;
+
+        private WarmRoute _route;
+        private WarmBake _bake;
+
+        // Which waypoint the last dash was pressed at. A route says a dash is spent across a whole
+        // SLOT, which is several frames; a press is an edge. This is what turns one into the other,
+        // and it is per-playback rather than per-route, so a restart may spend the same dash again.
+        private int _dashedIndex = -1;
+
+        public WarmBotDriver(GameData gameData, PlayData playData, PlayerService playerService,
+            LevelPlayer player, LevelPlayerSettings playerSettings, WarmBotSettings settings,
+            AvatarSettings avatarSettings)
+        {
+            _gameData = gameData;
+            _playData = playData;
+            _playerService = playerService;
+            _player = player;
+            _playerSettings = playerSettings;
+            _settings = settings;
+            _avatarSettings = avatarSettings;
+        }
+
+        /// <summary> How the last bake ended. </summary>
+        public BotPrebakeOutcome Outcome { get; private set; } = BotPrebakeOutcome.None;
+
+        /// <summary> The route being followed, or null. </summary>
+        public WarmRoute Route => _route;
+
+        /// <summary> What the last bake did and what it is willing to claim. </summary>
+        public WarmBakeReport Report => _route?.Report ?? default;
+
+        // THE ROUTE IS NOT DROPPED HERE, and that is the one place this driver disagrees with every
+        // other consumer of Invalidate. BotService raises it on a load, a start, a stop, an edit and a
+        // reseed, because for a lookahead all five mean "the frame you planned for is not the frame
+        // that will play". For a route only some of them mean anything, and the ones that do change
+        // the level's own identity - which the key catches, every frame, without this having to guess
+        // which event just arrived.
+
+        /// <summary> Drops the per-playback bookkeeping. The route survives - see the header. </summary>
         public void Invalidate()
         {
+            _dashedIndex = -1;
         }
+
+        #region Bake
+
+        // THE ONLY PLACE A BAKE HAPPENS, and it is reached from Services.Game's GameEntryPoint alone -
+        // between the level being built and the game screen being shown. That is what makes "the warm
+        // bot bakes in normal play only" structural rather than a flag: the editor's own preview
+        // avatar never goes through that entry point, so it never gets here, so it declines.
+
+        public async UniTask PrepareAsync(IBotPrebakeHost host, CancellationToken token)
+        {
+            _route = null;
+            _dashedIndex = -1;
+            Outcome = BotPrebakeOutcome.None;
+
+            if (!_playerService.IsInitialized || !_gameData.LevelState.Initialized)
+            {
+                Outcome = BotPrebakeOutcome.Failed;
+                return;
+            }
+
+            var runtime = _settings.ToRuntime();
+            _bake = new WarmBake(_playerSettings, runtime, BuildContext(), _player.Capacities);
+
+            try
+            {
+                while (_bake.Step(ref _gameData.LevelState, host.FrameBudgetMs))
+                {
+                    host.ReportProgress(_bake.Progress);
+                    await host.YieldFrame(token);
+                }
+
+                _route = _bake.Result;
+                Outcome = _route == null ? BotPrebakeOutcome.Failed : BotPrebakeOutcome.Ready;
+
+                if (_route != null) LogReport(runtime);
+            }
+            catch (OperationCanceledException)
+            {
+                // THE PLAYER ABANDONED THE WAIT, WHICH IS AN ANSWER RATHER THAN AN ERROR. Dropping the
+                // partial route is the whole of the handling: with none, TryGetInput declines, and
+                // declining is exactly "the player keeps their own controls" - the same path a bot
+                // that is chosen but not implemented already takes.
+                _route = null;
+                Outcome = BotPrebakeOutcome.Cancelled;
+            }
+            finally
+            {
+                _bake?.Dispose();
+                _bake = null;
+                host.ReportProgress(1f);
+            }
+        }
+
+        private void LogReport(in WarmRuntimeSettings runtime)
+        {
+            if (!runtime.Diagnostics || _route == null) return;
+
+            // One line, and it names the pair that separates the two failure modes: a plan that
+            // expected no hits and a replay that found some means the grid is too coarse for this
+            // level, while both being non-zero means the level has no clean line through it.
+            BHLogger.Log<WarmBotDriver>(
+                $"route {_route.Count} waypoints for {_route.Key} | {_route.Report}");
+        }
+
+        private WarmBakeContext BuildContext()
+        {
+            var settings = _avatarSettings.ControllerSettings;
+            var run = _avatarSettings.DefaultRunData;
+
+            return new WarmBakeContext(
+                _playerService.Framerate,
+                _playerService.FrameDuration,
+                _gameData.LevelState.Settings.Seed,
+                run.avatarPosition,
+                settings.moveSpeed,
+                settings.dashSpeed,
+                settings.dashTime,
+                settings.dashCooldown,
+                settings.dashInvulnerabilityTime,
+                settings.knockoutSpeed,
+                settings.avatarScale,
+                settings.collisionScale,
+                settings.sizeSpeedInfluence);
+        }
+
+        #endregion
+
+        #region Playback
+
+        // FALSE ONLY WHEN THERE IS NO ROUTE AT ALL, which is the same discipline ReflexBotDriver's
+        // header states from the other side. A bot that is driving must not hand the avatar back on
+        // the frames it has nothing to say about - that reads as the player's controls flickering in
+        // and out - so a frame with no instruction is AvatarInput.None with `true`, a deliberate
+        // stand-still. The three cases that answer `false` are all "this bot is not driving": the
+        // bake was cancelled, the bake failed, or the route belongs to a different level.
 
         public bool TryGetInput(AvatarController controller, out AvatarInput input)
         {
             input = AvatarInput.None;
-            return false;
+
+            if (_route == null || _route.IsEmpty) return false;
+
+            // Re-checked every frame rather than on an event: a stale route is worse than no route,
+            // because it plays confidently into a hazard, and no arrangement of subscriptions is as
+            // reliable as asking the level what it is.
+            if (!_route.Key.Equals(LiveKey()))
+            {
+                _route = null;
+                return false;
+            }
+
+            if (!_playerService.IsInitialized || !_gameData.LevelState.Initialized) return true;
+
+            var frame = _playData.frameLevel;
+            if (!_route.TryGetPosition(frame, out var position)) return true;
+
+            input = AvatarInput.FromTarget(position, ConsumeDash(frame));
+            return true;
         }
+
+        /// <summary> Whether the dash is pressed on this frame - true once per slot the route dashes
+        /// across, however many times this frame is asked about. </summary>
+        private bool ConsumeDash(int frame)
+        {
+            if (!_route.IsDashing(frame)) return false;
+
+            var index = _route.IndexOfFrame(frame);
+            if (index == _dashedIndex) return false;
+
+            _dashedIndex = index;
+            return true;
+        }
+
+        private WarmBakeKey LiveKey()
+            => new(_gameData.LevelState.Settings.Seed, _playerService.Framerate,
+                _playerService.FrameDuration);
+
+        #endregion
 
         public void Dispose()
         {
+            _bake?.Dispose();
+            _bake = null;
+            _route = null;
         }
     }
 }

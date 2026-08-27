@@ -10,10 +10,11 @@ Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity asset
 reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
 data, etc.) — this file only adds folder-local context.
 
-This is now a very small assembly (10 files total): `GameScope.cs`/`GameEntryPoint.cs` plus
-`Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameService.cs` and
-`Views/GameView.cs`/`GamePauseView.cs`/`GameResultView.cs`/`TouchControlsView.cs`/
-`TouchJoystickView.cs`. The avatar model/data types and the
+This is a small assembly: `GameScope.cs`/`GameEntryPoint.cs`, three services
+(`Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameService.cs`), four views
+(`Views/GameView.cs`/`GamePauseView.cs`/`GameResultView.cs`/`OnScreenControlsView.cs`) — and a
+test folder that weighs more than all of it, `Tests/` (`Services.Game.Tests`, the project's only
+PlayMode assembly, home of the bot corpus — see below). The avatar model/data types and the
 generic per-frame-avatar plumbing used to live here (`Models/`, `Utils/`) but have moved out to
 `Services.Shared.Avatars` (data + `AvatarController`) and `Services.Root` (`InframeAvatarService`,
 `BaseAvatarService`) so `Services.GameEditor` can share the same avatar pipeline for in-editor
@@ -25,9 +26,14 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
   instance (NOT `AvatarSettings` — that's now a `RootScope`-level instance shared across screens,
   see `Services.Root`'s `CLAUDE.md`), then `KeybindingsService`/`GameCameraService`/
   `GameCycleService`/`GameService`/`GameAvatarService` as singletons, then UI views (`GameView`→
-  `game-screen`, `GamePauseView`→`game-pause-view`, `GameResultView`→`game-result-screen`, the
-  shared `SettingsView`→`settings-screen` and `ErrorView`→`error-screen` — both types now live in
-  `Services.Root.Views`, not `Services.Shared`), then `GameEntryPoint` last.
+  `game-screen`, `OnScreenControlsView`→`onscreen-controls`, `GamePauseView`→`game-pause-view`,
+  `GameResultView`→`game-result-screen`), then `GameEntryPoint` last. **The settings screen is not
+  one view but a dozen**, all of them defined in `Services.Root.Views` and all registered here
+  verbatim the way `MenuScope`/`EditorScope` register them: `SettingsView`→`settings-screen`,
+  `ErrorView`→`error-screen`, `KeybindingsView`→`keybindings-panel`, and the eight
+  `Controls*View`s (active summary, common, priority, one group per device, unsupported, device
+  panel). A view added to that screen has to be added to all three scopes — there is no shared
+  registration helper.
 - `GameEntryPoint.cs` — `IAsyncStartable`. Wires the two cross-cutting lifecycle links
   (`PlayerService.LevelStarted → GameCycleService.Start()`, `GameCycleService.GameDeath →
   PlayerService.Stop()`), then branches on `GameData.IsEditorRoundTrip && GameData.ValidLevel`: if
@@ -60,32 +66,29 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
     `Initialize()`, spawns/destroys via `InframeAvatarService` on `OnLevelStarted`/`OnLevelStopped`,
     and on `OnLevelSimulated` clamps the avatar's position into the camera view
     (`ClampToCameraView`, a `BaseAvatarService` helper) before pushing collision overlap and the
-    resulting `AvatarRunData` into `InframeAvatarService.GetAvatar(_avatarId)`.
+    resulting `AvatarRunData` into `InframeAvatarService.GetAvatar(_avatarId)`. Its **only** bot
+    business is one override — `ActiveBot => PlayerInfo.Initialized ? PlayerInfo.Bot :
+    BotKind.None`, i.e. which bot this RUN was launched with, defaulting to "nobody chose one" for a
+    Game screen entered with no launch behind it. Whether that bot has anything to say this frame is
+    `BotService`'s question, asked inside `BaseAvatarService.GetInput`.
 - **Views/** — `GameView` (main HUD: progress bar + checkpoint tick marks driven off
   `_gameData.Level.Game.Events.Checkpoints`, pause button, `ITickable` for the progress fill; a
-  `ViewParent` rather than a plain `View`, only so it can adopt `TouchControlsView` below),
+  `ViewParent` rather than a plain `View`, only so it can adopt `OnScreenControlsView` below),
   `GamePauseView`/`GameResultView` (modal-style `View`s with continue/restart/settings + a
-  **three-way exit** — see Conventions below), and `TouchControlsView`.
-- **`TouchControlsView` + `TouchJoystickView` are explicitly temporary** — the on-screen phone
-  controls: a virtual movement stick and a dash button. `TouchControlsView` owns the dash button and
-  hosts the stick as its child; `GameView` is a `ViewParent` solely to own `TouchControlsView`'s
-  initialize/dispose lifecycle, and `TouchControlsView` is one for the same reason. Neither holds
-  input state anyone reads: both write into `Services.Shared`'s
-  `KeybindingsService.VirtualMoveDirection`/`PressVirtualSpace` (that service's own temporary
-  virtual-input layer), so **no gameplay code in this assembly knows touch exists** —
-  `GameAvatarService` is untouched and still just reads `GetDirection()`/`Keybindings.MoveDirection`.
-  Three details worth keeping if this is reworked rather than deleted:
-  - pointer callbacks register with `TrickleDown.TrickleDown`, because a `Button`'s `Clickable`
-    handles the same events on the same element and stops propagation;
-  - `HideImpl`/`DisposeImpl` zero the virtual direction, since a hidden element can never receive
-    the `PointerUp` that would release a held stick;
-  - the stick's `touch-joystick` element is the whole pick area, so its two visual children stay
-    `picking-mode="Ignore"` — the pointer position it reads is local to whichever element got picked.
-
-  The stick's tuning (`MaxTravelPixels`, `DeadZone`) is a pair of `const`s with their own `TODO`:
-  they belong on a settings asset once this stops being a placeholder, since a thumb control has to
-  be resizable per device. It is fixed-origin and its analog magnitude is discarded — deliberately,
-  since `KeybindingsService.MoveDirection` normalizes, exactly as it must for a keyboard.
+  **three-way exit** — see Conventions below), and `OnScreenControlsView`.
+- **`OnScreenControlsView` owns nothing, and that is the whole difference** from the
+  `TouchControlsView`/`TouchJoystickView` pair it replaced. Those two OWNED the input: they wrote
+  into `KeybindingsService`'s temporary "virtual input" layer, so touch existed as a special case
+  inside a service every screen shares. This one only DRAWS — where `Services.Shared`'s
+  `OnScreenLayout` says the controls are, and what `ControlService` says the touch driver is
+  currently reading — so what a player sees and what the game reads cannot disagree, because they
+  are one computation used twice. Two rules that are not style:
+  - **every element stays `picking-mode="Ignore"`**: the drivers read raw touches from the Input
+    System, and a UI element that accepted a pointer would swallow the very touch it is drawing;
+  - **it is shown only when the leading device actually needs it** — a stick under `Touchscreen`
+    in `Direction` mode, a dash button under a gyro that binds dash to one. Any other combination
+    has the whole screen free for gestures, and a permanent overlay there would cover play area for
+    nothing.
 
 ## Avatar pipeline — now split across three assemblies
 
@@ -99,6 +102,34 @@ helpers) lives in `Services.Root`'s `BaseAvatarService`; the live-avatar diction
 `Services.Root`'s `InframeAvatarService` (registered as a true app-wide singleton, not scoped to
 this folder). `GameAvatarService` (above) is this screen's thin `BaseAvatarService` subclass —
 `Services.GameEditor` has its own sibling subclass for in-editor preview.
+
+## Tests/ — the bot corpus (`Services.Game.Tests`, the project's only PlayMode assembly)
+
+One question, asked of whole real levels: **does the bot get through this one without being touched
+once?** `Docs/Bots/README.md` §5 is the design record and `Tests/README.md` the operating manual;
+what matters when a change lands in this folder:
+
+- **It runs the real composition** — the Game scene, `RootScope`, `ScopeManager`, this scope,
+  `PlayerService`, `GameAvatarService` — because a regression from the wild arrives through that
+  graph and a hand-built double would not have it. So a change to `GameScope`'s registrations or to
+  `GameEntryPoint`'s branch is a change the corpus runs through.
+- **The levels are not in git.** They live in `<project>/TestLevels/BotCorpus/<name>/`, git-ignored,
+  overridable with `BH_BOT_CORPUS`. With no corpus the fixture yields one sentinel case and passes —
+  absent is never red, so `total: 0` can pass silently.
+- **Category `5_extreme`**, outside the default cheap run, and `[Timeout]` 30 minutes. Two facts
+  learned the hard way: a corpus run **cannot be interrupted** (exiting Play mode by hand does not
+  release the case — every later run answers `busy` until the timeout; only the Test Runner's stop
+  button releases it), and it belongs in a **ParrelSync clone** rather than the editor being worked
+  in, since both instances resolve the same `levels/__bot_*` staging folder.
+- **Determinism is bought with `Time.captureDeltaTime` and a pinned seed** — a bot's own budget
+  shrinks when frames get long, so a suite at whatever framerate the editor felt like would measure a
+  different, weaker bot on every machine. The seeds live in `BotCorpus.Seeds`; at three of them a
+  level's hit count moves by 1–3 under provably neutral changes, so **a count that moved is not a
+  defect that was seen**.
+- `CorpusLoadTimeTests` measures the load half instead of the play half; `BotRunTrace` is what a
+  failure prints, and reading it for a MECHANISM is the only way a tuning conclusion is allowed to
+  stand.
+
 
 ## Conventions specific to this folder
 

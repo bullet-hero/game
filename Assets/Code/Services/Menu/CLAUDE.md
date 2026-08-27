@@ -43,6 +43,29 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   speed options, checkpoints/auto-level toggles). Reads/writes `GameData.MetaInfo`/`SetPlayerInfo`.
   `Play` commits the configured `LevelPlayerInfo` to `GameData` then calls
   `_scopeManager.Load("Game")` — this is the only path into gameplay from the menu.
+  **The bot picker sits here**, beside lives and speed and for the same reason: a run is the unit a
+  player compares in, so which bot plays is a per-RUN choice and lives nowhere else
+  (`LevelPlayerInfo.Bot`, not serialized). It is a `LocalizedEnumDropdown<BotKind>` read back **by
+  index** — never by parsing the visible string, which stops being an enum name the moment the
+  language changes. The editor's Play tab carries the twin of this dropdown; the editor's PREVIEW
+  player is a bool instead, see `Docs/Bots/README.md` §2.
+- **`Views/LevelAuthorsView.cs`** — who made the LEVEL: `LevelMeta.LevelAuthors`
+  (mapping/design/timing). Kept apart from the Licenses modal on purpose — that one is about
+  licensed works and who owns them, this one about who built the thing being played, and merging
+  them buries the level's own authors under a wall of third-party pack credits. **Every localized
+  spelling of a name is shown**, not just the one matching the current language: a handle written
+  differently per script is still the same person asking to be credited.
+- **`Views/LevelLicensesView.cs`** — who made the things a level is built OUT OF, in two sections
+  and this order: the level's own custom resources (`LevelMeta.ResourcesMeta`, the attribution its
+  author owes), then everything shipped with the game (`GameResourceMetaRegistry`, the attribution
+  the game owes), each grouped Textures → Audios → Fonts. **The game half lists EVERY licensing
+  asset**, not the ones this level happens to use: narrowing it would mean opening `level.json`, and
+  `metadata.json` exists precisely so a level's presentation costs nothing to show. A modal
+  (`ManagedMode.View`) rather than part of `LevelView`.
+- **`Views/CreditRowFactory.cs`** — the shared row/header/link vocabulary of those two modals.
+  They show different data, people vs. licensed works, but the same shape: a title, a details line,
+  an openable url. One place for the shape is what stops the two from drifting into looking like
+  different products.
 - **`Views/ExitGameView.cs`** — quit confirmation modal, constructed with `ManagedMode.View`
   explicitly passed (not the default) — check `View`'s base constructor if adding a similarly modal
   view elsewhere in this folder. `Quit` now just calls `BH.Services.Shared.Utils.ApplicationUtils
@@ -86,7 +109,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 ## Conventions specific to this folder
 
 - **View → Manager navigation**: in-scope navigation between the four `View`s
-  (`StartMenuView`/`LevelsView`/`LevelView`/`ExitGameView`) always goes through
+  (`StartMenuView`/`LevelsView`/`LevelView`/`ExitGameView` plus the two credits modals) always goes through
   `Manager.Show<T>()`/`Manager.Back()`/`Hide()` — never construct or reference a sibling view
   directly. Cross-scope navigation (into the in-game editor or into gameplay) instead calls
   `ScopeManager.Load("Editor"|"Game")` (`Services.Root.Services`), bypassing `ViewManager` entirely

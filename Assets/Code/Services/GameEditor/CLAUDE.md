@@ -257,7 +257,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `MarchingLineChildrenHandle` (marching-ants overlay geometry handles), `GizmosMode`/
   `GizmoHandlePart`+`AnchorPoint` (see "Viewport gizmos" below), `LayerPolicy` (a
   `INativePoolPolicy<float>` handing out ever-increasing layers from `ValueRules.MinLayerSelection`,
-  `MinLayerColliders` or `MinLayerGizmos` in `MinLayerDelta` steps — this is how every editor overlay piece gets its own
+  `MinLayerColliders`, `MinLayerBotDebug` or `MinLayerGizmos` in `MinLayerDelta` steps — this is how every editor overlay piece gets its own
   distinct draw layer above authored content, without z-fighting against its own siblings).
   `RawTouchedPaths` (the Raw session's changed-path set plus their ancestors — see ViewsUnmanaged/Raw/
   above, covered by `Tests/RawTouchedPathsTests`).
@@ -665,8 +665,32 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   fresh settings file by `RootEntryPoint`/`InputPlatformRules.GetDefaultPlayerActive` (off on mobile)
   and the author's own from then on. Claims are released on `Dispose`, same shape as the service's
   existing `ClaimKeys`/`OverrideHoldButton` pair.
+  **The bot is one bool on this screen, deliberately.** `GameEditorSettings.Player.BotControl` is a
+  toggle, not a `BotKind` picker, and `EditorAvatarService` maps it to `BotKind.Reflex` — a bot
+  here is a way of watching the level you are editing play itself, so the only one that fits is the
+  one that needs nothing prepared and survives a scrub. A baked bot has nothing to replay while the
+  level changes under it, so a dropdown here would be an option with one correct answer. The launch
+  screens (menu + the editor's own Play tab) are where a real `BotKind` is chosen, per run.
 - `FileSystemService` — native OS file-picker/reveal-in-explorer wrapper (desktop + Editor only,
   no-op on mobile/WebGL).
+- `LevelPackageService` — exporting the open level as a **package**: a folder, a `.tar.gz`, or
+  either of those encrypted. It owns only the host's half — which folder the author picked and
+  which thread the compression runs on; the format itself is the SDK's (`Services/Package`,
+  `Services/Archive`, `Services/Crypto`), and root CLAUDE.md's "Level packages" section plus
+  `docs/issues/PACKAGE_HISTORY.md` are the record. Import is the other direction and is **not** a
+  service here: it is a level generator (`gen_level_package`), for the same reason the Afterbeat
+  import is one.
+- `ABFolderService` — reading and writing Afterbeat level folders on disk, i.e. the half of that
+  interop the SDK deliberately cannot do (`Interop/AfterBeat` reads no files). The mapping itself
+  lives in the SDK; this is the file IO around it.
+- `LevelLogoService` — setting, clearing and reloading the open level's cover image.
+- `FrameSpanContextService` — resolves the PARENT span an object's or audio track's own span is
+  displayed and fitted against. One service rather than each view walking the scope itself, because
+  "what is this span inside of" has one answer and three consumers (`FrameSpanView`, the inspector's
+  span row, the timeline's clamping).
+- `AudioDurationReader` — static, reads a song's length out of its container header instead of
+  decoding it. **Never throws**: an unreadable song is a level that falls back, not an import that
+  fails.
 - The **search stack** — `Services/Search/` + `Models/Search/` + `Views/Search/`; see its own
   section below. (It replaced a single `ObjectSearchService`, which no longer exists.)
 - `LevelResourcesService` / `LevelShapesService` — add/remove/reimport a single custom
@@ -677,6 +701,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `GizmosModeKeybindingService` — the viewport drag-handle set; see "Viewport gizmos" below.
 - `SelectionColliderOverlayService` / `ColliderViewModeService` / `ColliderOverlayService` — the two
   collider overlays; see "Seeing the colliders" below.
+- `ReflexDebugOverlayService` — the bot's own overlay, `BaseInframeService`; see "What the bot
+  sees" below. Not part of the gizmo/collider/grid mode set: it answers to four preferences on
+  `GameEditorSettings.Player`, not to a viewport mode.
 - `GridModeService` / `GridOverlayService` — the viewport grid's session toggle and its renderer;
   see "The viewport grid" below. Deliberately not folded into `GizmosModeService`: the grid is drawn
   whichever handle is active, and it is the one overlay that also answers an INPUT question (what a
@@ -1056,6 +1083,34 @@ render objects like the grid and the gizmos, and both drawing while playback is 
   are all the colliders" reads as a complete one. That cap sits inside
   `ResourceSettings.InframeCapacity`, which is shared with every other overlay here; raising one
   means raising the other.
+
+## What the bot sees (`ReflexDebugOverlayService` + `Utils/ReflexDebugOverlayMath`)
+
+Settings → Game Editor → Player → **Show What The Bot Sees**: the reflex bot's clearance field,
+the cell it is heading for and how far it believes it can get, drawn in the viewport. The bot itself
+is `GamePlayer`'s (`Bots/Reflex/`) and its record is `Docs/Bots/REFLEX_BOT.md` §8 — what
+belongs here is why the overlay is shaped the way it is.
+
+- **It COMPUTES NOTHING.** Every number is read back off the lookahead the decision came from, so
+  what is on screen and what the bot acted on cannot disagree. Same rule `ColliderOverlayService`
+  follows by walking the collision jobs' own arrays rather than the authored model — an overlay
+  that re-derives its subject is an overlay that can lie about it.
+- **A `BaseInframeService`** (`Services.Root.Utils`), like the grid and the collider view, so it
+  keeps drawing **while playback is paused** — which is most of when an author looks at it, and
+  the one state where the bot's decision is completely stable.
+- **It draws the REFLEX bot and nothing else**, which is why it asks `BotService` for that driver by
+  name rather than through `IBotDriver`: a clearance field is what this bot happens to think in, not
+  what a bot is. Another kind playing draws nothing at all.
+- **The ramp is the design.** `ReflexDebugOverlayMath` reads clearance and answers with a colour,
+  running red at zero clearance through to fully transparent at the influence radius — so a cell
+  the bot considers safe draws nothing, and what an author sees is exactly the shape of the danger.
+  The math is out of the service for the same reason `ColliderOverlayMath`/`GridMath` are: testable
+  without a `LevelState`.
+- **A master OFF with three parts ON.** Opening the master is meant to show the whole picture at
+  once and the parts exist to take pieces of it away again, so defaulting a part off would make the
+  master do nothing. Band `ValueRules.MinLayerBotDebug` (1450) — above the colliders, below the
+  gizmo handles.
+
 
 ## Framing into the panel, not the screen (`EditorInputCameraView.FocusRect`)
 

@@ -5,5 +5,7 @@
     <ui:VisualElement name="loading-panel" class="loading-panel">
         <ui:Instance template="LoadingImage" name="loading-image" picking-mode="Ignore"/>
         <ui:Label text="Loading" name="stage" class="text3 runtime-text loading-stage" picking-mode="Ignore"/>
+        <ui:Label text="0%" name="progress" class="text2 runtime-text loading-progress" picking-mode="Ignore"/>
+        <ui:Button text="Cancel" name="cancel" class="btn1 runtime-text loading-cancel"/>
     </ui:VisualElement>
 </ui:UXML>

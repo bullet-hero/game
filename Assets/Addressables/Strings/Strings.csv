@@ -4452,3 +4452,7 @@ Next: <link=""guide_craft_readability""><color=#59A6FF>Readability and fairness<
 <b>Боты становятся лучше на уровнях, которых разработчики не видели.</b> Уровень, который обыграл бота, стоит прислать: заведите issue в <link=""https://github.com/vertoker/bullet-hero-sdk""><color=#59A6FF>репозитории SDK</color></link>, напишите, какой бот и где проиграл, и приложите папку уровня. Это единственный способ, которым бот становится лучше - уровни, которые он уже проходит, не учат его ничему
 
 Далее: <link=""guide_craft_readability""><color=#59A6FF>Читаемость и честность</color></link>, <link=""guide_craft_difficulty""><color=#59A6FF>Сложность</color></link>",""
+"root_loading_baking",25801013792333824,"","Baking route","","Расчёт маршрута",""
+"root_loading_cancel",25801013851054080,"","Cancel","","Отменить",""
+"root_loading_unloading",25806883146162176,"","Loading","","Загрузка",""
+"root_bot_warm-warning",25801013851054081,"","Warm Bot works its route out before the level starts, so loading takes noticeably longer. You can cancel it and play the level yourself","","Warm Bot рассчитывает маршрут до старта уровня, поэтому загрузка займёт заметно больше времени. Расчёт можно отменить и пройти уровень самому",""

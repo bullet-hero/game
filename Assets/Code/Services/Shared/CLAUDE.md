@@ -127,6 +127,10 @@ gets its own instance:
     adding a `ShortcutId` const and a `ShortcutCatalog` row; the `.inputactions` asset is not
     involved any more. **Renaming an existing id is breaking** — every `settings.json` carrying it
     silently stops applying, so treat them like the SDK treats `Names`.
+- **`Controls/`** — the control core: `ControlService` plus four drivers, the device resolver,
+  the pointer guard and the cursor math. It is the biggest thing in this assembly and has its own
+  section below. Note the lifetime exception: `ControlService` is registered in `RootScope`, not per
+  screen, because "which device is leading" and a gyro's calibration must survive a screen swap.
 - **Localization moved DOWN, to `Shared/Localization/`.** `ILocalizedText`, `EnumKeys`,
   `LocalizedBinder` and `LocalizedEnumDropdown<T>` used to live here; they are `BH.Shared.Localization`
   now, because the domain layer (`GameEditor`'s `Composites/Values/*ValueView`) has enum dropdowns a
@@ -167,6 +171,13 @@ gets its own instance:
   on — one-time layout, per-frame pose, visibility flags, cosmetics). The generic per-frame lifecycle
   glue (`PlayerService` subscriptions, keybinding wiring) lives in `Services.Root`'s
   `BaseAvatarService`; the live-avatar dictionary lives in `Services.Root`'s `InframeAvatarService`.
+  **`AvatarInput` is the whole vocabulary the avatar is steered in**, and it has two shapes, not
+  three: either there is a cursor to chase (every `Absolute` and `Relative` mode, on every device) or
+  there is a bare direction (every `Direction` mode). The avatar never learns which device is
+  driving it, which is what keeps four devices x three modes from arriving at `AvatarController` as
+  twelve cases. The chase is deliberate and not a snap — the avatar drives towards `Target` at its
+  own move speed and lags behind a fast mouse. It is also **the only thing a bot may produce** (see
+  root CLAUDE.md, "Bots").
 - **`Utils/ApplicationUtils.cs`** — `QuitAsync()`, the Android swapchain-update-bug
   `UniTask.DelayFrame(3)`-before-quit workaround, extracted here so both `Services.Menu`'s
   `ExitGameView` and `Services.Game`'s `GamePauseView`/`GameResultView` "exit game" paths share one
@@ -228,6 +239,41 @@ gets its own instance:
   drives per-circle `opacity` via `BHMath.PingPong01` with a phase offset per dot). Used by both
   `Services.Menu` (`LevelsView`) and `Services.GameEditor` (`EditorLevelsView`) — any future level-list
   screen that needs a loading state should reuse this rather than re-implementing the pulse.
+- **`Progress/BusyGateService.cs`** — ONE SLOT, and refusing is the feature. Every write path
+  into a level (Save, SaveLevelAs, SaveMetaAs, Delete, LoadLevelAsync, CreateLevelAsync) used to be
+  an `async void` with no re-entrancy guard, so two Ctrl+S in a row started two concurrent
+  `File.WriteAllBytesAsync` calls against one path. `TryEnter` returning false is what the second
+  caller gets, and it is meant to be **dropped silently** — the author pressed the same button
+  twice, they did not ask for a second save. The gate has to sit in the SERVICE and not only on the
+  buttons: a disabled button says nothing to `ShortcutId.EditorSave` or to the command palette. It
+  also ticks every spinner from one angle, so no two can drift apart on screen.
+- **`Progress/LoadingScreenService.cs`** — app-wide on purpose, and that IS the mechanism: a level
+  load spans a screen swap, with the outgoing screen's whole container disposed in the middle of it,
+  so no view can hold the state across it. Every `LoadingScreenView` reads it back on build, which is
+  what makes the indicator survive a swap with nobody pushing it there. Sessions **nest by counting,
+  not by replacing** — one player-visible operation is several nested ones in code, and replacing
+  would end the screen at the first inner `Dispose`. It also TIMES what it names, since it is the only
+  place that sees every transition of every load. **`BeginScreenLoad` opens on `LoadingStage
+  .Unloading`**, before the outgoing screen is torn down: that teardown is the slowest part of leaving
+  a run, and opening after it (as this used to) both hid the wait and left it out of every number
+  reported. It is not called on boot at all — there is nothing being left there.
+- **`UI/BusyButtonView.cs`** — the visible half of that single slot: disables a button and lays a
+  turning spinner over it. It is only ever an affordance; nothing may rely on it to keep two saves
+  from overlapping. The spinner element is created here rather than authored into nine `.uxml`s
+  across four screens; the look is `Style.uss`' `.busy-spinner`.
+- **`UI/AlignmentPresetGridWrapper.cs`** — a 3x3 alignment picker built out of nine already-
+  authored buttons found by a shared name prefix. A near-twin of `Services.GameEditor`'s
+  `AlignmentPresetsView` and deliberately not a reuse of it (that assembly is not referenceable from
+  here, and its four shape-centroid presets mean nothing outside level content); what the two share
+  is the convention — both take their nine points from `BH.Shared.alignment`. It **emits** the
+  picked point and owns no value, which is what lets one grid drive a model field, a pair of numeric
+  fields, or both.
+- **`ViewsUnmanaged/LevelPassphraseView.cs`** — one prompt, two screens, constructed by hand for
+  the reason `LoadingImageView` is (both level browsers live in different assemblies with different
+  scopes). **It is raised BEFORE the scope switch**, which is the whole design: the passphrase is
+  cached first, so by the time the game or the editor loads, nothing downstream knows the level was
+  protected. The level card stays visible behind it — `metadata.json` is never encrypted, so
+  blacking the level out would hide information the screen already has.
 - **`ViewsUnmanaged/PlayerLifeOptionsView.cs`** / **`PlayerSpeedOptionsView.cs`** — paired
   slider+preset-toggle-group controls for picking life count (0/1/3/5-or-custom) and playback speed
   (0.5/1.0/2.0/3.0-or-custom) before starting a level. Both follow the same shape: options group and
@@ -236,6 +282,68 @@ gets its own instance:
   consumed by `Services.Menu`'s `LevelView` (level-detail screen) today; if `Services.GameEditor` or
   `Services.Game` ever need the same "choose lives/speed" control, reuse these rather than duplicating
   the sync logic.
+
+## The control core (`Controls/`)
+
+Everything that turns hardware into avatar movement. `ControlService` is the front door —
+everything above it (the avatar services, the on-screen controls, the settings screen) asks that one
+type, and everything below it (four drivers, the resolver, the cursor math) is reached from nowhere
+else. This is the subsystem the bot substitutes into (`Docs/Bots/README.md` §3), so its shape
+matters to more than the settings screen.
+
+- **`ControlService` is a ROOT-lifetime singleton**, unlike almost everything else in this folder,
+  and for two pieces of state that have to survive a screen swap: which device was used most
+  recently (a pad used in the menu must still be leading when the level starts) and a gyro's
+  calibration (recalibrating per screen would put the neutral point wherever the phone was during a
+  loading screen).
+- **Every active driver is sampled every frame; exactly one of them steers.** Sampling all of them
+  is what makes hot switching work with no menu; steering with one is what stops two modes from
+  fighting over one avatar — `Absolute` and `Direction` are not values that can be summed.
+- **`ControlDeviceResolver` keeps priority and recency apart**, and that is what stops the priority
+  list from being decorative: PRIORITY decides the first frame and every tie, RECENCY decides every
+  hot switch after that. A switch lands on the frame a device reports real input, measured on
+  `ControlSample.HasInput` — an untouched pad reporting zeroes never counts as used, so there is
+  nothing left for a debounce to protect. Three gates, all required: **Active** (the player's own
+  checkbox), **Permitted** (this platform, `Core`'s `InputPlatformRules`) and **Present** (the
+  hardware right now, `IControlDriver.IsPresent`, asked every frame since a pad is unplugged
+  mid-level).
+- **`IControlDriver` is deliberately tiny**: read hardware, report a normalized `ControlSample`. It
+  decides nothing about who is in charge, owns no cursor, and never touches the avatar. Four of
+  them, one per `ControlDevice` — `KeyboardMouseDriver`, `TouchscreenDriver`, `GamepadDriver`,
+  `DeviceGyroDriver` (the SDK's own enum records why a gamepad is ONE device and not three).
+- **A driver reads `ControlContextData` and nothing else** — no `GameData`, no `LevelPlayer`, no
+  scope-local service. That is what lets the same four drivers serve the game screen and the
+  editor's preview avatar without either knowing about the other, and what makes a driver testable
+  by handing it a struct.
+- **`ControlSample` leaves the fields its mode does not use at ZERO** rather than filling them with
+  a plausible conversion: a driver in `Direction` mode has no cursor, and inventing one would make
+  "is there a cursor" answerable two different ways.
+- **`ControlInputMath` is the one place screen pixels become camera coordinates.** Two conventions
+  meet: the Input System reports pointers in SCREEN pixels with y up, while the camera occupies only
+  `camera.rect` of that screen (`GameCameraService` letterboxes to the level's authored aspect every
+  frame). A driver that skips either step is off by the bars, upside down, or both.
+- **`ControlPointerGuard` is an ALLOW-LIST, not a deny-list.** A press that lands on the UI belongs
+  to the UI, and nothing in the input stack says so on its own — a driver reads the mouse one
+  layer below UI Toolkit, so the click opening the pause menu would also walk the avatar onto the
+  button. A deny-list has to name what counts as interactive and is wrong somewhere (the editor's
+  timelines take drags without being focusable); an allow-list is told once per screen where the
+  game is, and everything laid on top blocks by being on top. The surface is marked in UXML.
+- **`CursorDamageGate` answers all three damage stages** (see `AvatarController`'s header), because
+  the one thing a player cannot do during the knockback is steer, and a cursor left drawn there is a
+  target the avatar is visibly refusing to chase. A cursor the player is HOLDING is left alone; one
+  they are not is hidden and comes back **under the avatar** wherever the knockback carried it; and
+  grabbing the cursor at any point ends the suppression at once — an explicit gesture outranks a
+  state this type inferred. Pointer devices only.
+- **`OnScreenLayout` is shared by the touch driver and the view that draws the controls**, on
+  purpose: two copies of that arithmetic means a button a player can see but not press, or the
+  reverse, and neither is visible in a screenshot. Sizes are a fraction of screen HEIGHT, so a
+  thumb-sized control stays thumb-sized from 4:3 to 21:9.
+- **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** — South, not Cross or A
+  — so a player switching pad brands keeps the binding and only the glyph changes. Edges use
+  `WasPressedThisFrame`: a dash is an edge, and reading the level would re-fire it every held frame.
+- The player-facing surface is `Services.Root`'s `Controls*View` set (eight views, registered by all
+  three screen scopes); the authored model is the SDK's `ControlsSettings`.
+
 
 ## Conventions specific to this folder
 

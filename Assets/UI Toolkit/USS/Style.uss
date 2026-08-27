@@ -19,6 +19,12 @@
        carrying "this is a link", so it cannot be allowed to differ between the credits modals and
        the Community tab. */
     --color-link: rgb(89, 166, 255);
+
+    /* Advisory, never alarming: this is what a line saying "choosing that will cost you"
+       is painted with, and it has to read as a caption the eye lands on rather than as an
+       error. Muted amber against --color-background1, so it separates from --color-foreground*
+       without competing with --color-link beside it. */
+    --color-warning: rgb(230, 180, 90);
     
     --color-btn-background: rgb(37, 37, 38);
     --color-btn-background-hovered: rgb(58, 58, 58);
@@ -1690,4 +1696,16 @@
     background-position: center;
     background-repeat: no-repeat;
     -unity-background-image-tint-color: var(--color-btn-foreground-highlighted);
+}
+
+/* THE COST OF A CHOICE, SAID WHERE THE CHOICE IS MADE. One bot adds a whole stage to the level load,
+   and a hint window behind a `?` is not enough - the wait lands whether or not anyone opened it. It
+   sits in the shared sheet rather than in either screen's own because there are two bot pickers, on
+   two screens, in two assemblies, and both launch the same run. Hidden by default; the view shows
+   it, so a kind that costs nothing shows nothing. */
+.bot-warning {
+    color: var(--color-warning);
+    white-space: normal;
+    margin-top: 0;
+    padding-top: 0;
 }

@@ -233,6 +233,12 @@ namespace BH.Core
         // Split off RemoveObject so the whole-level teardown can reuse it without the span removal -
         // see IdsGroup's teardown pair for why that one call is what made closing a heavy level
         // quadratic. Everything below is a hash-map removal and stays O(1) per object.
+        //
+        // THE SPAN REMOVAL BELONGS TO THE CALLER, and putting it back here is the exact regression
+        // that made this split a no-op for a whole release: the extraction kept the trailing
+        // Ids.RemoveDefault, so RemoveObjects still paid one full interval-tree scan per object and
+        // volcano (19341 objects) took as long to close as it took to open. RemoveObject asks for the
+        // span itself; RemoveObjects drops every span in one ClearSpans.
         private void RemoveObjectInstance(ObjectId objectId, ref LevelState levelState)
         {
             switch (levelState.Instances.ObjectTypes[objectId])
@@ -255,8 +261,6 @@ namespace BH.Core
                     levelState.Instances.Remove(objectId);
                     break;
             }
-
-            levelState.Ids.RemoveDefault(objectId);
         }
 
         // Resource-level Add/Remove for a single EffectData (see EffectInstancesGroup - EffectState
@@ -316,7 +320,7 @@ namespace BH.Core
         // between a level swap and a hang: RemoveDefault removes from the interval tree by scanning
         // it, so N of them cost O(N^2) - see IdsGroup's teardown pair. Nothing about the loop needs
         // the tree to shrink as it goes, since the whole of it is going.
-        private void RemoveObjects(ref LevelState levelState)
+        internal void RemoveObjects(ref LevelState levelState)
         {
             var ids = levelState.Instances.ObjectTypes.GetKeyArray(Allocator.Temp);
             foreach (var objectId in ids)

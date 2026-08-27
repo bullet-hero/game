@@ -129,7 +129,10 @@ unfinished. Nothing in the UI is square by intent any more.
 
 Every keyboard shortcut is a **setting**, resolved from `UserSettings.Keybindings` on top of a
 code-owned catalog, and dispatched by one service — `Services.Shared`'s `KeybindingsService`. Nothing
-else subscribes to input.
+else subscribes to input. The service is app-wide (registered in `RootScope`, like the one panel it
+guards focus against); **which screen is live is state, not a constructor argument** — each screen's
+`RootChildService` pushes its `ShortcutContext` on load and puts it back to `Global` on unload, and
+`Global` is deliberately what is live between two screens.
 
 - **The store is sparse.** `KeybindingsSettings.Overrides` (SDK) is a `Dictionary<string,string>` of
   shortcut id to binding string, holding **only what the player moved**. An id that is absent takes
@@ -174,6 +177,44 @@ else subscribes to input.
   at the key being captured.
 - `UserSettings`' `DataVersion` did **not** bump for the new group — the same additive call
   `InterfaceSettings` and `AntiAliasingGraphicsSettings` made.
+
+### Control devices
+
+How the avatar is steered, and the one subsystem a bot substitutes into. `Services.Shared`'s
+`Controls/` is the whole of it; `Docs/Bots/README.md` §3 is the substitution point.
+
+- **Four devices, three modes, and the matrix is deliberately uniform** — `ControlDevice`
+  (`KeyboardMouse`, `Touchscreen`, `Gamepad`, `DeviceGyro`) x `ControlMode` (`Absolute`, `Relative`,
+  `Direction`), every combination genuinely implemented, which is what lets ONE driver interface
+  cover them instead of twelve special cases. **A gamepad is one device, not three**: the Input
+  System exposes neither a pad's touchpad position nor its gyro on any layout it ships, so the
+  earlier split into sticks/touchpad/motion is gone and the phone's own sensor stays its own device.
+- **Every active driver is sampled every frame; exactly one steers.** Sampling all of them is what
+  makes "switch on the first press" work with no menu; steering with one is what stops two modes from
+  fighting over one avatar. `ControlDeviceResolver` picks: **priority** decides the first frame and
+  every tie, **recency** decides every hot switch after that, measured on real input rather than on a
+  device merely being present.
+- **Three gates, and conflating them is the mistake to avoid.** *Active* is the player's own
+  checkbox (`UserSettings.Controls`); *Permitted* is static per platform and lives in `Core`'s
+  `InputPlatformRules` — the only place a per-platform input decision is written down, every member
+  taking the platform as an argument so the tables are testable with no device attached; *Present* is
+  the hardware right now, asked every frame in each driver's `IsPresent`, since a pad is unplugged
+  mid-level. There is no fourth, per-screen gate: these settings describe how the AVATAR is steered,
+  and the menu and the editor drive themselves through their own input entirely.
+- **The whole thing resolves to one `AvatarInput`**, which has two shapes and not three: a cursor to
+  chase (every `Absolute` and `Relative` mode) or a bare direction (every `Direction` mode). The
+  avatar never learns which device is driving it. **A cursor is a real inframe object in world
+  space** (`Services.Root`'s `InframeCursorService`), not a UI overlay — so it letterboxes with the
+  level, scales with the camera, and cannot drift away from the thing it is steering.
+- **A press that lands on the UI belongs to the UI**, and nothing in the input stack says so on its
+  own — a driver reads the pointer one layer below UI Toolkit. `ControlPointerGuard` answers it as
+  an ALLOW-LIST ("is the pointer on the surface the game is played through", marked once per screen
+  in UXML), never as a deny-list over what looks interactive.
+- Player-facing surface: Settings → Controls, which is **seven panels** rather than one view
+  (`Services.Root`'s `Views/Controls/`), plus the on-screen touch controls, which own no input at all
+  and draw exactly what the touch driver reads (`Services.Shared`'s `OnScreenLayout`, one
+  computation used twice).
+
 
 ### Build specifications
 
@@ -289,7 +330,10 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 ### Composition root (VContainer)
 
 - `Services/Root/RootScope.cs` is the persistent root `LifetimeScope`. It registers app-wide singletons: resource/level loading (`ResourceManager`, `FileLoaderService`, `LevelLoaderService`, `LevelStateBuilder`, `LevelPlayer`), `ScopeManager`, `UserLogger`, `RootEntryPoint`.
-- `Services/Root/Utils/RootChildLifetimeScope.cs` is an abstract base scope for each screen: it builds a `PanelRenderer` from a `VisualTreeAsset` + `PanelSettings`, registers `RootChildService`, then delegates to `ConfigureChild`. It hands down a `ScreenPanel` rather than the component, because `PanelRenderer` (which replaced the deprecated `UIDocument` in Unity 6.5) keeps `rootVisualElement` internal — the tree is reachable only through `RegisterUIReloadCallback`, and `ScreenPanel` is what captures it once.
+- **There is exactly ONE `PanelRenderer` in the game, and it belongs to `RootScope`.** Each screen used to build its own from its own `VisualTreeAsset`, which meant `ScopeManager.Load` destroyed the outgoing panel and waited frames for the incoming one — and in that gap there was no panel for the loading screen to draw into, so a screen swap flashed black no matter what the loading service said. `RootScope` builds the panel from `Assets/UI Toolkit/UXML/Root.uxml` once per session (waiting for the tree exactly as every screen used to, since `PanelRenderer` — which replaced the deprecated `UIDocument` in Unity 6.5 — keeps `rootVisualElement` internal and only a `RegisterUIReloadCallback` reaches it; `ScreenPanel` is what captures it). `Root.uxml` is two sibling hosts in a fixed order: `screen-host`, where a screen's subtree goes, and `overlay-host` after it, holding what must stay above every screen — the loading indicator, the error window, the hint surfaces and the stats overlay.
+- **A screen is a `ViewLayer`, not a panel.** `SimpleUITK`'s `ViewLayer` instantiates a screen's `.uxml` into `screen-host`, registers that screen's views in the app-wide `ViewManager` **under itself as owner**, and on `Dispose` unregisters exactly those (`ClearOwner`) before detaching the subtree — in that order, because a view releases what it claimed by touching its own elements. `Services/Root/Utils/RootChildLifetimeScope.cs` is the abstract base that builds one per screen, registers `RootChildService`, then delegates to `ConfigureChild(builder, layer)`; a screen resolves its elements from `layer.Root` exactly as it used to from the panel root.
+- **A screen swap is asynchronous, and the wait is the point.** `ScopeManager.Load` raises the loading screen on the screen being LEFT, waits two frames for it to be painted, and only then tears that screen down and builds the next one. Raising it after the teardown — as it did while each screen owned a panel — ran the whole swap (on the way out of a run, a whole level being disposed) inside a frame that had not drawn the indicator yet, so it appeared for the 40-50 ms left at the end. The clock starts there too, which is what makes the reported total cover the teardown; `LoadingStage.Unloading` names it, so a level's disposal is no longer charged to `Reading`. **Boot is the one transition with no loading screen**: nothing is being left, and the indicator would only stand in for the menu that is about to appear.
+- **What every screen shares is registered once, in `RootScope.ConfigureSharedUI`** — Settings (with all nine Controls panels and the Keybindings tab), the error window, the loading screen, the hint surfaces and the stats overlay. They were previously registered three times over against three copies of the same markup. `KeybindingsService` moved with them and is app-wide now: which screen is live is state it is told (`SetContext`, pushed by each screen's `RootChildService` and reset to `Global` on unload), not a constructor argument.
 - Three concrete screens derive from it, each its own asmdef: `Services/Menu/MenuScope.cs`, `Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`. Each registers its own services and UI Toolkit views via `builder.RegisterView<T>(root, "element-name")` / `RegisterViewUnmanaged<T>(...)` (from the vendored `SimpleUITK` plugin).
 - `Services/Root/Services/ScopeManager.cs` swaps the active child scope at runtime by key, using prefab bindings defined on a `ScopeManagerSettings` asset (`BootKey` + `Key -> LifetimeScope prefab` map). This is how the game transitions between Menu / Game / in-game Editor.
 - `Services/Shared` holds cross-screen singletons/views used by more than one scope (`GameData`, `GameSettings`, `GameCycleService`, `KeybindingsService`, shared `SettingsView`).
@@ -441,10 +485,24 @@ any of this; only the load-bearing shape is repeated here.
   replay while the level changes under it. `EditorAvatarService` maps the bool to `BotKind.Reflex`.
 - **`IBotDriver` (`Services.Root/Services/Bots/`) is the whole contract**: `Invalidate()` and
   `bool TryGetInput(controller, out input)`. **`false` is a legal answer** — the player keeps their
-  own device for that frame — which is what lets a kind ship before its implementation does, as
-  `WarmBotDriver` does now. `BotService` is the dispatcher and the only thing that knows there is
-  more than one bot: it owns the per-frame cache, every invalidation subscription, and the laziness
-  that keeps a session which never autoplays from allocating anything.
+  own device for that frame — which is what lets a kind ship before its implementation does, and what
+  a bot whose preparation was cancelled says. `BotService` is the dispatcher and the only thing that
+  knows there is more than one bot: it owns the per-frame cache, every invalidation subscription, and
+  the laziness that keeps a session which never autoplays from allocating anything.
+- **`IBotPrebake` is an OPTIONAL capability beside that contract**, not a second half of it: a bot
+  with work to do before the run implements it too, and `BotService.PrepareAsync` type-checks. Only
+  the warm bot does. **`Services.Game`'s `GameEntryPoint` is the one place it is called** — between
+  the level being built and the game screen being shown — which is what makes "the warm bot bakes in
+  normal play only" a fact about the call graph rather than a flag: `PlayerService` is shared with
+  the editor and must not pay for it. Playback is paused across the bake and the level restarted
+  after it, since both load paths end in `Restart` and `PlayerService` ticks whether or not a screen
+  is drawn.
+- **The loading screen learned a percentage and a Cancel, for that stage alone.**
+  `LoadingStage.Baking` is the first stage with an honest fraction behind it (slots swept out of slots
+  to sweep), so `ILoadingProgress.ReportProgress` lets a stage OFFER a number and every other stage
+  declines by never calling — an ordinary load looks exactly as it did. Cancel rides on the session
+  (`LoadingScreenService.Begin(stage, Action)`), so the button cannot outlive what it cancels, and it
+  abandons the BAKE rather than the load: the player then steers.
 - **One substitution point**, `BaseAvatarService.GetInput(AvatarController)`, and **two gates**:
   `AllowInput` is about the human's hands (a gizmo drag, a focused field), a bot answers to
   `AllowSimulation`.
@@ -653,7 +711,7 @@ keys, resolved through `BH.Core.Services.LocalizationService`. That file explain
 
 ## Testing
 
-- Structured project-owned test assemblies exist per-layer, all EditMode/NUnit only (`defineConstraints: UNITY_INCLUDE_TESTS`): `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`), `Assets/Code/Services/Root/Tests` (`Services.Root.Tests.asmdef`). `Services.Menu` is the only assembly with no test project — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`. **A `Tests/` folder without its own `.asmdef` compiles INTO the assembly above it**, which drags NUnit into a runtime assembly and breaks the build — so that ask blocks the file rather than merely delaying it.
+- Structured project-owned test assemblies exist per-layer, all NUnit and all `defineConstraints: UNITY_INCLUDE_TESTS`: `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`), `Assets/Code/Services/Root/Tests` (`Services.Root.Tests.asmdef`). All of those are **EditMode**; `Assets/Code/Services/Game/Tests` (`Services.Game.Tests.asmdef`) is the one **PlayMode** assembly in the project — the bot corpus, see "Bots" above and that folder's own `README.md`. Copying an EditMode asmdef to make a PlayMode one silently loses `[UnityTest]`. `Services.Menu` is the only assembly with no test project — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`. **A `Tests/` folder without its own `.asmdef` compiles INTO the assembly above it**, which drags NUnit into a runtime assembly and breaks the build — so that ask blocks the file rather than merely delaying it.
 - **`Services.Shared.Tests` also carries the project-wide localization locks**, which is worth knowing before adding a reference to it: `LocalizationCoverageTests` reads files only, `LocalizationTableTests` opens the string table and calls `Services.Editor`'s own audits. That assembly is `includePlatforms: ["Editor"]` and references `Unity.Localization`/`Unity.Localization.Editor`/`Services.Editor` for exactly that — added through the AssemblyBuilder asset, never by hand. See `Assets/Code/Services/Shared/CLAUDE.md` and `Assets/Addressables/CLAUDE.md`.
 - `Assets/Code/Test/` contains ad-hoc manual/PlayMode test scripts (no asmdef, compiled into the default assembly) — not an automated suite.
 - Submodule plugins ship their own tests (`BulletHeroSDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
@@ -713,6 +771,9 @@ run_tests(mode: "EditMode",
 
 The assemblies to pick from: `Shared.Tests`, `Core.Tests`, `GamePlayer.Tests`, `GameEditor.Tests`,
 `Services.Shared.Tests`, `Services.GameEditor.Tests`, `Services.Root.Tests`, `BulletHeroSDK.Tests`.
+**`Services.Game.Tests` is not on that list on purpose** — it is PlayMode, every case is `5_extreme`,
+and one run plays whole levels end to end. It is the bot corpus; run it deliberately, in a ParrelSync
+clone, and read `Assets/Code/Services/Game/Tests/README.md` first.
 
 That is seconds; the same assemblies at every difficulty is minutes, almost all of it in a handful
 of `Hard`/`Extreme` fixtures — the AfterBeat corpus, the serialization budgets, packaging and crypto

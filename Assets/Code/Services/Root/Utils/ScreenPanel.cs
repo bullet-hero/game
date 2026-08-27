@@ -4,13 +4,25 @@ using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Utils
 {
-    /// <summary> A screen's <see cref="PanelRenderer"/> plus the root element of its loaded tree. </summary>
+    /// <summary> The app's one <see cref="PanelRenderer"/> plus the root element of its loaded tree. </summary>
     public sealed class ScreenPanel
     {
-        /// <summary> The component that renders this screen's panel. </summary>
+        // The two halves of `Root.uxml`, named here because a screen has to find the first one and
+        // nothing may reorder them: everything a `ViewLayer` adds goes into the screen host, every
+        // surface that must stay above a screen sits in the overlay host AFTER it. `AutoSorting`
+        // brings a shown view to the front of its OWN parent, so a screen can never rise above the
+        // loading indicator or the error window while the two hosts are siblings in this order.
+
+        /// <summary> Where a screen's <see cref="SimpleUITK.ViewLayer"/> is added. </summary>
+        public const string ScreenHostName = "screen-host";
+
+        /// <summary> Where the surfaces that outlive every screen live. </summary>
+        public const string OverlayHostName = "overlay-host";
+
+        /// <summary> The component that renders the app's panel. </summary>
         public PanelRenderer Renderer { get; }
 
-        /// <summary> The root of the tree loaded from the screen's own `.uxml`. </summary>
+        /// <summary> The root of the tree loaded from `Root.uxml`. </summary>
         public VisualElement Root { get; private set; }
 
         private bool _built;
@@ -21,7 +33,7 @@ namespace BH.Services.Root.Utils
             renderer.RegisterUIReloadCallback(OnUIReload);
         }
 
-        /// <summary> Called once the screen's container has been built against <see cref="Root"/>. </summary>
+        /// <summary> Called once the root container has been built against <see cref="Root"/>. </summary>
         public void MarkBuilt() => _built = true;
 
         // Reloads BEFORE the container is built are ordinary startup traffic (the tree is built once and
@@ -37,9 +49,9 @@ namespace BH.Services.Root.Utils
 
             if (!_built) return;
 
-            BHLogger.LogWarning("UI reloaded after the screen was built - every view registered in this " +
-                                "screen's container still points at the previous tree. Reopen the screen.",
-                renderer, nameof(ScreenPanel));
+            BHLogger.LogWarning("UI reloaded after the root container was built - every view in the app " +
+                                "still points at the previous tree, and no screen can recover from it. " +
+                                "Restart play mode.", renderer, nameof(ScreenPanel));
         }
     }
 }

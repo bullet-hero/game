@@ -195,6 +195,26 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   template-inner id can collide with an unrelated level object's, and resyncing against the template
   would overwrite *that* object's verdict with a reading taken from a different object. A template
   edit reaches the canvas through `PrefabMaterializer.Resync` instead.
+- **`ResourceMetaSync`** — keeps `LevelMeta.ResourcesMeta` in step with the level's own resource
+  dictionaries when a resource is imported. A record is created **at import**, not left for the
+  author to add later, because that is the only moment the content hash can be taken at all: the
+  bytes are in hand exactly once, and nothing downstream can recover them from a resource that has
+  since moved, been re-encoded, or vanished behind a dead URL. The record it creates is deliberately
+  EMPTY apart from its identity and hash (license `NoSpecified`, no authors, no url) — an honest
+  description of what is known one click after a file picker, which a publish profile then refuses
+  until the author fills it in.
+- **`LicenseInfoSettings`** (folder root) + **`Composites/Values/LicenseValueView`** — the
+  authoring side of attribution. **Where a licence can be READ is not something the format knows**:
+  `TypicalLicenseType` is an identity the level file stores, while the address of the text behind it
+  is presentation — it changes when a steward moves their site and belongs to no level — so it
+  lives beside the editor rather than in the SDK, the same split `EditorSettings` already makes
+  against `LevelRules`. Those addresses used to be the enum's own `///` comments, which is exactly
+  the problem this replaces: a url in a doc comment is readable by a developer holding the source
+  and by nobody else, so an author picking "CC BY-NC-SA 4.0" had no way to find out what they were
+  agreeing to. `LicenseValueView` is an ordinary `IValueView<ILicense>` (NoSpecified / Typical /
+  Custom) that queries pre-existing named elements off whatever root it is handed, so the level's
+  own licence block and the per-resource one are one piece of code against two pieces of markup.
+  `docs/LICENSING-STRATEGY.md` is the wider record.
 - **`LevelSnapshotOperation`** — the whole-aggregate swap: `Init(before, after, beforeMeta, afterMeta)`
   and a `Redo`/`Undo` pair that runs `StateBuilder.RemoveLevel` → `LevelSnapshotUtils.Apply` (level and
   meta together) → `StateBuilder.AddLevel`. Two leaves, `OpLevelFixRules` and `OpLevelRawEdit`, and
@@ -467,6 +487,11 @@ policy lives with the thing that owns a frame, and every decision in it is testa
     `ChangeEvent` escapes, so the typed value never reaches us and there would be nothing to report.
     `SetValueWithoutNotify` shows the model's value untouched, out of range included — an existing
     level's bad number is not an edit the author just made.
+  - `ValueFieldClamp` — the same clamp funnel for the OTHER shape: a `Composites/Values/*ValueView`
+    edits a polymorphic SDK value through a template's named `FloatField`s, so it cannot use
+    `BoundedFieldRow` (which builds its own controls). Read the field, run it through
+    `ValueClampReporter`, put the result back. Kept out of `ValueClampReporter` itself so that type
+    stays free of `UnityEngine.UIElements` and therefore testable outside a live panel.
 - **`Composites/Fields/MixedValue.cs` / `MixedValueUI.cs`, `Composites/Values/IMixedAware.cs`** —
   "the selected targets disagree about this field". `MixedValue` is pure comparison
   (`TryGetCommon`/`AllEqual`/`Mask`, covered by `Tests/MixedValueTests`); `MixedValueUI` is the one

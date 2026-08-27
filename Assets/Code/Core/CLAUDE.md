@@ -70,6 +70,21 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `EffectPropertyType`, `FrameData`, `LevelMetaInfo`, `ResourceContext`, `ThemeMatrix` (the
   `[StructLayout(Explicit)]` fixed-buffer struct `ColorType.ThemeRef` resolves against, one per
   `ThemeId`, held in `ThemesGroup.Matrices`), `TimeData`.
+  `ProtectedEnvelope` (`ProtectedLoadResult` — why reading a possibly-protected document ended the
+  way it did; its `NeedsPassphrase` arm is the one refusal a host answers by ASKING rather than by
+  reporting, since nobody is told they got a password wrong before they were asked for one).
+- **Models/Controls/** — the platform half of the control system: `PlatformKind`,
+  `InputPlatformRules`, `ControlDeviceMask`. `PlatformKind` is deliberately COARSER than a per-OS
+  enum — what changes a control default is how the machine is HELD, not which kernel it runs, so a
+  desktop and a laptop are one kind while a console and a handheld console are not (Console and XR
+  are declared before anything ships on them, so the tables have somewhere to grow rather than a
+  switch falling through to Desktop). `InputPlatformRules` is **the only place a per-platform input
+  decision is written down**, and every member takes the platform as an ARGUMENT rather than reading
+  `Application`/`SystemInfo` inside — the same shape as `LevelPlayerSettings.GetRenderScale(bool
+  isMobile)`, and what makes the tables testable with no device attached. Two gates decide whether a
+  device may drive the avatar and conflating them is the mistake to avoid: **Permitted** is static,
+  per platform, and lives here; **Present** is runtime, per device, and lives in each driver's
+  `IsPresent` (`Services.Shared`'s `Controls/`).
 - **Models/Groups/** — the `LevelState` sub-structs, one per data domain (see "Groups" below).
   Most are `unmanaged` because a job takes them whole; `TextsGroup`/`CurvesGroup` are the two managed
   ones, holding the level data no job reads.
@@ -159,6 +174,25 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   JPEG's header states, read without decoding), `TextureLoadPlanner` (author's `TextureKind` x
   player's `TexturesGraphicsSettings` x device -> one `TextureLoadPlan`) and `TextureDecoder`
   (executes it: decode, repack, resize, mips, compress, drop the CPU copy).
+  - **`CursorResolver`** turns one frame of device input into a WORLD-space cursor target, as pure
+    math with no engine state — which is what lets the whole device x mode matrix be tested with
+    nothing attached. Two spaces meet here and mixing them up is the mistake to avoid: a sample is
+    NORMALIZED to the camera rect (so a mouse, a stick and a tilt arrive comparable and a level plays
+    the same on any screen), a target is in WORLD units rotated and scaled by the camera. Nothing in
+    between is ever stored in pixels. Clamping the result into the camera is deliberately NOT done
+    here — the project already has one place for that.
+  - **`FrameDurationMath`** answers "how long is this level, really". `FrameDuration` is a COUNT, so
+    the last legal frame is `FrameDuration - 1`, and a `FrameSpan`'s `EndFrame` is already the
+    boundary after its last frame — which is why fitting content takes the largest `EndFrame`
+    as-is while level-global keyframes still need the `+1` (a keyframe IS a frame, not a boundary).
+    Per-object keyframes are deliberately not scanned: their `Frame` is LOCAL to the owning object,
+    so the object's own span already bounds them.
+  - **`ObjectSplitMath`** — where an object sits relative to a cut frame (`SplitSide`), for the
+    editor's blade.
+  - **`AntiAliasingModeUtils`** — the enum-to-URP mapping behind `UserSettings.Graphics
+    .AntiAliasing`; see root CLAUDE.md's anti-aliasing entry for why the offered set is MSAA and
+    FXAA and nothing else.
+
   - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
     `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
     object's immediate parent *everywhere*, so anything that needs a real draw order must sum the

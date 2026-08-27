@@ -4,6 +4,7 @@ using System.Linq;
 using BH.Core.Utils;
 using BH.GamePlayer.Bots.Reflex;
 using BH.SDK.Models;
+using BH.SDK.Models.Enums.Settings;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -80,6 +81,19 @@ namespace BH.Services.Game.Tests
         /// <summary> The seeds every level is played at. Any values; they only have to be fixed. </summary>
         public static readonly int[] Seeds = { 1234, 8675309, 20260826 };
 
+        // THE BOT IS THE THIRD AXIS, AND IT SHIPS WITH ONE ENTRY ON PURPOSE. The harness was never
+        // reflex-specific - a case is a level and a seed, and the pass criterion is one hit - but a
+        // corpus run is `5_extreme`, takes as many ticks as the levels take frames, and CANNOT BE
+        // INTERRUPTED once started. So adding a kind here multiplies a thirty-minute run rather than
+        // adding a test, and that is the author's call to make rather than the default.
+        //
+        // To measure the warm bot: add BotKind.Warm to this array. Note what it costs beyond the
+        // playing - every case then also BAKES, which is a second whole pass over the level before a
+        // single frame of it is played.
+
+        /// <summary> The bots every level is played by. </summary>
+        public static readonly BotKind[] Bots = { BotKind.Reflex };
+
         /// <summary> One case per level folder and seed, or a single sentinel while the corpus is
         /// empty. For anything that plays the level; see <see cref="Levels"/> for anything that only
         /// opens it. </summary>
@@ -89,15 +103,19 @@ namespace BH.Services.Game.Tests
 
             if (levels.Length == 0)
             {
-                yield return new TestCaseData(BotCorpusCase.Empty, Seeds[0])
+                yield return new TestCaseData(BotCorpusCase.Empty, Seeds[0], Bots[0])
                     .SetName("(corpus is empty)").Returns(null);
                 yield break;
             }
 
             foreach (var level in levels)
             foreach (var seed in Seeds)
-                yield return new TestCaseData(new BotCorpusCase(level.Name, level.FullName), seed)
-                    .SetName($"{level.Name}@{seed}").Returns(null);
+            foreach (var bot in Bots)
+                yield return new TestCaseData(new BotCorpusCase(level.Name, level.FullName), seed, bot)
+                    .SetName(Bots.Length == 1
+                        ? $"{level.Name}@{seed}"
+                        : $"{level.Name}@{seed}/{bot}")
+                    .Returns(null);
         }
 
         // THE SEED IS THE BOT'S AXIS AND NOBODY ELSE'S. A test that only opens a level and measures

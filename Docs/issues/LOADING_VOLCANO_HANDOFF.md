@@ -10,6 +10,50 @@ third has now been falsified too; see §-1.
 
 ---
 
+## -3. The UNLOAD was quadratic, and the fix for it had been applied to a helper only, 2026-08-28
+
+Closing volcano cost about what opening it did - ~19 s - and the whole of that was one line.
+
+`LevelStateBuilder.RemoveObjectInstance` ended with `levelState.Ids.RemoveDefault(objectId)`, i.e.
+`Frame2Id.Remove`, which `NativeQuickIntervalTree` answers by scanning every interval it holds.
+That is the exact call `IdsGroup`'s teardown pair was written to keep out of the per-object loop:
+commit `2b369af` extracted `RemoveObjectInstance` out of `RemoveObject` and left the trailing
+`RemoveDefault` inside the extracted body, so `RemoveObjects` paid the scan per object, then called
+`RemoveDefaultKeepSpan` on a span that was already gone, then `ClearSpans` on an empty tree.
+`RemoveObject` (the editor's single-object delete) paid it twice.
+
+| | volcano |
+|---|---:|
+| objects | 19,341 |
+| interval comparisons, N^2/2 | ~1.9e8 |
+| boxes, 2 per comparison | ~3.7e8 (~9 GB of Boehm garbage per unload) |
+
+The boxing is the predicate itself: `RemoveAll`'s `static (interval, val) => Equals(interval.Value,
+val)` resolves to `object.Equals(object, object)` because `TValue` is constrained `unmanaged` and
+nothing more, so both ObjectIds box on every comparison. That is upstream
+(`vertoker.UnityIntervalTree`) and still stands - `where TValue : unmanaged, IEquatable<TValue>` or
+an `EqualityComparer<TValue>.Default` is the fix, and it belongs in that repo.
+
+### Why the regression test did not see it
+
+`Core.Tests`' `IdsGroupTeardownTests` called `RemoveDefaultKeepSpan`/`ClearSpans` **directly** - it
+asserted what the teardown was meant to do, not what `RemoveObjects` does - and stayed green through
+the whole regression. It drives the real `LevelStateBuilder.RemoveObjects` now (`RemoveObjects` is
+`internal`, `Core/AssemblyInfo.cs` opens it to `Core.Tests`), against a hand-built `LevelState`
+holding only the two groups that loop touches.
+
+### Measured after the fix
+
+`Teardown_OfHeavyLevel_StaysWellUnderAFrameBudget`, 20,000 objects: **216 ms**, against tens of
+seconds before. Linear but not free - 280k removals across the fourteen maps a `RectObject` occupies,
+under the Editor's collection safety checks, plus one `NativeListedHashMap.Defragment` per map per
+30% of keys retired. The budget is 1000 ms so a slower machine does not read as a regression.
+
+**This changes nothing about #-2's memory story**: 216 ms of teardown is not where 22 GB went during
+a corpus RUN. It does remove one source of unload-time garbage from the picture.
+
+---
+
 ## -2. The load is not the expensive part any more — the RUN is, 2026-08-26
 
 volcano now passes the corpus. The editor it passed in did not survive being closed: it went down at

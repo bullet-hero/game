@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using BH.Services.Root.Models;
 using BH.Services.Shared.Progress;
 using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
 using VContainer.Unity;
@@ -19,6 +21,9 @@ namespace BH.Services.Root.Services
 
         private LifetimeScope _activeScope;
         private string _activeKey;
+
+        private readonly CancellationTokenSource _cts = new();
+        private bool _swapping;
 
         private readonly Subject<string> _onLoad = new();
         private readonly Subject<string> _onUnloaded = new();
@@ -41,63 +46,119 @@ namespace BH.Services.Root.Services
 
         // Dispose alone is too late on the way OUT of the app, and that is not the same failure the note
         // below describes. Disposing the root scope is driven by `LifetimeScope.OnDestroy`, which Unity
-        // runs while it is already tearing the scene down - by then the screen's `PanelRenderer` object
-        // may itself have been destroyed, its panel has released every element, and the ordering this
-        // class exists to guarantee has nothing left to guarantee. `Application.quitting` fires BEFORE
-        // any of that (it precedes OnApplicationQuit/OnDisable/OnDestroy), so the screen unloads against
-        // a live tree exactly as it does on an ordinary screen swap.
+        // runs while it is already tearing the scene down - by then the app's `PanelRenderer` object may
+        // itself have been destroyed, its panel has released every element, and the ordering this class
+        // exists to guarantee has nothing left to guarantee. `Application.quitting` fires BEFORE any of
+        // that (it precedes OnApplicationQuit/OnDisable/OnDestroy), so the screen unloads against a live
+        // tree exactly as it does on an ordinary screen swap.
         //
         // Unload is idempotent, so the Dispose that follows finds nothing to do and the normal
         // screen-swap path is untouched.
-        private void OnQuitting() => Unload();
+        private void OnQuitting()
+        {
+            _cts.Cancel();
+            Unload();
+        }
+
         // Unloading here is what gives the app a DETERMINISTIC teardown, and leaving it out is not a
-        // missing nicety - it breaks the screen's UI teardown outright. The screen's visual tree
-        // belongs to a `PanelRenderer` fed by the one shared `PanelSettings`, and `Services.Root`'s
+        // missing nicety - it breaks the screen's UI teardown outright. The app's visual tree belongs
+        // to one `PanelRenderer` fed by the shared `PanelSettings`, and `Services.Root`'s
         // `OverlayUIPanelService.Dispose` clears that asset's `targetTexture`, which makes UI Toolkit
         // release every element of the panel. VContainer disposes in reverse registration order, so
         // this service is torn down BEFORE that one - meaning the screen either unloads right here,
-        // while its tree is still alive, or it waits for Unity to destroy its GameObject on its own
-        // and `RootChildService.Dispose` then walks a released tree ("You can't modify a VisualElement
-        // after its resources are released", thrown once per view that touches its own elements).
+        // while the tree is still alive, or its views are disposed against a released one ("You can't
+        // modify a VisualElement after its resources are released", thrown once per view that touches
+        // its own elements).
         //
-        // Ordering it the other way round is not an option: the panel must have a target before the
-        // first screen is created from `Boot()`, which is why `OverlayUIPanelService` is registered
-        // first in the first place.
+        // Ordering it the other way round is not an option: the panel must have a target before it is
+        // built at all, which is why `RootScope` initializes `OverlayUIPanelService` by hand in `Awake`
+        // and hands the instance over here.
 
         /// <summary> Unloads the active screen before anything the panel depends on goes away. </summary>
         public void Dispose()
         {
             Application.quitting -= OnQuitting;
+
+            _cts.Cancel();
+            _cts.Dispose();
+
             Unload();
 
             _onLoad.Dispose();
             _onUnloaded.Dispose();
         }
 
-        public void Boot() => Load(_bootKey);
+        // NO LOADING SCREEN ON BOOT, and it is the one transition that genuinely has nothing to cover:
+        // there is no outgoing screen to tear down, the player is looking at the engine's own splash
+        // rather than at anything of ours, and the indicator would appear only to be replaced by the
+        // menu it was standing in for. Every other transition goes through `Load`, which raises it.
+        //
+        // Building the first screen directly also skips the frame wait `Load` takes, which would
+        // otherwise be added to the boot for no one to see.
 
+        /// <summary> Builds the first screen. </summary>
+        public void Boot() => Open(_bootKey);
+
+        // EVERY screen swap raises the loading screen, and the INCOMING screen's entry point is what
+        // lowers it (`LoadingScreenService.EndScreenLoad`) - see that method for why the pair is named
+        // rather than a `using`. Opening it here rather than at each call site is what makes both Play
+        // buttons and both exits out of a run covered without anyone opting in.
+        //
+        // THE SWAP WAITS FOR THE INDICATOR TO BE DRAWN, and that wait is the whole reason this is not a
+        // plain method any more. Raising the screen only sets `display` on an element; the frame that
+        // paints it is the next one. Tearing the outgoing screen down in the same call therefore ran the
+        // entire swap - which on the way out of a run is a whole level being disposed - inside the frame
+        // that had not drawn the indicator yet, and the player saw the old screen freeze and then the
+        // new one, with the loading screen appearing for the 40-50 ms left over at the end.
+        //
+        // Two frames rather than one, deliberately: one is the minimum that can work and leaves nothing
+        // for a dropped or long frame, and the cost is paid once per swap against a wait measured in
+        // hundreds of milliseconds.
+        private const int FramesToPaintLoadingScreen = 2;
+
+        /// <summary> Raises the loading screen on the CURRENT screen, then swaps to <paramref
+        /// name="key"/>; the incoming screen's entry point lowers it. </summary>
         public void Load(string key)
         {
-            if (_activeScope) Unload();
+            // A second request while the first is still waiting for its frames would tear the same
+            // screen down twice. Dropping it is the honest answer - the swap the player asked for is
+            // already happening, and the loading screen is already over the button they pressed.
+            if (_swapping) return;
 
-            // EVERY screen swap raises the loading screen, and the INCOMING screen's entry point is what
-            // lowers it (`LoadingScreenService.EndScreenLoad`) - see that method for why the pair is
-            // named rather than a `using`. Opening it here rather than at each call site is what makes
-            // the boot, both Play buttons and both exits out of a run covered without anyone opting in.
-            //
-            // It cannot cover everything: the old screen's panel is destroyed on the line above and the
-            // new one's is built one or more frames later (`RootChildLifetimeScope`), so for those few
-            // frames the loading screen has no panel to draw into either. Closing that would take a
-            // second `PanelRenderer`, which has no `sortingOrder` to put it on top of the screen's.
-            _loading.BeginScreenLoad();
+            Swap(key).Forget();
+        }
 
+        private async UniTaskVoid Swap(string key)
+        {
+            _swapping = true;
+
+            try
+            {
+                _loading.BeginScreenLoad();
+                await UniTask.DelayFrame(FramesToPaintLoadingScreen, PlayerLoopTiming.Update, _cts.Token);
+
+                Unload();
+                Open(key);
+            }
+            catch (OperationCanceledException)
+            {
+                // The app is going away mid-swap. Whatever was unloaded stays unloaded; building the
+                // incoming screen into a container that is being torn down is what must not happen.
+            }
+            finally
+            {
+                _swapping = false;
+            }
+        }
+
+        private void Open(string key)
+        {
             _activeKey = key;
             _onLoad.OnNext(_activeKey);
 
             var scopePrefab = _scopePrefabs[_activeKey];
             BHLogger.Log<ScopeManager>($"Load scope {scopePrefab.GetType().Name}");
-            var childScope = _rootScope.CreateChildFromPrefab(scopePrefab);
-            _activeScope = childScope;
+            _activeScope = _rootScope.CreateChildFromPrefab(scopePrefab);
         }
 
         public void Unload()

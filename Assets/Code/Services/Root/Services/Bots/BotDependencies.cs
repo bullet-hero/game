@@ -1,5 +1,6 @@
 using BH.GamePlayer;
 using BH.GamePlayer.Bots.Reflex;
+using BH.GamePlayer.Bots.Warm;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
@@ -26,11 +27,12 @@ namespace BH.Services.Root.Services.Bots
         public readonly LevelPlayer Player;
         public readonly LevelPlayerSettings PlayerSettings;
         public readonly ReflexBotSettings ReflexSettings;
+        public readonly WarmBotSettings WarmSettings;
         public readonly AvatarSettings AvatarSettings;
 
         public BotDependencies(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, ReflexBotSettings reflexSettings,
-            AvatarSettings avatarSettings)
+            WarmBotSettings warmSettings, AvatarSettings avatarSettings)
         {
             GameData = gameData;
             PlayData = playData;
@@ -38,6 +40,7 @@ namespace BH.Services.Root.Services.Bots
             Player = player;
             PlayerSettings = playerSettings;
             ReflexSettings = reflexSettings;
+            WarmSettings = warmSettings;
             AvatarSettings = avatarSettings;
         }
     }

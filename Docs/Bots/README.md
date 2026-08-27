@@ -6,7 +6,7 @@ true of **every** bot; each one has a file of its own beside it.
 | Bot | File | State |
 |---|---|---|
 | Reflex Bot v1 | [REFLEX_BOT.md](REFLEX_BOT.md) | plays |
-| Warm Bot v1 | [WARM_BOT.md](WARM_BOT.md) | registered, hands control back |
+| Warm Bot v1 | [WARM_BOT.md](WARM_BOT.md) | plays a route baked before the run |
 
 ---
 
@@ -193,7 +193,17 @@ seeds is the prerequisite for the next tuning pass.
 1. A member on `BotKind`, and its three localization strings (`enum_bot-kind_<name>` — a member
    without an entry fails `LocalizationTableTests`, so they ship together).
 2. A driver implementing `IBotDriver`, in `Services.Root/Services/Bots/`.
-3. One arm in `BotService.Resolve`.
+3. One arm in `BotService.CreateDriver`.
+
+**Optionally, a fourth thing: `IBotPrebake`.** A bot with work to do BEFORE the run — the warm bot's
+route bake — implements it too, and `BotService.PrepareAsync` type-checks for it. It is deliberately
+NOT on `IBotDriver`: putting `PrepareAsync` there would make the reflex bot implement an empty method
+to say it has nothing to prepare, and would invite the next bot to do work in a hook that exists
+rather than in one it needs. A kind that does not implement it costs one `is`.
+
+The one thing above that layer which knows about it is `Services.Game`'s `GameEntryPoint`, which gives
+the chosen kind its chance between the level being built and the game screen being shown — see
+[WARM_BOT.md](WARM_BOT.md) §6 for why there and nowhere else.
 
 Nothing above that changes. Both launch pickers, every avatar service and the corpus harness already
 speak `BotKind`. **The editor's toggle is not a fourth place to touch** — it answers whether, not

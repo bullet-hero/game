@@ -1,11 +1,22 @@
-﻿using BH.Core;
+﻿using System;
+using BH.Core;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.GamePlayer;
 using BH.GamePlayer.Bots.Reflex;
+using BH.GamePlayer.Bots.Warm;
 using BH.SDK.Serialization;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
+using BH.Services.Root.Utils;
+using BH.Services.Root.Views;
+using BH.Services.Root.Views.Controls;
+using BH.Services.Root.Views.Keybindings;
+using BH.Services.Root.ViewsUnmanaged;
+using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Utils;
+using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
@@ -37,9 +48,94 @@ namespace BH.Services.Root
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
         [SerializeField] private AvatarSettings _avatarSettings;
-        [FormerlySerializedAs("_botSettings")]
-        [SerializeField] private ReflexBotSettings _reflexBotSettings;
+
+        [FormerlySerializedAs("_botSettings")] [SerializeField]
+        private ReflexBotSettings _reflexBotSettings;
+
+        [SerializeField] private WarmBotSettings _warmBotSettings;
         [SerializeField] private BuildSpec _buildSpec;
+        [SerializeField] private VisualTreeAsset _rootAsset;
+
+        private ScreenPanel _panel;
+        private OverlayUIPanelService _overlayPanel;
+
+        // ONE PANEL FOR THE WHOLE APP, BUILT BEFORE ANYTHING ELSE IS. Every screen used to own a
+        // `PanelRenderer` and wait for UI Toolkit to hand it a tree; a screen swap therefore destroyed
+        // one panel and waited frames for the next, and in that gap there was nowhere to draw a loading
+        // indicator - a black screen no service could cover. The panel is built here instead, once, and
+        // a screen is a subtree inside it (`SimpleUITK`'s `ViewLayer`).
+        //
+        // The wait did not disappear, it moved: `PanelRenderer` (which replaced the deprecated
+        // `UIDocument` in Unity 6.5) builds its tree when UI Toolkit processes the component's dirty
+        // flag, not inside `Awake`, and `rootVisualElement` is internal - a reload callback is the only
+        // way in. So this scope stops auto-running, waits for the root ONCE PER SESSION and builds
+        // itself, which is why `RootEntryPoint` (and with it `ScopeManager.Boot`) starts a frame or two
+        // into the run.
+        //
+        // ORDER INSIDE `Awake` IS LOAD-BEARING: the panel's target texture must exist before the
+        // component does, or the panel spends its first frames rendering into nothing. That is why
+        // `OverlayUIPanelService` is constructed and initialized by hand here rather than being left to
+        // the container, and handed over as an instance afterwards (its `Initialize` is idempotent).
+
+        /// <summary> A budget, not a timeout: a panel that has no tree after this many frames is broken
+        /// rather than slow, and one error line is better than a game that never boots. </summary>
+        private const int PanelReadyFrameBudget = 600;
+
+        protected override void Awake()
+        {
+            autoRun = false;
+            base.Awake();
+
+            BuildWhenPanelReady().Forget();
+        }
+
+        private async UniTaskVoid BuildWhenPanelReady()
+        {
+            _overlayPanel = new OverlayUIPanelService(_panelSettings);
+            _overlayPanel.Initialize();
+
+            _panel = CreatePanel();
+
+            try
+            {
+                for (var frame = 0; _panel.Root == null; frame++)
+                {
+                    if (frame > PanelReadyFrameBudget)
+                    {
+                        BHLogger.LogError("The root panel never received its visual tree, so no screen " +
+                                          "can be built. Check that RootScope's root asset and panel settings " +
+                                          "are both assigned.", this, nameof(RootScope));
+                        return;
+                    }
+
+                    await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate, destroyCancellationToken);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            Build();
+
+            _panel.MarkBuilt();
+        }
+
+        private ScreenPanel CreatePanel()
+        {
+            var go = new GameObject(nameof(PanelRenderer));
+            go.transform.SetParent(transform, false);
+
+            var renderer = go.AddComponent<PanelRenderer>();
+
+            // Asset first, settings second, and the order is not cosmetic: the asset's setter only marks
+            // the component dirty, while the panel-settings setter is what builds the tree - so assigning
+            // them the other way round builds an empty tree first and rebuilds it on the next update.
+            renderer.visualTreeAsset = _rootAsset;
+            renderer.panelSettings = _panelSettings;
+
+            return new ScreenPanel(renderer);
+        }
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -62,6 +158,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_gameResources);
             builder.RegisterInstance(_avatarSettings);
             builder.RegisterInstance(_reflexBotSettings);
+            builder.RegisterInstance(_warmBotSettings);
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 
@@ -134,13 +231,17 @@ namespace BH.Services.Root
 
             builder.RegisterInstance(gameData).AsSelf();
 
-            // Before ScopeManager on purpose: the first screen is created from its Boot(), and the panel
-            // it builds must already have a target texture to render into (see OverlayUIPanelService).
-            builder.Register<OverlayUIPanelService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            // Already constructed and initialized in Awake, before the PanelRenderer existed - handed
+            // over rather than built here, since the container is what runs after the panel, not
+            // before it (see the note on Awake).
+            builder.RegisterInstance(_overlayPanel).AsSelf().AsImplementedInterfaces();
+            builder.RegisterInstance(_panel).AsSelf();
 
-            // Root-lifetime because it outlives every screen: each one registers its own panel root
-            // with it on build and unregisters on unload (see RootChildService).
+            // Root-lifetime because there is one panel: it registers that panel's root once, and every
+            // screen added into it inherits the walk (see RootViewsService).
             builder.Register<SafeAreaService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            ConfigureSharedUI(builder, _panel.Root);
 
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<CameraColorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
@@ -167,6 +268,58 @@ namespace BH.Services.Root
             builder.Register<HintService>(Lifetime.Singleton).AsSelf();
 
             builder.Register<RootEntryPoint>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+        }
+
+        // EVERY SCREEN'S UI THAT IS NOT ANY ONE SCREEN'S. All of this used to be registered three times
+        // over - once per screen scope - against three copies of the same markup in `MenuRoot.uxml`,
+        // `GameRoot.uxml` and `EditorRoot.uxml`. One panel means one copy, and one copy means the
+        // Settings the pause menu opens is the very same object the main menu opens.
+        //
+        // The loading screen is the reason the arrangement is worth having at all: it is the one surface
+        // that must be up WHILE a screen is being swapped, so it cannot belong to either screen.
+        private static void ConfigureSharedUI(IContainerBuilder builder, VisualElement root)
+        {
+            // App-wide now that the panel is: the screen it answers for is state it is told about
+            // (`SetContext`), pushed by each screen's own `RootChildService` as it loads. `Global` is
+            // what it resolves at rest, which is also what it is between two screens.
+            builder.Register<KeybindingsService>(Lifetime.Singleton)
+                .WithParameter(ShortcutContext.Global)
+                .WithParameter(root)
+                .AsImplementedInterfaces().AsSelf();
+
+            // The Controls tab's panels: each is its own .uxml and its own unmanaged view, adopted by
+            // SettingsView (and the device panel adopts the six device ones plus the shared gamepad block).
+            builder.RegisterViewUnmanaged<ControlsActiveView>(root, "controls-active-summary");
+            builder.RegisterViewUnmanaged<ControlsCommonView>(root, "controls-common");
+            builder.RegisterViewUnmanaged<ControlsPriorityView>(root, "controls-priority");
+            builder.RegisterViewUnmanaged<ControlsKeyboardMouseView>(root, "controls-keyboard-mouse-group");
+            builder.RegisterViewUnmanaged<ControlsTouchscreenView>(root, "controls-touchscreen-group");
+            builder.RegisterViewUnmanaged<ControlsGamepadView>(root, "controls-gamepad-group");
+            builder.RegisterViewUnmanaged<ControlsDeviceGyroView>(root, "controls-device-gyro-group");
+            builder.RegisterViewUnmanaged<ControlsUnsupportedView>(root, "controls-unsupported");
+            builder.RegisterViewUnmanaged<ControlsDeviceView>(root, "controls-device-panel");
+
+            // Its rows are built from ShortcutCatalog, so the .uxml carries the containers only - and
+            // the catalog is the whole catalog, not this screen's slice of it, which is what makes one
+            // instance for the session correct.
+            builder.RegisterViewUnmanaged<KeybindingsView>(root, "keybindings-panel");
+
+            builder.RegisterView<SettingsView>(root, "settings-screen");
+            builder.RegisterView<ErrorView>(root, "error-screen");
+
+            // A diagnostics readout, a loading indicator and a help affordance missing from the one
+            // screen being diagnosed, loaded or learned is the worst place for them to be missing - so
+            // they live in the panel every screen is drawn into rather than in any screen.
+            //
+            // HintRouter is what makes a `?` work anywhere without any view opting in: it listens on the
+            // panel root, which every screen and every modal is a descendant of.
+            builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
+            builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
+            builder.RegisterViewUnmanaged<HintWindowView>(root, "hint-window-view");
+            builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
+            builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            builder.Register<RootViewsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
     }
 }
