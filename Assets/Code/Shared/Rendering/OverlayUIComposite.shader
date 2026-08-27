@@ -1,8 +1,13 @@
-// Composites the UI Toolkit panel texture over the finished frame. Two passes, not one, because
-// whether UI Toolkit leaves premultiplied or straight alpha in a target texture is not documented
-// anywhere and shows up only as a wrong edge (a dark halo around text for the wrong choice). The
-// feature picks the pass; premultiplied is the default, since drawing with standard blending into a
-// cleared transparent target produces premultiplied content.
+// Composites the UI Toolkit panel texture over the finished frame. Two composite passes, not one,
+// because whether UI Toolkit leaves premultiplied or straight alpha in a target texture is not
+// documented anywhere and shows up only as a wrong edge (a dark halo around text for the wrong
+// choice). The feature picks the pass; premultiplied is the default, since drawing with standard
+// blending into a cleared transparent target produces premultiplied content.
+//
+// The third pass paints the letterbox bars, and it samples nothing at all - the feature draws it once
+// per bar with the viewport set to that bar, so the geometry IS the mask and no rect has to be
+// reasoned about in UV space (where the platform's UV origin would have to be resolved a second
+// time). See LetterboxRects for why the bars need painting rather than clearing.
 Shader "Hidden/BH/OverlayUIComposite"
 {
     SubShader
@@ -49,6 +54,26 @@ Shader "Hidden/BH/OverlayUIComposite"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, input.texcoord);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "LetterboxFill"
+            Blend Off
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return half4(0.0h, 0.0h, 0.0h, 1.0h);
             }
             ENDHLSL
         }

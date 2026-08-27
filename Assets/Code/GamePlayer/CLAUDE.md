@@ -255,12 +255,20 @@ a literal value, resolved against this matrix by index. This is why all three jo
     of that arithmetic certifies a route the game will not actually fly. Its three value types
     (`AvatarStepState`/`Speeds`/`Result`) are in `Models/`.
 - **Bots/** — `Reflex/` (the lookahead, its five jobs, its tunables and the pure math they share)
-  and `Warm/` (the whole-level route bake: `WarmBake`'s four sliced phases, `PropagateWarmLayerJob`,
+  and `Warm/` (the whole-level route bake: `WarmBake`'s five sliced phases, `PropagateWarmLayerJob`,
   its tunables and its own math). Nothing in the simulation core references either (see the sections
   below). The two share the clearance field verbatim - `Warm` schedules `RasterizeClearanceGridJob`
   and reads `ReflexMath` rather than restating any of it, because two bots planning against two
   subtly different fields is how one of them ends up wrong in a way nobody can reproduce in the
   other.
+  - **A PLANNING SLOT MUST BE LONG ENOUGH TO CROSS A GRID CELL, and getting that wrong froze the bot
+    completely.** The warm bot's layer transition may only step to a cell the avatar could reach
+    inside one slot; below one cell of walking the only reachable cell is the one it stands in, so
+    the plan is correct, produces a route of identical waypoints, and reads on screen as the bot
+    standing still rather than as a bug. Cameras here are tens of world units across - weathergirl's
+    is 107, so a 64-cell grid has cells of 1.67 while a two-frame slot covers 0.33. The stride is
+    therefore RESOLVED from the level's own camera (`WarmMath.StrideForCell`, fed by `WarmBake`'s
+    calibration phase), never authored; `WarmBotSettings.PreferredStride` is a floor.
 - **Tests/** — `GamePlayer.Tests.asmdef`, EditMode/NUnit, ~25 fixtures. The core four:
   `TrackTimeControlTests` (the audio sync decision struct — see `AudioProvider` below),
   `LevelPlayerMathTests` (`LevelPlayerMath.FindMatchIndexes`, including the regression case below),

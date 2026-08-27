@@ -86,7 +86,11 @@ namespace BH.Services.Game.Tests
         // them in six seconds and was declared hung while it was still reading its own file.
 
         /// <summary> How long to wait for a scope or a level to come up. </summary>
-        private const float SetupSeconds = 180f;
+        // REAL SECONDS, AND GENEROUS BECAUSE A BOT MAY HAVE WORK TO DO BEFORE THE RUN. The warm
+        // bot bakes a route first - two whole passes over the level - and that happens inside the
+        // window this bounds. It is a ceiling on a hang, not a budget anything is tuned against; the
+        // per-case [Timeout] is what actually bounds the test.
+        private const float SetupSeconds = 900f;
 
         /// <summary> Slack on top of the level's own length before the run is called hung. </summary>
         private const int OverrunFrameBudget = 600;
@@ -330,8 +334,8 @@ namespace BH.Services.Game.Tests
                 if (warnings != null) TestContext.WriteLine(warnings);
 
                 if (hits.Count > 0)
-                    Assert.Fail(Report(level, seed, hits, firstTail, gameData, playerService,
-                        botService.Reflex, trace));
+                    Assert.Fail(Report(level, seed, bot, hits, firstTail, gameData, playerService,
+                        botService.Reflex, botService.Warm, trace));
 
                 Assert.Less(trace.Ticks, budget,
                     $"'{level.Name}' never finished - the run was cut off at its frame budget");
@@ -360,16 +364,17 @@ namespace BH.Services.Game.Tests
         // rasterizer bug that was not there. `SecondsToImpact` is the avatar's OWN cell, and zero on
         // it means the bot knew perfectly well and its escape was simply too slow.
 
-        private static string Report(in BotCorpusCase level, int seed, List<BotHit> hits,
-            string firstTail, GameData gameData, PlayerService playerService, ReflexBotDriver reflex,
-            BotRunTrace trace)
+        private static string Report(in BotCorpusCase level, int seed, BotKind bot,
+            List<BotHit> hits, string firstTail, GameData gameData, PlayerService playerService,
+            ReflexBotDriver reflex, WarmBotDriver warm, BotRunTrace trace)
         {
             var lookahead = reflex is { HasLookahead: true } ? reflex.Lookahead : null;
             var hit = hits[0];
             var name = ObjectName(gameData, hit.ObjectId);
 
             var report = new StringBuilder();
-            report.AppendLine($"BOT WAS HIT {hits.Count} TIME(S) on corpus level '{level.Name}'");
+            report.AppendLine($"{bot} BOT WAS HIT {hits.Count} TIME(S) on corpus level " +
+                              $"'{level.Name}'");
             report.AppendLine($"  hits      {hits.Count} over {trace.Ticks} ticks - THE NUMBER TO " +
                               "COMPARE BUILDS ON; the first-hit frame below is one sample of a " +
                               "chaotic run and moves under changes that are neutral");
@@ -402,7 +407,40 @@ namespace BH.Services.Game.Tests
                                   $"raster {lookahead.RasterizeMs:0.00} ms  " +
                                   $"decide {lookahead.DecideMs:0.00} ms");
 
-            report.AppendLine($"  repro     Menu -> '{level.Name}' -> Auto ON, seed {seed}, " +
+            // WHAT THE WARM BOT'S FAILURE ACTUALLY NEEDS, and the reflex columns above cannot
+            // say any of it - they read as zeros on a warm run, which is honest but useless. The
+            // pair that matters is PLAN hits against VERIFIED hits: the bake already replayed this
+            // route against this narrowphase and said what it expected, so a run that was hit more
+            // often than the bake predicted is a FOLLOWER problem (the route was fine and the avatar
+            // did not fly it), while one hit exactly as often is a PLAN problem (the route was never
+            // clean and the bake said so). Nothing else separates those two, and they have opposite
+            // fixes.
+            var route = warm == null ? null : warm.Route;
+            if (route != null)
+            {
+                report.AppendLine();
+                report.AppendLine($"WARM ROUTE for '{level.Name}'");
+                report.AppendLine($"  outcome   {warm.Outcome}, {route.Count} waypoints, " +
+                                  $"key {route.Key}");
+                report.AppendLine($"  bake      {route.Report}");
+                report.AppendLine($"  read as   plan {route.Report.PlanHits} / verified " +
+                                  $"{route.Report.VerifiedHits} / actual {hits.Count} - " +
+                                  "verified below actual means the FOLLOWER drifted off a route the " +
+                                  "bake had already flown clean; verified at or above it means the " +
+                                  "PLAN never had a clean line and knew it");
+
+                if (route.TryGetPosition(hit.Frame, out var planned))
+                    report.AppendLine($"  at impact route wanted {planned}, avatar was at " +
+                                      $"{hit.AvatarPosition}");
+            }
+            else if (bot == BotKind.Warm)
+            {
+                report.AppendLine();
+                report.AppendLine("WARM ROUTE: none - the bake produced nothing, so the bot declined " +
+                                  "every frame and this run measured the PLAYER's own (absent) input");
+            }
+
+            report.AppendLine($"  repro     Menu -> '{level.Name}' -> Bot {bot}, seed {seed}, " +
                               $"speed 1.0; watch around frame {hit.Frame}");
 
             report.AppendLine();

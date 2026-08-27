@@ -67,6 +67,35 @@ namespace BH.GamePlayer.Bots.Warm
         /// slack is there so a plan cannot buy one hit with a hundred uncomfortable slots. </summary>
         [SerializeField, Min(1f)] private float _hitPenalty = 100000f;
 
+        // GRACE - WHAT THE PLAN DOES WHEN NOTHING IS HAPPENING. Comfort is a CEILING, so in an open
+        // stretch every reachable cell costs exactly the same and the plan has nothing to choose
+        // between them; without these three it picks whichever the scan reached first, which is a
+        // corner, and the bot reads as standing still for most of a level.
+        //
+        // ALL THREE ARE TIE-BREAKS AND MUST STAY SMALLER THAN THE SMALLEST REAL DISCOMFORT. Their sum
+        // is bounded by WarmMath.GraceCeiling; against a comfort deficit of a couple of world units
+        // that leaves about an order of magnitude of headroom, and against a hit, five.
+
+        [Header("Grace")]
+
+        /// <summary> How much room beyond comfort is still worth preferring, per world unit of
+        /// clearance. What makes a route drift off a wall before the wall becomes dangerous. </summary>
+        [SerializeField, Range(0f, 0.5f)] private float _opennessWeight = 0.02f;
+
+        /// <summary> How much a good place in the frame is worth. The same term the reflex bot
+        /// carries, for the same reason: the middle of the frame has the most ways out of it. </summary>
+        [SerializeField, Range(0f, 1f)] private float _cameraBiasWeight = 0.15f;
+
+        /// <summary> Where in the frame that is, as a fraction from centre to edge. </summary>
+        [SerializeField, Range(0f, 1f)] private float _cameraSweetSpot = 0.5f;
+
+        /// <summary> How far a slow drift may pull the route. Hashed from the level's own seed, so it
+        /// replays exactly - this is movement rather than randomness. </summary>
+        [SerializeField, Range(0f, 1f)] private float _wanderWeight = 0.1f;
+
+        /// <summary> How long that drift takes to turn, in level seconds. </summary>
+        [SerializeField, Min(0.1f)] private float _wanderPeriod = 2.5f;
+
         [Header("Budget")]
 
         /// <summary> How much memory the grids and the cost field may take together. A level that
@@ -80,14 +109,29 @@ namespace BH.GamePlayer.Bots.Warm
         /// actually play. </summary>
         [SerializeField, Range(1, MaxStride)] private int _verifyStride = 1;
 
-        /// <summary> Slots before a verified hit the repair pass re-plans from. </summary>
+        /// <summary> Slots before a verified hit the FIRST hypothesis re-plans from. Each further
+        /// hypothesis reaches this much further back again, because a hit is usually caused by a
+        /// decision taken well before it - so looking wider is what makes the next attempt a
+        /// different question rather than the same one asked twice. </summary>
         [SerializeField, Range(0, 512)] private int _repairSlotsBefore = 60;
+
+        /// <summary> How far back the widening may go. The window's memory and its wall clock are both
+        /// bounded by this, and so is how much of the level one hit is allowed to re-plan. </summary>
+        [SerializeField, Range(0, 2048)] private int _repairSlotsBeforeMax = 360;
 
         /// <summary> Slots after it the repair pass re-plans to. </summary>
         [SerializeField, Range(0, 512)] private int _repairSlotsAfter = 30;
 
-        /// <summary> How many times a window may be re-planned before the bake keeps what it has. </summary>
+        /// <summary> How many DIFFERENT hypotheses a window may be tried with before the bake keeps
+        /// the best one it found. Each reaches further back and plans differently - it is not a retry
+        /// of the same computation, which would produce the same answer. </summary>
         [SerializeField, Range(0, 8)] private int _maxRepairPasses = 3;
+
+        /// <summary> How long one window may be worked on, in milliseconds of bake time, before the
+        /// bake keeps the best hypothesis so far and moves on. This is the ceiling on how long the
+        /// loading screen can sit at one place: without it a dense section holds the playhead for as
+        /// long as its hypotheses keep failing. </summary>
+        [SerializeField, Range(100, 30000)] private int _repairWindowMs = 2000;
 
         /// <summary> Whether the repair pass may spend the dash. It is deliberately not available to
         /// the main plan: a dash cooldown is a state dimension, and multiplying every layer of a
@@ -115,11 +159,19 @@ namespace BH.GamePlayer.Bots.Warm
                 math.max(_samplingMarginRadii, 0f),
                 math.max(_comfortRadii, 0f),
                 math.max(_hitPenalty, 1f),
+                math.max(_opennessWeight, 0f),
+                math.max(_cameraBiasWeight, 0f),
+                math.saturate(_cameraSweetSpot),
+                math.max(_wanderWeight, 0f),
+                math.max(_wanderPeriod, 0.1f),
                 math.clamp(_maxMemoryMb, 16, 1024),
                 math.clamp(_verifyStride, 1, MaxStride),
                 math.clamp(_repairSlotsBefore, 0, 512),
+                math.max(math.clamp(_repairSlotsBeforeMax, 0, 2048),
+                    math.clamp(_repairSlotsBefore, 0, 512)),
                 math.clamp(_repairSlotsAfter, 0, 512),
                 math.clamp(_maxRepairPasses, 0, 8),
+                math.clamp(_repairWindowMs, 100, 30000),
                 _repairWithDash,
                 _diagnostics);
         }

@@ -316,7 +316,10 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   game-defined resources, creates/disposes `GameData.LevelState`) and **level**
   (`InitLevel`/`DisposeLevel`, once per level load — loads level resources, adds/removes the level
   into `LevelState`, resets `PlayData` loop-range fields). Also owns level *playback* state machine
-  (`Restart`/`Resume`/`Pause`/`Exit`/`Stop`) and exposes it as UniRx `Subject`s
+  (`Restart`/`Resume`/`Pause`/`Exit`/`Stop`, plus `RestartFrom(frame)`/`SeekFrame(frame)` - the two
+  ways back to a checkpoint, and which one a caller wants is decided by whether the run ENDED:
+  `RestartFrom` goes through `Stop`/`Resume` so everything rebuilt per run is rebuilt, `SeekFrame`
+  moves the playhead of a run that is still going and fires nothing) and exposes it as UniRx `Subject`s
   (`LevelInitialized`/`LevelDisposed`/`LevelStarted`/`LevelStopped`/`LevelSimulated`/
   `LevelTimeSimulated`) that `BaseLevelInframeService` and screen-level code subscribe to instead of
   polling `IsInitialized`/`IsStarted`. `Tick()` always simulates the player every frame (even before

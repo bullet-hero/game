@@ -20,9 +20,13 @@ namespace BH.GamePlayer.Bots.Warm
 {
     // THE WARM BOT'S WHOLE COST, AND THE ONLY THING IN THIS PROJECT THAT LOOKS AT A LEVEL ALL AT ONCE.
     //
-    // Four phases, run in order, each one sliced across frames so the loading screen keeps animating
+    // Five phases, run in order, each one sliced across frames so the loading screen keeps animating
     // and the player keeps a way out:
     //
+    //   CALIBRATE - build a handful of frames spread across the level to see how big its camera and
+    //            its avatar actually are, and resolve the stride from that. It comes FIRST because
+    //            the stride decides how much memory the sweep takes, so nothing can be allocated
+    //            until it has run. See WarmMath.StrideForCell for why guessing is not an option.
     //   SWEEP  - build every planning frame into one scratch state and rasterize its clearance grid.
     //            Thousands of Builds. This is where nearly all the time goes.
     //   PLAN   - relax a cost-to-end backwards over those grids, one layer per slot. No Builds at all,
@@ -62,21 +66,35 @@ namespace BH.GamePlayer.Bots.Warm
         private NativeArray<WarmSlot> _slots;
         private NativeArray<long> _work;
 
-        private readonly WarmWaypoint[] _waypoints;
-        private readonly WarmReplayCheckpoint[] _checkpoints;
+        private WarmWaypoint[] _waypoints;
+        private WarmReplayCheckpoint[] _checkpoints;
 
-        private readonly int _stride;
-        private readonly int _slotCount;
-        private readonly bool _strideRaised;
+        // NOT READONLY ANY MORE, and that is the whole shape of the calibration phase: the stride is
+        // resolved from the level's own geometry rather than authored, and everything sized by it -
+        // the grids, the costs, the waypoints - is allocated only once it is known.
+        private int _stride;
+        private int _slotCount;
+        private bool _strideRaised;
 
         private readonly System.Diagnostics.Stopwatch _clock = new();
         private readonly System.Diagnostics.Stopwatch _slice = new();
 
+        // ITS OWN STOPWATCH, because _clock is restarted by every Build and every job in the phases
+        // around it - reading a window's age off that would measure the last build instead.
+        private readonly System.Diagnostics.Stopwatch _windowClock = new();
+
         /// <summary> How many distinct windows the repair pass may work on before the bake keeps
-        /// what it has. Multiplies MaxRepairPasses into the global ceiling. </summary>
+        /// what it has. The per-window budgets bound one stall; this bounds a level made of them. </summary>
         private const int MaxRepairWindows = 64;
 
-        private WarmPhase _phase = WarmPhase.Sweep;
+        /// <summary> Frames the calibration pass builds before deciding anything. Spread evenly, so
+        /// a level that zooms for a chorus is measured on its typical frame rather than its first. </summary>
+        private const int CalibrationSamples = 5;
+
+        private WarmPhase _phase = WarmPhase.Calibrate;
+        private int _calibrationSample;
+        private readonly float2[] _calibrationCameras = new float2[CalibrationSamples];
+        private readonly float[] _calibrationSpeeds = new float[CalibrationSamples];
         private int _sweepSlot;
         private int _planSlot;
         private int _verifyFrame;
@@ -94,8 +112,38 @@ namespace BH.GamePlayer.Bots.Warm
         // lives three assemblies up and owns a clock, an emote and a squish spring none of which move
         // the avatar. What it shares with the real one is AvatarStepMath, which is the whole point.
         private WarmReplayCheckpoint _replay;
-        private int _repairAnchorSlot = -1;
-        private int _repairAttempts;
+
+        // ONE WINDOW AT A TIME, AND EVERY FLIGHT OF IT IS MEASURED. See the repair region's header for
+        // why a hit opens a window rather than triggering an immediate re-plan, and why each flight is
+        // flown to the window's END rather than abandoned at the first hit.
+        private bool _windowOpen;
+        private int _windowHitSlot;
+        private int _windowFloor;
+        private int _windowEnd;
+        private int _windowAnchor;
+        private int _windowAttempt;
+        private int _windowHits;
+        private int _windowBestHits = int.MaxValue;
+        private int _windowBestAttempt;
+        private WarmWaypoint[] _windowBase;
+        private WarmWaypoint[] _windowBest;
+
+        // THE CHECKPOINTS TRAVEL WITH THE WAYPOINTS, and forgetting that is a silent corruption. A
+        // checkpoint is the replay's state at a slot boundary FOR A PARTICULAR ROUTE; restoring the
+        // best flight's waypoints while leaving the last flight's checkpoints behind leaves the two
+        // disagreeing, and the next window to anchor inside this one rewinds onto a state that never
+        // belonged to the route it is about to fly.
+        private WarmReplayCheckpoint[] _windowBaseChecks;
+        private WarmReplayCheckpoint[] _windowBestChecks;
+        private WarmReplayCheckpoint _windowBestExit;
+        private int _windowsClosed;
+
+        // WHERE THE LAST FLIGHT WAS HIT, AND HOW WIDE A BERTH THE NEXT ONE MUST GIVE IT. A hypothesis
+        // that only re-ran the same planner would return the same route; this is what makes the next
+        // one a different question. Zero radius means no taboo is in force.
+        private float2 _tabooCentre;
+        private float _tabooRadius;
+        private bool _hasTaboo;
 
         public WarmBake(LevelPlayerSettings playerSettings, in WarmRuntimeSettings settings,
             in WarmBakeContext context, FrameCapacities capacities)
@@ -106,20 +154,7 @@ namespace BH.GamePlayer.Bots.Warm
             _builder = new LevelFrameStateBuilder(playerSettings);
 
             _scratch = new LevelFrameState(playerSettings.Resolve(capacities));
-
-            var cells = settings.CellCount;
-            _stride = WarmMath.ResolveStride(context.FrameDuration, cells, settings.PreferredStride,
-                settings.MaxMemoryMb);
-            _strideRaised = _stride > settings.PreferredStride;
-            _slotCount = WarmMath.SlotCount(context.FrameDuration, _stride);
-
-            _grids = new NativeArray<int>(math.max(_slotCount * cells, 1), Allocator.Persistent);
-            _costs = new NativeArray<float>(math.max(_slotCount * cells, 1), Allocator.Persistent);
-            _slots = new NativeArray<WarmSlot>(math.max(_slotCount, 1), Allocator.Persistent);
             _work = new NativeArray<long>(4, Allocator.Persistent);
-
-            _waypoints = new WarmWaypoint[math.max(_slotCount, 0)];
-            _checkpoints = new WarmReplayCheckpoint[math.max(_slotCount, 0)];
 
             _replay = WarmReplayCheckpoint.At(context.StartPosition);
             _clock.Start();
@@ -148,7 +183,7 @@ namespace BH.GamePlayer.Bots.Warm
         public bool Step(ref LevelState state, double budgetMs)
         {
             if (_phase == WarmPhase.Done) return false;
-            if (!_scratch.Initialized || !state.Initialized || _slotCount <= 0)
+            if (!_scratch.Initialized || !state.Initialized || _context.FrameDuration <= 0)
             {
                 Finish();
                 return false;
@@ -160,6 +195,9 @@ namespace BH.GamePlayer.Bots.Warm
             {
                 switch (_phase)
                 {
+                    case WarmPhase.Calibrate:
+                        CalibrateSample(ref state);
+                        break;
                     case WarmPhase.Sweep:
                         SweepSlot(ref state);
                         break;
@@ -194,6 +232,116 @@ namespace BH.GamePlayer.Bots.Warm
             if (_slots.IsCreated) _slots.Dispose();
             if (_work.IsCreated) _work.Dispose();
         }
+
+        #region Calibrate
+
+        // WHAT A CELL IS WORTH IN WORLD UNITS IS A PROPERTY OF THE LEVEL, NOT OF THE SETTINGS, and
+        // until it is known the stride cannot be. A camera 20 units across and one 107 units across
+        // are both ordinary here, and they need strides five times apart before the plan can move at
+        // all - so the honest order is measure, then decide, then allocate.
+        //
+        // FIVE FRAMES, SPREAD, AND A MEDIAN. One frame is not enough: a level that opens zoomed out
+        // on a title card would be planned for the whole of its length against that one frame. The
+        // median is what makes a zoom stunt a sample rather than the answer.
+        //
+        // IT COSTS FIVE BUILDS. Against the thousands the sweep pays that is nothing, and it usually
+        // SAVES far more than it costs, since a stride raised from 2 to 10 is five times fewer slots
+        // to build.
+
+        private void CalibrateSample(ref LevelState state)
+        {
+            var frame = _context.FrameDuration <= 1
+                ? 0
+                : (int)((long)_calibrationSample * (_context.FrameDuration - 1) /
+                        math.max(CalibrationSamples - 1, 1));
+
+            _clock.Restart();
+            var data = new FrameData(FrameUtils.ToTime(frame, _context.Framerate), frame, false, 1f,
+                default);
+            _builder.BuildGeometry(ref _scratch, ref state, data);
+            _sweepMs += _clock.Elapsed.TotalMilliseconds;
+
+            var camera = _scratch.FrameInstances.CameraTransform;
+            var player = _scratch.FramePlayerData.Value;
+
+            _calibrationCameras[_calibrationSample] = math.abs(camera.FullSize);
+            _calibrationSpeeds[_calibrationSample] = _context.MoveSpeed *
+                AvatarStepMath.GetSpeedScale(player.Size, player.Speed, _context.SizeSpeedInfluence);
+
+            _calibrationSample++;
+            Progress = 0.02f * _calibrationSample / CalibrationSamples;
+
+            if (_calibrationSample < CalibrationSamples) return;
+
+            Allocate();
+        }
+
+        /// <summary> Resolves the stride from what calibration saw and takes the memory the bake
+        /// needs. Everything sized by the stride is born here. </summary>
+        private void Allocate()
+        {
+            var cells = _settings.CellCount;
+
+            var cameraSize = Median(_calibrationCameras);
+            var walkSpeed = Median(_calibrationSpeeds);
+            var cellSize = WarmMath.CellSize(cameraSize, _settings.Resolution);
+
+            var geometry = WarmMath.StrideForCell(cellSize, walkSpeed, _context.Framerate);
+
+            _stride = WarmMath.ResolveStride(_context.FrameDuration, cells,
+                _settings.PreferredStride, _settings.MaxMemoryMb, geometry);
+            _strideRaised = _stride > math.max(_settings.PreferredStride, 1);
+            _slotCount = WarmMath.SlotCount(_context.FrameDuration, _stride);
+
+            if (_slotCount <= 0)
+            {
+                Finish();
+                return;
+            }
+
+            _grids = new NativeArray<int>(_slotCount * cells, Allocator.Persistent);
+            _costs = new NativeArray<float>(_slotCount * cells, Allocator.Persistent);
+            _slots = new NativeArray<WarmSlot>(_slotCount, Allocator.Persistent);
+
+            _waypoints = new WarmWaypoint[_slotCount];
+            _checkpoints = new WarmReplayCheckpoint[_slotCount];
+
+            // Sized by the WIDEST a window can be - the furthest a hypothesis may reach back plus the
+            // furthest it may reach forward - so the two snapshots are taken once and never grow.
+            var window = math.min(
+                _settings.RepairSlotsBeforeMax + _settings.RepairSlotsAfter + 1, _slotCount);
+            _windowBase = new WarmWaypoint[window];
+            _windowBest = new WarmWaypoint[window];
+            _windowBaseChecks = new WarmReplayCheckpoint[window];
+            _windowBestChecks = new WarmReplayCheckpoint[window];
+
+            _phase = WarmPhase.Sweep;
+        }
+
+        /// <summary> The middle sample by area - a camera that zooms for one section must not decide
+        /// how the whole level is planned. </summary>
+        private static float2 Median(float2[] samples)
+        {
+            var order = new int[samples.Length];
+            for (var i = 0; i < order.Length; i++) order[i] = i;
+
+            for (var i = 1; i < order.Length; i++)
+            for (var j = i; j > 0 && Area(samples[order[j]]) < Area(samples[order[j - 1]]); j--)
+                (order[j], order[j - 1]) = (order[j - 1], order[j]);
+
+            return samples[order[order.Length / 2]];
+        }
+
+        private static float Area(float2 size) => size.x * size.y;
+
+        private static float Median(float[] samples)
+        {
+            var sorted = (float[])samples.Clone();
+            System.Array.Sort(sorted);
+            return sorted[sorted.Length / 2];
+        }
+
+        #endregion
 
         #region Sweep
 
@@ -231,7 +379,7 @@ namespace BH.GamePlayer.Bots.Warm
             RasterizeSlot(_sweepSlot, camera, ref state);
 
             _sweepSlot++;
-            Progress = 0.55f * _sweepSlot / _slotCount;
+            Progress = 0.02f + 0.53f * _sweepSlot / _slotCount;
 
             if (_sweepSlot < _slotCount) return;
 
@@ -324,6 +472,13 @@ namespace BH.GamePlayer.Bots.Warm
             var cellSize = WarmMath.CellSize(slot.Camera.FullSize, _settings.Resolution);
             var kernel = (int2)math.ceil(reach / math.max(cellSize, 1e-4f));
 
+            // THE DRIFT IS ADDRESSED, NOT DRAWN - keyed on the level's own seed and this slot's own
+            // level time, exactly as the reflex bot's wander is. So it is movement that replays: the
+            // same level at the same seed drifts the same way, on any machine, in any job order.
+            var wander = ReflexMath.WanderDirection(_context.Seed,
+                FrameUtils.ToTime(WarmMath.SlotToFrame(_planSlot, _stride), _context.Framerate),
+                _settings.WanderPeriod);
+
             new PropagateWarmLayerJob
             {
                 Grids = _grids,
@@ -341,6 +496,11 @@ namespace BH.GamePlayer.Bots.Warm
                 Comfort = math.max(_settings.ComfortRadii * math.max(_context.RadiusAt(slot), 0f),
                     0f),
                 HitPenalty = _settings.HitPenalty,
+                OpennessWeight = _settings.OpennessWeight,
+                CameraBiasWeight = _settings.CameraBiasWeight,
+                CameraSweetSpot = _settings.CameraSweetSpot,
+                WanderDirection = wander,
+                WanderWeight = _settings.WanderWeight,
             }.Schedule(cells, constants.jobInnerBatchCount).Complete();
 
             _planMs += _clock.Elapsed.TotalMilliseconds;
@@ -365,7 +525,6 @@ namespace BH.GamePlayer.Bots.Warm
         {
             _clock.Restart();
 
-            var cells = _settings.CellCount;
             var position = _context.StartPosition;
 
             for (var slot = 0; slot < _slotCount; slot++)
@@ -387,7 +546,7 @@ namespace BH.GamePlayer.Bots.Warm
                         WarmMath.SlotSeconds(_stride, _context.Framerate))
                     : 0f;
 
-                position = BestStep(position, reach, here, next, (slot + 1) * cells);
+                position = BestStep(position, reach, here, next, slot + 1);
             }
 
             _planHits = WarmMath.PredictedHits(_costs[Cell(0, _context.StartPosition)],
@@ -403,7 +562,7 @@ namespace BH.GamePlayer.Bots.Warm
 
         /// <summary> Where in the next slot the cheapest rest-of-level is, from here. </summary>
         private float2 BestStep(float2 from, float reach, in WarmSlot here, in WarmSlot next,
-            int nextBase, bool allowDash = false, float dashReach = 0f)
+            int nextSlot, bool allowDash = false, float dashReach = 0f)
         {
             var cellSize = WarmMath.CellSize(here.Camera.FullSize, _settings.Resolution);
             var span = allowDash ? math.max(reach, dashReach) : reach;
@@ -421,11 +580,16 @@ namespace BH.GamePlayer.Bots.Warm
                 if (math.lengthsq(offset) > spanSq) continue;
 
                 var cell = WarmMath.WorldToCell(from + offset, _settings.Resolution, next.Camera);
-                var cost = _costs[nextBase + ReflexMath.CellIndex(cell, _settings.Resolution)];
+                var point = WarmMath.CellToWorld(cell, _settings.Resolution, next.Camera);
+
+                // CostAt rather than the raw field, so a hypothesis carrying a taboo actually steers
+                // around it - the taboo has to reach the step that is taken, not only the cost the
+                // step is compared by.
+                var cost = CostAt(nextSlot, point);
                 if (cost >= best) continue;
 
                 best = cost;
-                bestPoint = WarmMath.CellToWorld(cell, _settings.Resolution, next.Camera);
+                bestPoint = point;
             }
 
             return bestPoint;
@@ -461,7 +625,11 @@ namespace BH.GamePlayer.Bots.Warm
         {
             if (_verifyFrame >= _context.FrameDuration)
             {
-                _phase = WarmPhase.Done;
+                // A window still open at the end of the level has to be settled, or the hits its best
+                // flight took are never charged and the report claims a route cleaner than the one it
+                // is about to hand over.
+                if (_windowOpen) CloseFlight();
+                if (_verifyFrame >= _context.FrameDuration) _phase = WarmPhase.Done;
                 return;
             }
 
@@ -486,21 +654,35 @@ namespace BH.GamePlayer.Bots.Warm
 
                 if (hit.IsCollided)
                 {
-                    // A repair has already REWOUND the playhead to the window it re-planned, so
-                    // returning here is what stops the advance below undoing it by a stride.
-                    if (TryRepair(slot)) return;
+                    if (!_windowOpen)
+                    {
+                        // The first hit outside any window OPENS one and rewinds - it does not count
+                        // yet. What it costs is decided by flying the whole window, several ways.
+                        if (OpenWindow(slot)) return;
 
-                    _verifiedHits++;
+                        _verifiedHits++;
+                    }
+                    else
+                    {
+                        // Inside a window every hit is charged to the flight, not to the bake. The
+                        // flight is flown to the END regardless: a hypothesis that is hit twice is
+                        // worse than one hit once, and abandoning at the first hit cannot see that.
+                        _windowHits++;
+                        if (!_hasTaboo) MarkTaboo(here);
+                    }
                 }
             }
 
             _verifyFrame += _settings.VerifyStride;
 
-            // MONOTONIC ON PURPOSE. A repair rewinds the playhead by up to RepairSlotsBefore, and a
-            // percentage that walked backwards on screen would read as the bake having gone wrong -
-            // which is precisely the moment it is doing the most useful work it does.
-            Progress = math.max(Progress,
-                0.6f + 0.4f * math.saturate(_verifyFrame / (float)_context.FrameDuration));
+            // A ROLLED-BACK PERCENTAGE IS THE HONEST READING, and the monotonic one this replaced was
+            // the worse of the two mistakes. Clamping it forward made a window being re-flown look
+            // like a bake that had stopped dead - the number sat still for as long as the hypotheses
+            // took, which on a dense level is tens of seconds. Letting it walk backwards says what is
+            // actually happening: this stretch is being tried again, further back each time.
+            Progress = 0.6f + 0.4f * math.saturate(_verifyFrame / (float)_context.FrameDuration);
+
+            if (_windowOpen && _verifyFrame > WarmMath.SlotToFrame(_windowEnd, _stride)) CloseFlight();
         }
 
         /// <summary> One replayed frame of the avatar, driven by the route exactly as the follower
@@ -568,62 +750,207 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Repair
 
-        // A HIT IS ANSWERED LOCALLY AND THE REPLAY REWINDS TO WHERE THE ANSWER STARTS, which is what
-        // makes this a single forward pass with backtracking rather than a second whole-level pass.
-        // Only the window that changed is re-flown, and only the frames after the window's own start
-        // are re-built.
+        // A HIT OPENS A WINDOW, AND THE WINDOW IS FLOWN SEVERAL WAYS BEFORE THE BEST ONE IS KEPT.
+        //
+        // The version this replaced re-planned on the first hit and rewound - which sounds the same
+        // and is not, for two reasons that both showed up as the loading screen sitting at one
+        // percentage for half a minute:
+        //
+        //   IT RE-RAN THE SAME COMPUTATION. Replan is deterministic, so a second attempt over the
+        //   same window produced the same route, and a third produced it again. Three attempts, one
+        //   answer, three times the cost. A retry is only worth anything if it asks a DIFFERENT
+        //   question, which is what the hypotheses below are.
+        //
+        //   IT COULD NOT COMPARE. Abandoning a flight at its first hit tells you that it was hit, not
+        //   how badly - so a hypothesis that would have been hit once was indistinguishable from one
+        //   that would have been hit five times, and there was nothing to pick between them when the
+        //   attempts ran out.
+        //
+        // So: every flight runs to the window's END and is scored by the hits it takes; the best
+        // scoring flight is restored when the attempts or the clock run out. Two triggers, exactly as
+        // asked for - a flight that was hit moves to the next hypothesis, and running out of
+        // hypotheses or of time keeps the optimum of everything found and walks on.
+        //
+        // EACH HYPOTHESIS REACHES FURTHER BACK, up to RepairSlotsBeforeMax. A hit is usually the
+        // consequence of a decision taken well before it - the route committed to the wrong side of
+        // something a second earlier - so widening the window is what lets the planner unmake that
+        // decision instead of rearranging the last few slots in front of an unavoidable wall.
         //
         // THE DASH IS SPENT HERE AND NOWHERE ELSE. A dash has a cooldown; a cooldown is a state
         // dimension; multiplying every layer of a whole-level DP by it is exactly the memory this
-        // design cannot afford. A window a few hundred slots wide can pay for it, and it is where the
-        // dash is actually worth having - crossing the one thing the walk could not get around.
+        // design cannot afford. A window a few hundred slots wide can pay for it.
         //
-        // GIVING UP IS AN OUTCOME, NOT A FAILURE. After MaxRepairPasses the hit is counted and the
-        // replay walks on. The bot still plays the route; the report says how many times it expects to
-        // be touched, and the player is told. That is the whole of decision 1 in the plan: zero damage
-        // is the objective, not the launch condition.
+        // GIVING UP IS AN OUTCOME, NOT A FAILURE. The bot still plays the best route found; the report
+        // says how many times it expects to be touched, and the player is told. That is decision 1 of
+        // the plan: zero damage is the objective, not the launch condition.
 
-        private bool TryRepair(int slot)
+        /// <summary> Starts working on the stretch around a hit. False when repair is switched off or
+        /// its global ceiling is reached, in which case the hit is simply counted. </summary>
+        private bool OpenWindow(int hitSlot)
         {
             if (_settings.MaxRepairPasses <= 0) return false;
+            if (_windowsClosed >= MaxRepairWindows) return false;
 
-            // A GLOBAL CEILING AS WELL AS A PER-WINDOW ONE, because the per-window counter resets
-            // whenever the anchor moves - and two hits a few slots apart can move it back and forth
-            // between them forever, each one looking like a fresh window to the other. The budget is
-            // generous enough that no honest level reaches it and finite enough that a pathological
-            // one still finishes its bake.
-            if (_repairPasses >= _settings.MaxRepairPasses * MaxRepairWindows) return false;
+            _windowOpen = true;
+            _windowHitSlot = hitSlot;
+            _windowEnd = math.min(hitSlot + _settings.RepairSlotsAfter, _slotCount - 1);
 
-            var anchor = math.max(slot - _settings.RepairSlotsBefore, 0);
+            // As deep as the last hypothesis will reach and no deeper - it is the range the base
+            // route is snapshotted over, so every hypothesis starts from the same untouched plan
+            // instead of compounding the last one's changes.
+            _windowFloor = WarmMath.RepairFloor(hitSlot, _settings.RepairSlotsBefore,
+                _settings.RepairSlotsBeforeMax, _settings.MaxRepairPasses);
 
-            if (_repairAnchorSlot == anchor)
+            SaveWindow(_windowBase, _windowBaseChecks);
+
+            _windowAttempt = 0;
+            _windowHits = 0;
+            _windowBestHits = int.MaxValue;
+            _windowBestAttempt = 0;
+            _windowClock.Restart();
+            ClearTaboo();
+
+            // ATTEMPT 0 FLIES THE ORIGINAL PLAN, so what the hypotheses have to beat is measured
+            // rather than assumed - without it a route hit once could be replaced by one hit twice
+            // and nothing would notice.
+            //
+            // IT FLIES FROM THE FIRST ANCHOR, NOT FROM THE FLOOR, and the comparison stays fair
+            // because of what the forward pass already proved: it reached this hit without finding an
+            // earlier one, so the stretch between the floor and any anchor is hit-free in the base
+            // route AND is re-planned by no hypothesis that starts after it. Identical and empty on
+            // every flight, it can be left out of all of them.
+            _windowAnchor = WarmMath.RepairAnchor(hitSlot, 0, _settings.RepairSlotsBefore,
+                _windowFloor);
+            RewindTo(_windowAnchor);
+            return true;
+        }
+
+        /// <summary> Scores the flight that just finished and either starts the next hypothesis or
+        /// keeps the best one and moves past the window. </summary>
+        private void CloseFlight()
+        {
+            if (_windowHits < _windowBestHits)
             {
-                if (_repairAttempts >= _settings.MaxRepairPasses) return false;
-            }
-            else
-            {
-                _repairAnchorSlot = anchor;
-                _repairAttempts = 0;
+                _windowBestHits = _windowHits;
+                _windowBestAttempt = _windowAttempt;
+                _windowBestExit = _replay;
+                SaveWindow(_windowBest, _windowBestChecks);
             }
 
-            _repairAttempts++;
-            _repairPasses++;
+            var elapsed = _windowClock.Elapsed.TotalMilliseconds;
+
+            // TRIGGER 1 - this flight was hit, so try a different hypothesis. TRIGGER 2 - there are no
+            // hypotheses left, or this window has had its share of the clock. The clock matters as
+            // much as the count: a window whose every hypothesis is expensive is exactly the one that
+            // held the percentage still, and no number of attempts bounds that on its own.
+            var exhausted = _windowAttempt >= _settings.MaxRepairPasses
+                            || elapsed >= _settings.RepairWindowMs;
+
+            if (_windowBestHits == 0 || exhausted)
+            {
+                RestoreWindow(_windowBest, _windowBestChecks);
+
+                _verifiedHits += _windowBestHits;
+                _repairPasses += _windowAttempt;
+                _windowsClosed++;
+                _windowOpen = false;
+                ClearTaboo();
+
+                // Resume from the far side on the replay state that BEST flight ended with, so what
+                // follows continues the route that was actually kept rather than the last one tried.
+                _replay = _windowBestExit;
+                _verifyFrame = WarmMath.SlotToFrame(_windowEnd, _stride) + _settings.VerifyStride;
+                return;
+            }
+
+            _windowAttempt++;
+
+            // Every hypothesis starts from the untouched plan, so attempt three is "further back with
+            // a taboo" rather than "further back with whatever attempts one and two left behind".
+            RestoreWindow(_windowBase, _windowBaseChecks);
+
+            // FURTHER BACK EVERY TIME, to the floor - see WarmMath.RepairAnchor.
+            _windowAnchor = WarmMath.RepairAnchor(_windowHitSlot, _windowAttempt,
+                _settings.RepairSlotsBefore, _windowFloor);
 
             _clock.Restart();
-            Replan(anchor, math.min(slot + _settings.RepairSlotsAfter, _slotCount - 1));
+            Replan(_windowAnchor, _windowEnd);
             _repairMs += _clock.Elapsed.TotalMilliseconds;
 
-            // Rewind to where the new plan starts. The checkpoint is the replay's own state at that
-            // slot boundary, so nothing before the window is re-flown and nothing after it is trusted.
-            _replay = _checkpoints[anchor];
-            _verifyFrame = WarmMath.SlotToFrame(anchor, _stride);
-            return true;
+            _windowHits = 0;
+            RewindTo(_windowAnchor);
+        }
+
+        /// <summary> Puts the replay back to a slot boundary and points the playhead at it. </summary>
+        private void RewindTo(int slot)
+        {
+            var at = math.clamp(slot, 0, _checkpoints.Length - 1);
+            _replay = _checkpoints[at];
+            _verifyFrame = WarmMath.SlotToFrame(at, _stride);
+        }
+
+        /// <summary> Copies the window's route and the replay states along it out of the bake. </summary>
+        private void SaveWindow(WarmWaypoint[] into, WarmReplayCheckpoint[] checks)
+        {
+            var length = math.min(_windowEnd - _windowFloor + 1, into.Length);
+            for (var i = 0; i < length; i++)
+            {
+                into[i] = _waypoints[_windowFloor + i];
+                checks[i] = _checkpoints[_windowFloor + i];
+            }
+        }
+
+        /// <summary> Puts both back. </summary>
+        private void RestoreWindow(WarmWaypoint[] from, WarmReplayCheckpoint[] checks)
+        {
+            var length = math.min(_windowEnd - _windowFloor + 1, from.Length);
+            for (var i = 0; i < length; i++)
+            {
+                _waypoints[_windowFloor + i] = from[i];
+                _checkpoints[_windowFloor + i] = checks[i];
+            }
+        }
+
+        // A TABOO IS HOW A HYPOTHESIS DIFFERS FROM ITS PREDECESSOR, and it is a PENALTY rather than a
+        // ban. Banning the cells around a hit can make a window unsolvable - a corridor the route has
+        // to pass through is exactly where a hit happens - and an unsolvable window returns nothing
+        // rather than something worse. A penalty the size of a hit means the planner goes around when
+        // going around exists and straight through when it does not, which is the same shape every
+        // other cost in this file has.
+
+        private void MarkTaboo(in WarmSlot here)
+        {
+            _tabooCentre = _replay.Position;
+
+            // Wide enough to move the route off the line it was on, and it widens with each attempt
+            // for the same reason the window reaches further back: a near miss and a head-on are the
+            // same event to the grid, and only the wider berth separates them.
+            var cell = WarmMath.CellSize(here.Camera.FullSize, _settings.Resolution);
+            _tabooRadius = math.length(cell) * (1 + _windowAttempt);
+            _hasTaboo = true;
+        }
+
+        private void ClearTaboo()
+        {
+            _tabooRadius = 0f;
+            _hasTaboo = false;
+        }
+
+        /// <summary> The plan's cost of standing at a world point in a slot, with whatever taboo the
+        /// current hypothesis carries. </summary>
+        private float CostAt(int slot, float2 world)
+        {
+            var cost = _costs[Cell(slot, world)];
+
+            if (_hasTaboo && math.distancesq(world, _tabooCentre) < _tabooRadius * _tabooRadius)
+                cost += _settings.HitPenalty;
+
+            return cost;
         }
 
         /// <summary> Re-traces one window of the route, this time allowed to spend the dash. </summary>
         private void Replan(int from, int to)
         {
-            var cells = _settings.CellCount;
             var position = _waypoints[from].Position;
             var slotSeconds = WarmMath.SlotSeconds(_stride, _context.Framerate);
 
@@ -654,13 +981,13 @@ namespace BH.GamePlayer.Bots.Warm
                         slotSeconds)
                     : 0f;
 
-                var walked = BestStep(position, walk, here, next, (slot + 1) * cells);
-                var walkedCost = _costs[Cell(slot + 1, walked)];
+                var walked = BestStep(position, walk, here, next, slot + 1);
+                var walkedCost = CostAt(slot + 1, walked);
 
                 var dashed = mayDash
-                    ? BestStep(position, walk, here, next, (slot + 1) * cells, true, dash)
+                    ? BestStep(position, walk, here, next, slot + 1, true, dash)
                     : walked;
-                var dashedCost = mayDash ? _costs[Cell(slot + 1, dashed)] : float.MaxValue;
+                var dashedCost = mayDash ? CostAt(slot + 1, dashed) : float.MaxValue;
 
                 // The dash is spent only when it buys a strictly better rest-of-level. Spending it for
                 // a tie would burn the cooldown on nothing and leave the route without it where it
@@ -683,20 +1010,25 @@ namespace BH.GamePlayer.Bots.Warm
             Progress = 1f;
 
             var report = new WarmBakeReport(_stride, _slotCount, _strideRaised, _planHits,
-                _verifiedHits, _repairPasses, _sweepMs, _planMs, _verifyMs, _repairMs);
+                _verifiedHits, _windowsClosed, _repairPasses, _sweepMs, _planMs, _verifyMs,
+                _repairMs);
 
-            Result = _waypoints.Length == 0
+            // Null when the bake never got past calibration - an empty level, or one whose stride
+            // resolved to nothing to plan. The driver reads that as "no route" and declines, which is
+            // the same answer a cancelled bake gives.
+            Result = _waypoints == null || _waypoints.Length == 0
                 ? null
                 : new WarmRoute(_waypoints, _stride, _context.Key, report);
         }
 
         private enum WarmPhase
         {
-            Sweep = 0,
-            Plan = 1,
-            Trace = 2,
-            Verify = 3,
-            Done = 4,
+            Calibrate = 0,
+            Sweep = 1,
+            Plan = 2,
+            Trace = 3,
+            Verify = 4,
+            Done = 5,
         }
     }
 }

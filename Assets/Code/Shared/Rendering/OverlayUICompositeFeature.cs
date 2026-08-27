@@ -45,29 +45,46 @@ namespace BH.Shared.Rendering
     // mapping once the panel is offscreen; `Services.Root`'s `OverlayUIPanelService` owns that, the
     // texture, and its lifetime.
 
+    // THE PASS OWNS ITS VIEWPORT, and that is a requirement rather than tidiness. This pass runs at
+    // `AfterRendering`, which URP records AFTER `FinalBlitPass` - so the attachment really is the
+    // backbuffer, imported at the full `Screen` size, but the VIEWPORT is still the one the final blit
+    // set, `cameraData.pixelRect`. On any screen where the game camera is letterboxed
+    // (`GameCameraService` writes `camera.rect` every frame) render graph merges the two into one
+    // native pass and the UI is squeezed into the letterbox, while the panel's layout and hit-testing
+    // stay full-screen - the visual/functional split that was reported. Setting the viewport back to
+    // the whole attachment is the whole fix, and it is what URP itself does for the one case it
+    // handles (`FinalBlitPass`' `useFullScreenViewport`, reachable only with an HDR display attached).
+    //
+    // Painting the bars belongs here rather than in its own feature because it answers the same three
+    // constraints: after the final blit, in full-screen viewport space, and strictly before the UI -
+    // the UI is transparent over the bars, so it must blend against a colour that exists.
+
     /// <summary>
     /// Composites <see cref="Current"/> - the UI Toolkit panel's render texture - over
-    /// the camera target after everything else, post-processing included. See the note above for why the
-    /// UI is rendered into a texture rather than as a screen-space overlay.
+    /// the camera target after everything else, post-processing included, and paints the letterbox bars
+    /// underneath it. See the note above for why the UI is rendered into a texture rather than as a
+    /// screen-space overlay.
     /// </summary>
     public class OverlayUICompositeFeature : ScriptableRendererFeature
     {
         public static RenderTexture Current { get; set; }
-        
+
         public enum FlipMode
         {
             /// <summary> Follow <c>SystemInfo.graphicsUVStartsAtTop</c>: flip on D3D, not on GLES/Metal. </summary>
             Auto,
+
             /// <summary> Always flip vertically. </summary>
             Always,
+
             /// <summary> Never flip. </summary>
             Never,
         }
 
         [SerializeField] private Shader _compositeShader;
-        
+
         [SerializeField] private bool _premultipliedAlpha = true;
-        
+
         [SerializeField] private FlipMode _flip = FlipMode.Auto;
 
         private Material _material;
@@ -79,9 +96,12 @@ namespace BH.Shared.Rendering
             _material = _compositeShader == null ? null : CoreUtils.CreateEngineMaterial(_compositeShader);
         }
 
+        // Deliberately NOT gated on `Current`: the bars have to be painted whether or not there is a UI
+        // texture that frame, and there is one frame with none every time the panel's texture is rebuilt
+        // on a resolution change. The pass skips the composite half on its own.
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (_material == null || Current == null) return;
+            if (_material == null) return;
 
             _pass.Setup(_material, Current, _premultipliedAlpha ? 0 : 1, ResolveFlip());
             renderer.EnqueuePass(_pass);
@@ -100,16 +120,29 @@ namespace BH.Shared.Rendering
             FlipMode.Never => false,
             _ => SystemInfo.graphicsUVStartsAtTop,
         };
-        
+
         private class CompositePass : ScriptableRenderPass
         {
+            /// <summary> Index of the shader's third pass - see OverlayUIComposite.shader. </summary>
+            private const int LetterboxShaderPass = 2;
+
+            private static readonly Vector4 IdentityScaleBias = new(1f, 1f, 0f, 0f);
+
             private class PassData
             {
                 internal Material Material;
                 internal RenderTexture Source;
                 internal int ShaderPass;
                 internal Vector4 ScaleBias;
+                internal Rect Viewport;
+                internal int BarCount;
+
+                // Allocated with the PassData rather than per frame: render graph pools these, so it is
+                // a handful of allocations for the whole session.
+                internal readonly Rect[] Bars = new Rect[LetterboxRects.MaxCount];
             }
+
+            private readonly Rect[] _bars = new Rect[LetterboxRects.MaxCount];
 
             private Material _material;
             private RenderTexture _source;
@@ -135,7 +168,7 @@ namespace BH.Shared.Rendering
 
             public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
             {
-                if (_material == null || _source == null) return;
+                if (_material == null) return;
 
                 var cameraData = frameData.Get<UniversalCameraData>();
                 if (!cameraData.resolveFinalTarget) return;
@@ -144,6 +177,16 @@ namespace BH.Shared.Rendering
                 var target = resourceData.activeColorTexture;
                 if (!target.IsValid()) return;
 
+                var info = renderGraph.GetRenderTargetInfo(target);
+                var viewport = new Rect(0f, 0f, info.width, info.height);
+
+                // Resolved BEFORE the builder exists, so that "nothing to draw" costs no pass at all: a
+                // builder disposed without a render function is still a pass render graph reasons about.
+                // The rect comes off the camera rather than off `cameraData.pixelRect` - URP's own final
+                // blit reads the latter, but it is `internal`, and the camera is where URP copied it from.
+                var barCount = LetterboxRects.Calculate(viewport, cameraData.camera.pixelRect, _bars);
+                if (_source == null && barCount == 0) return;
+
                 using var builder = renderGraph.AddRasterRenderPass<PassData>(
                     "Composite Overlay UI", out var passData, profilingSampler);
 
@@ -151,13 +194,31 @@ namespace BH.Shared.Rendering
                 passData.Source = _source;
                 passData.ShaderPass = _shaderPass;
                 passData.ScaleBias = _scaleBias;
+                passData.Viewport = viewport;
+                passData.BarCount = barCount;
+                for (var i = 0; i < barCount; i++) passData.Bars[i] = _bars[i];
 
                 // ReadWrite, never Write: the finished frame is already in there and the UI blends over it.
                 builder.SetRenderAttachment(target, 0, AccessFlags.ReadWrite);
                 builder.AllowPassCulling(false);
-                builder.SetRenderFunc(static (PassData data, RasterGraphContext context)
-                    => Blitter.BlitTexture(context.cmd, data.Source, data.ScaleBias,
-                        data.Material, data.ShaderPass));
+                builder.SetRenderFunc(static (PassData data, RasterGraphContext context) => Execute(data, context));
+            }
+
+            // The bars are drawn one viewport at a time rather than masked inside the shader: the geometry
+            // is then the mask, so nothing has to resolve the platform's UV origin a second time, and each
+            // draw touches only the pixels it fills.
+            private static void Execute(PassData data, RasterGraphContext context)
+            {
+                for (var i = 0; i < data.BarCount; i++)
+                {
+                    context.cmd.SetViewport(data.Bars[i]);
+                    Blitter.BlitTexture(context.cmd, IdentityScaleBias, data.Material, LetterboxShaderPass);
+                }
+
+                context.cmd.SetViewport(data.Viewport);
+
+                if (data.Source == null) return;
+                Blitter.BlitTexture(context.cmd, data.Source, data.ScaleBias, data.Material, data.ShaderPass);
             }
         }
     }

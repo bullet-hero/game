@@ -1,5 +1,7 @@
-﻿using BH.GamePlayer;
+﻿using BH.Core.Utils;
+using BH.GamePlayer;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.Events;
 using BH.Services.Root.Services;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Root.Utils;
@@ -20,6 +22,13 @@ namespace BH.Services.Game.Services
 
         private int _avatarId = -1;
         private bool HasAvatar => _avatarId >= 0;
+
+        // A REQUEST, NOT A WRITE, and the deferral is what makes a Camera-space checkpoint resolve
+        // correctly: the respawn is asked for while the playhead still sits where the player died,
+        // and the camera it has to be read against is the one at the checkpoint's own frame. The
+        // first OnLevelSimulated after the seek is the earliest moment that camera exists.
+        private Checkpoint _pendingRespawn;
+        private bool _respawnRequested;
 
         public GameAvatarService(AvatarSettings settings, PlayerService playerService,
             GameData gameData, KeybindingsService keybindings, GameCycleService gameCycleService,
@@ -62,9 +71,23 @@ namespace BH.Services.Game.Services
             _avatarId = -1;
         }
 
+        // Null is a legal argument and means the level's own start - a run rewinding with no
+        // checkpoint reached behind it, which is what happens before the first one and whenever the
+        // launch turned checkpoints off.
+
+        /// <summary> Puts the avatar back at <paramref name="checkpoint"/> on the next simulated
+        /// frame, as freshly as a level start would. </summary>
+        public void Respawn(Checkpoint checkpoint)
+        {
+            _pendingRespawn = checkpoint;
+            _respawnRequested = true;
+        }
+
         protected override void OnLevelSimulated(bool frameChanged)
         {
             if (!HasAvatar) return;
+
+            if (_respawnRequested) ApplyRespawn();
 
             DriveAvatar(_controller);
 
@@ -86,6 +109,23 @@ namespace BH.Services.Game.Services
 #endif
             avatarData.SetRun(_controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
+        }
+
+        // ResetSession is the half that is easy to forget and impossible to miss once seen: a
+        // cursor left where the player died drags the avatar straight back out of the checkpoint it
+        // was just placed in. Dropping it reborns it on the avatar, exactly as a level start does.
+        private void ApplyRespawn()
+        {
+            _respawnRequested = false;
+
+            _controller.Reset();
+            Controls.ResetSession();
+
+            var camera = Player.LevelFrameState.FrameInstances.CameraTransform;
+            _controller.RunData.avatarPosition = CheckpointMath.ResolveSpawn(_pendingRespawn,
+                camera, GameData.LevelState.Settings.Seed);
+
+            _pendingRespawn = null;
         }
 
         protected override void InteractOnPerformedImpl(InputAction.CallbackContext ctx)

@@ -65,21 +65,56 @@ namespace BH.GamePlayer.Bots.Warm
         public static long BakeBytes(int slots, int cellCount)
             => (long)slots * cellCount * BytesPerCell;
 
+        // A SLOT HAS TO BE LONG ENOUGH TO CROSS A CELL, AND GETTING THIS WRONG FREEZES THE BOT
+        // COMPLETELY. The layer transition can only ever step to a cell the avatar could actually
+        // reach inside one slot; if the walk covers less than one cell, the ONLY reachable cell is
+        // the one it is standing in, every layer, all level. The plan is then perfectly correct and
+        // perfectly useless - a route of identical waypoints - and on screen it reads as the bot
+        // standing still rather than as a bug.
+        //
+        // The numbers are not marginal. Levels here play on cameras tens of world units across -
+        // weathergirl's frame is 107 - so a 64-cell grid has cells of 1.67 units, while a move speed
+        // of 10 at 60 fps covers 0.33 in a two-frame slot. Five times too short, and it gets worse
+        // the wider the camera.
+        //
+        // THE DIAGONAL RATHER THAN THE SIDE, because a plan that can only step along the axes moves
+        // like a rook and reads as jerky. Requiring the diagonal makes all eight neighbours reachable
+        // and costs a factor of root two in stride.
+
+        /// <summary> Frames one slot must span before the avatar can reach a neighbouring cell at
+        /// all. Below this the plan can only ever stand still. </summary>
+        public static int StrideForCell(float2 cellSize, float walkSpeed, int framerate)
+        {
+            if (walkSpeed <= 0f || framerate <= 0) return 1;
+
+            var diagonal = math.length(math.abs(cellSize));
+            var perFrame = walkSpeed / framerate;
+            if (perFrame <= 1e-6f) return MaxResolvedStride;
+
+            return math.clamp((int)math.ceil(diagonal / perFrame), 1, MaxResolvedStride);
+        }
+
         // THE CAP IS A CEILING, NOT AN INTENTION, and the stride is what gives way to it. The
         // alternative - refusing to bake a level that does not fit - would make the bot silently
         // unavailable on exactly the long levels a baked route is most worth having on, and the
         // alternative to THAT, dropping the grids and rebuilding them for the plan, doubles a sweep
         // that is already the whole cost.
         //
+        // THREE FLOORS, AND THE LARGEST WINS: what the author asked for, what the geometry needs
+        // before the plan can move at all, and what the memory allows. The geometry one is not a
+        // preference - a stride below it produces a route of identical waypoints - so it is a floor
+        // rather than a suggestion, and it usually MAKES the bake cheaper: a coarser slot means
+        // fewer of them.
+        //
         // The number it lands on is reported rather than hidden: a coarse plan on a long level is a
         // weaker promise, and the bake says so instead of quietly making one it cannot keep.
 
-        /// <summary> The coarsest-but-one stride this level fits the memory budget at: the author's
-        /// own, raised only as far as it has to be. </summary>
+        /// <summary> The finest stride this level can actually be planned at: the author's own, raised
+        /// to what the grid and the memory budget each demand. </summary>
         public static int ResolveStride(int frameDuration, int cellCount, int preferredStride,
-            int maxMemoryMb)
+            int maxMemoryMb, int geometryStride = 1)
         {
-            var stride = math.max(preferredStride, 1);
+            var stride = math.max(math.max(preferredStride, 1), math.max(geometryStride, 1));
             if (frameDuration <= 0 || cellCount <= 0) return stride;
 
             var budget = (long)math.max(maxMemoryMb, 1) * 1024L * 1024L;
@@ -138,6 +173,53 @@ namespace BH.GamePlayer.Bots.Warm
             return math.max(comfort - clearance, 0f);
         }
 
+        // GRACE IS A TIE-BREAK, AND IT HAS TO STAY ONE. Comfort is a CEILING - above it a cell is
+        // not a better place to stand, only a different one - so in any open stretch every reachable
+        // cell costs exactly the same, and a plan with nothing to choose between them picks whichever
+        // the scan reached first. That is not a stalemate the player sees as calm; it is the bot
+        // sitting in whichever corner the loop order favours, for as long as the stretch lasts.
+        //
+        // So three continuous terms shape the flat regions, and every one of them is scaled to be
+        // SMALLER THAN THE SMALLEST REAL DISCOMFORT. They decide between cells that are equally safe
+        // and can never decide between one that is safe and one that is not:
+        //
+        //   OPENNESS - prefer room, uncapped by comfort. What makes the route drift away from a wall
+        //              that is not yet dangerous rather than waiting until it is.
+        //   CAMERA   - prefer a place in the frame worth idling at. The same term the reflex bot has,
+        //              for the same reason: the middle of the frame has the most ways out of it.
+        //   WANDER   - a slow drift hashed from the level's own seed, which is what turns "nothing is
+        //              happening" from a freeze into movement. Deterministic, so it replays.
+        //
+        // The whole of it is bounded by GraceCeiling below, and that bound is the contract: a plan can
+        // never buy a hit, or even a tight cell, with any amount of grace.
+
+        /// <summary> The most the three grace terms can move one cell's cost, in world units. </summary>
+        public static float GraceCeiling(float opennessWeight, float influenceRadius,
+            float cameraBiasWeight, float wanderWeight)
+            => math.max(opennessWeight, 0f) * math.max(influenceRadius, 0f)
+               + math.max(cameraBiasWeight, 0f)
+               + math.max(wanderWeight, 0f);
+
+        /// <summary> What the three grace terms take off a cell's cost. Never negative on the whole,
+        /// and never larger than <see cref="GraceCeiling"/>. </summary>
+        public static float GraceReward(float clearance, float influenceRadius, float2 uv,
+            float opennessWeight, float cameraBiasWeight, float cameraSweetSpot,
+            float2 wanderDirection, float wanderWeight)
+        {
+            var openness = math.max(opennessWeight, 0f)
+                           * math.clamp(clearance, 0f, math.max(influenceRadius, 0f));
+
+            var camera = math.max(cameraBiasWeight, 0f)
+                         * ReflexMath.CameraBias(uv, cameraSweetSpot);
+
+            // Centred, so the drift rewards one side of the frame and penalises the other by the same
+            // amount - a term that only ever added would move nothing.
+            var wander = math.max(wanderWeight, 0f)
+                         * math.dot(uv - 0.5f, wanderDirection);
+
+            return openness + camera + wander;
+        }
+
         /// <summary> Whether a cost this large means the route is hit at least once. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsHit(float cost, float hitPenalty) => cost >= hitPenalty;
@@ -147,6 +229,39 @@ namespace BH.GamePlayer.Bots.Warm
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int PredictedHits(float totalCost, float hitPenalty)
             => hitPenalty <= 0f ? 0 : (int)math.floor(totalCost / hitPenalty);
+
+        #endregion
+
+        #region Repair
+
+        // HOW FAR BACK A FAILED STRETCH IS RE-PLANNED FROM, AND WHY IT WIDENS. A hit is usually the
+        // consequence of a decision taken well before it - the route committed to the wrong side of
+        // something a second earlier - so a hypothesis confined to the slots immediately in front of
+        // the hit is rearranging deck chairs against a wall it cannot avoid. Each attempt therefore
+        // reaches one whole RepairSlotsBefore further back than the last, which is what makes it a
+        // different question rather than the same one asked twice.
+        //
+        // AND IT IS BOUNDED, twice over: by the author's own ceiling and by the start of the level.
+        // Without a bound one stubborn hit would re-plan an ever larger prefix of the level, and every
+        // flight of it costs a rebuild of every frame it covers.
+
+        /// <summary> The furthest back any hypothesis for a hit at <paramref name="hitSlot"/> will
+        /// reach. Exactly as deep as the last attempt needs and no deeper - it is the range the base
+        /// route has to be snapshotted over. </summary>
+        public static int RepairFloor(int hitSlot, int before, int beforeMax, int passes)
+        {
+            var reach = math.min(math.max(beforeMax, 0),
+                math.max(before, 0) * math.max(passes, 1));
+            return math.max(hitSlot - reach, 0);
+        }
+
+        /// <summary> Where attempt <paramref name="attempt"/> re-plans from. Attempt 0 is the original
+        /// plan, measured over the same stretch the first hypothesis will change. </summary>
+        public static int RepairAnchor(int hitSlot, int attempt, int before, int floor)
+        {
+            var back = math.max(before, 0) * math.max(attempt + 1, 1);
+            return math.max(hitSlot - back, math.max(floor, 0));
+        }
 
         #endregion
 

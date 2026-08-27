@@ -447,6 +447,20 @@
                 </Bindings>
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView class="scrollview1">
+                    <ui:Label text="Gameplay" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425344)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Open Menu on Lose" name="interface-open-menu-on-lose" tooltip="Off, a lost run rewinds itself to the last checkpoint it reached. On, playback stops and the result window opens instead" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425345)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425346)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-open-menu-on-lose" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:Label text="Statistics Overlay" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264742420484)"/>

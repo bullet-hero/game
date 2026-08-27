@@ -2,10 +2,12 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/LoadingScreenStyle.uss"/>
     <ui:Template name="LoadingImage" src="project://database/Assets/UI%20Toolkit/UXML/Utils/LoadingImage.uxml"/>
-    <ui:VisualElement name="loading-panel" class="loading-panel">
-        <ui:Instance template="LoadingImage" name="loading-image" picking-mode="Ignore"/>
-        <ui:Label text="Loading" name="stage" class="text3 runtime-text loading-stage" picking-mode="Ignore"/>
-        <ui:Label text="0%" name="progress" class="text2 runtime-text loading-progress" picking-mode="Ignore"/>
-        <ui:Button text="Cancel" name="cancel" class="btn1 runtime-text loading-cancel"/>
+    <ui:VisualElement name="loading-panel" class="loading-panel safe-area-bleed">
+        <ui:VisualElement name="loading-content" class="loading-content">
+            <ui:Instance template="LoadingImage" name="loading-image" picking-mode="Ignore"/>
+            <ui:Label text="Loading" name="stage" class="text3 runtime-text loading-stage" picking-mode="Ignore"/>
+            <ui:Label text="0%" name="progress" class="text2 runtime-text loading-progress" picking-mode="Ignore"/>
+            <ui:Button text="Cancel" name="cancel" class="btn1 runtime-text loading-cancel"/>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

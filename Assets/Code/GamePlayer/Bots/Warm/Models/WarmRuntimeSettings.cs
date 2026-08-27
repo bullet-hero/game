@@ -49,6 +49,21 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// for comfort somewhere else - the whole promise is that it never does. </summary>
         public readonly float HitPenalty;
 
+        /// <summary> How much room beyond comfort is still worth preferring. </summary>
+        public readonly float OpennessWeight;
+
+        /// <summary> How much a good place in the frame is worth. </summary>
+        public readonly float CameraBiasWeight;
+
+        /// <summary> Where in the frame that is. </summary>
+        public readonly float CameraSweetSpot;
+
+        /// <summary> How far the seeded drift may pull the route. </summary>
+        public readonly float WanderWeight;
+
+        /// <summary> How long that drift takes to turn, in level seconds. </summary>
+        public readonly float WanderPeriod;
+
         /// <summary> How many megabytes of grid and cost the bake may hold. The stride is raised until
         /// the level fits, so this is a hard ceiling rather than an intention. </summary>
         public readonly int MaxMemoryMb;
@@ -57,14 +72,21 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// promise is worth on a desktop; a phone raises it and gets a weaker one. </summary>
         public readonly int VerifyStride;
 
-        /// <summary> How many slots before a verified hit the repair pass re-plans from. </summary>
+        /// <summary> How many slots before a verified hit the first hypothesis re-plans from. Each
+        /// further one reaches this much further back again. </summary>
         public readonly int RepairSlotsBefore;
+
+        /// <summary> How far back that widening may reach. </summary>
+        public readonly int RepairSlotsBeforeMax;
 
         /// <summary> How many slots after it the repair pass re-plans to. </summary>
         public readonly int RepairSlotsAfter;
 
-        /// <summary> How many times a window may be re-planned before the bake keeps what it has. </summary>
+        /// <summary> How many different hypotheses a window may be tried with. </summary>
         public readonly int MaxRepairPasses;
+
+        /// <summary> How long one window may be worked on, in milliseconds of bake time. </summary>
+        public readonly int RepairWindowMs;
 
         /// <summary> Whether the repair pass may spend the dash. </summary>
         public readonly bool RepairWithDash;
@@ -74,8 +96,10 @@ namespace BH.GamePlayer.Bots.Warm.Models
 
         public WarmRuntimeSettings(int2 resolution, int preferredStride, float influenceRadius,
             bool useTriangleDistance, float edgeWeight, float samplingMarginRadii, float comfortRadii,
-            float hitPenalty, int maxMemoryMb, int verifyStride, int repairSlotsBefore,
-            int repairSlotsAfter, int maxRepairPasses, bool repairWithDash, bool diagnostics)
+            float hitPenalty, float opennessWeight, float cameraBiasWeight, float cameraSweetSpot,
+            float wanderWeight, float wanderPeriod, int maxMemoryMb, int verifyStride,
+            int repairSlotsBefore, int repairSlotsBeforeMax, int repairSlotsAfter,
+            int maxRepairPasses, int repairWindowMs, bool repairWithDash, bool diagnostics)
         {
             Resolution = resolution;
             PreferredStride = preferredStride;
@@ -85,11 +109,18 @@ namespace BH.GamePlayer.Bots.Warm.Models
             SamplingMarginRadii = samplingMarginRadii;
             ComfortRadii = comfortRadii;
             HitPenalty = hitPenalty;
+            OpennessWeight = opennessWeight;
+            CameraBiasWeight = cameraBiasWeight;
+            CameraSweetSpot = cameraSweetSpot;
+            WanderWeight = wanderWeight;
+            WanderPeriod = wanderPeriod;
             MaxMemoryMb = maxMemoryMb;
             VerifyStride = verifyStride;
             RepairSlotsBefore = repairSlotsBefore;
+            RepairSlotsBeforeMax = repairSlotsBeforeMax;
             RepairSlotsAfter = repairSlotsAfter;
             MaxRepairPasses = maxRepairPasses;
+            RepairWindowMs = repairWindowMs;
             RepairWithDash = repairWithDash;
             Diagnostics = diagnostics;
         }

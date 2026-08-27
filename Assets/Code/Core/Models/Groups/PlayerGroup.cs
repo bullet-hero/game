@@ -10,7 +10,9 @@ namespace BH.Core.Models.Groups
 {
     public struct PlayerGroup : IDisposable
     {
-        public NativeSortedList<int, CheckpointKeyState> Checkpoints; // TODO implement into game
+        // Nothing reads this one - a respawn is decided in managed code off the authored list.
+        // See CheckpointKeyState's own header for why it is still built.
+        public NativeSortedList<int, CheckpointKeyState> Checkpoints;
         public NativeSortedList<int, BoolKeyState> Visibles;
         public NativeSortedList<int, BoolKeyState> Controls;
         public NativeSortedList<int, BoolKeyState> Collisions;

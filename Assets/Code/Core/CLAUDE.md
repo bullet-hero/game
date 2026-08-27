@@ -100,7 +100,10 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   carries `frame`/`time`/`ease` (via `IKeyframeState`) plus a `type` tag (`IFloatState`/
   `IVector2State`/... via `StateValuesExtensions` dispatch) so the same struct can represent `Value`,
   `RandomMinMax[Step]`, or `RandomCircle`. `CheckpointKeyState` (backing `PlayerGroup.Checkpoints`)
-  has an inline `// TODO implement into game` — the data model exists, gameplay doesn't consume it yet.
+  is the one nothing reads: checkpoints ARE consumed now, but a respawn is one managed decision per
+  death rather than per-frame work in a job, so `Utils/CheckpointMath` reads the authored
+  `List<Checkpoint>` off the level instead. The mirror is kept in lockstep with the model anyway —
+  see that struct's own header.
 - **Models/States/** — non-keyframed value structs: `FloatState`/`IntState`/`Vector2-4State`
   (single-frame version of the KeyStates, used for inspector "current value" fields and effect
   configs), `Color3State`/`Color4State`/`Color4X4State` (opaque RGB / RGBA / 4-corner texture

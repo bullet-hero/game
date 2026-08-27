@@ -1,4 +1,5 @@
 using BH.GamePlayer.Bots.Warm;
+using Unity.Mathematics;
 using NUnit.Framework;
 
 namespace BH.GamePlayer.Tests
@@ -225,6 +226,235 @@ namespace BH.GamePlayer.Tests
             Assert.AreEqual(0, WarmMath.PredictedHits(999f, 1000f));
             Assert.AreEqual(1, WarmMath.PredictedHits(1000f, 1000f));
             Assert.AreEqual(3, WarmMath.PredictedHits(3400f, 1000f));
+        }
+
+        #endregion
+
+        #region Stride and the frozen bot
+
+        // THE DEFECT THESE EXIST FOR, and it was invisible from the code: the layer transition can
+        // only step to a cell the avatar could actually reach inside one slot, so if the walk covers
+        // less than one cell the ONLY reachable cell is the one it stands in. The plan is then
+        // perfectly correct and produces a route of identical waypoints, all level - which on screen
+        // reads as the bot standing still rather than as a bug, and did.
+        //
+        // The numbers are not marginal. Levels here play on cameras tens of units across, so a
+        // 64-cell grid on weathergirl's 107-unit frame has cells of 1.67 while a two-frame slot at a
+        // move speed of 10 covers 0.33. Five times short, and worse the wider the camera.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void StrideForCell_IsAlwaysEnoughToCrossACellDiagonal()
+        {
+            foreach (var cameraWidth in new[] { 16f, 20f, 40f, 107f, 200f })
+            foreach (var walkSpeed in new[] { 4f, 10f, 25f })
+            {
+                var camera = new float2(cameraWidth, cameraWidth * 9f / 16f);
+                var cellSize = WarmMath.CellSize(camera, new int2(64, 36));
+
+                var stride = WarmMath.StrideForCell(cellSize, walkSpeed, 60);
+                var reach = WarmMath.WalkReach(walkSpeed, WarmMath.SlotSeconds(stride, 60));
+
+                Assert.GreaterOrEqual(reach, math.length(cellSize) - Tolerance,
+                    $"camera {cameraWidth} at speed {walkSpeed} resolved to stride {stride}, " +
+                    "which cannot reach a neighbouring cell - the plan would stand still");
+            }
+        }
+
+        // The regression in one line: whatever ResolveStride returns, the avatar can move on it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ResolveStride_NeverLeavesThePlanUnableToMove()
+        {
+            var camera = new float2(107f, 60f);
+            var cellSize = WarmMath.CellSize(camera, new int2(64, 36));
+            var geometry = WarmMath.StrideForCell(cellSize, 10f, 60);
+
+            foreach (var frames in new[] { 600, 3600, 10800 })
+            foreach (var preferred in new[] { 1, 2, 8 })
+            {
+                var stride = WarmMath.ResolveStride(frames, Cells, preferred, 1024, geometry);
+                var reach = WarmMath.WalkReach(10f, WarmMath.SlotSeconds(stride, 60));
+
+                Assert.GreaterOrEqual(reach, math.length(cellSize) - Tolerance);
+            }
+        }
+
+        // A memory cap may only ever make a slot LONGER, so it can never undo the geometry floor.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ResolveStride_TheGeometryFloorSurvivesTheMemoryCap()
+        {
+            var tight = WarmMath.ResolveStride(10800, Cells, 1, 16, 11);
+            var loose = WarmMath.ResolveStride(10800, Cells, 1, 1024, 11);
+
+            Assert.GreaterOrEqual(loose, 11);
+            Assert.GreaterOrEqual(tight, loose);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void StrideForCell_AStandingAvatar_DoesNotDivideByZero()
+        {
+            Assert.AreEqual(1, WarmMath.StrideForCell(new float2(1f, 1f), 0f, 60));
+            Assert.AreEqual(1, WarmMath.StrideForCell(new float2(1f, 1f), 10f, 0));
+        }
+
+        #endregion
+
+        #region Repair widening
+
+        // THE BEHAVIOUR THIS PINS IS THE ANSWER TO A REAL STALL. A window that kept re-planning the
+        // same few slots in front of an unavoidable wall produced the same route every attempt, and
+        // the loading screen sat at one percentage while it did so. Each attempt now reaches a whole
+        // RepairSlotsBefore further back - which is what makes it a different question - and the
+        // reach is bounded so one stubborn hit cannot re-plan an ever larger prefix of the level.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RepairAnchor_FirstAttempt_IsOneStepBack()
+            => Assert.AreEqual(940, WarmMath.RepairAnchor(1000, 0, 60, 0));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void RepairAnchor_EachAttempt_ReachesStrictlyFurtherBack()
+        {
+            var floor = WarmMath.RepairFloor(1000, 60, 2048, 8);
+            var previous = int.MaxValue;
+
+            for (var attempt = 0; attempt < 8; attempt++)
+            {
+                var anchor = WarmMath.RepairAnchor(1000, attempt, 60, floor);
+
+                Assert.Less(anchor, previous, $"attempt {attempt} did not reach further back");
+                previous = anchor;
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void RepairAnchor_NeverReachesPastTheFloor()
+        {
+            const int passes = 3;
+            var floor = WarmMath.RepairFloor(1000, 60, 2048, passes);
+
+            for (var attempt = 0; attempt < 32; attempt++)
+                Assert.GreaterOrEqual(WarmMath.RepairAnchor(1000, attempt, 60, floor), floor);
+        }
+
+        // The whole point of the ceiling: one hit may not re-plan an unbounded prefix of the level.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RepairFloor_IsCappedByTheAuthorsCeiling()
+            => Assert.AreEqual(1000 - 240, WarmMath.RepairFloor(1000, 60, 240, 8));
+
+        // And no deeper than the last attempt will actually reach, or every snapshot pays for range
+        // nothing uses.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RepairFloor_IsNoDeeperThanTheLastAttemptNeeds()
+            => Assert.AreEqual(1000 - 180, WarmMath.RepairFloor(1000, 60, 2048, 3));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void RepairFloor_NearTheStartOfTheLevel_StopsAtZero()
+        {
+            Assert.AreEqual(0, WarmMath.RepairFloor(20, 60, 2048, 3));
+            Assert.AreEqual(0, WarmMath.RepairAnchor(20, 0, 60, 0));
+        }
+
+        #endregion
+
+        #region Grace
+
+        // GRACE IS A TIE-BREAK AND MUST STAY ONE. Comfort is a ceiling, so an open stretch is a flat
+        // field and the plan has nothing to choose between cells; these three terms shape it so the
+        // route drifts purposefully instead of settling wherever the scan order happened to land.
+        // What they must never do is outweigh a real difference - which is the whole promise, and is
+        // an inequality rather than a preference.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void GraceReward_NeverExceedsItsOwnCeiling()
+        {
+            const float openness = 0.02f;
+            const float influence = 4f;
+            const float cameraWeight = 0.15f;
+            const float wanderWeight = 0.1f;
+
+            var ceiling = WarmMath.GraceCeiling(openness, influence, cameraWeight, wanderWeight);
+
+            for (var x = 0; x <= 10; x++)
+            for (var y = 0; y <= 10; y++)
+            foreach (var clearance in new[] { -3f, 0f, 1.5f, influence, influence * 3f })
+            foreach (var angle in new[] { 0f, 1f, 2f, 4f })
+            {
+                var uv = new float2(x / 10f, y / 10f);
+                var wander = new float2(math.cos(angle), math.sin(angle));
+
+                var reward = WarmMath.GraceReward(clearance, influence, uv, openness,
+                    cameraWeight, 0.5f, wander, wanderWeight);
+
+                Assert.LessOrEqual(math.abs(reward), ceiling + Tolerance);
+            }
+        }
+
+        // The inequality that matters: however graceful a lethal cell is, it still costs a hit.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Grace_CanNeverTurnAHitIntoSomethingCheaperThanASafeCell()
+        {
+            const float comfort = 4f;
+            const float penalty = 100000f;
+            const float influence = 4f;
+
+            var ceiling = WarmMath.GraceCeiling(0.02f, influence, 0.15f, 0.1f);
+
+            // The best a lethal cell can look, against the worst a safe one can.
+            var lethal = WarmMath.CellCost(0f, 0f, comfort, penalty) - ceiling;
+            var safe = WarmMath.CellCost(0.001f, -influence, comfort, penalty) + ceiling;
+
+            Assert.Greater(lethal, safe);
+        }
+
+        // And it must be able to break a tie, or it is not doing its job either. Two equally
+        // comfortable cells at different places in the frame must not cost the same.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Grace_SeparatesTwoEquallyComfortableCells()
+        {
+            var centre = WarmMath.GraceReward(9f, 4f, new float2(0.5f, 0.5f), 0.02f, 0.15f, 0.5f,
+                new float2(1f, 0f), 0.1f);
+            var corner = WarmMath.GraceReward(9f, 4f, new float2(0.02f, 0.02f), 0.02f, 0.15f, 0.5f,
+                new float2(1f, 0f), 0.1f);
+
+            Assert.AreNotEqual(centre, corner);
         }
 
         #endregion

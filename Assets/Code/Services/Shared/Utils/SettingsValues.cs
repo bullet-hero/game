@@ -89,6 +89,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Graphics_PostProcessing_RenderAnalogGlitch;
         public readonly Toggle Graphics_PostProcessing_RenderDigitalGlitch;
 
+        public readonly Toggle Interface_OpenMenuOnLose;
         public readonly Toggle Interface_StatsActive;
         public readonly FloatField Interface_StatsAlignmentX;
         public readonly FloatField Interface_StatsAlignmentY;
@@ -222,6 +223,7 @@ namespace BH.Services.Shared.Utils
             Graphics_PostProcessing_RenderDigitalGlitch =
                 root.Q<Toggle>("graphics-postprocessing-render-digital-glitch");
 
+            Interface_OpenMenuOnLose = root.Q<Toggle>("interface-open-menu-on-lose");
             Interface_StatsActive = root.Q<Toggle>("interface-stats-active");
             Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
             Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
@@ -364,6 +366,7 @@ namespace BH.Services.Shared.Utils
             Graphics_PostProcessing_RenderDigitalGlitch
                 .SubscribeCallbackValue(Graphics_PostProcessing_RenderDigitalGlitch_Changed).AddTo(_disposables);
 
+            Interface_OpenMenuOnLose.SubscribeCallbackValue(Interface_OpenMenuOnLose_Changed).AddTo(_disposables);
             Interface_StatsActive.SubscribeCallbackValue(Interface_StatsActive_Changed).AddTo(_disposables);
             Interface_StatsAlignmentX.SubscribeCallbackValue(Interface_StatsAlignmentX_Changed).AddTo(_disposables);
             Interface_StatsAlignmentY.SubscribeCallbackValue(Interface_StatsAlignmentY_Changed).AddTo(_disposables);
@@ -472,6 +475,12 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
         // TODO bug on start, it changes on loading, also for all other enums (i guess)
+
+        private void Interface_OpenMenuOnLose_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.OpenMenuOnLose = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
 
         private void Interface_StatsActive_Changed(ChangeEvent<bool> e)
         {
@@ -1042,6 +1051,7 @@ namespace BH.Services.Shared.Utils
             Graphics_PostProcessing_RenderDigitalGlitch.value =
                 _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch;
 
+            Interface_OpenMenuOnLose.value = _gameData.Settings.Interface.OpenMenuOnLose;
             Interface_StatsActive.value = _gameData.Settings.Interface.StatsActive;
             Interface_StatsAlignmentX.value = _gameData.Settings.Interface.StatsAlignmentX;
             Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;

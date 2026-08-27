@@ -25,12 +25,13 @@ namespace BH.Services.Game
         private readonly LevelLoaderService _levelLoader;
         private readonly LoadingScreenService _loading;
         private readonly BotService _bots;
+        private readonly CheckpointService _checkpoints;
 
         private readonly CompositeDisposable _disposables = new();
 
         public GameEntryPoint(GameData gameData, PlayerService playerService,
             GameCycleService levelService, ViewManager viewManager, LevelLoaderService levelLoader,
-            LoadingScreenService loading, BotService bots)
+            LoadingScreenService loading, BotService bots, CheckpointService checkpoints)
         {
             _gameData = gameData;
             _playerService = playerService;
@@ -39,12 +40,18 @@ namespace BH.Services.Game
             _levelLoader = levelLoader;
             _loading = loading;
             _bots = bots;
+            _checkpoints = checkpoints;
         }
 
         public async UniTask StartAsync(CancellationToken token = new())
         {
             _playerService.LevelStarted.Subscribe(_ => _levelService.Start()).AddTo(_disposables);
-            _levelService.GameDeath.Subscribe(_ => _playerService.Stop()).AddTo(_disposables);
+
+            // A death used to stop playback here and nothing else could have a say. It is one call
+            // further out now because what a lost run does is a decision - the result window, or a
+            // rewind to the checkpoint it reached - and CheckpointService is what owns it. Stopping
+            // is still what happens on the first of those two branches.
+            _levelService.GameDeath.Subscribe(_ => _checkpoints.OnDeath()).AddTo(_disposables);
 
             // TODO bug Android, crash after first render of player
 
@@ -101,10 +108,16 @@ namespace BH.Services.Game
             // ticks whether or not a screen is drawn. A bake yields the frame back thousands of times,
             // so without this the player would arrive thirty seconds into their own level.
             //
+            // STOP RATHER THAN PAUSE, and the difference is who else can tell. Pause only clears
+            // playLevel, so PlayerService.IsStarted stays true and everything that asks "is the level
+            // being played" - the avatar service, and the corpus harness waiting for a run to begin -
+            // is told yes throughout a bake that has not started anything. Stop says what is actually
+            // true: nothing is being played yet.
+            //
             // Restarting afterwards rather than merely resuming is what puts the playhead back on
-            // frame zero, and it is safe to call twice: ObserveStart/ObserveStop are guarded by
+            // frame zero, and it is safe either way: ObserveStart/ObserveStop are guarded by
             // IsStarted, and GameCycleService.Start only re-reads the life count.
-            _playerService.Pause();
+            _playerService.Stop();
 
             try
             {

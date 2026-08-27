@@ -21,12 +21,13 @@ namespace BH.GamePlayer.Bots.Warm.Jobs
     // predecessor array - it re-asks this same question one slot at a time - which halves what the
     // bake holds.
     //
-    // THE REACHABLE SET IS SMALL, AND THAT IS THE MEASUREMENT THIS DESIGN RESTS ON. At 60 fps and
-    // stride 2 a slot is 33 ms; at a move speed of 10 the avatar covers about 0.33 world units in it,
-    // and on a camera 20 units wide a 64-cell grid has cells of 0.31. So one slot is about ONE CELL,
-    // and the min above is a small kernel rather than a search - which is what makes this an
-    // IJobParallelFor with no heap, no scratch and no serial section. A bake whose reach spanned
-    // dozens of cells would need the Dijkstra, and would cost hundreds of times as much.
+    // THE REACHABLE SET IS ABOUT ONE CELL, AND THE BAKE MAKES SURE OF IT rather than hoping. The
+    // stride is RESOLVED from the level's own camera so that one slot is one cell diagonal of walking
+    // (WarmMath.StrideForCell), which is what keeps the min above a small kernel rather than a search
+    // - and what makes this an IJobParallelFor with no heap, no scratch and no serial section. A bake
+    // whose reach spanned dozens of cells would need a Dijkstra and would cost hundreds of times as
+    // much; one whose reach fell SHORT of a cell could not move at all, which is the failure the
+    // resolved stride exists to prevent.
     //
     // THE KERNEL IS BUILT IN WORLD SPACE, NEVER IN CELLS, because the camera moves and zooms between
     // two slots: cell c of this slot and cell c of the next are different places. Every candidate is
@@ -95,6 +96,26 @@ namespace BH.GamePlayer.Bots.Warm.Jobs
         /// <summary> What one hit costs the plan. </summary>
         [ReadOnly] public float HitPenalty;
 
+        // THE THREE GRACE TERMS, and they are what stops a plan freezing in an open stretch. Comfort
+        // is a ceiling, so without them every reachable cell in open space ties and the trace picks
+        // whichever the scan reached first - which is a corner, and reads as the bot standing still.
+        // See WarmMath.GraceReward for what each one does and why the whole of them is bounded.
+
+        /// <summary> How much room beyond comfort is still worth preferring. </summary>
+        [ReadOnly] public float OpennessWeight;
+
+        /// <summary> How much a good place in the frame is worth. </summary>
+        [ReadOnly] public float CameraBiasWeight;
+
+        /// <summary> Where in the frame that is. </summary>
+        [ReadOnly] public float CameraSweetSpot;
+
+        /// <summary> This slot's drift, hashed from the level's own seed so it replays. </summary>
+        [ReadOnly] public float2 WanderDirection;
+
+        /// <summary> How far the drift may pull. </summary>
+        [ReadOnly] public float WanderWeight;
+
         public void Execute(int index)
         {
             var cell = ReflexMath.CellOf(index, Resolution);
@@ -126,7 +147,13 @@ namespace BH.GamePlayer.Bots.Warm.Jobs
                 ReflexMath.SignedRectDistance(uv, Camera.FullSize) - AvatarRadius,
                 EdgeWeight, InfluenceRadius);
 
-            return WarmMath.CellCost(obstacle, math.min(obstacle, edge), Comfort, HitPenalty);
+            var cost = WarmMath.CellCost(obstacle, math.min(obstacle, edge), Comfort, HitPenalty);
+
+            // SUBTRACTED, NEVER ADDED TO A HIT'S ACCOUNT. Grace is bounded far below one comfort
+            // unit, so it reorders cells that already cost the same and cannot reorder a safe cell
+            // against a lethal one - which is the whole promise, expressed as an inequality.
+            return cost - WarmMath.GraceReward(math.min(obstacle, edge), InfluenceRadius, uv,
+                OpennessWeight, CameraBiasWeight, CameraSweetSpot, WanderDirection, WanderWeight);
         }
 
         // THE DISC IS TESTED, NOT THE BOX. KernelCells bounds the scan and the length test inside it

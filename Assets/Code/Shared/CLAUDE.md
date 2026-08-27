@@ -247,8 +247,19 @@ The one URP-facing folder in this assembly (and the reason `Shared.asmdef` refer
   `SystemInfo.graphicsUVStartsAtTop` — a render texture and the screen disagree on which way up they
   are, and which of them is flipped depends on the graphics API, so a constant would mirror the UI on
   half the platforms).
-- **`OverlayUITarget`** — the static holding that render texture, and the only state shared between the
-  feature and `Services.Root`'s `OverlayUIPanelService` (which owns the texture's lifetime). A static
+- **The pass sets its own viewport, and paints the letterbox bars before the UI.** Running after the
+  final blit means inheriting that blit's viewport — `camera.pixelRect` — so on any letterboxed screen
+  (`Services.Game`'s `GameCameraService` writes `camera.rect` every frame) render graph merged the two
+  passes and squeezed the UI into the frame while the panel's layout and hit-testing stayed
+  full-screen. The pass now sets the viewport back to the whole attachment. The bars are painted in the
+  same pass because nothing else clears them: URP imports the backbuffer with `clearOnFirstUse` off and
+  a camera's own clear honours its viewport, so on a tile-based mobile GPU the region outside the frame
+  is never resolved and flickers with old frames — reported from a phone, invisible on PC. See
+  **`LetterboxRects`** for the decomposition and its tests.
+- **`OverlayUICompositeFeature.Current`** — the static holding that render texture, and the only state
+  shared between the feature and `Services.Root`'s `OverlayUIPanelService` (which owns the texture's
+  lifetime). Read in `AddRenderPasses`, and deliberately allowed to be null there: the pass is enqueued
+  anyway so the bars are still painted on the one frame the panel's texture is being rebuilt. A static
   rather than injection because a `ScriptableRendererFeature` is an asset the pipeline instantiates and
   takes part in no container; it holds no URP types on purpose, so the owning service does not need URP
   references to reach it.

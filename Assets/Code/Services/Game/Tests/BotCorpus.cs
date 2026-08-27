@@ -81,18 +81,19 @@ namespace BH.Services.Game.Tests
         /// <summary> The seeds every level is played at. Any values; they only have to be fixed. </summary>
         public static readonly int[] Seeds = { 1234, 8675309, 20260826 };
 
-        // THE BOT IS THE THIRD AXIS, AND IT SHIPS WITH ONE ENTRY ON PURPOSE. The harness was never
-        // reflex-specific - a case is a level and a seed, and the pass criterion is one hit - but a
-        // corpus run is `5_extreme`, takes as many ticks as the levels take frames, and CANNOT BE
-        // INTERRUPTED once started. So adding a kind here multiplies a thirty-minute run rather than
-        // adding a test, and that is the author's call to make rather than the default.
+        // THE BOT IS THE THIRD AXIS, AND BOTH OF THEM RUN. The harness was never reflex-specific -
+        // a case is a level, a seed and a bot, and the pass criterion is one hit - and the two are
+        // judged against the same bar even though only one of them promises to clear it.
         //
-        // To measure the warm bot: add BotKind.Warm to this array. Note what it costs beyond the
-        // playing - every case then also BAKES, which is a second whole pass over the level before a
-        // single frame of it is played.
+        // WHAT IT COSTS IS WORTH SAYING OUT LOUD, because it is not a doubling. A corpus run is
+        // `5_extreme` and CANNOT BE INTERRUPTED once started; a warm case additionally BAKES, which
+        // is two more passes over the whole level (one to sweep it, one to verify the route) before a
+        // single frame of it is played. Budget a warm case at several times a reflex one, and read
+        // Docs/Bots/README.md section 5 on the noise floor before concluding anything from a count
+        // that moved.
 
         /// <summary> The bots every level is played by. </summary>
-        public static readonly BotKind[] Bots = { BotKind.Reflex };
+        public static readonly BotKind[] Bots = { BotKind.Reflex, BotKind.Warm };
 
         /// <summary> One case per level folder and seed, or a single sentinel while the corpus is
         /// empty. For anything that plays the level; see <see cref="Levels"/> for anything that only

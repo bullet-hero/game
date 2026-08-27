@@ -10,8 +10,9 @@ Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity asset
 reported edits, no `.asmdef` creation, English-only comments, empty keyframe collections are valid
 data, etc.) — this file only adds folder-local context.
 
-This is a small assembly: `GameScope.cs`/`GameEntryPoint.cs`, three services
-(`Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameService.cs`), four views
+This is a small assembly: `GameScope.cs`/`GameEntryPoint.cs`, four services
+(`Services/GameAvatarService.cs`/`GameCameraService.cs`/`GameService.cs`/`CheckpointService.cs`),
+four views
 (`Views/GameView.cs`/`GamePauseView.cs`/`GameResultView.cs`/`OnScreenControlsView.cs`) — and a
 test folder that weighs more than all of it, `Tests/` (`Services.Game.Tests`, the project's only
 PlayMode assembly, home of the bot corpus — see below). The avatar model/data types and the
@@ -36,7 +37,9 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
   registration helper.
 - `GameEntryPoint.cs` — `IAsyncStartable`. Wires the two cross-cutting lifecycle links
   (`PlayerService.LevelStarted → GameCycleService.Start()`, `GameCycleService.GameDeath →
-  PlayerService.Stop()`), then branches on `GameData.IsEditorRoundTrip && GameData.ValidLevel`: if
+  CheckpointService.OnDeath()` — it used to be an unconditional `PlayerService.Stop()`, and it is one
+  call further out now because what a lost run does is a decision, see Checkpoints below), then
+  branches on `GameData.IsEditorRoundTrip && GameData.ValidLevel`: if
   true (Game was entered via the in-editor Play button, level's already loaded and
   `EditorService`/`EditorEntryPoint` deliberately skipped disposing it on the way out), calls
   `PlayerService.ResumeExistingLevel(PlayerInfo)` and skips the disk reload entirely; otherwise loads
@@ -71,11 +74,12 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
     BotKind.None`, i.e. which bot this RUN was launched with, defaulting to "nobody chose one" for a
     Game screen entered with no launch behind it. Whether that bot has anything to say this frame is
     `BotService`'s question, asked inside `BaseAvatarService.GetInput`.
-- **Views/** — `GameView` (main HUD: progress bar + checkpoint tick marks driven off
-  `_gameData.Level.Game.Events.Checkpoints`, pause button, `ITickable` for the progress fill; a
-  `ViewParent` rather than a plain `View`, only so it can adopt `OnScreenControlsView` below),
-  `GamePauseView`/`GameResultView` (modal-style `View`s with continue/restart/settings + a
-  **three-way exit** — see Conventions below), and `OnScreenControlsView`.
+  - `CheckpointService` — `ITickable`. What a checkpoint DOES; see Checkpoints below.
+- **Views/** — `GameView` (main HUD: progress bar + checkpoint notches, pause button, `ITickable`
+  for the progress fill; a `ViewParent` rather than a plain `View`, only so it can adopt
+  `OnScreenControlsView` below), `GamePauseView`/`GameResultView` (modal-style `View`s with
+  continue/restart/settings + a **three-way exit** — see Conventions below), and
+  `OnScreenControlsView`.
 - **`OnScreenControlsView` owns nothing, and that is the whole difference** from the
   `TouchControlsView`/`TouchJoystickView` pair it replaced. Those two OWNED the input: they wrote
   into `KeybindingsService`'s temporary "virtual input" layer, so touch existed as a special case
@@ -89,6 +93,58 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
     in `Direction` mode, a dash button under a gyro that binds dash to one. Any other combination
     has the whole screen free for gestures, and a permanent overlay there would cover play area for
     nothing.
+
+## Checkpoints
+
+`Checkpoint` (SDK, `Level.Game.Events.Checkpoints`) existed since the format did and **nothing
+consumed it** — a death stopped playback and opened the result window, whatever the level had
+authored. `CheckpointService` is the one place that decides otherwise, and everything below follows
+from three questions it answers: which checkpoint a run has reached, what a death does about it, and
+where the avatar comes back.
+
+- **The reached checkpoint is DERIVED, never accumulated** — a pure function of the playhead (the
+  latest active checkpoint at or before it, `Core`'s `CheckpointMath.TryGetReached`). So a respawn
+  seeking BACKWARDS needs nothing undone, and a restart, a scrub or an editor round trip cannot leave
+  a stale one behind. The launch's own `LevelPlayerInfo.UseCheckpoints` folds in HERE
+  (`CheckpointService.Enabled`) rather than at each reader: off, no checkpoint is ever reached and
+  every path falls back to the level's start.
+- **A death takes one of two routes, and the PLAYER picks which** —
+  `UserSettings.Interface.OpenMenuOnLose`, **off by default**. On, playback stops and
+  `GameResultView` appears exactly as it always did. Off, the run rewinds itself: the level clock
+  eases to a stop over `RampSeconds` (0.5s), the playhead jumps to the checkpoint, and the clock
+  eases back up to the speed the run was launched at.
+- **The ramp is `PlayData.speedModifier` and nothing else.** The level clock and every
+  `AudioSource`'s pitch already read it, so the music bends down with the level for free and a
+  modifier of 0 pauses it (`AudioProvider.UpdateSources`). It is measured in REAL time — it is a
+  transition between two states of the level clock and cannot be measured by the clock it is slowing
+  down — and it PAUSES with the level, so a respawn never lands behind a pause menu the player is
+  still reading.
+- **A rewind is not a restart.** `PlayerService.SeekFrame` moves the playhead without firing
+  `LevelStopped`, because a screen watching that would put the result window up over a level still
+  being played. The three things a restart would have rebuilt are restored by hand instead:
+  the playhead, `GameCycleService.Start()` (life count and `IsAlive`), and where the avatar stands.
+  The **Restart from Checkpoint** button carried by `GameResultView` AND `GamePauseView` is the
+  other entry, and both take `RestartFromCheckpoint` -> `PlayerService.RestartFrom`, playing only the
+  ramp's second half. **Their visibility conditions differ and the difference is not cosmetic**: the
+  pause window asks only `CheckpointService.HasReached`, since a paused run has not ended, while the
+  result window also requires `!GameCycleService.IsAlive` - restarting from a checkpoint after
+  FINISHING the level is not a retry of anything.
+- **The respawn position is deferred one frame on purpose** (`GameAvatarService.Respawn`): a
+  `CheckpointSpace.Camera` checkpoint is a point inside a SHOT, and the camera it resolves against is
+  the one at the checkpoint's own frame, which does not exist until after the seek is simulated. The
+  same method drops the control session — a cursor left where the player died would drag the avatar
+  straight back out of the checkpoint it was just placed in.
+- **The grace window is what stops a respawn loop.** A checkpoint near live content would otherwise
+  spend the whole restored life count in the second after the rewind, so `GameCycleService
+  .BlockDamage(RampSeconds)` covers exactly the ramp-up.
+- **The HUD notches are `GameView`'s**, pooled, styled entirely by `GameStyle.uss`
+  (`.checkpoint-tick`/`.checkpoint-tick--reached`), `picking-mode` Ignore like every other element at
+  that screen edge, and **not drawn at all when the run turned checkpoints off** — a notch the run
+  will never come back to is a promise the bar cannot keep. Every notch at or before the reached one
+  lights, not the reached one alone.
+- **`Core`'s `CheckpointMath` reads the authored `List<Checkpoint>`**, not `LevelState`'s
+  `PlayerGroup.Checkpoints` mirror: a respawn is one managed decision per death, not per-frame work
+  in a job. That mirror is still built and still unread — see `CheckpointKeyState`'s own header.
 
 ## Avatar pipeline — now split across three assemblies
 

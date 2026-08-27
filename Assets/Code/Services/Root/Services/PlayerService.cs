@@ -287,6 +287,28 @@ namespace BH.Services.Root.Services
             Resume();
         }
 
+        // THE TWO WAYS BACK TO A CHECKPOINT, and which one a caller wants is decided by whether the
+        // run ended. RestartFrom is Restart with a frame other than zero - it goes through
+        // Stop/Resume, so LevelStopped/LevelStarted fire and everything that rebuilds itself per run
+        // (the avatar, the life count, the result screen) does. SeekFrame moves the playhead of a run
+        // that is still going: nothing is torn down, and a screen watching LevelStopped is never told
+        // a run ended that did not.
+
+        /// <summary> Restarts playback from <paramref name="frame"/> instead of the level's start. </summary>
+        public void RestartFrom(int frame)
+        {
+            Stop();
+            _data.SetFrame(frame, Framerate);
+            Resume();
+        }
+
+        /// <summary> Moves the playhead of a RUNNING level, leaving the run itself alone. </summary>
+        public void SeekFrame(int frame)
+        {
+            _data.SetFrame(frame, Framerate);
+            ForceUpdate();
+        }
+
         public void Resume()
         {
             ObserveStart();

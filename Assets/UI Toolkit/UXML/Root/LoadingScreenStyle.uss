@@ -2,7 +2,16 @@
    the notch sits over while the panel behind it is being replaced. That is why it does not take
    `.bg1`: that class rounds its corners and clips, which is right for a docked panel and wrong for
    something whose whole job is to leave no gap. The colour is still the same rung `.bg1` paints
-   with, read through the token rather than restated. */
+   with, read through the token rather than restated.
+
+   REACHING THE EDGE TAKES `safe-area-bleed` ON THE PANEL, and that is why the content sits in a
+   child of its own rather than directly in it. The safe-area walk insets the first element it
+   reaches and stops there, so an unmarked panel took the inset itself - the ground pulled 12 points
+   off every edge and left a frame of whatever was behind it, which is the one thing this element
+   exists to prevent. Marked, the walk passes through the ground and insets `loading-content`
+   instead: the colour reaches the edge and the spinner still clears the cutout. Putting the four
+   children in the panel directly would have insetting applied to EACH of them, which overwrites the
+   margins the caption and the button are laid out with. */
 
 .loading-panel {
     position: absolute;
@@ -11,6 +20,10 @@
     right: 0;
     bottom: 0;
     background-color: var(--color-background1);
+}
+
+.loading-content {
+    flex-grow: 1;
     align-items: center;
     justify-content: center;
 }

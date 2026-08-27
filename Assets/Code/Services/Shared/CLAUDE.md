@@ -87,7 +87,12 @@ gets its own instance:
   exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one *does* follow the
   project's event convention). `DamageTimeout` is a debounce window (`GameSettings.DamageTimeout`)
   during which further collisions are ignored — check `DamageTimeout`/`LifeCount <= 0` before assuming
-  every `IsCollided` tick produces a `GameDamage` emission.
+  every `IsCollided` tick produces a `GameDamage` emission. It is a **deadline, not a flag**, and
+  `BlockDamage(seconds)` opens one without a hit behind it: a checkpoint respawn grants itself a
+  grace window (`Services.Game`'s `CheckpointService`), and with a bool the shorter of two
+  overlapping windows cleared the longer one early. `BlockDamage` never shortens what is already
+  open. `Start()` is likewise callable more than once per level — a respawn calls it to put the life
+  count and `IsAlive` back without the level having stopped.
 - **`KeybindingsService.cs` + `Keybindings/`** — every keyboard shortcut in the game, resolved from
   `UserSettings.Keybindings` on top of `Keybindings/ShortcutCatalog`'s shipped defaults and matched
   against `Keyboard.current` directly. It replaced a wrapper over the project-wide

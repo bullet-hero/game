@@ -20,6 +20,11 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7155356266496)"/>
                 </Bindings>
             </ui:Button>
+            <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" class="btn1">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499732676608)"/>
+                </Bindings>
+            </ui:Button>
             <ui:Button text="Settings" name="settings" class="btn1">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7232837644288)"/>

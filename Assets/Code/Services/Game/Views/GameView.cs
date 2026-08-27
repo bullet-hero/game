@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Events;
+using BH.Services.Game.Services;
 using BH.Services.Root;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
@@ -8,8 +10,6 @@ using BH.Shared.Extensions;
 using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;
-using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Pool;
 using UnityEngine.UIElements;
 using VContainer.Unity;
@@ -18,22 +18,32 @@ namespace BH.Services.Game.Views
 {
     public class GameView : ViewParent, ITickable
     {
+        // The two classes GameStyle.uss defines for a notch. Read as plain class-list entries, the
+        // same shape safe-area-bleed has - nothing matches them from USS other than that file.
+        private const string CheckpointTickClass = "checkpoint-tick";
+        private const string CheckpointTickReachedClass = "checkpoint-tick--reached";
+
         private readonly GameData _gameData;
         private readonly KeybindingsService _keybindings;
         private readonly PlayerService _service;
         private readonly PlayData _playData;
+        private readonly CheckpointService _checkpoints;
 
         private readonly VisualElement _progressContainer;
         private readonly VisualElement _progress;
         private readonly Button _pause;
 
+        // Two parallel lists rather than a list of pairs: the frames are what decides which notches
+        // wear the reached class, and they are only ever read together with the elements.
         private readonly ObjectPool<VisualElement> _checkpointPool;
         private readonly List<VisualElement> _checkpointElements;
-        
+        private readonly List<int> _checkpointFrames;
+
         private readonly CompositeDisposable _disposables = new();
-        
+
         public GameView(GameData gameData, KeybindingsService keybindings, PlayerService service,
-            PlayData playData, OnScreenControlsView onScreenControls, VisualElement root) : base(root)
+            PlayData playData, CheckpointService checkpoints,
+            OnScreenControlsView onScreenControls, VisualElement root) : base(root)
         {
             // Adopted for its initialize/dispose lifecycle only - nothing here reads it, and it reads
             // nothing from here (see OnScreenControlsView's own header).
@@ -43,23 +53,30 @@ namespace BH.Services.Game.Views
             _keybindings = keybindings;
             _service = service;
             _playData = playData;
+            _checkpoints = checkpoints;
 
             _progressContainer = root.Q<VisualElement>("progress-container");
             _progress = root.Q<VisualElement>("progress");
-            // _checkpointMarker = root.Q<VisualElement>("checkpoint-marker");
             _pause = root.Q<Button>("pause");
-            
-            _checkpointPool = ObjectPoolFactory.CreateDefault(() => new VisualElement
-            {
-                style =
-                {
-                    height = new StyleLength(new Length(100f, LengthUnit.Percent)),
-                    width = new StyleLength(new Length(3f, LengthUnit.Pixel)),
-                    left = new StyleLength(new Length(0f, LengthUnit.Percent)),
-                    color = new StyleColor(new Color(0.13f, 0.13f, 0.13f, 1f)),
-                }
-            }, null, element => element.RemoveFromHierarchy());
+
+            // A notch carries no inline style of its own any more - what one looks like is
+            // GameStyle.uss' business, and only where it sits is this view's. The release hook
+            // detaches it, the get hook clears the reached state a previous level left on it.
+            _checkpointPool = ObjectPoolFactory.CreateDefault(CreateCheckpointTick,
+                element => element.RemoveFromClassList(CheckpointTickReachedClass),
+                element => element.RemoveFromHierarchy());
             _checkpointElements = new List<VisualElement>();
+            _checkpointFrames = new List<int>();
+        }
+
+        // picking-mode Ignore for the same reason every on-screen control carries it: the bar sits at
+        // the bottom edge of a screen played through with a finger, and a notch that accepted a
+        // pointer would swallow a touch aimed past it.
+        private static VisualElement CreateCheckpointTick()
+        {
+            var element = new VisualElement { pickingMode = PickingMode.Ignore };
+            element.AddToClassList(CheckpointTickClass);
+            return element;
         }
 
         protected override void InitializeImpl()
@@ -71,6 +88,7 @@ namespace BH.Services.Game.Views
             _service.LevelDisposed.Subscribe(_ => OnLevelDisposed()).AddTo(_disposables);
             _service.LevelStarted.Subscribe(_ => OnLevelStarted()).AddTo(_disposables);
             _service.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
+            _checkpoints.ReachedChanged.Subscribe(OnCheckpointReached).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -90,26 +108,69 @@ namespace BH.Services.Game.Views
         private void OnLevelInitialized()
         {
             _progress.style.width = new StyleLength(new Length(0f, LengthUnit.Percent));
-            
-            _checkpointElements.Capacity = _gameData.Level.Game.Events.Checkpoints.Count;
-            foreach (var checkpoint in _gameData.Level.Game.Events.Checkpoints)
+        }
+        private void OnLevelDisposed()
+        {
+            ReleaseCheckpoints();
+        }
+
+        // BUILT ON LevelStarted RATHER THAN LevelInitialized, and the difference is a whole entry
+        // path: the Editor -> Game round trip never calls InitLevel (the level is already loaded, see
+        // GameEntryPoint), so LevelInitialized does not fire for it and a notch built there would
+        // exist on one of the two ways into this screen. Every path ends in Restart, so this one
+        // fires for both - at the cost of rebuilding on each restart, which is a pooled loop over at
+        // most LevelRules.MaxCheckpointEvents elements.
+        //
+        // NOTHING IS DRAWN WHEN THE RUN TURNED CHECKPOINTS OFF. A notch the run will never come back
+        // to is a promise the bar cannot keep, and the launch screen's own toggle is what decides -
+        // so this asks CheckpointService rather than the level, which carries the same checkpoints
+        // either way.
+        private void RebuildCheckpoints()
+        {
+            ReleaseCheckpoints();
+
+            // PlayData.levelInitialized is NOT the guard here - InitLevel sets it after the Restart
+            // that brings us in, so it still reads false on a fresh load's first LevelStarted.
+            if (!_checkpoints.Enabled || !_gameData.ValidLevel) return;
+
+            var checkpoints = _gameData.Level.Game.Events.Checkpoints;
+            _checkpointElements.Capacity = checkpoints.Count;
+            _checkpointFrames.Capacity = checkpoints.Count;
+
+            foreach (var checkpoint in checkpoints)
             {
                 if (!checkpoint.Active) continue;
                 var element = _checkpointPool.Get();
                 var percent = _service.GetLevelPercent(checkpoint.Frame);
                 element.style.left = new StyleLength(new Length(percent, LengthUnit.Percent));
                 _checkpointElements.Add(element);
+                _checkpointFrames.Add(checkpoint.Frame);
                 _progressContainer.Add(element);
             }
+
+            OnCheckpointReached(_checkpoints.Reached);
         }
-        private void OnLevelDisposed()
+        private void ReleaseCheckpoints()
         {
             foreach (var checkpointElement in _checkpointElements)
                 _checkpointPool.Release(checkpointElement);
             _checkpointElements.Clear();
+            _checkpointFrames.Clear();
+        }
+
+        // Every notch at or before the reached one, not the reached one alone: a run past three
+        // checkpoints has banked three, and one lit notch among three identical ones reads as the
+        // other two having been missed.
+        private void OnCheckpointReached(Checkpoint reached)
+        {
+            var reachedFrame = reached?.Frame ?? int.MinValue;
+            for (var i = 0; i < _checkpointElements.Count; i++)
+                _checkpointElements[i].EnableInClassList(CheckpointTickReachedClass,
+                    _checkpointFrames[i] <= reachedFrame);
         }
         private void OnLevelStarted()
         {
+            RebuildCheckpoints();
             Manager.Hide<GameResultView>();
         }
         private void OnLevelStopped()

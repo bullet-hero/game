@@ -59,6 +59,10 @@ namespace BH.Core.Utils
         public const int Player_Size =       0x0401;
         public const int Player_Speed =      0x0402;
 
+        /// <summary> A checkpoint's respawn offset - the one player track that is not a keyframe,
+        /// so its "keyframe frame" is the checkpoint's own. </summary>
+        public const int Player_CheckpointPosition = 0x0403;
+
         // Level-global post-processing tracks - only the tagged sub-fields appear here; a plain
         // float like Bloom's intensity has nothing to draw.
 

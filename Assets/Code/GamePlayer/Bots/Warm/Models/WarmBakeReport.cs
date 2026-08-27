@@ -30,7 +30,11 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Hits that survived the exact replay - the honest number. </summary>
         public readonly int VerifiedHits;
 
-        /// <summary> Repair passes that actually ran. </summary>
+        /// <summary> Stretches that had to be re-planned at all. </summary>
+        public readonly int RepairWindows;
+
+        /// <summary> Hypotheses tried across all of them. More than one per window means the first
+        /// answer was not good enough; equal to windows means every stretch was solved first try. </summary>
         public readonly int RepairPasses;
 
         /// <summary> Milliseconds spent building and rasterizing the level. </summary>
@@ -46,14 +50,15 @@ namespace BH.GamePlayer.Bots.Warm.Models
         public readonly double RepairMs;
 
         public WarmBakeReport(int stride, int slots, bool strideRaised, int planHits,
-            int verifiedHits, int repairPasses, double sweepMs, double planMs, double verifyMs,
-            double repairMs)
+            int verifiedHits, int repairWindows, int repairPasses, double sweepMs, double planMs,
+            double verifyMs, double repairMs)
         {
             Stride = stride;
             Slots = slots;
             StrideRaised = strideRaised;
             PlanHits = planHits;
             VerifiedHits = verifiedHits;
+            RepairWindows = repairWindows;
             RepairPasses = repairPasses;
             SweepMs = sweepMs;
             PlanMs = planMs;
@@ -69,7 +74,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
 
         public override string ToString()
             => $"stride {Stride}{(StrideRaised ? " (raised)" : string.Empty)} slots {Slots} " +
-               $"| hits plan {PlanHits} verified {VerifiedHits} repairs {RepairPasses} " +
+               $"| hits plan {PlanHits} verified {VerifiedHits} " +
+               $"| repair {RepairWindows} windows, {RepairPasses} hypotheses " +
                $"| ms sweep {SweepMs:0} plan {PlanMs:0} verify {VerifyMs:0} repair {RepairMs:0} " +
                $"total {TotalMs:0}";
     }

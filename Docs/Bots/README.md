@@ -170,6 +170,15 @@ assembly). One question: **does the bot get through this level without being tou
   editor felt like would test a different, weaker bot on every machine.
 - **Category `5_extreme`**, deliberately outside the default cheap run: a level takes as many ticks
   to play as it takes frames to hold.
+- **Every bot runs every case.** `BotCorpus.Bots` is the third axis beside the level and the seed, so
+  a case is a level, a seed AND a bot, and both are judged against the same bar even though only one
+  of them promises to clear it. The cost is not a doubling: a warm case also BAKES first, which is two
+  more passes over the whole level before a frame of it is played.
+- **A failure report is written for the bot that produced it.** A warm run's reflex columns are zeros
+  and say nothing, so the report adds the pair that does: **plan hits against verified hits against
+  actual**. Verified below actual means the FOLLOWER drifted off a route the bake had already flown
+  clean; verified at or above it means the PLAN never had a clean line and knew it. The two have
+  opposite fixes and nothing else separates them.
 
 **Two facts about running it, both learned the hard way:**
 

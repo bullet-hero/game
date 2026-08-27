@@ -2,8 +2,8 @@
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.Shared.Logging;
-using Cysharp.Threading.Tasks;
 using UniRx;
+using UnityEngine;
 using VContainer.Unity;
 
 namespace BH.Services.Shared
@@ -14,7 +14,17 @@ namespace BH.Services.Shared
         private readonly GameData _gameData;
         private readonly GameSettings _settings;
 
-        public bool DamageTimeout { get; private set; }
+        // A DEADLINE RATHER THAN A FLAG, because two windows can now overlap: a respawn opens one
+        // as a grace period (see Services.Game's CheckpointService) and the hit that ends it opens
+        // another. With a bool the shorter of the two cleared the longer one early, which reads as
+        // the avatar losing its immunity at a moment nothing explains. Time.time is the same real
+        // clock PlayerService measures deltas on, so a paused level does not stretch the window -
+        // which is what the window is for, a debounce on the RESPONSE rather than on level content.
+        private float _damageBlockedUntil;
+
+        /// <summary> Whether a collision right now would be ignored. </summary>
+        public bool DamageTimeout => Time.time < _damageBlockedUntil;
+
         public int LifeCount { get; private set; }
         public bool IsAlive { get; private set; }
 
@@ -51,6 +61,16 @@ namespace BH.Services.Shared
             ObserveAlive();
             LifeCount = _gameData.PlayerInfo.LifeCount;
         }
+
+        // Never shortens what is already open: a respawn landing inside a hit's own timeout must not
+        // hand the player back a hitbox the hit had taken away.
+
+        /// <summary> Ignores collisions for the next <paramref name="seconds"/>. </summary>
+        public void BlockDamage(float seconds)
+        {
+            var until = Time.time + seconds;
+            if (until > _damageBlockedUntil) _damageBlockedUntil = until;
+        }
         public void ProcessDamage(CollisionResult collisionResult)
         {
             if (_gameData.PlayerInfo.Immortality) return;
@@ -60,7 +80,7 @@ namespace BH.Services.Shared
             LifeCount--;
             BHLogger.Log<GameCycleService>($"Process damage, health={LifeCount}");
             _gameDamage.OnNext(collisionResult);
-            DamageTimeoutAsync().Forget();
+            BlockDamage(_settings.DamageTimeout);
             
             if (LifeCount <= 0) ProcessDeath();
         }
@@ -70,12 +90,6 @@ namespace BH.Services.Shared
             ObserveDeath();
         }
 
-        private async UniTask DamageTimeoutAsync()
-        {
-            DamageTimeout = true;
-            await UniTask.WaitForSeconds(_settings.DamageTimeout);
-            DamageTimeout = false;
-        }
         private void ObserveAlive()
         {
             if (IsAlive) return;

@@ -27,6 +27,7 @@ namespace BH.Services.Game
             builder.Register<GameService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
             builder.Register<GameAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<CheckpointService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             
             ConfigureUI(builder, layer);
             

@@ -11638,6 +11638,29 @@ MonoBehaviour:
     m_Localized: Loading
     m_Metadata:
       m_Items: []
+  - m_Id: 25830499732676608
+    m_Localized: Restart from Checkpoint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25830499770425344
+    m_Localized: Gameplay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25830499770425345
+    m_Localized: Open Menu on Lose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25830499770425346
+    m_Localized: Off, a lost run rewinds itself to the last checkpoint it reached.
+      On, playback stops and the result window opens instead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25830499770425347
+    m_Localized: What a lost run does. Off, the level eases to a stop, rewinds to
+      the last checkpoint reached and eases back up, with no window in the way. On,
+      playback stops and the result window opens
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

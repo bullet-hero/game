@@ -1,1 +1,20 @@
+/* The progress bar's checkpoint notches. One per ACTIVE checkpoint, placed by GameView, which sets
+   only the horizontal position - everything a notch looks like lives here. The negative margin is
+   half the width, so a notch is centred on its own frame rather than starting at it; the bar clips
+   (overflow: hidden), so one at either end is trimmed instead of hanging off. */
+.checkpoint-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: var(--radius-small);
+    background-color: var(--color-foreground1);
+    opacity: 0.55;
+}
 
+/* Banked - a lost run comes back to the last notch wearing this. */
+.checkpoint-tick--reached {
+    background-color: var(--color-foreground3);
+    opacity: 1;
+}

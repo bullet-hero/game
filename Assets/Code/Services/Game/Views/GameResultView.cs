@@ -1,4 +1,5 @@
 ﻿using BH.GamePlayer.Models;
+using BH.Services.Game.Services;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Root.Views;
@@ -16,9 +17,11 @@ namespace BH.Services.Game.Views
         private readonly PlayerService _service;
         private readonly GameCycleService _levelService;
         private readonly ScopeManager _scopeManager;
+        private readonly CheckpointService _checkpoints;
 
         private readonly Label _statusText;
         private readonly Button _restart;
+        private readonly Button _restartCheckpoint;
         private readonly Button _settings;
         private readonly Button _backToMenu;
         private readonly Button _backToEditor;
@@ -27,16 +30,19 @@ namespace BH.Services.Game.Views
         private readonly ILocalizedText _text;
 
         public GameResultView(GameData gameData, PlayerService service, GameCycleService levelService,
-            ScopeManager scopeManager, ILocalizedText text, VisualElement root) : base(root)
+            ScopeManager scopeManager, CheckpointService checkpoints, ILocalizedText text,
+            VisualElement root) : base(root)
         {
             _text = text;
             _gameData = gameData;
             _service = service;
             _levelService = levelService;
             _scopeManager = scopeManager;
+            _checkpoints = checkpoints;
 
             _statusText = root.Q<Label>("status-text");
             _restart = root.Q<Button>("restart");
+            _restartCheckpoint = root.Q<Button>("restart-checkpoint");
             _settings = root.Q<Button>("settings");
             _backToMenu = root.Q<Button>("back-to-menu");
             _backToEditor = root.Q<Button>("back-to-editor");
@@ -48,6 +54,7 @@ namespace BH.Services.Game.Views
             base.InitializeImpl();
 
             _restart.RegisterCallback<ClickEvent>(Restart);
+            _restartCheckpoint.RegisterCallback<ClickEvent>(RestartCheckpoint);
             _settings.RegisterCallback<ClickEvent>(Settings);
             _backToMenu.RegisterCallback<ClickEvent>(BackToMenu);
             _backToEditor.RegisterCallback<ClickEvent>(BackToEditor);
@@ -58,6 +65,7 @@ namespace BH.Services.Game.Views
             base.DisposeImpl();
 
             _restart.UnregisterCallback<ClickEvent>(Restart);
+            _restartCheckpoint.UnregisterCallback<ClickEvent>(RestartCheckpoint);
             _settings.UnregisterCallback<ClickEvent>(Settings);
             _backToMenu.UnregisterCallback<ClickEvent>(BackToMenu);
             _backToEditor.UnregisterCallback<ClickEvent>(BackToEditor);
@@ -72,6 +80,12 @@ namespace BH.Services.Game.Views
                 ? "game_game-result_win"
                 : "game_game-result_lose");
 
+            // Only on a LOSS, and only with a checkpoint behind the run: restarting from a
+            // checkpoint after finishing the level is not a retry of anything, and with nothing
+            // reached the button would be a second Restart under a different name.
+            var canResume = !_levelService.IsAlive && _checkpoints.HasReached;
+            _restartCheckpoint.style.display = canResume ? DisplayStyle.Flex : DisplayStyle.None;
+
             // See GamePauseView.ShowImpl - same LaunchSource-driven single-button pattern.
             var source = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.LaunchSource : LaunchSource.Unknown;
             _backToMenu.style.display = source == LaunchSource.Menu ? DisplayStyle.Flex : DisplayStyle.None;
@@ -83,6 +97,11 @@ namespace BH.Services.Game.Views
         {
             Manager.Show<GameView>();
             _service.Restart();
+        }
+        private void RestartCheckpoint(ClickEvent e)
+        {
+            Manager.Show<GameView>();
+            _checkpoints.RestartFromCheckpoint();
         }
         private void Settings(ClickEvent e)
         {

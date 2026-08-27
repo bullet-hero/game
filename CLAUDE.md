@@ -43,6 +43,8 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
 - **Collision**: fully custom (`vertoker.CollisionDetection2D`), because a purpose-built system can skip work generic engines can't and stays fast and precise for this game's specific needs.
 - **UI**: UI Toolkit — performs better than the alternatives for complex screens like the level editor. **The UI is not a screen-space overlay panel: it renders into its own render texture, which a renderer feature composites over the finished frame.** UI Toolkit's rendering is broken in the presence of URP post-processing, Bloom most sharply, and *neither* way of drawing an overlay panel survives it: drawn by URP (`DrawScreenSpaceUIPass`) its stencil-based clipping silently fails, so a `ScrollView` or an open dropdown is laid out and clickable but invisible or unclipped (only once the camera needs an intermediate texture — i.e. only with post-processing on, which is why the menu was fine and Game/Editor were not); drawn by the engine instead, clipping works but Bloom scales the whole UI into a corner by exactly its `Downscale` factor. Owning the target removes the question: the stencil lives in our own texture and no pipeline state decides where the UI lands. `Services.Root`'s `OverlayUIPanelService` owns the texture and the panel wiring (including the screen-to-panel input mapping an offscreen panel needs), `Shared`'s `OverlayUICompositeFeature` + `OverlayUIComposite.shader` composite it; those two headers record every alternative that was measured and rejected. Costs: one full-screen RGBA + depth-stencil target and one composite pass per frame.
 
+  **The composite pass owns its viewport and paints the letterbox bars.** It runs at `AfterRendering`, which URP records after `FinalBlitPass` — so it inherits that blit's viewport, `camera.pixelRect`, and on a letterboxed screen (`GameCameraService` writes `camera.rect` every frame for `ScreenLimit`) render graph merged the two and squeezed the UI into the game frame while the panel's layout and hit-testing stayed full-screen. **Camera bounds letterbox the LEVEL, never the UI** — the HUD, Settings and the loading screen all span the whole screen, which is also the only shape that works while a modal covers a still-running game. The bars are painted by the same pass because nothing else clears them: URP imports the backbuffer with `clearOnFirstUse` off, so the region outside the frame is never resolved on a tile-based mobile GPU and flickers with old frames. `Shared`'s `LetterboxRects` is the decomposition.
+
 ### Safe area
 
 Mobile is a first-class target, so no screen may lay itself out against the physical screen edge.
@@ -468,6 +470,29 @@ and at edit time (`Core`'s `LayerMath.GetGlobalLayer` walks the `IObjectScope` p
 don't read `obj.Layer` and call it the answer). Authored layers are clamped to
 `ValueRules.[Min|Max]Layer`; the bands above that (`MinLayerSelection`, `MinLayerGizmos`) are reserved
 for the editor's own overlays so they always draw on top of level content.
+
+### Checkpoints
+
+A `Checkpoint` (SDK, `Level.Game.Events.Checkpoints`) is where a lost run comes back to. The data has
+existed since the format did and **nothing consumed it** until now - a death stopped playback and
+opened the result window, whatever the level had authored. `Services.Game`'s `CheckpointService` is
+the one place that decides otherwise; that folder's own `CLAUDE.md` is the record.
+
+- **Which checkpoint a run has reached is DERIVED, never accumulated** - a pure function of the
+  playhead (`Core`'s `CheckpointMath`), so a rewind seeking backwards needs nothing undone and no
+  scrub, restart or editor round trip can leave a stale one behind. The launch's own
+  `LevelPlayerInfo.UseCheckpoints` folds in there, not at each reader.
+- **A death takes one of two routes and the PLAYER picks which** - `UserSettings.Interface
+  .OpenMenuOnLose`, **off by default**. On, playback stops and the result window opens as it always
+  did. Off, the run rewinds itself: the level clock eases to a stop over 0.5s of REAL time, the
+  playhead jumps to the checkpoint, and the clock eases back up to the run's own speed. The whole
+  effect is `PlayData.speedModifier`, which the level clock and every `AudioSource`'s pitch already
+  read - so the music bends down with the level for free, and a modifier of 0 pauses it.
+- **A rewind is not a restart.** `PlayerService.SeekFrame` moves the playhead of a run that is still
+  going and fires nothing; `RestartFrom` is what the **Restart from Checkpoint** button in the pause
+  and result windows takes. Nothing checkpoint-shaped went into `LevelPlayer.Simulate`.
+- **A respawn resolves its position one frame late, on purpose**: a `CheckpointSpace.Camera`
+  checkpoint is a point inside a shot, and the shot is the one being resumed into.
 
 ### Bots
 
