@@ -684,7 +684,11 @@ namespace BH.GamePlayer.Tests
         /// so the cell the bot is standing on is far behind it - and it read as fully saturated room
         /// until the weight stopped being allowed to flip the sign. That is the whole of "the bot
         /// cannot see the camera moving": the future border was resolved per slot, correctly, and then
-        /// interpolated away. </summary>
+        /// interpolated away.
+        ///
+        /// The number it lands on is the FLOOR rather than the 21.5 units it really is: outside is
+        /// outside, and letting the magnitude through let one slot's border swamp every obstacle in
+        /// the window. See BotMath.EdgeClearance. </summary>
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -702,8 +706,10 @@ namespace BH.GamePlayer.Tests
                 {
                     Collapse(window, edgeWeight: 0f, avatarRadius: 0.5f);
 
-                    // 30 across, an 18-wide camera, so the origin ends up 21 units outside it.
-                    Assert.AreEqual(-21.5f, window.Collapsed[Index(4, 4)], 0.001f);
+                    // 30 across, an 18-wide camera, so the origin ends up 21 units outside it - and
+                    // reads as exactly one influence radius out, the floor swallowing both the 21
+                    // units and the avatar's own radius.
+                    Assert.AreEqual(-Influence, window.Collapsed[Index(4, 4)], 0.01f);
                 }
                 finally
                 {
@@ -857,5 +863,202 @@ namespace BH.GamePlayer.Tests
         }
 
         #endregion
+
+        #region The exact narrowphase
+
+        // ProbeExactCollisionJob is the bot's only look at real geometry, and it exists because a grid
+        // cell on these levels is fourteen avatar radii across. It reuses the collision job's guard
+        // recipe verbatim - IsLive, IsEnabled, GlobalActiveMasks - so the two cannot disagree about
+        // what counts as a collider, and these tests are here to keep that true.
+
+        private static void Probe(Shapes shapes, NativeArray<float2> points,
+            NativeArray<bool> blocked, float radius = 0.4f)
+        {
+            var job = new ProbeExactCollisionJob
+            {
+                Points = points,
+                Radius = radius,
+                ShapeSpace = new ShapeIndexSpace(shapes.ColliderIds.Length, shapes.ColliderIds.Length,
+                    shapes.ColliderIds.Length),
+                ShapeIndex2Index = shapes.ShapeIndex2Index,
+                CompositeShapes = shapes.CompositeShapes,
+                GlobalTransforms = shapes.GlobalTransforms,
+                ColliderIds = shapes.ColliderIds,
+                GlobalActiveMasks = shapes.GlobalActiveMasks,
+                Blocked = blocked,
+            };
+
+            for (var i = 0; i < points.Length; i++) job.Execute(i);
+        }
+
+        /// <summary> A point inside the box is blocked and one clear of it is not - at a distance the
+        /// grid could never resolve, which is the entire point of the pass. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Probe_SeparatesPointsOneRadiusApart()
+        {
+            var shapes = Shapes.Of(1);
+            var points = new NativeArray<float2>(3, Allocator.Temp);
+            var blocked = new NativeArray<bool>(3, Allocator.Temp);
+            try
+            {
+                // A 2x2 box at the origin: half extents of one unit.
+                shapes.GlobalTransforms[0] = Box(float2.zero);
+
+                points[0] = float2.zero;                 // dead centre
+                points[1] = new float2(1.2f, 0f);        // 0.2 out, inside an 0.4 radius
+                points[2] = new float2(1.8f, 0f);        // 0.8 out, clear
+
+                Probe(shapes, points, blocked);
+
+                Assert.IsTrue(blocked[0], "the centre of the box is inside it");
+                Assert.IsTrue(blocked[1], "and the circle still overlaps 0.2 units out");
+                Assert.IsFalse(blocked[2], "but not 0.8 units out");
+            }
+            finally
+            {
+                blocked.Dispose();
+                points.Dispose();
+                shapes.Dispose();
+            }
+        }
+
+        /// <summary> An inactive object is not a collider, exactly as it is not for the collision pass -
+        /// the flag that replaced Visible gates both. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Probe_IgnoresInactiveObjects()
+        {
+            var shapes = Shapes.Of(1);
+            var points = new NativeArray<float2>(1, Allocator.Temp);
+            var blocked = new NativeArray<bool>(1, Allocator.Temp);
+            try
+            {
+                shapes.GlobalTransforms[0] = Box(float2.zero);
+                shapes.GlobalActiveMasks[0] = false;
+                points[0] = float2.zero;
+
+                Probe(shapes, points, blocked);
+                Assert.IsFalse(blocked[0]);
+            }
+            finally
+            {
+                blocked.Dispose();
+                points.Dispose();
+                shapes.Dispose();
+            }
+        }
+
+        /// <summary> A Null collider draws but does not hit, and the probe must agree - an invisible
+        /// wall and a harmless telegraph are both ordinary authored content. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Probe_IgnoresANullCollider()
+        {
+            var shapes = Shapes.Of(1);
+            var points = new NativeArray<float2>(1, Allocator.Temp);
+            var blocked = new NativeArray<bool>(1, Allocator.Temp);
+            try
+            {
+                shapes.GlobalTransforms[0] = Box(float2.zero);
+                shapes.ColliderIds[0] = ShapeId.Null;
+                points[0] = float2.zero;
+
+                Probe(shapes, points, blocked);
+                Assert.IsFalse(blocked[0]);
+            }
+            finally
+            {
+                blocked.Dispose();
+                points.Dispose();
+                shapes.Dispose();
+            }
+        }
+
+        /// <summary> The transparent half of the partitioned index space is probed too. Walking the
+        /// count instead of the space is the silent failure this pins: it would leave every transparent
+        /// object invisible to the check while the collision pass still killed the bot on it. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Probe_SeesTheTransparentRange()
+        {
+            var shapes = Shapes.Of(4);
+            var points = new NativeArray<float2>(2, Allocator.Temp);
+            var blocked = new NativeArray<bool>(2, Allocator.Temp);
+            try
+            {
+                var space = new ShapeIndexSpace(1, 3, 4);
+
+                shapes.GlobalTransforms[0] = Box(new float2(-6f, 0f));
+                shapes.GlobalTransforms[3] = Box(new float2(6f, 0f));
+
+                var job = new ProbeExactCollisionJob
+                {
+                    Points = points,
+                    Radius = 0.4f,
+                    ShapeSpace = space,
+                    ShapeIndex2Index = shapes.ShapeIndex2Index,
+                    CompositeShapes = shapes.CompositeShapes,
+                    GlobalTransforms = shapes.GlobalTransforms,
+                    ColliderIds = shapes.ColliderIds,
+                    GlobalActiveMasks = shapes.GlobalActiveMasks,
+                    Blocked = blocked,
+                };
+
+                points[0] = new float2(-6f, 0f);
+                points[1] = new float2(6f, 0f);
+                job.Execute(0);
+                job.Execute(1);
+
+                Assert.IsTrue(blocked[0], "the opaque shape must be seen");
+                Assert.IsTrue(blocked[1], "and the TRANSPARENT one too");
+            }
+            finally
+            {
+                blocked.Dispose();
+                points.Dispose();
+                shapes.Dispose();
+            }
+        }
+
+        /// <summary> Every point answers for itself; nothing leaks between them. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Probe_AnswersEachPointIndependently()
+        {
+            var shapes = Shapes.Of(1);
+            var points = new NativeArray<float2>(8, Allocator.Temp);
+            var blocked = new NativeArray<bool>(8, Allocator.Temp);
+            try
+            {
+                shapes.GlobalTransforms[0] = Box(float2.zero);
+                for (var i = 0; i < points.Length; i++)
+                    points[i] = new float2(i % 2 == 0 ? 0f : 9f, 0f);
+
+                Probe(shapes, points, blocked);
+
+                for (var i = 0; i < points.Length; i++)
+                    Assert.AreEqual(i % 2 == 0, blocked[i], $"point {i}");
+            }
+            finally
+            {
+                blocked.Dispose();
+                points.Dispose();
+                shapes.Dispose();
+            }
+        }
+
+        #endregion
+
     }
 }

@@ -273,9 +273,8 @@ namespace BH.Services.GameEditor.Services
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
             _gameData.SetLevel(loaded.Value);
 
-            _loading.Report(LoadingStage.Resources);
+            // Resources and Building are reported by InitLevel itself - see its header.
             await _playerService.InitLevel(token);
-            _loading.Report(LoadingStage.Building);
 
             _levelOpened.OnNext(Unit.Default);
         }

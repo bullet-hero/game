@@ -1,0 +1,186 @@
+﻿using System;
+using System.Collections;
+using System.Diagnostics;
+using BH.Core.Models;
+using BH.Core.Services;
+using BH.GamePlayer.Models;
+using BH.Services.Root;
+using BH.Services.Root.Models;
+using BH.Services.Root.Services;
+using BH.Services.Shared;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using VContainer;
+using VContainer.Unity;
+
+namespace BH.Services.Game.Tests
+{
+    // HOW LONG A LEVEL TAKES TO OPEN, AND NOTHING ELSE. BotCorpusTests answers whether the bot
+    // clears a level and pays a whole playthrough for the answer, which is minutes; this stops the
+    // moment the level is up. That difference is what makes it usable as an iteration loop on load
+    // time, which is what Docs/issues/LOADING_VOLCANO_HANDOFF.md needed and did not have.
+    //
+    // It goes through the REAL composition for the same reason BotCorpusTests does - a load is the
+    // scope swap, the loader, the registries and the LevelState build together, and each of the four
+    // was already measured in isolation without explaining the total. LoadingScreenService prints
+    // the per-stage breakdown to the console on its own; this prints the wall clock the player
+    // actually waits, which is the number the stages have to add up to.
+
+    public class CorpusLoadTimeTests
+    {
+        /// <summary> Bounded in REAL seconds rather than frames, for the reason BotCorpusTests'
+        /// own SetupSeconds records: a frame costs whatever the machine takes. </summary>
+        private const float SetupSeconds = 180f;
+
+        /// <summary> Frames given to the menu swap after the level is unloaded, so the incoming
+        /// screen's panel exists rather than being half-built when the case ends. </summary>
+        private const int SettleFrames = 10;
+
+        private BotCorpusCase _staged;
+        private bool _hasStaged;
+
+        // UNLOADED IN TEARDOWN, ON EVERY PATH, exactly as BotCorpusTests does it and for the same
+        // reason: a screen still live when the scene is destroyed tears down in the wrong order, and
+        // ViewManager.Clear walks a VisualElement tree Unity has already released. Ignoring the log
+        // was not enough - the flag is cleared here, and the scene dies AFTER that, so the exception
+        // escaped into whichever case ran next.
+        private ScopeManager _scopes;
+
+        // THE PEAK IS THE NUMBER THAT MATTERS, AND IT IS NOT VISIBLE ANYWHERE ELSE. What the editor
+        // prints on an UnloadUnusedAssets is whatever it happened to be holding at that moment, which
+        // is minutes away from the load it is being blamed on; a corpus run that ends 22 GB above
+        // where it started says nothing about whether that was one transient spike or a residue. So
+        // every frame of every wait samples, and what is reported is start / peak / end.
+        private MemoryProbe _peak;
+        private bool _sampling;
+
+
+        // A screen torn down at the end of a PlayMode run walks a VisualElement tree Unity has
+        // already released, which surfaces as an unhandled NullReferenceException out of
+        // ViewManager.Clear and would fail this fixture for something it does not measure. It is a
+        // shutdown-ordering matter of its own (see ScopeManager's header on Application.quitting),
+        // not a load-time one.
+        [SetUp]
+        public void IgnoreTeardownNoise()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            _sampling = false;
+            _scopes = null;
+        }
+
+        [TearDown]
+        public void Unstage()
+        {
+            if (_scopes != null)
+            {
+                _scopes.Unload();
+                _scopes = null;
+            }
+
+            LogAssert.ignoreFailingMessages = false;
+
+            if (!_hasStaged) return;
+            BotCorpus.Unstage(_staged);
+            _hasStaged = false;
+        }
+
+        [UnityTest]
+        [TestCaseSource(typeof(BotCorpus), nameof(BotCorpus.Levels))]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Extreme)]
+        public IEnumerator Corpus_Level_OpensWithinTheSetupBudget(BotCorpusCase level)
+        {
+            if (level.IsEmpty)
+            {
+                TestContext.WriteLine(
+                    $"No levels in {BotCorpus.Root.FullName} - drop a level folder in to add a case.");
+                yield break;
+            }
+
+            var staged = BotCorpus.Stage(level);
+            _staged = level;
+            _hasStaged = true;
+
+            yield return SceneManager.LoadSceneAsync("Game");
+
+            var root = LifetimeScope.Find<RootScope>();
+            Assert.IsNotNull(root, "the Game scene must carry the root scope");
+
+            var container = root.Container;
+            var gameData = container.Resolve<GameData>();
+            var playerService = container.Resolve<PlayerService>();
+            var loader = container.Resolve<LevelLoaderService>();
+            var scopes = container.Resolve<ScopeManager>();
+            _scopes = scopes;
+
+            yield return WaitFor(() => gameData.RootEnabled, SetupSeconds, "the root to boot");
+            Application.targetFrameRate = -1;
+
+            var meta = default(LevelMetaInfo);
+            yield return loader.LoadMetaInfo(staged).ToCoroutine(loaded => meta = loaded);
+            Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
+            gameData.SetMeta(meta);
+            gameData.SetPlayerInfo(new LevelPlayerInfo(false, true, 3, 1f, 1234, LaunchSource.Menu));
+
+            // SAMPLED FROM HERE, NOT FROM THE TOP OF THE CASE. Everything above is the scene, the
+            // root scope and the metadata - the same for every level - and folding it in would put a
+            // constant into a number whose whole purpose is to scale with the level.
+            var baseline = MemoryProbe.Take();
+            _peak = baseline;
+            _sampling = true;
+
+            var watch = Stopwatch.StartNew();
+            scopes.Load("Game");
+
+            yield return WaitFor(() => playerService.IsInitialized && playerService.IsStarted,
+                SetupSeconds, "the level to start");
+            watch.Stop();
+
+            var opened = MemoryProbe.Take();
+
+            TestContext.WriteLine(
+                $"[load] '{level.Name}' opened in {watch.Elapsed.TotalSeconds:0.00} s " +
+                $"({gameData.Level.Game.Objects.Count} objects)");
+
+            // SETTLED, NOT JUST ASKED FOR. The next case's LoadSceneAsync destroys this root scope,
+            // and a screen swap still in flight is then torn down against a VisualElement tree Unity
+            // has already released - which arrives as an unhandled NullReferenceException at the
+            // START of the next case and fails it for something the previous one did.
+            scopes.Load("Menu");
+            yield return WaitFor(() => !playerService.IsInitialized, SetupSeconds,
+                "the level to unload");
+            for (var frame = 0; frame < SettleFrames; frame++) yield return null;
+
+            _sampling = false;
+
+            // COLLECTED BEFORE THE LAST READING, and only this one is. A managed heap that has not
+            // been asked to collect says nothing about what the level RETAINS - which is the whole
+            // question a residue is - while collecting inside the loop would change the very timing
+            // being measured.
+            yield return Resources.UnloadUnusedAssets();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            var unloaded = MemoryProbe.Take();
+
+            TestContext.WriteLine(MemoryProbe.Report(level.Name, baseline, opened, _peak, unloaded));
+        }
+
+        private IEnumerator WaitFor(Func<bool> condition, float seconds, string what)
+        {
+            var deadline = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (_sampling) _peak = MemoryProbe.Max(_peak, MemoryProbe.Take());
+                if (condition()) yield break;
+                yield return null;
+            }
+
+            Assert.Fail($"timed out after {seconds:0} s waiting for {what}");
+        }
+    }
+}

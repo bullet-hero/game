@@ -17,6 +17,7 @@ using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Random = UnityEngine.Random;
 using UnityEngine.TestTools;
 using VContainer;
 using VContainer.Unity;
@@ -54,15 +55,26 @@ namespace BH.Services.Game.Tests
         /// BotSettings' one-build-per-tick sizing assumes. </summary>
         private const float Step = 1f / 60f;
 
-        /// <summary> Pinned through LevelPlayerInfo, the highest tier of seed resolution - so a level
-        /// with randomised content plays the same run every time. Any non-zero value will do; this one
-        /// is only memorable. </summary>
-        private const int Seed = 1234;
 
-        /// <summary> Lives the run is given. Three, like an ordinary launch: the bot is supposed to
-        /// play by the player's rules, and a test that made it immortal would be testing a different
-        /// thing from the one it asserts. </summary>
-        private const int Lives = 3;
+        // MORE LIVES THAN THE LEVEL CAN SPEND, AND THE REASON IS MEASUREMENT RATHER THAN MERCY.
+        // The pass criterion has not moved a millimetre - one hit fails the case - but a run that
+        // STOPS at the first hit reports a single number, the frame it died on, and that number is a
+        // chaotic function of the run's own first few ticks: three builds of this bot cleared 12,0%,
+        // 48,0% and 56,9% of volcano while differing by changes that were neutral by construction,
+        // and all three had already diverged by tick 60. Comparing configurations on it is comparing
+        // noise.
+        //
+        // Playing the whole level and counting every hit gives an average over the level instead of
+        // one sample from it, and "eleven hits" against "three" is a comparison that survives the
+        // chaos the first-hit frame does not. Three lives would end the run at the third one.
+
+        /// <summary> Lives the run is given - enough that the level ends the run, never a death. </summary>
+        private const int Lives = 999;
+
+        /// <summary> Seconds between distinct damaging events, mirroring GameSettings.DamageTimeout.
+        /// Restated rather than resolved: GameSettings is not in this scope's graph, and a test that
+        /// silently followed a retuned number would stop comparing runs with each other. </summary>
+        private const float DamageTimeout = 1f;
 
         // IN REAL SECONDS, NOT IN FRAMES, and that distinction is the whole of it. Everything waited
         // for here is asynchronous WORK - a panel being built, sixteen megabytes of level being parsed -
@@ -76,6 +88,11 @@ namespace BH.Services.Game.Tests
         /// <summary> Slack on top of the level's own length before the run is called hung. </summary>
         private const int OverrunFrameBudget = 600;
 
+        /// <summary> What UnityEngine.Random is pinned to. Any value; it only has to be the same one
+        /// every run. </summary>
+        private const int RandomSeed = 20260826;
+
+        private Random.State _randomState;
         private float _captureDeltaTime;
         private int _targetFrameRate;
         private float _timeScale;
@@ -83,9 +100,35 @@ namespace BH.Services.Game.Tests
         private BotCorpusCase _staged;
         private bool _hasStaged;
 
+        // UNLOADED IN TEARDOWN, ON EVERY PATH. A screen left live when the scene is destroyed tears
+        // down in the wrong order: LifetimeScope.OnDestroy disposes the root, which disposes
+        // ScopeManager, which unloads the screen - by which time the panel's resources are already
+        // released and every view touching style.display throws. ScopeManager.Dispose' own header
+        // records that hazard; it is only reachable here because a test destroys the scene while a
+        // screen is up, which the game itself never does.
+        //
+        // It has to be a FIELD rather than the end of the test body, because a failing case leaves
+        // through Assert.Fail and would skip it - and then the NEXT case fails with an exception that
+        // has nothing to do with what it was testing.
+        private ScopeManager _scopes;
+
+        // THE SEED THAT IS NOT THE LEVEL'S. LevelPlayerInfo.Seed pins everything the ENGINE draws -
+        // that machinery is addressed rather than sequential and needs no help. What it does not cover
+        // is UnityEngine.Random, which the avatar still uses on the simulation path (AvatarController's
+        // blink timer, and the knockback bearing when a collision resolves to a degenerate direction).
+        //
+        // Left unpinned it makes a corpus run UNREPRODUCIBLE, and a corpus run is a chaotic function of
+        // its own early frames: two behaviourally identical builds cleared 54% and 13% of weathergirl
+        // before this was noticed, and an hour of conclusions drawn by comparing single runs had to be
+        // thrown away. A number nobody can reproduce is not a measurement.
+
         [SetUp]
         public void RememberTiming()
         {
+            _scopes = null;
+            _randomState = Random.state;
+            Random.InitState(RandomSeed);
+
             _captureDeltaTime = Time.captureDeltaTime;
             _targetFrameRate = Application.targetFrameRate;
             _timeScale = Time.timeScale;
@@ -94,6 +137,13 @@ namespace BH.Services.Game.Tests
         [TearDown]
         public void RestoreTiming()
         {
+            if (_scopes != null)
+            {
+                _scopes.Unload();
+                _scopes = null;
+            }
+
+            Random.state = _randomState;
             Time.captureDeltaTime = _captureDeltaTime;
             Application.targetFrameRate = _targetFrameRate;
             Time.timeScale = _timeScale;
@@ -103,12 +153,18 @@ namespace BH.Services.Game.Tests
             _hasStaged = false;
         }
 
+        // NUnit's own default is 180 s and a corpus case legitimately runs longer: the level is 259 s
+        // of level time, and while the fixed step frees the run from the wall clock it does not make
+        // the machine faster than the content. A bot that survives deep into a level is exactly the
+        // case this would cut off, so the budget is generous and the run's OWN frame budget is what
+        // catches a genuine hang.
         [UnityTest]
+        [Timeout(1800000)]
         [TestCaseSource(typeof(BotCorpus), nameof(BotCorpus.Cases))]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Extreme)]
-        public IEnumerator Corpus_Level_IsClearedWithoutDamage(BotCorpusCase level)
+        public IEnumerator Corpus_Level_IsClearedWithoutDamage(BotCorpusCase level, int seed)
         {
             if (level.IsEmpty)
             {
@@ -135,16 +191,27 @@ namespace BH.Services.Game.Tests
             var player = container.Resolve<LevelPlayer>();
             var loader = container.Resolve<LevelLoaderService>();
             var scopes = container.Resolve<ScopeManager>();
+            _scopes = scopes;
 
             yield return WaitFor(() => gameData.RootEnabled, SetupSeconds, "the root to boot");
             Application.targetFrameRate = -1;
+
+            // BEFORE THE LEVEL IS LOADED, NOT AFTER IT STARTS. Playback begins the instant InitLevel
+            // returns, so any frame between that and this one advances the level by a REAL delta - and
+            // how many such frames there are depends on how long the machine took to parse a 16 MB
+            // file. Two runs of identical code cleared 45.5% and 38.8% of weathergirl on that alone,
+            // which is a whole class of conclusion drawn and thrown away.
+            //
+            // It was moved after the wait to stop volcano being declared hung; the waits are bounded in
+            // real seconds now, which is the fix that actually addresses that.
+            Time.captureDeltaTime = Step;
 
             var meta = default(LevelMetaInfo);
             yield return loader.LoadMetaInfo(staged).ToCoroutine(loaded => meta = loaded);
             Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
             gameData.SetMeta(meta);
 
-            gameData.SetPlayerInfo(new LevelPlayerInfo(false, true, Lives, 1f, Seed,
+            gameData.SetPlayerInfo(new LevelPlayerInfo(false, true, Lives, 1f, seed,
                 LaunchSource.Menu));
 
             // Nothing here changes what collides - it takes the parts of a frame that only exist to
@@ -157,22 +224,38 @@ namespace BH.Services.Game.Tests
 
             var hits = new List<BotHit>();
             var trace = new BotRunTrace();
+            string firstTail = null;
+
+            // DEBOUNCED EXACTLY AS THE GAME DEBOUNCES IT. IsCollided fires every frame the avatar
+            // overlaps something, so a bot that ends up inside a wall would report one "hit" per
+            // frame and the count would measure time spent inside colliders rather than damage taken.
+            // GameSettings.DamageTimeout is what the game answers that with, and one damaging event
+            // per second is what a player loses a life to.
+            var lastHit = float.NegativeInfinity;
 
             using (player.OverlapDetectionProvider.IsCollided.Subscribe(collision =>
                    {
                        if (!collision.IsCollided) return;
+                       if (playData.timeLevel - lastHit < DamageTimeout) return;
+
+                       lastHit = playData.timeLevel;
                        hits.Add(BotHit.Capture(collision, playData, playerService, botService));
                    }))
             {
+                // WHAT THE RUN COSTS TO HOLD, sampled every tick for the same reason the fingerprint
+                // is printed every run: the editor's own "Memory consumption went from X GB" line is
+                // emitted whenever the asset pipeline felt like it, and a corpus session that ended
+                // 22 GB above its baseline could not be attributed to a level, a phase or even to
+                // whether it was native or managed. Four counters read per tick is free.
+                var baseline = MemoryProbe.Take();
+                var peak = baseline;
+
                 scopes.Load("Game");
 
                 yield return WaitFor(() => playerService.IsInitialized && playerService.IsStarted,
                     SetupSeconds, "the level to start");
 
-                // Only now: from here the level plays at the machine's speed rather than at the wall
-                // clock's, and every frame carries exactly Step seconds however long it really took.
-                // Setting it any earlier would put the loading itself into that regime for nothing.
-                Time.captureDeltaTime = Step;
+                var loaded = MemoryProbe.Take();
 
                 var budget = Mathf.CeilToInt(playerService.SecondsDuration / Step)
                              + OverrunFrameBudget;
@@ -181,9 +264,14 @@ namespace BH.Services.Game.Tests
                 // landed on and everything above it is the approach - which is what actually explains
                 // a failure. Reading these fields is free: the service kept them for the debug overlay
                 // rather than recomputing anything.
-                while (playerService.IsStarted && hits.Count == 0 && trace.Ticks < budget)
+                while (playerService.IsStarted && trace.Ticks < budget)
                 {
                     yield return null;
+
+                    // The tail is a 240-tick ring, so by the end of the level it holds the end of the
+                    // level. What a failure needs is the run-up to the FIRST hit, captured here while
+                    // it is still in the ring.
+                    if (hits.Count > 0 && firstTail == null) firstTail = trace.FormatTail();
 
                     var lookahead = botService.HasLookahead ? botService.Lookahead : null;
                     trace.Record(playData.frameLevel, playData.timeLevel,
@@ -191,17 +279,22 @@ namespace BH.Services.Game.Tests
                         player.LevelFrameState.FramePlayerData.Value.Collision,
                         botService.LastDecision, botService.Horizon, botService.IsWarm,
                         lookahead?.BuildMs ?? 0d, lookahead?.RasterizeMs ?? 0d,
-                        lookahead?.DecideMs ?? 0d,
+                        lookahead?.DecideMs ?? 0d, lookahead?.ProbeMs ?? 0d,
+                        lookahead?.ProbeCount ?? 0,
                         player.LevelFrameState.FrameInstances.CameraTransform.FullSize,
                         lookahead?.Resolution ?? int2.zero,
                         // Zero while the dash makes it untouchable, so the trace keeps the largest.
                         player.OverlapDetectionProvider.CircleData.Radius);
+
+                    peak = MemoryProbe.Max(peak, MemoryProbe.Take());
                 }
 
                 var progress = playerService.GetLevelProgress();
 
                 TestContext.WriteLine($"[corpus] '{level.Name}' reached {progress * 100f:0.0}%");
                 TestContext.WriteLine(trace.FormatSummary(Step));
+                TestContext.WriteLine(MemoryProbe.Report(level.Name, baseline, loaded, peak,
+                    MemoryProbe.Take()));
 
                 // Printed on a PASS as well, because a green case that never had collision live, or
                 // that spent the run with a cold horizon, has not tested what it claims to.
@@ -209,13 +302,12 @@ namespace BH.Services.Game.Tests
                 if (warnings != null) TestContext.WriteLine(warnings);
 
                 if (hits.Count > 0)
-                    Assert.Fail(Report(level, hits[0], gameData, playerService, botService, trace));
+                    Assert.Fail(Report(level, seed, hits, firstTail, gameData, playerService,
+                        botService, trace));
 
                 Assert.Less(trace.Ticks, budget,
                     $"'{level.Name}' never finished - the run was cut off at its frame budget");
             }
-
-            scopes.Load("Menu");
         }
 
         /// <summary> Spins frames until a condition holds, failing rather than hanging. Bounded by
@@ -240,18 +332,30 @@ namespace BH.Services.Game.Tests
         // rasterizer bug that was not there. `SecondsToImpact` is the avatar's OWN cell, and zero on
         // it means the bot knew perfectly well and its escape was simply too slow.
 
-        private static string Report(in BotCorpusCase level, in BotHit hit, GameData gameData,
-            PlayerService playerService, BotService botService, BotRunTrace trace)
+        private static string Report(in BotCorpusCase level, int seed, List<BotHit> hits,
+            string firstTail, GameData gameData, PlayerService playerService, BotService botService,
+            BotRunTrace trace)
         {
             var lookahead = botService.HasLookahead ? botService.Lookahead : null;
+            var hit = hits[0];
             var name = ObjectName(gameData, hit.ObjectId);
 
             var report = new StringBuilder();
-            report.AppendLine($"BOT WAS HIT on corpus level '{level.Name}'");
+            report.AppendLine($"BOT WAS HIT {hits.Count} TIME(S) on corpus level '{level.Name}'");
+            report.AppendLine($"  hits      {hits.Count} over {trace.Ticks} ticks - THE NUMBER TO " +
+                              "COMPARE BUILDS ON; the first-hit frame below is one sample of a " +
+                              "chaotic run and moves under changes that are neutral");
+            report.AppendLine("  the first hit is detailed below; every one of them:");
+            for (var i = 0; i < hits.Count; i++)
+                report.AppendLine($"    {i + 1,3}. frame {hits[i].Frame,6} " +
+                                  $"({hits[i].Progress * 100f,5:0.0}%)  " +
+                                  $"{ObjectName(gameData, hits[i].ObjectId)}");
+            report.AppendLine();
+            report.AppendLine($"FIRST HIT on '{level.Name}'");
             report.AppendLine($"  frame     {hit.Frame} / {playerService.FrameDuration} " +
                               $"({hit.TimeLevel:0.00} s of {playerService.SecondsDuration:0.00} s, " +
                               $"{hit.Progress * 100f:0.0}%), tick {trace.Ticks}");
-            report.AppendLine($"  seed      {Seed} (pinned)  step {Step:0.0000} s  lives {Lives}");
+            report.AppendLine($"  seed      {seed} (pinned)  step {Step:0.0000} s  lives {Lives}");
             report.AppendLine($"  avatar    {hit.AvatarPosition}  " +
                               $"walk {hit.WalkRadius:0.00}  dash {hit.DashRadius:0.00}");
             report.AppendLine($"  hit by    {name} at {hit.CollisionPoint}");
@@ -265,12 +369,12 @@ namespace BH.Services.Game.Tests
 
             if (lookahead != null)
                 report.AppendLine($"  horizon   {hit.Horizon} slots, warm {hit.IsWarm}, " +
-                                  $"stride {lookahead.Stride}, builds {lookahead.LastBuilds}  |  " +
-                                  $"build {lookahead.BuildMs:0.00} ms  " +
+                                  $"stride {hit.Stride}, builds {hit.Builds}  |  " +
+                                  $"last tick build {lookahead.BuildMs:0.00} ms  " +
                                   $"raster {lookahead.RasterizeMs:0.00} ms  " +
                                   $"decide {lookahead.DecideMs:0.00} ms");
 
-            report.AppendLine($"  repro     Menu -> '{level.Name}' -> Auto ON, seed {Seed}, " +
+            report.AppendLine($"  repro     Menu -> '{level.Name}' -> Auto ON, seed {seed}, " +
                               $"speed 1.0; watch around frame {hit.Frame}");
 
             report.AppendLine();
@@ -281,8 +385,8 @@ namespace BH.Services.Game.Tests
             // not closed yet, a dash spent on reach that was owed to time - and the landing frame is
             // silent about which of those it was.
             report.AppendLine();
-            report.AppendLine($"  the last {BotRunTrace.Tail} ticks before it:");
-            report.Append(trace.FormatTail());
+            report.AppendLine($"  the last {BotRunTrace.Tail} ticks before the FIRST hit:");
+            report.Append(firstTail ?? trace.FormatTail());
             return report.ToString();
         }
 
@@ -328,11 +432,20 @@ namespace BH.Services.Game.Tests
             public readonly float DashRadius;
             public readonly int Horizon;
             public readonly bool IsWarm;
+
+            // READ OFF THE RING AT REPORT TIME THESE TWO LIED, AND LIED IN THE ONE DIRECTION THAT
+            // LOOKS LIKE A BUG IN THE BOT. The report is built after the loop, by which point the
+            // level has ended and BotService has invalidated the ring - so an ordinary run printed
+            // "stride 0, builds 0", which is the signature of the FROZEN mode and reads as "the
+            // lookahead never ran at all". It ran: the trace summary on the same report said the
+            // horizon was warm on 99.7% of ticks.
+            public readonly int Stride;
+            public readonly int Builds;
             public readonly BotDecision Decision;
 
             private BotHit(ObjectId objectId, float2 collisionPoint, float2 avatarPosition, int frame,
                 float timeLevel, float progress, float walkRadius, float dashRadius, int horizon,
-                bool isWarm, in BotDecision decision)
+                bool isWarm, int stride, int builds, in BotDecision decision)
             {
                 ObjectId = objectId;
                 CollisionPoint = collisionPoint;
@@ -344,6 +457,8 @@ namespace BH.Services.Game.Tests
                 DashRadius = dashRadius;
                 Horizon = horizon;
                 IsWarm = isWarm;
+                Stride = stride;
+                Builds = builds;
                 Decision = decision;
             }
 
@@ -352,7 +467,8 @@ namespace BH.Services.Game.Tests
                 => new(collision.ObjectId, collision.CollisionPoint, botService.LastAvatarPosition,
                     playData.frameLevel, playData.timeLevel, playerService.GetLevelProgress(),
                     botService.LastWalkRadius, botService.LastDashRadius, botService.Horizon,
-                    botService.IsWarm, botService.LastDecision);
+                    botService.IsWarm, botService.Lookahead?.Stride ?? 0,
+                    botService.Lookahead?.LastBuilds ?? 0, botService.LastDecision);
         }
     }
 }

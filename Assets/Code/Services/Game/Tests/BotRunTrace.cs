@@ -54,6 +54,23 @@ namespace BH.Services.Game.Tests
         public double MaxDecideMs { get; private set; }
         public double MaxRasterizeMs { get; private set; }
         public double SumRasterizeMs { get; private set; }
+        public double MaxProbeMs { get; private set; }
+        public double SumProbeMs { get; private set; }
+
+        /// <summary> How often the exact narrowphase had to overrule the grid - the honest measure of
+        /// how coarse the grid is for this level. </summary>
+        public int DeflectedTicks { get; private set; }
+        public int ProbePoints { get; private set; }
+
+        // A FINGERPRINT OF THE RUN, for the one question a single run cannot answer: are two runs of
+        // the same build even the same run? A corpus outcome is a chaotic function of its early
+        // frames, so comparing final percentages tells you nothing about WHERE two runs diverged -
+        // and until that is known, every conclusion drawn from a pair of them is guesswork.
+        //
+        // Positions at fixed ticks, printed always. Identical prefixes and a different ending mean the
+        // divergence is late; a different first checkpoint means it is in the first second.
+        private static readonly int[] Checkpoints = { 60, 120, 300, 600, 1200, 2400 };
+        private readonly float2[] _fingerprint = new float2[Checkpoints.Length];
 
         public int MinHorizon { get; private set; } = int.MaxValue;
 
@@ -70,7 +87,8 @@ namespace BH.Services.Game.Tests
 
         public void Record(int frame, float timeLevel, float2 position, bool collision,
             in BotDecision decision, int horizon, bool warm, double buildMs, double rasterizeMs,
-            double decideMs, float2 camera, int2 resolution, float avatarRadius)
+            double decideMs, double probeMs, int probePoints,
+            float2 camera, int2 resolution, float avatarRadius)
         {
             _ring[_head] = new BotTick(frame, timeLevel, position, decision, horizon, warm);
             _head = (_head + 1) % Capacity;
@@ -99,6 +117,13 @@ namespace BH.Services.Game.Tests
             if (rasterizeMs > MaxRasterizeMs) MaxRasterizeMs = rasterizeMs;
             SumRasterizeMs += rasterizeMs;
             if (decideMs > MaxDecideMs) MaxDecideMs = decideMs;
+            if (probeMs > MaxProbeMs) MaxProbeMs = probeMs;
+            SumProbeMs += probeMs;
+            if (probePoints > ProbePoints) ProbePoints = probePoints;
+            if (decision.Deflected) DeflectedTicks++;
+
+            for (var i = 0; i < Checkpoints.Length; i++)
+                if (Ticks == Checkpoints[i]) _fingerprint[i] = position;
 
             if (_hasPrevious) Distance += math.distance(position, _previousPosition);
             _previousPosition = position;
@@ -113,7 +138,7 @@ namespace BH.Services.Game.Tests
 
             var text = new StringBuilder();
             text.AppendLine(
-                "  frame     time  position          target            direction     clr    impact  dash    horizon");
+                "  frame     time  position          target            direction     clr    impact  dash    horizon  safe  best");
 
             for (var i = kept; i > 0; i--)
             {
@@ -141,6 +166,17 @@ namespace BH.Services.Game.Tests
                             $"(reach {DashesReach}, escape {DashesEscape}, time {DashesTime})");
             text.AppendLine($"  collision   live on {(float)CollisionTicks / Ticks * 100f:0.0}% of ticks");
 
+            var print = new StringBuilder("  fingerprint");
+            for (var i = 0; i < Checkpoints.Length; i++)
+            {
+                if (Ticks < Checkpoints[i]) break;
+                print.Append($" @{Checkpoints[i]}({_fingerprint[i].x:0.000},{_fingerprint[i].y:0.000})");
+            }
+
+            text.AppendLine(print.ToString());
+            text.AppendLine($"  narrowphase {ProbePoints} points, overruled the grid on " +
+                            $"{(float)DeflectedTicks / Ticks * 100f:0.0}% of ticks");
+
             // The number that decides whether any of the rest is answerable: a cell many times wider
             // than the avatar cannot hold the information the bot is asking the field for.
             var cell = math.abs(WidestCamera) / math.max((float2)Resolution, 1f);
@@ -150,7 +186,8 @@ namespace BH.Services.Game.Tests
                             "the avatar radius");
             text.Append($"  cost        build max {MaxBuildMs:0.00} / mean {SumBuildMs / Ticks:0.00} ms, " +
                         $"raster max {MaxRasterizeMs:0.00} / mean {SumRasterizeMs / Ticks:0.00} ms, " +
-                        $"decide max {MaxDecideMs:0.00} ms");
+                        $"decide max {MaxDecideMs:0.00} ms, " +
+                        $"probe max {MaxProbeMs:0.00} / mean {SumProbeMs / Ticks:0.00} ms");
             return text.ToString();
         }
 
@@ -186,8 +223,11 @@ namespace BH.Services.Game.Tests
             private readonly BotDashReason _dash;
             private readonly bool _dashPressed;
             private readonly bool _valid;
+            private readonly bool _deflected;
             private readonly int _horizon;
             private readonly bool _warm;
+            private readonly int _safeCells;
+            private readonly float _bestAnywhere;
 
             public BotTick(int frame, float timeLevel, float2 position, in BotDecision decision,
                 int horizon, bool warm)
@@ -202,8 +242,11 @@ namespace BH.Services.Game.Tests
                 _dash = decision.DashReason;
                 _dashPressed = decision.DashPressed;
                 _valid = decision.Valid;
+                _deflected = decision.Deflected;
                 _horizon = horizon;
                 _warm = warm;
+                _safeCells = decision.SafeCells;
+                _bestAnywhere = decision.BestAnywhere;
             }
 
             public string Format()
@@ -215,13 +258,14 @@ namespace BH.Services.Game.Tests
 
                 var impact = float.IsPositiveInfinity(_secondsToImpact) ? "     -" :
                     $"{_secondsToImpact,6:0.000}";
-                var dash = _dashPressed ? _dash.ToString() : "-";
+                var dash = _dashPressed ? _dash.ToString() : _deflected ? "deflect" : "-";
 
                 return $"  {_frame,6} {_timeLevel,8:0.00}  " +
                        $"({_position.x,6:0.00},{_position.y,6:0.00})  " +
                        $"({_target.x,6:0.00},{_target.y,6:0.00})  " +
                        $"({_direction.x,5:0.00},{_direction.y,5:0.00})  " +
-                       $"{_clearance,6:0.00} {impact}  {dash,-6}  {_horizon,2}{(_warm ? " W" : " -")}";
+                       $"{_clearance,6:0.00} {impact}  {dash,-6}  {_horizon,2}{(_warm ? " W" : " -")}" +
+                       $"  {_safeCells,4} {_bestAnywhere,5:0.0}";
             }
         }
     }

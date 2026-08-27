@@ -39,9 +39,30 @@ namespace BH.GamePlayer.Models.Bot
         /// lethal. Infinity when nothing is coming. </summary>
         public readonly float SecondsToImpact;
 
+        /// <summary> Whether the exact narrowphase overrode the grid's heading. Diagnostics only - a
+        /// run where this never fires is a run the grid got right on its own, and a run where it fires
+        /// constantly is a grid too coarse for the level. </summary>
+        public readonly bool Deflected;
+
+        // THE TWO NUMBERS THAT TELL "THERE IS NOWHERE TO GO" APART FROM "I CANNOT GET THERE", which
+        // read identically in every other field here and want opposite fixes. If the whole frame is
+        // lethal the bot's mistake was made much earlier and somewhere else; if a roomy cell exists
+        // and the bot did not take it, the reach filter or the route is what refused it.
+
+        /// <summary> How many cells of the whole collapsed grid are not lethal, whether or not the bot
+        /// could reach them. Diagnostics only. </summary>
+        public readonly int SafeCells;
+
+        /// <summary> The best clearance anywhere in the grid, ignoring reach entirely. Diagnostics
+        /// only; compare against <see cref="Clearance"/>. </summary>
+        public readonly float BestAnywhere;
+
         public BotDecision(bool valid, float2 target, float2 direction, bool dashPressed,
-            BotDashReason dashReason, float clearance, int slots, float secondsToImpact)
+            BotDashReason dashReason, float clearance, int slots, float secondsToImpact,
+            bool deflected = false, int safeCells = 0, float bestAnywhere = 0f)
         {
+            SafeCells = safeCells;
+            BestAnywhere = bestAnywhere;
             Valid = valid;
             Target = target;
             Direction = direction;
@@ -50,7 +71,13 @@ namespace BH.GamePlayer.Models.Bot
             Clearance = clearance;
             Slots = slots;
             SecondsToImpact = secondsToImpact;
+            Deflected = deflected;
         }
+
+        /// <summary> The same decision with its heading replaced by the narrowphase. </summary>
+        public BotDecision Deflect(float2 direction)
+            => new(Valid, Target, direction, DashPressed, DashReason, Clearance, Slots,
+                SecondsToImpact, true, SafeCells, BestAnywhere);
 
         public static BotDecision None => default;
 

@@ -188,13 +188,30 @@ namespace BH.GamePlayer.Utils
         //
         // Same shape as Forgive above - the third time this family of bug has landed here, after decay
         // lifting a lethal cell and the weight SCALING the distance instead of interpolating it.
+        //
+        // AND IT IS FLOORED AT -R, WHICH IS WHAT MAKES IT COMMENSURABLE WITH THE OBSTACLE FIELD. That
+        // field cannot go below -InfluenceRadius - the ring's own encoding sees to it - while the raw
+        // signed distance to a rectangle is unbounded, so an unfloored edge term does not compete with
+        // obstacles, it SWAMPS them: the collapse takes a min, and one huge negative decides every
+        // cell it touches.
+        //
+        // A long horizon is what turns that from theory into a dead bot. The camera on weathergirl
+        // pans at about 69 world units a second and is 100 tall, so at a 1.5 s horizon the LAST slot's
+        // rectangle does not overlap the first one at all - every cell currently on screen is tens of
+        // units outside it. Unfloored, the whole grid collapsed to about -40 with `safe 0` for
+        // hundreds of ticks, and a level the bot used to clear untouched cost it six hits.
+        //
+        // Same reasoning as Forgive's ceiling, one line down the same page: how FAR outside a future
+        // frame a point is means nothing, because the avatar cannot be outside it at all. That it is
+        // outside is the whole of the information.
 
-        /// <summary> How much room the camera's own border leaves at this point: the raw signed
-        /// distance while outside, an interpolation towards "no constraint at all" while inside. </summary>
+        /// <summary> How much room the camera's own border leaves at this point: the signed distance
+        /// while outside, floored at one influence radius, and an interpolation towards "no constraint
+        /// at all" while inside. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float EdgeClearance(float signedDistance, float edgeWeight, float influenceRadius)
             => signedDistance < 0f
-                ? signedDistance
+                ? math.max(signedDistance, -influenceRadius)
                 : math.min(math.lerp(influenceRadius, signedDistance, edgeWeight), influenceRadius);
 
         // Clearance rides through the ring as an int so a parallel rasterizer can min into it with one
@@ -265,8 +282,23 @@ namespace BH.GamePlayer.Utils
         // never turn a HIT into clearance. The first shipped version added (1 - w) * R unconditionally,
         // which at a quarter-second of decay lifted a cell the bot was about to be killed in to +3 out
         // of +4 - so the bot ignored every laser until it was one or two frames from impact, i.e. had
-        // no lookahead at all despite building one. A lethal cell may be forgiven at most up to 0
-        // ("touching"), never past it.
+        // no lookahead at all despite building one. A lethal cell is never forgiven past 0.
+        //
+        // THE FLATTENING ONTO ZERO IS DELIBERATE AND WAS MEASURED, because it looks exactly like a
+        // bug: in a section dense enough that every cell is lethal in SOME slot, every cell collapses
+        // onto the same 0 and the field reads as a plateau - `safe 0`, `best 0.0` for fifty
+        // consecutive ticks of volcano, a bot with nothing to choose between.
+        //
+        // Scaling towards zero instead of clamping onto it was tried, and it is worse: eleven hits
+        // against five on the same level. Restoring the depth restores information the bot must not
+        // act on. THE MAGNITUDE OF A FUTURE HIT MEANS NOTHING; ONLY ITS DATE DOES. A cell that will be
+        // six units inside a wall in a second and a half is not more dangerous than one that will
+        // barely touch it then - both are simply "not somewhere to be later", and the ordering that
+        // matters is FirstHit, which BotMath.IsBetter consults first and which carries the date
+        // exactly. Given the depth back, the bot starts fleeing ground that is perfectly fine now.
+        //
+        // So a lethal cell is forgiven at most up to 0 ("touching"), and everything the horizon knows
+        // about WHEN lives in FirstHit rather than in this number.
 
         /// <summary> One slot's clearance as the window should count it, given how far ahead it is. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -349,6 +381,29 @@ namespace BH.GamePlayer.Utils
         // A change of one frame is noise; the sign, and the crossing into or out of frozen, never is,
         // because those two are different MODES rather than neighbouring values.
 
+        // THE PHASE OF THE WINDOW BELONGS TO THE LEVEL, NOT TO THE LAUNCH. The ring anchored on
+        // whatever frame the bot happened to wake up on, so with a stride of 3 there were three
+        // different sets of future frames it might sample - and which one it got depended on how many
+        // frames the level took to finish loading. Two runs of the same build on the same level
+        // therefore played differently: measured on weathergirl as 54.6% and 13.2%, with the position
+        // traces already disagreeing before the first second was out.
+        //
+        // Snapping the anchor down to a multiple of the stride makes the sampled frames a function of
+        // the level's own timeline. The first tick still advances zero slots, because the remainder is
+        // smaller than the stride and has its sign, so the integer division truncates to nothing.
+
+        /// <summary> The anchor a ring starting at this frame should use: the same one every time the
+        /// level reaches it. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int SnapAnchor(int frame, int stride)
+        {
+            if (stride == 0) return frame;
+
+            var remainder = frame % stride;
+            if (remainder != 0 && remainder < 0 != stride < 0) remainder += stride;
+            return frame - remainder;
+        }
+
         /// <summary> Should a newly resolved stride be taken, or is it the current one wearing noise? </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool StrideChanged(int current, int resolved)
@@ -367,6 +422,43 @@ namespace BH.GamePlayer.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float WalkRadius(float walkSpeed, float horizonSeconds)
             => math.max(walkSpeed, 0f) * math.max(horizonSeconds, 0f);
+
+        // A REACH FILTER COMPARED AGAINST CELL CENTRES CANNOT MEAN LESS THAN A CELL. Below that it
+        // stops saying "you cannot get there in time" and starts saying "you may not leave this cell",
+        // which is a statement about the grid rather than about the avatar - and it bites hardest
+        // exactly where it hurts most, on a wide camera, where a cell is largest and the level is
+        // usually at its busiest. The floor is in CELLS so it follows the zoom instead of fighting it.
+
+        /// <summary> A world-unit radius, floored at <paramref name="cells"/> cells of the grid it
+        /// will be compared against. Zero cells leaves it exactly as it was. </summary>
+        public static float AtLeastCells(float radius, float2 cameraFullSize, int2 resolution,
+            float cells)
+        {
+            if (cells <= 0f) return radius;
+
+            var cell = math.abs(cameraFullSize) / math.max((float2)resolution, 1f);
+            return math.max(radius, math.length(cell) * cells);
+        }
+
+        // THE ONLY CELLS THAT CAN MATTER, AND BOTH JOBS HAVE TO AGREE ON THEM. The reach filter
+        // drops every cell past `reach` anyway; drawing the box first is what stops the scan paying
+        // for the other two thirds of the grid, and stops the route wave flooding into them. Since
+        // the route's output is only ever read inside this box, whatever the wave leaves outside it is
+        // never consulted - which is only true while the two windows are the SAME, hence one function.
+        //
+        // A cell is measured on its SMALLER axis and one is added, so rounding can only make the box
+        // too big, never too small.
+
+        /// <summary> The cell rectangle a reach of <paramref name="reach"/> world units can touch. </summary>
+        public static void ReachWindow(int2 avatarCell, float reach, float2 cameraFullSize,
+            int2 resolution, out int2 lo, out int2 hi)
+        {
+            var cell = math.abs(cameraFullSize) / math.max((float2)resolution, 1f);
+            var cells = (int)math.ceil(reach / math.max(math.cmin(cell), 1e-4f)) + 1;
+
+            lo = math.max(avatarCell - cells, 0);
+            hi = math.min(avatarCell + cells, resolution - 1);
+        }
 
         /// <summary> How far it can get if it spends the dash. A dash REPLACES walking for its own
         /// length rather than adding to it, and can never come out shorter than walking. </summary>
@@ -423,11 +515,35 @@ namespace BH.GamePlayer.Utils
             return 1f - math.exp(-deltaTime / responseSeconds);
         }
 
-        /// <summary> Steps the emitted movement vector towards what the decision asks for. Length is
-        /// meaningful here - it is the fraction of full speed - so the two are smoothed together. </summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 SmoothMove(float2 current, float2 desired, float alpha)
-            => current + (desired - current) * math.saturate(alpha);
+        // SMOOTHING IS A STEERING LIMIT, NOT A BRAKE, and lerping the whole vector made it both.
+        // The decision's own length is already the throttle (BotMath.ArrivalMagnitude), so folding a
+        // turn into it means the bot slows down in proportion to how sharply it is turning - and a
+        // target flickering between two cells therefore stops it almost dead. Measured on volcano:
+        // sixty consecutive ticks in a dense pattern emitting vectors 0.35 long, i.e. the bot
+        // crawling through a bullet storm at 3.5 world units a second with 10 available.
+        //
+        // So what carries across ticks is a UNIT HEADING, and the length is taken from the decision
+        // every tick, unsmoothed. Keeping the heading rather than the vector also survives a tick
+        // spent inside the deadband: the bot emits nothing, and the tick after it resumes along the
+        // way it was already facing instead of snapping to a fresh one.
+
+        /// <summary> Turns the held heading towards what the decision asks for. Always unit length,
+        /// or zero before the first decision. </summary>
+        public static float2 SmoothHeading(float2 current, float2 desired, float alpha)
+        {
+            var speed = math.length(desired);
+            if (speed <= math.EPSILON) return current;
+
+            var goal = desired / speed;
+            if (math.lengthsq(current) <= math.EPSILON) return goal;
+
+            var blended = current + (goal - current) * math.saturate(alpha);
+
+            // Only reachable on a turn of very nearly 180 degrees, where the blend lands on the
+            // origin. There is no heading to keep there, so the decision's own is taken outright.
+            var length = math.length(blended);
+            return length <= math.EPSILON ? goal : blended / length;
+        }
 
         #endregion
 
@@ -472,6 +588,40 @@ namespace BH.GamePlayer.Utils
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float WanderAngle(uint seed, int step)
             => HashRandom.ToFloat01(HashRandom.Hash(seed, step, 0, 0, 0, WanderChannel)) * math.PI2;
+
+        #endregion
+
+        #region Probing
+
+        // THE FAN THE NARROWPHASE TESTS. Index 0 is always where the bot already meant to go, so the
+        // check costs nothing extra when the way is clear and the comparison has a natural incumbent;
+        // the rest sweep the circle evenly from there. Count is the whole fan, not the alternatives -
+        // at 16 the neighbours sit 22.5 degrees apart, which is finer than the grid could ever be.
+
+        /// <summary> Direction <paramref name="index"/> of a fan of <paramref name="count"/> rooted at
+        /// <paramref name="intended"/>. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float2 ProbeDirection(float2 intended, int index, int count)
+        {
+            if (count <= 1 || index <= 0) return intended;
+            var angle = index * math.PI2 / count;
+            return intended.RotateVector(angle);
+        }
+
+        // Lexicographic, and the first rung is what makes it a SAFETY check rather than a preference:
+        // how many of the probed steps along this heading are actually free. Only between headings that
+        // survive equally far does the field get a say, and only after that does "closest to where I
+        // was going" break the tie - so the bot deflects by the smallest angle that works.
+
+        /// <summary> Is deflection A a better way out than deflection B? </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool IsBetterDeflection(int clearStepsA, float clearanceA, float alignmentA,
+            int clearStepsB, float clearanceB, float alignmentB)
+        {
+            if (clearStepsA != clearStepsB) return clearStepsA > clearStepsB;
+            if (math.abs(clearanceA - clearanceB) > math.EPSILON) return clearanceA > clearanceB;
+            return alignmentA > alignmentB;
+        }
 
         #endregion
 

@@ -60,7 +60,11 @@ namespace BH.GamePlayer.Jobs
         // reason. Correctness across the overlap comes from the atomic below, not from the ranges.
         [NativeDisableParallelForRestriction] public NativeArray<int> Cells;
 
-        public void Execute(int shapeIndex)
+        /// <summary> Triangles a shape may cache in world space for its own footprint. The built-in
+        /// catalogue tops out at 64, for a 32-gon outline. </summary>
+        private const int MaxCachedTriangles = 128;
+
+        public unsafe void Execute(int shapeIndex)
         {
             // The two pools sit at opposite ends of one index space, so the slots between them are
             // not objects - see ShapeIndexSpace.
@@ -90,6 +94,35 @@ namespace BH.GamePlayer.Jobs
             var triangles = CompositeShapes.GetSlice(colliderId);
             var hasTriangles = triangles.Length > 0;
             math.sincos(rotation, out var sin, out var cos);
+
+            // THE SAME TRIANGLES, ONCE PER SHAPE INSTEAD OF ONCE PER CELL. The soup is authored in the
+            // collider's LOCAL space and every cell that consults it needs it in world space, so the
+            // walk below used to call LocalToGlobalFast per (cell, triangle) - transforming three
+            // points each time, for a shape whose transform does not change across its own footprint.
+            // A 32-gon outline is 64 triangles and an ordinary collider covers a handful of cells, so
+            // that is several hundred transforms per shape to produce sixty-four distinct results.
+            //
+            // Nothing about the answer changes. A stack buffer big enough for the built-in catalogue
+            // holds them; a soup larger than it falls back to the old path rather than growing, since
+            // a level-authored composite shape has no bound and a job has no allocator.
+            var cached = stackalloc TriangleShapeState[MaxCachedTriangles];
+            var bounds = stackalloc float4[MaxCachedTriangles];
+            var cachedCount = 0;
+
+            if (hasTriangles && triangles.Length <= MaxCachedTriangles)
+            {
+                cachedCount = triangles.Length;
+                for (var i = 0; i < cachedCount; i++)
+                {
+                    var global = transform.LocalToGlobalFast(triangles[i], sin, cos);
+                    cached[i] = global;
+
+                    // xy is the lower corner, zw the upper - see RejectedByBounds for what it buys.
+                    var lo = math.min(global.point1, math.min(global.point2, global.point3));
+                    var hi = math.max(global.point1, math.max(global.point2, global.point3));
+                    bounds[i] = new float4(lo, hi);
+                }
+            }
 
             for (var y = min.y; y <= max.y; y++)
             for (var x = min.x; x <= max.x; x++)
@@ -124,9 +157,11 @@ namespace BH.GamePlayer.Jobs
                 if (hasTriangles)
                 {
                     if (distance <= 0f)
-                        distance = InsideBoxDistance(point, transform, triangles, distance, sin, cos);
+                        distance = InsideBoxDistance(point, transform, triangles, cached, bounds,
+                            cachedCount, distance, sin, cos);
                     else if (UseTriangleDistance)
-                        distance = RefineByTriangles(point, transform, triangles, distance, sin, cos);
+                        distance = RefineByTriangles(point, transform, triangles, cached, bounds,
+                            cachedCount, distance, sin, cos);
                 }
 
                 AtomicMin(SlotBase + BotMath.CellIndex(cell, Resolution),
@@ -175,13 +210,31 @@ namespace BH.GamePlayer.Jobs
 
         /// <summary> The exact distance to the collider's triangles, using the box distance as the
         /// lower bound it provably is - once a triangle reaches it, nothing else can do better. </summary>
-        private float RefineByTriangles(float2 point, in RectTransform2D transform,
-            NativeSlice<TriangleShapeState> triangles, float lowerBound, float sin, float cos)
+        private unsafe float RefineByTriangles(float2 point, in RectTransform2D transform,
+            NativeSlice<TriangleShapeState> triangles, TriangleShapeState* cached, float4* bounds,
+            int cachedCount, float lowerBound, float sin, float cos)
         {
             var best = InfluenceRadius;
-            for (var i = 0; i < triangles.Length; i++)
+            var count = cachedCount > 0 ? cachedCount : triangles.Length;
+
+            for (var i = 0; i < count; i++)
             {
-                var global = transform.LocalToGlobalFast(triangles[i], sin, cos);
+                // THE WALK IS ONLY CHEAP WHEN A TRIANGLE CONTAINS THE POINT, and the case that made
+                // this job spike is the one where none does. A HOLLOW collider - weathergirl frames
+                // its whole stage with a 148x90 outline filling 45% of its own box - leaves every cell
+                // of the room inside it uncontained, so each of them walked the entire soup at full
+                // price: hundreds of cells times sixty-four closest-point solves, measured at 30 to
+                // 66 ms in a tick against under 2 ms of average.
+                //
+                // A box test is four compares and it rejects exactly the triangles that cannot win.
+                // Nothing about the answer changes - the bound is the true distance to the triangle's
+                // own bounding box, which no point of the triangle can beat.
+                if (cachedCount > 0 && RejectedByBounds(point, bounds[i], best)) continue;
+
+                var global = cachedCount > 0
+                    ? cached[i]
+                    : transform.LocalToGlobalFast(triangles[i], sin, cos);
+
                 var closest = TriangleUtils.GetClosestPointOnTriangle(point,
                     global.point1, global.point2, global.point3);
 
@@ -192,14 +245,26 @@ namespace BH.GamePlayer.Jobs
             return best;
         }
 
+        /// <summary> Whether a triangle's own bounding box is already further than the best distance
+        /// found so far, in which case the triangle cannot improve on it. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool RejectedByBounds(float2 point, float4 box, float best)
+        {
+            var outside = math.max(box.xy - point, point - box.zw);
+            return math.lengthsq(math.max(outside, 0f)) >= best * best;
+        }
+
         /// <summary> Inside the collider's box: the box depth when the point really is in the shape,
         /// the distance out to it when the point sits in a hole. </summary>
-        private float InsideBoxDistance(float2 point, in RectTransform2D transform,
-            NativeSlice<TriangleShapeState> triangles, float boxDepth, float sin, float cos)
+        private unsafe float InsideBoxDistance(float2 point, in RectTransform2D transform,
+            NativeSlice<TriangleShapeState> triangles, TriangleShapeState* cached, float4* bounds,
+            int cachedCount, float boxDepth, float sin, float cos)
         {
             // Lower bound zero, so the walk stops at the first triangle that CONTAINS the point -
             // which is the first one for a filled shape, i.e. the common case costs one test.
-            var toShape = RefineByTriangles(point, transform, triangles, 0f, sin, cos);
+            var toShape = RefineByTriangles(point, transform, triangles, cached, bounds,
+                cachedCount, 0f, sin, cos);
+
             return toShape > 0f ? toShape : boxDepth;
         }
 

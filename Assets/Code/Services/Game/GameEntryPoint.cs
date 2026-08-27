@@ -6,7 +6,6 @@ using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
-using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -55,12 +54,9 @@ namespace BH.Services.Game
                 var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
                 _gameData.SetLevel(level);
 
-                // Two stages rather than one, because the two halves fail differently for whoever is
-                // watching: waiting on a level's own images and audio is not the same wait as the
-                // main-thread `LevelState` build, and the spinner stops moving only during the second.
-                _loading.Report(LoadingStage.Resources);
+                // Resources and Building are reported by InitLevel itself, which is the only thing
+                // that can see the boundary between them - see PlayerService's header there.
                 await _playerService.InitLevel(token);
-                _loading.Report(LoadingStage.Building);
             }
 
             _viewManager.Show<GameView>();

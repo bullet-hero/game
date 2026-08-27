@@ -328,9 +328,11 @@ when every route is blocked the costs stay comparable and the cheapest one cross
 cells. Damage minimisation is not a second mode here either; it is what the same number degrades into.
 
 **Two distances come back, because the two ways of getting somewhere are not the same shape.**
-Walking follows the route. A **dash does not follow anything** - it is a straight-line burst for a
-fixed time - so it is measured straight, and measuring it along a detour would have quietly deleted
-the "jump through it with i-frames" move that levels are built around.
+Walking follows the route. A **dash is measured straight** - measuring it along a detour would have
+quietly deleted the "jump through it with i-frames" move that levels are built around. (This
+originally said a dash "does not follow anything - it is a straight-line burst for a fixed time",
+which is false; see §9.18. The reach it buys is still bounded by the straight line, so the
+measurement stands on the geometry rather than on that claim.)
 
 **The route blocks on colliders, never on the camera** (`FirstHit`, not the clearance). Blocking on
 the clearance walls the bot in behind a moving camera on every side and pins it to the cell it stands
@@ -399,9 +401,14 @@ it is and how long until impact, and how much of its dash it is spending and why
 
 ## 9. What the first version got wrong
 
-Six failures, all found by playing a real level (`volcano`) rather than by any test. Every one was
-silent: nothing logged, nothing on screen, the bot simply played badly in a way that looked like bad
-tuning. They are recorded here because each has a general shape worth recognising again.
+Every one found by playing a real level rather than by any test, and every one silent: nothing
+logged, nothing on screen, the bot simply played badly in a way that looked like bad tuning. They are
+recorded here because each has a general shape worth recognising again - and by 9.14 the shape has
+repeated often enough to be worth stating on its own:
+
+> **A magnitude that means nothing was drowning out a fact that means everything.**
+
+9.2, 9.14, 9.16 and 9.17 are all that, in four different places.
 
 ### 9.1 The ring demanded an exact slot boundary — so there was no lookahead
 
@@ -577,7 +584,115 @@ itself.
 Nothing to run from is a property of where the bot IS. The stroll is now gated on the avatar's own
 cell being clear for the whole horizon as well; anything arriving cancels it.
 
+
+### 9.14 A dash had a bearing but no destination
+
+`AvatarController` reads the direction as a throttle, so a dash is emitted at full length by
+construction - a tapered one covers a fraction of its designed distance and reads as the bot dashing
+uncontrollably while standing still (§9.9). This section then concluded that **a dash always travels
+`dashSpeed * dashTime`** in a straight line, whatever it was aimed at. **That is wrong** - see §9.18;
+a dash steers throughout and only the SPEED is committed. The two rules built here survive on the
+corrected reason, and their comments were rewritten to give it. The cell the argmax chose still only
+ever supplied the direction.
+
+Nothing evaluated where it landed. Two consequences, both in every trace of the period:
+
+- A dash fired to close a three-unit gap put the bot twelve units past it, somewhere nothing had
+  chosen. `dashForTime` now also requires the target to be at least half a dash away: a fifteen-unit
+  tool is not for a three-unit job.
+- The repeated shape of a hit was a dash whose invulnerability expired with the bot still inside
+  something. It had crossed the danger it dashed away from and landed in the next one. The landing
+  point is now sampled in the collapsed window and a dash that would end somewhere lethal is not
+  taken - **except while cornered**, which has to be the exemption: with the bot's own ground already
+  lethal there is no safe landing to hold out for, and refusing there would remove the one move that
+  crosses anything.
+
+Twenty-five dashes of a volcano run disappeared and five hits went with them.
+
+### 9.15 The steering smoothing was doubling as a brake
+
+`SmoothMove` lerped the whole emitted vector towards the decision's, and that vector's length is the
+throttle (§9.9 again). So the bot slowed in exact proportion to how sharply it was turning, and a
+target flickering between two cells nearly stopped it: sixty consecutive ticks emitting vectors 0.35
+long - **3.5 world units a second with thirty available**, in a bullet pattern.
+
+Smoothing is a steering limit, not a brake. `BotMath.SmoothHeading` carries a **unit heading** across
+ticks and takes the length from the decision every tick, unsmoothed. Keeping the heading rather than
+the vector also survives a tick spent inside the deadband: the bot emits nothing, and the tick after
+it resumes along the way it was already facing instead of snapping to a fresh one.
+
+### 9.16 The camera term had no floor, and a long horizon turned that into a dead bot
+
+The ring encodes obstacle clearance so nothing decodes below `-InfluenceRadius`. The signed distance
+to the camera rectangle had no such bound. **The collapse takes a MIN**, so an unbounded term does not
+compete with the obstacles - it swamps them, and one huge negative decides every cell it touches.
+
+It stayed hidden while the horizon was half a second, because the last slot's rectangle still
+overlapped the first one. At a second and a half it does not: weathergirl's camera pans about 69 world
+units a second and is 100 tall, so **every cell currently on screen is tens of units outside the view
+the bot will be looking through**. The whole grid collapsed to about -40 with `safe 0` for hundreds of
+ticks, and a level the bot had been clearing untouched cost it six hits.
+
+`EdgeClearance` floors the outside branch at `-InfluenceRadius`. `clearance min` over a run went from
+**-181 to -8.76**. How far outside a future frame a point is means nothing, because the avatar cannot
+be outside it at all; that it is outside is the whole of the information.
+
+### 9.17 Comfort was measured in units the grid cannot resolve
+
+`Comfort` decides two things: where the score stops caring (`min(clearance, Comfort)`) and when the
+bot may stroll rather than move. It was `ComfortRadii(2) * avatarRadius(0.4)` = **0.8 world units**,
+against a cell **5.57 units across**. Everything at or beyond 0.8 from a collider therefore tied, and
+the decision fell through to the wander and framing bonuses - so the bot would settle one unit from a
+wall it had no way to resolve it was next to. Four hits of a volcano run were the arena's own static
+boundaries.
+
+Raised to the field's own saturation point (`InfluenceRadius - avatarRadius`), the score is
+informative everywhere the field can see, and only genuinely open ground counts as comfortable. The
+trade is visible and was accepted: the bot travels 5042 world units in a run rather than 2734 and
+stands still on 10% of ticks rather than 19%.
+
+This is the fourth constant found meaningless at a 5.57-unit cell, after the reach filter, the
+hysteresis radius and the sampling margin. **The fifth thing to try was therefore the cell**, and that
+is where the chain ends - see §11.
+
 ---
+
+### 9.18 A dash is a speed boost you can steer, not a lunge you commit to
+
+Watched by the author, and the correction reaches three separate pieces of code that were all
+written against the wrong model. `AvatarController.GetTargetMove`'s dash branch takes `direction`
+**every frame** and only falls back to the idle angle when there is no input at all. So during a
+dash the bot keeps full control of WHERE it is going and loses exactly one thing: the ability to
+STOP.
+
+What that invalidated, and what replaced it:
+
+- **The heading smoothing applied during the dash.** `SteeringResponse` is a fixed 0.09 s, which at
+  dash speed is about nine world units spent mid-turn - "unresponsive" at the one moment it can
+  least afford to be. The turn limit is now lifted for the duration of a dash and only then. What it
+  protected against - a twitch on a field that changed between two frames - costs a walking bot a
+  few tenths of a unit and costs a dashing one the whole dash.
+- **A dash could emit an empty vector.** Sitting on the target leaves the bearing at zero, and zero
+  mid-dash hands the avatar back to its idle angle: the drift takes over and the bot flies straight,
+  which is the other half of what was watched. It falls back to the wander direction instead.
+- **Lifting the turn limit exposed a two-cycle**, immediately, in the same run. A dash has no
+  arrival taper - it cannot slow down - so a target closer than one dash step is one it must
+  overshoot, and a sharp turn then aims straight back through it: volcano frame 7032, four ticks
+  alternating between two positions, 180 degrees each tick. Inside `ArriveRadius` and mid-dash the
+  bot now takes the **tangent** to its own heading (the perpendicular still pointing at the target),
+  so it circles what it cannot stop at and converges the tick the dash ends. This is the one change
+  here that needed a new input: `BotFrameContext.Heading`, the unit heading emitted last tick, which
+  during a dash is momentum the decision has to reckon with rather than history.
+
+**The two rules argued from the wrong model were re-argued, not deleted.** The landing probe is now
+stated as *where this bearing would carry it* - the furthest the commitment can reach in the
+direction being chosen right now - and "no dash for a gap shorter than the dash" stands on the
+property that is actually true: a dash cannot stop, so it arrives carrying dash speed and the
+arrival taper is disabled exactly where it was needed.
+
+The landing check was then **re-measured on its own**, which is what the author asked for, and it is
+a wash under the corrected model - kept on the tie, behind `BotSettings._dashLanding` so the
+question re-opens with an asset value. The numbers are in `BOT_CORPUS_LOG.md`.
 
 ## 10. Known limits, accepted rather than overlooked
 
@@ -591,9 +706,9 @@ cell being clear for the whole horizon as well; anything arriving cancels it.
   four times the rasterization (§9.12). Inside the box this is no longer a limit — it was a defect,
   and it is fixed.
 - **The grid is 32×18 and a slot is three frames.** A small, fast bullet can cross a cell between two
-  samples, so the field can report room the bot does not have. This is what the corpus now fails on
-  (§11) and it is a straight cost trade rather than a bug: the answer is a finer grid, a shorter
-  stride, or both, and all three cost rasterization.
+  samples, so the field can report room the bot does not have. This looked like the corpus' remaining
+  failure and like a straight cost trade - buy a finer grid or a shorter stride. **Both were measured
+  and both are worse** (§11): the remaining hits are not perception.
 - **The bot knows future colliders, not patterns.** A beam drawn with a Null `ColliderId` that turns
   solid later is dodged only once the collider exists — correctly, since that is when it becomes
   dangerous.
@@ -605,8 +720,18 @@ cell being clear for the whole horizon as well; anything arriving cancels it.
   reason and would be a different feature.
 - **`InfluenceRadius` is a world-unit constant** and is the tunable most likely to be wrong: a level
   zooming the camera from 20 units wide to 4 changes what "4 units of clearance" means by 5×.
-  Expressing it as a fraction of the camera height is the obvious next change. `ComfortRadii` does not
-  have this problem — it is already relative to the avatar.
+  Expressing it as a fraction of the camera height is the obvious next change. It is **8** now rather
+  than 4, which is what let the sampling margin be honest about the cell (§11) - at 4 there was no
+  room above the margin for anything to be safe in. Twelve was measured and is worse.
+- **`ComfortRadii` is relative to the avatar, and that is not the axis that mattered.** It has to be
+  compared against a CELL, and no avatar-relative number knows how big one is (§9.17). It is set so
+  that comfort lands on the field's saturation point; if `InfluenceRadius` moves, this moves with it,
+  and nothing in the code enforces that pairing yet.
+- **A margin, an erosion and a floor are three separate conservatisms and they add up.** The sampling
+  margin removes half a cell diagonal, the erosion removes a cell, and neither knows about the other.
+  In a corridor narrower than their sum the bot goes blind - which is exactly what the `safe 0`
+  stretches in the traces are. Measured as worth it anyway, but it is a real ceiling on how
+  conservative any one of them may become.
 
 ## 11. The corpus: levels the bot has to clear
 
@@ -671,44 +796,111 @@ Four defects, §9.10 to §9.13, none of which any unit test could have posed: ea
 content to exist at all. §9.12 in particular had been silently disabling the bot on any level that
 frames its stage with a hollow shape, and nothing on screen said so.
 
-### The wall, and the four things that did not move it
+### The metric was the first thing that had to be fixed, twice
 
-After the route landed (§7) the corpus sits at **weathergirl 56.5%, volcano 48.0%**, and both fail the
-same way: the field reports one to three world units of room and the bot is touched anyway. Four
-attempts to close that, all measured, none kept:
+The corpus reported one number - the frame the bot was first touched on, as a percentage of the level.
+It is not a measurement. A run is a chaotic function of its own first ticks, so **four builds
+differing only by changes that were neutral by construction cleared 12.0%, 12.2%, 48.0% and 53.8% of
+volcano**, and all four had diverged by tick 60. Comparing configurations on it is comparing noise.
+(The first round of this was worse and is recorded in `BOT_CORPUS_LOG.md` section 0: the runs were not
+even reproducible, for three separate phase errors.)
+
+What the case asserts has not moved a millimetre - **one hit fails it**. What changed is what a
+FAILING case reports:
+
+- the run plays the **whole level** (999 lives, so a death cannot end it early);
+- every distinct damaging event is counted, debounced by one second - the same
+  `GameSettings.DamageTimeout` the game debounces a life with, or a bot stuck inside a wall would
+  report one "hit" per frame and the number would measure time spent inside colliders;
+- the failure lists every hit with its frame, percentage and object, and keeps the 60-tick trace
+  leading to the **first** one (the ring is 240 ticks, so by the end of a level it holds the end of
+  the level).
+
+"Eleven hits against three" averages over the level instead of sampling it once, and it survives the
+chaos the first-hit frame does not.
+
+The **seed** became a second axis at the same time (`BotCorpus.Seeds`, three values, one case each).
+It is not a repeat count - the run is deterministic, so a repeat measures the harness. What the seed
+moves is the bot's own drift phase (`BotMath.WanderDirection` hashes it), the one input to the bot
+that nothing in the level determines. A bot that clears a level at one drift phase and not at another
+cleared it by luck.
+
+**Everything measured before this is void**, including the table of four rejected fixes that used to
+stand here. Two of the four were re-measured on the new metric and came back the other way round.
+
+### What moved it
+
+volcano at seed 1234, hits over the whole level:
+
+| change | hits |
+|---|---:|
+| the build the metric change first measured | 18 |
+| a dash must LAND somewhere safe (§9.14) | 13 |
+| horizon 0.5 -> 1.5 s at the same stride and the same build cost | 11 |
+| comfort raised to the field's saturation point (§9.17) | 7 |
+| influence radius 8 with an honest half-cell sampling margin | 5 |
+| the camera term floored at `-InfluenceRadius` (§9.16) | **4** |
+
+The longer horizon is nearly free and that is worth stating, because it looks expensive.
+`stride = round(HorizonSeconds * framerate * |speed| / RingSlots)`, so tripling the horizon and the
+slot count **together** leaves the stride at three frames, and slots built per tick -
+`RingSlots / (HorizonSeconds * displayFps)` - is likewise unchanged. Measured: build mean 0.58 ms
+against 0.56, raster mean 2.23 against 2.20. The whole cost is the collapse, three times as many
+slots over the same 576 cells. `DecaySeconds` had to move with it or the extension bought nothing: at
+1.5 s with a 0.25 s decay every far slot is forgiven its entire clearance.
+
+### What did not, measured on the metric that works
 
 | attempt | idea | result |
 |---|---|---|
-| sampling margin, whole | inflate the avatar by half a cell's diagonal | 46% -> **13%** |
-| sampling margin, capped | cap it at one avatar radius | 46% -> **13%** |
-| finer grid | 32x18 -> 64x36 | 46% -> **25%**, and 2.4 -> 5.9 ms rasterization |
-| comfort floor | never call less than one cell of room "comfortable" | 46% -> **13%** |
+| exact narrowphase | deflect the heading against real geometry | 7 -> **10** |
+| scaled forgiveness | let a forgiven hit keep its depth instead of clamping to 0 | 5 -> **11** |
+| finer grid | 32x18 -> 64x36 | 4 -> **8**, and raster 2.3 -> **8.7 ms** |
+| influence radius 12 | more gradient above the margin | 5 -> **7** |
+| half the sampling margin | relieve the `safe 0` stretches | 4 -> **8** |
+| reach floor in cells | a filter narrower than a cell admits only the bot's own cell | 4 -> **12** |
 
-The measurement that explains all four: on these levels the camera reaches 178 units across, so a
-32x18 cell is **5.6 world units - fourteen times the avatar's own radius**. The bot clears as much as
-it does *because* the field is optimistic about gaps far smaller than one sample. Every form of
-conservatism removes those gaps and offers nothing back, because what hit it was never sampled at all;
-and a finer grid does not help either, because halving the cell still leaves it six times the avatar
-while doubling the cost.
+Three of those are worth more than the numbers.
 
-**Per-cell reasoning works for regions and fails for the last two metres.** Everything built on
-regions - routing, blocking, damage minimisation, the horizon - behaves well and is cheap. What the
-grid cannot answer is "is this exact circle, right now, touching that exact triangle".
+**The narrowphase is not an override, it is a second opinion.** It overruled the grid on 30.9% of
+ticks and the bot spent long stretches dithering - sixteen consecutive ticks at 27.8, 22.5, 25.1 with
+the heading flipping between (+0.9, +0.4) and (-0.95, +0.3). `ProbeHoldTicks` does not stop it,
+because the grid re-proposes the same heading the instant the hold lapses. It stays in the tree, off.
 
-Two failures name the two halves of it precisely:
+**The plateau at zero is the design.** `Forgive` caps a forgiven lethal cell at exactly 0, so in any
+section dense enough that every cell is lethal in SOME slot the whole field lands on one number -
+`safe 0`, `best 0.0` for fifty consecutive ticks. That reads as a defect, and the obvious repair is to
+scale towards zero rather than clamp onto it, keeping the invariant while preserving the ordering. It
+costs six hits, because:
 
-- **Space.** weathergirl at 8785: strolling toward a cell reporting 0.83 of room while the real
-  clearance ran out inside the same cell.
-- **Time.** volcano at 6807: hit by an object literally named `Hitbox`, alive for frames
-  [6807, 6814) - **seven frames** - on its very first frame, with the field at its saturated maximum
-  of 3.60 the tick before. The ring's stride is three frames; an object this short is sampled once or
-  not at all.
+> The magnitude of a FUTURE hit means nothing. Only its date does.
 
-The honest next step is not more grid. It is an exact circle-vs-triangle test for the handful of
-points that actually matter - the avatar and the next step or two of its route - laid over the grid
-rather than replacing it. `OverlapDetectionProvider.CollideShapes` already answers exactly that
-question; the plan rejected it for costing a job dispatch per query, which is right for the thousands
-of queries the field needs and irrelevant for the five the last two metres need.
+A cell that will be six units inside a wall in a second and a half is not more dangerous than one that
+will barely touch it then; both are "not somewhere to be later", and the ordering that matters is
+`FirstHit`, which `IsBetter` consults first. Handed the depth back, the bot flees ground that is fine.
+
+**The cell is not the bottleneck, and that is the session's real finding.** Four constants in a row
+had been found meaningless at 5.57 units (§9.17), so halving the cell looked like the structural
+answer to all of them at once. It costs four times the rasterizing and makes the bot **worse**. What
+the traces say instead is unanimous: the bot's own cell is lethal, it knows (`impact 0.000`), the
+field is showing it dozens to hundreds of safe cells, it runs at full speed towards one, and the thing
+catches it in transit. **A finer grid answers a question the bot has already answered correctly.**
+
+### Where it stands, and what is left
+
+| level @ seed 1234 | hits |
+|---|---:|
+| smoke | **PASS** |
+| volcano | 4 |
+| weathergirl | 5 |
+
+What is left is not perception but COMMITMENT. Above `Comfort` every cell's score saturates, so among
+cells safe for the whole window only DISTANCE decides - and the nearest safe cell is, by construction,
+the one pressed against the danger. The bot habitually stands on the boundary of whatever room it has,
+and a sweep that eats the boundary catches it a cell short. The change under test for that is a
+morphological **erosion**: fold the neighbours into a candidate's score (`BotSettings.ErodeCells`), so
+a cell can only be comfortable if its neighbourhood is. The raw clearance is untouched, so every
+verdict read off a failure stays honest.
 
 `Services.Game.Tests` is the project's **only PlayMode assembly** — every other test asmdef is
 `includePlatforms: ["Editor"]`, which is precisely why none of them could host this. It is the one

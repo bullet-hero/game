@@ -46,6 +46,22 @@ namespace BH.GamePlayer.Jobs
 
         [WriteOnly] public NativeArray<float> Collapsed;
 
+        // ANSWERED WITH THE PADDED RADIUS, AND SPLITTING THAT OFF WAS MEASURED AND REVERTED. The
+        // argument for splitting is good and the measurement disagrees with it: `AvatarRadius` carries
+        // the sampling margin because a cell's clearance is sampled at its CENTRE, which reads like
+        // the right pessimism for "how much room" and the wrong one for "when does this become
+        // lethal". Answering the date with the avatar's real body instead cost volcano five hits and
+        // weathergirl one.
+        //
+        // The reason is that FirstHit is not only a date - it is what `cornered` is made of, and
+        // `cornered` is what arms the escape dash and lifts the route's veto. Narrowing it made the
+        // bot far less alarmed: escape dashes over a volcano run went from 48 to 19 and `impact` read
+        // as infinity through stretches that killed it. The padding is doing real work here too.
+        //
+        // What the tight-space problem actually needed was the other half of that change, which
+        // stands: `cornered` RELAXES the dash's landing check rather than waiving it. See
+        // PickBotTargetJob.
+
         /// <summary> Earliest slot at which this cell is inside a collider, or int.MaxValue. Only ever
         /// read when the collapsed clearance is negative - it is the "survive longer" tie-break, not a
         /// second opinion about safety. </summary>

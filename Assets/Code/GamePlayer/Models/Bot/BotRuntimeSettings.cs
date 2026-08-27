@@ -88,6 +88,48 @@ namespace BH.GamePlayer.Models.Bot
         /// <summary> Ceiling on the sampling margin, in AVATAR RADII. 0 disables it. </summary>
         public readonly float SamplingMarginRadii;
 
+        /// <summary> Headings the exact narrowphase tests, including the one the bot already chose.
+        /// 0 disables the whole pass. </summary>
+        public readonly int ProbeDirections;
+
+        /// <summary> Points tested along each heading. </summary>
+        public readonly int ProbeSteps;
+
+        /// <summary> How far ahead, in seconds of walking, the furthest probe point sits. </summary>
+        public readonly float ProbeSeconds;
+
+        /// <summary> Ticks a deflection is held for before the grid steers again. </summary>
+        public readonly int ProbeHoldTicks;
+
+        /// <summary> How far around the avatar the "something is coming" alarm looks, in CELLS. Zero
+        /// asks only the cell the avatar stands in. </summary>
+        public readonly int AlarmRadius;
+
+        // THE FLOOR UNDER THE REACH FILTER, IN CELLS, AND IT IS THERE BECAUSE THE FILTER IS COMPARED
+        // AGAINST CELL CENTRES. What the filter means is "do not chase what you cannot get to before
+        // the danger does"; what it says is "your target must be within moveSpeed * horizon". Those
+        // agree only while a cell is smaller than that distance. On volcano they do not: the reach is
+        // five world units and a cell on that level's widest camera is 5.57, so every neighbouring
+        // cell centre is out of reach by construction and the bot may choose only the cell it is
+        // already standing in - which is not a fact about the avatar, it is an artefact of the grid.
+        //
+        // Raising the floor does NOT make the bot think it is faster: WalkRadius keeps its physical
+        // meaning everywhere it means one (the seconds-to-impact estimate, the length of a route step,
+        // the escape vector). This number widens only the set of cells allowed to compete.
+
+        /// <summary> Smallest reach the candidate filter may have, in CELLS of the grid. </summary>
+        public readonly float MinReachCells;
+
+        /// <summary> Smallest radius the target hysteresis may have, in CELLS. A hold narrower than a
+        /// cell can never reach the neighbour it is competing with, so it holds nothing at all. </summary>
+        public readonly float MinHoldCells;
+
+        /// <summary> How many cells around a candidate are folded into its score. </summary>
+        public readonly int ErodeCells;
+
+        /// <summary> Seconds after a hit during which the dash is spent freely to get clear. </summary>
+        public readonly float RecoverySeconds;
+
         /// <summary> How far from the previous target the hysteresis bonus still reaches. </summary>
         public readonly float HoldRadius;
 
@@ -98,11 +140,17 @@ namespace BH.GamePlayer.Models.Bot
         /// the field can change instantly, the bot's answer to it may not. </summary>
         public readonly float SteeringResponse;
 
+        /// <summary> The same, for the frames of a dash. </summary>
+        public readonly float DashSteeringResponse;
+
         /// <summary> How much of the time left the bot spends walking before it decides to dash. </summary>
         public readonly float DashUrgency;
 
         /// <summary> Log one line per this many seconds while the bot is running. 0 is silent. </summary>
         public readonly float DiagnosticsInterval;
+
+        /// <summary> Whether a dash is refused over where it would land. </summary>
+        public readonly bool DashLanding;
 
         public BotRuntimeSettings(float horizonSeconds, int ringSlots, int2 resolution,
             float influenceRadius, float decaySeconds, float edgeWeight, float switchMargin,
@@ -110,9 +158,16 @@ namespace BH.GamePlayer.Models.Bot
             int maxAdvanceSlotsPerTick, bool useTriangleDistance, float comfortRadii,
             float wanderWeight, float wanderPeriod, float wanderSpeed, float cameraBiasWeight,
             float cameraSweetSpot, float samplingMarginRadii,
+            int probeDirections, int probeSteps, float probeSeconds, int probeHoldTicks,
+            int alarmRadius,
+            float minReachCells,
+            float minHoldCells,
+            int erodeCells,
+            float recoverySeconds,
             float holdRadius,
-            float arriveRadius, float steeringResponse, float dashUrgency,
-            float diagnosticsInterval)
+            float arriveRadius, float steeringResponse, float dashSteeringResponse,
+            float dashUrgency,
+            float diagnosticsInterval, bool dashLanding = true)
         {
             HorizonSeconds = horizonSeconds;
             RingSlots = ringSlots;
@@ -133,12 +188,26 @@ namespace BH.GamePlayer.Models.Bot
             CameraBiasWeight = cameraBiasWeight;
             CameraSweetSpot = cameraSweetSpot;
             SamplingMarginRadii = samplingMarginRadii;
+            ProbeDirections = probeDirections;
+            ProbeSteps = probeSteps;
+            ProbeSeconds = probeSeconds;
+            ProbeHoldTicks = probeHoldTicks;
+            AlarmRadius = alarmRadius;
+            MinReachCells = minReachCells;
+            MinHoldCells = minHoldCells;
+            ErodeCells = erodeCells;
+            RecoverySeconds = recoverySeconds;
             HoldRadius = holdRadius;
             ArriveRadius = arriveRadius;
             SteeringResponse = steeringResponse;
+            DashSteeringResponse = dashSteeringResponse;
             DashUrgency = dashUrgency;
             DiagnosticsInterval = diagnosticsInterval;
+            DashLanding = dashLanding;
         }
+
+        /// <summary> Points the narrowphase tests per tick: the avatar itself, then a fan. </summary>
+        public int ProbeCount => ProbeDirections <= 0 ? 0 : 1 + ProbeDirections * ProbeSteps;
 
         /// <summary> Cells in one slot's grid. </summary>
         public int CellCount => Resolution.x * Resolution.y;

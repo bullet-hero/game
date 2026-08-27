@@ -57,6 +57,14 @@ namespace BH.GamePlayer.Jobs
         /// <summary> Where the wave starts - the cell the avatar occupies. </summary>
         [ReadOnly] public int2 Origin;
 
+        // BOUNDING THIS TO THE SCAN'S OWN WINDOW WAS TRIED AND REVERTED. It saves an initialise and a
+        // copy of every cell outside the box plus the wave that would have flooded them, and every one
+        // of those cells is one the reach filter throws away unread - so it looks free. It cost
+        // weathergirl two hits (5 -> 7) and volcano none.
+        //
+        // What it gives up is the detour that leaves the box and comes back, and that turns out to be
+        // how the bot gets out of the sections it is still dying in. The wave stays global.
+
         /// <summary> Ordering: distance plus BlockCost per lethal cell entered. </summary>
         [WriteOnly] public NativeArray<float> RouteCost;
 

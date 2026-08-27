@@ -16,10 +16,33 @@ namespace BH.Services.Shared.Progress
     // opens `Reading` and `Validating` inside it, and `PlayerService` reports `Resources` after that.
     // Replacing would end the screen at the first inner Dispose, half a second into a five-second load.
 
+    // IT ALSO TIMES WHAT IT NAMES, and that is here rather than in each caller because this is the
+    // only place that sees every transition of every load, including the ones that span a screen
+    // swap. "A heavy level takes a minute" was investigated twice from the source alone before
+    // anyone measured which stage the minute was in - see Docs/issues/LOADING_VOLCANO_HANDOFF.md.
+    //
+    // Accumulated PER STAGE rather than per transition, since one load legitimately visits a stage
+    // more than once, and printed as one line when the outermost session closes. A Stopwatch and an
+    // array of doubles per load is not a cost worth gating behind a build symbol - the const is
+    // there to silence the line, not to remove the measurement.
+
     /// <summary> Owns whether a loading screen is up and which stage it names. </summary>
     public class LoadingScreenService : ILoadingProgress, IDisposable
     {
+        /// <summary> Print one line per finished load, naming what each stage took. </summary>
+        private const bool LogStageTimings = true;
+
+        private static readonly LoadingStage[] LoggedStages =
+        {
+            LoadingStage.Reading, LoadingStage.Validating, LoadingStage.Resources,
+            LoadingStage.Building, LoadingStage.Saving, LoadingStage.Creating, LoadingStage.Deleting,
+        };
+
         private readonly Subject<LoadingStage> _changed = new();
+
+        private readonly System.Diagnostics.Stopwatch _clock = new();
+        private readonly double[] _stageMs = new double[Enum.GetValues(typeof(LoadingStage)).Length];
+        private double _stageStartedMs;
 
         private int _depth;
         private bool _disposed;
@@ -37,6 +60,8 @@ namespace BH.Services.Shared.Progress
 
         public IDisposable Begin(LoadingStage stage)
         {
+            if (_depth == 0) StartTiming();
+
             _depth++;
             SetStage(stage);
             return new Session(this);
@@ -96,9 +121,60 @@ namespace BH.Services.Shared.Progress
 
             if (Stage == stage) return;
 
+            ChargeElapsedToCurrentStage();
+
             Stage = stage;
             _changed.OnNext(stage);
         }
+
+        #region Timing
+
+        private void StartTiming()
+        {
+            Array.Clear(_stageMs, 0, _stageMs.Length);
+            _stageStartedMs = 0d;
+            _clock.Restart();
+        }
+
+        // Charged to the stage that is ENDING, which is why this runs before `Stage` is reassigned
+        // and again when the last session closes - a stage nobody moved off would otherwise report
+        // nothing at all, and that is usually the slow one.
+        private void ChargeElapsedToCurrentStage()
+        {
+            var now = _clock.Elapsed.TotalMilliseconds;
+            var index = (int)Stage;
+
+            if (index >= 0 && index < _stageMs.Length)
+                _stageMs[index] += now - _stageStartedMs;
+
+            _stageStartedMs = now;
+        }
+
+        private void ReportTimings()
+        {
+            var total = _clock.Elapsed.TotalMilliseconds;
+            _clock.Stop();
+
+            if (!LogStageTimings) return;
+
+            var line = new System.Text.StringBuilder(128);
+            foreach (var stage in LoggedStages)
+            {
+                var ms = _stageMs[(int)stage];
+                if (ms < 1d) continue;
+
+                if (line.Length > 0) line.Append(" | ");
+                line.Append(stage).Append(' ').Append(ms.ToString("0")).Append(" ms");
+            }
+
+            // A load with nothing in it is every ordinary screen swap, and a line per swap would bury
+            // the one that matters.
+            if (line.Length == 0) return;
+
+            BHLogger.Log<LoadingScreenService>($"{line} | total {total:0} ms");
+        }
+
+        #endregion
 
         private void End()
         {
@@ -110,7 +186,10 @@ namespace BH.Services.Shared.Progress
             }
 
             _depth--;
-            if (_depth == 0) SetStage(LoadingStage.None);
+            if (_depth != 0) return;
+
+            SetStage(LoadingStage.None);
+            ReportTimings();
         }
 
         // A struct would be cheaper and is wrong here: the handle is handed out as `IDisposable`, so it

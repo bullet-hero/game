@@ -461,6 +461,13 @@
         "com.unity.render-pipelines.core": "17.5.0"
       }
     },
+    "com.veriorpies.parrelsync": {
+      "version": "https://github.com/VeriorPies/ParrelSync.git?path=/ParrelSync",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "a122dc90cbe2d4cc2669ddad00b12b3917ef934b"
+    },
     "com.vertoker.assemblybuilder": {
       "version": "https://github.com/vertoker/assemblybuilder.git?path=/Assets/AssemblyBuilder",
       "depth": 0,

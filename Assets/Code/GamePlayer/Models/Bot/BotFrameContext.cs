@@ -34,9 +34,24 @@ namespace BH.GamePlayer.Models.Bot
         /// <summary> Whether the cooldown would let a dash through right now. </summary>
         public readonly bool CanDash;
 
+        /// <summary> Seconds since the avatar was last hit; enormous before the first one. </summary>
+        public readonly float SinceDamage;
+
+        /// <summary> Whether a dash is in flight right now. </summary>
+        public readonly bool InDash;
+
+        /// <summary> The unit heading the bot emitted last tick, or zero on the first one. This is
+        /// MOMENTUM the decision has to reckon with, not history: during a dash the avatar cannot shed
+        /// it, so which way it is already going decides which way it can turn. </summary>
+        public readonly float2 Heading;
+
         public BotFrameContext(float2 avatarPosition, float avatarRadius, float walkSpeed,
-            float dashSpeed, float dashTime, float dashInvulnerability, bool canDash)
+            float dashSpeed, float dashTime, float dashInvulnerability, bool canDash,
+            float sinceDamage = float.MaxValue, bool inDash = false, float2 heading = default)
         {
+            SinceDamage = sinceDamage;
+            InDash = inDash;
+            Heading = heading;
             AvatarPosition = avatarPosition;
             AvatarRadius = avatarRadius;
             WalkSpeed = walkSpeed;

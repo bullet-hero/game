@@ -87,7 +87,10 @@ namespace BH.GamePlayer.Tests
             float arriveRadius = 0f, float wanderSpeed = 1f, float2 wanderDirection = default,
             float wanderWeight = 0f, float cameraBiasWeight = 0f, float cameraSweetSpot = 0.5f,
             float dashGainThreshold = 0f, float horizonSeconds = 0.5f, float dashUrgency = 1f,
-            float secondsPerSlot = 0.02f, float dashInvulnerability = 0f, int slotCount = 30)
+            float secondsPerSlot = 0.02f, float dashInvulnerability = 0f, int slotCount = 30,
+            int alarmRadius = 0, float reachRadius = float.NaN, int erodeCells = 0,
+            float dashTravel = 0f, bool recovering = false, bool inDash = false,
+            bool dashLanding = true, float2 heading = default)
         {
             // The route wave runs for real, because it is what the reach filter and the "may I walk
             // there" question are made of now - a fixture that skipped it would be testing neither.
@@ -141,6 +144,13 @@ namespace BH.GamePlayer.Tests
                     PreviousTarget = previousTarget,
                     HasPrevious = hasPrevious,
                     WalkRadius = walkRadius,
+                    ReachRadius = float.IsNaN(reachRadius) ? walkRadius : reachRadius,
+                    ErodeCells = erodeCells,
+                    DashTravel = dashTravel,
+                    Recovering = recovering,
+                    InDash = inDash,
+                    DashLanding = dashLanding,
+                    Heading = heading,
                     DashRadius = dashRadius,
                     CanDash = canDash,
                     IsWarm = isWarm,
@@ -159,6 +169,7 @@ namespace BH.GamePlayer.Tests
                     DashUrgency = dashUrgency,
                     SecondsPerSlot = secondsPerSlot,
                     DashInvulnerability = dashInvulnerability,
+                    AlarmRadius = alarmRadius,
                     Result = result,
                 }.Execute();
 
@@ -575,12 +586,16 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Normal)]
         public void Pick_ADashMayCrossWhatWalkingMayNot()
         {
-            var grid = Grid.Uniform(0.5f).Set(5, 4, -1f, 0).Set(6, 4, 9f).Set(4, 6, 3f);
+            // The band sits TWO cells out, clear of the avatar's own neighbourhood, so that this is
+            // about reach and nothing else. Adjacent, it would set the alarm off - AvatarFirstHit
+            // reads the neighbourhood now - and the reach dash would rightly stand down to keep the
+            // cooldown for surviving, which is a different rule with its own test.
+            var grid = Grid.Uniform(0.5f).Set(6, 4, -1f, 0).Set(8, 4, 9f);
             try
             {
-                var decision = Decide(grid, walkRadius: 3f, dashRadius: 5f, canDash: true, dashInvulnerability: 0.2f, dashGainThreshold: 1f);
+                var decision = Decide(grid, walkRadius: 3f, dashRadius: 9f, canDash: true, dashInvulnerability: 0.2f, dashGainThreshold: 1f);
 
-                AssertTarget(decision, 6, 4);
+                AssertTarget(decision, 8, 4);
                 Assert.IsTrue(decision.DashPressed);
             }
             finally
@@ -696,8 +711,8 @@ namespace BH.GamePlayer.Tests
         public void Pick_WithSomethingArrivingUnderneath_DoesNotStroll()
         {
             // Roomy everywhere, but the avatar's own cell turns lethal three slots out - and a cell
-            // with a FirstHit always carries a clearance at or below zero, since Forgive caps a
-            // lethal cell there. A grid claiming otherwise is not a grid the collapse can produce.
+            // with a FirstHit always carries a clearance BELOW zero, since Forgive only ever scales a
+            // lethal cell towards zero. A grid claiming otherwise is not one the collapse can produce.
             var grid = Grid.Uniform(5f).Set(4, 4, -0.5f, 3);
             try
             {
@@ -874,6 +889,367 @@ namespace BH.GamePlayer.Tests
                 // reach would be refusing the far cell for being FAR rather than for being blocked,
                 // and the test would pass for the wrong reason.
                 AssertTarget(Decide(grid, walkRadius: 8f, dashRadius: 8f), 6, 4);
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        #endregion
+
+        // A REACH DASH IS A LUXURY AND SPENDS THE SAME COOLDOWN SURVIVAL NEEDS. volcano's frame 6810
+        // is what that costs: the bot dashed to reach a better cell, and eleven ticks later the thing
+        // that killed it arrived with four ticks of cooldown still to run.
+
+        /// <summary> With something due at the bot's own ground, the reach dash stands down. The
+        /// alarm is passed explicitly because "own ground" is a NEIGHBOURHOOD whose width is a
+        /// setting, and this fixture puts the threat one cell over. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_WithSomethingDue_DoesNotSpendTheDashOnReach()
+        {
+            var grid = Grid.Uniform(0.5f).Set(6, 4, -1f, 0).Set(8, 4, 9f).Set(4, 5, -1f, 3);
+            try
+            {
+                var decision = Decide(grid, walkRadius: 3f, dashRadius: 9f, canDash: true,
+                    dashInvulnerability: 0f, dashGainThreshold: 1f, alarmRadius: 1);
+
+                Assert.AreNotEqual(BotDashReason.Reach, decision.DashReason,
+                    "the cooldown is owed to whatever is arriving, not to a better view");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        /// <summary> The escape dash asks about the bot's own ground, not its destination: the
+        /// comparison hands back cells chosen for being hit LATE, so asking them was asking the one
+        /// question guaranteed to answer no. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_EscapeDash_AsksAboutTheGroundTheBotIsOn()
+        {
+            var grid = Grid.Uniform(5f).Set(4, 4, -1f, 1);
+            try
+            {
+                var decision = Decide(grid, canDash: true, secondsPerSlot: 0.02f, dashInvulnerability: 0.2f, deadband: 0.05f);
+
+                Assert.IsTrue(decision.DashPressed);
+                Assert.AreEqual(BotDashReason.Escape, decision.DashReason);
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        #region Steering through a dash
+
+        // A DASH IS A SPEED BOOST YOU CAN STEER, NOT A LUNGE YOU COMMIT TO - AvatarController's dash
+        // branch takes `direction` every frame and only falls back to the idle angle when there is no
+        // input at all. Two rules follow, and the bot was breaking both: it must keep emitting a
+        // direction for the whole dash, and it must turn at once rather than through the response
+        // time, which at dash speed is about nine world units spent mid-turn.
+
+        /// <summary> Sitting on the target mid-dash still emits a full vector: an empty one hands the
+        /// avatar back to its idle angle, which is the "flying dumbly forward" that was watched. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_MidDash_NeverEmitsAnEmptyVector()
+        {
+            // Uniform and comfortable, so the winner is the avatar's own cell and the taper would
+            // otherwise collapse the vector inside the deadband.
+            var grid = Grid.Uniform(5f);
+            try
+            {
+                var settled = Decide(grid, comfort: 1f, deadband: 0.05f, arriveRadius: 1.2f);
+                var dashing = Decide(grid, comfort: 1f, deadband: 0.05f, arriveRadius: 1.2f,
+                    wanderDirection: new float2(1f, 0f), inDash: true);
+
+                Assert.Less(math.length(settled.Direction), 1f,
+                    "standing on the target is exactly when the taper should bite");
+                Assert.AreEqual(1f, math.length(dashing.Direction), 0.001f,
+                    "but never while the avatar cannot stop anyway");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        // A DASH CANNOT STOP, SO A TARGET INSIDE THE TAPER IS A TARGET IT WILL OVERSHOOT. Aiming at
+        // one and turning sharply produces a two-cycle: over and back, over and back, 180 degrees
+        // every tick - watched on volcano's frame 7032 the moment the turn limit came off. Circling
+        // is what a player does with a dash they cannot cancel, and it converges by itself the tick
+        // the dash ends.
+
+        /// <summary> Mid-dash and already on top of the target, the bot turns across it rather than
+        /// straight at it. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_MidDash_CirclesATargetItCannotStopAt()
+        {
+            // Uniform, so the winner is the avatar's own cell (4,4), whose centre is the origin.
+            // The avatar sits 0.6 units along +x INSIDE that cell, so the bearing is small, real, and
+            // points straight back down the heading - which is the two-cycle exactly.
+            var grid = Grid.Uniform(5f);
+            try
+            {
+                var heading = new float2(1f, 0f);
+                var decision = Decide(grid, avatar: new float2(0.6f, 0f), comfort: 1f,
+                    deadband: 0.001f, arriveRadius: 1.2f, wanderDirection: new float2(1f, 0f),
+                    inDash: true, heading: heading);
+
+                Assert.AreEqual(1f, math.length(decision.Direction), 0.001f,
+                    "a dash still emits a full vector");
+                Assert.Less(math.abs(math.dot(decision.Direction, heading)), 0.5f,
+                    "and it goes ACROSS the heading rather than back down it");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        /// <summary> Far from the target the rule does not apply: there is room to arrive, so the
+        /// bot aims at it. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_MidDash_StillAimsAtATargetItHasRoomToReach()
+        {
+            // The one clear cell is four cells out, i.e. eight world units - far outside the taper,
+            // so the rule above must not touch it. The walk radius is widened to reach it at all.
+            var grid = Grid.Uniform(1f);
+            grid.Set(Size - 1, Size / 2, 9f);
+            try
+            {
+                // No comfort cap here on purpose: saturating at 1 would tie the far cell with every
+                // other one and hand the win to the nearest, which is the avatar's own.
+                var decision = Decide(grid, walkRadius: 9f, arriveRadius: 1.2f,
+                    wanderDirection: new float2(1f, 0f), inDash: true,
+                    heading: new float2(0f, 1f));
+
+                // The avatar defaults to the origin, so the bearing IS the target.
+                Assert.AreEqual(CellPoint(Size - 1, Size / 2), decision.Target,
+                    "the fixture is only meaningful if the far cell actually won");
+                Assert.Greater(math.dot(math.normalize(decision.Direction),
+                    math.normalize(decision.Target)), 0.7f,
+                    "a target a whole grid away is arrived at, not circled");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        #endregion
+
+        #region The grace window after a hit
+
+        // GameSettings.DamageTimeout means the next collision after a hit costs no life for about a
+        // second, and the knockback has just put the bot somewhere it did not choose. So for that
+        // window the dash is not braver, it is CHEAPER: the urgency test stops discounting and a dash
+        // no longer has to be worth half its own travel. Watched by the author - the bot took a hit,
+        // walked out of the same hazard too slowly, and took the next one.
+
+        /// <summary> A short hop the bot would normally refuse - not worth half a dash - is taken
+        /// while it is recovering. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_Recovering_SpendsTheDashOnAShortEscape()
+        {
+            // Walking there is too slow on BOTH ticks - that half of the test is deliberately not the
+            // discriminator. What differs is only whether a dash has to be worth half its own travel:
+            // the target is eight units out and the burst is thirty.
+            var grid = Grid.Uniform(-4f, 0).Set(4, 4, -1f, 1).Set(8, 4, 5f);
+            try
+            {
+                var settled = Decide(grid, walkRadius: 9f, canDash: true, dashTravel: 30f,
+                    secondsPerSlot: 0.05f, dashUrgency: 0.75f, deadband: 0.05f);
+                var hurt = Decide(grid, walkRadius: 9f, canDash: true, dashTravel: 30f,
+                    secondsPerSlot: 0.05f, dashUrgency: 0.75f, deadband: 0.05f, recovering: true);
+
+                Assert.AreNotEqual(BotDashReason.Time, settled.DashReason,
+                    "thirty units of burst is not how you cross eight, on an ordinary tick");
+                Assert.AreEqual(BotDashReason.Time, hurt.DashReason,
+                    "but it is while the game is not charging for the mistake");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        /// <summary> The window is a setting and switching it off restores the ordinary behaviour -
+        /// nothing about recovery is baked into the comparison. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_NotRecovering_KeepsTheOrdinaryDashRules()
+        {
+            var grid = Grid.Uniform(-4f, 0).Set(4, 4, -1f, 1).Set(8, 4, 5f);
+            try
+            {
+                var decision = Decide(grid, walkRadius: 9f, canDash: true, dashTravel: 30f,
+                    secondsPerSlot: 0.05f, dashUrgency: 0.75f, deadband: 0.05f, recovering: false);
+
+                Assert.AreNotEqual(BotDashReason.Time, decision.DashReason);
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        #endregion
+
+        #region Manoeuvring where a dash does not fit
+
+        // A DASH IS THE ONE MOVE THE BOT CANNOT MAKE SMALL - a fixed burst of dashSpeed * dashTime -
+        // so in a corridor narrower than that burst it necessarily ends on the far side of whatever
+        // the corridor was between. `cornered` used to WAIVE the landing check outright, which handed
+        // out that permission in exactly the place it must not be given.
+
+        /// <summary> Cornered and boxed in: the only landing a dash can reach is lethal, and standing
+        /// still is no worse, so the dash is not taken. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_CorneredInAGap_DoesNotDashIntoTheWall()
+        {
+            // The bot's own cell is mildly lethal; everything a dash could reach is far worse.
+            var grid = Grid.Uniform(-4f, 0).Set(4, 4, -0.2f, 3);
+            try
+            {
+                var decision = Decide(grid, canDash: true, dashRadius: 9f, dashTravel: 6f,
+                    dashInvulnerability: 0.2f, secondsPerSlot: 0.02f);
+
+                Assert.AreNotEqual(BotDashReason.Escape, decision.DashReason,
+                    "a burst that cannot fit in the gap is not an escape from it");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        /// <summary> But a dash that crosses INTO better ground is exactly what the exemption is for,
+        /// and it survives. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_CorneredWithSomewhereToLand_StillDashes()
+        {
+            // The room sits SIX units out, which is exactly one dash - the landing is what the check
+            // reads, so room the burst stops short of or flies past would prove nothing. The reach is
+            // wide enough for that cell to be the one chosen, since a dash only ever borrows the
+            // bearing of whatever the argmax picked.
+            var grid = Grid.Uniform(-4f, 0).Set(4, 4, -0.2f, 1).Set(7, 4, 5f);
+            try
+            {
+                var decision = Decide(grid, walkRadius: 7f, canDash: true, dashRadius: 9f,
+                    dashTravel: 6f, dashInvulnerability: 0.2f, secondsPerSlot: 0.02f,
+                    deadband: 0.05f);
+
+                Assert.IsTrue(decision.DashPressed,
+                    "crossing a lethal band towards room is the whole reason i-frames exist");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        #endregion
+
+        #region Standing in the room rather than against its wall
+
+        // ABOVE Comfort EVERY CELL TIES, so among cells safe for the whole window only distance
+        // decides - and the nearest safe cell is the one pressed against the danger. The bot lived on
+        // the boundary of whatever room it had, which is exactly the shape of the hits left on both
+        // corpus levels: it knows, it runs, and it is a cell short.
+
+        /// <summary> With erosion off, the winner is simply the nearest safe cell - the one touching
+        /// the lethal one. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_WithoutErosion_SettlesAgainstTheDanger()
+        {
+            var grid = Grid.Uniform(5f).Set(5, 4, -1f, 0);
+            try
+            {
+                // The avatar's own cell (4, 4) touches the lethal one and is the nearest of the ties.
+                AssertTarget(Decide(grid, comfort: 1f, erodeCells: 0), 4, 4);
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        /// <summary> With erosion on, the same field moves it off the boundary: a cell whose
+        /// neighbour is lethal is no longer comfortable, however clear it is itself. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_WithErosion_StepsOffTheBoundary()
+        {
+            var grid = Grid.Uniform(5f).Set(5, 4, -1f, 0);
+            try
+            {
+                // Comfort low enough that a clear cell IS comfortable, so the winner is taken as it
+                // stands rather than blended with its neighbours by RefineTarget.
+                var decision = Decide(grid, comfort: 1f, erodeCells: 1);
+                var uv = BotMath.WorldToUv(decision.Target, Camera());
+                var cell = BotMath.ClampCell(BotMath.UvToCell(uv, Resolution), Resolution);
+
+                Assert.IsTrue(decision.Valid);
+
+                // Off the boundary, not necessarily along any particular axis: stepping to (4, 3) is
+                // as good an answer as (3, 4), and which one wins is the index order of two cells that
+                // tie. What must not survive is the avatar's own cell, which touches the lethal one.
+                Assert.IsFalse(cell.x == 4 && cell.y == 4,
+                    "the cell touching the lethal one is not where the bot should settle");
+                Assert.IsFalse(cell.x == 5 && cell.y == 4, "and least of all the lethal one itself");
+            }
+            finally
+            {
+                grid.Dispose();
+            }
+        }
+
+        /// <summary> It changes where in the room the bot stands and nothing else: the clearance it
+        /// reports is still the cell's own, so every verdict read off a failure stays honest. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pick_Erosion_DoesNotRewriteTheReportedClearance()
+        {
+            var grid = Grid.Uniform(5f).Set(5, 4, -1f, 0);
+            try
+            {
+                Assert.AreEqual(5f, Decide(grid, comfort: 1f, erodeCells: 1).Clearance, 0.001f);
             }
             finally
             {
@@ -1133,7 +1509,7 @@ namespace BH.GamePlayer.Tests
         {
             // Somewhere to go, because a dash is a commitment to TRAVEL - see the travel gate. Every
             // cell is lethal, but one is less lethal and two units away.
-            var grid = Grid.Uniform(-2f, 2).Set(5, 4, -0.5f, 2);
+            var grid = Grid.Uniform(-2f, 1).Set(5, 4, -0.5f, 1);
             try
             {
                 var decision = Decide(grid, canDash: true, secondsPerSlot: 0.02f,

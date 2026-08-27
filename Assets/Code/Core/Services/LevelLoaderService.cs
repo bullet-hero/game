@@ -17,6 +17,25 @@ using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Services
 {
+    // VALIDATION IS FOR AUTHORS, and it is the one stage of a load that has a caller who does not
+    // want it. It is a second full reflective pass over the whole level graph - 2.2 s of volcano's
+    // 19 s load, measured - and on the playback path its only consumer is twenty capped lines of
+    // console output that no player reads and nothing acts on. Nothing refuses to start on it.
+    //
+    // So the CALLER says, rather than the loader guessing from what it was handed: the editor is
+    // where a level is repaired, and an imported level reaches an author through the editor, so
+    // every finding still reaches the person who can act on it.
+
+    /// <summary> Whether a load also checks the level against the save-format rules. </summary>
+    public enum LevelValidation
+    {
+        /// <summary> Validate and log what is wrong. The editor's answer. </summary>
+        Report,
+
+        /// <summary> Do not validate at all. Playback's answer - see above. </summary>
+        Skip,
+    }
+
     public class LevelLoaderService
     {
         /// <summary> How many validation issues of one kind reach the console per level load. </summary>
@@ -78,9 +97,9 @@ namespace BH.Core.Services
         // author never asked us to touch. The editor is where a level gets fixed, deliberately and
         // visibly; the player just needs to know what it is about to run.
         public async UniTask<(Level Level, SerializationType Format)> LoadLevel(DirectoryInfo levelDirectory,
-            CancellationToken token)
+            CancellationToken token, LevelValidation validation = LevelValidation.Skip)
         {
-            var loaded = await LoadLevelProtected(levelDirectory, null, token);
+            var loaded = await LoadLevelProtected(levelDirectory, null, token, validation);
             return (loaded.Value, loaded.Format);
         }
 
@@ -94,14 +113,16 @@ namespace BH.Core.Services
 
         /// <summary> Reads a level that may be protected, saying why rather than throwing. </summary>
         public async UniTask<ProtectedEnvelope<Level>> LoadLevelProtected(DirectoryInfo levelDirectory,
-            char[] passphrase, CancellationToken token)
+            char[] passphrase, CancellationToken token,
+            LevelValidation validation = LevelValidation.Report)
         {
             using var session = _progress.Begin(LoadingStage.Reading);
 
             var loaded = await _fileLoader.LoadEnvelopeProtected<Level>(
                 levelDirectory, FileNames.LevelFileBaseName, passphrase, token);
 
-            if (loaded.IsOk) await LogValidation(loaded.Value, levelDirectory, token);
+            if (loaded.IsOk && validation == LevelValidation.Report)
+                await LogValidation(loaded.Value, levelDirectory, token);
 
             return loaded;
         }

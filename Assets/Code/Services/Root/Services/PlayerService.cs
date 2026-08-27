@@ -13,6 +13,7 @@ using BH.Services.Root.Models;
 using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Shared.Logging;
+using BH.Shared.Progress;
 using BH.Shared.Utils;
 using Cysharp.Threading.Tasks;
 using UniRx;
@@ -26,16 +27,17 @@ namespace BH.Services.Root.Services
         private readonly GameData _gameData;
         private readonly PlayData _data;
         private readonly LevelPlayer _player;
-        
+
         private readonly RegistryManager _registryManager;
         private readonly LevelStateBuilder _levelStateBuilder;
         private readonly ResourceSettings _resourceSettings;
+        private readonly ILoadingProgress _loading;
         private readonly IDisposable _capacityLimitSubscription;
 
         public bool IsInitialized { get; private set; }
         public bool IsStarted { get; private set; }
         public bool AllowInput => IsInitialized && IsStarted && _data.playInframe;
-        
+
         private readonly Subject<Unit> _levelInitialized = new();
         private readonly Subject<Unit> _levelDisposed = new();
         private readonly Subject<Unit> _levelStarted = new();
@@ -43,7 +45,7 @@ namespace BH.Services.Root.Services
         private readonly Subject<bool> _levelSimulated = new();
         private readonly Subject<PlayData> _levelTimeSimulated = new();
         private readonly Subject<Unit> _forceUpdated = new();
-        
+
         public IObservable<Unit> LevelInitialized => _levelInitialized;
         public IObservable<Unit> LevelDisposed => _levelDisposed;
         public IObservable<Unit> LevelStarted => _levelStarted;
@@ -59,9 +61,10 @@ namespace BH.Services.Root.Services
 
         /// <summary> The current frame has to be re-read: its content changed underneath it. </summary>
         public IObservable<Unit> ForceUpdated => _forceUpdated;
-        
+
         public PlayerService(GameData gameData, PlayData data, LevelPlayer player, RegistryManager registryManager,
-            LevelStateBuilder levelStateBuilder, ResourceSettings resourceSettings, UserLogger userLogger)
+            LevelStateBuilder levelStateBuilder, ResourceSettings resourceSettings, UserLogger userLogger,
+            ILoadingProgress loading)
         {
             _gameData = gameData;
             _data = data;
@@ -70,6 +73,7 @@ namespace BH.Services.Root.Services
             _registryManager = registryManager;
             _levelStateBuilder = levelStateBuilder;
             _resourceSettings = resourceSettings;
+            _loading = loading;
 
             // The player itself can't reach UserLogger (it lives one layer above GamePlayer), so the
             // player-facing half of the "this level is too heavy for this device" report is wired here.
@@ -82,9 +86,10 @@ namespace BH.Services.Root.Services
         {
             _registryManager.RegisterGameDefined();
             _levelStateBuilder.Create(ref _gameData.LevelState);
-            
+
             _data.initialized = true;
         }
+
         public void DisposeGame()
         {
             _data.initialized = false;
@@ -98,19 +103,31 @@ namespace BH.Services.Root.Services
             _levelTimeSimulated.Dispose();
             _levelSimulated.Dispose();
             _forceUpdated.Dispose();
-            
+
             _gameData.LevelState.Dispose();
             _registryManager.UnregisterGameDefined();
         }
-        
+
+        // THE TWO STAGES ARE REPORTED HERE, not by the callers, and the line that moved is the one
+        // that was wrong: both of them reported `Building` AFTER this method returned, so the whole
+        // main-thread LevelState build ran under a screen still saying `Resources`. That is the exact
+        // confusion `ILoadingProgress`' own header warns about - `Building` is the stage the spinner
+        // stops moving in, so it has to be up WHILE it does.
+        //
+        // It also makes the two halves separately measurable, which is what a heavy level needed:
+        // waiting on a level's own audio and images is a different problem from the build, and one
+        // stage covering both said nothing about which.
+
         public async UniTask InitLevel(CancellationToken token = new())
         {
             if (_data.levelInitialized)
                 DisposeLevel();
-            
+
             _gameData.AssertAll();
-            
+
+            _loading.Report(LoadingStage.Resources);
             await _registryManager.LoadUserDefined(_gameData.Level.Resources, _gameData.ResourceContext, token);
+            _loading.Report(LoadingStage.Building);
 
             // Highest tier of seed resolution - the launch screen's own field, if the player filled
             // one in. PlayerInfo may be uninitialized here (a level opened straight into the editor
@@ -128,13 +145,14 @@ namespace BH.Services.Root.Services
 
             ResetLoopRange();
         }
+
         public void DisposeLevel()
         {
             _data.levelInitialized = false;
             Exit();
             ObserveStop();
             ObserveDispose();
-            
+
             _player.ClearLevel();
             _player.ResetCapacity();
             _levelStateBuilder.RemoveLevel(_gameData.Level, ref _gameData.LevelState);
@@ -145,6 +163,7 @@ namespace BH.Services.Root.Services
             // inframe object left behind, so a text id can never carry into the next level.
             _gameData.LevelState.Texts.Clear();
         }
+
         public void Tick()
         {
             ProcessTime();
@@ -155,7 +174,8 @@ namespace BH.Services.Root.Services
                 _levelTimeSimulated.OnNext(_data);
                 var frameChanged = ProcessFrame();
 
-                _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, _gameData.PlayerTime, ref _gameData.LevelState));
+                _player.Simulate(ref _gameData.LevelState,
+                    PlayerUtils.CreateData(_data, _gameData.PlayerTime, ref _gameData.LevelState));
                 _levelSimulated.OnNext(frameChanged);
             }
             else
@@ -163,7 +183,7 @@ namespace BH.Services.Root.Services
                 _player.Simulate(ref _gameData.LevelState, PlayerUtils.CreateData(_data, _gameData.PlayerTime));
             }
         }
-        
+
         // Clamped here rather than trusted: PlayerInfo.Speed comes from a launch screen's slider,
         // and speedModifier feeds both the level clock and every AudioSource's pitch.
         public void Apply(LevelPlayerInfo playerInfo)
@@ -266,28 +286,32 @@ namespace BH.Services.Root.Services
             _data.timeLevel = 0f;
             Resume();
         }
+
         public void Resume()
         {
             ObserveStart();
             _data.playLevel = true;
             _data.playInframe = true;
         }
+
         public void Pause()
         {
             _data.playLevel = false;
             _data.playInframe = false;
         }
+
         public void Exit()
         {
             _data.playLevel = false;
             _data.playInframe = true;
         }
+
         public void Stop()
         {
             Pause();
             ObserveStop();
         }
-        
+
         private void ObserveInitialize()
         {
             if (IsInitialized) return;
@@ -296,6 +320,7 @@ namespace BH.Services.Root.Services
             if (!_levelInitialized.HasObservers) return;
             _levelInitialized.OnNext(Unit.Default);
         }
+
         private void ObserveDispose()
         {
             if (!IsInitialized) return;
@@ -304,6 +329,7 @@ namespace BH.Services.Root.Services
             if (!_levelDisposed.HasObservers) return;
             _levelDisposed.OnNext(Unit.Default);
         }
+
         private void ObserveStart()
         {
             if (IsStarted) return;
@@ -312,6 +338,7 @@ namespace BH.Services.Root.Services
             if (!_levelStarted.HasObservers) return;
             _levelStarted.OnNext(Unit.Default);
         }
+
         private void ObserveStop()
         {
             if (!IsStarted) return;
@@ -320,7 +347,7 @@ namespace BH.Services.Root.Services
             if (!_levelStopped.HasObservers) return;
             _levelStopped.OnNext(Unit.Default);
         }
-        
+
         public int FrameDuration => _gameData.Level.Settings.FrameDuration;
         public int Framerate => _gameData.Level.Settings.Framerate;
 
@@ -333,7 +360,7 @@ namespace BH.Services.Root.Services
 
         /// <summary> Level length in seconds, i.e. the time of its end boundary. </summary>
         public float SecondsDuration => FrameUtils.ToTime(FrameDuration, Framerate);
-        
+
         public float GetLevelProgress(int frame) => frame / (float)FrameDuration;
         public float GetLevelProgress() => _data.frameLevel / (float)FrameDuration;
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
@@ -376,13 +403,14 @@ namespace BH.Services.Root.Services
             {
                 _data.timeLevel += deltaTime * _data.speedModifier;
             }
+
             if (_data.playInframe)
             {
                 _data.timeInframe += deltaTime;
                 _gameData.PlayerTime = new TimeData(_data.timeInframe, deltaTime);
             }
         }
-        
+
         // The last cell of a level of N frames is N-1; N itself is the end BOUNDARY, and simulating
         // it means every consumer downstream (the interval tree query, the timeline cursor, the frame
         // label) is handed a frame the timeline has no cell for. Time can legitimately run past that
@@ -391,6 +419,7 @@ namespace BH.Services.Root.Services
         // rather than at each of those consumers.
 
         private bool _forceFrameChanged;
+
         private bool ProcessFrame()
         {
             var frame = FrameRules.MinFrame;
@@ -409,8 +438,10 @@ namespace BH.Services.Root.Services
                 _forceFrameChanged = false;
                 return true;
             }
+
             return lastFrameLevel != _data.frameLevel;
         }
+
         public void ForceUpdate()
         {
             _forceFrameChanged = true;

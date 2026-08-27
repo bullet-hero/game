@@ -1822,6 +1822,7 @@ MonoBehaviour:
     rotateLerpSpeed: 30
     dashTime: 0.15
     dashCooldown: 0.25
+    dashInvulnerabilityTime: 0.2
     deadUpperEyelid: 0.4
     deadLowerEyelid: 0.3
     moveSquish: 0.15

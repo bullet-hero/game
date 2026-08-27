@@ -66,16 +66,49 @@ namespace BH.Services.Game.Tests
         // NUnit refuses a non-void method whose case declares no expected result ("Method has non-void
         // return value, but no result is expected"). The coroutine is the test, not its answer.
 
-        /// <summary> One case per level folder, or a single sentinel while the corpus is empty. </summary>
+        // THE SEED IS THE SECOND AXIS, AND IT IS NOT A REPEAT COUNT. A corpus run is deterministic by
+        // construction - that is what made it a measurement at all - so running one case three times
+        // measures the harness, not the bot. What the seed actually moves is the bot's OWN drift: the
+        // wander heading is hashed from it (BotMath.WanderDirection), so a different seed is a
+        // different phase of the one input the bot has that nothing in the level determines.
+        //
+        // A bot that clears a level at one drift phase and not at another cleared it by luck, and this
+        // is the cheapest question that tells the two apart. It costs exactly what it says: the corpus
+        // is three times as long as its levels.
+
+        /// <summary> The seeds every level is played at. Any values; they only have to be fixed. </summary>
+        public static readonly int[] Seeds = { 1234, 8675309, 20260826 };
+
+        /// <summary> One case per level folder and seed, or a single sentinel while the corpus is
+        /// empty. For anything that plays the level; see <see cref="Levels"/> for anything that only
+        /// opens it. </summary>
         public static IEnumerable<TestCaseData> Cases()
         {
-            var root = Root;
-            var levels = root.Exists
-                ? root.GetDirectories()
-                    .Where(IsLevel)
-                    .OrderBy(directory => directory.Name, System.StringComparer.Ordinal)
-                    .ToArray()
-                : System.Array.Empty<DirectoryInfo>();
+            var levels = Folders();
+
+            if (levels.Length == 0)
+            {
+                yield return new TestCaseData(BotCorpusCase.Empty, Seeds[0])
+                    .SetName("(corpus is empty)").Returns(null);
+                yield break;
+            }
+
+            foreach (var level in levels)
+            foreach (var seed in Seeds)
+                yield return new TestCaseData(new BotCorpusCase(level.Name, level.FullName), seed)
+                    .SetName($"{level.Name}@{seed}").Returns(null);
+        }
+
+        // THE SEED IS THE BOT'S AXIS AND NOBODY ELSE'S. A test that only opens a level and measures
+        // how long that took would be three identical measurements over it, since the seed reaches
+        // nothing on the loading path - it is resolved at playback. So the seedless source stays, and
+        // the two are separate rather than one source with an ignored argument: a case's NAME is what
+        // a filter selects on, and `volcano@1234` naming a load-time measurement would be a lie.
+
+        /// <summary> One case per level folder, without a seed. </summary>
+        public static IEnumerable<TestCaseData> Levels()
+        {
+            var levels = Folders();
 
             if (levels.Length == 0)
             {
@@ -87,6 +120,18 @@ namespace BH.Services.Game.Tests
             foreach (var level in levels)
                 yield return new TestCaseData(new BotCorpusCase(level.Name, level.FullName))
                     .SetName(level.Name).Returns(null);
+        }
+
+        /// <summary> The corpus' level folders, in a stable order. </summary>
+        private static DirectoryInfo[] Folders()
+        {
+            var root = Root;
+            return root.Exists
+                ? root.GetDirectories()
+                    .Where(IsLevel)
+                    .OrderBy(directory => directory.Name, System.StringComparer.Ordinal)
+                    .ToArray()
+                : System.Array.Empty<DirectoryInfo>();
         }
 
         /// <summary> A folder is a level when it holds a level document, whatever format or protection

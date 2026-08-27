@@ -77,6 +77,15 @@ namespace BH.Services.Shared.Avatars
         public bool InDamage
             => TimePoint.IsActive(_damageTime.GetDelta(_gameData.PlayerTime), _settings.damageTime);
 
+        // STAGE 3 IS AN EDGE AND THIS IS THE ONLY WAY TO SEE HOW LONG AGO IT WAS. `InDamage` covers
+        // the knockback, during which every input is ignored - so a consumer that wants to act on
+        // "I have just been hit" cannot use it: by the time it can act, the flag is already false.
+        // TimePoint.Invalid sits at int.MinValue, so this reads as an enormous number before the first
+        // hit of a run and needs no separate "never" case.
+
+        /// <summary> Seconds since the last hit landed, counting the knockback window. </summary>
+        public float SinceDamage => _damageTime.GetDelta(_gameData.PlayerTime);
+
         // A dash grants i-frames, and that is a rule of the game rather than a detail of this type:
         // levels are authored around crossing a solid obstacle by dashing through it, which the speed
         // alone could only ever achieve by tunnelling past a thin one between two collision samples.

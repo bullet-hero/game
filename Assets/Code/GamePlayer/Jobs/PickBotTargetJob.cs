@@ -55,7 +55,70 @@ namespace BH.GamePlayer.Jobs
         [ReadOnly] public bool HasPrevious;
 
         [ReadOnly] public float WalkRadius;
+
+        // WHAT MAY COMPETE, WHICH IS NOT THE SAME QUESTION AS HOW FAR THE AVATAR WALKS. Candidates
+        // are CELL CENTRES, so a filter narrower than a cell admits exactly one of them - the avatar's
+        // own - and the bot stops being able to choose at all. This is that filter, floored at
+        // BotRuntimeSettings.MinReachCells cells; WalkRadius stays the physical number and is what
+        // every estimate of TIME below still reads.
+
+        /// <summary> Radius a cell must fall inside to be considered at all. </summary>
+        [ReadOnly] public float ReachRadius;
+
+        // WHERE IN THE SAFE REGION TO STAND, WHICH NOTHING USED TO ASK. Above Comfort every cell's
+        // score saturates, so among cells that are safe for the whole window only DISTANCE decides -
+        // and the nearest safe cell is, by construction, the one pressed against the danger. The bot
+        // therefore lived on the boundary of whatever room it had, and a sweep that ate the boundary
+        // caught it in transit. That shape is what every remaining trace shows: the bot knows, it
+        // runs, and it is a cell short.
+        //
+        // Folding the neighbours into the SCORE is a morphological erosion of the safe region, and it
+        // costs four reads on a loop that already touched the cell. It changes only where inside the
+        // room the bot chooses to be: the raw clearance is what the candidate still carries, so
+        // lethality, FirstHit and everything reported stay exactly as measured.
+
+        /// <summary> Cells around a candidate folded into its score. Zero restores the old scoring. </summary>
+        [ReadOnly] public int ErodeCells;
+
+        /// <summary> Whether the dash is refused over where it would land. </summary>
+        [ReadOnly] public bool DashLanding;
+
+        /// <summary> The unit heading emitted last tick, or zero. </summary>
+        [ReadOnly] public float2 Heading;
+
+        // JUST HIT, AND THEREFORE BRIEFLY UNABLE TO BE HIT AGAIN FOR ANYTHING. The knockback window
+        // ignores every input including the dash, so by the time the bot can act it has been moved
+        // somewhere it did not choose - usually further into whatever hit it - and walking out is what
+        // it was already too slow to do. Meanwhile GameSettings.DamageTimeout means the next collision
+        // costs no life, so crossing the hazard is free for about a second.
+        //
+        // So this does not make the bot braver. It makes the dash CHEAPER, for exactly as long as the
+        // game is not charging for a mistake: the urgency test stops discounting, the reach dash stops
+        // waiting for a quiet moment, and a dash no longer has to be worth half its own travel.
+
+        /// <summary> Whether the bot is inside the grace window after a hit. </summary>
+        [ReadOnly] public bool Recovering;
+
+        // A DASH IS NOT A LUNGE. AvatarController's dash branch reads `direction` every frame and only
+        // falls back to the idle angle when there is NO input - so the bot keeps steering throughout
+        // and loses only the ability to stop. Which means the one thing it must never do mid-dash is
+        // emit nothing: the arrival taper shrinking under the deadband hands the avatar an empty
+        // vector, and an empty vector is exactly what makes it fly off along whatever angle it
+        // happened to be facing. Watched by the author as the bot "flying dumbly forward".
+
+        /// <summary> Whether a dash is already in flight this tick. </summary>
+        [ReadOnly] public bool InDash;
         [ReadOnly] public float DashRadius;
+
+        // HOW FAR A DASH ACTUALLY GOES, WHICH IS NOT NEGOTIABLE. AvatarController reads the direction
+        // as a throttle, so a dash is emitted at full length by construction (a tapered one covers a
+        // fraction of its designed distance and reads as the bot dashing uncontrollably) - which means
+        // a dash always travels dashSpeed * dashTime, whatever it was aimed at. The chosen cell is
+        // only ever the BEARING; the landing point is somewhere else entirely, and until this was
+        // passed in nothing evaluated it.
+
+        /// <summary> World units a dash covers, start to finish. </summary>
+        [ReadOnly] public float DashTravel;
         [ReadOnly] public bool CanDash;
 
         /// <summary> Whether the horizon behind this decision is full. A dash is a blind commitment
@@ -106,6 +169,13 @@ namespace BH.GamePlayer.Jobs
         /// into the TIME it takes to cover. </summary>
         [ReadOnly] public float HorizonSeconds;
 
+        /// <summary> How near a hit has to be before the escape dash is spent on it, in slots. One is
+        /// the last tick at which a dash still lands in time. </summary>
+        private const int LastSlotToDash = 1;
+
+        /// <summary> How far around the avatar the alarm looks, in cells. </summary>
+        [ReadOnly] public int AlarmRadius;
+
         /// <summary> How much of the time left the bot is willing to spend walking before it decides
         /// walking will not do. Below 1 so it commits with a margin rather than at the last frame. </summary>
         [ReadOnly] public float DashUrgency;
@@ -130,35 +200,69 @@ namespace BH.GamePlayer.Jobs
             var hasHold = HasPrevious && HoldRadius > 0f;
             var avatarFirstHit = AvatarFirstHit();
 
-            // GROUND THE BOT CANNOT KEEP suspends the route's veto. Blocking exists to stop the bot
-            // walking through something to reach somewhere better; it has nothing to say once staying
-            // put is lethal too, and refusing every blocked destination would then pin it exactly
-            // where it is being hit. The route's COST still shapes which way it goes - the cheapest
-            // route is still the one crossing the fewest lethal cells - only the veto is lifted.
+            // THE VETO IS REAL, AND IT IS LIFTED THE MOMENT THE BOT'S OWN GROUND IS THREATENED. Both
+            // halves of that were measured on weathergirl and both cost 43 points of the level when
+            // they were wrong:
+            //
+            // - Drop the veto entirely and blocked cells compete on clearance alone, so the bot walks
+            //   through things it had a clean way round: 56% -> 13%.
+            // - Keep the veto but lift it only while the bot is literally INSIDE something and it is
+            //   boxed in - at 3.3 world units a cell is eight avatar radii across, so cells get marked
+            //   lethal that the avatar fits through easily, and refusing all of them leaves nowhere to
+            //   go: 56% -> 3%.
+            //
+            // "Something is coming for the cell I am in" is the line that works, and it is not a fudge:
+            // a veto exists to stop the bot spending safety it HAS, and it has none once its own ground
+            // is going. The route's COST still shapes which way it goes either way - the cheapest route
+            // is still the one crossing the fewest lethal cells, and the steering follows it - so what
+            // the veto controls is only whether a blocked destination may be WANTED, not how the bot
+            // would get there.
             //
             // Read off FirstHit rather than off the collapsed clearance, and that distinction is what
-            // keeps a MOVING CAMERA out of it. FirstHit is written from the obstacle term alone - a
-            // border sweeping over a cell is deliberately not a hit - whereas the clearance folds the
-            // border in, so on any fast scroller the avatar's own cell scores negative and the bot
-            // would declare itself cornered on every single frame.
+            // keeps a MOVING CAMERA out of it: FirstHit is written from the obstacle term alone, while
+            // the clearance folds the border in, so on any fast scroller the avatar's own cell scores
+            // negative and this would be true on every single frame for no reason at all.
             var cornered = avatarFirstHit != int.MaxValue;
 
             var walk = Candidate.None;
             var dash = Candidate.None;
 
-            // The last resort, and the only one that ignores whether the way there is passable. When
-            // every route out crosses something lethal - the bot is inside a pattern rather than
-            // beside one - refusing all of them would leave it with no answer at all, and "which of
-            // these gets hit LATEST" is exactly the comparison that still means something there.
-            // Accumulated in the same pass, so it costs a struct rather than a second sweep.
+            // The last resort, and the only one that ignores the veto outright. When every route out
+            // crosses something lethal AND the bot's own ground is still clear, the veto would leave it
+            // with no answer at all - and "which of these gets hit LATEST" is exactly the comparison
+            // that still means something there. Accumulated in the same pass, so it costs a struct
+            // rather than a second sweep over the grid.
             var desperate = Candidate.None;
 
-            var dashReach = math.max(DashRadius, WalkRadius);
+            var dashReach = math.max(DashRadius, ReachRadius);
             var hasRoutes = RouteDistance.Length == Collapsed.Length;
 
-            for (var index = 0; index < Collapsed.Length; index++)
+            // Over the cells EXAMINED rather than over the whole grid - see the window below.
+            // What these two are for is telling "nowhere is safe" apart from "I could not get to the
+            // safe place", and the window is drawn exactly around what the bot could get to, so the
+            // question they answer is unchanged.
+            var safeCells = 0;
+            var bestAnywhere = float.MinValue;
+
+            // ONLY THE CELLS THE REACH FILTER COULD POSSIBLY ACCEPT. The filter below already drops
+            // everything past `dashReach`, but it did so per cell and after computing the point, both
+            // distances and the route cost - so the scan paid full price for 576 cells to keep about
+            // two hundred of them. See BotMath.ReachWindow; the ROUTE is bounded by the same call, so
+            // whatever it leaves outside the box is never read.
+            BotMath.ReachWindow(AvatarCell, dashReach, CameraTransform.FullSize, Resolution,
+                out var lo, out var hi);
+
+            for (var cellY = lo.y; cellY <= hi.y; cellY++)
+            for (var cellX = lo.x; cellX <= hi.x; cellX++)
             {
-                var cellUv = BotMath.CellCentreUv(BotMath.CellOf(index, Resolution), Resolution);
+                var scanCell = new int2(cellX, cellY);
+                var index = BotMath.CellIndex(scanCell, Resolution);
+
+                var anywhere = Collapsed[index];
+                if (anywhere > 0f) safeCells++;
+                bestAnywhere = math.max(bestAnywhere, anywhere);
+
+                var cellUv = BotMath.CellCentreUv(scanCell, Resolution);
                 var point = BotMath.UvToWorld(cellUv, CameraTransform);
 
                 // TWO DISTANCES, BECAUSE THE TWO WAYS OF GETTING THERE ARE NOT THE SAME SHAPE.
@@ -177,6 +281,7 @@ namespace BH.GamePlayer.Jobs
                 var blocked = hasRoutes && RouteCost[index] >= RouteClearanceGridJob.BlockCost;
 
                 var clearance = Collapsed[index];
+                var roomy = ErodeCells > 0 ? Eroded(index) : clearance;
                 var hold = hasHold
                     ? SwitchMargin * math.saturate(1f - math.distance(point, PreviousTarget) / HoldRadius)
                     : 0f;
@@ -187,9 +292,18 @@ namespace BH.GamePlayer.Jobs
                 // every candidate ties anyway - so they decide between equals and never between a safe
                 // cell and a dangerous one. The drift says which WAY to drift, the framing says where in
                 // the frame to end up; they are separate because one is about time and one about place.
+                //
+                // AND THEY ONLY APPLY WITHIN THE HONEST WALK RADIUS, which is the difference between
+                // widening the CHOICE and widening the WANDER. Above Comfort every cell scores the
+                // same, so these two bonuses are the entire decision in an empty field - and once the
+                // filter reaches further than the avatar walks, they start handing that decision to
+                // cells it will spend seconds crossing to. Measured: reaching two cells out made the
+                // bot travel 14.4 world units a second instead of 8.4 and cost volcano 45 points,
+                // in a field where 567 of 576 cells were already safe. A cell past the walk may still
+                // win - but only by being genuinely CLEARER, never by being nicer.
                 var wander = 0f;
                 var framing = 0f;
-                if (clearance >= Comfort)
+                if (roomy >= Comfort && straight <= WalkRadius)
                 {
                     framing = CameraBiasWeight * BotMath.CameraBias(cellUv, CameraSweetSpot);
                     if (distance > math.EPSILON)
@@ -197,7 +311,7 @@ namespace BH.GamePlayer.Jobs
                             WanderDirection);
                 }
 
-                var score = math.min(clearance, Comfort) + hold + wander + framing;
+                var score = math.min(roomy, Comfort) + hold + wander + framing;
 
                 // The path check runs ONLY on a candidate that would otherwise win, which is what keeps
                 // it near free: after the first few cells almost nothing improves on the incumbent.
@@ -215,7 +329,7 @@ namespace BH.GamePlayer.Jobs
                 // which of two neighbours is nearer. Taking the larger of the two keeps the detour
                 // whenever there is one and the honest sub-cell distance whenever there is not; a walk
                 // is never shorter than either.
-                if (route <= WalkRadius && (cornered || !blocked))
+                if (route <= ReachRadius && (cornered || !blocked))
                 {
                     var step = new Candidate(true, point, clearance, score, FirstHit[index],
                         math.max(route, straight));
@@ -234,18 +348,46 @@ namespace BH.GamePlayer.Jobs
             if (!reachable.Valid) return;
 
             // Reason one: the best place to stand cannot be walked to at all.
-            var dashForReach = CanDash && dash.Valid && walk.Valid
-                               && dash.Distance > WalkRadius
+            //
+            // ONLY WHILE NOTHING IS COMING. A reach dash is a convenience - it buys a better place to
+            // stand - and it spends the same cooldown the escape dash needs to survive. volcano's
+            // frame 6810 is what that costs: the bot dashed for reach at 6796, and when the thing
+            // that killed it arrived eleven ticks later the cooldown had four ticks left to run. It
+            // spent eleven of twenty-two dashes on reach in that run.
+            //
+            // So the luxury waits for a quiet moment, and "quiet" means what it means everywhere else
+            // here: nothing is due to arrive at the cell the bot is standing in inside the horizon.
+            var settledGround = avatarFirstHit == int.MaxValue;
+            var dashForReach = CanDash && (settledGround || Recovering) && dash.Valid && walk.Valid
+                               && dash.Distance > ReachRadius
                                && dash.Score > walk.Score + DashGainThreshold;
 
             // The second reason to dash, and the only one that needs the i-frames to exist at all:
-            // every reachable cell ends in a hit, and the hit lands inside the window a dash would
-            // make the avatar untouchable for. With DashInvulnerability at 0 this is never true and
-            // the bot degrades to dashing for reach alone.
-            var dashToAvoid = CanDash && reachable.Clearance <= 0f
-                                      && DashInvulnerability > 0f
-                                      && reachable.FirstHit != int.MaxValue
-                                      && reachable.FirstHit * SecondsPerSlot <= DashInvulnerability;
+            // something is about to hit the cell the bot is STANDING IN, soon enough that a dash's
+            // invulnerability covers it.
+            //
+            // It used to ask about the DESTINATION, and that made it dead by construction rather than
+            // merely rare - a corpus run of volcano spent 22 dashes and not one of them was this. The
+            // comparison exists to prefer cells that are hit LATE, so the cell it hands back almost
+            // never has an early FirstHit, and "the hit lands inside the window" was being asked of
+            // the one cell selected for the hit landing as far away as possible. The same mistake as
+            // section 9.13's stroll, in the same shape: a question about danger answered by looking
+            // where the bot is going rather than where it is.
+            //
+            // With DashInvulnerability at 0 this is never true and the bot degrades to dashing for
+            // reach and for time alone.
+            // AT THE LAST MOMENT, NOT THE FIRST. The i-frames last a fixed time from the moment of
+            // dashing, so spending them early covers an earlier window and leaves the real hit
+            // uncovered - and the cooldown then keeps the bot from trying again. "Inside the window"
+            // alone is true continuously in a dense pattern: volcano spent fifteen escape dashes that
+            // way and was still on cooldown when the thing that killed it landed.
+            //
+            // One slot is the last tick at which a dash still arrives in time, so that is when it
+            // goes. The window test stays as well, for the case where a slot is longer than the
+            // invulnerability itself - slow playback, where one slot can be most of a second.
+            var dashToAvoid = CanDash && DashInvulnerability > 0f
+                                      && avatarFirstHit <= LastSlotToDash
+                                      && avatarFirstHit * SecondsPerSlot <= DashInvulnerability;
 
             var chosen = dashForReach ? dash : reachable;
 
@@ -256,7 +398,18 @@ namespace BH.GamePlayer.Jobs
             // to be spending.
             var secondsToImpact = SecondsToImpact(avatarFirstHit);
             var secondsToWalk = SecondsToCover(chosen.Distance);
-            var dashForTime = CanDash && secondsToWalk > secondsToImpact * DashUrgency;
+            //
+            // AND NOT FOR A GAP SHORTER THAN THE DASH ITSELF. The reason first written here was that
+            // the burst is a fixed length and overshoots a near target - which is false: the dash
+            // steers, so the bot rounds a near target rather than flying past it. The rule survives on
+            // the true reason, which is the one thing a dash genuinely cannot do: it cannot STOP. It
+            // arrives at a target three units away carrying dash speed and keeps carrying it for the
+            // rest of dashTime, so the arrival taper - the whole mechanism that puts the bot ON a
+            // target instead of through it - is disabled exactly where it was needed. volcano's frame
+            // 6798 is that, and the hit is fourteen ticks later.
+            var dashForTime = CanDash
+                              && secondsToWalk > secondsToImpact * (Recovering ? 1f : DashUrgency)
+                              && (Recovering || chosen.Distance >= DashTravel * 0.5f);
 
             var reason = BotDashReason.None;
             if (dashForReach) reason = BotDashReason.Reach;
@@ -271,7 +424,7 @@ namespace BH.GamePlayer.Jobs
             // quietly undo the filter - aiming the bot at the boundary of somewhere it cannot get to.
             // With unreachable neighbours excluded the result is a convex combination of points inside
             // a disc, so it is inside the disc by construction and needs no clamp afterwards.
-            var reach = dashForReach ? math.max(DashRadius, WalkRadius) : WalkRadius;
+            var reach = dashForReach ? math.max(DashRadius, ReachRadius) : ReachRadius;
             var target = chosen.Clearance >= Comfort
                 ? chosen.Point
                 : RefineTarget(chosen.Point, reach);
@@ -292,6 +445,47 @@ namespace BH.GamePlayer.Jobs
             var bearing = math.length(toSteer);
             var unit = bearing > math.EPSILON ? toSteer / bearing : float2.zero;
 
+            // A DASH HAS TO GO SOMEWHERE, AND UNTIL NOW NOTHING ASKED WHERE. The cell that was chosen
+            // supplies the BEARING only, and the field's opinion of that cell says nothing about the
+            // point a dash-length along it. Measured on volcano: of eighteen hits in a run, the
+            // repeated shape was a dash whose invulnerability expired with the bot still inside
+            // something - it had crossed the danger it dashed away from and landed in the next one.
+            //
+            // WHAT THE PROBE POINT ACTUALLY IS, since the first version of this comment got it wrong
+            // and the error is worth keeping visible: a dash is NOT a fixed burst the bot commits to.
+            // AvatarController re-reads `direction` every frame of it, so the bot steers throughout
+            // and loses only the ability to STOP. `AvatarPosition + unit * DashTravel` is therefore
+            // not where it lands - it is where it would land if it held this bearing, i.e. the
+            // furthest the commitment can carry it in the direction it is choosing right now. That is
+            // still the right thing to ask about, because the part it cannot take back is the SPEED,
+            // and re-measured on its own it is still worth having.
+            //
+            // The window is a MIN over the horizon, so this reads as "a bearing that stays safe",
+            // which is the right question for a direction the bot picks up speed along and cannot
+            // shed for a tenth of a second.
+            //
+            // Cornered used to WAIVE it outright, on the reasoning that with the bot's own ground
+            // already lethal there is no safe landing to hold out for. Sound, and the conclusion was
+            // still wrong: at dash speed a corridor narrower than the burst is crossed whole, so the
+            // dash ends on the far side of whatever the corridor was between. Watched by the author:
+            // a segment whose whole idea is standing still between two lasers, with room to do it,
+            // and the bot dashing out of the gap and into one.
+            //
+            // So cornered RELAXES it instead. A dash out of somewhere lethal only has to aim somewhere
+            // no worse than where it started, which keeps every crossing move the exemption existed
+            // for and removes the one it never meant to allow.
+            if (DashLanding && dashPressed && bearing > math.EPSILON)
+            {
+                var landing = SampleCollapsed(AvatarPosition + unit * DashTravel);
+                var standing = Collapsed[AvatarIndex()];
+
+                if (landing < (cornered || Recovering ? standing : 0f))
+                {
+                    dashPressed = false;
+                    reason = BotDashReason.None;
+                }
+            }
+
             // NEVER STAND STILL INSIDE SOMETHING. The distance tie-break exists so the bot does not
             // cross the screen for an identical cell, and that reasoning holds only while the cell is
             // SAFE. Deep inside a collider the field saturates onto its own floor (-InfluenceRadius,
@@ -311,6 +505,35 @@ namespace BH.GamePlayer.Jobs
                 target = AvatarPosition + unit * WalkRadius;
             }
 
+            // A TARGET IT CANNOT STOP AT IS CIRCLED, NEVER BOUNCED BETWEEN. Lifting the turn limit
+            // for the dash made the bot responsive and made this visible in the same run: volcano's
+            // frame 7032, four consecutive ticks alternating between exactly two positions, the
+            // direction flipping a full 180 degrees each one. Nothing was wrong with the target - the
+            // bot was inside ArriveRadius of it, where the arrival taper would normally have slowed it
+            // onto the spot. A dash has no taper (see the throttle below), so aiming AT a point closer
+            // than one dash step guarantees an overshoot, and a sharp turn then aims straight back
+            // through it.
+            //
+            // What a real player does with a dash they cannot cancel is go AROUND. Taking the tangent
+            // to the current heading keeps the speed, keeps the bot near the point it wants, and
+            // converges the moment the dash ends and the taper comes back. The side is chosen by
+            // whichever perpendicular still points at the target, so it curves in rather than away.
+            if (InDash && bearing > math.EPSILON && bearing < ArriveRadius
+                       && math.lengthsq(Heading) > math.EPSILON)
+            {
+                var tangent = new float2(-Heading.y, Heading.x);
+                if (math.dot(tangent, unit) < 0f) tangent = -tangent;
+
+                unit = math.normalize(tangent);
+            }
+
+            // NOTHING TO STEER TOWARDS IS STILL NOT A REASON TO EMIT NOTHING. Sitting on the target
+            // leaves `unit` at zero, and zero mid-dash is what hands the avatar back to its idle
+            // angle - so the drift takes over, exactly as it does for a bot boxed inside a collider.
+            if (InDash && math.lengthsq(unit) <= math.EPSILON
+                       && math.lengthsq(WanderDirection) > math.EPSILON)
+                unit = math.normalize(WanderDirection);
+
             // A DASH IS A COMMITMENT TO TRAVEL, and the mechanic has no way to express one in place:
             // AvatarController takes the direction as a THROTTLE as well, so a dash launched with a
             // tapered or empty vector covers a fraction of its designed distance - or, with no vector
@@ -327,7 +550,10 @@ namespace BH.GamePlayer.Jobs
             //
             // A dash is the one case that must NOT be tapered: it is a fixed-length burst, and
             // throttling it is the same as not dashing.
-            var speed = dashPressed || escaping
+            // InDash keeps the taper off for the WHOLE dash rather than only its first tick: the
+            // avatar cannot slow down anyway, so a tapered vector buys nothing and an empty one costs
+            // the steering.
+            var speed = dashPressed || escaping || InDash
                 ? 1f
                 : BotMath.ArrivalMagnitude(travel, ArriveRadius, Deadband);
 
@@ -348,7 +574,62 @@ namespace BH.GamePlayer.Jobs
 
             Result.Value = new BotDecision(true, target, direction, dashPressed,
                 dashPressed ? reason : BotDashReason.None, chosen.Clearance, SlotCount,
-                secondsToImpact);
+                secondsToImpact, false, safeCells, bestAnywhere);
+        }
+
+        // Off the grid is NEUTRAL rather than clear or lethal: it is outside the camera, where the
+        // avatar cannot stay anyway (the view clamp pulls it back) and where the edge term of the
+        // window has already had its say. Answering "lethal" here would forbid every dash aimed near
+        // the frame's border, which is most of them on a scroller.
+
+        // The four-neighbourhood, not the eight: a diagonal neighbour touches only at a corner, and
+        // counting it erodes a safe region by a cell and a half in the diagonals for no reason anyone
+        // could point at. Cells off the grid are skipped rather than counted as anything - the border
+        // is the camera's, and the edge term has already said what it thinks of that.
+
+        /// <summary> A cell's clearance with its neighbours' folded in, for scoring only. </summary>
+        private float Eroded(int index)
+        {
+            var cell = BotMath.CellOf(index, Resolution);
+            var worst = Collapsed[index];
+
+            for (var r = 1; r <= ErodeCells; r++)
+            {
+                if (cell.x - r >= 0) worst = math.min(worst, Collapsed[index - r]);
+                if (cell.x + r < Resolution.x) worst = math.min(worst, Collapsed[index + r]);
+                if (cell.y - r >= 0) worst = math.min(worst, Collapsed[index - r * Resolution.x]);
+                if (cell.y + r < Resolution.y) worst = math.min(worst, Collapsed[index + r * Resolution.x]);
+            }
+
+            return worst;
+        }
+
+        /// <summary> The cell the avatar is standing in. </summary>
+        private int AvatarIndex() => BotMath.CellIndex(BotMath.ClampCell(AvatarCell, Resolution),
+            Resolution);
+
+        // Off the grid is NEUTRAL rather than clear or lethal: it is outside the camera, where the
+        // avatar cannot stay anyway (the view clamp pulls it back) and where the edge term of the
+        // window has already had its say. Answering "lethal" here would forbid every dash aimed near
+        // the frame's border, which is most of them on a scroller.
+
+        // READ AT THE NEAREST CELL, AND INTERPOLATING WAS TRIED AND REVERTED. Bilinear reads plus a
+        // sub-cell target search are more correct on their face - the field's whole content is
+        // sub-cell distance and nearest-neighbour quantises it to 5.57 world units - and they measured
+        // WORSE: volcano 4 -> 7 hits, weathergirl unchanged, over two versions of the refinement (a
+        // discrete argmax, which also jittered, and a centroid over sub-cell samples, which did not).
+        //
+        // The reason is the one the resolution experiment already gave: what kills this bot is not
+        // what it can see. Interpolation narrows an error the decisions were not losing to.
+
+        /// <summary> The collapsed window at a world point, or zero off the grid. </summary>
+        private float SampleCollapsed(float2 point)
+        {
+            var uv = BotMath.WorldToUv(point, CameraTransform);
+            if (uv.x < 0f || uv.y < 0f || uv.x > 1f || uv.y > 1f) return 0f;
+
+            var cell = BotMath.ClampCell(BotMath.UvToCell(uv, Resolution), Resolution);
+            return Collapsed[BotMath.CellIndex(cell, Resolution)];
         }
 
         /// <summary> How long before the cell the avatar is standing in turns lethal. </summary>
@@ -394,14 +675,48 @@ namespace BH.GamePlayer.Jobs
                 BotMath.CellCentreUv(BotMath.CellOf(index, Resolution), Resolution), CameraTransform);
         }
 
-        /// <summary> Which slot the cell the avatar occupies first turns lethal on. </summary>
+        // THE NEIGHBOURHOOD, NOT THE CELL. "Something is coming for me" is read off a sample taken at
+        // a cell CENTRE, and on a wide camera that centre is up to four world units from the avatar -
+        // ten times its own radius. A small object can therefore arrive on the bot without ever
+        // touching the point the field asked about, and the bot is told it has four hundred
+        // milliseconds when it has sixteen. volcano's frame 6807 is exactly that: an object called
+        // `Hitbox`, alive for seven frames, appearing on top of an avatar whose own cell reported
+        // nothing until it was already inside.
+        //
+        // Taking the earliest hit over the surrounding cells makes the ALARM conservative while
+        // leaving the FIELD alone - and that distinction is the whole reason this is safe to do. Every
+        // attempt to make the field itself pessimistic (inflating the avatar, flooring the comfort
+        // bar, halving the cell) removed gaps the bot depends on threading and cost it most of the
+        // level. This changes nothing about where the bot wants to go; it changes only how early it
+        // treats its own ground as spent, which is what the escape dash and the stroll gate are for.
+
+        /// <summary> The earliest slot at which anything lethal reaches the avatar's own neighbourhood.
+        /// </summary>
         private int AvatarFirstHit()
         {
             var uv = BotMath.WorldToUv(AvatarPosition, CameraTransform);
             if (uv.x < 0f || uv.y < 0f || uv.x > 1f || uv.y > 1f) return int.MaxValue;
 
-            var cell = BotMath.ClampCell(BotMath.UvToCell(uv, Resolution), Resolution);
-            return FirstHit[BotMath.CellIndex(cell, Resolution)];
+            var centre = BotMath.ClampCell(BotMath.UvToCell(uv, Resolution), Resolution);
+
+            // ALL NINE, and the narrower version was measured rather than assumed: restricting it to
+            // the quadrant the avatar stands in - the cells its body can actually overlap - reads as
+            // the more careful choice and cost volcano eleven points of the level, 59.7% down to 48%.
+            // The alarm is not trying to say where the avatar IS. It is trying to say that this
+            // neighbourhood is about to stop being somewhere to stand, which is a question about the
+            // region, and the region is what the ring of nine describes.
+            var earliest = int.MaxValue;
+            for (var y = -AlarmRadius; y <= AlarmRadius; y++)
+            for (var x = -AlarmRadius; x <= AlarmRadius; x++)
+            {
+                var cell = centre + new int2(x, y);
+                if (cell.x < 0 || cell.y < 0 || cell.x >= Resolution.x || cell.y >= Resolution.y)
+                    continue;
+
+                earliest = math.min(earliest, FirstHit[BotMath.CellIndex(cell, Resolution)]);
+            }
+
+            return earliest;
         }
 
         // A cell centre is a quantized answer, and the quantum is a whole cell - so the target used to
@@ -411,11 +726,18 @@ namespace BH.GamePlayer.Jobs
         // the same decision read as a smooth course correction rather than as a twitch.
 
         // SKIPPED once the winner is comfortable, and that is not an optimization. Saturation makes
-        // the top of the field a PLATEAU, so the centroid of a comfortable neighbourhood is its
-        // middle - and chasing the middle of a plateau is the bot walking off a perfectly good spot
-        // for no gain, which is the fidgeting the tolerance was added to stop. Interpolating is worth
-        // it exactly where the field still has a slope: when the bot does not have enough room yet.
+        // the top of the field a PLATEAU, so the best point in a comfortable neighbourhood is an
+        // arbitrary one - and chasing it is the bot walking off a perfectly good spot for no gain,
+        // which is the fidgeting the tolerance was added to stop. Refining is worth it exactly where
+        // the field still has a slope: when the bot does not have enough room yet.
 
+        // THE CANDIDATES ARE 576 CELL CENTRES AND THE AVATAR IS A CIRCLE OF RADIUS 0.4. Everything up
+        // to here chooses between centres 5.57 world units apart, so the bot can ask to stand in a
+        // REGION and never at a POINT - which is the whole of "it cannot hold a gap only it fits in".
+        // This is where that is answered, and it had to stop being a centroid to answer it: a
+        // clearance-weighted average of neighbouring centres lands inside the convex hull of the cells
+        // it averaged, so it slides towards open space smoothly and can never sit BETWEEN two things.
+        //
         /// <summary> The chosen cell's centre, pulled towards whichever of its REACHABLE neighbours
         /// are clearer. </summary>
         private float2 RefineTarget(float2 point, float reach)

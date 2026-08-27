@@ -48,9 +48,15 @@ namespace BH.Services.Root.Services
         private int _tickedFrame = -1;
         private AvatarInput _cached = AvatarInput.None;
 
-        // The emitted vector, kept ACROSS frames. This is the velocity delta: the clearance field can
-        // change between one frame and the next, and a bot that answers a step change with a step
-        // change reads as a twitch rather than as a decision.
+        // The heading, kept ACROSS frames and always unit length. The clearance field can change
+        // between one frame and the next, and a bot that answers a step change with a step change
+        // reads as a twitch rather than as a decision - so this is what the response time smooths.
+        //
+        // The THROTTLE is deliberately not kept: it is the decision's own, every tick. See
+        // BotMath.SmoothHeading for what keeping them together cost.
+        private float2 _heading;
+
+        /// <summary> The last vector actually emitted - heading times throttle. Diagnostics. </summary>
         private float2 _move;
 
         private float _diagnosticsClock;
@@ -112,6 +118,7 @@ namespace BH.Services.Root.Services
         public void Invalidate()
         {
             _levelVersion++;
+            _heading = float2.zero;
             _move = float2.zero;
             _lookahead?.Invalidate();
         }
@@ -140,17 +147,35 @@ namespace BH.Services.Root.Services
             LastDashRadius = BotMath.DashRadius(frame.WalkSpeed, frame.DashSpeed, frame.DashTime,
                 _runtime.HorizonSeconds);
 
-            if (!_lookahead.TryDecide(frame, out var decision)) return _cached;
+            if (!_lookahead.TryDecide(ref _gameData.LevelState, ref _player.LevelFrameState,
+                    frame, out var decision)) return _cached;
 
             LastDecision = decision;
 
             // Direction mode, never target mode. The avatar keeps its own chase, clamp and step, and
             // nothing announces a cursor - so ControlService.HasCursor stays false and the in-world
             // cursor is never drawn for a player who is not there.
-            var alpha = BotMath.SmoothingAlpha(_runtime.SteeringResponse,
+            // A DASH IS A SPEED BOOST YOU CAN STEER, NOT A LUNGE YOU COMMIT TO. AvatarController's
+            // dash branch takes `direction` every frame and only falls back to the idle angle when
+            // there is no input at all - so the bot keeps full control of WHERE it is going and loses
+            // only the ability to stop. The walking response time therefore costs the most exactly
+            // where it can least be afforded: at dash speed it spends about nine world units mid-turn,
+            // which is what "unresponsive during a dash" looked like.
+            //
+            // REMOVING THE LIMIT ALTOGETHER WAS TRIED AND IS WRONG. With alpha at 1 the heading is
+            // whatever the field said this frame, and a field that disagrees with itself between two
+            // frames then reads as the bot convulsing rather than dodging - the sharpness arrives, and
+            // so does a jitter nobody asked for. A dash therefore gets its own response time, near
+            // zero rather than zero: fast enough that a turn lands inside a frame or two, slow enough
+            // that one frame of noise cannot own the heading.
+            var alpha = BotMath.SmoothingAlpha(
+                frame.InDash ? _runtime.DashSteeringResponse : _runtime.SteeringResponse,
                 _gameData.PlayerTime.DeltaTime);
-            _move = BotMath.SmoothMove(_move, decision.Direction, alpha);
+            _heading = BotMath.SmoothHeading(_heading, decision.Direction, alpha);
 
+            // The heading is smoothed, the THROTTLE is not - see BotMath.SmoothHeading for why the
+            // two were separated. Length still means what it meant: the fraction of full speed.
+            _move = _heading * math.length(decision.Direction);
             _cached = AvatarInput.FromDirection(_move, decision.DashPressed);
             ReportDiagnostics(decision);
             return _cached;
@@ -236,7 +261,8 @@ namespace BH.Services.Root.Services
 
             return new BotFrameContext(controller.RunData.avatarPosition, controller.CollisionRadius,
                 settings.moveSpeed * scale, settings.dashSpeed * scale, settings.dashTime,
-                controller.DashInvulnerabilityTime, controller.CanDash);
+                controller.DashInvulnerabilityTime, controller.CanDash, controller.SinceDamage,
+                controller.InDash, _heading);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using BH.GamePlayer.Models.Bot;
+using BH.GamePlayer.Models.Bot;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -144,9 +144,63 @@ namespace BH.GamePlayer
         /// <summary> Ceiling on the sampling margin, in avatar radii. 0 disables it. </summary>
         [SerializeField, Min(0f)] private float _samplingMarginRadii;
 
+        // THE EXACT CHECK, over a handful of points, laid over the grid rather than replacing it. The
+        // grid answers about regions and cannot answer "is this circle touching that triangle" - on a
+        // wide camera one of its cells is fourteen avatar radii across. This is the same
+        // broadphase/narrowphase split the collision system itself uses.
+        //
+        // The point count is a real tunable rather than a budget, because all of them go through ONE
+        // job (ProbeExactCollisionJob) instead of one dispatch each. Doubling the fan costs another
+        // pass of a loop that is already running.
+
+        /// <summary> Headings the narrowphase tests, the bot's own included. 0 disables the pass. </summary>
+        [SerializeField, Range(0, 64)] private int _probeDirections = 16;
+
+        /// <summary> Points along each heading - more of them catch a collider the bot would clip on
+        /// the way rather than at the end. </summary>
+        [SerializeField, Range(1, 8)] private int _probeSteps = 3;
+
+        /// <summary> How far ahead the furthest probe point sits, in seconds of walking. </summary>
+        [SerializeField, Min(0f)] private float _probeSeconds = 0.12f;
+
+        /// <summary> Ticks a deflection is held before the grid steers again. Without a hold the
+        /// override alternates every tick against a grid that keeps pointing the same way. </summary>
+        [SerializeField, Range(0, 30)] private int _probeHoldTicks = 8;
+
+        /// <summary> How far around the avatar the "something is coming" alarm looks, in cells. Zero
+        /// asks only the cell it stands in, which on a wide camera is a sample up to four world units
+        /// away - ten times the avatar's radius. </summary>
+        [SerializeField, Range(0, 3)] private int _alarmRadius = 1;
+
+        /// <summary> Smallest reach the candidate filter may have, in CELLS. Below about one the
+        /// filter degenerates into "you may not leave the cell you are in" whenever the camera is wide
+        /// enough that a cell outgrows what the avatar walks in a horizon. </summary>
+        [SerializeField, Range(0f, 4f)] private float _minReachCells = 2f;
+
+        /// <summary> Cells of safe ground a candidate must have AROUND it before it counts as fully
+        /// comfortable. Zero scores each cell alone, which prefers the nearest safe cell - and the
+        /// nearest safe cell is the one against the danger. </summary>
+        [SerializeField, Range(0, 2)] private int _erodeCells = 1;
+
+        // AFTER A HIT THE DASH IS CHEAP, AND THAT IS A FACT ABOUT THE GAME RATHER THAN A PREFERENCE.
+        // GameSettings.DamageTimeout means a second collision inside this window costs no life at all,
+        // so crossing a hazard to get clear of it is free - which is exactly what the bot could not
+        // otherwise afford. The knockback has also just put it somewhere it did not choose, so what it
+        // most needs is to LEAVE, and walking out is what it was already too slow to do.
+        //
+        // Match this to GameSettings.DamageTimeout; longer only spends dashes for nothing.
+
+        /// <summary> Seconds after a hit during which the bot spends the dash freely to get clear.
+        /// Zero switches the behaviour off. </summary>
+        [SerializeField, Min(0f)] private float _recoverySeconds = 1f;
+
         /// <summary> How far from the target it was already heading the bot still prefers to keep
         /// going. A hold that covers only one cell flickers at that cell's own boundary. </summary>
         [SerializeField, Min(0f)] private float _holdRadius = 1.5f;
+
+        /// <summary> Floor under that radius, in CELLS. The candidates competing with the incumbent
+        /// are its NEIGHBOURING CELLS, so a hold that does not reach one of them holds nothing. </summary>
+        [SerializeField, Range(0, 3)] private int _minHoldCells = 1;
 
         /// <summary> Inside this distance the bot slows down instead of running at full speed into
         /// its target and bouncing back off it. </summary>
@@ -155,7 +209,14 @@ namespace BH.GamePlayer
         /// <summary> How long the emitted movement vector takes to turn - the velocity DELTA. The
         /// clearance field can change between one frame and the next; the bot's answer to it may not,
         /// or the result reads as a twitch rather than as a decision. </summary>
-        [SerializeField, Min(0f)] private float _steeringResponse = 0.09f;
+        [SerializeField, Min(0f)] private float _steeringResponse = 0.045f;
+
+        // NOT ZERO, AND NOT THE WALKING NUMBER EITHER - see BotService for the whole argument. Turning
+        // instantly mid-dash makes the bot jitter; turning at the walking rate spends about nine world
+        // units mid-turn at dash speed, which is the unresponsiveness that was watched.
+
+        /// <summary> The same, for the frames of a dash. </summary>
+        [SerializeField, Min(0f)] private float _dashSteeringResponse = 0.02f;
 
         [Header("Budget")]
         /// <summary> Future frames built per tick while the ring refills after a discontinuity. Small
@@ -165,6 +226,11 @@ namespace BH.GamePlayer
         /// <summary> Past this many slots consumed in one tick the playhead is treated as discontinuous
         /// rather than merely fast. </summary>
         [SerializeField, Range(1, 32)] private int _maxAdvanceSlotsPerTick = 4;
+
+        /// <summary> Whether a dash is refused when the point a dash-length along its bearing is
+        /// worse than standing where it is. See PickBotTargetJob for what that estimate is worth now
+        /// that a dash steers rather than committing to a straight line. </summary>
+        [SerializeField] private bool _dashLanding = true;
 
         [Header("Diagnostics")]
         /// <summary> Seconds between diagnostic log lines while the bot runs. 0 is silent. </summary>
@@ -205,11 +271,25 @@ namespace BH.GamePlayer
                 math.max(_cameraBiasWeight, 0f),
                 math.saturate(_cameraSweetSpot),
                 math.max(_samplingMarginRadii, 0f),
+                math.clamp(_probeDirections, 0, 64),
+                math.clamp(_probeSteps, 1, 8),
+                math.max(_probeSeconds, 0f),
+                math.clamp(_probeHoldTicks, 0, 30),
+                math.clamp(_alarmRadius, 0, 3),
+                math.clamp(_minReachCells, 0f, 4f),
+                math.clamp(_minHoldCells, 0f, 3f),
+                math.clamp(_erodeCells, 0, 2),
+                math.max(_recoverySeconds, 0f),
                 math.max(_holdRadius, 0f),
                 math.max(_arriveRadius, 0f),
                 math.max(_steeringResponse, 0f),
+                math.max(_dashSteeringResponse, 0f),
                 math.clamp(_dashUrgency, 0.1f, 1f),
-                math.max(_diagnosticsInterval, 0f));
+                math.max(_diagnosticsInterval, 0f),
+                _dashLanding);
         }
     }
 }
+
+// Tuning lives in Assets/Settings/Game/BotSettings.asset; docs/issues/BOT_CORPUS_LOG.md records
+// what every one of these numbers was measured at and against which corpus level.

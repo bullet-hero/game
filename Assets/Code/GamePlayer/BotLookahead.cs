@@ -60,6 +60,19 @@ namespace BH.GamePlayer
         private NativeArray<int> _routeScratchFrom;
         private NativeArray<int> _routeHeap;
         private NativeArray<int> _routeHeapIndex;
+
+        // The narrowphase's points and answers, allocated once like everything else here.
+        private NativeArray<float2> _probePoints;
+        private NativeArray<bool> _probeBlocked;
+        private double _probeMs;
+
+        // A DEFLECTION IS HELD, and that is not a nicety - it is what stops it oscillating. The grid
+        // keeps pointing the same way every tick, so a one-tick override is re-applied every tick and
+        // alternates between whichever two headings tie; measured on weathergirl as the bot crabbing
+        // sideways forever, 56% down to 13%. Held for a few ticks it becomes a commitment the bot can
+        // actually get somewhere with, and the grid resumes as soon as the way is clear again.
+        private float2 _deflected;
+        private int _deflectTicks;
         private NativeReference<BotDecision> _decision;
 
         private BotRingKey _key;
@@ -103,6 +116,10 @@ namespace BH.GamePlayer
             _routeScratchFrom = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
             _routeHeap = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
             _routeHeapIndex = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
+            _probePoints = new NativeArray<float2>(math.max(settings.ProbeCount, 1),
+                Allocator.Persistent);
+            _probeBlocked = new NativeArray<bool>(math.max(settings.ProbeCount, 1),
+                Allocator.Persistent);
             _decision = new NativeReference<BotDecision>(Allocator.Persistent);
 
             _key = BotRingKey.Invalid;
@@ -141,6 +158,20 @@ namespace BH.GamePlayer
 
         /// <summary> Milliseconds the last tick spent collapsing the window and choosing. </summary>
         public double DecideMs => _decideMs;
+
+        /// <summary> What the exact narrowphase cost this tick. </summary>
+        public double ProbeMs => _probeMs;
+
+        /// <summary> How many points it tested. </summary>
+        public int ProbeCount => _settings.ProbeCount;
+
+        /// <summary> How often it had to overrule the grid - the honest measure of how coarse the grid
+        /// is for this level. </summary>
+        public int ProbeDeflections { get; private set; }
+
+        /// <summary> Whether the avatar is, exactly and right now, inside something. Ground truth,
+        /// unlike the field's own cell reading. </summary>
+        public bool ProbeInside { get; private set; }
 
         /// <summary> How many future frames the last tick actually built. </summary>
         public int LastBuilds { get; private set; }
@@ -183,8 +214,14 @@ namespace BH.GamePlayer
             if (!TryRoll(stride, tick)) Reanchor(stride, tick);
 
             _headCamera = live.FrameInstances.CameraTransform;
-            _wander = BotMath.WanderDirection(tick.Seed, tick.Time.Time,
-                _settings.WanderPeriod);
+            // THE LEVEL'S OWN CLOCK, never the session's. GameData.PlayerTime accumulates from the
+            // moment the root booted, so it carries however long the level took to LOAD - and the
+            // drift's phase carried it too, which made two runs of the same build on the same level
+            // drift differently and diverge within two seconds. Read off the level frame it is
+            // exactly what every other random draw in this project is: addressed by content rather
+            // than drawn from a sequence, and the same at the same frame forever.
+            _wander = BotMath.WanderDirection(tick.Seed,
+                FrameUtils.ToTime(tick.Frame, tick.Framerate), _settings.WanderPeriod);
             _secondsPerSlot = BotMath.SlotAheadSeconds(1, _key.Stride, tick.Framerate, tick.Speed);
 
             // The head slot is rasterized from the LIVE frame rather than built: it costs no Build,
@@ -203,7 +240,8 @@ namespace BH.GamePlayer
         /// <summary>
         /// Collapses the window and picks where to stand. Call after <see cref="Advance"/>.
         /// </summary>
-        public bool TryDecide(in BotFrameContext frame, out BotDecision decision)
+        public bool TryDecide(ref LevelState state, ref LevelFrameState live,
+            in BotFrameContext frame, out BotDecision decision)
         {
             decision = BotDecision.None;
             if (ValidSlots <= 0 || !BotMath.IsUsableCamera(_headCamera)) return false;
@@ -267,8 +305,18 @@ namespace BH.GamePlayer
                 PreviousTarget = _lastTarget,
                 HasPrevious = _hasLastTarget,
                 WalkRadius = BotMath.WalkRadius(frame.WalkSpeed, _settings.HorizonSeconds),
+                ErodeCells = _settings.ErodeCells,
+                DashLanding = _settings.DashLanding,
+                InDash = frame.InDash,
+                Heading = frame.Heading,
+                Recovering = _settings.RecoverySeconds > 0f
+                             && frame.SinceDamage <= _settings.RecoverySeconds,
+                ReachRadius = BotMath.AtLeastCells(
+                    BotMath.WalkRadius(frame.WalkSpeed, _settings.HorizonSeconds),
+                    _headCamera.FullSize, _settings.Resolution, _settings.MinReachCells),
                 DashRadius = BotMath.DashRadius(frame.WalkSpeed, frame.DashSpeed, frame.DashTime,
                     _settings.HorizonSeconds),
+                DashTravel = frame.DashSpeed * frame.DashTime,
                 CanDash = frame.CanDash,
                 IsWarm = IsWarm,
                 Comfort = math.max(_settings.ComfortRadii * frame.AvatarRadius,
@@ -279,7 +327,8 @@ namespace BH.GamePlayer
                 CameraBiasWeight = _settings.CameraBiasWeight,
                 CameraSweetSpot = _settings.CameraSweetSpot,
                 SwitchMargin = _settings.SwitchMargin,
-                HoldRadius = _settings.HoldRadius,
+                HoldRadius = BotMath.AtLeastCells(_settings.HoldRadius, _headCamera.FullSize,
+                    _settings.Resolution, _settings.MinHoldCells),
                 Deadband = _settings.TargetDeadband,
                 ArriveRadius = _settings.ArriveRadius,
                 DashGainThreshold = _settings.DashGainThreshold,
@@ -287,12 +336,13 @@ namespace BH.GamePlayer
                 DashUrgency = _settings.DashUrgency,
                 SecondsPerSlot = _secondsPerSlot,
                 DashInvulnerability = frame.DashInvulnerability,
+                AlarmRadius = _settings.AlarmRadius,
                 Result = _decision,
             }.Run();
 
             _decideMs = _clock.Elapsed.TotalMilliseconds;
 
-            decision = _decision.Value;
+            decision = Deflect(ref state, ref live, frame, _decision.Value);
             if (!decision.Valid) return false;
 
             // Remembered in WORLD space, so a camera moving under the bot is not itself a reason for
@@ -300,6 +350,162 @@ namespace BH.GamePlayer
             _lastTarget = decision.Target;
             _hasLastTarget = true;
             return true;
+        }
+
+
+        // THE ONE PLACE THE BOT LOOKS AT SOMETHING OTHER THAN ITS OWN GRID, and the reason it lives
+        // here rather than inside PickBotTargetJob is simply that a job cannot schedule another one.
+        //
+        // The grid decides WHERE to go. This decides only whether the very next step of getting there
+        // is physically free, and it decides it against the same geometry the collision pass will use
+        // a moment later. Where the two disagree the grid is wrong by construction: its cell is
+        // several times wider than the avatar, so it can call a gap safe that is not, or lethal one
+        // the avatar would have fitted through. Only the first is worth acting on - the field is
+        // deliberately optimistic and the whole bot depends on it staying that way - so this pass may
+        // only ever DEFLECT a heading. It never vetoes a destination and never widens the avatar,
+        // which is exactly what the four failed attempts in BOT_HISTORY §11 all did.
+        //
+        // A dash with i-frames is exempt: crossing something is what it is for.
+
+        /// <summary> Replaces the decision's heading when the exact geometry says the grid's is not
+        /// walkable, taking the smallest deflection that is. </summary>
+        private BotDecision Deflect(ref LevelState state, ref LevelFrameState live,
+            in BotFrameContext frame, in BotDecision decision)
+        {
+            var directions = _settings.ProbeDirections;
+            if (directions <= 0 || !decision.Valid) return decision;
+            if (decision.DashPressed && frame.DashInvulnerability > 0f) return decision;
+
+            var speed = math.length(decision.Direction);
+            if (speed <= math.EPSILON) return decision;
+
+            var intended = decision.Direction / speed;
+            var steps = _settings.ProbeSteps;
+            var reach = math.max(frame.WalkSpeed * _settings.ProbeSeconds, frame.AvatarRadius);
+
+            _probePoints[0] = frame.AvatarPosition;
+            for (var d = 0; d < directions; d++)
+            {
+                var heading = BotMath.ProbeDirection(intended, d, directions);
+                for (var s = 1; s <= steps; s++)
+                    _probePoints[1 + d * steps + (s - 1)] =
+                        frame.AvatarPosition + heading * (reach * s / steps);
+            }
+
+            _clock.Restart();
+            new ProbeExactCollisionJob
+            {
+                Points = _probePoints,
+                Radius = frame.AvatarRadius,
+                ShapeSpace = live.FrameIds.ShapeSpace,
+                ShapeIndex2Index = live.FrameIds.ShapeIndex2Index,
+                CompositeShapes = state.CompositeShapes.CompositeShapes,
+                GlobalTransforms = live.FrameInstances.GlobalTransforms,
+                ColliderIds = live.FrameShapeInstances.ColliderIds,
+                GlobalActiveMasks = live.FrameInstances.GlobalActiveMasks,
+                Blocked = _probeBlocked,
+            }.Schedule(_settings.ProbeCount, 4).Complete();
+            _probeMs = _clock.Elapsed.TotalMilliseconds;
+
+            ProbeInside = _probeBlocked[0];
+
+            // Still committed to a previous deflection, and it is still passable: keep going. Checked
+            // against THIS tick's geometry, so a commitment is abandoned the moment it stops working.
+            if (_deflectTicks > 0 && math.lengthsq(_deflected) > math.EPSILON)
+            {
+                _deflectTicks--;
+                if (!IsHeadingBlocked(frame, _deflected))
+                {
+                    ProbeDeflections++;
+                    return decision.Deflect(_deflected * speed);
+                }
+
+                _deflectTicks = 0;
+            }
+
+            // ALREADY INSIDE SOMETHING MEANS THIS PASS HAS NOTHING TO SAY. Every heading out of a cell
+            // the avatar is standing in is blocked at its first step, so the fan degenerates into ties
+            // and the winner is decided by whichever alignment rounds higher this tick - it flipped
+            // direction on almost every frame and took weathergirl from 56% back to 13%. The grid's
+            // answer accounts for the route and the future; a local probe of a position that is
+            // already lost accounts for neither.
+            if (_probeBlocked[0]) return decision;
+
+            // How far each heading survives, nearest point first: one that clears every probed step is
+            // free, one that clears none is a wall.
+            var bestDirection = -1;
+            var bestClear = -1;
+            var bestClearance = 0f;
+            var bestAlignment = 0f;
+
+            for (var d = 0; d < directions; d++)
+            {
+                var heading = BotMath.ProbeDirection(intended, d, directions);
+
+                var clear = 0;
+                while (clear < steps && !_probeBlocked[1 + d * steps + clear]) clear++;
+
+                var furthest = clear == 0
+                    ? frame.AvatarPosition
+                    : _probePoints[1 + d * steps + (clear - 1)];
+
+                var clearance = SampleCollapsed(furthest);
+                var alignment = math.dot(heading, intended);
+
+                if (bestDirection >= 0 && !BotMath.IsBetterDeflection(clear, clearance, alignment,
+                        bestClear, bestClearance, bestAlignment)) continue;
+
+                bestDirection = d;
+                bestClear = clear;
+                bestClearance = clearance;
+                bestAlignment = alignment;
+            }
+
+            // AND IT IS A VETO, NOT AN OPINION. Index 0 is the heading the bot already chose, so it
+            // winning changes nothing - and it only LOSES when something along it is actually blocked,
+            // because a heading that survives every probed step ties at the top on the first rung and
+            // then wins the alignment rung against everything else. Letting "better" rather than
+            // "impossible" decide is the over-reach that took weathergirl from 56% to 13%: the grid
+            // stopped steering and this started, on evidence covering an eighth of a second.
+            //
+            // Nothing clear anywhere leaves the decision alone too. A deflection that is equally
+            // blocked is not an improvement, it is a different way to be hit, and the grid's answer at
+            // least accounts for the future.
+            if (bestDirection <= 0 || bestClear <= 0) return decision;
+
+            _deflected = BotMath.ProbeDirection(intended, bestDirection, directions);
+            _deflectTicks = _settings.ProbeHoldTicks;
+
+            ProbeDeflections++;
+            return decision.Deflect(_deflected * speed);
+        }
+
+        /// <summary> Is anything along this heading, within the probe's reach, occupied? Reads the
+        /// answers this tick's job already produced - the fan is rooted at the bot's intended heading,
+        /// so a held deflection is whichever fan index matches it. </summary>
+        private bool IsHeadingBlocked(in BotFrameContext frame, float2 heading)
+        {
+            var reach = math.max(frame.WalkSpeed * _settings.ProbeSeconds, frame.AvatarRadius);
+            var steps = _settings.ProbeSteps;
+
+            for (var s = 1; s <= steps; s++)
+            {
+                var point = frame.AvatarPosition + heading * (reach * s / steps);
+                if (SampleCollapsed(point) <= 0f) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary> The collapsed field at a world point, or its saturated value off the grid. </summary>
+        private float SampleCollapsed(float2 point)
+        {
+            var uv = BotMath.WorldToUv(point, _headCamera);
+            if (uv.x < 0f || uv.y < 0f || uv.x > 1f || uv.y > 1f) return _settings.InfluenceRadius;
+
+            var cell = BotMath.ClampCell(BotMath.UvToCell(uv, _settings.Resolution),
+                _settings.Resolution);
+            return _collapsed[BotMath.CellIndex(cell, _settings.Resolution)];
         }
 
         public void Dispose()
@@ -319,6 +525,8 @@ namespace BH.GamePlayer
             if (_routeScratchFrom.IsCreated) _routeScratchFrom.Dispose();
             if (_routeHeap.IsCreated) _routeHeap.Dispose();
             if (_routeHeapIndex.IsCreated) _routeHeapIndex.Dispose();
+            if (_probePoints.IsCreated) _probePoints.Dispose();
+            if (_probeBlocked.IsCreated) _probeBlocked.Dispose();
             if (_decision.IsCreated) _decision.Dispose();
         }
 
@@ -354,7 +562,8 @@ namespace BH.GamePlayer
 
         private void Reanchor(int stride, in BotTickContext tick)
         {
-            _key = new BotRingKey(tick.Frame, stride, tick.Framerate, tick.Seed, tick.LevelVersion);
+            _key = new BotRingKey(BotMath.SnapAnchor(tick.Frame, stride), stride, tick.Framerate,
+                tick.Seed, tick.LevelVersion);
             _head = 0;
             ValidSlots = 0;
         }

@@ -1,3 +1,4 @@
+using BH.GamePlayer.Models.Bot;
 using BH.GamePlayer.Utils;
 using BH.Shared.Transforms;
 using NUnit.Framework;
@@ -392,6 +393,27 @@ namespace BH.GamePlayer.Tests
             Assert.LessOrEqual(far, 0f);
         }
 
+        // THE FLATTENING IS THE POINT, and this pins it because it reads as a defect. Restoring the
+        // depth of a forgiven hit - scaling towards zero rather than clamping onto it - was measured
+        // and cost eleven hits against five on volcano. How deep a cell will be inside a wall in a
+        // second and a half is not information the bot may act on; WHEN it becomes one is, and that
+        // lives in FirstHit.
+
+        /// <summary> Two hits no deeper than the slack compare EQUAL however differently deep they
+        /// are, so the comparison falls through to the date rather than to the depth. Beyond the slack
+        /// the depth does survive - the cap is at touching, it is not an erasure. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Forgive_WithinTheSlack_ErasesDepth()
+        {
+            Assert.AreEqual(BotMath.Forgive(-0.1f, 4f), BotMath.Forgive(-3.9f, 4f), Tolerance,
+                "how deep a future hit is must not outweigh when it lands");
+            Assert.AreEqual(-2f, BotMath.Forgive(-6f, 4f), Tolerance,
+                "past the slack it is no longer forgiven, only capped");
+        }
+
         #endregion
 
         #region The camera edge
@@ -400,8 +422,8 @@ namespace BH.GamePlayer.Tests
         // the asymmetry, and the property worth pinning with a sweep rather than with a case: outside
         // the frame is somewhere the avatar is clamped out of, so no tuning may report it as room.
 
-        /// <summary> No weight, at any distance outside the frame, may turn leaving it into clearance.
-        /// </summary>
+        /// <summary> No weight, at any distance outside the frame, may turn leaving it into clearance -
+        /// and the answer is the distance itself until the floor takes over. </summary>
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -417,8 +439,9 @@ namespace BH.GamePlayer.Tests
                 var distance = -d / 4f;
                 var clearance = BotMath.EdgeClearance(distance, weight, influence);
 
-                Assert.AreEqual(distance, clearance, 1e-4f,
+                Assert.AreEqual(math.max(distance, -influence), clearance, 1e-4f,
                     "a weight rewrote a distance outside the frame");
+                Assert.Less(clearance, 0f);
             }
         }
 
@@ -578,16 +601,16 @@ namespace BH.GamePlayer.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void SmoothMove_ReachesTheSamePlace_AtAnyFrameRate()
+        public void SmoothHeading_ReachesTheSamePlace_AtAnyFrameRate()
         {
-            var slow = float2.zero;
-            var fast = float2.zero;
+            var slow = new float2(0f, 1f);
+            var fast = new float2(0f, 1f);
             var target = new float2(1f, 0f);
 
             for (var i = 0; i < 30; i++)
-                slow = BotMath.SmoothMove(slow, target, BotMath.SmoothingAlpha(0.09f, 1f / 30f));
+                slow = BotMath.SmoothHeading(slow, target, BotMath.SmoothingAlpha(0.09f, 1f / 30f));
             for (var i = 0; i < 120; i++)
-                fast = BotMath.SmoothMove(fast, target, BotMath.SmoothingAlpha(0.09f, 1f / 120f));
+                fast = BotMath.SmoothHeading(fast, target, BotMath.SmoothingAlpha(0.09f, 1f / 120f));
 
             Assert.AreEqual(slow.x, fast.x, 0.01f);
         }
@@ -596,13 +619,49 @@ namespace BH.GamePlayer.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void SmoothMove_NeverJumpsStraightToTheTarget()
+        public void SmoothHeading_NeverJumpsStraightToTheTarget()
         {
-            var moved = BotMath.SmoothMove(float2.zero, new float2(1f, 0f),
+            var moved = BotMath.SmoothHeading(new float2(0f, 1f), new float2(1f, 0f),
                 BotMath.SmoothingAlpha(0.09f, 1f / 60f));
 
             Assert.Greater(moved.x, 0f);
             Assert.Less(moved.x, 1f, "a step change in the field must not be a step change in the bot");
+        }
+
+        // THE WHOLE POINT OF SEPARATING THE TWO. A turn used to cost speed, so a target flickering
+        // between two cells left the bot barely moving in a place where moving was the only way out.
+
+        /// <summary> However sharp the turn, the heading stays unit length. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SmoothHeading_KeepsUnitLength_ThroughAnyTurn()
+        {
+            var heading = new float2(1f, 0f);
+            var alpha = BotMath.SmoothingAlpha(0.09f, 1f / 60f);
+
+            // Alternating opposites is the flicker itself, at its worst.
+            for (var i = 0; i < 40; i++)
+            {
+                heading = BotMath.SmoothHeading(heading,
+                    new float2(i % 2 == 0 ? -1f : 1f, 0f) * 0.5f, alpha);
+                Assert.AreEqual(1f, math.length(heading), 1e-3f, $"step {i}");
+            }
+        }
+
+        /// <summary> A tick in the deadband asks for nothing and must not erase which way the bot was
+        /// facing - the tick after it would otherwise start its turn from scratch. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SmoothHeading_ZeroRequest_KeepsTheHeading()
+        {
+            var heading = math.normalize(new float2(1f, 2f));
+
+            Assert.AreEqual(heading.x, BotMath.SmoothHeading(heading, float2.zero, 0.5f).x, 1e-5f);
+            Assert.AreEqual(heading.y, BotMath.SmoothHeading(heading, float2.zero, 0.5f).y, 1e-5f);
         }
 
         [Test]
@@ -895,6 +954,59 @@ namespace BH.GamePlayer.Tests
 
         #endregion
 
+        #region The anchor
+
+        // The window's phase has to belong to the level rather than to the launch: two runs of the
+        // same build cleared 54.6% and 13.2% of weathergirl because the ring anchored on whatever
+        // frame the bot woke up on, and a stride of 3 gives three different futures to sample.
+
+        /// <summary> Snapping lands on a multiple of the stride, so the same level frame always gives
+        /// the same anchor. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SnapAnchor_LandsOnAMultipleOfTheStride()
+        {
+            Assert.AreEqual(9, BotMath.SnapAnchor(9, 3));
+            Assert.AreEqual(9, BotMath.SnapAnchor(10, 3));
+            Assert.AreEqual(9, BotMath.SnapAnchor(11, 3));
+            Assert.AreEqual(12, BotMath.SnapAnchor(12, 3));
+        }
+
+        /// <summary> The remainder always has the STRIDE's sign, which is what makes the first tick
+        /// advance zero slots instead of reading as a jump backwards. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void SnapAnchor_FirstTick_AdvancesNothing_AtEveryStride()
+        {
+            for (var stride = -8; stride <= 8; stride++)
+            {
+                if (stride == 0) continue;
+
+                for (var frame = -40; frame <= 40; frame++)
+                {
+                    var anchor = BotMath.SnapAnchor(frame, stride);
+                    var key = new BotRingKey(anchor, stride, 60, 1u, 0);
+
+                    Assert.AreEqual(0, key.SlotsAdvanced(frame),
+                        $"frame {frame} at stride {stride} must start on its own anchor");
+                }
+            }
+        }
+
+        /// <summary> A frozen ring has no stride to snap to and keeps the frame it is paused on. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SnapAnchor_Frozen_IsTheFrameItself()
+            => Assert.AreEqual(1234, BotMath.SnapAnchor(1234, 0));
+
+        #endregion
+
         #region Reachability
 
         [Test]
@@ -935,6 +1047,152 @@ namespace BH.GamePlayer.Tests
 
         #endregion
 
+        // THE EDGE TERM HAS TO LIVE ON THE SAME SCALE AS THE OBSTACLE FIELD, and it did not. The ring
+        // encodes obstacle clearance so it cannot fall below -InfluenceRadius; the signed distance to
+        // a rectangle has no such bound. The collapse takes a MIN, so one unbounded term decides every
+        // cell it touches - and at a 1.5 s horizon on a camera panning 69 units a second, the last
+        // slot's rectangle misses the first one entirely and every visible cell is tens of units
+        // outside it. The whole grid read about -40, `safe 0`, for hundreds of ticks.
+
+        /// <summary> However far outside the frame a point is, it is never worse than a full influence
+        /// radius - the same floor the obstacle field has. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void EdgeClearance_Outside_IsFlooredAtTheInfluenceRadius()
+        {
+            Assert.AreEqual(-4f, BotMath.EdgeClearance(-40f, 0.6f, 4f), Tolerance);
+            Assert.AreEqual(-4f, BotMath.EdgeClearance(-4000f, 0.6f, 4f), Tolerance);
+        }
+
+        /// <summary> Inside the floor it is still the raw distance, so the bot still knows which way
+        /// out is nearer while it can still act on it. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void EdgeClearance_JustOutside_KeepsItsOrdering()
+        {
+            Assert.Less(BotMath.EdgeClearance(-3f, 0.6f, 4f), BotMath.EdgeClearance(-1f, 0.6f, 4f));
+            Assert.AreEqual(-1f, BotMath.EdgeClearance(-1f, 0.6f, 4f), Tolerance);
+        }
+
+        #region Reach
+
+        // The floor exists because volcano's widest camera makes a cell (5.57) larger than what the
+        // avatar walks in a horizon (10 * 0.5 = 5), at which point the filter admits exactly one
+        // candidate - the cell the bot is standing in - and the bot has no choice left to make.
+
+        /// <summary> With room to spare the physical reach is the answer, untouched. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ReachRadius_WhenWalkingAlreadyCoversCells_IsTheWalk()
+            => Assert.AreEqual(40f,
+                BotMath.AtLeastCells(40f, new float2(32f, 18f), new int2(32, 18), 2f), 1e-3f);
+
+        /// <summary> And when a cell outgrows the walk, the floor takes over. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ReachRadius_WhenACellOutgrowsTheWalk_IsTheFloor()
+        {
+            // volcano's own numbers: a 178 x 100 camera over 32 x 18 cells is 5.57 a side.
+            var reach = BotMath.AtLeastCells(5f, new float2(178f, 100f), new int2(32, 18), 2f);
+
+            Assert.Greater(reach, 5f, "five units cannot be the answer when a cell is 5.57");
+            Assert.AreEqual(math.length(new float2(178f / 32f, 100f / 18f)) * 2f, reach, 1e-3f);
+        }
+
+        /// <summary> Zero cells switches the floor off entirely, which is what makes it a setting. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ReachRadius_ZeroCells_LeavesTheWalkAlone()
+            => Assert.AreEqual(5f,
+                BotMath.AtLeastCells(5f, new float2(178f, 100f), new int2(32, 18), 0f), 1e-4f);
+
+        #endregion
+
+        #region Probing
+
+        // The fan the narrowphase tests. Index 0 IS the heading the bot already chose, which is what
+        // makes the check free when the way is clear and gives the comparison a natural incumbent.
+
+        /// <summary> Index 0 is the intended heading, untouched. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ProbeDirection_Zero_IsTheIntendedHeading()
+        {
+            var intended = math.normalize(new float2(1f, 2f));
+            Assert.AreEqual(intended.x, BotMath.ProbeDirection(intended, 0, 16).x, 1e-4f);
+            Assert.AreEqual(intended.y, BotMath.ProbeDirection(intended, 0, 16).y, 1e-4f);
+        }
+
+        /// <summary> Half a fan round is the exact opposite, which pins both the spacing and the
+        /// direction of travel. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ProbeDirection_HalfWayRound_IsTheOpposite()
+        {
+            var intended = new float2(1f, 0f);
+            var opposite = BotMath.ProbeDirection(intended, 8, 16);
+
+            Assert.AreEqual(-1f, opposite.x, 1e-3f);
+            Assert.AreEqual(0f, opposite.y, 1e-3f);
+        }
+
+        /// <summary> Every heading in the fan keeps the intended vector's length, so a deflection never
+        /// changes how fast the bot is going - only where. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ProbeDirection_PreservesLength()
+        {
+            var intended = math.normalize(new float2(-3f, 1f));
+            for (var i = 0; i < 16; i++)
+                Assert.AreEqual(1f, math.length(BotMath.ProbeDirection(intended, i, 16)), 1e-3f);
+        }
+
+        /// <summary> Surviving further beats everything: a heading that clears more probed steps wins
+        /// however cramped the field says it is and however far it turns. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void IsBetterDeflection_MoreClearStepsWinsOutright()
+        {
+            Assert.IsTrue(BotMath.IsBetterDeflection(3, -5f, -1f, 1, 9f, 1f));
+            Assert.IsFalse(BotMath.IsBetterDeflection(1, 9f, 1f, 3, -5f, -1f));
+        }
+
+        /// <summary> Between headings that survive equally far, the field decides. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void IsBetterDeflection_ThenTheField()
+            => Assert.IsTrue(BotMath.IsBetterDeflection(2, 5f, -1f, 2, 1f, 1f));
+
+        /// <summary> And only then the angle, so the bot turns by the least it can get away with. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void IsBetterDeflection_ThenTheSmallestTurn()
+            => Assert.IsTrue(BotMath.IsBetterDeflection(2, 5f, 0.9f, 2, 5f, -0.9f));
+
+        #endregion
+
         #region Choosing
 
         [Test]
@@ -970,10 +1228,12 @@ namespace BH.GamePlayer.Tests
         public void IsBetter_NothingLethal_IgnoresTheHitIndexEntirely()
             => Assert.IsTrue(BotMath.IsBetter(2f, 5, 0f, 1f, 20, 0f));
 
-        // ZERO IS WHERE THE WHOLE REGION LANDS, which is why the boundary matters far more than a
-        // boundary usually does. Forgive caps a lethal cell at zero, so a stretch the bot is going to
-        // be hit in does not spread out over the negatives - it PILES UP on 0.000, and if zero is not
-        // lethal every cell in it ties and the choice falls through to "whichever is nearest".
+        // ZERO IS INCLUSIVE, and it has to stay that way even though nothing piles up on it any more.
+        // The clamping version of Forgive put every forgiven hit on exactly 0.000, which is what this
+        // boundary was written for; the scaling version spreads them over the negatives instead. What
+        // survives unchanged is the REASON: a cell at zero is touching, touching is being hit, and a
+        // comparison that treats it as clear falls through to "whichever is nearest" - which is how
+        // the bot walked into the nearer of two lethal cells on weathergirl.
 
         /// <summary> Exactly zero is touching, so the later hit still wins. </summary>
         [Test]
