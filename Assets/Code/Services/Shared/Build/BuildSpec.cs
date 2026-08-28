@@ -31,6 +31,7 @@ namespace BH.Services.Shared.Build
         [SerializeField] private CommunityLinkAsset[] _communityLinks = Array.Empty<CommunityLinkAsset>();
         [SerializeField] private BuildSpecText[] _texts = Array.Empty<BuildSpecText>();
         [SerializeField] private BuildSpecAssetEntry[] _assets = Array.Empty<BuildSpecAssetEntry>();
+        [SerializeField] private LevelSourceAsset[] _levelSources = Array.Empty<LevelSourceAsset>();
 
         /// <summary> The platform half of the pair this spec describes. </summary>
         public GamePlatform Platform => _platform;
@@ -47,6 +48,17 @@ namespace BH.Services.Shared.Build
 
         /// <summary> Assets this build carries, by id. </summary>
         public BuildSpecAssetEntry[] Assets => _assets;
+
+        // The fourth collection, and the first that answers "what this build may READ" rather
+        // than what it may show, say or display. The three above were deliberately generic and
+        // this one keeps that: it is a list of places, not a field per store.
+        //
+        // The player's own levels folder is NOT in here. Every build has it, it needs no
+        // configuration, and LevelsExplorer builds it directly - a spec only ever adds
+        // read-only sources on top.
+
+        /// <summary> Extra, read-only places this build reads levels from. </summary>
+        public LevelSourceAsset[] LevelSources => _levelSources;
 
         /// <summary> True when this spec is the one a build with these specifications must use. </summary>
         public bool Matches(GamePlatform platform, GameDistributionChannel channel)

@@ -1,51 +1,43 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <ui:Template name="LoadingImage" src="project://database/Assets/UI%20Toolkit/UXML/Utils/LoadingImage.uxml?fileID=9197481963319205126&amp;guid=0b4c13b7831923749aad516dbfbbe012&amp;type=3#LoadingImage"/>
+    <ui:Template name="LevelBrowser" src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelBrowser.uxml"/>
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelsStyle.uss?fileID=7433441132597879392&amp;guid=bd7f36390cec4c042bca0dfdc45bae1f&amp;type=3#LevelsStyle"/>
-    <ui:VisualElement name="container" style="flex-grow: 1;">
-        <ui:VisualElement name="header" style="height: 10%; flex-direction: row; justify-content: space-around; align-content: flex-start;">
-            <ui:TextField label="" placeholder-text="Search..." name="search" class="searchfield1 runtime-text" style="flex-shrink: 1; width: 100%; font-size: 36px;">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2577801932800)"/>
-                </Bindings>
-            </ui:TextField>
-            <ui:Button text="Back" name="back" class="btn1" style="width: 10%;">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2838146576384)"/>
-                </Bindings>
-            </ui:Button>
-        </ui:VisualElement>
-        <ui:VisualElement name="container" style="flex-grow: 1; flex-direction: row;">
-            <ui:VisualElement name="left" style="width: 10%;"/>
-            <ui:VisualElement name="container" style="flex-grow: 1;">
-                <ui:ListView name="content" fixed-item-height="250" class="scrollview1" style="flex-grow: 1;"/>
-                <ui:Instance template="LoadingImage" name="loading-image" style="position: absolute; align-self: center; align-content: center; justify-content: flex-end; align-items: center; flex-direction: column; flex-wrap: nowrap; top: 0; left: 0; right: 0; bottom: 0;"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="right" style="width: 10%;"/>
-        </ui:VisualElement>
-        <ui:VisualElement name="footer" style="height: 10%;"/>
+    <ui:VisualElement name="container" class="levels-screen">
+        <!-- MOVED INTO THE BROWSER'S OWN SEARCH ROW at load (LevelsView), which is why it has
+             no wrapper of its own any more: a header holding one button spent a whole line on it
+             while the row below had room to spare. It is authored here rather than in the shared
+             template because Back belongs to this SCREEN - the editor's copy of the browser has
+             no such button. -->
+        <ui:Button text="Back" name="back" class="btn1 levels-back">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2838146576384)"/>
+            </Bindings>
+        </ui:Button>
+        <!-- The browser proper is the shared template, instanced identically by the editor's Open
+             Level panel. Everything in it - the search field, the source chips, the layout toggle,
+             the cells - is LevelBrowserView's; this screen only says what choosing a row means. -->
+        <ui:Instance template="LevelBrowser" name="level-browser" class="levels-browser"/>
+        <ui:Instance template="LoadingImage" name="loading-image" class="levels-loading"/>
         <ui:VisualElement class="safe-area-bleed" name="level-passphrase" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
-            <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 30%; right: 20%; bottom: 30%; left: 20%;">
-                <ui:Label text="" name="level-passphrase-title" class="text1 runtime-text" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center; white-space: normal;"/>
-                <ui:TextField name="level-passphrase-field" password="true" placeholder-text="Password" class="field1" style="margin-right: 20px; margin-left: 20px; font-size: 32px;">
+            <ui:VisualElement name="window" class="background bg1 passphrase-window">
+                <ui:Label text="" name="level-passphrase-title" class="text1 runtime-text passphrase-title"/>
+                <ui:TextField name="level-passphrase-field" password="true" placeholder-text="Password" class="field1 passphrase-field">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24607389016645633)"/>
                     </Bindings>
                 </ui:TextField>
-                <ui:VisualElement style="height: 30%; flex-direction: row; justify-content: center; align-items: center;">
-                    <ui:VisualElement style="flex-grow: 1;"/>
-                    <ui:Button name="level-passphrase-open" text="Open" class="btn1" style="font-size: 36px;">
+                <ui:VisualElement class="passphrase-buttons">
+                    <ui:Button name="level-passphrase-open" text="Open" class="btn1 passphrase-btn">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24607389016645632)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:VisualElement style="flex-grow: 1;"/>
-                    <ui:Button name="level-passphrase-cancel" text="Cancel" class="btn1" style="font-size: 36px;">
+                    <ui:Button name="level-passphrase-cancel" text="Cancel" class="btn1 passphrase-btn">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2453537288192)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:VisualElement style="flex-grow: 1;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

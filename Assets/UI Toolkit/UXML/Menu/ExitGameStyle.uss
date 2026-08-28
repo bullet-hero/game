@@ -1,1 +1,107 @@
+/* The quit confirmation, and the first screen in the project laid out for both orientations.
 
+   What it replaced is worth naming, because the same shape is on several screens still: the window
+   was `inset: 25%` on all four sides, the two buttons were separated by three `flex-grow` spacers,
+   and every size was a literal in the markup. A percentage inset works at exactly one aspect - at
+   9:16 it is a letterbox slot, at 21:9 a stripe - and spacers cannot centre two buttons without
+   also deciding how far apart they are.
+
+   Instead: the window is centred and CAPPED, so it is the same physical size on every screen until
+   the screen is too small for it, and then it is a percentage of the screen. That needs no portrait
+   rule of its own for the window itself - only the button row flips.
+
+   The `.portrait` class is written onto the panel root by OrientationService; see the orientation
+   block in Style.uss for the contract. */
+
+.quit-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+
+    width: 720px;
+    max-width: 90%;
+    height: 420px;
+    max-height: 70%;
+
+    padding: 24px;
+}
+
+.quit-top {
+    flex-shrink: 0;
+    flex-direction: row;
+}
+
+.quit-title {
+    flex-grow: 1;
+    font-size: 48px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.quit-content {
+    flex-grow: 1;
+    justify-content: center;
+}
+
+.quit-question {
+    font-size: 28px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* space-evenly rather than three grow spacers: one declaration says "spread these across the row"
+   and keeps saying it when a third button is added. */
+.quit-buttons {
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+}
+
+.quit-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 76px;
+    margin: 8px;
+    font-size: 36px;
+}
+
+/* PORTRAIT PUTS THE BUTTONS IN A COLUMN, and puts the destructive one at the BOTTOM. Side by side
+   is fine for a thumb reaching across a landscape phone; stacked, the lower button is the one the
+   thumb rests on, so Cancel takes it and Quit moves up out of the way. `column-reverse` does that
+   without touching the markup order, which keeps the tab order Quit-then-Cancel that a keyboard
+   expects. */
+.portrait .quit-window {
+    width: 88%;
+    height: auto;
+    max-height: 60%;
+}
+
+.portrait .quit-buttons {
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+}
+
+.portrait .quit-btn {
+    width: 100%;
+    flex-grow: 0;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.portrait .quit-title {
+    font-size: 40px;
+}
+
+/* Its own square in the corner of the WINDOW - unlike the menu's quit button this one is inside the
+   safe area, because the window it belongs to already is. */
+.quit-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 56px;
+    height: 56px;
+    padding: 14px;
+    margin: 0;
+}

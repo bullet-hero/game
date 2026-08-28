@@ -2,39 +2,168 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Game/GameStyle.uss?fileID=7433441132597879392&amp;guid=cdcb618c32557a1468ce001eb2c3ec9b&amp;type=3#GameStyle"/>
     <ui:VisualElement class="safe-area-bleed" name="background" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2);"/>
-    <ui:VisualElement name="panel" style="flex-grow: 0; height: 80%; flex-direction: row;">
-        <ui:VisualElement name="stats" style="flex-grow: 0; width: 25%;">
-            <ui:Label text="Status" name="status-text" class="text1 runtime-text" style="font-size: 72px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; -unity-text-align: middle-center;">
-            </ui:Label>
-        </ui:VisualElement>
-    </ui:VisualElement>
-    <ui:VisualElement name="buttons" style="height: 20%; flex-direction: row-reverse; justify-content: space-around; align-items: center; width: 70%; align-self: center;">
-        <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" class="btn1" style="font-size: 48px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px; width: 33%;">
+    <ui:VisualElement name="panel" class="result-panel">
+        <ui:Label text="Status" name="status-text" class="text1 runtime-text result-status">
             <Bindings>
-                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499732676608)"/>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202752)"/>
             </Bindings>
-        </ui:Button>
-        <ui:Button text="Restart" name="restart" class="btn1" style="font-size: 48px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px; width: 33%;">
+        </ui:Label>
+        <!-- RESERVED, NOT IMPLEMENTED. Every value below is a dash and nothing writes it yet: the
+             run's statistics are not collected. The rows exist so the shape of the screen is
+             decided now rather than after the numbers arrive, and the caption at the bottom says so
+             out loud, because a screen full of dashes with no explanation reads as a defect. -->
+        <ui:ScrollView name="stats" class="scrollview1 result-stats">
+            <ui:VisualElement name="stats-progress" class="result-group">
+                <ui:Label text="Progress" class="text1 result-group-title">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111340179456)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Completed" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122498)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-progress-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Checkpoint reached" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122499)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-checkpoint-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Time" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122500)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-time-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Level length" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122501)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-length-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="stats-damage" class="result-group">
+                <ui:Label text="Damage" class="text1 result-group-title">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122496)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Hits taken" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122502)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-hits-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Lives left" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122503)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-lives-left-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Longest clean streak" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122504)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-streak-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="stats-conditions" class="result-group">
+                <ui:Label text="Conditions" class="text1 result-group-title">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122497)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Speed" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122505)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-speed-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Lives" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122506)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-lives-mode-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Bot" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122507)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-bot-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Seed" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122508)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-seed-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="result-row">
+                    <ui:Label text="Checkpoints" class="text2 result-row-label">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122509)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:Label text="—" name="result-checkpoints-value" class="text1 runtime-text result-row-value"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="These are not measured yet" name="result-pending" class="text2 result-pending">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122510)"/>
+                </Bindings>
+            </ui:Label>
+        </ui:ScrollView>
+    </ui:VisualElement>
+    <ui:VisualElement name="buttons" class="result-buttons">
+        <ui:Button text="Restart" name="restart" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(65740979302400)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Settings" name="settings" class="btn1" style="font-size: 48px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px; width: 33%;">
+        <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" class="btn1 result-btn">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499732676608)"/>
+            </Bindings>
+        </ui:Button>
+        <ui:Button text="Settings" name="settings" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(65675522994176)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Back to Menu" name="back-to-menu" class="btn1" style="font-size: 48px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px; width: 33%;">
+        <ui:Button text="Back to Menu" name="back-to-menu" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202753)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Back to Editor" name="back-to-editor" class="btn1" style="font-size: 48px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px; width: 33%;">
+        <ui:Button text="Back to Editor" name="back-to-editor" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202754)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Exit Game" name="exit-game" class="btn1" style="font-size: 48px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px; padding-top: 8px; padding-right: 8px; padding-bottom: 8px; padding-left: 8px; width: 33%;">
+        <ui:Button text="Exit Game" name="exit-game" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202755)"/>
             </Bindings>

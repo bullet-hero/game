@@ -1,3 +1,5 @@
+using System.Text;
+using BH.SDK.Models;
 using BH.Core.Services;
 using BH.Core.Extensions;
 using BH.Core.Models.Groups;
@@ -41,6 +43,11 @@ namespace BH.Services.Menu.Views
         private readonly Label _ageRating;
         private readonly Label _contentDescriptors;
 
+        // WHO MADE IT, IN ONE LINE, beside the cover. The Authors modal is still there and still
+        // holds the full list with each author's url - what it is bad at is being read while a
+        // player decides whether to play, which is a glance rather than a click.
+        private readonly Label _authorsLine;
+
         private LevelPlayerInfo _playerInfo;
         private readonly PlayerLifeOptionsView _lifeOptionsView;
         private readonly PlayerSpeedOptionsView _speedOptionsView;
@@ -75,6 +82,7 @@ namespace BH.Services.Menu.Views
 
             _ageRating = Root.Q<Label>("age-rating");
             _contentDescriptors = Root.Q<Label>("content-descriptors");
+            _authorsLine = Root.Q<Label>("authors-line");
 
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(_playerInfo.Speed, root.Q("speed-options"));
@@ -134,13 +142,20 @@ namespace BH.Services.Menu.Views
             _gameData.AssertMeta();
             var meta = _gameData.MetaInfo.Meta;
 
-            _logo.image = _gameData.MetaInfo.Logo;
+            // HIDDEN, NOT LEFT EMPTY. The cover is sized by the height of its half of the hero and
+            // takes its width from that, so a level with no cover would otherwise hold a blank square
+            // open beside the authors and the rating for nothing. Hidden, the facts start at the
+            // left edge and the description keeps the half below them either way.
+            var logo = _gameData.MetaInfo.Logo;
+            _logo.image = logo;
+            _logo.style.display = logo == null ? DisplayStyle.None : DisplayStyle.Flex;
             _name.text = _localization.Resolve(meta.LevelName);
             _description.text = _localization.Resolve(meta.LevelDescription);
 
             _ageRating.text = _text.GetOr(EnumKeys.Key(meta.LevelAgeRating),
                 LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating));
             _contentDescriptors.text = LicensingDisplayUtils.GetDescriptorsSummary(meta.LevelContentDescriptors);
+            _authorsLine.text = BuildAuthorsLine(meta);
 
             _playerInfo = LevelPlayerInfo.Default;
             _lifeOptionsView.Initialize();
@@ -161,6 +176,7 @@ namespace BH.Services.Menu.Views
             _description.text = null;
             _ageRating.text = null;
             _contentDescriptors.text = null;
+            _authorsLine.text = null;
 
             _lifeOptionsView.Dispose();
             _speedOptionsView.Dispose();
@@ -182,6 +198,27 @@ namespace BH.Services.Menu.Views
             _gameData.ClearMeta();
             Hide();
         }
+        // Joined here rather than in the SDK because the separator is a UI decision and the names
+        // are IString - they resolve through the same localization service every other level
+        // string does. An empty list produces an empty line rather than a placeholder: a level
+        // with no authors credited should show nothing, not the word "none".
+        private string BuildAuthorsLine(LevelMeta meta)
+        {
+            if (meta?.LevelAuthors == null || meta.LevelAuthors.Count == 0) return string.Empty;
+
+            var builder = new StringBuilder();
+            foreach (var author in meta.LevelAuthors)
+            {
+                var name = _localization.Resolve(author?.Name);
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                if (builder.Length > 0) builder.Append(", ");
+                builder.Append(name);
+            }
+
+            return builder.ToString();
+        }
+
         private void OpenAuthors(ClickEvent e)
         {
             _authorsView.Show();

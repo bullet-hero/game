@@ -1,0 +1,59 @@
+/* The main menu is five buttons and a corner. Everything here is this screen's own; the button's
+   look comes from `.btn1` in the shared sheet, and only its SIZE is decided here - a menu button is
+   the largest tap target in the game and has no business being the same size as a settings row's.
+
+   The portrait rules read the `.portrait` class OrientationService writes onto the panel root. See
+   the orientation block in Style.uss for the contract; nothing needs registering per screen. */
+
+.menu-buttons {
+    flex-grow: 1;
+    justify-content: center;
+    align-self: center;
+    align-content: center;
+}
+
+/* Sized in panel points like every other number in a stylesheet here, so it scales with the panel
+   exactly as the text inside it does. Wide enough that the longest label ("Multiplayer") never
+   wraps, tall enough to be an unmissable target with a thumb. */
+.menu-btn {
+    width: 520px;
+    min-height: 96px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    font-size: 44px;
+}
+
+/* Portrait is narrower than 520px on every phone once the safe-area inset is taken, so the fixed
+   width becomes a percentage and the buttons grow taller instead - the vertical space is what a
+   portrait screen has to spend. */
+.portrait .menu-btn {
+    width: 86%;
+    min-height: 112px;
+    font-size: 40px;
+}
+
+/* THE HIT AREA AND THE GLYPH ARE TWO DIFFERENT RECTANGLES, and that is the whole design of this
+   control. The element itself is pinned to the physical corner (it carries `safe-area-ignore`, so
+   the safe-area walk leaves it alone) and is large, because on a curved screen the corner pixels
+   are the ones a finger cannot reliably reach - the target has to be big enough that the part of it
+   which IS reachable is still comfortably hit. The padding then pulls the icon back inside, so the
+   cross itself is never the thing sitting under the curve.
+
+   `background-color: transparent` because `.btn-icon1` draws a plate, and a plate in the corner
+   would show exactly where the safe area is not. */
+.menu-quit {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 168px;
+    height: 168px;
+    padding: 51px;
+    margin: 0;
+    background-color: var(--color-transparent);
+    border-width: 0;
+}
+
+.menu-quit:enabled:hover {
+    background-color: var(--color-transparent);
+    opacity: 0.7;
+}

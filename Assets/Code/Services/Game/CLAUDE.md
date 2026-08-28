@@ -146,6 +146,25 @@ where the avatar comes back.
   `PlayerGroup.Checkpoints` mirror: a respawn is one managed decision per death, not per-frame work
   in a job. That mirror is still built and still unread — see `CheckpointKeyState`'s own header.
 
+## The HUD is three switches, and they hide rather than remove
+
+`UserSettings.Interface.ShowGameProgress` / `ShowGamePause` / `ShowGameInterface` (SDK), all
+**true by default** so a settings file written before them reads back as the HUD the game
+already had — the same additive shape `MenuBackgroundKind.Bot` has, and the reason neither
+`DataVersion` moved.
+
+- **Zero opacity, never `display` or `visibility`.** Both of those also stop an element being
+  picked, and the promise these settings make is that hiding the HUD takes away its picture and
+  nothing else: the pause button still accepts a press in the same corner. `GameView` toggles
+  the `hud-hidden` class from `GameStyle.uss` rather than writing an inline style, because the
+  pause button carries a resting opacity of its own that an inline write would replace.
+- **The master goes on the SCREEN ROOT**, so it covers the other two and the on-screen touch
+  controls with them. Opacity multiplies down the tree, so the two individual switches keep
+  working underneath it and nothing has to reason about which of the three won.
+- Applied on load as well as on `GameData.OnSettingsChanged`, for the reason every applier in
+  `Services.Root` is: settings are read from disk long before this screen exists and raise no
+  event for it.
+
 ## Avatar pipeline — now split across three assemblies
 
 The model shapes (`AvatarInitData`/`AvatarRunData`/`AvatarSkinState`/`AvatarEmote`/`AvatarShowMask`/

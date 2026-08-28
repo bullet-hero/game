@@ -5,12 +5,12 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives.Resources;
-using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Utils;
-using BH.Services.GameEditor.Views.Search;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {

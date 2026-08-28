@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Services.Shared.Search;
 using BH.GameEditor;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines;
@@ -41,8 +42,11 @@ namespace BH.Services.GameEditor.Settings
         // would have chosen is the default sitting right here.
 
         /// <summary> What a search picker keeps and how it builds its index. </summary>
+        // Implements ISearchLimits so the search engine - which lives in Services.Shared now,
+        // because the level browser shares it - can be told its bound without being handed this
+        // whole asset. One number crosses, not a ScriptableObject the other host does not have.
         [Serializable]
-        public class SearchGroup
+        public class SearchGroup : ISearchLimits
         {
             // Sized by the biggest COLLECTION a picker shows rather than by what reads well in a
             // list: the shape catalogue alone is 497 entries, and a cap under it silently hides the

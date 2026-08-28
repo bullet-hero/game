@@ -9,6 +9,14 @@
 
     --color-transparent: rgba(0, 0, 0, 0);
     --color-background-blackout: rgba(0, 0, 0, 0.2);
+
+    /* THE GROUND FOR TEXT LAID OVER LIVE CONTENT, which is a different job from --color-background*
+       and cannot be done by them. Those three are opaque plates for a panel that OWNS its area; a
+       caption over the menu arena or over a level cover has to stay readable while still showing
+       what it is drawn on, so it is dark enough to carry --color-foreground3 and transparent enough
+       that the picture behind it is still the point. Distinct from --color-background-blackout,
+       which dims a WHOLE screen behind a modal and is deliberately too weak to read against. */
+    --color-background-plate: rgba(0, 0, 0, 0.55);
     --color-white: rgb(255, 255, 255);
     --color-black: rgb(0, 0, 0);
     
@@ -1717,3 +1725,48 @@
     margin-top: 0;
     padding-top: 0;
 }
+
+/* The general form of the rule above, named for its ROLE rather than for the one control that first
+   needed it: a caption under a field saying what choosing that value will cost. `.bot-warning` is
+   the same declaration under a name specific to one use; it stays as it is rather than being folded
+   in here, because renaming it would touch two screens' markup in two assemblies for no behaviour.
+   New captions take this one. */
+.warning1 {
+    color: var(--color-warning);
+    white-space: normal;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+/* ============================================================
+   orientation
+   ============================================================ */
+
+/* ORIENTATION IS A CLASS ON THE PANEL ROOT, and this is the whole contract:
+
+   - `OrientationService` (Services.Root) writes exactly ONE of `.portrait` / `.landscape` onto the
+     element `Root.uxml` was loaded into - the only ancestor `screen-host` and `overlay-host` share,
+     so Settings, the loading screen, the error window and the hint surfaces are covered as well as
+     every screen.
+   - It is decided by the MEASURED aspect of the frame, not by `Screen.orientation`: a phone locked
+     to landscape never measures portrait, and a desktop window dragged narrower than it is tall
+     measures portrait with nothing rotated at all. A monitor behaves like a phone whose orientation
+     is changed from the outside.
+   - The breakpoint is ~1:1 with a hysteresis band (`OrientationMath.PortraitEnter/ExitAspect`),
+     because a class flip is a full restyle plus a relayout of the panel and a window dragged across
+     square would otherwise thrash it every frame.
+   - BOTH classes exist because USS has no `:not()`. Its pseudo-classes are :hover, :active,
+     :inactive, :focus, :selected, :disabled, :enabled, :checked and :root - there is no negation, so
+     `.landscape` is the only way to write a rule that applies in landscape ALONE.
+
+   A screen gets a portrait layout by writing `.portrait .thing { ... }` in its own
+   <ScreenName>Style.uss - no code, no registration, no per-screen opt-in.
+
+   USS custom properties INHERIT, so the cheapest portrait tool available is to retune the scale
+   itself here rather than to override rule by rule:
+
+       .portrait { --size-field-min-height: 64px; }
+
+   Nothing in the project redefines a token outside `:root` yet; this is the place to, since the
+   classes live on the root of everything. */
+

@@ -726,9 +726,23 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 
 ## Search (two surfaces, one engine)
 
-`Services/Search/` (the engine), `Models/Search/` (its value types), `Views/Search/` (the shared
-cell and the filter rows). One query pipeline serves **three** surfaces, and what separates them is
-not the search but what choosing a row DOES.
+**THE ENGINE LIVES IN `Services.Shared` NOW** - `Services/Shared/Search/` holds `SearchService`,
+`SearchIndexService`, `SearchSourceRegistry`, the `ISearchSource`/`ISearchProvider` contracts, the
+value types and the shared cell and filter bar. It moved so the menu's level browser could be
+built on the same pipeline, and the one thing that had pinned it here was that
+`SearchIndexService` subscribed to `LevelEditor.AnyApplied` and `PlayerService.LevelInitialized`
+itself. It does not any more: the index is a passive store with a public invalidation API, and
+`Services/Search/EditorSearchInvalidator.cs` is what drives it for a level being EDITED.
+`SearchInvalidation` stayed here with it - translating a `LevelEditorOperation` into "which
+domains are stale and which objects moved" is knowledge about the editor's operation set, and
+what crosses the boundary is the ANSWER, never the question. `SearchService` likewise asks for an
+`ISearchLimits` rather than for `EditorSettings`; `EditorSettings.SearchGroup` implements it.
+
+What is still here: the eleven providers under `Services/Search/Sources/` (each reads a level
+being edited), `SearchNavigationService`, `EditorCommand`/`EditorCommandIds`/`EditorCommandRegistry`,
+`SearchPaletteMode`, `SearchPickerRequest`, `ThemeMatrixPreview`, and both surfaces
+(`SearchPaletteView`, `SearchPickerView`). One query pipeline serves **three** surfaces, and what
+separates them is not the search but what choosing a row DOES.
 
 - **Content search** (`SearchPaletteView` in `SearchPaletteMode.Content`, the `search-content`
   button and Ctrl+F) — every object of the active scope plus every audio track. Choosing selects the

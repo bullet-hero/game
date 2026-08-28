@@ -7,3 +7,116 @@
 #content .unity-collection-view__item--selected:focus {
     border-radius: var(--radius-small);
 }
+
+/* ============================================================
+   the screen around the browser
+   ============================================================ */
+
+/* WHAT THIS REPLACED: `header` at `height: 10%` holding the search field and Back, then a `row`
+   with EMPTY 10% spacers on both sides, then a `footer` at `height: 10%` holding nothing. A fifth
+   of the screen was spacers, and the 10% header stopped fitting a 36px field long before a phone's
+   width did.
+
+   The search field moved into the shared browser template with everything else that is a browser
+   control; what is left here is the screen's own frame and its Back button.
+
+   `.portrait` is written onto the panel root by OrientationService - see the orientation block in
+   Style.uss. */
+
+.levels-screen {
+    flex-grow: 1;
+    padding: 16px;
+}
+
+/* Back has no row of its own any more - LevelsView moves it into the browser's leading slot, so
+   these numbers describe a control sitting INSIDE the search row and have to match the field it
+   stands next to (`.browser-search`, which is 64px tall by its own font size). */
+.levels-back {
+    flex-shrink: 0;
+    min-width: 240px;
+    min-height: 96px;
+    margin: 0;
+    margin-right: 8px;
+    font-size: 45px;
+}
+
+.levels-browser {
+    flex-grow: 1;
+}
+
+/* Centred over the results rather than over the screen: it covers what it is waiting for. */
+.levels-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ============================================================
+   passphrase window
+   ============================================================ */
+
+/* Centred and capped, replacing `top/right/bottom/left: 30%/20%` - a percentage inset is a
+   letterbox slot at 9:16 and a stripe at 21:9, and this window holds one field and two buttons at
+   any shape. */
+.passphrase-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 720px;
+    max-width: 92%;
+    padding: 24px;
+}
+
+.passphrase-title {
+    flex-grow: 1;
+    font-size: 36px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 12px;
+}
+
+.passphrase-field {
+    font-size: 32px;
+    margin-bottom: 16px;
+}
+
+.passphrase-buttons {
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.passphrase-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 72px;
+    margin: 6px;
+    font-size: 32px;
+}
+
+.portrait .levels-screen {
+    padding: 8px;
+}
+
+.portrait .levels-back {
+    min-width: 162px;
+    font-size: 36px;
+}
+
+.portrait .passphrase-buttons {
+    flex-direction: column-reverse;
+}
+
+.portrait .passphrase-btn {
+    width: 100%;
+    flex-grow: 0;
+    margin-left: 0;
+    margin-right: 0;
+}

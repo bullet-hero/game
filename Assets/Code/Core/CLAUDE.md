@@ -196,6 +196,18 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
     .AntiAliasing`; see root CLAUDE.md's anti-aliasing entry for why the offered set is MSAA and
     FXAA and nothing else.
 
+  - **`OrientationMath`** — the whole orientation ladder, and it answers TWO questions that must not
+    be conflated: `ResolveLock` is what a phone is TOLD (level beats player setting, editor beats
+    both, reached on mobile alone), `ResolvePortrait` is what every platform MEASURES from its own
+    aspect, with a hysteresis band around 1:1 because a class flip relayouts the whole panel.
+    `ResolveDisplayed` is the third: on a desktop the settings row is an instrument reporting the
+    window's shape, not a control. Every member takes `PlatformKind` as an argument and reads no
+    `Application`/`Screen` — the contract `InputPlatformRules` keeps, which is why this lives here
+    rather than beside it (orientation is not input, and that file's header says so about itself).
+  - **`DisplayModeUtils`** — the one place the SDK's `WindowMode` becomes `UnityEngine
+    .FullScreenMode`. Written as a switch rather than a cast even though the values line up, because
+    a cast is a silent dependency on an enum this project does not own.
+
   - **`LayerMath.GetGlobalLayer(objectId|obj, IObjectScope)`** is the edit-time counterpart of what
     `RectTransform2D.Apply` already does at runtime (`layer += parent.layer`): `Layer` is local to an
     object's immediate parent *everywhere*, so anything that needs a real draw order must sum the

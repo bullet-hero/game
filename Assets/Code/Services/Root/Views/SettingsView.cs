@@ -5,6 +5,7 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
+using BH.Services.Root.Services;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
 using BH.Services.Shared;
@@ -40,6 +41,7 @@ namespace BH.Services.Root.Views
         private readonly ILocalizedText _loc;
         private readonly FileLoaderService _fileLoader;
         private readonly ControlService _controls;
+        private readonly OrientationService _orientation;
 
         private readonly Button _back;
         private readonly Button _reset;
@@ -60,7 +62,7 @@ namespace BH.Services.Root.Views
         private readonly CompositeDisposable _disposables;
 
         public SettingsView(KeybindingsService keybindings, GameData gameData,
-            FileLoaderService fileLoader, ControlService controls,
+            FileLoaderService fileLoader, ControlService controls, OrientationService orientation,
             ControlsActiveView controlsActive, ControlsCommonView controlsCommon,
             ControlsPriorityView controlsPriority, ControlsUnsupportedView controlsUnsupported,
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView, ILocalizedText loc,
@@ -71,6 +73,7 @@ namespace BH.Services.Root.Views
             _gameData = gameData;
             _fileLoader = fileLoader;
             _controls = controls;
+            _orientation = orientation;
 
             _back = Root.Q<Button>("back");
             _reset = Root.Q<Button>("reset");
@@ -127,6 +130,24 @@ namespace BH.Services.Root.Views
             _anyChangedRunner.AddTo(_disposables);
 
             _openFolder.SetEnabled(PathUtils.CanOpenFolder);
+
+            // Two platform gates, and they point opposite ways on purpose. Orientation is a
+            // phone setting: a monitor cannot be turned from inside the game, so on desktop the
+            // row becomes an instrument reporting the window's own shape (see PushOrientation).
+            // The three display rows are the mirror image - a phone has one window and it is the
+            // screen, so there is nothing there for them to configure.
+            var honoursOrientation = OrientationMath.IsHonoured(_controls.Platform);
+            var honoursWindow = DisplayModeUtils.HonoursWindowSettings(_controls.Platform);
+
+            _values.Interface_ScreenOrientation.SetEnabled(honoursOrientation);
+            _values.Graphics_WindowMode.SetEnabled(honoursWindow);
+            _values.Graphics_Resolution.SetEnabled(honoursWindow);
+            _values.Graphics_RenderScale.SetEnabled(honoursWindow);
+
+            // On desktop the readout has to follow a window being dragged across the
+            // breakpoint while the screen is open, which no settings event reports.
+            if (!honoursOrientation)
+                _orientation.PortraitChanged.Subscribe(_ => PushOrientation()).AddTo(_disposables);
         }
         protected override void DisposeImpl()
         {
@@ -191,8 +212,20 @@ namespace BH.Services.Root.Views
         private void PushAll()
         {
             _values.Push();
+            PushOrientation();
             PushControls();
             _keybindingsView.Push();
+        }
+
+        // AFTER Push(), never instead of it: Push writes the STORED value, and on a platform
+        // that honours it that is the right answer. On desktop this then overwrites the control
+        // with the measured one - without touching the stored value, so an orientation chosen on
+        // a phone survives the same settings file being opened on a PC.
+        private void PushOrientation()
+        {
+            _values.ShowScreenOrientation(
+                OrientationMath.ResolveDisplayed(_controls.Platform,
+                    _gameData.Settings.Interface.ScreenOrientation, _orientation.IsPortrait));
         }
 
         private void PushControls()

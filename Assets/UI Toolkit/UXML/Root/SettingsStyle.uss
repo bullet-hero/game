@@ -1,3 +1,58 @@
+/* THE SCREEN USED TO BE THREE COLUMNS AT 15/70/15 - an empty rail holding the title, the tabs, and
+   an empty rail holding Back. Two of the three carried one control each and the third was the
+   screen; at any aspect narrower than about 4:3 the 70% middle stopped fitting a label beside its
+   field, and in portrait the two rails were 30% of the width spent on two buttons.
+
+   It is a header over full-width tabs now. That shape needs no portrait variant of its own for the
+   frame - a row of two items and a column below it works at every aspect - so what the `.portrait`
+   rules below change is only the things that genuinely differ: the label column inside a field, and
+   the type scale.
+
+   `.portrait` is written onto the panel root by OrientationService; see the orientation block in
+   Style.uss. */
+
+.settings-screen {
+    flex-grow: 1;
+    flex-direction: column;
+}
+
+/* The header is a fixed row so the tabs get every remaining pixel. Back sits FIRST, on the leading
+   edge, because that is where a thumb and a mouse both look for it - and it is now one element
+   rather than a rail. */
+.settings-header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.settings-back {
+    min-width: 160px;
+    min-height: 64px;
+    margin: 0;
+    margin-right: 12px;
+}
+
+.settings-title {
+    flex-grow: 1;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.settings-tabs {
+    flex-grow: 1;
+    font-size: 32px;
+}
+
+/* ============================================================
+   field label columns
+   ============================================================ */
+
+/* HALF THE ROW FOR THE LABEL is a landscape number. In portrait the row is far narrower and the
+   control - a dropdown showing "Exclusive Fullscreen", a slider with a readout - is what suffers,
+   so the label gives up a third of its share. Below this the label starts wrapping, which is worse
+   than a short control. */
 .field1 .unity-base-text-field__label {
     width: 50%;
     font-size: 30px;
@@ -16,6 +71,30 @@
 .toggle1 .unity-toggle__label {
     width: 50%;
     font-size: 30px;
+}
+
+.portrait .field1 .unity-base-text-field__label,
+.portrait .dropdown2 .unity-base-popup-field__label,
+.portrait .slider1 .unity-base-slider__label,
+.portrait .toggle1 .unity-toggle__label {
+    width: 38%;
+    font-size: 26px;
+}
+
+.portrait .settings-title {
+    font-size: 32px;
+}
+
+.portrait .settings-back {
+    min-width: 120px;
+}
+
+/* The tab strip is the one part of the screen that cannot shrink to fit: nine tabs at 32px do not
+   fit a phone's width at any size, so it scrolls horizontally instead - which is what the strip
+   already does, it just needs the labels small enough that three or four are visible at once and
+   the strip reads as scrollable rather than as truncated. */
+.portrait .settings-tabs {
+    font-size: 26px;
 }
 
 .unity-base-dropdown .unity-base-dropdown__checkmark {

@@ -1,12 +1,12 @@
 ﻿using System;
 using BH.Core.Services;
 using BH.GamePlayer;
-using BH.GamePlayer.Utils;
 using BH.SDK;
 using BH.SDK.Models;
 using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Services.Shared;
+using BH.Services.Shared.Controls;
 using BH.Shared.Logging;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -18,36 +18,48 @@ namespace BH.Services.Root.Services
     public class SettingsApplier : IInitializable, IDisposable
     {
         private readonly GameData _gameData;
-        private readonly LevelPlayerSettings _playerSettings;
         private readonly LocalizationService _localization;
         private readonly LevelPlayer _player;
         private readonly AntiAliasingApplier _antiAliasing;
+        private readonly DisplayApplier _display;
+        private readonly AudioApplier _audio;
+        private readonly ControlService _controls;
         private readonly LocalizationTextService _localizedText;
 
-        private bool _renderScaleApplied;
-        private float _renderScaleBeforeApply;
-
-        public SettingsApplier(GameData gameData, LevelPlayerSettings playerSettings,
-            LocalizationService localization, LevelPlayer player,
-            AntiAliasingApplier antiAliasing, LocalizationTextService localizedText)
+        public SettingsApplier(GameData gameData, LocalizationService localization, LevelPlayer player,
+            AntiAliasingApplier antiAliasing, DisplayApplier display, AudioApplier audio,
+            ControlService controls, LocalizationTextService localizedText)
         {
             _gameData = gameData;
-            _playerSettings = playerSettings;
             _localization = localization;
             _player = player;
             _antiAliasing = antiAliasing;
+            _display = display;
+            _audio = audio;
+            _controls = controls;
             _localizedText = localizedText;
         }
 
         public void Initialize()
         {
             _gameData.OnSettingsChanged += OnSettingsChanged;
-            ApplyRenderScale();
+
+            // Applied at boot as well as on change, for the same reason anti-aliasing is: settings
+            // are read from disk before this runs and raise no event for it. It owns the render
+            // scale outright now - LevelPlayerSettings' per-device value and the player's own
+            // multiply inside it, and two writers of one shared URP asset is the desync that file's
+            // own header warns about.
+            ApplyDisplay();
 
             // Applied at boot as well as on change, unlike everything else here: settings are read
             // from disk before this runs and never raise OnSettingsChanged for it, so a player who
             // chose anything other than the default would boot rendering with the default.
             _antiAliasing.Apply(_gameData.Settings?.Graphics?.AntiAliasing);
+
+            // At boot for the same reason as the two above, and it matters more here: nothing
+            // read UserSettings.Audio at all until this line existed, so a player who had turned
+            // the master volume down found it back at full every session.
+            _audio.Apply(_gameData.Settings?.Audio);
 
             // Boot order matters here: settings are loaded before any level, so this only pins the
             // language for the first load rather than refreshing anything.
@@ -63,43 +75,23 @@ namespace BH.Services.Root.Services
         public void Dispose()
         {
             _gameData.OnSettingsChanged -= OnSettingsChanged;
-            RestoreRenderScale();
+            _display.Restore();
             _antiAliasing.Restore();
+            _audio.Restore();
         }
 
-        // Applied once at boot rather than from OnSettingsChanged: this is a per-device build
-        // constant off LevelPlayerSettings, not a user setting, and URP rebuilds its render targets
-        // on every renderScale write. See the note above LevelPlayerSettings.RenderScale for why
-        // UniversalRP.asset itself must stay at 1.
-
-        /// <summary> Pushes the device's authored render scale into the live URP asset. </summary>
-        private void ApplyRenderScale()
+        /// <summary> Pushes the resolved render scale, window mode and window resolution out. </summary>
+        private void ApplyDisplay()
         {
-            if (_renderScaleApplied) return;
-            if (!RenderScaleUtils.TryGet(out _renderScaleBeforeApply)) return;
-
-            var renderScale = _playerSettings.RenderScale;
-            if (Mathf.Approximately(renderScale, _renderScaleBeforeApply)) return;
-            if (!RenderScaleUtils.TrySet(renderScale)) return;
-
-            _renderScaleApplied = true;
-            BHLogger.Log<SettingsApplier>($"Set render scale: {renderScale:0.###}");
-        }
-
-        /// <summary> Undoes <see cref="ApplyRenderScale"/> so an Editor session never leaves the
-        /// shared URP asset mutated after Play mode exits. </summary>
-        private void RestoreRenderScale()
-        {
-            if (!_renderScaleApplied) return;
-
-            RenderScaleUtils.TrySet(_renderScaleBeforeApply);
-            _renderScaleApplied = false;
+            _display.Apply(_gameData.Settings?.Graphics?.Display, _controls.Platform);
         }
 
         private void OnSettingsChanged(UserSettings settings)
         {
             UpdateGraphics(settings.Graphics);
             UpdateLanguage(settings.General);
+            ApplyDisplay();
+            _audio.Apply(settings.Audio);
         }
 
         // The whole of "the language changed" from the game's point of view. Level text needs no walk

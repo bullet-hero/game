@@ -7,7 +7,7 @@ and static helpers used by **more than one** screen assembly (`Services.Game`, `
 here should reference a specific screen's domain logic.
 
 Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
-reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` yes/`.uss` no,
+reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` and `.uss` both editable (placement decided by scope, root Rule 6),
 empty keyframe collections are valid data, etc.) — this file only adds folder-local context.
 
 This is a small, low-churn assembly. Its whole job is to hold the things that would otherwise be
@@ -349,6 +349,66 @@ matters to more than the settings screen.
 - The player-facing surface is `Services.Root`'s `Controls*View` set (eight views, registered by all
   three screen scopes); the authored model is the SDK's `ControlsSettings`.
 
+
+## Levels
+
+`Levels/LevelBrowserView.cs` is THE level browser - one of them, hosted by both the menu's
+`LevelsView` and the editor's `EditorLevelsView` over one `LevelBrowser.uxml`. The two screens
+were near-identical copies before, down to both having a `search` field whose handler was a
+`Debug.Log`; neither had ever filtered anything.
+
+- **What the hosts keep is what actually differed**: what choosing a row means (play it, or open
+  it for editing), and the editor's busy gate and unsaved-changes guard.
+- **It reuses the search stack's VOCABULARY, not its pipeline.** `SearchCell` draws the rows,
+  `SearchMatcher` ranks them, `SearchHighlight` marks the matched characters - so a level row
+  looks and sorts like a shape row. It does NOT go through `SearchService`/`SearchIndexService`:
+  that index is built around the CONTENTS of one level being edited, and registering levels as a
+  twelfth domain would put every level on disk into the editor's command palette.
+- **Source chips are built from the sources that exist**, not from an enum - which of them a
+  build has is its `BuildSpec`'s decision (`Core`'s `ILevelSource`), so a closed set would have to
+  name every store this game ever ships to. The row hides itself below two sources, and the last
+  live chip refuses to switch off, since a browser showing nothing reads as broken rather than as
+  filtered.
+- **The grid/list toggle is the one control the editor's search does not have**, and levels are
+  the one domain that earns it: a cover is worth seeing and so is a description, and no single
+  cell shape shows both. Orientation picks the default (grid in portrait, list in landscape); the
+  player can override it.
+- **The layout classes go on the element carrying `.browser`, never on the TemplateContainer.**
+  Both hosts reach the browser through `<ui:Instance>`, so what `root.Q(name)` returns is the
+  container and the browser proper is its child. Writing `browser--grid` onto the container left
+  the inner element's authored `browser--list` in place, both matched the content-container rule
+  at the same specificity, the LATER rule in the sheet won, and the grid laid out as a column -
+  the toggle looked like it did nothing at all. That is a trap for any shared template whose
+  behaviour is a class on its own root.
+- **A cell gets its ground from the HOST surface, not from `SearchCell`.** In the editor the
+  browser sits inside a `bg1` modal; on the menu it is laid straight over the live background, so
+  `LevelBrowserStyle.uss` gives `.browser .search-cell` a plate and scales the cell up (the
+  picture doubles, the type grows by half). Every one of those rules is scoped under `.browser`
+  on purpose: the same element draws thirty-row pickers in the editor and must stay compact there.
+- **`browser-leading` is an empty slot at the head of the search row**, for whatever the host
+  wants beside the field - the menu moves its own Back button into it, so the two share one line
+  instead of Back owning a row. Back stays authored in the SCREEN's markup, because it belongs to
+  the screen: the editor's copy of the browser has no Back at all.
+
+## Search
+
+`Search/` is the query engine, and it is here rather than in the editor because **two hosts share
+it**: the editor's command palette and resource pickers, and the menu's level browser. It arrived
+from `Services.GameEditor` whole - `SearchService`, `SearchIndexService`, `SearchSourceRegistry`,
+the `ISearchSource`/`ISearchProvider` contracts, the value types under `Models/`, and the shared
+`SearchCell`/`SearchFilterBar` under `Views/`.
+
+- **The index does not know who invalidates it**, and that is what let it move. It used to
+  subscribe to `LevelEditor.AnyApplied` and `PlayerService.LevelInitialized` itself; it is now a
+  passive store with `InvalidateAll`/`Invalidate(mask)`/`QueuePatch`, and whoever owns the content
+  calls them - `Services.GameEditor`'s `EditorSearchInvalidator` for a level being edited. The same
+  inversion `KeybindingsService` makes about which screen is live.
+- **`ISearchLimits` is one number behind an interface** for the same reason: `SearchService` used
+  to take `EditorSettings` whole to read `Search.MaxResults` off a ScriptableObject a host with no
+  editor does not have.
+- **A provider stays with its host.** The eleven that read a level being edited are still in
+  `Services.GameEditor`, and so is `SearchInvalidation`, which is the only thing that understands
+  a `LevelEditorOperation`. What crosses the boundary is a domain mask and a list of ids.
 
 ## Conventions specific to this folder
 

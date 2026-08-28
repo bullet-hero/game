@@ -110,7 +110,15 @@ namespace BH.Services.Shared.Controls
             _camera = camera;
             _panel = panel;
 
-            _resolver = new ControlDeviceResolver(InputPlatformRules.Resolve(Application.isMobilePlatform));
+            // `UnityEngine.Device.Application`, NOT `UnityEngine.Application`, and that one word is
+            // the whole Device Simulator story. The simulator shims the Device.* wrappers and only
+            // those, so this reads Mobile while a phone is being simulated and Desktop otherwise;
+            // outside the editor the wrapper forwards to the real property and costs nothing. It is
+            // resolved once, here, so every per-platform answer downstream - which devices are
+            // permitted, whether the orientation dropdown is a control or a readout, whether the
+            // display settings are live - follows the simulated device rather than the host machine.
+            _resolver = new ControlDeviceResolver(
+                InputPlatformRules.Resolve(UnityEngine.Device.Application.isMobilePlatform));
             _resolver.LeadChanged.Subscribe(OnLeadChanged).AddTo(_disposables);
 
             Register(new KeyboardMouseDriver());

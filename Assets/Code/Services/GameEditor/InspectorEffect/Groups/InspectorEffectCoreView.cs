@@ -28,6 +28,7 @@ using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Shared.Localization;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.InspectorEffect.Groups
 {

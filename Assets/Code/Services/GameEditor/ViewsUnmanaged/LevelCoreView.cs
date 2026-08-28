@@ -6,11 +6,14 @@ using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations;
 using BH.GameEditor.Services;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.UI;
+using BH.Shared.Localization;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
@@ -58,6 +61,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly IntegerField _framerate;
         private readonly Button _framerateGenerator;
 
+        // Authoring metadata rather than timeline shape, and the only field on this tab that
+        // changes nothing about the content: it says which way round the level is HELD, which
+        // Services.Root's OrientationService reads off GameData at play time. Nothing in the
+        // simulation sees it.
+        private readonly DropdownField _orientation;
+        private readonly LocalizedEnumDropdown<LevelOrientation> _orientationChoices;
+        private readonly OrientationWarningLabel _orientationWarning;
+
         private readonly IntegerField _seed;
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
@@ -83,7 +94,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CompositeDisposable _disposables;
 
         public LevelCoreView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
-            PlayerService playerService, EditorSettings editorSettings, VisualElement root) : base(root)
+            PlayerService playerService, EditorSettings editorSettings, ILocalizedText text,
+            VisualElement root) : base(root)
         {
             _gameData = gameData;
             _levelEditor = levelEditor;
@@ -97,6 +109,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _framerate = root.Q<IntegerField>("core-framerate-value");
             _framerateGenerator = root.Q<Button>("core-framerate-generator");
+
+            _orientation = root.Q<DropdownField>("core-orientation-value");
+            _orientationChoices = new LocalizedEnumDropdown<LevelOrientation>(_orientation, text);
+            _orientationWarning =
+                new OrientationWarningLabel(root.Q<Label>("core-orientation-warning"), text);
 
             _seed = root.Q<IntegerField>("core-seed-value");
             _seedRandomize = root.Q<Button>("core-seed-randomize");
@@ -136,6 +153,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _framerateGenerator.SubscribeCallback<ClickEvent>(_ => RequestGenerator(FramerateGeneratorKey))
                 .AddTo(_disposables);
 
+            _orientationChoices.Register().AddTo(_disposables);
+            _orientationChoices.Value.Subscribe(ApplyOrientation).AddTo(_disposables);
+
             _seed.SubscribeCallbackValue(_seedRunner.CallAsync).AddTo(_disposables);
             _seedRandomize.SubscribeCallback<ClickEvent>(OnSeedRandomizeClicked).AddTo(_disposables);
             _seedClear.SubscribeCallback<ClickEvent>(OnSeedClearClicked).AddTo(_disposables);
@@ -160,6 +180,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lengthFramesRunner.Dispose();
             _framerateRunner.Dispose();
             _seedRunner.Dispose();
+            _orientationChoices.Dispose();
             _openGeneratorRequested.Dispose();
         }
         protected override void ShowImpl()
@@ -183,6 +204,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _lengthSeconds.SetValueWithoutNotify(FrameUtils.ToTime(frameDuration, framerate));
             _framerate.SetValueWithoutNotify(framerate);
             _seed.SetValueWithoutNotify(settings.Seed);
+            _orientationChoices.SetValueWithoutNotify(settings.Orientation);
+            _orientationWarning.Apply(settings.Orientation);
             RefreshRuntimeSeed();
             RefreshLevelId();
         }
@@ -279,6 +302,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 var operation = _operationPool.Get<OpLevelSettingsSeed>();
                 operation.Init(seed);
+                _levelEditor.Execute(operation, _gameData);
+            }
+
+            RefreshFields();
+        }
+
+        // Refreshes unconditionally at the end, like ApplySeed: selecting the value already
+        // stored executes no operation, and the caption still has to reflect what is selected.
+        private void ApplyOrientation(LevelOrientation orientation)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            if (orientation != _gameData.Level.Settings.Orientation)
+            {
+                var operation = _operationPool.Get<OpLevelSettingsOrientation>();
+                operation.Init(orientation);
                 _levelEditor.Execute(operation, _gameData);
             }
 

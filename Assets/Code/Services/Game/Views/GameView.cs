@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models;
 using BH.SDK.Models.Events;
 using BH.Services.Game.Services;
 using BH.Services.Root;
@@ -22,6 +23,12 @@ namespace BH.Services.Game.Views
         // same shape safe-area-bleed has - nothing matches them from USS other than that file.
         private const string CheckpointTickClass = "checkpoint-tick";
         private const string CheckpointTickReachedClass = "checkpoint-tick--reached";
+
+        // The third, and the one the PLAYER controls. Zero opacity rather than display or
+        // visibility, because both of those also stop the element being picked - and the whole
+        // promise of these three settings is that hiding the HUD does not take the pause button
+        // away, only its picture. GameStyle.uss carries the rule and says the same.
+        private const string HiddenClass = "hud-hidden";
 
         private readonly GameData _gameData;
         private readonly KeybindingsService _keybindings;
@@ -89,10 +96,18 @@ namespace BH.Services.Game.Views
             _service.LevelStarted.Subscribe(_ => OnLevelStarted()).AddTo(_disposables);
             _service.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
             _checkpoints.ReachedChanged.Subscribe(OnCheckpointReached).AddTo(_disposables);
+
+            // Applied here as well as on change, for the reason every applier in Services.Root is:
+            // settings are read from disk long before this screen loads and raise no event for it,
+            // so a player who hid the HUD would see it back on the next run.
+            ApplyHud();
+            _gameData.OnSettingsChanged += OnSettingsChanged;
         }
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+
+            _gameData.OnSettingsChanged -= OnSettingsChanged;
             
             _disposables.Dispose();
         }
@@ -105,6 +120,21 @@ namespace BH.Services.Game.Views
             }
         }
         
+        private void OnSettingsChanged(UserSettings _) => ApplyHud();
+
+        // THE MASTER GOES ON THE SCREEN ROOT, so it covers the two below it AND the on-screen touch
+        // controls, which are this screen's own drawing as much as the bar is. Opacity multiplies
+        // down the tree, so the two individual switches keep working underneath it and nothing has
+        // to reason about which of the three won.
+        private void ApplyHud()
+        {
+            var settings = _gameData.Settings?.Interface;
+
+            Root.EnableInClassList(HiddenClass, settings is { ShowGameInterface: false });
+            _progressContainer.EnableInClassList(HiddenClass, settings is { ShowGameProgress: false });
+            _pause.EnableInClassList(HiddenClass, settings is { ShowGamePause: false });
+        }
+
         private void OnLevelInitialized()
         {
             _progress.style.width = new StyleLength(new Length(0f, LengthUnit.Percent));

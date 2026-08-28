@@ -1,111 +1,156 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
-using BH.Core.Services;
-using BH.Core.Extensions;
 using BH.Core.Models;
-using BH.Core.Utils;
-using BH.SDK.Models.Enums.Meta;
+using BH.Core.Models.Levels;
+using BH.Core.Services;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
-using BH.Services.Shared.UI;
+using BH.Services.Shared.Levels;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
-using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
 namespace BH.Services.Menu.Views
 {
+    // WHAT IS LEFT OF THIS SCREEN after the browser became shared: Back, the passphrase prompt, the
+    // loading spinner, and the one line that says what choosing a level means here - open its
+    // detail screen. Everything that is browsing - the field, the ranking, the source chips, the
+    // grid/list toggle and the cells - is LevelBrowserView, instanced identically by the editor's
+    // Open Level panel.
+    //
+    // The two screens were near-identical copies before, down to both having a `search` field whose
+    // handler was a Debug.Log. Neither had ever filtered anything.
+
     public class LevelsView : View, ITickable
     {
         private readonly GameData _gameData;
         private readonly LocalizationService _localization;
-        private readonly MenuSettings _menuSettings;
         private readonly KeybindingsService _keybindings;
         private readonly LevelsCache _levelsCache;
         private readonly LevelProtectionService _protection;
         private readonly LevelPassphraseView _passphrase;
-        
+        private readonly IReadOnlyList<ILevelSource> _sources;
+
         private readonly AsyncRunner _levelsExplorerFetchRunner;
         private readonly AsyncRunner<LevelMetaInfo> _loadLevelRunner;
 
         private readonly Button _back;
-        private readonly TextField _search;
         private readonly LoadingImageView _loadingImageView;
-        private readonly ListView _listView;
+        private readonly LevelBrowserView _browser;
+        private readonly OrientationService _orientation;
 
         private readonly CompositeDisposable _disposables;
-        
-        public LevelsView(GameData gameData, MenuSettings menuSettings, KeybindingsService keybindings,
+
+        public LevelsView(GameData gameData, KeybindingsService keybindings,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, LevelProtectionService protection,
-            LocalizationService localization, VisualElement root) : base(root)
+            LocalizationService localization, ILocalizedText text, OrientationService orientation,
+            IReadOnlyList<ILevelSource> sources, VisualElement root) : base(root)
         {
             _localization = localization;
             _protection = protection;
             _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"));
             _gameData = gameData;
-            _menuSettings = menuSettings;
             _keybindings = keybindings;
             _levelsCache = levelsCache;
-            
+            _orientation = orientation;
+            _sources = sources;
+
             _levelsExplorerFetchRunner = new AsyncRunner(levelsExplorer.Fetch);
             _loadLevelRunner = new AsyncRunner<LevelMetaInfo>(LoadLevel);
 
             _back = Root.Q<Button>("back");
-            _search = Root.Q<TextField>("search");
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
-            _listView = Root.Q<ListView>("content");
-            
-            _listView.makeItem = MakeItem;
-            _listView.bindItem = BindItem;
-            _listView.itemsSource = _levelsCache.List;
-            _listView.selectionType = SelectionType.Single;
-            _listView.itemsChosen += ListViewOnItemsChosen;
+            _browser = new LevelBrowserView(root.Q("level-browser"), text, localization);
 
-            _disposables = new CompositeDisposable(4);
+            // BACK SHARES THE SEARCH ROW. It is authored in this screen's own markup, because it
+            // belongs to the screen rather than to the browser - the editor's copy has no Back at
+            // all - and it is moved into the browser's leading slot here, since that is the only
+            // place two elements from two different .uxml files can end up on one line.
+            _browser.LeadingSlot?.Add(_back);
+
+            _disposables = new CompositeDisposable(6);
         }
-        
-        private VisualElement MakeItem() => _menuSettings.LevelPreviewTemplate.Instantiate();
-        private void BindItem(VisualElement element, int index)
+
+        protected override void InitializeImpl()
         {
-            var logo = element.Q<Image>("logo");
-            var label = element.Q<Label>("label");
-            var description = element.Q<Label>("description");
-            var ageRating = element.Q<Label>("age-rating");
+            base.InitializeImpl();
 
-            var info = _levelsCache.List[index];
-            logo.image = info.Logo;
-            label.text = _localization.Resolve(info.Meta.LevelName);
-            description.text = _localization.Resolve(info.Meta.LevelDescription);
+            _back.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
 
-            // A glyph rather than a word: metadata is never encrypted, so the card is complete
-            // either way, and this only says which of them will ask for something.
-            element.Q<Label>("lock").text = info.LevelProtected ? LockGlyph : string.Empty;
+            var ids = new List<string>(_sources.Count);
+            foreach (var source in _sources) ids.Add(source.Id);
+            _browser.Register(ids).AddTo(_disposables);
 
-            // A row shows the rating straight off LevelMeta, which the browser already has in
-            // memory. Nothing here opens level.json - that is hundreds of files for one badge each.
-            var rating = info.Meta.LevelAgeRating;
-            ageRating.text = rating == AgeRating.Unrated
-                ? string.Empty
-                : LicensingDisplayUtils.GetAgeRatingLabel(rating);
+            _browser.RefreshRequested += RefreshBrowser;
+            _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
+
+            // A resize across the breakpoint changes which layout reads better, and the browser only
+            // uses this to pick a DEFAULT - a player who toggled it keeps their choice until the next
+            // time the frame's shape changes.
+            _orientation.PortraitChanged.Subscribe(_browser.SetPortrait).AddTo(_disposables);
+
+            _levelsCache.EntriesUpdated.Subscribe(_ => OnEntriesUpdated()).AddTo(_disposables);
+
+            _levelsExplorerFetchRunner.AddTo(_disposables);
+            _loadLevelRunner.AddTo(_disposables);
         }
-        private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
+
+        protected override void DisposeImpl()
         {
-            var item = selectedItems.FirstOrDefault(obj => obj is LevelMetaInfo info && info.IsValid());
-            if (item == null) return;
-            
-            var info = (LevelMetaInfo)item;
-            _loadLevelRunner.CallAsync(info);
+            base.DisposeImpl();
+
+            _browser.RefreshRequested -= RefreshBrowser;
+            _browser.Dispose();
+            _disposables.Dispose();
         }
-        private const string LockGlyph = "🔒";
+
+        public void Tick()
+        {
+            if (IsVisible) _loadingImageView.Tick();
+        }
+
+        private IDisposable _cancelDisposable;
+
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+
+            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            _browser.SetPortrait(_orientation.IsPortrait);
+            _levelsExplorerFetchRunner.CallAsync();
+        }
+
+        protected override void HideImpl()
+        {
+            base.HideImpl();
+
+            _cancelDisposable?.Dispose();
+            _levelsExplorerFetchRunner.Cancel();
+
+            _loadingImageView.Hide();
+            _levelsCache.Clear(_gameData.MetaInfo);
+        }
+
+        // The spinner covers "nothing has arrived yet", never "nothing matched" - the browser's own
+        // empty line is what says the second, and showing both at once would read as a stuck scan.
+        private void OnEntriesUpdated()
+        {
+            if (_levelsCache.List.Count == 0) _loadingImageView.Show();
+            else _loadingImageView.Hide();
+
+            RefreshBrowser();
+        }
+
+        private void RefreshBrowser()
+            => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf);
 
         // ASKED HERE, BEFORE THE SCOPE SWITCH, which is the whole point of prompting from the
         // browser: by the time the game scope starts loading, the passphrase is already cached and
@@ -113,6 +158,8 @@ namespace BH.Services.Menu.Views
         // browser exactly as it was.
         private async UniTask LoadLevel(LevelMetaInfo info, CancellationToken token)
         {
+            if (!info.IsValid()) return;
+
             if (info.LevelProtected && !_protection.Has(info.Meta.LevelId))
             {
                 var name = _localization.Resolve(info.Meta.LevelName);
@@ -125,64 +172,8 @@ namespace BH.Services.Menu.Views
             _gameData.SetMeta(info);
             Manager.Show<LevelView>();
         }
-        private void LevelsCacheOnEntriesUpdated()
-        {
-            if (_levelsCache.List.Count == 0)
-                _loadingImageView.Show();
-            else _loadingImageView.Hide();
-            
-            _listView.RefreshItems();
-        }
-        
-        protected override void InitializeImpl()
-        {
-            base.InitializeImpl();
-            _back.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
-            _search.SubscribeCallbackValue(SearchTextChanged).AddTo(_disposables);
-            _levelsCache.EntriesUpdated.Subscribe(_ => LevelsCacheOnEntriesUpdated()).AddTo(_disposables);
-            
-            _levelsExplorerFetchRunner.AddTo(_disposables);
-            _loadLevelRunner.AddTo(_disposables);
-        }
-        protected override void DisposeImpl()
-        {
-            base.DisposeImpl();
-            _disposables.Dispose();
-        }
-        public void Tick()
-        {
-            if (IsVisible) 
-                _loadingImageView.Tick();
-        }
-        
-        private IDisposable _cancelDisposable;
-        protected override void ShowImpl()
-        {
-            base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(Close);
-            _levelsExplorerFetchRunner.CallAsync();
-        }
-        protected override void HideImpl()
-        {
-            base.HideImpl();
-            _cancelDisposable?.Dispose();
-            _levelsExplorerFetchRunner.Cancel();
-            
-            _loadingImageView.Hide();
-            _levelsCache.Clear(_gameData.MetaInfo);
-        }
-        
-        private void Close()
-        {
-            Manager.Back();
-        }
-        private void Close(ClickEvent e)
-        {
-            Manager.Back();
-        }
-        private void SearchTextChanged(ChangeEvent<string> e)
-        {
-            Debug.Log($"Search text: {e.newValue}");
-        }
+
+        private void Close() => Manager.Back();
+        private void Close(ClickEvent e) => Manager.Back();
     }
 }

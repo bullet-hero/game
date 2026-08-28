@@ -62,3 +62,21 @@
     margin-top: 16px;
     min-width: 220px;
 }
+
+/* The loading screen already centres itself, so portrait needs almost nothing - only the Cancel
+   button, which is a fixed-content-width button in the middle of a screen with nothing else on it.
+   On a phone that reads as an accidental element rather than the one thing here that is pressable,
+   so it takes a real width and a real height.
+
+   `.portrait` is written onto the panel root by OrientationService; see the orientation block in
+   Style.uss. */
+.portrait .loading-cancel {
+    width: 70%;
+    min-height: 72px;
+    font-size: 30px;
+}
+
+.portrait .loading-stage {
+    -unity-text-align: middle-center;
+    white-space: normal;
+}

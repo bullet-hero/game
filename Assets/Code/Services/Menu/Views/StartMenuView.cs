@@ -18,6 +18,17 @@ namespace BH.Services.Menu.Views
         private readonly Button _multiplayer;
         private readonly Button _editor;
         private readonly Button _settings;
+
+        // THE CORNER BUTTON, and it is deliberately outside the safe area. It is marked
+        // safe-area-ignore in the markup so SafeAreaService leaves it at the physical corner,
+        // where a thumb reaches without looking; the glyph inside it is padded back in so the
+        // cross itself stays fully visible on a curved screen. Hit area and artwork are two
+        // different rectangles here, and that is the point.
+        //
+        // It opens the same confirmation Cancel does rather than quitting outright, for the
+        // reason it sits where it sits: a button in the corner of a curved phone is a button
+        // that gets brushed.
+        private readonly Button _quit;
         
         public StartMenuView(KeybindingsService keybindings, ScopeManager scopeManager, VisualElement root) : base(root)
         {
@@ -29,6 +40,7 @@ namespace BH.Services.Menu.Views
             _multiplayer = Root.Q<Button>("multiplayer");
             _editor = Root.Q<Button>("editor");
             _settings = Root.Q<Button>("settings");
+            _quit = Root.Q<Button>("quit");
         }
 
         protected override void InitializeImpl()
@@ -39,6 +51,7 @@ namespace BH.Services.Menu.Views
             _multiplayer.RegisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.RegisterCallback<ClickEvent>(OpenEditor);
             _settings.RegisterCallback<ClickEvent>(OpenSettings);
+            _quit.RegisterCallback<ClickEvent>(OpenQuit);
         }
         protected override void DisposeImpl()
         {
@@ -48,6 +61,7 @@ namespace BH.Services.Menu.Views
             _multiplayer.UnregisterCallback<ClickEvent>(OpenMultiplayer);
             _editor.UnregisterCallback<ClickEvent>(OpenEditor);
             _settings.UnregisterCallback<ClickEvent>(OpenSettings);
+            _quit.UnregisterCallback<ClickEvent>(OpenQuit);
         }
 
         private IDisposable _cancelDisposable;
@@ -65,6 +79,10 @@ namespace BH.Services.Menu.Views
         private void OpenCancelWindow()
         {
             Manager.Show<ExitGameView>();
+        }
+        private void OpenQuit(ClickEvent e)
+        {
+            OpenCancelWindow();
         }
         private void OpenStory(ClickEvent e)
         {

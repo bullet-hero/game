@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Models.Primitives;
-using BH.Services.GameEditor.Models.Search;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {

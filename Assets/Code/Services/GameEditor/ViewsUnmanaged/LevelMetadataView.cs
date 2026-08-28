@@ -46,6 +46,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly LicenseValueView _levelLicense;
         private readonly AuthorsEditorView _levelAuthors;
 
+        // Comma-separated, and the SPLIT is this view's job rather than the model's: LevelMeta
+        // holds a list, and how a person types a list is a UI decision that a file format has no
+        // business knowing.
+        private readonly TextField _tags;
+
         private readonly DropdownField _ageRating;
         private readonly LocalizedEnumDropdown<AgeRating> _ageRatingChoices;
         private readonly VisualElement _descriptors;
@@ -84,6 +89,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _logoBrowse = root.Q<Button>("metadata-level-logo-browse");
             _logoRemove = root.Q<Button>("metadata-level-logo-remove");
 
+            _tags = root.Q<TextField>("metadata-level-tags-value");
             _ageRating = root.Q<DropdownField>("metadata-level-age-rating");
             _descriptors = root.Q<VisualElement>("metadata-level-descriptors");
             _ageRatingChoices = new LocalizedEnumDropdown<AgeRating>(_ageRating, text);
@@ -111,6 +117,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             BuildDescriptorToggles();
 
+            _tags.SubscribeCallbackValue(ApplyTags).AddTo(_disposables);
             _levelEditor.AnyApplied.Subscribe(AnyApplied).AddTo(_disposables);
 
             return;
@@ -155,6 +162,52 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
 
+        private static string JoinTags(List<string> tags)
+            => tags == null ? string.Empty : string.Join(", ", tags);
+
+        // Trimmed, emptied and de-duplicated on the way in, so what the browser groups by is what
+        // the author sees rather than whatever spacing they typed. Case is PRESERVED - a tag is
+        // shown exactly as written - but compared case-insensitively, or "Boss" and "boss" become
+        // two chips for one idea.
+        private static List<string> SplitTags(string text)
+        {
+            var result = new List<string>();
+            if (string.IsNullOrWhiteSpace(text)) return result;
+
+            foreach (var raw in text.Split(','))
+            {
+                var tag = raw.Trim();
+                if (tag.Length == 0) continue;
+
+                var duplicate = false;
+                foreach (var existing in result)
+                {
+                    if (!string.Equals(existing, tag, System.StringComparison.CurrentCultureIgnoreCase))
+                        continue;
+
+                    duplicate = true;
+                    break;
+                }
+
+                if (!duplicate) result.Add(tag);
+            }
+
+            return result;
+        }
+
+        private void ApplyTags(ChangeEvent<string> e)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            var operation = _operationPool.Get<OpMetaLevelTags>();
+            operation.Init(SplitTags(e.newValue));
+            _levelEditor.Execute(operation, _gameData);
+
+            // Rewritten from what was stored, so the field shows the normalised form rather than
+            // the raw typing - otherwise "a,,b " looks accepted as written.
+            RefreshFields();
+        }
+
         private void RefreshFields()
         {
             if (!_gameData.ValidLevel) return;
@@ -165,6 +218,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelLicense.Bind(meta.LevelLicense);
             _levelAuthors.Bind(meta.LevelAuthors);
 
+            _tags.SetValueWithoutNotify(JoinTags(meta.LevelTags));
             _ageRatingChoices.SetValueWithoutNotify(meta.LevelAgeRating);
             foreach (var (descriptor, toggle) in _descriptorToggles)
                 toggle.SetValueWithoutNotify((meta.LevelContentDescriptors & descriptor) != 0);

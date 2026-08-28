@@ -1,0 +1,37 @@
+/* The error screen's own numbers. It had none - the button row was `flex-direction: row;
+   justify-content: flex-end` inline, which puts four buttons of unbounded width on one line and
+   pushes the first of them off the leading edge as soon as the screen is narrower than their sum.
+
+   `.portrait` is written onto the panel root by OrientationService; see the orientation block in
+   Style.uss.
+
+   This screen is also the one place where the portrait rules matter most and are least likely to be
+   seen: it appears after something already went wrong, so it has to work in a shape nobody tested it
+   in. Hence `wrap` rather than a portrait-only column - the row degrades on its own at any width,
+   and the portrait rule only makes the buttons full-width once it has. */
+
+.error-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.error-btn {
+    min-height: 64px;
+    margin-left: 8px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+    font-size: 26px;
+    white-space: normal;
+}
+
+.portrait .error-buttons {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.portrait .error-btn {
+    width: 100%;
+    margin-left: 0;
+}

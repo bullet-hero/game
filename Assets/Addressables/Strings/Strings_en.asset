@@ -164,7 +164,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 71776582758400
-    m_Localized: Volume
+    m_Localized: Master Audio
     m_Metadata:
       m_Items: []
   - m_Id: 71836657774592
@@ -3636,7 +3636,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378700
-    m_Localized: Play
+    m_Localized: Start
     m_Metadata:
       m_Items: []
   - m_Id: 24195264331378701
@@ -11687,6 +11687,401 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 25993156385300484
     m_Localized: Bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461453307904
+    m_Localized: Auto-Rotate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668032
+    m_Localized: Horizontal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668033
+    m_Localized: Vertical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668034
+    m_Localized: Not Specified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668035
+    m_Localized: Horizontal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668036
+    m_Localized: Vertical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668037
+    m_Localized: Exclusive Fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668038
+    m_Localized: Borderless Window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862336
+    m_Localized: Maximized Window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862337
+    m_Localized: Windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862338
+    m_Localized: Screen Orientation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862339
+    m_Localized: Window Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862340
+    m_Localized: Resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862341
+    m_Localized: Render Scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862342
+    m_Localized: Which way round the device is held. Horizontal and Vertical lock
+      an axis rather than a side, so turning the device over keeps playing. On desktop
+      this reports the shape of the window instead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862343
+    m_Localized: How the window occupies the display. Windowed lets you resize it
+      freely, which also changes the shape the interface lays itself out for. Desktop
+      only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862344
+    m_Localized: Size of the game window in pixels, from the modes this display reports.
+      A resolution taller than it is wide puts the whole interface into its vertical
+      layout. Desktop only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862345
+    m_Localized: How many pixels the game renders before scaling to the window. The
+      interface is drawn at full size either way. Multiplies the scale this device
+      class already ships with. Desktop only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862346
+    m_Localized: '<b>Horizontal</b> and <b>Vertical</b> lock an <b>axis</b>, never
+      a side - turn the device over and the picture turns with it, so either way
+      up plays
+
+
+      <b>Auto-Rotate</b> is no lock at all: the screen follows the
+      device. With a level that states no orientation of its own, you can turn the
+      phone in the middle of a run and the interface and the camera both follow
+
+
+      A
+      level can override this while it plays. Its author composed the content for
+      a frame of a particular shape, so that choice wins for as long as the level
+      is running, and leaving it gives the setting back
+
+
+      On desktop nothing
+      rotates a monitor, so the control is disabled and simply reports the shape
+      of your window - resize it and this follows'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862347
+    m_Localized: 'How the game window occupies the display
+
+
+      <b>Windowed</b>
+      is the one mode you can resize freely, and resizing is what changes the game
+      aspect - drag the window taller than it is wide and the whole interface moves
+      to its vertical layout, exactly as a phone stood upright would
+
+
+      <b>Borderless
+      Window</b> is the default: the display filled, with no mode switch and instant
+      alt-tab. <b>Exclusive Fullscreen</b> hands the display to the game outright,
+      which is marginally faster and slower to leave
+
+
+      A phone has one window
+      and it is the screen, so this does nothing there'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862348
+    m_Localized: 'The size of the game window in pixels, offered from the modes this
+      display actually reports - so nothing here can ask for a mode the monitor cannot
+      show
+
+
+      It is also the desktop way to change orientation: a resolution
+      taller than it is wide puts the interface into the same vertical layout a phone
+      stood upright gets. A monitor cannot be turned from inside the game, so this
+      and the window size are the only levers there are
+
+
+      Left alone, the display
+      own resolution is used'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862349
+    m_Localized: 'How many pixels the game itself renders before the result is scaled
+      to the window
+
+
+      Below 1 the game draws fewer pixels and stretches them
+      up - the single most effective thing to turn down on a weak machine, because
+      fragment cost falls with the <b>square</b> of it. Above 1 it renders larger
+      and shrinks the result, which is supersampling
+
+
+      The interface is drawn
+      into its own full-size target either way, so text and buttons stay sharp whatever
+      this is set to. The number multiplies the scale this device class already ships
+      with rather than replacing it'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862350
+    m_Localized: Orientation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862351
+    m_Localized: 'Which way round this level is meant to be held
+
+
+      <b>Horizontal</b>
+      and <b>Vertical</b> ask the player device to turn to it while the level plays,
+      and outrank whatever the player set. A monitor cannot be turned, so on desktop
+      a vertical level simply plays inside side bars - which is fine, and is what
+      it should look like
+
+
+      <b>Not Specified</b> hands the choice back to the
+      player, and it is a <b>claim about your level</b> rather than a default: it
+      says the composition reads correctly in <b>both</b> shapes. Nothing is reframed,
+      letterboxed or scaled to make that true, so content placed beyond the horizontal
+      edges is off screen in one orientation and visible in the other. Pick it only
+      after looking at the level both ways'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862352
+    m_Localized: Settings Orientation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862353
+    m_Localized: 'Not Specified: this level plays in whichever orientation the player
+      has, and nothing is reframed for it'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26084051520577536
+    m_Localized: Display
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26085495812382720
+    m_Localized: Level Orientation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111340179456
+    m_Localized: Progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122496
+    m_Localized: Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122497
+    m_Localized: Conditions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122498
+    m_Localized: Completed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122499
+    m_Localized: Checkpoint reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122500
+    m_Localized: Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122501
+    m_Localized: Level length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122502
+    m_Localized: Hits taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122503
+    m_Localized: Lives left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122504
+    m_Localized: Longest clean streak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122505
+    m_Localized: Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122506
+    m_Localized: Lives
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122507
+    m_Localized: Bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122508
+    m_Localized: Seed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122509
+    m_Localized: Checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122510
+    m_Localized: These are not measured yet - the rows are here so the numbers have
+      somewhere to land
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363198857216
+    m_Localized: Nothing matches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800256
+    m_Localized: View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800257
+    m_Localized: My Levels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800258
+    m_Localized: Workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800259
+    m_Localized: Built-in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474463137792
+    m_Localized: Unknown length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080832
+    m_Localized: Short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080833
+    m_Localized: Medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080834
+    m_Localized: Long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080835
+    m_Localized: Tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080836
+    m_Localized: 'Tags are your own words, shown exactly as you write them and never
+      translated - they are what a player filters by in the level browser, so a tag
+      only helps if other levels use the same one
+
+
+      Comma-separated. Keep them
+      short and general: a genre, a mood, a mechanic. A tag nobody else will ever
+      type is a tag that filters nothing'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111852437037056
+    m_Localized: Level Tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26113822178664448
+    m_Localized: Meta Level Tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815242162176
+    m_Localized: Who made this level, as its own metadata lists them. The Authors
+      button opens the full list with links
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910912
+    m_Localized: The age rating and the content descriptors the author declared.
+      The developers check neither - a level carries whatever its author wrote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910914
+    m_Localized: How many hits the run survives. Zen never ends the run, and Custom
+      takes any count the slider reaches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910915
+    m_Localized: How fast the level and its music play. Custom takes any speed the
+      slider reaches, not only the three presets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910916
+    m_Localized: The number every random value in the level is drawn from. The same
+      seed plays the same run on any device, and 0 means the level rolls a fresh
+      one each time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138832928768
+    m_Localized: Game Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483200
+    m_Localized: Show Progress Bar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483201
+    m_Localized: The bar along the bottom of the game screen, with a notch for every
+      checkpoint the run can come back to
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483202
+    m_Localized: Whether the run's progress bar is drawn along the bottom of the
+      game screen. Hiding it changes nothing else - the checkpoints it marks go on
+      working
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483203
+    m_Localized: Show Pause Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483204
+    m_Localized: The pause glyph in the corner of the game screen. Hidden it still
+      takes a press in the same place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483205
+    m_Localized: 'Whether the pause glyph is drawn. It is hidden, not removed: the
+      same corner still takes a press, and Escape or a gamepad Back opens the pause
+      window whatever this says'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483206
+    m_Localized: Show Game Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483207
+    m_Localized: The master switch over the two above, and over the on-screen controls
+      with them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483208
+    m_Localized: 'The master switch over the two above, and over the on-screen touch
+      controls with them. Off, the game screen draws nothing at all - which is what
+      a clean recording or a screenshot wants. Nothing stops working: every control
+      stays exactly where it was and still takes a press'
     m_Metadata:
       m_Items: []
   references:

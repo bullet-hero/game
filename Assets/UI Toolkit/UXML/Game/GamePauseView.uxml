@@ -2,45 +2,45 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Game/GameStyle.uss?fileID=7433441132597879392&amp;guid=cdcb618c32557a1468ce001eb2c3ec9b&amp;type=3#GameStyle"/>
     <ui:VisualElement class="safe-area-bleed" name="overlay" style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.2); position: absolute; left: 0; top: 0; right: 0; bottom: 0;"/>
-    <ui:VisualElement name="window-container" class="background bg1" style="flex-grow: 1; position: absolute; width: 600px; height: 500px; left: 50%; right: 50%; top: 50%; bottom: 50%; translate: -50% -50%; max-width: 50%; max-height: 50%; padding-top: 16px; padding-right: 16px; padding-bottom: 16px; padding-left: 16px; justify-content: flex-start;">
-        <ui:Label text="Pause" name="pause-title" class="text1" style="font-size: 65px; -unity-text-align: upper-center;">
+    <ui:VisualElement name="window-container" class="background bg1 pause-window">
+        <ui:Label text="Pause" name="pause-title" class="text1 pause-title">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6761431429120)"/>
             </Bindings>
         </ui:Label>
-        <ui:Button name="close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear" class="btn-icon1" style="position: absolute; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; top: 0; right: 0; width: 50px; aspect-ratio: 1;"/>
-        <ui:VisualElement name="buttons-container" style="flex-grow: 1; justify-content: center;">
-            <ui:Button text="Continue" name="continue" class="btn1">
+        <ui:Button name="close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear" class="btn-icon1 pause-close"/>
+        <ui:VisualElement name="buttons-container" class="pause-buttons">
+            <ui:Button text="Continue" name="continue" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6921142136832)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Restart" name="restart" class="btn1">
+            <ui:Button text="Restart" name="restart" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7155356266496)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" class="btn1">
+            <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499732676608)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Settings" name="settings" class="btn1">
+            <ui:Button text="Settings" name="settings" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7232837644288)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Back to Menu" name="back-to-menu" class="btn1">
+            <ui:Button text="Back to Menu" name="back-to-menu" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264595619840)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Back to Editor" name="back-to-editor" class="btn1">
+            <ui:Button text="Back to Editor" name="back-to-editor" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264595619841)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Exit Game" name="exit-game" class="btn1">
+            <ui:Button text="Exit Game" name="exit-game" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264595619842)"/>
                 </Bindings>

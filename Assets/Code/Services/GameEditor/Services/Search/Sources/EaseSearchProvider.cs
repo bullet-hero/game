@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Threading;
 using BH.Core;
-using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
-using BH.Services.GameEditor.Views.Search;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {

@@ -1,5 +1,6 @@
 ﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorStyle.uss"/>
     <ui:VisualElement name="container" class="bg1 container1 safe-area-bleed" style="flex-grow: 1; padding: 24px;">
         <ui:Label text="Something went wrong" name="message" class="text1 header runtime-text" style="-unity-font-style: bold; font-size: 40px;">
         </ui:Label>
@@ -7,23 +8,23 @@
             <ui:TextField name="report" class="field-description1" multiline="true" style="flex-grow: 1;"/>
         </ui:ScrollView>
         <ui:Label text="" name="status" class="text2"/>
-        <ui:VisualElement style="flex-direction: row; justify-content: flex-end;">
-            <ui:Button text="Copy" name="copy" class="btn1">
+        <ui:VisualElement class="error-buttons">
+            <ui:Button text="Copy" name="copy" class="btn1 error-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264658534401)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Save Report" name="save" class="btn1">
+            <ui:Button text="Save Report" name="save" class="btn1 error-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264658534402)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Open Reports Folder" name="open-reports-folder" class="btn1">
+            <ui:Button text="Open Reports Folder" name="open-reports-folder" class="btn1 error-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264662728704)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Continue" name="continue" class="btn-dangerous1">
+            <ui:Button text="Continue" name="continue" class="btn-dangerous1 error-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264662728705)"/>
                 </Bindings>

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.Shared.Localization;
 using BH.Services.Shared.UI;
@@ -44,6 +45,11 @@ namespace BH.Services.Shared.Utils
         public readonly DropdownField Graphics_FramerateTarget;
         private readonly LocalizedEnumDropdown<FramerateTarget> Graphics_FramerateTarget_Choices;
         public readonly IntegerField Graphics_FixedFramerate;
+        public readonly DropdownField Graphics_WindowMode;
+        private readonly LocalizedEnumDropdown<WindowMode> Graphics_WindowMode_Choices;
+        public readonly DropdownField Graphics_Resolution;
+        private readonly ResolutionDropdown Graphics_Resolution_Choices;
+        public readonly Slider Graphics_RenderScale;
 
         public readonly DropdownField Graphics_AntiAliasing_Type;
         private readonly LocalizedEnumDropdown<AntiAliasingType> Graphics_AntiAliasing_Type_Choices;
@@ -92,6 +98,11 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Interface_OpenMenuOnLose;
         public readonly DropdownField Interface_MenuBackground;
         private readonly LocalizedEnumDropdown<MenuBackgroundKind> Interface_MenuBackground_Choices;
+        public readonly DropdownField Interface_ScreenOrientation;
+        private readonly LocalizedEnumDropdown<ScreenOrientationLock> Interface_ScreenOrientation_Choices;
+        public readonly Toggle Interface_ShowGameProgress;
+        public readonly Toggle Interface_ShowGamePause;
+        public readonly Toggle Interface_ShowGameInterface;
         public readonly Toggle Interface_StatsActive;
         public readonly FloatField Interface_StatsAlignmentX;
         public readonly FloatField Interface_StatsAlignmentY;
@@ -175,6 +186,12 @@ namespace BH.Services.Shared.Utils
             Graphics_FramerateTarget_Choices =
                 new LocalizedEnumDropdown<FramerateTarget>(Graphics_FramerateTarget, text);
             Graphics_FixedFramerate = root.Q<IntegerField>("graphics-fixed-framerate");
+            Graphics_WindowMode = root.Q<DropdownField>("graphics-window-mode");
+            Graphics_WindowMode_Choices =
+                new LocalizedEnumDropdown<WindowMode>(Graphics_WindowMode, text);
+            Graphics_Resolution = root.Q<DropdownField>("graphics-resolution");
+            Graphics_Resolution_Choices = new ResolutionDropdown(Graphics_Resolution);
+            Graphics_RenderScale = root.Q<Slider>("graphics-render-scale");
 
             Graphics_AntiAliasing_Type = root.Q<DropdownField>("graphics-antialiasing-type");
             Graphics_AntiAliasing_Type_Choices =
@@ -229,6 +246,12 @@ namespace BH.Services.Shared.Utils
             Interface_MenuBackground = root.Q<DropdownField>("interface-menu-background");
             Interface_MenuBackground_Choices =
                 new LocalizedEnumDropdown<MenuBackgroundKind>(Interface_MenuBackground, text);
+            Interface_ScreenOrientation = root.Q<DropdownField>("interface-screen-orientation");
+            Interface_ScreenOrientation_Choices =
+                new LocalizedEnumDropdown<ScreenOrientationLock>(Interface_ScreenOrientation, text);
+            Interface_ShowGameProgress = root.Q<Toggle>("interface-show-game-progress");
+            Interface_ShowGamePause = root.Q<Toggle>("interface-show-game-pause");
+            Interface_ShowGameInterface = root.Q<Toggle>("interface-show-game-interface");
             Interface_StatsActive = root.Q<Toggle>("interface-stats-active");
             Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
             Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
@@ -296,6 +319,11 @@ namespace BH.Services.Shared.Utils
             Graphics_FramerateTarget.SubscribeCallbackValue(Graphics_FramerateTarget_Changed, Graphics_FramerateTarget)
                 .AddTo(_disposables);
             Graphics_FixedFramerate.SubscribeCallbackValue(Graphics_FixedFramerate_Changed).AddTo(_disposables);
+            Graphics_WindowMode_Choices.Register().AddTo(_disposables);
+            Graphics_WindowMode_Choices.Value
+                .Subscribe(Graphics_WindowMode_Changed).AddTo(_disposables);
+            Graphics_Resolution.SubscribeCallbackValue(Graphics_Resolution_Changed).AddTo(_disposables);
+            Graphics_RenderScale.SubscribeCallbackValue(Graphics_RenderScale_Changed).AddTo(_disposables);
 
             Graphics_AntiAliasing_Type
                 .SubscribeCallbackValue(Graphics_AntiAliasing_Type_Changed, Graphics_AntiAliasing_Type)
@@ -375,6 +403,15 @@ namespace BH.Services.Shared.Utils
             Interface_MenuBackground_Choices.Register().AddTo(_disposables);
             Interface_MenuBackground_Choices.Value
                 .Subscribe(Interface_MenuBackground_Changed).AddTo(_disposables);
+            Interface_ScreenOrientation_Choices.Register().AddTo(_disposables);
+            Interface_ScreenOrientation_Choices.Value
+                .Subscribe(Interface_ScreenOrientation_Changed).AddTo(_disposables);
+            Interface_ShowGameProgress
+                .SubscribeCallbackValue(Interface_ShowGameProgress_Changed).AddTo(_disposables);
+            Interface_ShowGamePause
+                .SubscribeCallbackValue(Interface_ShowGamePause_Changed).AddTo(_disposables);
+            Interface_ShowGameInterface
+                .SubscribeCallbackValue(Interface_ShowGameInterface_Changed).AddTo(_disposables);
             Interface_StatsActive.SubscribeCallbackValue(Interface_StatsActive_Changed).AddTo(_disposables);
             Interface_StatsAlignmentX.SubscribeCallbackValue(Interface_StatsAlignmentX_Changed).AddTo(_disposables);
             Interface_StatsAlignmentY.SubscribeCallbackValue(Interface_StatsAlignmentY_Changed).AddTo(_disposables);
@@ -485,6 +522,8 @@ namespace BH.Services.Shared.Utils
             Unregister();
             _statsAlignmentPresets.Dispose();
             Interface_MenuBackground_Choices.Dispose();
+            Interface_ScreenOrientation_Choices.Dispose();
+            Graphics_WindowMode_Choices.Dispose();
         }
 
         private void General_ResourceParallelLoadCount_Changed(ChangeEvent<int> e)
@@ -512,9 +551,70 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void Interface_ShowGameProgress_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.ShowGameProgress = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_ShowGamePause_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.ShowGamePause = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_ShowGameInterface_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.ShowGameInterface = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void Interface_MenuBackground_Changed(MenuBackgroundKind value)
         {
             _gameData.Settings.Interface.MenuBackground = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        // Written even on a platform that ignores it: the control is DISABLED there rather than
+        // hidden, so this handler cannot fire, and the stored value stays whatever the same
+        // settings file was given on a phone.
+        // Shows a value the MODEL DOES NOT HOLD, which is why it is a method of its own rather than
+        // part of Push: on a platform that cannot be told which way to be held, the row reports the
+        // window's measured shape instead of the stored setting, and the stored setting must survive
+        // being displaced - it is what the same settings file will mean on a phone.
+        /// <summary> Displays an orientation without writing it. </summary>
+        public void ShowScreenOrientation(ScreenOrientationLock value)
+            => Interface_ScreenOrientation_Choices.SetValueWithoutNotify(value);
+
+        private void Interface_ScreenOrientation_Changed(ScreenOrientationLock value)
+        {
+            _gameData.Settings.Interface.ScreenOrientation = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_WindowMode_Changed(WindowMode value)
+        {
+            _gameData.Settings.Graphics.Display.WindowMode = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_Resolution_Changed(ChangeEvent<string> e)
+        {
+            var display = _gameData.Settings.Graphics.Display;
+            if (!Graphics_Resolution_Choices.TryResolve(e.newValue, out var width, out var height))
+            {
+                width = DisplayGraphicsSettings.NativeResolution;
+                height = DisplayGraphicsSettings.NativeResolution;
+            }
+
+            display.ResolutionWidth = width;
+            display.ResolutionHeight = height;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_RenderScale_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.Graphics.Display.RenderScale = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1040,6 +1140,11 @@ namespace BH.Services.Shared.Utils
 
             Graphics_FramerateTarget.index = (int)_gameData.Settings.Graphics.FramerateTarget;
             Graphics_FixedFramerate.value = _gameData.Settings.Graphics.FixedFramerate;
+            Graphics_WindowMode_Choices.SetValueWithoutNotify(_gameData.Settings.Graphics.Display.WindowMode);
+            Graphics_Resolution_Choices.SetValueWithoutNotify(
+                _gameData.Settings.Graphics.Display.ResolutionWidth,
+                _gameData.Settings.Graphics.Display.ResolutionHeight);
+            Graphics_RenderScale.value = _gameData.Settings.Graphics.Display.RenderScale;
 
             Graphics_AntiAliasing_Type.index =
                 AntiAliasingModeUtils.TypeToIndex(_gameData.Settings.Graphics.AntiAliasing.Type);
@@ -1089,6 +1194,11 @@ namespace BH.Services.Shared.Utils
 
             Interface_OpenMenuOnLose.value = _gameData.Settings.Interface.OpenMenuOnLose;
             Interface_MenuBackground_Choices.SetValueWithoutNotify(_gameData.Settings.Interface.MenuBackground);
+            Interface_ScreenOrientation_Choices.SetValueWithoutNotify(
+                _gameData.Settings.Interface.ScreenOrientation);
+            Interface_ShowGameProgress.value = _gameData.Settings.Interface.ShowGameProgress;
+            Interface_ShowGamePause.value = _gameData.Settings.Interface.ShowGamePause;
+            Interface_ShowGameInterface.value = _gameData.Settings.Interface.ShowGameInterface;
             Interface_StatsActive.value = _gameData.Settings.Interface.StatsActive;
             Interface_StatsAlignmentX.value = _gameData.Settings.Interface.StatsAlignmentX;
             Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;
@@ -1155,6 +1265,7 @@ namespace BH.Services.Shared.Utils
 
             _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)Graphics_FramerateTarget.index;
             _gameData.Settings.Graphics.FixedFramerate = Graphics_FixedFramerate.value;
+            _gameData.Settings.Graphics.Display.RenderScale = Graphics_RenderScale.value;
 
             _gameData.Settings.Graphics.AntiAliasing.Type =
                 AntiAliasingModeUtils.TypeFromIndex(Graphics_AntiAliasing_Type.index);
@@ -1206,6 +1317,9 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch =
                 Graphics_PostProcessing_RenderDigitalGlitch.value;
 
+            _gameData.Settings.Interface.ShowGameProgress = Interface_ShowGameProgress.value;
+            _gameData.Settings.Interface.ShowGamePause = Interface_ShowGamePause.value;
+            _gameData.Settings.Interface.ShowGameInterface = Interface_ShowGameInterface.value;
             _gameData.Settings.Interface.StatsActive = Interface_StatsActive.value;
             _gameData.Settings.Interface.StatsAlignmentX = Interface_StatsAlignmentX.value;
             _gameData.Settings.Interface.StatsAlignmentY = Interface_StatsAlignmentY.value;

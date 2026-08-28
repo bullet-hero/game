@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using BH.Core.Models;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Keybindings;
@@ -11,23 +12,29 @@ namespace BH.Services.Root.Services
     // WHAT A SCREEN OWNS IS ITS LAYER AND NOTHING ELSE. The panel, the safe-area walk and the
     // control core's UI root all belong to `RootScope` now and are set up once per session - this
     // service used to hand each of them the screen's own panel root, because there was one panel per
-    // screen. Two things are still per-screen: which views are registered, and which shortcut
-    // context is live.
+    // screen. Three things are still per-screen: which views are registered, which shortcut context
+    // is live, and which orientation context is - and the last two are pushed the same way for the
+    // same reason, so that between two screens the neutral answer is what is live.
     public class RootChildService : IInitializable, IDisposable
     {
         private readonly ViewLayer _layer;
         private readonly KeybindingsService _keybindings;
         private readonly ControlService _controls;
+        private readonly OrientationService _orientation;
         private readonly ShortcutContext _context;
+        private readonly OrientationContext _orientationContext;
         private readonly IReadOnlyList<View> _views;
 
         public RootChildService(ViewLayer layer, KeybindingsService keybindings,
-            ControlService controls, ShortcutContext context, IReadOnlyList<View> views)
+            ControlService controls, OrientationService orientation, ShortcutContext context,
+            OrientationContext orientationContext, IReadOnlyList<View> views)
         {
             _layer = layer;
             _keybindings = keybindings;
             _controls = controls;
+            _orientation = orientation;
             _context = context;
+            _orientationContext = orientationContext;
             _views = views;
         }
 
@@ -36,6 +43,10 @@ namespace BH.Services.Root.Services
             // Before the views, not after: a view that subscribes to one of its own shortcuts in
             // Initialize must find the dispatcher already pointed at this screen.
             _keybindings.SetContext(_context);
+
+            // Which screen is live decides whose orientation wins: the player's in the shell, the
+            // level author's inside a level, and nobody's in the editor - it is locked horizontal.
+            _orientation.SetContext(_orientationContext);
 
             // THE LAYER, NOT THE PANEL. `ControlPointerGuard` resolves "the one element the game is
             // played through" (the `control-surface` class - the game screen, the editor's viewport)
@@ -59,6 +70,10 @@ namespace BH.Services.Root.Services
             // Back to Global rather than left pointing at a screen that no longer exists: between two
             // screens no screen-specific shortcut may fire.
             _keybindings.SetContext(ShortcutContext.Global);
+
+            // Back to the shell for the same reason: between two screens no level's preference may
+            // still be steering the device.
+            _orientation.SetContext(OrientationContext.Shell);
         }
     }
 }

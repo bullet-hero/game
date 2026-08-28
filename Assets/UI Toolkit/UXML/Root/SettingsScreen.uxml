@@ -1,4 +1,4 @@
-<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsStyle.uss?fileID=7433441132597879392&amp;guid=c30d792a11b944d42893ecf252ef750e&amp;type=3#SettingsStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/ControlsStyle.uss"/>
@@ -8,15 +8,20 @@
     <ui:Template name="ControlsPriorityPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsPriorityPanel.uxml"/>
     <ui:Template name="ControlsUnsupportedPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsUnsupportedPanel.uxml"/>
     <ui:Template name="ControlsDevicePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDevicePanel.uxml"/>
-    <ui:VisualElement name="container" class="bg1 safe-area-bleed" style="flex-grow: 1; flex-direction: row;">
-        <ui:VisualElement style="flex-grow: 1; width: 15%;">
-            <ui:Label text="Settings" name="Label" class="container1 text1" style="-unity-text-align: middle-center; padding-top: 12px; padding-right: 12px; padding-bottom: 12px; padding-left: 12px; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px;">
+    <ui:VisualElement name="container" class="bg1 safe-area-bleed settings-screen">
+        <ui:VisualElement name="header" class="settings-header">
+            <ui:Button text="Back" name="back" class="btn1 settings-back">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74684187537408)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Label text="Settings" name="Label" class="text1 settings-title">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74730647842816)"/>
                 </Bindings>
             </ui:Label>
         </ui:VisualElement>
-        <ui:TabView name="" class="tabview1" style="width: 70%; font-size: 32px;">
+        <ui:TabView name="" class="tabview1 settings-tabs">
             <ui:Tab label="General">
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView name="" class="scrollview1">
@@ -102,9 +107,9 @@
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView class="scrollview1">
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:Slider style="flex-grow: 1;" label="Volume" value="42" high-value="1" name="audio-volume" class="slider1">
+                        <ui:Slider style="flex-grow: 1;" label="Master Audio" value="42" high-value="1" name="audio-volume" class="slider1">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(82245401964544)"/>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71776582758400)"/>
                             </Bindings>
                         </ui:Slider>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-volume" class="hint-btn--field"/>
@@ -112,7 +117,7 @@
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Slider style="flex-grow: 1;" label="Game" value="42" high-value="1" name="audio-game" class="slider1">
                             <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71776582758400)"/>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71836657774592)"/>
                             </Bindings>
                         </ui:Slider>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-game" class="hint-btn--field"/>
@@ -148,6 +153,38 @@
                             </Bindings>
                         </ui:IntegerField>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-fixed-framerate" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Display" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26084051520577536)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Window Mode" name="graphics-window-mode" choices="Exclusive Fullscreen,Borderless Window,Maximized Window,Windowed" index="1" tooltip="How the window occupies the display. Windowed lets you resize it freely, which also changes the shape the interface lays itself out for. Desktop only" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862339)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862343)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-window-mode" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Resolution" name="graphics-resolution" class="dropdown2 runtime-text" tooltip="Size of the game window in pixels, from the modes this display reports. A resolution taller than it is wide puts the whole interface into its vertical layout. Desktop only">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862340)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862344)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-resolution" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Render Scale" name="graphics-render-scale" value="1" low-value="0.5" high-value="2" show-input-field="true" tooltip="How many pixels the game renders before scaling to the window. The interface is drawn at full size either way. Multiplies the scale this device class already ships with. Desktop only" class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862341)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862345)"/>
+                            </Bindings>
+                        </ui:Slider>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-render-scale" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:Label text="Anti Aliasing" name="" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
@@ -469,6 +506,47 @@
                             </Bindings>
                         </ui:DropdownField>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-menu-background" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Screen Orientation" name="interface-screen-orientation" choices="Auto-Rotate,Horizontal,Vertical" index="1" tooltip="Which way round the device is held. Horizontal and Vertical lock an axis rather than a side, so turning the device over keeps playing. On desktop this reports the shape of the window instead" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862338)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862342)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-screen-orientation" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Game Interface" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138832928768)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show Progress Bar" name="interface-show-game-progress" tooltip="The bar along the bottom of the game screen, with a notch for every checkpoint the run can come back to" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483200)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483201)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-progress" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show Pause Button" name="interface-show-game-pause" tooltip="The pause glyph in the corner of the game screen. Hidden it still takes a press in the same place" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483203)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483204)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-pause" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show Game Interface" name="interface-show-game-interface" tooltip="The master switch over the two above, and over the on-screen controls with them" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483206)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26136138866483207)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-interface" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:Label text="Statistics Overlay" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
@@ -913,12 +991,5 @@
                 </Bindings>
             </ui:Tab>
         </ui:TabView>
-        <ui:VisualElement style="flex-grow: 1; width: 15%;">
-            <ui:Button text="Back" name="back" class="btn1" style="margin-top: 6px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px;">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74684187537408)"/>
-                </Bindings>
-            </ui:Button>
-        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -1,0 +1,46 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/SearchStyle.uss"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelBrowserStyle.uss"/>
+    <!-- ONE BROWSER, INSTANCED TWICE - by the menu's LevelsScreen and by the editor's Open Level
+         panel. The two used to be separate near-identical trees whose `search` field was a
+         Debug.Log in both; what differs between the hosts is only what choosing a row does, so
+         only that stayed in the hosts.
+
+         The cells are the editor search's own SearchCell, built in C# and appended to
+         `browser-results` - which is why SearchStyle.uss is linked here: the cell classes live
+         there, and this markup carries none of their look. -->
+    <ui:VisualElement name="browser" class="browser browser--list">
+        <ui:VisualElement name="browser-bar" class="browser-bar">
+            <!-- Whatever the HOST wants on the search line. The menu moves its Back button in
+                 here so the two share one row; the editor leaves it empty, since that panel
+                 already has its own navigation column. An empty element takes no width. -->
+            <ui:VisualElement name="browser-leading" class="browser-leading"/>
+            <ui:TextField label="" placeholder-text="Search..." name="browser-search" class="searchfield1 runtime-text browser-search">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2577801932800)"/>
+                </Bindings>
+            </ui:TextField>
+            <ui:Button text="View" name="browser-layout" class="btn1 browser-layout">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26098363240800256)"/>
+                </Bindings>
+            </ui:Button>
+        </ui:VisualElement>
+        <!-- Chips are built in C# from the sources this build actually has, and the row hides
+             itself when there is only one - a chip that can only be on is not a filter. -->
+        <ui:VisualElement name="browser-sources" class="search-filters-row browser-sources"/>
+        <!-- Built in C# from the tags the listed levels actually carry, so the row appears only
+             once something is tagged and its chips follow what is installed. -->
+        <ui:VisualElement name="browser-tags" class="search-filters-row browser-tags"/>
+        <!-- Fixed, unlike the two above: the four buckets exist whether or not a folder has one
+             of each, and a chip that comes and goes is a control nobody can rely on. -->
+        <ui:VisualElement name="browser-durations" class="search-filters-row browser-durations"/>
+        <ui:ScrollView name="browser-results" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="scrollview1 browser-results"/>
+        <ui:Label text="Nothing matches" name="browser-empty" class="text2 browser-empty">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26098363198857216)"/>
+            </Bindings>
+        </ui:Label>
+    </ui:VisualElement>
+</ui:UXML>

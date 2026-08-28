@@ -3,12 +3,13 @@ using System.Threading;
 using BH.Core;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
-using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views.Search;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {

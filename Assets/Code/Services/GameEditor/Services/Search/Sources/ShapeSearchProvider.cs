@@ -7,10 +7,12 @@ using BH.SDK.Services.Shapes;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
-using BH.Services.GameEditor.Views.Search;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
+using BH.Services.Shared.Search;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {

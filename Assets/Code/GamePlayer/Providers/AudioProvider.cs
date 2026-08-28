@@ -219,6 +219,16 @@ namespace BH.GamePlayer.Providers
         // Dispose so the mute can never leak past the level editor's own lifetime.
         public bool Muted { get; set; }
 
+        // A MULTIPLIER, never a write. What a track plays at is the level's own keyframed
+        // Volume, computed by BuildAudioJob every frame, so the player's setting can only scale
+        // it - assigning it would silently discard authored content. Pushed by Services.Root's
+        // AudioApplier through LevelPlayer.GameVolume; 1 is "the level as authored", which is
+        // what an editor session that never touches settings gets.
+
+        /// <summary> Scales every track's own volume. 1 leaves the level exactly as authored.
+        /// </summary>
+        public float GameVolume { get; set; } = 1f;
+
         // Pitch is deliberately NOT set here: it needs this frame's sync decision, which UpdateSources
         // is the one that has.
         private void UpdateProperties(ref LevelFrameState state)
@@ -304,7 +314,7 @@ namespace BH.GamePlayer.Providers
         // Utils
 
         private float GetVolume(int trackIndex, ref LevelFrameState state) =>
-            Muted ? 0f : state.FrameAudio.Volumes[trackIndex];
+            Muted ? 0f : state.FrameAudio.Volumes[trackIndex] * GameVolume;
 
         private void SetOverrides(AudioMixer mixer, ref AudioProperties properties, FixedBitArray64 enableMask)
         {

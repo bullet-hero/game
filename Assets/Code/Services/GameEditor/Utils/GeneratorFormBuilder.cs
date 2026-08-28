@@ -26,6 +26,7 @@ using UniRx;
 using UnityEngine.UIElements;
 using UnityEngine;
 using BH.Services.Shared.Elements;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Utils
 {

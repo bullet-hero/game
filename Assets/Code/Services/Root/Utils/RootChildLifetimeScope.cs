@@ -1,3 +1,4 @@
+﻿using BH.Core.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared.Keybindings;
 using SimpleUITK;
@@ -30,6 +31,17 @@ namespace BH.Services.Root.Utils
         /// <summary> Which shortcuts this screen answers to, pushed into the app-wide
         /// <see cref="KeybindingsService"/> for as long as the screen is loaded. </summary>
         [SerializeField] private ShortcutContext _shortcutContext;
+
+        // A VIRTUAL PROPERTY RATHER THAN A [SerializeField], unlike the shortcut context above, and
+        // the difference is that there is exactly one correct value per scope CLASS - the editor is
+        // the editor. A serialized field would be a way to get that wrong: an unset enum is 0, so
+        // whichever member sits there would be applied silently to whichever prefab someone forgot,
+        // and it would make this an asset edit on three prefabs that buys nothing. Overridden, it is
+        // compile-checked and greppable, and the value is still STATE pushed at load and reset at
+        // unload rather than a constant anything reads directly.
+
+        /// <summary> Whose orientation preference decides while this screen is loaded. </summary>
+        protected virtual OrientationContext OrientationContext => OrientationContext.Shell;
 
         private ViewLayer _layer;
 
@@ -65,6 +77,7 @@ namespace BH.Services.Root.Utils
 
             builder.Register<RootChildService>(Lifetime.Singleton)
                 .WithParameter(_shortcutContext)
+                .WithParameter(OrientationContext)
                 .AsImplementedInterfaces().AsSelf();
 
             ConfigureChild(builder, _layer);

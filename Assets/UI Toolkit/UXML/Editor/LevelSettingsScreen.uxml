@@ -3,7 +3,12 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsStyle.uss?fileID=7433441132597879392&amp;guid=5eb9b8b7e49ca994ca60807863355fc6&amp;type=3#LevelSettingsStyle"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Utils/RawStyle.uss?fileID=7433441132597879392&amp;guid=50e42ca84401a154cb7113b8a957afa0&amp;type=3#RawStyle"/>
-    <ui:VisualElement name="container" class="bg1 safe-area-bleed" style="flex-grow: 1; flex-direction: row;">
+    <!-- NOT `safe-area-bleed`. The walk stops at the first element it insets, so marking this
+         panel a background made its two children - the navigation column and the view host - each
+         take the inset on ALL FOUR edges: a doubled gutter down the middle where they meet, and a
+         view that stopped short of the panel it lives in on the other three. It is a screen panel
+         rather than a background, so it takes ONE margin as a block and its contents fill it. -->
+    <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
         <ui:VisualElement name="buttons" style="width: 20%;">
             <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced; flex-shrink: 0;">
                 <Bindings>
@@ -297,6 +302,22 @@
                             </Bindings>
                         </ui:Button>
                     </ui:VisualElement>
+                    <ui:Label text="Orientation" class="text1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862350)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement name="core-orientation" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:DropdownField style="flex-grow: 1;" label="Orientation" name="core-orientation-value" choices="Not Specified,Horizontal,Vertical" index="1" class="dropdown2">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26083461486862350)"/>
+                                </Bindings>
+                            </ui:DropdownField>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_level_core-orientation" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:Label text="" name="core-orientation-warning" class="text2 runtime-text warning1" picking-mode="Ignore" style="display: none;"/>
+                    </ui:VisualElement>
                     <ui:Label text="Identity" class="text1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961603)"/>
@@ -510,6 +531,21 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264356544519)"/>
                                 </Bindings>
                             </ui:Toggle>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label text="Tags" class="text1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26111474505080835)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement name="metadata-level-tags" class="inspector-fields" style="flex-grow: 0;">
+                        <ui:VisualElement style="flex-direction: row;">
+                            <!-- Comma-separated free text rather than a chip editor: tags are the
+                                 author's own words and a folder has no vocabulary to pick from, so
+                                 a picker would have nothing to offer. The browser splits and
+                                 trims what is typed here. -->
+                            <ui:TextField style="flex-grow: 1;" name="metadata-level-tags-value" class="field1"/>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_level_metadata-tags" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:Label text="Age Rating" class="text1">
@@ -861,6 +897,11 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_dangerous" class="hint-btn--fill"/>
                 </ui:VisualElement>
+                <!-- EVERYTHING BELOW THE HEADER SCROLLS. This panel is a column of eight rows in a
+                     fixed-height view and it had no scroll at all, so on a short frame the column
+                     simply compressed every row that could shrink - which is what flattened the
+                     Save and Export buttons. A scroll is what an over-full panel is supposed to do. -->
+                <ui:ScrollView vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1;">
                 <ui:Button text="Delete level" name="delete-level-open" class="btn-dangerous1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264402681858)"/>
@@ -953,6 +994,7 @@
                     </ui:Button>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_level-protection" class="hint-btn--fill"/>
                 </ui:VisualElement>
+                </ui:ScrollView>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

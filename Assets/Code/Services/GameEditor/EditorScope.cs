@@ -17,6 +17,7 @@ using BH.Services.GameEditor.Views;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.ViewsUnmanaged.Raw;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
+using BH.Core.Models;
 using BH.Services.Root.Utils;
 using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
@@ -28,6 +29,7 @@ using SimpleUITK;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
+using BH.Services.Shared.Search;
 
 namespace BH.Services.GameEditor
 {
@@ -37,6 +39,12 @@ namespace BH.Services.GameEditor
         [SerializeField] private LevelEditorSettings _levelEditorSettings;
         [SerializeField] private CameraDragViewportSettings _cameraDragViewportSettings;
         [SerializeField] private GameSettings _gameSettings;
+
+        // Locked horizontal, whatever the player set and whatever the open level prefers - including
+        // for the preview player, which runs a level inside this scope. The editor's docked panels
+        // have no vertical layout, and its viewport is a hole in them rather than a letterboxed
+        // frame, so EditorCameraService's full-screen camera assumes a landscape window.
+        protected override OrientationContext OrientationContext => OrientationContext.Editor;
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
         {
@@ -122,6 +130,16 @@ namespace BH.Services.GameEditor
             builder.Register<AudioTrackSearchProvider>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchSourceRegistry>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<SearchIndexService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // The index no longer subscribes to anything itself - that is what let it move into
+            // Services.Shared - so this is what keeps it current against the level being edited,
+            // and the only place a LevelEditorOperation is still read as an invalidation.
+            builder.Register<EditorSearchInvalidator>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // The engine asks for a bound rather than for this asset: EditorSettings.SearchGroup
+            // is the ISearchLimits implementation, and a host with no editor settings supplies
+            // its own.
+            builder.RegisterInstance<ISearchLimits>(_editorSettings.Search);
             builder.Register<SearchService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ReferenceNameService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<FrameSpanContextService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

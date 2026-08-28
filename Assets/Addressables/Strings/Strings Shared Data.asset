@@ -8047,6 +8047,294 @@ MonoBehaviour:
     m_Key: enum_menu-background-kind_bot
     m_Metadata:
       m_Items: []
+  - m_Id: 26083461453307904
+    m_Key: enum_screen-orientation-lock_unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668032
+    m_Key: enum_screen-orientation-lock_horizontal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668033
+    m_Key: enum_screen-orientation-lock_vertical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668034
+    m_Key: enum_level-orientation_not-specified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668035
+    m_Key: enum_level-orientation_horizontal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668036
+    m_Key: enum_level-orientation_vertical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668037
+    m_Key: enum_window-mode_exclusive-full-screen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461482668038
+    m_Key: enum_window-mode_full-screen-window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862336
+    m_Key: enum_window-mode_maximized-window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862337
+    m_Key: enum_window-mode_windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862338
+    m_Key: settings_interface_screen-orientation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862339
+    m_Key: settings_graphics_window-mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862340
+    m_Key: settings_graphics_resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862341
+    m_Key: settings_graphics_render-scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862342
+    m_Key: settings_interface-screen-orientation_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862343
+    m_Key: settings_graphics-window-mode_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862344
+    m_Key: settings_graphics-resolution_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862345
+    m_Key: settings_graphics-render-scale_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862346
+    m_Key: hint_settings_interface-screen-orientation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862347
+    m_Key: hint_settings_graphics-window-mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862348
+    m_Key: hint_settings_graphics-resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862349
+    m_Key: hint_settings_graphics-render-scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862350
+    m_Key: settings_level-settings_core-orientation-value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862351
+    m_Key: hint_level_core-orientation_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862352
+    m_Key: op_level_settings_orientation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26083461486862353
+    m_Key: root_orientation_not-specified-warning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26084051520577536
+    m_Key: settings_graphics_display
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26085495812382720
+    m_Key: hint_level_core-orientation_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111340179456
+    m_Key: game_game-result_section-progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122496
+    m_Key: game_game-result_section-damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122497
+    m_Key: game_game-result_section-conditions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122498
+    m_Key: game_game-result_progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122499
+    m_Key: game_game-result_checkpoint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122500
+    m_Key: game_game-result_time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122501
+    m_Key: game_game-result_length
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122502
+    m_Key: game_game-result_hits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122503
+    m_Key: game_game-result_lives-left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122504
+    m_Key: game_game-result_streak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122505
+    m_Key: game_game-result_speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122506
+    m_Key: game_game-result_lives-mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122507
+    m_Key: game_game-result_bot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122508
+    m_Key: game_game-result_seed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122509
+    m_Key: game_game-result_checkpoints
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26089111382122510
+    m_Key: game_game-result_pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363198857216
+    m_Key: root_level-browser_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800256
+    m_Key: root_level-browser_layout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800257
+    m_Key: root_level-source_local
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800258
+    m_Key: root_level-source_workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26098363240800259
+    m_Key: root_level-source_builtin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474463137792
+    m_Key: root_level-duration_unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080832
+    m_Key: root_level-duration_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080833
+    m_Key: root_level-duration_medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080834
+    m_Key: root_level-duration_long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080835
+    m_Key: root_level-metadata_tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111474505080836
+    m_Key: hint_level_metadata-tags_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26111852437037056
+    m_Key: hint_level_metadata-tags_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26113822178664448
+    m_Key: op_meta_level-tags
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815242162176
+    m_Key: hint_menu_level-authors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910912
+    m_Key: hint_menu_level-rating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910914
+    m_Key: hint_menu_level-lives
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910915
+    m_Key: hint_menu_level-speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26123815279910916
+    m_Key: hint_menu_level-seed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138832928768
+    m_Key: settings_interface_game-hud
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483200
+    m_Key: settings_interface_show-game-progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483201
+    m_Key: settings_interface-show-game-progress_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483202
+    m_Key: hint_settings_interface-show-game-progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483203
+    m_Key: settings_interface_show-game-pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483204
+    m_Key: settings_interface-show-game-pause_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483205
+    m_Key: hint_settings_interface-show-game-pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483206
+    m_Key: settings_interface_show-game-interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483207
+    m_Key: settings_interface-show-game-interface_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26136138866483208
+    m_Key: hint_settings_interface-show-game-interface
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

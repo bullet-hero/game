@@ -26,12 +26,17 @@
    window
    ============================================================ */
 
+/* NEARLY THE WHOLE SCREEN, and that is what the content asks for: a window hint is several
+   paragraphs of rich text, and at 64% of the width it wrapped into a narrow column that scrolled
+   for most of its length. There is nothing behind it worth seeing while it is open - the dim
+   backdrop already says the screen is suspended - so the margin only has to keep the card reading
+   as a card. */
 .hint-window {
     position: absolute;
-    top: 12%;
-    right: 18%;
-    bottom: 12%;
-    left: 18%;
+    top: 6%;
+    right: 8%;
+    bottom: 6%;
+    left: 8%;
 }
 
 .hint-window-title {

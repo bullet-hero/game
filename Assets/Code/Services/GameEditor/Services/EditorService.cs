@@ -5,6 +5,7 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.Shared.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
@@ -418,6 +419,13 @@ namespace BH.Services.GameEditor.Services
                 : null;
 
             // ---- End of the frozen window. Everything below reads the snapshot alone.
+
+            // THE BROWSER CANNOT MEASURE THIS ITSELF. It reads metadata for every level in a
+            // folder and never opens level.json - reading a length from there would be hundreds
+            // of files parsed to draw one filter chip. So the length is denormalised into
+            // metadata on every save, which is the only moment both halves are in hand.
+            meta.LevelDuration = FrameUtils.ToTime(snapshot.Settings.FrameDuration,
+                snapshot.Settings.Framerate);
 
             _levelLoader.ValidateLevelDirectory(levelDirectory);
             await _levelLoader.SaveMetaInfo(levelDirectory, meta, metaFormat, token);

@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using System.Threading;
-using BH.Services.GameEditor.Models.Search;
-using BH.Services.GameEditor.Views.Search;
 using Cysharp.Threading.Tasks;
 using BH.Shared.Localization;
 using VContainer;
+using BH.Services.Shared.Search;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {

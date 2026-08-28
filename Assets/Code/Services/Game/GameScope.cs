@@ -1,6 +1,7 @@
 ﻿using BH.Services.Game.Services;
 using BH.Services.Game.Views;
 using BH.Services.Root.Services;
+using BH.Core.Models;
 using BH.Services.Root.Utils;
 using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
@@ -17,6 +18,12 @@ namespace BH.Services.Game
     public class GameScope : RootChildLifetimeScope
     {
         [SerializeField] private GameSettings _gameSettings;
+
+        // The level being played decides which way the phone is held, falling back to the player's
+        // own setting where the level stated no preference. The pause menu and the result window are
+        // drawn inside this scope and therefore keep the level's orientation, which is right:
+        // rotating the phone because a modal opened would be worse than any layout problem it has.
+        protected override OrientationContext OrientationContext => OrientationContext.Level;
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
         {

@@ -9,16 +9,23 @@ namespace BH.Services.Shared.Controls
     // on purpose: two copies of this arithmetic means a button a player can see but not press, or the
     // reverse, and neither is visible in a screenshot.
     //
-    // Sizes are a fraction of screen HEIGHT rather than of the whole screen, so a control stays the
-    // same physical size on a 21:9 phone as on a 4:3 tablet - a thumb does not grow with the aspect
-    // ratio. Handedness mirrors the whole layout at once (see its own doc comment).
+    // Sizes are a fraction of the screen's SHORT AXIS rather than of the whole screen, so a control
+    // stays the same physical size on a 21:9 phone as on a 4:3 tablet - a thumb does not grow with
+    // the aspect ratio. Handedness mirrors the whole layout at once (see its own doc comment).
+    //
+    // The short axis and not the height, and the difference only appears in portrait: the pixel size
+    // a fraction of the height resolves to is `s * Screen.height`, which is right while the height
+    // IS the short axis and wrong the moment the phone is turned - on 1080x1920 the same control
+    // comes out 1.78x larger than on 1920x1080, and 2.33x on a 9:21 phone. Above 1:1 the factor is
+    // exactly 1, so every landscape shape this has ever shipped for is untouched to the bit, which
+    // is what OnScreenLayoutTests pins with hard-coded rects.
 
     /// <summary>
     /// Placement of the on-screen touch controls, in screen fractions.
     /// </summary>
     public static class OnScreenLayout
     {
-        /// <summary>Gap between a control and the screen edge, as a fraction of screen height.</summary>
+        /// <summary>Gap between a control and the screen edge, as a fraction of the short axis.</summary>
         public const float Margin = 0.04f;
 
         /// <summary>The rect one control occupies, in screen fractions with (0, 0) bottom-left.</summary>
@@ -26,10 +33,16 @@ namespace BH.Services.Shared.Controls
         {
             var safeAspect = math.abs(aspect) > math.EPSILON ? aspect : 1f;
 
-            var height = math.saturate(sizeFraction);
+            // Height-fractions per short-axis-fraction. Exactly 1 above 1:1, so the whole landscape
+            // range this ships for computes what it always did; below it, the height stops being the
+            // axis a thumb is measured against.
+            var shortAxis = math.min(1f, safeAspect);
+
+            var height = math.saturate(sizeFraction) * shortAxis;
             var width = height / safeAspect;
 
-            var marginX = Margin / safeAspect;
+            var marginY = Margin * shortAxis;
+            var marginX = marginY / safeAspect;
             var resolved = Mirror(anchor, handedness);
 
             var x = HorizontalOf(resolved) switch
@@ -40,9 +53,9 @@ namespace BH.Services.Shared.Controls
             };
             var y = VerticalOf(resolved) switch
             {
-                -1 => Margin,
+                -1 => marginY,
                 0 => 0.5f - height * 0.5f,
-                _ => 1f - Margin - height,
+                _ => 1f - marginY - height,
             };
 
             return new Rect(x, y, width, height);

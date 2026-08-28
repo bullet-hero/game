@@ -1,155 +1,169 @@
 ﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelViewStyle.uss?fileID=7433441132597879392&amp;guid=7a3826b17642a154ab3f14efdbaadfd0&amp;type=3#LevelViewStyle"/>
-    <ui:VisualElement name="container" style="flex-grow: 1; top: 10%; right: 10%; bottom: 10%; left: 10%; flex-direction: row; position: absolute;">
-        <ui:VisualElement name="player" class="bg1" style="width: 30%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
-            <ui:ScrollView vertical-scroller-visibility="Auto" name="player-options" horizontal-scroller-visibility="Hidden" class="scrollview1" style="flex-grow: 1;">
-                <ui:VisualElement name="buttons" style="flex-direction: row;">
-                    <ui:Button text="Back" name="back" class="btn1" style="width: 100%; flex-shrink: 1;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2974172049408)"/>
-                        </Bindings>
-                    </ui:Button>
-                    <ui:Button text="Play" name="play" class="btn1" style="flex-shrink: 1; width: 100%;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3013351043072)"/>
-                        </Bindings>
-                    </ui:Button>
-                </ui:VisualElement>
-                <ui:Label text="Level Player Options" name="player-options-text" class="text1" style="font-size: 30px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3077603586048)"/>
-                    </Bindings>
-                </ui:Label>
-                <ui:VisualElement name="life-options" style="flex-grow: 0;">
-                    <ui:Label text="Lifes" name="life-text" class="text1" style="font-size: 22px;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3461780860928)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:ToggleButtonGroup label="" name="life-options" value="0010" class="btngroup1">
-                        <ui:Button name="zen-option" text="Zen" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3526448640000)"/>
-                            </Bindings>
-                        </ui:Button>
-                        <ui:Button name="one-option" text="One Life" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4455948349440)"/>
-                            </Bindings>
-                        </ui:Button>
-                        <ui:Button name="three-option" text="Three Lifes" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4599473238016)"/>
-                            </Bindings>
-                        </ui:Button>
-                        <ui:Button name="custom-option" text="Custom" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5052143497216)"/>
-                            </Bindings>
-                        </ui:Button>
-                    </ui:ToggleButtonGroup>
-                    <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse;"/>
-                </ui:VisualElement>
-                <ui:VisualElement name="speed-options" style="flex-grow: 0;">
-                    <ui:Label text="Speed" name="speed-text" class="text1" style="font-size: 22px;">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145792)"/>
-                        </Bindings>
-                    </ui:Label>
-                    <ui:ToggleButtonGroup label="" name="speed-options" value="0010" class="btngroup1">
-                        <ui:Button name="half-option" text="0.5" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4792373473280)"/>
-                            </Bindings>
-                        </ui:Button>
-                        <ui:Button name="one-option" text="1.0" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4866558128128)"/>
-                            </Bindings>
-                        </ui:Button>
-                        <ui:Button name="two-option" text="2.0" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4897004580864)"/>
-                            </Bindings>
-                        </ui:Button>
-                        <ui:Button name="custom-option" text="Custom" style="width: 25%;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4943531995136)"/>
-                            </Bindings>
-                        </ui:Button>
-                    </ui:ToggleButtonGroup>
-                    <ui:Slider label="1.00" value="1" high-value="2" name="speed-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse;"/>
-                </ui:VisualElement>
-                <ui:VisualElement name="bool-options" style="flex-grow: 0;">
-                    <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5695797194752)"/>
-                        </Bindings>
-                    </ui:Toggle>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:DropdownField style="flex-grow: 1;" label="Bot" name="bot-kind" choices="No Bot,Reflex Bot v1,Warm Bot v1" index="0" class="dropdown2">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5813158014976)"/>
-                            </Bindings>
-                        </ui:DropdownField>
-                        <BH.Services.Shared.Elements.HintWindowButton key="hint_menu_level-bot" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:Label text="" name="bot-warning" class="text2 runtime-text bot-warning" picking-mode="Ignore" style="display: none;"/>
-                </ui:VisualElement>
-                <ui:VisualElement name="seed-options" style="flex-grow: 0;">
-                    <ui:IntegerField label="Player Seed" value="0" name="seed-value" class="field1">
-                        <Bindings>
-                            <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145793)"/>
-                        </Bindings>
-                    </ui:IntegerField>
-                    <ui:VisualElement name="seed-buttons" style="flex-direction: row;">
-                        <ui:Button text="Randomize" name="seed-randomize" class="btn1" style="width: 100%; flex-shrink: 1;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145794)"/>
-                            </Bindings>
-                        </ui:Button>
-                        <ui:Button text="Clear" name="seed-clear" class="btn1" style="width: 100%; flex-shrink: 1;">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145795)"/>
-                            </Bindings>
-                        </ui:Button>
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:Label text="Info" name="rating-header" class="text1" style="font-size: 30px; margin-top: 8px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145796)"/>
-                    </Bindings>
-                </ui:Label>
-                <ui:VisualElement name="rating-container" style="flex-direction: row; align-items: center; flex-grow: 0;">
-                    <ui:Label text="Not rated" name="age-rating" class="text1 runtime-text" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;">
-                    </ui:Label>
-                    <ui:Label text="" name="content-descriptors" class="text1" style="font-size: 26px; flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
-                </ui:VisualElement>
-                <ui:Button text="Authors" name="authors" class="btn1" style="width: 100%; margin-top: 8px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145798)"/>
-                    </Bindings>
-                </ui:Button>
-                <ui:Button text="Licenses" name="licenses" class="btn1" style="width: 100%;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145799)"/>
-                    </Bindings>
-                </ui:Button>
-            </ui:ScrollView>
+    <ui:VisualElement name="container" class="level-view">
+        <ui:VisualElement name="header" class="level-header">
+            <ui:Button text="Back" name="back" class="btn1 level-back">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2974172049408)"/>
+                </Bindings>
+            </ui:Button>
+            <ui:Label class="runtime-text level-title" text="Label" name="name"/>
         </ui:VisualElement>
-        <ui:VisualElement name="info" style="flex-grow: 1; width: 70%;">
-            <ui:VisualElement name="core-container" style="flex-grow: 1; height: 100%; flex-direction: row; width: 100%;">
-                <ui:Image name="logo" style="aspect-ratio: 1; flex-grow: 0;"/>
-                <ui:VisualElement name="text-container" style="flex-grow: 1; flex-shrink: 1;">
-                    <ui:Label class="runtime-text" text="Label" name="name" style="font-size: 60px; white-space: normal;">
-                    </ui:Label>
-                    <ui:Label class="runtime-text" text="Description" name="description" style="flex-grow: 1; font-size: 30px; white-space: normal;">
-                    </ui:Label>
+        <ui:VisualElement name="body" class="level-body">
+            <ui:VisualElement name="hero" class="level-hero">
+                <!-- THE COVER AND THE FACTS SHARE A ROW, and the row is half the hero - the other
+                     half is the description. The picture is sized by that half's HEIGHT and kept
+                     square, so it can never take the room the two facts beside it need, and a level
+                     with no cover at all simply hides it (LevelView) and leaves them where they
+                     were. The full author list with its urls is still behind the Authors button;
+                     this line is who made it, said where a player is deciding whether to play it. -->
+                <ui:VisualElement name="hero-top" class="level-hero-top">
+                    <ui:Image name="logo" class="level-logo"/>
+                    <ui:VisualElement name="hero-facts" class="level-hero-facts">
+                        <ui:VisualElement class="level-hero-row">
+                            <ui:Label text="" name="authors-line" class="text2 runtime-text level-authors-line"/>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-authors" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="rating-container" class="level-hero-row">
+                            <ui:Label text="Not rated" name="age-rating" class="text1 runtime-text" style="font-size: 32px; -unity-font-style: bold; margin-right: 12px;"/>
+                            <ui:Label text="" name="content-descriptors" class="text1" style="font-size: 26px; flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-rating" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:ScrollView name="description-scroll" class="scrollview1 level-description">
+                    <ui:Label class="runtime-text level-description-text" text="Description" name="description"/>
+                </ui:ScrollView>
+                <ui:VisualElement name="hero-buttons" class="level-hero-buttons">
+                    <ui:Button text="Authors" name="authors" class="btn1 level-hero-btn">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145798)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Licenses" name="licenses" class="btn1 level-hero-btn">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145799)"/>
+                        </Bindings>
+                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="additional-container" style="flex-grow: 1; height: 100%;"/>
+            <ui:VisualElement name="player" class="bg1 level-player">
+                <ui:ScrollView vertical-scroller-visibility="Auto" name="player-options" horizontal-scroller-visibility="Hidden" class="scrollview1 level-player-scroll">
+                    <ui:VisualElement name="life-options" style="flex-grow: 0;">
+                    <ui:VisualElement class="level-option-row">
+                    <ui:Label text="Lifes" name="life-text" class="text1" style="flex-grow: 1;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3461780860928)"/>
+                    </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-lives" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:ToggleButtonGroup label="" name="life-options" value="0010" class="btngroup1">
+                    <ui:Button name="zen-option" text="Zen" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3526448640000)"/>
+                    </Bindings>
+                    </ui:Button>
+                    <ui:Button name="one-option" text="One Life" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4455948349440)"/>
+                    </Bindings>
+                    </ui:Button>
+                    <ui:Button name="three-option" text="Three Lifes" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4599473238016)"/>
+                    </Bindings>
+                    </ui:Button>
+                    <ui:Button name="custom-option" text="Custom" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5052143497216)"/>
+                    </Bindings>
+                    </ui:Button>
+                    </ui:ToggleButtonGroup>
+                    <ui:SliderInt label="1" value="1" high-value="16" name="life-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="speed-options" style="flex-grow: 0;">
+                    <ui:VisualElement class="level-option-row">
+                    <ui:Label text="Speed" name="speed-text" class="text1" style="flex-grow: 1;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145792)"/>
+                    </Bindings>
+                    </ui:Label>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-speed" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:ToggleButtonGroup label="" name="speed-options" value="0010" class="btngroup1">
+                    <ui:Button name="half-option" text="0.5" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4792373473280)"/>
+                    </Bindings>
+                    </ui:Button>
+                    <ui:Button name="one-option" text="1.0" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4866558128128)"/>
+                    </Bindings>
+                    </ui:Button>
+                    <ui:Button name="two-option" text="2.0" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4897004580864)"/>
+                    </Bindings>
+                    </ui:Button>
+                    <ui:Button name="custom-option" text="Custom" style="width: 25%;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(4943531995136)"/>
+                    </Bindings>
+                    </ui:Button>
+                    </ui:ToggleButtonGroup>
+                    <ui:Slider label="1.00" value="1" high-value="2" name="speed-slider" class="slider1 slider-readout1" style="flex-direction: row-reverse;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="bool-options" style="flex-grow: 0;">
+                    <ui:Toggle text="Checkpoints" name="checkpoints-toggle" class="toggle1">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5695797194752)"/>
+                    </Bindings>
+                    </ui:Toggle>
+                    <ui:VisualElement style="flex-direction: row;">
+                    <ui:DropdownField style="flex-grow: 1;" label="Bot" name="bot-kind" choices="No Bot,Reflex Bot v1,Warm Bot v1" index="0" class="dropdown2">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(5813158014976)"/>
+                    </Bindings>
+                    </ui:DropdownField>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_menu_level-bot" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="" name="bot-warning" class="text2 runtime-text bot-warning" picking-mode="Ignore" style="display: none;"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="seed-options" style="flex-grow: 0;">
+                    <ui:VisualElement class="level-option-row">
+                    <ui:IntegerField label="Player Seed" value="0" name="seed-value" class="field1" style="flex-grow: 1;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145793)"/>
+                    </Bindings>
+                    </ui:IntegerField>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-seed" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="seed-buttons" style="flex-direction: row;">
+                    <ui:Button text="Randomize" name="seed-randomize" class="btn1" style="width: 100%; flex-shrink: 1;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145794)"/>
+                    </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Clear" name="seed-clear" class="btn1" style="width: 100%; flex-shrink: 1;">
+                    <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145795)"/>
+                    </Bindings>
+                    </ui:Button>
+                    </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
         </ui:VisualElement>
+        <!-- PINNED, and outside the scroll on purpose: the one thing this screen exists to do must
+             not be something a player has to scroll to find. -->
+        <ui:Button text="Play" name="play" class="btn1 level-play">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3013351043072)"/>
+            </Bindings>
+        </ui:Button>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">

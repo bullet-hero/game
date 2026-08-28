@@ -35,7 +35,7 @@ namespace BH.Services.Root.Services
     // or the context menu's backdrop, which places its menu with `style.left` from a pointer position.
     //
     // Neither class needs a stylesheet entry - both are read through `ClassListContains`, never
-    // matched by USS, and `Style.uss` is not ours to edit anyway.
+    // matched by USS - unlike the orientation classes, which do need stylesheet entries.
     //
     // One thing an INSET element must not do is size itself with `width: 100%`: a percentage resolves
     // against the parent, so the margin moves it without shrinking it and it overhangs by the inset.

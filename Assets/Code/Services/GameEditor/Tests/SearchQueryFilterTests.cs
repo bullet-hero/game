@@ -1,6 +1,7 @@
 using BH.SDK.Models.Primitives;
-using BH.Services.GameEditor.Models.Search;
 using NUnit.Framework;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Search.Utils;
 
 namespace BH.Services.GameEditor.Tests
 {

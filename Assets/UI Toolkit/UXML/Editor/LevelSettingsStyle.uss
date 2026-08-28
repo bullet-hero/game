@@ -56,3 +56,32 @@
     color: var(--color-foreground1);
     -unity-text-align: middle-right;
 }
+
+
+/* ============================================================
+   a button never flattens
+   ============================================================ */
+
+/* WHAT SQUASHED THEM: a flex item's minimum size in Yoga is zero, not its content, so a COLUMN with
+   more in it than fits does not overflow or scroll - it compresses every child that can shrink, and
+   a button is the child where that is impossible to miss. It reads as a rendering fault rather than
+   as a full panel, which is exactly why it was reported as one.
+
+   Scoped to columns, and only to columns, because `flex-shrink` acts on the parent's MAIN axis: the
+   same declaration on a button sitting in a ROW would stop it narrowing, and 46 buttons in this
+   project grow inside a row without saying anything about shrinking. A ScrollView's content
+   container is always a column, and so are these two panels, so every selector below is safe by
+   construction - and a button that may give way still says `flex-shrink: 1` inline, which wins.
+
+   The cure for an over-full column is the scroll it should have had; this is the guarantee that
+   nothing flattens while it gets one. */
+.unity-scroll-view__content-container > .btn1,
+.unity-scroll-view__content-container > .btn-check1,
+.unity-scroll-view__content-container > .btn-dangerous1,
+.unity-scroll-view__content-container > .btn-check-dangerous1,
+#buttons > .btn-check1,
+#buttons > .btn-check-dangerous1,
+#bottom-container > .btn1,
+#bottom-container > .btn-dangerous1 {
+    flex-shrink: 0;
+}

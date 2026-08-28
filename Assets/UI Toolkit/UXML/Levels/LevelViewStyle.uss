@@ -1,3 +1,16 @@
+/* WHAT THIS REPLACED: an absolutely positioned container at `inset: 10%` holding a `row` split
+   30/70, where the left 30% was a scroll of every launch option and the right 70% was a cover, a
+   title and a description with an empty `additional-container` under them taking half the height.
+   The frame stays where it was - the 10% inset is this screen's look and the author kept it - but
+   the split inside it does not survive a portrait phone, and the empty half did not earn its space
+   in landscape either.
+
+   The shape now is a header, a body, and a pinned Play button. The body is the only part that
+   flips: two columns in landscape, two stacked blocks in portrait.
+
+   `.portrait` is written onto the panel root by OrientationService - see the orientation block in
+   Style.uss. */
+
 :root {
 
 }
@@ -12,4 +25,267 @@
 .unity-toggle__text {
     margin: 4px;
     padding: 4px;
+}
+
+/* ============================================================
+   frame
+   ============================================================ */
+
+/* THE WHOLE SAFE AREA, not a 10% card inside it. The inset frame was kept from the old layout on
+   the grounds that it was this screen's look, and it cost a fifth of every axis to draw nothing:
+   on a phone that is most of the room the description and the launch options were fighting over.
+   The four zeros are what let SafeAreaService be the only thing deciding where this screen stops -
+   it writes a margin onto this element, so the card now ends exactly at the cutout and nowhere
+   short of it. */
+.level-view {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    flex-direction: column;
+}
+
+.level-header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.level-back {
+    min-width: 160px;
+    min-height: 64px;
+    margin: 0;
+    margin-right: 12px;
+}
+
+/* The level's name is the header, so it takes the type scale a screen title takes rather than the
+   60px it used to sit at inside the body - at 60px a long name wrapped to three lines and pushed
+   the cover off the screen. */
+.level-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    color: var(--color-foreground3);
+    background-color: var(--color-background-plate);
+    border-radius: var(--radius-panel);
+    font-size: 44px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    white-space: normal;
+    text-overflow: ellipsis;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-right: 16px;
+    padding-left: 16px;
+}
+
+.level-body {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+/* ============================================================
+   hero
+   ============================================================ */
+
+/* A PLATE, NOT A PANEL. Everything in this column - the name line, the rating, the description -
+   is `runtime-text` filled from the level's own metadata, and it is drawn straight over whatever
+   the menu background is playing. Without a ground it was light type on a moving picture; with
+   `.bg1` it would be an opaque box over the thing it is there to sit on. --color-background-plate
+   is the rung between the two. */
+.level-hero {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    background-color: var(--color-background-plate);
+    border-radius: var(--radius-panel);
+    padding: 12px;
+    margin-right: 12px;
+}
+
+/* HALF THE HERO, and the description gets the other half - two `flex-basis: 0` siblings each with
+   `flex-grow: 1`, which is the only way to say "these two split what there is" without naming a
+   percentage that stops being true the moment the window changes shape. `min-height: 0` on both is
+   what lets them actually shrink: a flex item's default minimum is its content, so without it the
+   description pushes the split apart instead of scrolling. */
+.level-hero-top {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+    margin-bottom: 8px;
+}
+
+/* SIZED BY HEIGHT, NOT BY A FIXED SQUARE. The cover fills its half of the hero vertically and takes
+   its width from that, so it grows with the window instead of sitting at 240px on a 4K monitor -
+   and because the width FOLLOWS the height, it can never eat the column beside it. The cap is what
+   guarantees that on a very short, very wide frame: the facts keep at least half the row.
+
+   LevelView hides it outright when the level carries no cover, which is why nothing here reserves
+   its space - the facts then start at the left edge and the description keeps its half. */
+.level-logo {
+    height: 100%;
+    width: auto;
+    aspect-ratio: 1;
+    max-width: 50%;
+    flex-shrink: 0;
+    border-radius: var(--radius-panel);
+    margin-right: 12px;
+}
+
+/* The authors line and the rating, stacked beside the cover and top-aligned - they are two short
+   rows and must not be centred against a picture several times their height. */
+.level-hero-facts {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    justify-content: flex-start;
+}
+
+/* ONE LINE, ellipsised. Who made a level is a fact a player wants while deciding, and a modal is
+   not where a fact that short belongs - the modal is still there for the full list and the urls. */
+/* A ROW WITH A `?` ON IT, and every one of these needs the same two rules: the content grows and
+   may shrink to nothing, the button never does. Without `min-width: 0` a nowrap label has no
+   definite width to ellipsize against and pushes the button off the row instead - the same trap
+   SearchStyle.uss records for its own meta row. */
+.level-hero-row,
+.level-option-row {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.level-authors-line {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 22px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-bottom: 4px;
+    opacity: 0.85;
+}
+
+.level-description {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+/* `runtime-text` is a marker for the localization audit and carries no style at all, so a label
+   wearing only that class takes the built-in theme's colour - which is dark, and unreadable on
+   every ground in this project. Both labels this screen fills from the level therefore name their
+   own colour; the same is true of `.level-title` above. */
+.level-description-text {
+    color: var(--color-foreground3);
+    font-size: 26px;
+    white-space: normal;
+}
+
+.level-hero-buttons {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.level-hero-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 56px;
+    margin: 4px;
+    font-size: 24px;
+}
+
+/* ============================================================
+   launch panel
+   ============================================================ */
+
+.level-player {
+    flex-shrink: 0;
+    width: 42%;
+    padding: 10px;
+}
+
+.level-player-scroll {
+    flex-grow: 1;
+}
+
+/* THE PRESET SEGMENTS ARE A TAP TARGET, and `.btngroup1` sets neither a font size nor a height
+   worth pressing - it is tuned for the editor, where a group of icons sits in a toolbar. Here the
+   segments carry words ("Zen", "One Life") that a player reads once and presses with a thumb, so
+   they take the shared text rung like every other piece of text on this panel and a height to
+   match. Scoped to this panel: the editor's own groups are unchanged. */
+.level-player .btngroup1 .unity-button-group__button {
+    min-height: 72px;
+    font-size: var(--size-text-min);
+}
+
+/* ============================================================
+   play
+   ============================================================ */
+
+/* THE ONE THING THIS SCREEN EXISTS TO DO, so it is outside the scroll and full width. It used to be
+   one of two buttons at the top of the options column, above a scroll that could push it out of
+   sight on a short window. */
+.level-play {
+    flex-shrink: 0;
+    min-height: 88px;
+    margin: 0;
+    margin-top: 10px;
+    font-size: 40px;
+    -unity-font-style: bold;
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+.portrait .level-body {
+    flex-direction: column;
+}
+
+.portrait .level-title {
+    font-size: 32px;
+}
+
+.portrait .level-hero {
+    flex-grow: 0;
+    flex-basis: auto;
+    margin-right: 0;
+    margin-bottom: 10px;
+}
+
+/* In portrait the hero is content-sized rather than half the screen - the launch options below it
+   are what the player came for - so the two halves are given a height instead of splitting one.
+   The cover is still sized by that height and still square. */
+.portrait .level-hero-top {
+    flex-grow: 0;
+    flex-basis: auto;
+    height: 180px;
+}
+
+.portrait .level-logo {
+    max-width: 40%;
+}
+
+.portrait .level-description {
+    flex-grow: 0;
+    flex-basis: auto;
+    max-height: 180px;
+}
+
+.portrait .level-player {
+    width: 100%;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.portrait .level-play {
+    min-height: 80px;
+    font-size: 34px;
 }

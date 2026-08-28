@@ -18,3 +18,255 @@
     background-color: var(--color-foreground3);
     opacity: 1;
 }
+
+/* ============================================================
+   result screen
+   ============================================================ */
+
+/* WHAT THIS REPLACED, because the same shape is still on other screens: the panel was `height: 80%`
+   holding one 25%-wide label, and the buttons were a `row-reverse` of SIX buttons each `width: 33%`
+   - three of which are always `display: none`, so it looked like three and added up to 198%. A
+   percentage width in a row whose membership changes at runtime cannot be right at both counts.
+
+   Now the buttons are a wrap row that becomes a column in portrait, and they size themselves. The
+   panel above them is a scrolling stack, because the statistics blocks are taller than a phone.
+
+   `.portrait` is written onto the panel root by OrientationService - see the orientation block in
+   Style.uss. */
+
+.result-panel {
+    flex-grow: 1;
+    align-self: center;
+    width: 720px;
+    max-width: 92%;
+    padding: 16px;
+}
+
+.result-status {
+    flex-shrink: 0;
+    font-size: 72px;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.result-stats {
+    flex-grow: 1;
+    margin-top: 12px;
+}
+
+.result-group {
+    margin-bottom: 16px;
+}
+
+.result-group-title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+
+/* The label takes the space and the value sits against the trailing edge, so a column of values
+   lines up without either side being given a percentage that only works at one width. */
+.result-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+}
+
+.result-row-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 24px;
+    white-space: normal;
+}
+
+.result-row-value {
+    flex-shrink: 0;
+    font-size: 26px;
+    -unity-text-align: middle-right;
+    margin-left: 16px;
+}
+
+/* Says why every value is a dash. Muted rather than warning-coloured: nothing is wrong, the numbers
+   simply do not exist yet. */
+.result-pending {
+    font-size: 20px;
+    -unity-font-style: italic;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    margin-top: 8px;
+    opacity: 0.7;
+}
+
+/* `wrap` rather than a fixed count, because how many buttons are shown depends on where the run was
+   launched from - three of the six are display:none at any one time. */
+.result-buttons {
+    flex-shrink: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    align-self: center;
+    width: 92%;
+    max-width: 1100px;
+    padding-bottom: 8px;
+}
+
+.result-btn {
+    min-width: 300px;
+    min-height: 72px;
+    margin: 8px;
+    padding: 8px;
+    font-size: 32px;
+    white-space: normal;
+}
+
+.portrait .result-panel {
+    width: 96%;
+    max-width: 96%;
+}
+
+.portrait .result-status {
+    font-size: 52px;
+}
+
+.portrait .result-buttons {
+    flex-direction: column;
+    width: 96%;
+}
+
+.portrait .result-btn {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 6px;
+    margin-bottom: 6px;
+    font-size: 28px;
+}
+
+/* ============================================================
+   pause window
+   ============================================================ */
+
+/* Centred and CAPPED rather than `600x500px` with `max-width/height: 50%`: half of a 9:21 phone's
+   height is still a very tall box, and half its width is not enough for "Restart from Checkpoint".
+   The window is the size the content needs until the screen is smaller than that. */
+.pause-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+
+    width: 640px;
+    max-width: 92%;
+    max-height: 86%;
+
+    padding: 16px;
+    justify-content: flex-start;
+}
+
+.pause-title {
+    flex-shrink: 0;
+    font-size: 65px;
+    -unity-text-align: upper-center;
+    white-space: normal;
+}
+
+.pause-buttons {
+    flex-grow: 1;
+    justify-content: center;
+}
+
+.pause-btn {
+    min-height: 72px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+    font-size: 30px;
+    white-space: normal;
+}
+
+.pause-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 56px;
+    height: 56px;
+    padding: 14px;
+    margin: 0;
+}
+
+.portrait .pause-window {
+    width: 92%;
+}
+
+.portrait .pause-title {
+    font-size: 48px;
+}
+
+/* ============================================================
+   HUD
+   ============================================================ */
+
+/* The progress bar was `left: 25%; right: 25%` - half the screen. That is a readable length across a
+   landscape phone and a stub across a portrait one, where the same 50% is a much shorter physical
+   distance and the checkpoint notches on it stop being distinguishable. Portrait widens it. */
+.hud-progress {
+    position: absolute;
+    left: 25%;
+    right: 25%;
+    top: auto;
+    bottom: 0;
+    height: 12px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    background-color: rgb(94, 94, 94);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.portrait .hud-progress {
+    left: 8%;
+    right: 8%;
+    height: 16px;
+    bottom: 8px;
+}
+
+/* Bigger in portrait for the same reason the progress bar is wider - it is a touch target on a
+   screen held in one hand, and the corner it sits in is the hardest one to reach. */
+/* `border-width: 0` because this Button wears NO button class - it is a bare glyph over the game,
+   so it takes the built-in theme's own Button rule, and that rule draws a border. Clearing the
+   background without clearing the border left exactly one visible line boxing the tap area. */
+.hud-pause {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    aspect-ratio: 1;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    opacity: 0.25;
+}
+
+.portrait .hud-pause {
+    width: 72px;
+    padding: 12px;
+    opacity: 0.35;
+}
+
+/* HIDDEN, NOT REMOVED - and that is the setting's own promise rather than a shortcut. `display` and
+   `visibility` both stop an element being picked, so either would take the pause button away with
+   its picture; at zero opacity the press still lands exactly where it always did. GameView toggles
+   this class from UserSettings.Interface, which is why it is a class and not an inline style: the
+   pause button already carries a resting opacity of its own, and an inline write would replace it
+   rather than override it for the hidden state alone.
+
+   The `.portrait` twin exists to beat `.portrait .hud-pause` on specificity - a bare class is
+   (0,1,0) and would lose to it. Both selectors sit AFTER every rule they have to win against. */
+.hud-hidden,
+.portrait .hud-hidden {
+    opacity: 0;
+}

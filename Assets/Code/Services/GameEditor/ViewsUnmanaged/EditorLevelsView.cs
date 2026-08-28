@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using BH.Core.Extensions;
 using BH.Core.Models;
+using BH.Shared.Localization;
+using BH.Services.Shared.Levels;
+using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
@@ -18,12 +20,17 @@ using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
-using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
+    // THE SAME BROWSER THE MENU SHOWS. This used to be a near-identical copy of LevelsView -
+    // same element names, same LevelPreview template, same `search` field whose handler was a
+    // Debug.Log in both - and now both instance one LevelBrowser.uxml and drive one
+    // LevelBrowserView. What is left here is what genuinely differed: the busy gate, the
+    // unsaved-changes guard, and what choosing a row MEANS (open it for editing).
+
     public class EditorLevelsView : View, ITickable
     {
         private readonly GameData _gameData;
@@ -42,16 +49,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly AsyncRunner _levelsExplorerFetchRunner;
         private readonly AsyncRunner<LevelMetaInfo> _loadLevelRunner;
 
-        private readonly TextField _search;
         private readonly LoadingImageView _loadingImageView;
-        private readonly ListView _listView;
+        private readonly LevelBrowserView _browser;
+        private readonly OrientationService _orientation;
+        private readonly IReadOnlyList<ILevelSource> _sources;
 
         private readonly CompositeDisposable _disposables;
 
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
             LevelProtectionService protection, LocalizationService localization, BusyGateService busy,
-            UnsavedChangesGuard unsavedChanges, VisualElement root)
+            UnsavedChangesGuard unsavedChanges, ILocalizedText text, OrientationService orientation,
+            IReadOnlyList<ILevelSource> sources, VisualElement root)
             : base(root)
         {
             _busy = busy;
@@ -69,47 +78,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelsExplorerFetchRunner = new AsyncRunner(levelsExplorer.Fetch);
             _loadLevelRunner = new AsyncRunner<LevelMetaInfo>(LoadLevel);
 
-            _search = Root.Q<TextField>("search");
+            _orientation = orientation;
+            _sources = sources;
+
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
-            _listView = Root.Q<ListView>("content");
+            _browser = new LevelBrowserView(root.Q("level-browser"), text, localization);
 
-            _listView.makeItem = MakeItem;
-            _listView.bindItem = BindItem;
-            _listView.itemsSource = _levelsCache.List;
-            _listView.selectionType = SelectionType.Single;
-            _listView.itemsChosen += ListViewOnItemsChosen;
-
-            _disposables = new CompositeDisposable(4);
+            _disposables = new CompositeDisposable(6);
         }
 
-        private VisualElement MakeItem() => _editorSettings.Templates.LevelPreview.Instantiate();
-
-        private void BindItem(VisualElement element, int index)
-        {
-            var logo = element.Q<Image>("logo");
-            var label = element.Q<Label>("label");
-            var description = element.Q<Label>("description");
-
-            var info = _levelsCache.List[index];
-            logo.image = info.Logo;
-            label.text = _localization.Resolve(info.Meta.LevelName);
-            description.text = _localization.Resolve(info.Meta.LevelDescription);
-
-            // A glyph rather than a word: metadata is never encrypted, so the card is complete
-            // either way, and this only says which of them will ask for something.
-            element.Q<Label>("lock").text = info.LevelProtected ? LockGlyph : string.Empty;
-        }
-
-        private void ListViewOnItemsChosen(IEnumerable<object> selectedItems)
-        {
-            var item = selectedItems.FirstOrDefault(obj => obj is LevelMetaInfo info && info.IsValid());
-            if (item == null) return;
-
-            var info = (LevelMetaInfo)item;
-            _loadLevelRunner.CallAsync(info);
-        }
-
-        private const string LockGlyph = "🔒";
 
         // ASKED BEFORE THE LOAD, NEVER DURING IT: the passphrase is cached first, so everything
         // downstream opens the level without knowing it was protected. A declined prompt leaves the
@@ -159,20 +136,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _loadingImageView.Show();
             else _loadingImageView.Hide();
 
-            _listView.RefreshItems();
+            RefreshBrowser();
         }
+
+        private void RefreshBrowser()
+            => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf);
 
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _search.SubscribeCallbackValue(SearchTextChanged).AddTo(_disposables);
+
+            var ids = new List<string>(_sources.Count);
+            foreach (var source in _sources) ids.Add(source.Id);
+            _browser.Register(ids).AddTo(_disposables);
+
+            _browser.RefreshRequested += RefreshBrowser;
+            _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
+            _orientation.PortraitChanged.Subscribe(_browser.SetPortrait).AddTo(_disposables);
 
             // The browser has no button to grey out - a level is opened by choosing a ROW - so the
-            // whole list is what follows the busy slot. `EditorService.LoadLevelAsync` already refuses
-            // while something else is writing, but a refusal the author cannot see reads as a browser
-            // that stopped working.
-            _busy.Changed.Subscribe(busy => _listView.SetEnabled(!busy)).AddTo(_disposables);
-            _listView.SetEnabled(!_busy.IsBusy);
+            // whole browser is what follows the busy slot. `EditorService.LoadLevelAsync` already
+            // refuses while something else is writing, but a refusal the author cannot see reads as
+            // a browser that stopped working.
+            _busy.Changed.Subscribe(busy => Root.SetEnabled(!busy)).AddTo(_disposables);
+            Root.SetEnabled(!_busy.IsBusy);
 
             _levelsCache.EntriesUpdated.Subscribe(_ => LevelsCacheOnEntriesUpdated()).AddTo(_disposables);
 
@@ -183,6 +170,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
+
+            _browser.RefreshRequested -= RefreshBrowser;
+            _browser.Dispose();
             _passphrase.Dispose();
             _disposables.Dispose();
         }
@@ -197,6 +187,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.ShowImpl();
 
+            _browser.SetPortrait(_orientation.IsPortrait);
             _levelsExplorerFetchRunner.CallAsync();
         }
 
@@ -206,11 +197,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _loadingImageView.Hide();
             _levelsExplorerFetchRunner.Cancel();
             _levelsCache.Clear(_gameData.MetaInfo);
-        }
-
-        private void SearchTextChanged(ChangeEvent<string> e)
-        {
-            Debug.Log($"Search text: {e.newValue}");
         }
     }
 }

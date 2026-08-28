@@ -22,6 +22,7 @@ using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Inspector
 {

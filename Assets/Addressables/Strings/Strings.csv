@@ -40,7 +40,7 @@
 "settings_controls_title",82217228824576,"","Controls","","Управление",""
 "settings_controls_classic-controls-type",71718667808768,"","Classic Controls Type","","Тип классического управления",""
 "settings_audio_title",82245401964544,"","Audio","","Аудио",""
-"settings_audio_volume",71776582758400,"","Volume","","Громкость",""
+"settings_audio_volume",71776582758400,"","Master Audio","","Мастер аудио",""
 "settings_audio_game",71836657774592,"","Game","","Игра",""
 "settings_audio_ui",71861727129600,"","User Interface","","Пользовательский интерфейс",""
 "settings_graphics_title",82306785603584,"","Graphics","","Графика",""
@@ -1344,7 +1344,7 @@ More: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 "settings_level-settings_quit",24195264331378697,"","Exit to Menu","","Выйти в меню",""
 "settings_level-settings_close",24195264331378698,"","Close","","Закрыть",""
 "settings_level-settings_play-2",24195264331378699,"","Play","","Играть",""
-"settings_level-settings_play-3",24195264331378700,"","Play","","Играть",""
+"settings_level-settings_play-3",24195264331378700,"","Start","","Начать",""
 "settings_level-settings_life-text",24195264331378701,"","Lifes","","Жизни",""
 "settings_level-settings_zen-option",24195264331378702,"","Zen","","Дзен",""
 "settings_level-settings_one-option",24195264331378703,"","One Life","","Одна жизнь",""
@@ -4467,3 +4467,127 @@ Next: <link=""guide_craft_readability""><color=#59A6FF>Readability and fairness<
 "enum_menu-background-kind_none",25993156385300482,"","None","","Ничего",""
 "enum_menu-background-kind_shapes",25993156385300483,"","Shapes","","Фигуры",""
 "enum_menu-background-kind_bot",25993156385300484,"","Bot","","Бот",""
+"enum_screen-orientation-lock_unlock",26083461453307904,"","Auto-Rotate","","Автоповорот",""
+"enum_screen-orientation-lock_horizontal",26083461482668032,"","Horizontal","","Горизонтально",""
+"enum_screen-orientation-lock_vertical",26083461482668033,"","Vertical","","Вертикально",""
+"enum_level-orientation_not-specified",26083461482668034,"","Not Specified","","Не задана",""
+"enum_level-orientation_horizontal",26083461482668035,"","Horizontal","","Горизонтальная",""
+"enum_level-orientation_vertical",26083461482668036,"","Vertical","","Вертикальная",""
+"enum_window-mode_exclusive-full-screen",26083461482668037,"","Exclusive Fullscreen","","Монопольный полноэкранный",""
+"enum_window-mode_full-screen-window",26083461482668038,"","Borderless Window","","Окно без рамки",""
+"enum_window-mode_maximized-window",26083461486862336,"","Maximized Window","","Развёрнутое окно",""
+"enum_window-mode_windowed",26083461486862337,"","Windowed","","Оконный",""
+"settings_interface_screen-orientation",26083461486862338,"","Screen Orientation","","Ориентация экрана",""
+"settings_graphics_window-mode",26083461486862339,"","Window Mode","","Режим экрана",""
+"settings_graphics_resolution",26083461486862340,"","Resolution","","Разрешение",""
+"settings_graphics_render-scale",26083461486862341,"","Render Scale","","Масштаб рендера",""
+"settings_interface-screen-orientation_tooltip",26083461486862342,"","Which way round the device is held. Horizontal and Vertical lock an axis rather than a side, so turning the device over keeps playing. On desktop this reports the shape of the window instead","","Как держать устройство. Горизонтально и Вертикально закрепляют ось, а не сторону, поэтому перевёрнутое устройство продолжает играть. На ПК здесь показана форма окна",""
+"settings_graphics-window-mode_tooltip",26083461486862343,"","How the window occupies the display. Windowed lets you resize it freely, which also changes the shape the interface lays itself out for. Desktop only","","Как окно занимает экран. Оконный режим позволяет свободно менять размер, а с ним и форму, под которую подстраивается интерфейс. Только на ПК",""
+"settings_graphics-resolution_tooltip",26083461486862344,"","Size of the game window in pixels, from the modes this display reports. A resolution taller than it is wide puts the whole interface into its vertical layout. Desktop only","","Размер окна игры в пикселях, из режимов, которые сообщает монитор. Разрешение выше, чем шире, переводит весь интерфейс в вертикальную раскладку. Только на ПК",""
+"settings_graphics-render-scale_tooltip",26083461486862345,"","How many pixels the game renders before scaling to the window. The interface is drawn at full size either way. Multiplies the scale this device class already ships with. Desktop only","","Сколько пикселей игра рисует до масштабирования в окно. Интерфейс в любом случае рисуется в полном размере. Умножается на масштаб, с которым и так поставляется этот класс устройств. Только на ПК",""
+"hint_settings_interface-screen-orientation",26083461486862346,"","<b>Horizontal</b> and <b>Vertical</b> lock an <b>axis</b>, never a side - turn the device over and the picture turns with it, so either way up plays
+
+<b>Auto-Rotate</b> is no lock at all: the screen follows the device. With a level that states no orientation of its own, you can turn the phone in the middle of a run and the interface and the camera both follow
+
+A level can override this while it plays. Its author composed the content for a frame of a particular shape, so that choice wins for as long as the level is running, and leaving it gives the setting back
+
+On desktop nothing rotates a monitor, so the control is disabled and simply reports the shape of your window - resize it and this follows","","<b>Горизонтально</b> и <b>Вертикально</b> закрепляют <b>ось</b>, а не сторону - переверни устройство, и картинка перевернётся вместе с ним, так что играется в любом положении
+
+<b>Автоповорот</b> не закрепляет ничего: экран следует за устройством. С уровнем, который не задаёт свою ориентацию, телефон можно крутить прямо посреди забега - интерфейс и камера подстроятся
+
+Уровень может перебить эту настройку, пока идёт. Его автор собирал контент под кадр определённой формы, поэтому его выбор главнее на всё время уровня, а после выхода настройка возвращается
+
+На ПК монитор не поворачивается, поэтому поле выключено и просто показывает форму окна - измени размер окна, и оно изменится",""
+"hint_settings_graphics-window-mode",26083461486862347,"","How the game window occupies the display
+
+<b>Windowed</b> is the one mode you can resize freely, and resizing is what changes the game aspect - drag the window taller than it is wide and the whole interface moves to its vertical layout, exactly as a phone stood upright would
+
+<b>Borderless Window</b> is the default: the display filled, with no mode switch and instant alt-tab. <b>Exclusive Fullscreen</b> hands the display to the game outright, which is marginally faster and slower to leave
+
+A phone has one window and it is the screen, so this does nothing there","","Как окно игры занимает экран
+
+<b>Оконный</b> - единственный режим со свободным изменением размера, а именно размер меняет пропорции игры: растяни окно выше, чем шире, и весь интерфейс перейдёт в вертикальную раскладку, ровно как поставленный стоймя телефон
+
+<b>Окно без рамки</b> - по умолчанию: экран заполнен, без переключения режима и с мгновенным alt-tab. <b>Монопольный полноэкранный</b> отдаёт экран игре целиком - чуть быстрее и дольше выходить
+
+У телефона одно окно, и это экран, поэтому там настройка ничего не делает",""
+"hint_settings_graphics-resolution",26083461486862348,"","The size of the game window in pixels, offered from the modes this display actually reports - so nothing here can ask for a mode the monitor cannot show
+
+It is also the desktop way to change orientation: a resolution taller than it is wide puts the interface into the same vertical layout a phone stood upright gets. A monitor cannot be turned from inside the game, so this and the window size are the only levers there are
+
+Left alone, the display own resolution is used","","Размер окна игры в пикселях, из режимов, которые монитор действительно сообщает - поэтому запросить неподдерживаемый режим отсюда нельзя
+
+Это же способ сменить ориентацию на ПК: разрешение выше, чем шире, переводит интерфейс в ту же вертикальную раскладку, что и телефон, поставленный стоймя. Монитор нельзя повернуть изнутри игры, так что это и размер окна - единственные рычаги
+
+Если не трогать, берётся собственное разрешение экрана",""
+"hint_settings_graphics-render-scale",26083461486862349,"","How many pixels the game itself renders before the result is scaled to the window
+
+Below 1 the game draws fewer pixels and stretches them up - the single most effective thing to turn down on a weak machine, because fragment cost falls with the <b>square</b> of it. Above 1 it renders larger and shrinks the result, which is supersampling
+
+The interface is drawn into its own full-size target either way, so text and buttons stay sharp whatever this is set to. The number multiplies the scale this device class already ships with rather than replacing it","","Сколько пикселей игра рисует сама, прежде чем результат масштабируется в окно
+
+Ниже 1 игра рисует меньше пикселей и растягивает их - самое действенное, что можно снизить на слабой машине, потому что стоимость фрагментов падает <b>квадратично</b>. Выше 1 рисует крупнее и ужимает результат - это суперсэмплинг
+
+Интерфейс в любом случае рисуется в свою полноразмерную цель, поэтому текст и кнопки остаются резкими при любом значении. Число умножается на масштаб, с которым и так поставляется этот класс устройств, а не заменяет его",""
+"settings_level-settings_core-orientation-value",26083461486862350,"","Orientation","","Ориентация",""
+"hint_level_core-orientation_body",26083461486862351,"","Which way round this level is meant to be held
+
+<b>Horizontal</b> and <b>Vertical</b> ask the player device to turn to it while the level plays, and outrank whatever the player set. A monitor cannot be turned, so on desktop a vertical level simply plays inside side bars - which is fine, and is what it should look like
+
+<b>Not Specified</b> hands the choice back to the player, and it is a <b>claim about your level</b> rather than a default: it says the composition reads correctly in <b>both</b> shapes. Nothing is reframed, letterboxed or scaled to make that true, so content placed beyond the horizontal edges is off screen in one orientation and visible in the other. Pick it only after looking at the level both ways","","В какой ориентации предполагается держать этот уровень
+
+<b>Горизонтальная</b> и <b>Вертикальная</b> просят устройство игрока повернуться под неё на время уровня и главнее того, что выставил игрок. Монитор повернуть нельзя, поэтому на ПК вертикальный уровень просто играется с полосами по бокам - это нормально и так и должно выглядеть
+
+<b>Не задана</b> возвращает выбор игроку, и это <b>утверждение о твоём уровне</b>, а не значение по умолчанию: оно говорит, что композиция читается в <b>обеих</b> формах. Ничего под это не переставляется, не обрезается и не масштабируется, поэтому контент за горизонтальными краями в одной ориентации окажется за экраном, а в другой будет виден. Выбирай только после того, как посмотрел уровень в обеих",""
+"op_level_settings_orientation",26083461486862352,"","Settings Orientation","","Ориентация уровня",""
+"root_orientation_not-specified-warning",26083461486862353,"","Not Specified: this level plays in whichever orientation the player has, and nothing is reframed for it","","Не задана - уровень играется в той ориентации, что стоит у игрока, и ничего под неё не подгоняется",""
+"settings_graphics_display",26084051520577536,"","Display","","Экран",""
+"hint_level_core-orientation_header",26085495812382720,"","Level Orientation","","Ориентация уровня",""
+"game_game-result_section-progress",26089111340179456,"","Progress","","Прогресс",""
+"game_game-result_section-damage",26089111382122496,"","Damage","","Урон",""
+"game_game-result_section-conditions",26089111382122497,"","Conditions","","Условия забега",""
+"game_game-result_progress",26089111382122498,"","Completed","","Пройдено",""
+"game_game-result_checkpoint",26089111382122499,"","Checkpoint reached","","Достигнут чекпоинт",""
+"game_game-result_time",26089111382122500,"","Time","","Время",""
+"game_game-result_length",26089111382122501,"","Level length","","Длина уровня",""
+"game_game-result_hits",26089111382122502,"","Hits taken","","Получено урона",""
+"game_game-result_lives-left",26089111382122503,"","Lives left","","Осталось жизней",""
+"game_game-result_streak",26089111382122504,"","Longest clean streak","","Дольше всего без урона",""
+"game_game-result_speed",26089111382122505,"","Speed","","Скорость",""
+"game_game-result_lives-mode",26089111382122506,"","Lives","","Жизни",""
+"game_game-result_bot",26089111382122507,"","Bot","","Бот",""
+"game_game-result_seed",26089111382122508,"","Seed","","Сид",""
+"game_game-result_checkpoints",26089111382122509,"","Checkpoints","","Чекпоинты",""
+"game_game-result_pending",26089111382122510,"","These are not measured yet - the rows are here so the numbers have somewhere to land","","Это пока не измеряется - строки стоят здесь, чтобы числам было куда встать",""
+"root_level-browser_empty",26098363198857216,"","Nothing matches","","Ничего не найдено",""
+"root_level-browser_layout",26098363240800256,"","View","","Вид",""
+"root_level-source_local",26098363240800257,"","My Levels","","Мои уровни",""
+"root_level-source_workshop",26098363240800258,"","Workshop","","Мастерская",""
+"root_level-source_builtin",26098363240800259,"","Built-in","","Встроенные",""
+"root_level-duration_unknown",26111474463137792,"","Unknown length","","Длина неизвестна",""
+"root_level-duration_short",26111474505080832,"","Short","","Короткие",""
+"root_level-duration_medium",26111474505080833,"","Medium","","Средние",""
+"root_level-duration_long",26111474505080834,"","Long","","Длинные",""
+"root_level-metadata_tags",26111474505080835,"","Tags","","Теги",""
+"hint_level_metadata-tags_body",26111474505080836,"","Tags are your own words, shown exactly as you write them and never translated - they are what a player filters by in the level browser, so a tag only helps if other levels use the same one
+
+Comma-separated. Keep them short and general: a genre, a mood, a mechanic. A tag nobody else will ever type is a tag that filters nothing","","Теги - твои собственные слова, показываются ровно как написаны и не переводятся: именно по ним игрок фильтрует в браузере уровней, поэтому тег помогает только если его используют и другие уровни
+
+Через запятую. Держи их короткими и общими: жанр, настроение, механика. Тег, который никто больше не наберёт, не фильтрует ничего",""
+"hint_level_metadata-tags_header",26111852437037056,"","Level Tags","","Теги уровня",""
+"op_meta_level-tags",26113822178664448,"","Meta Level Tags","","Теги уровня",""
+"hint_menu_level-authors",26123815242162176,"","Who made this level, as its own metadata lists them. The Authors button opens the full list with links","","Кто сделал этот уровень - так, как это записано в его метаданных. Кнопка Авторы открывает полный список со ссылками",""
+"hint_menu_level-rating",26123815279910912,"","The age rating and the content descriptors the author declared. The developers check neither - a level carries whatever its author wrote","","Возрастной рейтинг и дескрипторы контента, которые заявил автор. Разработчики не проверяют ни то, ни другое - уровень несёт то, что написал его автор",""
+"hint_menu_level-lives",26123815279910914,"","How many hits the run survives. Zen never ends the run, and Custom takes any count the slider reaches","","Сколько попаданий переживёт забег. Дзен не заканчивает забег никогда, а Своё берёт любое число с ползунка",""
+"hint_menu_level-speed",26123815279910915,"","How fast the level and its music play. Custom takes any speed the slider reaches, not only the three presets","","Насколько быстро идут уровень и его музыка. Своё берёт любую скорость с ползунка, а не только три пресета",""
+"hint_menu_level-seed",26123815279910916,"","The number every random value in the level is drawn from. The same seed plays the same run on any device, and 0 means the level rolls a fresh one each time","","Число, из которого берётся каждое случайное значение уровня. Одинаковый сид даёт одинаковый забег на любом устройстве, а 0 значит, что уровень берёт новый каждый раз",""
+"settings_interface_game-hud",26136138832928768,"","Game Interface","","Игровой интерфейс",""
+"settings_interface_show-game-progress",26136138866483200,"","Show Progress Bar","","Показывать полосу прогресса",""
+"settings_interface-show-game-progress_tooltip",26136138866483201,"","The bar along the bottom of the game screen, with a notch for every checkpoint the run can come back to","","Полоса внизу игрового экрана, с засечкой на каждой контрольной точке, к которой может вернуться забег",""
+"hint_settings_interface-show-game-progress",26136138866483202,"","Whether the run's progress bar is drawn along the bottom of the game screen. Hiding it changes nothing else - the checkpoints it marks go on working","","Рисуется ли полоса прогресса забега внизу игрового экрана. Скрытие не меняет больше ничего - контрольные точки, которые она отмечает, продолжают работать",""
+"settings_interface_show-game-pause",26136138866483203,"","Show Pause Button","","Показывать кнопку паузы",""
+"settings_interface-show-game-pause_tooltip",26136138866483204,"","The pause glyph in the corner of the game screen. Hidden it still takes a press in the same place","","Значок паузы в углу игрового экрана. Скрытый, он всё равно принимает нажатие там же",""
+"hint_settings_interface-show-game-pause",26136138866483205,"","Whether the pause glyph is drawn. It is hidden, not removed: the same corner still takes a press, and Escape or a gamepad Back opens the pause window whatever this says","","Рисуется ли значок паузы. Он скрывается, а не убирается: тот же угол по-прежнему принимает нажатие, а Escape или Back на геймпаде открывают паузу при любом значении",""
+"settings_interface_show-game-interface",26136138866483206,"","Show Game Interface","","Показывать игровой интерфейс",""
+"settings_interface-show-game-interface_tooltip",26136138866483207,"","The master switch over the two above, and over the on-screen controls with them","","Общий выключатель над двумя настройками выше и над экранными контролами вместе с ними",""
+"hint_settings_interface-show-game-interface",26136138866483208,"","The master switch over the two above, and over the on-screen touch controls with them. Off, the game screen draws nothing at all - which is what a clean recording or a screenshot wants. Nothing stops working: every control stays exactly where it was and still takes a press","","Общий выключатель над двумя настройками выше и над экранными сенсорными контролами вместе с ними. Выключено - игровой экран не рисует вообще ничего, что и нужно для чистой записи или скриншота. Ничего не перестаёт работать: каждый контрол остаётся там же и по-прежнему принимает нажатие",""

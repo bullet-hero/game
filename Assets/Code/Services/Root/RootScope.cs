@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using BH.Core;
+using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.Core.Services.Pools;
 using BH.GamePlayer;
@@ -229,6 +232,12 @@ namespace BH.Services.Root
 
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelProtectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            // WHERE LEVELS ARE READ FROM, as a list rather than as a hard-coded folder. Every
+            // build has the player's own directory; a store build adds its subscribed-content
+            // folder through its BuildSpec, and this is the only place that composition happens.
+            // The list is registered as an instance because it is decided at boot from the spec
+            // and never changes afterwards.
+            builder.RegisterInstance<IReadOnlyList<ILevelSource>>(BuildLevelSources());
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
@@ -250,6 +259,12 @@ namespace BH.Services.Root
             // screen added into it inherits the walk (see RootViewsService).
             builder.Register<SafeAreaService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // Beside it, and for the same reason: one panel means one element that describes the
+            // whole screen, and both services mark that element. This one also writes Screen's own
+            // rotation lock on a phone, which is why it is registered before ScopeManager - VContainer
+            // disposes in reverse, so its Restore runs while ControlService and GameData are alive.
+            builder.Register<OrientationService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             ConfigureSharedUI(builder, _panel.Root);
 
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
@@ -258,6 +273,17 @@ namespace BH.Services.Root
             // Plain singleton, no interfaces: SettingsApplier owns when it is applied and restored,
             // so this must not get an Initialize/Dispose of its own on top of that.
             builder.Register<AntiAliasingApplier>(Lifetime.Singleton).AsSelf();
+
+            // Same shape and the same reason: SettingsApplier owns when it is applied and restored,
+            // so this must not get an Initialize/Dispose of its own on top of that. It is the ONLY
+            // writer of the URP asset's render scale - LevelPlayerSettings' per-device value and the
+            // player's own compose inside it.
+            builder.Register<DisplayApplier>(Lifetime.Singleton).AsSelf();
+
+            // Third of the same shape. It owns the two volumes that reach an engine API at all -
+            // AudioListener.volume and the level tracks' multiplier - which is what UserSettings
+            // .Audio never had: the sliders wrote the file and nothing read it back.
+            builder.Register<AudioApplier>(Lifetime.Singleton).AsSelf();
 
             // Registered before SettingsApplier, which pushes the language change into it, and as
             // ILocalizedText besides itself: the interface is what every screen assembly resolves,
@@ -286,6 +312,47 @@ namespace BH.Services.Root
         //
         // The loading screen is the reason the arrangement is worth having at all: it is the one surface
         // that must be up WHILE a screen is being swapped, so it cannot belong to either screen.
+        // WHERE LEVELS COME FROM, composed once at boot. The order is the order the browser
+        // lists them in, and the writable one is first because it is the one a player is
+        // looking for - their own work, above whatever a store handed them.
+        //
+        // A source the spec asks for but that cannot be resolved yet is SKIPPED WITH A WARNING
+        // rather than dropped silently or thrown on: an unimplemented kind is a spec authored
+        // ahead of the code, which is a legitimate state to be in during development, and a
+        // build that refused to boot over it would be worse than one that lists fewer levels.
+        private List<ILevelSource> BuildLevelSources()
+        {
+            var sources = new List<ILevelSource> { LevelsExplorer.CreateLocalSource() };
+            if (_buildSpec == null) return sources;
+
+            foreach (var asset in _buildSpec.LevelSources)
+            {
+                if (asset == null) continue;
+
+                if (asset.Kind != LevelSourceKind.AbsolutePath)
+                {
+                    BHLogger.LogWarning<RootScope>(
+                        $"Level source '{asset.Id}' asks for {asset.Kind}, which is not " +
+                        "implemented yet - it contributes no levels");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(asset.Path))
+                {
+                    BHLogger.LogWarning<RootScope>(
+                        $"Level source '{asset.Id}' has no path - it contributes no levels");
+                    continue;
+                }
+
+                // Never createIfMissing: this folder belongs to somebody else, and its absence
+                // means the store is not installed or nothing is subscribed - not that the game
+                // should invent a directory in their tree.
+                sources.Add(new DirectoryLevelSource(asset.Id, new DirectoryInfo(asset.Path),
+                    isWritable: false, createIfMissing: false));
+            }
+
+            return sources;
+        }
         private static void ConfigureSharedUI(IContainerBuilder builder, VisualElement root)
         {
             // App-wide now that the panel is: the screen it answers for is state it is told about

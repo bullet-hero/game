@@ -91,6 +91,14 @@ USS. An element that will be INSET must not size itself with `width: 100%`: a pe
 against the parent, so the margin moves it without shrinking it and it overhangs by the inset - use
 `inset: 0`, let it grow, or mark it `safe-area-bleed` and let its children take the inset.
 
+**`safe-area-bleed` on a panel with SEVERAL children insets each of them separately**, and on a
+panel laid out as a row that is a defect rather than a nuance: the two editor settings screens
+(`EditorSettingsScreen.uxml`, `LevelSettingsScreen.uxml`) carried it on their `bg1` root, so the
+navigation column and the view host each took the inset on all four edges - a DOUBLED gutter down
+the middle where they meet, and a view stopping short of the panel it lives in on the other three.
+The class says "I am a background, pass through me"; a screen PANEL is not a background and takes
+one margin as a block. Reach for `bleed` when exactly one child under it is the thing to inset.
+
 The service re-applies every frame (`ApplyEveryFrame`, a `const` to flip): the walk descends through
 bleed elements only and stops at the first element it insets, so it visits dozens of elements rather
 than the whole tree, and nothing depends on catching a layout or rotation event at the right moment.
@@ -102,6 +110,68 @@ size and the resulting insets - "nothing moved" has several causes that look ide
 whole screen, so a notch can cover level content on a phone; that is a separate decision about
 fairness, not an oversight of this system - `SafeAreaService.NormalizedSafeArea`/`Changed` is the
 hook when it gets made.
+
+### Screen orientation
+
+The player can turn the phone over and keep playing, and every screen except the editor lays itself
+out for whichever shape it ends up in. `docs/issues/ORIENTATION_HISTORY.md` is the design record.
+
+**ACTUATION AND MEASUREMENT ARE TWO QUESTIONS, and keeping them apart is the whole design.** On a
+phone the game TELLS the device which axis to hold; on a desktop nothing rotates, so it MEASURES the
+window it was given. A monitor therefore behaves like a phone whose orientation is changed from
+outside - the game only reports it. `Core`'s `OrientationMath` owns both answers as pure functions
+(`PlatformKind` an argument, no `Application` inside, the contract `InputPlatformRules` keeps);
+`Services.Root`'s `OrientationService` is the only thing that writes either.
+
+- **The player's setting is `UserSettings.Interface.ScreenOrientation`** (SDK
+  `ScreenOrientationLock`: `Unlock`/`Horizontal`/`Vertical`), default **`Horizontal`**. **Honoured on
+  phones only** - on desktop the settings row is DISABLED and shows the window's measured shape
+  instead, without touching the stored value, so a choice made on a phone survives the same file
+  being opened on a PC.
+- **A level carries its own** `LevelSettings.Orientation` (SDK `LevelOrientation`:
+  `NotSpecified`/`Horizontal`/`Vertical`), default **`Horizontal`**, and it **outranks the player's
+  setting for as long as that level is running**. `NotSpecified` defers to the player, and it is a
+  CLAIM about the level rather than a default - the editor says so in an amber caption under the
+  field, because the game reframes nothing to make it true.
+- **Two separate enums on purpose**: `Unlock` is a choice and a real answer, `NotSpecified` is the
+  absence of one and can never be an answer. `OrientationMath.FromLevel` is the single conversion,
+  the same discipline `InputPlatformRules.SetMode` keeps between `ControlMode` and the device modes.
+- **`Horizontal` is the default of both despite not being the zero value**, and that is what makes
+  the fields additive AND safe: every level and settings file written before them reads back as the
+  behaviour the game already had, so neither `DataVersion` moved and no migrator exists.
+- **The editor scope is locked horizontal**, preview player included. Which context is live is STATE
+  pushed by each screen's `RootChildService` (`Shell`/`Level`/`Editor`), exactly as `ShortcutContext`
+  is - but sourced from a `protected virtual` property on `RootChildLifetimeScope` rather than a
+  `[SerializeField]`, since there is one correct value per scope class and an unset enum is 0.
+- **`Horizontal` locks an AXIS, never a side.** `Screen.orientation = LandscapeLeft` would pin a
+  handedness and leave a player holding the phone the other way upside down; the four
+  `Screen.autorotateTo*` flags plus `AutoRotation` are the only way to say an axis. Enable before
+  disable - the permitted set may never be momentarily empty. `Unlock` is a WRITE, not a skip.
+- **Layout is driven by `.portrait` / `.landscape` on the panel root** - exactly one present, written
+  off the MEASURED aspect with a hysteresis band around 1:1, so a narrow desktop window gets the
+  portrait layout with nothing actuated. Both classes exist because **USS has no `:not()`**. It goes
+  on `_panel.Root` because that is the only ancestor `screen-host` and `overlay-host` share, and
+  Settings, the loading screen and the error window all live in the latter. A screen opts in by
+  writing `.portrait .thing` in its own `<ScreenName>Style.uss`; there is no registration. The
+  contract is restated beside `:root` in `Style.uss`.
+- **Nothing in the camera changed.** A level that must be horizontal now says so - and by default
+  every level already does - so its `ScreenLimit` never meets a portrait screen on a phone. A level
+  that wants vertical authors a vertical `ScreenAspect`, which has always been legal data. On a
+  desktop a vertical level simply plays inside pillarbox bars, which is correct rather than a defect.
+- **`OnScreenLayout` measures the SHORT axis**, not the height, or the touch controls balloon by the
+  aspect ratio once the phone is turned. Above 1:1 the factor is exactly 1, so every landscape shape
+  is unchanged to the bit - pinned with hard-coded rects.
+- **The Device Simulator is honoured, through one word.** `ControlService` resolves the platform
+  from `UnityEngine.Device.Application.isMobilePlatform`, not `UnityEngine.Application`'s - the
+  simulator shims the `Device.*` wrappers and only those, and outside the editor the wrapper
+  forwards to the real property for nothing. It is resolved ONCE, so every per-platform answer
+  downstream follows the simulated device: which control devices are permitted, whether the
+  orientation row is a control or a readout, whether the display settings are live. The autorotate
+  flags themselves still only mean something on a real phone.
+- **Display settings** (`UserSettings.Graphics.Display`: window mode, window resolution, render
+  scale) are the desktop mirror image - disabled on phones, which have one window and it is the
+  screen. `DisplayApplier` is the ONLY writer of the URP asset's render scale; the device's authored
+  scale and the player's own COMPOSE by multiplication, so the default of 1.0 changes nothing.
 
 ### Corners
 

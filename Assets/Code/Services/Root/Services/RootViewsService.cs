@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Services.Root.Utils;
 using SimpleUITK;
@@ -16,14 +16,16 @@ namespace BH.Services.Root.Services
         private readonly ScreenPanel _panel;
         private readonly ViewManager _viewManager;
         private readonly SafeAreaService _safeArea;
+        private readonly OrientationService _orientation;
         private readonly IReadOnlyList<View> _views;
 
         public RootViewsService(ScreenPanel panel, ViewManager viewManager,
-            SafeAreaService safeArea, IReadOnlyList<View> views)
+            SafeAreaService safeArea, OrientationService orientation, IReadOnlyList<View> views)
         {
             _panel = panel;
             _viewManager = viewManager;
             _safeArea = safeArea;
+            _orientation = orientation;
             _views = views;
         }
 
@@ -37,6 +39,12 @@ namespace BH.Services.Root.Services
         {
             _safeArea.Register(_panel?.Root);
 
+            // The orientation class goes on the SAME element and for the same reason: it is the one
+            // ancestor both `screen-host` and `overlay-host` share, so Settings, the loading screen,
+            // the error window and the hint surfaces are covered by it as well as every screen. On
+            // `screen-host` alone, none of those would ever see a portrait layout.
+            _orientation.Register(_panel?.Root);
+
             foreach (var view in _views)
                 _viewManager.RegisterView(view);
         }
@@ -48,6 +56,7 @@ namespace BH.Services.Root.Services
         {
             _viewManager.Clear();
             _safeArea.Unregister(_panel?.Root);
+            _orientation.Unregister(_panel?.Root);
         }
     }
 }

@@ -1,31 +1,37 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/StartMenuStyle.uss?fileID=7433441132597879392&amp;guid=6fa22f4f200d935418816b1b96e130a6&amp;type=3#StartMenuStyle"/>
-    <ui:VisualElement name="buttons" style="flex-grow: 1; justify-content: center; align-self: center; align-content: center;">
-        <ui:Button focusable="true" text="Story" name="story" enabled="false" class="btn1">
+    <ui:VisualElement name="buttons" class="menu-buttons">
+        <ui:Button focusable="true" text="Story" name="story" enabled="false" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1121040461824)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Levels" name="levels" class="btn1">
+        <ui:Button focusable="true" text="Levels" name="levels" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1492752265216)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false" class="btn1">
+        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1633685073920)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Editor" name="editor" enabled="true" class="btn1">
+        <ui:Button focusable="true" text="Editor" name="editor" enabled="true" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1691163815936)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Settings" name="settings" class="btn1">
+        <ui:Button focusable="true" text="Settings" name="settings" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1765172310016)"/>
             </Bindings>
         </ui:Button>
     </ui:VisualElement>
+    <!-- OUTSIDE the safe area on purpose: safe-area-ignore keeps SafeAreaService from moving it
+         inward, so the touch target reaches the physical corner where a thumb finds it without
+         looking. The icon inside is padded back in, so on a curved screen the cross stays visible
+         even where the corner pixels are not. Opens the quit confirmation, never quits outright -
+         a button in the corner of a phone is a button that gets brushed. -->
+    <ui:Button name="quit" class="btn-icon1 safe-area-ignore menu-quit" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear"/>
 </ui:UXML>

@@ -140,7 +140,15 @@ namespace BH.Core.Extensions
                     var distance = math.sqrt(key.Next(ChannelRadius)) * radius;
 
                     var angleRadians = key.NextM11(ChannelAngle) * math.PI; // -PI - PI
-                    var circlePoint = BHMath.PointInCircle(value.x, value.y, angleRadians, distance);
+
+                    // ARGUMENT ORDER IS (x, y, DISTANCE, ANGLE), and it used to be passed the other
+                    // way round here - the only call site in the project. That made the offset
+                    // (angle * cos(distance), angle * sin(distance)): its magnitude was bounded by
+                    // PI instead of by the authored radius, its direction was driven by the
+                    // distance, and a radius of 0 still moved the point. Nothing reported it - a
+                    // wrong point in a circle is still a point - so the two RandomCircle tests in
+                    // Core.Tests' StateValuesExtensionsTests are what holds this order now.
+                    var circlePoint = BHMath.PointInCircle(value.x, value.y, distance, angleRadians);
 
                     return new float2(circlePoint.x, circlePoint.y);
                 }

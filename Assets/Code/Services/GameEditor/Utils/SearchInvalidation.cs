@@ -5,7 +5,7 @@ using BH.GameEditor.Operations;
 using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Operations.Resources;
 using BH.SDK.Models.Primitives;
-using BH.Services.GameEditor.Models.Search;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Utils
 {

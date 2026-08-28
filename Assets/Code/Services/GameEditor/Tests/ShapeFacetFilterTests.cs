@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using BH.SDK.Services.Shapes;
-using BH.Services.GameEditor.Models.Search;
 using NUnit.Framework;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Tests
 {

@@ -1,0 +1,241 @@
+/* The shared level browser. The CELL comes from SearchStyle.uss - this sheet lays out the frame
+   around them, says how the two layouts arrange the results container, and RESIZES the cell for this
+   one surface.
+
+   Everything that touches a cell here is written as `.browser .search-cell*`, and that scoping is
+   the point: the same element draws the editor's shape picker and its command palette, where a row
+   is one of thirty in a modal and must stay compact. A level is browsed at arm's length on a phone,
+   so it gets a bigger picture and bigger type - but only here.
+
+   `.browser--grid` / `.browser--list` are written by LevelBrowserView onto the element carrying
+   `.browser` (NOT onto the TemplateContainer a host resolves - see that constructor for what it
+   cost), exactly one present. They are a LOCAL pair rather than the orientation classes: which
+   layout the results take is a player's choice that the orientation only picks a default for.
+   `.portrait` on the panel root still reaches in here for the things that are genuinely about the
+   frame's shape. */
+
+.browser {
+    flex-grow: 1;
+}
+
+.browser-bar {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+/* The host's own control, on the search line. Empty in the editor, and an empty element in a row
+   takes no width - so nothing here reserves any. */
+.browser-leading {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* THE SEARCH ROW IS THE LARGEST TYPE ON THIS SCREEN, half a step above the cell titles under it:
+   it is the one control a player uses before they know what they are looking at, and on a phone it
+   is reached with a thumb. Every number in this block and the two below it is the earlier one times
+   1.5, heights included - a font that grows inside a box that does not is a clipped font. */
+.browser-search {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 48px;
+    margin: 0;
+    margin-right: 8px;
+}
+
+.browser-layout {
+    flex-shrink: 0;
+    min-width: 210px;
+    min-height: 90px;
+    margin: 0;
+    font-size: 36px;
+}
+
+.browser-sources {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+/* A muted chip is off. Two states rather than the tag chips' three: a source is listed or it is
+   not, which is one question. */
+.browser-source {
+    font-size: 22px;
+}
+
+.search-filter--muted {
+    opacity: 0.35;
+}
+
+.browser-results {
+    flex-grow: 1;
+}
+
+/* THE GRID IS A WRAPPING ROW, which is the same shape the shape picker's grid uses - UI Toolkit has
+   no grid layout, and a wrap is what a fixed-width cell needs to tile. The list is the default
+   column a ScrollView already is, so it needs no rule of its own beyond undoing the wrap.
+
+   align-content: flex-start keeps the LINES packed at the top; without it a grid with fewer lines
+   than fit spreads them down the whole viewport. */
+.browser--grid .browser-results .unity-scroll-view__content-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+}
+
+.browser--list .browser-results .unity-scroll-view__content-container {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
+/* ============================================================
+   the cell, at browsing size
+   ============================================================ */
+
+/* A CELL NEEDS ITS OWN GROUND HERE, and it does not in the editor. There the browser sits inside a
+   `bg1` modal; on the menu it is laid straight over the live background, so a row was light text on
+   whatever the arena happened to be drawing behind it. `--color-background2` is the plate rung the
+   rest of the project puts content on, and `.search-cell` already carries `--radius-control`. */
+.browser .search-cell {
+    background-color: var(--color-background2);
+}
+
+/* Named with both classes so it outranks the base rule above it whatever the sheet order is - the
+   same specificity discipline `.search-cell--current` documents in SearchStyle.uss. */
+.browser .search-cell:hover {
+    background-color: var(--color-background-hovered);
+}
+
+/* --- list: the picture doubles, the type grows by half -------------------------------------- */
+
+/* 64px was a badge; at arm's length on a phone it says nothing about which level it is. The row's
+   height follows the picture rather than the type, or a 128px cover would be clipped by a row
+   sized for text. */
+.browser .search-cell--list {
+    min-height: 152px;
+}
+
+.browser .search-cell--list .search-preview {
+    width: 128px;
+    height: 128px;
+    margin-right: 18px;
+}
+
+/* Every number on the row is the editor's own times 1.5, floors of the best-fit ranges included -
+   a range whose ceiling moves without its floor just makes the shrink steeper. */
+.browser .search-cell--list .search-cell__title {
+    font-size: 42px;
+    -unity-text-auto-size: best-fit 21px 42px;
+}
+
+.browser .search-cell--list .search-cell__subtitle {
+    font-size: 27px;
+    -unity-text-auto-size: best-fit 15px 27px;
+}
+
+.browser .search-cell--list .search-cell__type {
+    font-size: 27px;
+    -unity-text-auto-size: best-fit 15px 27px;
+}
+
+.browser .search-cell--list .search-cell__badge {
+    font-size: 24px;
+}
+
+/* --- grid: the same 1.5 ---------------------------------------------------------------------- */
+
+/* 270 = 180 * 1.5. The preview follows it by the arithmetic SearchStyle.uss spells out - the cell's
+   width less its own 8px padding and 3px border on both sides - and the two must move together or
+   the cover stops being square. */
+.browser .search-cell--grid {
+    width: 270px;
+}
+
+.browser .search-cell--grid .search-preview {
+    width: 248px;
+    height: 248px;
+}
+
+.browser .search-cell--grid .search-cell__title {
+    font-size: 33px;
+    -unity-text-auto-size: best-fit 18px 33px;
+}
+
+.browser .search-cell--grid .search-cell__type {
+    font-size: 27px;
+    -unity-text-auto-size: best-fit 15px 27px;
+}
+
+/* Shown only when the results are empty - LevelBrowserView toggles its display, so nothing here
+   tries to guess at it. */
+.browser-empty {
+    flex-shrink: 0;
+    -unity-text-align: middle-center;
+    -unity-font-style: italic;
+    font-size: 24px;
+    opacity: 0.7;
+    margin-top: 16px;
+    margin-bottom: 16px;
+}
+
+/* Tags and durations are two more chip rows with the same look and two different lifecycles: the tag
+   row is rebuilt from what the folder currently holds and hides itself when nothing is tagged, the
+   duration row is fixed because its four buckets exist whether or not a folder has one of each. */
+.browser-tags,
+.browser-durations {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.browser-tag,
+.browser-duration {
+    font-size: 22px;
+}
+
+/* Unknown is a readout, not a control: it says the level's length was never recorded and refuses to
+   be muted, since every level written before metadata carried one reads back that way. */
+.browser-duration:disabled {
+    opacity: 0.5;
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+/* THE BAR STAYS A ROW. It used to become a column so the search field could have the full width,
+   but the host's Back button lives on this line now and a column would put it on a line of its own
+   above the field - which is the shape this screen had before, spending a whole row on one button.
+   What gives way instead is the layout button, which is a two-state toggle and reads small. */
+.portrait .browser-search {
+    font-size: 39px;
+}
+
+.portrait .browser-layout {
+    min-width: 144px;
+    min-height: 84px;
+    font-size: 30px;
+}
+
+/* Two columns rather than however many fit: a phone is wide enough for two of these cells and a
+   third would have to shrink below the size a cover is worth showing at. The percentage overrides
+   the fixed width above, so here the cover follows the cell instead of the other way round. */
+.portrait .browser--grid .search-cell--grid {
+    width: 46%;
+}
+
+.portrait .browser--grid .search-cell--grid .search-preview {
+    width: 100%;
+    height: 200px;
+}
+
+/* Three chip rows plus the bar is most of a phone's height before a single level appears, so in
+   portrait they scroll sideways instead of wrapping down. */
+.portrait .browser-sources,
+.portrait .browser-tags,
+.portrait .browser-durations {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    margin-bottom: 4px;
+}

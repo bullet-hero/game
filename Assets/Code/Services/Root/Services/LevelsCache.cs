@@ -14,6 +14,13 @@ namespace BH.Services.Root.Services
         private readonly LevelLoaderService _levelLoader;
         
         private readonly Dictionary<string, LevelMetaInfo> _cached = new();
+
+        // WHICH SOURCE EACH LEVEL CAME FROM, kept beside the cache rather than inside
+        // LevelMetaInfo. That struct describes what a level IS - its metadata, its formats,
+        // whether it is encrypted - and the source is a fact about the SCAN that found it. The
+        // same folder reached through two configured sources is the same level; it is the browser
+        // that has to say which chip it sits under.
+        private readonly Dictionary<string, string> _sources = new();
         private readonly List<LevelMetaInfo> _list = new();
 
         private readonly Subject<Unit> _entriesUpdated = new();
@@ -29,9 +36,17 @@ namespace BH.Services.Root.Services
             
         }
 
-        public async UniTask<LevelMetaInfo> RegisterLoad(DirectoryInfo levelDirectory, CancellationToken token = new())
+        /// <summary> The id of the ILevelSource a level was found through, or null. </summary>
+        public string SourceOf(LevelMetaInfo info)
+            => info.LevelDirectory != null && _sources.TryGetValue(info.LevelDirectory.FullName, out var id)
+                ? id
+                : null;
+
+        public async UniTask<LevelMetaInfo> RegisterLoad(DirectoryInfo levelDirectory,
+            string sourceId = null, CancellationToken token = new())
         {
             var key = levelDirectory.FullName;
+            if (sourceId != null) _sources[key] = sourceId;
             if (_cached.TryGetValue(key, out var info))
             {
                 if (!info.IsValid())
@@ -78,6 +93,7 @@ namespace BH.Services.Root.Services
             foreach (var listInfo in _list)
                 _levelLoader.UnloadMetaInfo(listInfo);
             _cached.Clear();
+            _sources.Clear();
             _list.Clear();
             _entriesUpdated.OnNext(Unit.Default);
         }

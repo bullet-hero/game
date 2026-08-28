@@ -3,7 +3,6 @@ using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
-using BH.Services.GameEditor.Views.Search;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
@@ -11,6 +10,10 @@ using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Shared.Localization;
+using BH.Services.Shared.Search;
+using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Search.Utils;
+using BH.Services.Shared.Search.Views;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {

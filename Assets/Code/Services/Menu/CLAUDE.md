@@ -35,12 +35,15 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   buttons. `Story`/`Multiplayer` click handlers are empty stubs (features not built yet). `Editor`
   calls `_scopeManager.Load("Editor")` directly (a scope swap, not a `Manager.Show`) since the
   in-game editor is a different `LifetimeScope`, not another view in this scope.
-- **`Views/LevelsView.cs`** — the level browser. Backed by `LevelsCache`/`LevelsExplorer` (both live
-  in `Services.Root.Services`, shared/cached across scopes — this view only renders them, it doesn't
-  own the fetch logic). Uses UI Toolkit `ListView` with `MenuSettings.LevelPreviewTemplate` as the
-  per-row template. `_search` field's `SearchTextChanged` handler is currently a stub
-  (`Debug.Log` only — not wired to actually filter `_listView`). Implements `ITickable` only to drive
-  `LoadingImageView.Tick()` (a spinner) while visible.
+- **`Views/LevelsView.cs`** — the HOST of the level browser, not the browser. The browser itself is
+  `Services.Shared`'s `LevelBrowserView` over the shared `LevelBrowser.uxml`, instanced identically
+  by the editor's Open Level panel — the two screens used to be near-identical copies, down to both
+  having a `search` field whose handler was a `Debug.Log`. Neither had ever filtered anything.
+  What is left here is Back, the passphrase prompt, the spinner, and the one line that says what
+  choosing a row MEANS here (open `LevelView`); the editor's host says "open it for editing"
+  instead, and that is the whole difference between them. Still backed by
+  `LevelsCache`/`LevelsExplorer` (`Services.Root.Services`), which own the fetch. Implements
+  `ITickable` only to drive `LoadingImageView.Tick()` while visible.
 - **`Views/LevelView.cs`** — level details/play-setup screen (logo, name, description, seed with its
   own Randomize/Clear pair — field-only, nothing commits until Play; drawn via
   `SettingsGroup.GenerateSeed` so it can never hand back `LevelRules.NullSeed`, life-count/
@@ -53,6 +56,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   index** — never by parsing the visible string, which stops being an enum name the moment the
   language changes. The editor's Play tab carries the twin of this dropdown; the editor's PREVIEW
   player is a bool instead, see `Docs/Bots/README.md` §2.
+  **The hero splits in half**: the cover and the two facts beside it (authors, age rating) take the
+  top, the description takes the bottom, as two `flex-basis: 0` siblings rather than a percentage
+  that stops being true when the window changes shape. The cover is sized by the height of ITS half
+  and kept square, so it grows with the window and can never crowd out the facts - and a level with
+  no cover has the `Image` hidden outright (`ShowImpl`), which is what keeps the facts at the top
+  and leaves the description its half. Both labels this screen fills carry `runtime-text` and
+  therefore NO colour of their own: `runtime-text` is a marker the localization audit reads, not a
+  style, so `LevelViewStyle.uss` names their colour or they take the built-in theme's dark default.
 - **`Views/LevelAuthorsView.cs`** — who made the LEVEL: `LevelMeta.LevelAuthors`
   (mapping/design/timing). Kept apart from the Licenses modal on purpose — that one is about
   licensed works and who owns them, this one about who built the thing being played, and merging

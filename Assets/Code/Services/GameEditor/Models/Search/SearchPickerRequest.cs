@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Models.Search
 {

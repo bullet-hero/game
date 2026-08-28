@@ -7,7 +7,7 @@ the frame-simulation driver, logging, screen switching), and the shared base cla
 `Services.Shared`, `Shared`, plus `BulletHeroSDK` (`BH.SDK.*`) for serialization/level models.
 
 Read root `CLAUDE.md` first for project-wide rules (code/text first, Unity assets only in small
-reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` yes/`.uss` no,
+reported edits, no `.asmdef` creation, English-only comments, UIToolkit `.uxml` and `.uss` both editable (placement decided by scope, root Rule 6),
 empty keyframe collections are valid data, etc.) — this file only adds folder-local context.
 
 ## Composition root
@@ -79,6 +79,30 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   stays crisp), and the panel is switched to **clearing** it (`clearColor` is off in
   `PanelSettings.asset`, correct for an overlay panel, but in a texture it would accumulate every past
   frame). `PanelSettings` is one shared asset, so `Dispose` restores every field this service touched.
+- `Services/OrientationService.cs` — the sibling of `SafeAreaService`, taking its roots the same way
+  and marking the same element. It does two jobs deliberately kept apart: on a phone it WRITES the
+  axis lock (`Screen.autorotateTo*` + `AutoRotation` — never a concrete member, which would pin a
+  handedness), and everywhere it MEASURES the aspect and marks the panel root `.portrait` or
+  `.landscape`, so a narrow desktop window gets the portrait layout with nothing actuated. Unlike its
+  neighbour it gates every write on a change, because writing `Screen.orientation` on Android can
+  force a configuration change and a surface recreation — the header says so, since the file beside
+  it says the opposite for the opposite reason. Boot is the first tick rather than an
+  `IInitializable`; `Capture`/`Restore` follow `AntiAliasingApplier` so an Editor session never leaves
+  the device turned. Which context is live is pushed by `RootChildService`, exactly as
+  `ShortcutContext` is.
+- `Services/DisplayApplier.cs` — window mode, window resolution and render scale, applied and
+  restored by `SettingsApplier` the way `AntiAliasingApplier` is. It is the ONLY writer of the URP
+  asset's render scale: that job moved here whole rather than gaining a second owner, and
+  `LevelPlayerSettings`' per-device value and the player's own COMPOSE by multiplication. Window mode
+  and resolution get no restore — the render scale is a shared project asset that outlives Play mode,
+  the window is the player's own.
+- `Services/AudioApplier.cs` — the third of that shape, and it exists because **nothing read
+  `UserSettings.Audio` at all**: the three sliders wrote `settings.json`, the file kept the value
+  across sessions, and not one of them reached a decibel. Master goes to `AudioListener.volume`
+  (captured and restored, since it survives exiting Play mode); Game goes to
+  `LevelPlayer.GameVolume`, which MULTIPLIES into the per-track volume `BuildAudioJob` computes
+  — a write there would discard the level's own authored `Volume` keyframes. **UI is deliberately
+  not wired**: the game plays no interface sounds yet, so there is nothing for it to attenuate.
 - `Services/SafeAreaService.cs` — insets **every** screen from `Screen.safeArea`, so a new screen
   cannot be written that lays out under a cutout. `RootViewsService` registers the one panel root
   once per session, which is why no screen scope mentions it. **Every inset is a margin, never a padding** — Yoga

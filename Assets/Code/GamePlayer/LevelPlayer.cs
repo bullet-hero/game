@@ -199,6 +199,14 @@ namespace BH.GamePlayer
             set => _audioProvider.Muted = value;
         }
 
+        /// <summary> Scales every audio track by the player's own game-volume setting, on top of
+        /// the level's keyframed volume - see AudioProvider.GameVolume. </summary>
+        public float GameVolume
+        {
+            get => _audioProvider.GameVolume;
+            set => _audioProvider.GameVolume = value;
+        }
+
         /// <summary> Whether VFX effects render at all - see EffectsProvider.Render. False disables
         /// every live instance and skips the effect pipeline entirely; driven by the user's own
         /// GraphicsSettings.Effects.Render through SettingsApplier. </summary>

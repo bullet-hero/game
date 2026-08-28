@@ -2,36 +2,33 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/ExitGameStyle.uss?fileID=7433441132597879392&amp;guid=3b4ca314790b5d84daacab108e17f5f7&amp;type=3#ExitGameStyle"/>
     <ui:VisualElement name="background" class="bg-transparency" style="position: absolute; flex-grow: 1;"/>
-    <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 25%; bottom: 25%; left: 25%;">
-        <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
-            <ui:Label text="Quit window" class="text1" style="flex-shrink: 1; flex-grow: 1; font-size: 48px; -unity-text-align: middle-center;">
+    <ui:VisualElement name="window" class="background bg1 quit-window">
+        <ui:VisualElement name="top" class="quit-top">
+            <ui:Label text="Quit window" class="text1 quit-title">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2062250668032)"/>
                 </Bindings>
             </ui:Label>
         </ui:VisualElement>
-        <ui:VisualElement name="content" style="flex-grow: 1;">
-            <ui:Label text="Are you want to quit game?" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 28px; -unity-text-align: middle-center;">
+        <ui:VisualElement name="content" class="quit-content">
+            <ui:Label text="Are you want to quit game?" class="text1 quit-question">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2234493956096)"/>
                 </Bindings>
             </ui:Label>
         </ui:VisualElement>
-        <ui:VisualElement name="buttons" style="height: 25%; flex-direction: row; justify-content: center; align-self: auto; align-content: center; align-items: center;">
-            <ui:VisualElement style="flex-grow: 1;"/>
-            <ui:Button text="Quit" name="quit" class="btn1" style="font-size: 36px;">
+        <ui:VisualElement name="buttons" class="quit-buttons">
+            <ui:Button text="Quit" name="quit" class="btn-dangerous1 quit-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2384343855104)"/>
                 </Bindings>
             </ui:Button>
-            <ui:VisualElement style="flex-grow: 1;"/>
-            <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 36px;">
+            <ui:Button text="Cancel" name="cancel" class="btn1 quit-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2453537288192)"/>
                 </Bindings>
             </ui:Button>
-            <ui:VisualElement style="flex-grow: 1;"/>
         </ui:VisualElement>
-        <ui:Button text="" name="close" class="btn-icon1" style="font-size: 24px; position: absolute; -unity-text-align: middle-center; top: 5px; left: auto; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        <ui:Button text="" name="close" class="btn-icon1 quit-close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear"/>
     </ui:VisualElement>
 </ui:UXML>

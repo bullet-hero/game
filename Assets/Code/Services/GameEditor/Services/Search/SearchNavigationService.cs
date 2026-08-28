@@ -1,10 +1,11 @@
 ﻿using BH.Shared.Utils;
 using BH.SDK.Models.Primitives;
-using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using VContainer;
+using BH.Services.Shared.Search;
+using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Services.Search
 {

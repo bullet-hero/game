@@ -1,0 +1,57 @@
+using BH.Core.Models.Controls;
+using BH.SDK.Models.Enums.Settings;
+using UnityEngine;
+
+namespace BH.Core.Utils
+{
+    // THE ONE PLACE THE SDK'S WindowMode BECOMES UnityEngine's FullScreenMode. The SDK may not
+    // reference UnityEngine at all - it is meant to run as a server DLL with no engine present - so
+    // the enum is mirrored there value for value, and this file is what pays for the mirror. The
+    // numbers happen to match, which makes the conversion a cast; it is written as a switch anyway,
+    // because a cast is a silent dependency on an enum this project does not own and Unity is free
+    // to renumber. One switch that fails loudly beats casts scattered across three assemblies.
+    //
+    // Unknown values resolve to FullScreenWindow rather than throwing, for the same reason
+    // AntiAliasingModeUtils resolves an out-of-range index to None: the input can be a hand-edited
+    // settings file, and a player whose window mode is nonsense should still get a window.
+
+    /// <summary>
+    /// Converts between the SDK's <see cref="WindowMode"/> and Unity's <see cref="FullScreenMode"/>.
+    /// </summary>
+    public static class DisplayModeUtils
+    {
+        /// <summary> The engine mode this setting asks for. </summary>
+        public static FullScreenMode ToUnity(WindowMode mode) => mode switch
+        {
+            WindowMode.ExclusiveFullScreen => FullScreenMode.ExclusiveFullScreen,
+            WindowMode.FullScreenWindow => FullScreenMode.FullScreenWindow,
+            WindowMode.MaximizedWindow => FullScreenMode.MaximizedWindow,
+            WindowMode.Windowed => FullScreenMode.Windowed,
+            _ => FullScreenMode.FullScreenWindow,
+        };
+
+        /// <summary> The setting matching an engine mode - used to seed the control from whatever
+        /// the player's window already is. </summary>
+        public static WindowMode FromUnity(FullScreenMode mode) => mode switch
+        {
+            FullScreenMode.ExclusiveFullScreen => WindowMode.ExclusiveFullScreen,
+            FullScreenMode.FullScreenWindow => WindowMode.FullScreenWindow,
+            FullScreenMode.MaximizedWindow => WindowMode.MaximizedWindow,
+            FullScreenMode.Windowed => WindowMode.Windowed,
+            _ => WindowMode.FullScreenWindow,
+        };
+
+        /// <summary> Whether this mode leaves the player free to resize the window, i.e. free to
+        /// change the game's own aspect and with it the orientation everything lays out for. </summary>
+        public static bool IsResizable(WindowMode mode) => mode == WindowMode.Windowed;
+
+        // The mirror image of OrientationMath.IsHonoured, and deliberately not its negation: a
+        // console has neither a settable orientation nor a settable window, so both answer false for
+        // it. Takes the kind as an argument and reads no Application, the same contract
+        // InputPlatformRules keeps.
+
+        /// <summary> Whether this platform has a window the player may configure at all. A phone has
+        /// one window and it is the screen, so the whole Display group is inert there. </summary>
+        public static bool HonoursWindowSettings(PlatformKind kind) => kind == PlatformKind.Desktop;
+    }
+}
