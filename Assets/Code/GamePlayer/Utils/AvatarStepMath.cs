@@ -129,6 +129,26 @@ namespace BH.GamePlayer.Utils
 
             var step = targetSpeed * deltaTime;
 
+            // IT APPROACHES AT THE SPEED THE DISTANCE NEEDS, NOT AT FULL SPEED WITH THE OVERSHOOT
+            // CLAMPED OFF AFTERWARDS, and the POSITION is identical either way - the snap below
+            // already lands exactly on the target. What changes is what everything else is told.
+            //
+            // TargetSpeed used to read full walking speed for a step of a hundredth of a unit,
+            // because "how fast am I driven" was answered by the setting rather than by the travel.
+            // The avatar's own move trail is emitted at that velocity, so during the small steps a
+            // followed route is made of, the particles were launched as if the avatar were sprinting
+            // while the avatar barely moved - and they sat on top of it instead of trailing behind
+            // it. AvatarController reads this back to decide whether the avatar is TRAVELLING at all.
+            //
+            // The knockback and the dash are excluded on purpose: both cover a distance the balance
+            // is built on rather than closing on a point, and throttling either to what is left in
+            // front of it is exactly the bug the dash's own comment above describes.
+            if (hasTarget && !state.InDash && !state.InDamage && moving && step > distanceToTarget)
+            {
+                targetSpeed = deltaTime > 0f ? distanceToTarget / deltaTime : 0f;
+                step = distanceToTarget;
+            }
+
             // An avatar that has already arrived falls through to the ordinary line, where its own
             // direction is zero and the step adds nothing - while a knockback, which sets a direction
             // of its own, still moves. Following the last hundredth of a unit would be chasing noise.

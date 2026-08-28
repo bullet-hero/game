@@ -30,8 +30,8 @@ namespace BH.Services.GameEditor.Services
     /// comparison). Nothing is re-derived from the authored model, so a collider drawn here and a
     /// collider tested there cannot disagree; a view of hitboxes that could be wrong about one is
     /// worse than no view at all. The overlays it creates are themselves shapes in that same index
-    /// space, and they do not draw each other only because every inframe object is registered with
-    /// ColliderId Null (ShapeInstancesGroup.AddInframe).
+    /// space, and they do not draw each other because each is created with ColliderId Null - an
+    /// inframe object may carry a real one now, and one that does is drawn here like any other.
     ///
     /// Two bounds keep it affordable. Off-screen colliders are culled against the camera rect
     /// (ColliderOverlayMath), so the count follows the SCREEN rather than the level - the grid's own
@@ -196,7 +196,7 @@ namespace BH.Services.GameEditor.Services
                 var layer = _layers.Get();
                 var objectId = _idPool.Get();
 
-                _builder.AddInframeShape(objectId, ObjectId.Null, true, ShapeId.Null,
+                _builder.AddInframeShape(objectId, ObjectId.Null, true, ShapeId.Null, ShapeId.Null,
                     ColliderOverlayMath.BuildTransform(RectTransform2D.Zero, layer), float4.zero, ref levelState);
 
                 _overlays.Add(new ColliderOverlayHandle(objectId, layer));

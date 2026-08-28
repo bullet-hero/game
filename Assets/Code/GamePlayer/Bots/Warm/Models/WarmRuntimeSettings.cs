@@ -22,6 +22,27 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Frames between two planning slots, before the memory cap has its say. </summary>
         public readonly int PreferredStride;
 
+        /// <summary> Frames sampled into one slot's grid. Above 1 the grid is the pointwise MINIMUM
+        /// clearance across the slot rather than a snapshot of its first frame - which is what makes
+        /// a plan able to see content that moves inside a slot. </summary>
+        public readonly int SweepSubSamples;
+
+        /// <summary> Whether the forward trace may spend the dash as well as the repair pass. </summary>
+        public readonly bool PlanWithDash;
+
+        /// <summary> How many relaxation passes smooth the traced route. </summary>
+        public readonly int SmoothPasses;
+
+        /// <summary> How far one pass pulls a point towards its neighbours' midpoint. </summary>
+        public readonly float SmoothWeight;
+
+        /// <summary> How far one pass pushes a point up the interpolated clearance field, in cells. </summary>
+        public readonly float RelaxStep;
+
+        /// <summary> What moving costs, as a fraction of one slot's reach - the tie-break that stops
+        /// a flat region being decided by scan order. </summary>
+        public readonly float StepBias;
+
         /// <summary> Clearance saturates here, exactly as it does for the reflex bot: past this
         /// distance a collider is not a consideration, and it is what bounds how many cells one shape
         /// has to touch. </summary>
@@ -94,7 +115,9 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Print one line per bake naming what each phase took. </summary>
         public readonly bool Diagnostics;
 
-        public WarmRuntimeSettings(int2 resolution, int preferredStride, float influenceRadius,
+        public WarmRuntimeSettings(int2 resolution, int preferredStride, int sweepSubSamples,
+            bool planWithDash, int smoothPasses, float smoothWeight, float relaxStep, float stepBias,
+            float influenceRadius,
             bool useTriangleDistance, float edgeWeight, float samplingMarginRadii, float comfortRadii,
             float hitPenalty, float opennessWeight, float cameraBiasWeight, float cameraSweetSpot,
             float wanderWeight, float wanderPeriod, int maxMemoryMb, int verifyStride,
@@ -103,6 +126,12 @@ namespace BH.GamePlayer.Bots.Warm.Models
         {
             Resolution = resolution;
             PreferredStride = preferredStride;
+            SweepSubSamples = sweepSubSamples;
+            PlanWithDash = planWithDash;
+            SmoothPasses = smoothPasses;
+            SmoothWeight = smoothWeight;
+            RelaxStep = relaxStep;
+            StepBias = stepBias;
             InfluenceRadius = influenceRadius;
             UseTriangleDistance = useTriangleDistance;
             EdgeWeight = edgeWeight;

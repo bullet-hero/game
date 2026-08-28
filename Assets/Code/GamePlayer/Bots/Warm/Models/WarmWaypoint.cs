@@ -27,9 +27,9 @@ namespace BH.GamePlayer.Bots.Warm.Models
         // frame-to-waypoint division already lands on the point a frame is leaving, so asking that
         // point whether it is dashing needs no second index and no memory of what was consumed.
 
-        /// <summary> Whether the dash is spent travelling FROM this point to the next. Only the
-        /// repair pass ever sets it - see <see cref="WarmBotSettings"/> for why the main plan
-        /// cannot. </summary>
+        /// <summary> Whether the dash is spent travelling FROM this point to the next. Set by the
+        /// forward walk, which both the first trace and every repair hypothesis run - see
+        /// <see cref="WarmBotSettings"/> for why the cost field itself stays walk-only. </summary>
         public readonly bool Dash;
 
         public WarmWaypoint(int frame, float2 position, bool dash = false)

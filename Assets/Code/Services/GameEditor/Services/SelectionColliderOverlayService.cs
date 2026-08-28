@@ -187,7 +187,7 @@ namespace BH.Services.GameEditor.Services
             var layer = _layers.Get();
             var objectId = _idPool.Get();
 
-            _builder.AddInframeShape(objectId, ObjectId.Null, true, ShapeId.Null,
+            _builder.AddInframeShape(objectId, ObjectId.Null, true, ShapeId.Null, ShapeId.Null,
                 ColliderOverlayMath.BuildTransform(RectTransform2D.Zero, layer), float4.zero, ref levelState);
 
             return new ColliderOverlayHandle(objectId, layer);

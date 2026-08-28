@@ -13,8 +13,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 ## Composition root
 
 - `MenuScope.cs` — the `RootChildLifetimeScope` for this screen. Registers `KeybindingsService`,
-  `BackgroundShapesService`, `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
-  ScriptableObjects (`BackgroundShapesService.Settings`, `MenuSettings`) via `RegisterInstance`.
+  `MenuBackgroundService` and the two backgrounds it switches between, `GameCycleService`,
+  `MenuAvatarService`, `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
+  ScriptableObjects (`BackgroundShapesService.Settings`, `BackgroundBotService.Settings`,
+  `MenuSettings`, `GameSettings`) via `RegisterInstance`. **The two backgrounds are registered
+  `AsSelf()` only** — registering their interfaces would let VContainer initialize and tick one the
+  player did not pick.
   `ConfigureUI` wires **six** views via `RegisterView` (all managed — visibility owned by
   `ViewManager`, there is no `ViewsUnmanaged` split like `Services.GameEditor` has, because this
   screen has no nested/tab UI): the four local views below, plus `SettingsView` and `ErrorView` —
@@ -73,6 +77,62 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   that shared helper (also used by `Services.Game`'s `GamePauseView` exit-game path), don't
   reintroduce a local delay here.
 - **`Services/MenuCameraService.cs`** — see MenuEntryPoint note above; trivial, one-shot camera reset.
+
+### The background is a choice, and the default plays itself
+
+`UserSettings.Interface.MenuBackground` (SDK `MenuBackgroundKind`: `None`/`Shapes`/`Bot`, default
+**`Bot`**) picks what draws behind the buttons. The design record is
+`Docs/issues/MENU_BACKGROUND_HISTORY.md`; read it before changing any of this.
+
+- **`Services/MenuBackgroundService.cs`** — the router. Compares the setting against what is live
+  **every `Tick`** and swaps, which is needed rather than tidy: Settings is opened FROM the menu, so
+  a mode picked in the dropdown has to land while the dropdown is still on screen. Same shape
+  `SafeAreaService` uses. A background is **switched**, never rebuilt — `IMenuBackground` is
+  `Activate`/`Deactivate`/`Tick`, and whatever an implementation allocated for itself is taken once
+  and kept for the session.
+- **`Services/BackgroundBotService.cs`** — the arena, and the project's demo of an **inframe level**:
+  hazards are inframe objects carrying a real `ColliderId`, emitted while the player watches, with no
+  file and no authored content anywhere. It loads an EMPTY level all the same, and only for the
+  avatar — `PlayerService.AllowInput` (without which `BaseAvatarService` never asks the bot for a
+  frame), `LevelSimulated`, an advancing clock, and `AddLevel`'s `AddCompositeShapes`, which is what
+  registers every shape preset's triangles and therefore what makes a preset `ShapeId` usable as a
+  hitbox. All four come from `_data.levelInitialized`, and `InitLevel` is the only thing that sets it.
+  **No loop range**: a wrap moves the playhead backwards, and a monotonic clock at 60 fps takes hours
+  to reach `MaxFrameDuration`. It also owns the hazard pool, the one Burst motion job and the
+  `IHazardSpawner` the attacks call. **Two rules about `GameData`**: it claims a synthetic
+  `LevelMetaInfo` only when none is valid, and clears one only when the live meta is still its own —
+  `LevelView.Close` records what forgetting that costs.
+- **`Services/MenuAvatarService.cs`** — `GameAvatarService` minus checkpoints and respawn.
+  `ActiveBot` is the constant `BotKind.Reflex` (the arena is not a launch and offers no choice) and
+  `AllowInput` is **false**, which is what stops the click that opens Settings from also walking the
+  avatar. It needs no gate of its own: the only level the menu ever loads is the arena's, so with any
+  other background selected `PlayerService` raises none of the events it subscribes to.
+- **`Services/Attacks/`** — one spawn pattern per file (`Volley`, `Rain`, `Aimed`, `Bloom`, `Sweep`,
+  `ClosingRing` — the last is the only one with **no walking answer**: it grows past the screen edge,
+  so the rim sweeps every point and the sole exit is a dash INWARD through it, on the dash's own
+  invulnerability),
+  `MenuAttackTuning` (the numbers they share), `MenuAttackDirector` (pacing — pure, no `UnityEngine`,
+  and the one piece covered by tests). **An attack owns no motion at all**: every hazard is the same
+  `Models/MenuHazard` entry — velocity, angular velocity, a size ramp, a lifetime, a colour — so one
+  job moves all of them and the per-frame cost is independent of how many kinds exist.
+- **Speed is per preset and ABSOLUTE (world units a second), never a shared "seconds to cross".**
+  That was tried and is wrong: it makes a crossing take the same TIME whatever the distance, so an
+  aimed shot travelled as fast as a volley crossing the whole arena. What bounds a speed is the
+  DIRECTION of the escape — a volley and rain are left sideways and may outpace the avatar's 10 a
+  second, while an aimed shot and both rings are races against the hazard itself and stay well under
+  it.
+- **A hazard fades in and out over 0.1 s; its hitbox does not.** Only the alpha moves — a collider
+  that appeared a tenth of a second before it could be seen is the unfair moment the arena is tuned
+  against. The fade is what `Core`'s `ShapeInstancesGroup.SetInframeColor` exists for: an inframe
+  object holds one keyframe per field, so anything that changes over time is written from outside
+  every frame, exactly like its transform.
+- **The bot in the menu is REACTIVE, not predictive, and every number above is tuned around it.** An
+  inframe object holds one keyframe per field, so it stands in the same place in every built future
+  frame and the reflex ring sees K identical snapshots. That is why the menu runs
+  `ReflexProfile.MenuArena` (`RingSlots = 1`, so no future frame is ever built), why hazards are slow
+  and sparse, why the concurrency cap is hard, why `Aimed` is the slowest preset, and why `Bloom`
+  exists at all — a ring growing from a point is the one hazard that needs no lead time to leave.
+  A hit is decorative: `LifeCount` is 0 (`Immortality`) and nothing subscribes to `GameDeath`.
 - **`Services/BackgroundShapesService.cs`** — spawns `_settings.Total` random rotating shapes as
   decorative background (parented to `ObjectId.Camera` via `_builder.AddInframeShape`, so they
   render/move with the menu camera). They are drawn **bare and tinted**, picked at random out of
@@ -80,9 +140,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   it exists to produce is fragment overdraw, and a textured quad's transparent padding is exactly
   what real geometry removed. A library that has not been generated yet resolves to
   `ShapeId.Null` — draws nothing, visible and harmless — rather than throwing, because the presets
-  are generated output and a menu that cannot open is a bad way to learn that. The count is **split by render path**:
-  `lengthOpaque` (700) shapes take the opaque path and `lengthTransparent` (300) the transparent
-  one, **interleaved**, not split into two contiguous blocks: the layer is the loop index, so a
+  are generated output and a menu that cannot open is a bad way to learn that. It is **no longer the
+  default** — `MenuBackgroundKind.Bot` is — and stays reachable through the dropdown because it is
+  the project's standing overdraw stress scene. The count is **split by render path**:
+  `lengthOpaque` and `lengthTransparent` take the opaque and transparent paths; the class defaults
+  are 700/300 but the shipped `MenuScope.prefab` currently carries **0/1000**, so read the prefab
+  before quoting a ratio. They are **interleaved**, not split into two contiguous blocks: the layer is the loop index, so a
   contiguous split would draw every opaque shape in front of every transparent one — the most
   favourable order early-Z can possibly get, and nothing a real level reproduces. The interleave
   is Knuth's selection sampling (`_random.NextFloat() * remainingTotal < remainingOpaque`), which

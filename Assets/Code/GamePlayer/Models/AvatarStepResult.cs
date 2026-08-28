@@ -16,7 +16,9 @@ namespace BH.GamePlayer.Models
         /// <summary> The direction it was driven in; unit, or zero when it is not being driven. </summary>
         public readonly float2 TargetDirection;
 
-        /// <summary> How fast it was driven, scaling included. </summary>
+        /// <summary> How fast it was driven, scaling included - and it is the speed actually
+        /// TRAVELLED, not the setting: closing the last fraction of a unit onto a target reports
+        /// that fraction over the frame, so a caller can tell a crawl from a sprint. </summary>
         public readonly float TargetSpeed;
 
         /// <summary> Whether it had a direction to move in at all this frame. </summary>

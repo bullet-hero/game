@@ -8023,6 +8023,30 @@ MonoBehaviour:
     m_Key: hint_settings_interface-open-menu-on-lose
     m_Metadata:
       m_Items: []
+  - m_Id: 25993156339163136
+    m_Key: settings_interface_menu-background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300480
+    m_Key: settings_interface-menu-background_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300481
+    m_Key: hint_settings_interface-menu-background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300482
+    m_Key: enum_menu-background-kind_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300483
+    m_Key: enum_menu-background-kind_shapes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300484
+    m_Key: enum_menu-background-kind_bot
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

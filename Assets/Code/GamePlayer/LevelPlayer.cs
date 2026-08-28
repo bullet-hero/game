@@ -73,13 +73,17 @@ namespace BH.GamePlayer
             _postProcessingProvider = new PostProcessingProvider(volume, camera);
             OverlapDetectionProvider = new OverlapDetectionProvider();
         }
+        // EVERY PROVIDER READS LevelFrameState, SO EVERY PROVIDER GOES FIRST. It was the other way
+        // round, and for ShapesProvider that was not merely untidy: the frame state's native buffers
+        // were freed while RenderInstancesSystem still held them by value and still had _initialized
+        // true, so the presentation group went on scheduling a job over released memory. Disposing
+        // the readers before the thing they read is the general rule; the by-value cache is what made
+        // breaking it visible.
+
         public void Dispose()
         {
             _capacityChanged.Dispose();
             _capacityLimitReached.Dispose();
-
-            LevelFrameState.Dispose();
-            TextCharacterCache.Dispose();
 
             _frameStateBuilder.Dispose();
             _shapesProvider.Dispose();
@@ -88,6 +92,9 @@ namespace BH.GamePlayer
             _audioProvider.Dispose();
             _postProcessingProvider.Dispose();
             OverlapDetectionProvider.Dispose();
+
+            TextCharacterCache.Dispose();
+            LevelFrameState.Dispose();
         }
 
         // Deliberately NOT done in the constructor: the fallback quad is registered by

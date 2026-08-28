@@ -220,15 +220,134 @@ namespace BH.GamePlayer.Bots.Warm
             return openness + camera + wander;
         }
 
+        // WHY MOVING COSTS ANYTHING AT ALL, when the whole previous round of work was about making
+        // the bot stop standing still. It is not a reluctance to move - it is a TIE-BREAK, and the tie
+        // is real: above the comfort ceiling every reachable cell costs exactly the same, so the scan
+        // picks whichever it reached first, which is a corner of the kernel. Two slots whose fields
+        // differ in the last decimal then pick opposite corners and the route shivers between them.
+        //
+        // It is bounded by a fraction of ONE SLOT'S REACH rather than by a world distance, so it means
+        // the same thing on a camera 20 units across and one 107 across; and it is an order of
+        // magnitude under the grace terms, so a genuine reason to drift still wins.
+
+        /// <summary> What travelling <paramref name="distance"/> of a slot's <paramref name="reach"/>
+        /// adds to a cell's cost. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float StepPenalty(float distance, float reach, float bias)
+            => reach <= 0f || bias <= 0f
+                ? 0f
+                : math.max(bias, 0f) * math.saturate(math.abs(distance) / reach);
+
         /// <summary> Whether a cost this large means the route is hit at least once. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsHit(float cost, float hitPenalty) => cost >= hitPenalty;
+
+        // CLAMPED AT ZERO, and the reason is the grace terms rather than caution. Grace is
+        // SUBTRACTED from a cell's cost, so a route that is clear for its whole length accumulates a
+        // small NEGATIVE total - and floor() of a small negative is -1, which is how a perfectly
+        // clean plan came to report "hits plan -1" in the bake line. A negative count is not a
+        // rounding detail there; it is the one number a reader checks first.
 
         /// <summary> How many hits a total cost carries, which is what the plan's own answer says
         /// before anything has been verified against real geometry. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int PredictedHits(float totalCost, float hitPenalty)
-            => hitPenalty <= 0f ? 0 : (int)math.floor(totalCost / hitPenalty);
+            => hitPenalty <= 0f ? 0 : math.max((int)math.floor(totalCost / hitPenalty), 0);
+
+        #endregion
+
+        #region Sweep
+
+        // A SLOT IS AN INTERVAL AND ONE SAMPLE IS A SNAPSHOT OF ITS FIRST FRAME. Everything that moves
+        // inside a slot - which is everything a bullet-hell is made of, and every track carrying a
+        // randomized value - is invisible to a plan built that way, and the failure is not a route
+        // that looks wrong: it is a route the per-frame verifier keeps rejecting while the re-planner
+        // keeps proposing it again, because both read the same blind grid.
+        //
+        // The samples are spread across the slot INCLUSIVE OF BOTH ENDS, so two samples are its first
+        // and last frame rather than its first and middle - the boundary between two slots is where
+        // the plan hands over, and leaving it unsampled is the one gap that cannot be covered by the
+        // neighbour either.
+
+        /// <summary> The level frame one sub-sample of a slot lands on. </summary>
+        public static int SubSampleFrame(int slot, int stride, int sample, int samples)
+        {
+            var start = SlotToFrame(slot, stride);
+            var span = math.max(stride - 1, 0);
+            var count = math.max(samples, 1);
+
+            if (count <= 1 || span <= 0) return start;
+
+            var index = math.clamp(sample, 0, count - 1);
+            return start + (int)math.round(index * span / (float)(count - 1));
+        }
+
+        #endregion
+
+        #region Sub-cell
+
+        // THE GRID IS A DISTANCE FIELD, SO IT KNOWS MORE THAN THE CELL IT IS STORED IN, and on a wide
+        // camera that difference is the whole playable space. The plan reads cell CENTRES and inflates
+        // the avatar by half a cell diagonal so a centre may stand for its cell (ReflexMath
+        // .SamplingMargin) - which is right, and on volcano's 178-unit camera means a 2.78-unit cell
+        // and an effective radius of 2.17 against an avatar whose real radius is 0.2. Ten times too
+        // fat: every gap narrower than about four units reads as solid, which is why the plan reported
+        // twelve hits on a level a human clears.
+        //
+        // The answer is NOT a finer grid - that costs cubically, and was measured and reverted. It is
+        // to keep the coarse decision and then place the actual waypoint CONTINUOUSLY, reading the
+        // field between its samples. A rasterized distance field interpolates honestly: where two
+        // obstacles leave a corridor, both cell centres read low and the interpolated field has a
+        // ridge down the middle of it, which is exactly the line a player takes.
+        //
+        // This never overrules the plan. It moves a waypoint INSIDE what the plan already chose.
+
+        /// <summary> Where a uv falls in the grid's cell-CENTRE lattice: the lower-left of the four
+        /// cells around it, and how far between them it sits. </summary>
+        public static void SampleCoord(float2 uv, int2 resolution, out int2 cell, out float2 t)
+        {
+            var point = uv * (float2)resolution - 0.5f;
+            var floor = math.floor(point);
+
+            cell = (int2)floor;
+            t = math.saturate(point - floor);
+        }
+
+        /// <summary> Bilinear blend of the four cell values around a sample. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float Bilinear(float c00, float c10, float c01, float c11, float2 t)
+            => math.lerp(math.lerp(c00, c10, t.x), math.lerp(c01, c11, t.x), t.y);
+
+        #endregion
+
+        #region Dash
+
+        // A DASH IS TWO THINGS AND THE PLAN ONLY EVER USED ONE OF THEM. Reach is the obvious half -
+        // on the shipped avatar a dash covers five times what a slot of walking does. The half that
+        // matters in the hard places is the i-frames: for dashInvulnerabilityTime the avatar cannot be
+        // hit at all, so a stretch the plan calls lethal costs the route NOTHING to cross. The
+        // verifier has honoured that from the first version; the planner never asked for it, so the
+        // bot went through whole corpus levels without dashing once.
+        //
+        // ROUNDED DOWN, and the launch slot is not counted. The dash starts somewhere inside its own
+        // slot, so only whole slots after it are certainly covered - claiming the partial one would
+        // let the plan walk into something on the strength of protection that had already lapsed. The
+        // plan may only ever under-claim this window.
+
+        /// <summary> How many whole planning slots after the launch a dash is certainly untouchable
+        /// for. Zero means the dash buys reach and nothing else at this stride. </summary>
+        public static int InvulnerableSlots(float invulnerabilityTime, float slotSeconds)
+            => invulnerabilityTime <= 0f || slotSeconds <= 0f
+                ? 0
+                : (int)math.floor(invulnerabilityTime / slotSeconds);
+
+        /// <summary> How many slots must pass before another dash is taken rather than swallowed.
+        /// Rounded UP - a route that assumed a dash it does not get walks into what it meant to
+        /// cross. </summary>
+        public static int CooldownSlots(float cooldown, float slotSeconds)
+            => slotSeconds <= 0f
+                ? int.MaxValue
+                : (int)math.ceil(math.max(cooldown, 0f) / slotSeconds);
 
         #endregion
 
@@ -267,10 +386,12 @@ namespace BH.GamePlayer.Bots.Warm
 
         #region Reach
 
-        // HOW FAR ONE SLOT GETS YOU, in world units, and it is deliberately the WALK speed alone. The
-        // dash belongs to the repair pass - see WarmBotSettings.RepairWithDash for why a cooldown
-        // cannot ride in the whole-level plan - so a main-plan edge the avatar could only cross by
-        // dashing is an edge the follower cannot actually fly.
+        // HOW FAR ONE SLOT GETS YOU, in world units, and the COST FIELD is relaxed over the walk
+        // alone. A cooldown is a state dimension and multiplying every layer of a whole-level DP by
+        // it is exactly the memory this design cannot afford - so the backward relaxation assumes no
+        // dash, and the forward walk spends one only where it lands on a cell that field already
+        // calls cheaper. Assuming a dash in the field and not getting it would be the dangerous
+        // direction; this is the safe one.
 
         /// <summary> How far the avatar can walk in one slot. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

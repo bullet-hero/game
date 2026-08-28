@@ -62,9 +62,23 @@ Each dense per-type index space is clamped separately; an object that doesn't fi
 `Index2TextIndex` must check for `FrameIndex.Invalid` too.
 
 **`RenderInstancesSystem` caches `IdsFrameGroup`/`ShapeInstancesFrameGroup` by value** (the only
-place in the codebase that does) — after any reallocation it would read freed native memory, so
-`ShapesProvider.EnsureCapacity` rebinds it unconditionally whenever anything changed
-(`FrameCapacityChange.Any`). Keep that invariant if you add another by-value holder.
+place in the codebase that does), and that cache has **two** ends, both of them `ShapesProvider`'s:
+
+- **Rebind on reallocation.** After any realloc the cached handles point at freed memory, so
+  `ShapesProvider.EnsureCapacity` rebinds unconditionally whenever anything changed
+  (`FrameCapacityChange.Any`).
+- **Unbind on teardown.** `Init` had no counterpart at all, so nothing ever set `_initialized` back
+  to false: once a level had been played, the system went on scheduling
+  `RenderShapeInstancesChunkJob` over the disposed frame state on **every** `PresentationSystemGroup`
+  tick for the rest of the session. `RenderInstancesSystem.Shutdown` is that counterpart, called from
+  `ShapesProvider.Dispose` (before `DestroyEntity`, which is a structural change and therefore syncs
+  any job already in flight) and from `OnDestroy` (a world can go away without the provider). It is
+  idempotent.
+- **`LevelPlayer.Dispose` disposes every provider BEFORE `LevelFrameState`**, which it did not: the
+  frame state went first and every provider was then torn down against freed buffers. The by-value
+  cache is only what made the general rule's violation visible.
+
+Keep all three if you add another by-value holder.
 
 ## The opaque/transparent split (read before touching anything that loops over shapes)
 
@@ -254,6 +268,16 @@ a literal value, resolved against this matrix by index. This is why all three jo
     avatar frame by frame against the real collision pass, and a verifier stepping with its own copy
     of that arithmetic certifies a route the game will not actually fly. Its three value types
     (`AvatarStepState`/`Speeds`/`Result`) are in `Models/`.
+  - **`TargetSpeed` is the speed TRAVELLED, not the setting**, and the distinction is what separates
+    a crawl from a sprint for everything downstream. In target mode the last fraction of a unit is
+    approached at the speed that fraction needs; the position is identical either way (the snap onto
+    the target was already exact), but `AvatarController` reads it back to decide whether the avatar
+    is travelling at all. Before that, following a route reported full walking speed for a step of a
+    hundredth of a unit, so the move trail was emitted at sprinting velocity while the avatar
+    crawled - the particles sat under it instead of behind it - and the flag flipped at frame rate
+    around `ArrivedDistance`, blinking the trail and restarting the stop-squish spring several times
+    a second. **The dash and the knockback are deliberately exempt**: both cover a distance the
+    balance is built on rather than closing on a point.
 - **Bots/** — `Reflex/` (the lookahead, its five jobs, its tunables and the pure math they share)
   and `Warm/` (the whole-level route bake: `WarmBake`'s five sliced phases, `PropagateWarmLayerJob`,
   its tunables and its own math). Nothing in the simulation core references either (see the sections
@@ -261,6 +285,19 @@ a literal value, resolved against this matrix by index. This is why all three jo
   and reads `ReflexMath` rather than restating any of it, because two bots planning against two
   subtly different fields is how one of them ends up wrong in a way nobody can reproduce in the
   other.
+  - **`BuildGeometry` takes `withPlayer`, and a whole-level bake must pass it.** The method skips
+    `BuildPlayerJob` by default, which is right for the reflex bot - it reads the avatar off the LIVE
+    frame, since it plans for the tick it is in - and silently wrong for the warm bake, which plans
+    frames it will never live through. The failure is invisible rather than loud: `LevelFrameState`
+    CONSTRUCTS `FramePlayerData` as `PlayerFrameData.Default`, so a bake that skips the job does not
+    read as missing data; it reads as a level where the avatar is always visible, always steering and
+    always size 1. Every `WarmSlot` of every bake carried those defaults until this was found.
+  - **A slot's grid is a SWEPT minimum, not a snapshot.** `RasterizeClearanceGridJob` writes an
+    atomic minimum, so several frames of one slot rasterized into the same `SlotBase` without
+    clearing between them give the lowest clearance any of them had - which is how a plan whose slots
+    are several frames long sees a bullet that crosses a cell inside one (`WarmBotSettings
+    .SweepSubSamples`). Every sub-sample must use the SLOT'S OWN camera: a grid is addressed in
+    exactly one camera, since the plan turns its cells back into world points through it.
   - **A PLANNING SLOT MUST BE LONG ENOUGH TO CROSS A GRID CELL, and getting that wrong froze the bot
     completely.** The warm bot's layer transition may only step to a cell the avatar could reach
     inside one slot; below one cell of walking the only reachable cell is the one it stands in, so

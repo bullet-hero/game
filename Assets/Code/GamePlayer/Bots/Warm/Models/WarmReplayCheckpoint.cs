@@ -38,23 +38,31 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Whether it was launched with a direction rather than from a standstill. </summary>
         public readonly bool DashHadMove;
 
+        /// <summary> Level time the last COUNTED hit landed at. </summary>
+        public readonly float DamagedAt;
+
+        /// <summary> Which way that hit shoved the avatar; unit, or zero. </summary>
+        public readonly float2 KnockoutDirection;
+
         private WarmReplayCheckpoint(float2 position, float dashStarted, float2 dashDirection,
-            bool dashHadMove)
+            bool dashHadMove, float damagedAt, float2 knockoutDirection)
         {
             Position = position;
             DashStarted = dashStarted;
             DashDirection = dashDirection;
             DashHadMove = dashHadMove;
+            DamagedAt = damagedAt;
+            KnockoutDirection = knockoutDirection;
         }
 
         /// <summary> An avatar standing at the start of the level, having done nothing yet. </summary>
         public static WarmReplayCheckpoint At(float2 position)
-            => new(position, Never, float2.zero, false);
+            => new(position, Never, float2.zero, false, Never, float2.zero);
 
         /// <summary> The same avatar, one step further on. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WarmReplayCheckpoint Advance(float2 position)
-            => new(position, DashStarted, DashDirection, DashHadMove);
+            => new(position, DashStarted, DashDirection, DashHadMove, DamagedAt, KnockoutDirection);
 
         /// <summary> The same avatar, having just launched a dash. </summary>
         public WarmReplayCheckpoint StartDash(float time, float2 direction)
@@ -62,7 +70,27 @@ namespace BH.GamePlayer.Bots.Warm.Models
             var length = math.length(direction);
             var hasMove = length > math.EPSILON;
             return new WarmReplayCheckpoint(Position, time,
-                hasMove ? direction / length : float2.zero, hasMove);
+                hasMove ? direction / length : float2.zero, hasMove, DamagedAt, KnockoutDirection);
+        }
+
+        // A HIT IS AN EVENT WITH A DURATION, NOT A FRAME, and reproducing that is what makes the
+        // replay's count mean the same thing as the game's. GameCycleService.ProcessDamage takes ONE
+        // life and then blocks damage for DamageTimeout - a whole second - so a level that parks the
+        // avatar inside a wall for a second and a half costs it one life, not ninety. The replay
+        // counted every frame of the overlap and reported 25 to 31 hits where the run took 3, which
+        // sent the repair machinery chasing phantoms with its whole budget.
+        //
+        // THE SHOVE IS REPRODUCED TOO, exactly as AvatarController.Damage aims it: away from the
+        // collision point, captured once. It was left out on the grounds that a knockback invalidates
+        // every frame after it - which is true and is the point. The real avatar IS thrown, so a
+        // replay that keeps following the route measures a position the game will never be in.
+
+        /// <summary> The same avatar, having just been hit and shoved. </summary>
+        public WarmReplayCheckpoint Damage(float time, float2 direction)
+        {
+            var length = math.length(direction);
+            return new WarmReplayCheckpoint(Position, DashStarted, DashDirection, DashHadMove,
+                time, length > math.EPSILON ? direction / length : float2.zero);
         }
 
         /// <summary> Inside the dash's movement window. </summary>
@@ -86,6 +114,17 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Whether a dash asked for now would be taken rather than swallowed. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool CanDash(float time, float cooldown) => time >= DashStarted + cooldown;
+
+        /// <summary> Inside the knockback: the avatar is flying and answers no input. The same
+        /// window AvatarController calls InDamage. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool InDamage(float time, float damageTime) => IsActive(time - DamagedAt, damageTime);
+
+        /// <summary> Whether another collision right now would be IGNORED, exactly as
+        /// GameCycleService ignores one inside its own timeout. This is what makes a replayed hit
+        /// count mean the same thing as a played one. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool DamageBlocked(float time, float timeout) => IsActive(time - DamagedAt, timeout);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsActive(float delta, float window) => window >= delta && delta >= 0f;

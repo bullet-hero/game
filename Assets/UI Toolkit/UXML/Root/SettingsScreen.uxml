@@ -461,6 +461,15 @@
                         </ui:Toggle>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-open-menu-on-lose" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Menu Background" name="interface-menu-background" choices="None,Shapes,Bot" index="2" tooltip="What the main menu draws behind its buttons. Bot is a live arena the reflex bot plays, Shapes is a field of rotating shapes, None draws nothing" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25993156339163136)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25993156385300480)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-menu-background" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:Label text="Statistics Overlay" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264742420484)"/>

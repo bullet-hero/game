@@ -27,14 +27,39 @@ namespace BH.GamePlayer.Providers
         
         public int MaxCount => math.max(_lastCount, _currentCount);
 
+        // THIS SYSTEM IS THE ONE PLACE IN THE CODEBASE THAT CACHES A FRAME GROUP BY VALUE, and the
+        // consequence is that it must be told when the memory behind that value goes away. A group is
+        // a struct of NativeArrays: copying it copies the handles, not the buffers, so after
+        // LevelFrameState.Dispose this system holds handles to freed memory and OnUpdate goes on
+        // reading them every PresentationSystemGroup tick - which is not a null reference and not a
+        // crash, but a job scheduled over released native memory. It survived because nothing ever
+        // cleared _initialized: Init set it true once and no path anywhere set it false again.
+        //
+        // Init/Shutdown are therefore a PAIR, and ShapesProvider owns both ends of it.
+
         public void Init(NativeArray<Entity> entities, ref LevelFrameState state)
         {
             _lastCount = _currentCount = 0;
             _entities = entities;
-            
+
             _idsFrame = state.FrameIds;
             _textureInstancesFrame = state.FrameShapeInstances;
             _initialized = true;
+        }
+
+        /// <summary> Stops the system reading a frame state that is about to be freed. Idempotent -
+        /// it is reached from both ShapesProvider.Dispose and OnDestroy, and a world torn down in
+        /// either order must not care which came first. </summary>
+        public void Shutdown()
+        {
+            _initialized = false;
+            _lastCount = _currentCount = 0;
+
+            // Cleared rather than left dangling: a handle nothing reads is still a handle a debugger,
+            // a leak check or the next reader of this struct will believe.
+            _entities = default;
+            _idsFrame = default;
+            _textureInstancesFrame = default;
         }
 
         public void OnCreate(ref SystemState state)
@@ -46,7 +71,9 @@ namespace BH.GamePlayer.Providers
         }
         public void OnDestroy(ref SystemState state)
         {
-            
+            // The world can go away without ShapesProvider being disposed first - a domain reload, a
+            // PlayMode exit - so the pair is closed from this end too.
+            Shutdown();
         }
         public void OnUpdate(ref SystemState state)
         {

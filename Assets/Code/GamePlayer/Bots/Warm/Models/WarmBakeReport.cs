@@ -37,6 +37,11 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// answer was not good enough; equal to windows means every stretch was solved first try. </summary>
         public readonly int RepairPasses;
 
+        /// <summary> Slots the kept route spends the dash on. Zero on a level with no hard place
+        /// in it is ordinary; zero on a level the bot is hit on means the dash is not reaching the
+        /// plan at all, which is a defect rather than a tuning question. </summary>
+        public readonly int Dashes;
+
         /// <summary> Milliseconds spent building and rasterizing the level. </summary>
         public readonly double SweepMs;
 
@@ -50,8 +55,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
         public readonly double RepairMs;
 
         public WarmBakeReport(int stride, int slots, bool strideRaised, int planHits,
-            int verifiedHits, int repairWindows, int repairPasses, double sweepMs, double planMs,
-            double verifyMs, double repairMs)
+            int verifiedHits, int repairWindows, int repairPasses, int dashes, double sweepMs,
+            double planMs, double verifyMs, double repairMs)
         {
             Stride = stride;
             Slots = slots;
@@ -60,6 +65,7 @@ namespace BH.GamePlayer.Bots.Warm.Models
             VerifiedHits = verifiedHits;
             RepairWindows = repairWindows;
             RepairPasses = repairPasses;
+            Dashes = dashes;
             SweepMs = sweepMs;
             PlanMs = planMs;
             VerifyMs = verifyMs;
@@ -76,6 +82,7 @@ namespace BH.GamePlayer.Bots.Warm.Models
             => $"stride {Stride}{(StrideRaised ? " (raised)" : string.Empty)} slots {Slots} " +
                $"| hits plan {PlanHits} verified {VerifiedHits} " +
                $"| repair {RepairWindows} windows, {RepairPasses} hypotheses " +
+               $"| dashes {Dashes} " +
                $"| ms sweep {SweepMs:0} plan {PlanMs:0} verify {VerifyMs:0} repair {RepairMs:0} " +
                $"total {TotalMs:0}";
     }

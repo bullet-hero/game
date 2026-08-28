@@ -11661,6 +11661,34 @@ MonoBehaviour:
       playback stops and the result window opens
     m_Metadata:
       m_Items: []
+  - m_Id: 25993156339163136
+    m_Localized: Menu Background
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300480
+    m_Localized: What the main menu draws behind its buttons. Bot is a live arena
+      the reflex bot plays, Shapes is a field of rotating shapes, None draws nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300481
+    m_Localized: What the menu plays behind its buttons. Bot is a real arena - the
+      same reflex bot a run can be handed to, dodging hazards emitted as you sit
+      there, and it can be hit without anything happening. Shapes is the older field
+      of rotating shapes and the heaviest of the three. None draws nothing at all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300482
+    m_Localized: None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300483
+    m_Localized: Shapes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25993156385300484
+    m_Localized: Bot
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

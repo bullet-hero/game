@@ -30,24 +30,37 @@ namespace BH.GamePlayer
         // collider and active mask.
         //
         // What it skips and what that costs: the theme (so FrameTheme is stale and every colour
-        // BuildInstancesJob resolves is wrong - unread, since nothing here draws), the player tracks,
-        // the audio pass, the background colour and the whole post-processing pass. Nothing skipped
-        // feeds a global transform or a collider id, which is the entire contract.
+        // BuildInstancesJob resolves is wrong - unread, since nothing here draws), the audio pass,
+        // the background colour and the whole post-processing pass. Nothing skipped feeds a global
+        // transform or a collider id, which is the entire contract.
+        //
+        // THE PLAYER TRACKS ARE OPTIONAL AND DEFAULT TO OFF, which is the reflex bot's case: it reads
+        // the avatar's radius off the LIVE frame, since it plans for the tick it is in. A whole-level
+        // bake cannot - the level's own Player tracks resize the avatar, slow it down, hide it and
+        // take control away at frames the bake will never live through - and FramePlayerData is
+        // constructed as PlayerFrameData.Default, so skipping the job does not read as missing data.
+        // It reads as a level where the player is always visible, always steering and always size 1,
+        // which is a plausible lie and therefore the worst kind.
         //
         // It is additive and removable: Build is untouched, and deleting this method costs the bot
         // some speed and nothing else. Anything that RENDERS a frame must call Build.
 
         /// <summary>
-        /// Builds only the geometry of a frame - ids, camera, transforms, colliders. See the note
-        /// above for what is deliberately left stale.
+        /// Builds only the geometry of a frame - ids, camera, transforms, colliders, and optionally
+        /// the player tracks. See the note above for what is deliberately left stale.
         /// </summary>
-        public void BuildGeometry(ref LevelFrameState frameState, ref LevelState state, FrameData data)
+        public void BuildGeometry(ref LevelFrameState frameState, ref LevelState state, FrameData data,
+            bool withPlayer = false)
         {
             {
-                var handles = new NativeArray<JobHandle>(2, Allocator.Temp);
+                var count = withPlayer ? 3 : 2;
+                var handles = new NativeArray<JobHandle>(count, Allocator.Temp);
                 handles[0] = BuildIds(ref frameState, ref state, data);
                 handles[1] = BuildCamera(ref frameState.FrameInstances, ref state.Camera,
                     ref state.Settings, data);
+                if (withPlayer)
+                    handles[2] = BuildPlayer(ref frameState.FramePlayerData, ref state.Player,
+                        ref state.Settings, data);
 
                 var handle = JobHandle.CombineDependencies(handles);
                 handles.Dispose();

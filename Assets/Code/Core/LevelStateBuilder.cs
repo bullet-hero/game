@@ -105,26 +105,26 @@ namespace BH.Core
         // arrow, a ring, a bar, and a flat colour on it. So textureResourceId defaults to Null (no
         // image, just the tint) and opaque stays opt-in and last, keeping every existing call site's
         // transparent path - see ShapeInstancesGroup.AddInframe for what asking for the opaque one
-        // takes on.
+        // takes on, and for why colliderId is the one argument with no default.
 
         /// <summary> Adds one inframe shape with a single flat colour. </summary>
         public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool active,
-            ShapeId shapeId, RectTransform2D transform, float4 color, ref LevelState levelState,
-            TextureResourceId textureResourceId = default, bool opaque = false)
+            ShapeId shapeId, ShapeId colliderId, RectTransform2D transform, float4 color,
+            ref LevelState levelState, TextureResourceId textureResourceId = default, bool opaque = false)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, active, transform);
-            levelState.ShapeInstances.AddInframe(objectId, shapeId, textureResourceId, color, opaque);
+            levelState.ShapeInstances.AddInframe(objectId, shapeId, colliderId, textureResourceId, color, opaque);
         }
 
         /// <summary> Adds one inframe shape with a per-corner colour matrix. </summary>
         public void AddInframeShape(ObjectId objectId, ObjectId parentObjectId, bool active,
-            ShapeId shapeId, RectTransform2D transform, float4x4 colors, ref LevelState levelState,
-            TextureResourceId textureResourceId = default, bool opaque = false)
+            ShapeId shapeId, ShapeId colliderId, RectTransform2D transform, float4x4 colors,
+            ref LevelState levelState, TextureResourceId textureResourceId = default, bool opaque = false)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.ShapeObject, active, transform);
-            levelState.ShapeInstances.AddInframe(objectId, shapeId, textureResourceId, colors, opaque);
+            levelState.ShapeInstances.AddInframe(objectId, shapeId, colliderId, textureResourceId, colors, opaque);
         }
 
         public void AddInframeEffect(ObjectId objectId, ObjectId parentObjectId, EffectId effectId, bool visible,

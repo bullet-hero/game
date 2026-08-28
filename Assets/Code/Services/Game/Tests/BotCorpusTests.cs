@@ -208,6 +208,20 @@ namespace BH.Services.Game.Tests
             var root = LifetimeScope.Find<RootScope>();
             Assert.IsNotNull(root, "the Game scene must carry the root scope");
 
+            // THE SCOPE EXISTS BEFORE ITS CONTAINER DOES, and resolving in the same frame the scene
+            // loaded is what broke every case in this assembly at once. RootScope.Awake builds the
+            // app's one PanelRenderer from Root.uxml and WAITS for its tree before calling Build(),
+            // so for the first frame or two after a scene load LifetimeScope.Find returns a live
+            // scope whose Container is still null - and Resolve on a null resolver is a
+            // NullReferenceException thrown from inside VContainer, which names neither the scope nor
+            // the reason.
+            //
+            // Waiting for the container rather than for RootEnabled: RootEnabled is set by
+            // RootEntryPoint, which is itself resolved out of the container, so it cannot be the
+            // thing that says the container is ready.
+            yield return WaitFor(() => root.Container != null, SetupSeconds,
+                "the root scope to build its container");
+
             var container = root.Container;
             var gameData = container.Resolve<GameData>();
             var playData = container.Resolve<PlayData>();
@@ -275,10 +289,25 @@ namespace BH.Services.Game.Tests
                 var baseline = MemoryProbe.Take();
                 var peak = baseline;
 
+                // WHICH LEVEL, NOT WHETHER ANY LEVEL. `IsInitialized && IsStarted` used to be enough
+                // because the menu had no level of its own - and it now has one: the background runs
+                // a real level with a real avatar, so both flags are ALREADY true when this line is
+                // reached, the wait returns instantly on the MENU's level, and the loop below then
+                // runs while that level is torn down. It exits on the first tick, and the progress
+                // read after it dereferences a Level that is already gone - a NullReferenceException
+                // out of PlayerService.FrameDuration, which names neither the scope nor the reason.
+                //
+                // Comparing the INSTANCE is what makes the predicate say what it always meant. It
+                // cannot race: a level that is not the outgoing one is by definition the incoming
+                // one, whether or not this test ever observes the gap between them.
+                var outgoing = gameData.Level;
+
                 scopes.Load("Game");
 
-                yield return WaitFor(() => playerService.IsInitialized && playerService.IsStarted,
-                    SetupSeconds, "the level to start");
+                yield return WaitFor(
+                    () => playerService.IsInitialized && playerService.IsStarted
+                          && gameData.Level != null && !ReferenceEquals(gameData.Level, outgoing),
+                    SetupSeconds, "this case's own level to start");
 
                 var loaded = MemoryProbe.Take();
 
@@ -300,8 +329,20 @@ namespace BH.Services.Game.Tests
 
                     var reflex = botService.Reflex;
                     var lookahead = reflex is { HasLookahead: true } ? reflex.Lookahead : null;
+
+                    // THE POSITION COMES FROM WHICHEVER BOT IS ACTUALLY PLAYING. It was the reflex
+                    // driver's unconditionally, which on a warm case is a driver nothing ever asks -
+                    // so distance travelled, the fingerprint and "standing still" all read zero on
+                    // runs that had passed, and the warnings derived from them read wrong. The rest
+                    // of the per-tick record IS the reflex lookahead's own vocabulary (clearance, the
+                    // horizon, rasterizer work) and stays empty for a warm run by construction: that
+                    // bot has no per-tick decision to describe, it has a route.
+                    var avatarPosition = bot == BotKind.Warm
+                        ? botService.Warm?.LastAvatarPosition ?? default
+                        : reflex?.LastAvatarPosition ?? default;
+
                     trace.Record(playData.frameLevel, playData.timeLevel,
-                        reflex?.LastAvatarPosition ?? default,
+                        avatarPosition,
                         player.LevelFrameState.FramePlayerData.Value.Collision,
                         reflex?.LastDecision ?? default, reflex?.Horizon ?? 0,
                         reflex is { IsHorizonFull: true },

@@ -1,3 +1,4 @@
+using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Warm;
 using Unity.Mathematics;
 using NUnit.Framework;
@@ -310,6 +311,147 @@ namespace BH.GamePlayer.Tests
 
         #endregion
 
+        #region Sub-cell sampling
+
+        // WHAT THIS PINS IS THE READING THE COARSE GRID THROWS AWAY. The plan samples cell CENTRES and
+        // inflates the avatar by half a cell diagonal so a centre may stand for its whole cell; on a
+        // 178-unit camera that is an effective radius of 2.17 against a real one of 0.2, so every gap
+        // under about four units reads as solid. The grid is a distance field, so interpolating
+        // between its samples recovers the corridor - and the lattice the interpolation runs on is
+        // the CENTRES, offset half a cell from the cell grid, which is the easy thing to get wrong.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SampleCoord_AtACellCentre_LandsExactlyOnThatCell()
+        {
+            var resolution = new int2(8, 4);
+            WarmMath.SampleCoord(ReflexMath.CellCentreUv(new int2(3, 2), resolution), resolution,
+                out var cell, out var t);
+
+            Assert.AreEqual(new int2(3, 2), cell);
+            Assert.AreEqual(0f, t.x, 1e-5f);
+            Assert.AreEqual(0f, t.y, 1e-5f);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SampleCoord_HalfwayBetweenTwoCentres_SplitsThemEvenly()
+        {
+            var resolution = new int2(8, 4);
+            var a = ReflexMath.CellCentreUv(new int2(3, 2), resolution);
+            var b = ReflexMath.CellCentreUv(new int2(4, 2), resolution);
+
+            WarmMath.SampleCoord((a + b) * 0.5f, resolution, out var cell, out var t);
+
+            Assert.AreEqual(new int2(3, 2), cell);
+            Assert.AreEqual(0.5f, t.x, 1e-4f);
+            Assert.AreEqual(0f, t.y, 1e-4f);
+        }
+
+        // Outside the lattice on the near edge the base cell is -1, which is legal: the caller clamps
+        // when it fetches. What must NOT happen is the blend weight wrapping.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SampleCoord_OutsideTheLattice_KeepsTheWeightInRange()
+        {
+            var resolution = new int2(8, 4);
+
+            for (var i = 0; i <= 20; i++)
+            {
+                var uv = new float2(i / 20f, i / 20f);
+                WarmMath.SampleCoord(uv, resolution, out _, out var t);
+
+                Assert.GreaterOrEqual(t.x, 0f);
+                Assert.LessOrEqual(t.x, 1f);
+                Assert.GreaterOrEqual(t.y, 0f);
+                Assert.LessOrEqual(t.y, 1f);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Bilinear_AtTheCorners_ReturnsTheCorners()
+        {
+            Assert.AreEqual(1f, WarmMath.Bilinear(1f, 2f, 3f, 4f, new float2(0f, 0f)), 1e-5f);
+            Assert.AreEqual(2f, WarmMath.Bilinear(1f, 2f, 3f, 4f, new float2(1f, 0f)), 1e-5f);
+            Assert.AreEqual(3f, WarmMath.Bilinear(1f, 2f, 3f, 4f, new float2(0f, 1f)), 1e-5f);
+            Assert.AreEqual(4f, WarmMath.Bilinear(1f, 2f, 3f, 4f, new float2(1f, 1f)), 1e-5f);
+        }
+
+        // THE CORRIDOR CASE, which is the whole reason this exists: two lethal centres with room
+        // between them read as a ridge rather than as a wall.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Bilinear_BetweenTwoLowSamples_ReadsHigherThanEither()
+        {
+            const float low = 0.1f;
+            const float high = 2f;
+
+            var middle = WarmMath.Bilinear(low, high, low, high, new float2(0.5f, 0.5f));
+
+            Assert.Greater(middle, low);
+        }
+
+        #endregion
+
+        #region The dash window
+
+        // THE HALF OF THE DASH THE PLAN NEVER USED. Reach was modelled from the start; the i-frames -
+        // which are what makes a hard place crossable at all - were not, so the bot went through whole
+        // corpus levels without dashing once. The window is counted in WHOLE slots after the launch,
+        // because a dash starts somewhere inside its own slot and claiming that partial one would let
+        // the plan walk into something on protection that had already lapsed.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void InvulnerableSlots_ShippedNumbersOnVolcano_CoverOneSlot()
+            => Assert.AreEqual(1, WarmMath.InvulnerableSlots(0.2f, 8f / 60f));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void InvulnerableSlots_FinerStride_CoversMore()
+            => Assert.AreEqual(4, WarmMath.InvulnerableSlots(0.2f, 0.05f));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void InvulnerableSlots_RoundsDownAndNeverBelowZero()
+        {
+            Assert.AreEqual(0, WarmMath.InvulnerableSlots(0.1f, 0.133f));
+            Assert.AreEqual(0, WarmMath.InvulnerableSlots(0f, 0.133f));
+            Assert.AreEqual(0, WarmMath.InvulnerableSlots(0.2f, 0f));
+        }
+
+        // Rounded the other way, and for the opposite reason: a route that assumed a dash the
+        // cooldown would swallow walks into what it meant to cross.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void CooldownSlots_RoundsUp()
+        {
+            Assert.AreEqual(2, WarmMath.CooldownSlots(0.25f, 8f / 60f));
+            Assert.AreEqual(1, WarmMath.CooldownSlots(0.133f, 0.133f));
+            Assert.AreEqual(int.MaxValue, WarmMath.CooldownSlots(0.25f, 0f));
+        }
+
+        #endregion
+
         #region Repair widening
 
         // THE BEHAVIOUR THIS PINS IS THE ANSWER TO A REAL STALL. A window that kept re-planning the
@@ -381,6 +523,144 @@ namespace BH.GamePlayer.Tests
         {
             Assert.AreEqual(0, WarmMath.RepairFloor(20, 60, 2048, 3));
             Assert.AreEqual(0, WarmMath.RepairAnchor(20, 0, 60, 0));
+        }
+
+        #endregion
+
+        #region Sweep sub-sampling
+
+        // WHAT THIS PINS IS THE DIFFERENCE BETWEEN A SNAPSHOT AND AN INTERVAL. A slot spans several
+        // frames and a bullet crosses a cell inside one of them; sampled once, the plan is built
+        // against frames that are true and against gaps it has never seen, and the per-frame verifier
+        // then rejects routes the re-planner keeps proposing because both read the same blind grid.
+        // The samples therefore have to cover the slot INCLUSIVE OF BOTH ENDS - the boundary is where
+        // one slot hands over to the next, and it is the one gap the neighbour cannot cover either.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SubSampleFrame_OneSample_IsTheSlotsOwnFrame()
+        {
+            Assert.AreEqual(0, WarmMath.SubSampleFrame(0, 8, 0, 1));
+            Assert.AreEqual(24, WarmMath.SubSampleFrame(3, 8, 0, 1));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SubSampleFrame_TwoSamples_AreTheSlotsFirstAndLastFrame()
+        {
+            Assert.AreEqual(24, WarmMath.SubSampleFrame(3, 8, 0, 2));
+            Assert.AreEqual(31, WarmMath.SubSampleFrame(3, 8, 1, 2));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void SubSampleFrame_NeverLeavesItsOwnSlot()
+        {
+            const int stride = 7;
+
+            for (var slot = 0; slot < 16; slot++)
+            for (var samples = 1; samples <= 8; samples++)
+            for (var sample = 0; sample < samples; sample++)
+            {
+                var frame = WarmMath.SubSampleFrame(slot, stride, sample, samples);
+
+                Assert.GreaterOrEqual(frame, WarmMath.SlotToFrame(slot, stride));
+                Assert.Less(frame, WarmMath.SlotToFrame(slot + 1, stride));
+                Assert.AreEqual(slot, WarmMath.FrameToSlot(frame, stride));
+            }
+        }
+
+        // A one-frame slot has one frame in it however many samples are asked for, and asking for
+        // more must not walk into the next slot.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SubSampleFrame_StrideOfOne_IsAlwaysTheSameFrame()
+        {
+            for (var sample = 0; sample < 8; sample++)
+                Assert.AreEqual(5, WarmMath.SubSampleFrame(5, 1, sample, 8));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SubSampleFrame_SamplesRiseWithTheSampleIndex()
+        {
+            var previous = -1;
+
+            for (var sample = 0; sample < 4; sample++)
+            {
+                var frame = WarmMath.SubSampleFrame(2, 12, sample, 4);
+
+                Assert.Greater(frame, previous);
+                previous = frame;
+            }
+        }
+
+        #endregion
+
+        #region Step bias
+
+        // THE TIE-BREAK THAT STOPS A FLAT REGION BEING DECIDED BY SCAN ORDER. Above the comfort
+        // ceiling every reachable cell costs the same, so the kernel scan picks whichever corner it
+        // met first - and two slots whose fields differ in the last decimal pick opposite corners,
+        // which is the shiver. It is measured against the SLOT'S OWN REACH rather than a world
+        // distance, so it means the same thing on a camera 20 units across and one 107 across.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void StepPenalty_StandingStill_CostsNothing()
+            => Assert.AreEqual(0f, WarmMath.StepPenalty(0f, 4f, 0.02f), 1e-6f);
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void StepPenalty_AtFullReach_IsTheWholeBias()
+            => Assert.AreEqual(0.02f, WarmMath.StepPenalty(4f, 4f, 0.02f), 1e-6f);
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void StepPenalty_PastFullReach_Saturates()
+            => Assert.AreEqual(0.02f, WarmMath.StepPenalty(400f, 4f, 0.02f), 1e-6f);
+
+        // The two ways it must contribute nothing at all, both of which the plan really produces: a
+        // slot the level has taken control away on has no reach, and the bias itself is authored off.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void StepPenalty_WithNoReachOrNoBias_IsZero()
+        {
+            Assert.AreEqual(0f, WarmMath.StepPenalty(3f, 0f, 0.02f), 1e-6f);
+            Assert.AreEqual(0f, WarmMath.StepPenalty(3f, 4f, 0f), 1e-6f);
+        }
+
+        // IT MUST NOT BE ABLE TO OUTWEIGH A REASON TO MOVE. Grace is what makes the bot drift at all;
+        // a bias larger than the smallest grace term would cancel it and put the standing-still
+        // defect back, one round after it was fixed.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void StepPenalty_IsSmallerThanTheShippedGrace()
+        {
+            const float bias = 0.02f;
+            var grace = WarmMath.GraceCeiling(0.02f, 4f, 0.15f, 0.1f);
+
+            Assert.Less(WarmMath.StepPenalty(10f, 4f, bias), grace);
         }
 
         #endregion

@@ -163,6 +163,103 @@ namespace BH.GamePlayer.Tests
 
         #endregion
 
+        #region Micro movement
+
+        // WHAT THIS PINS IS THE DIFFERENCE BETWEEN "MOVING" AND "TRAVELLING", and it was a real
+        // defect rather than a nicety: a followed route hands the avatar a target a few hundredths of
+        // a unit away every frame, and TargetSpeed answered with the full walking speed because it
+        // was read off the setting rather than off the travel. The avatar's own move trail is emitted
+        // at that velocity, so during those small steps the particles were launched as if it were
+        // sprinting while it crawled - and they sat under it instead of trailing behind it.
+        //
+        // The POSITION must not move by any of this. The snap onto the target was already exact; what
+        // changed is only what the step reports about itself.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Step_TargetCloserThanOneStep_ReportsTheSpeedActuallyTravelled()
+        {
+            const float dt = 0.1f;
+            var target = new float2(0.25f, 0f);
+            var result = AvatarStepMath.Step(Walking(), true, target, float2.zero, Speeds(), dt);
+
+            Assert.IsTrue(result.Moving);
+            Assert.AreEqual(0.25f / dt, result.TargetSpeed, Tolerance);
+            Assert.Less(result.TargetSpeed, MoveSpeed);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Step_TargetFurtherThanOneStep_StillReportsFullWalkSpeed()
+        {
+            var result = AvatarStepMath.Step(Walking(), true, new float2(100f, 0f), float2.zero,
+                Speeds(), 0.1f);
+
+            Assert.AreEqual(MoveSpeed, result.TargetSpeed, Tolerance);
+        }
+
+        // The throttle is measured after the per-frame scaling, so a level that halves the player's
+        // speed halves what full speed MEANS rather than making every step read as a crawl.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Step_ScaledSpeed_ThrottlesAgainstTheScaledSpeed()
+        {
+            const float dt = 0.1f;
+            var result = AvatarStepMath.Step(Walking(), true, new float2(100f, 0f), float2.zero,
+                Speeds(0.5f), dt);
+
+            Assert.AreEqual(MoveSpeed * 0.5f, result.TargetSpeed, Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Step_ThrottledApproach_LandsOnTheTargetExactly()
+        {
+            var target = new float2(0.03f, 0.04f);
+            var result = AvatarStepMath.Step(Walking(), true, target, float2.zero, Speeds(), 0.1f);
+
+            Assert.AreEqual(target.x, result.Position.x);
+            Assert.AreEqual(target.y, result.Position.y);
+        }
+
+        // NEITHER OF THE TWO UNCONTROLLED BRANCHES MAY BE THROTTLED. Both cover a distance the
+        // balance is built on rather than closing on a point, and clamping either to what is left in
+        // front of it is the bug the dash's own header describes: a dash with the target nearby would
+        // do nothing at all.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Step_DashTowardsANearTarget_KeepsFullDashSpeed()
+        {
+            var result = AvatarStepMath.Step(Dashing(new float2(1f, 0f)), true, new float2(0.01f, 0f),
+                float2.zero, Speeds(), 0.1f);
+
+            Assert.AreEqual(DashSpeed, result.TargetSpeed, Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Step_KnockedBackTowardsANearTarget_KeepsFullKnockoutSpeed()
+        {
+            var result = AvatarStepMath.Step(Knocked(new float2(0f, 1f)), true, new float2(0.01f, 0f),
+                float2.zero, Speeds(), 0.1f);
+
+            Assert.AreEqual(KnockoutSpeed, result.TargetSpeed, Tolerance);
+        }
+
+        #endregion
+
         #region Dash
 
         // A dash covers dashSpeed * dashTime by design. Clamping it to the distance left would make a

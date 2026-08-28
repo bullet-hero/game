@@ -30,9 +30,15 @@ namespace BH.Services.Root.Services.Bots
         public readonly WarmBotSettings WarmSettings;
         public readonly AvatarSettings AvatarSettings;
 
+        /// <summary> The one rule the warm bot's VERIFIER needs: how long the game ignores a
+        /// collision after a counted hit. Nothing else in this bundle is a gameplay rule, and this
+        /// one is here rather than mirrored as a constant because a replay's hit count only means
+        /// what the run's means while the two read the same number. </summary>
+        public readonly GameSettings GameSettings;
+
         public BotDependencies(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, ReflexBotSettings reflexSettings,
-            WarmBotSettings warmSettings, AvatarSettings avatarSettings)
+            WarmBotSettings warmSettings, AvatarSettings avatarSettings, GameSettings gameSettings)
         {
             GameData = gameData;
             PlayData = playData;
@@ -42,6 +48,7 @@ namespace BH.Services.Root.Services.Bots
             ReflexSettings = reflexSettings;
             WarmSettings = warmSettings;
             AvatarSettings = avatarSettings;
+            GameSettings = gameSettings;
         }
     }
 }

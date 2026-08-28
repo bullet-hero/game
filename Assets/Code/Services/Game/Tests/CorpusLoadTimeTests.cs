@@ -111,6 +111,20 @@ namespace BH.Services.Game.Tests
             var root = LifetimeScope.Find<RootScope>();
             Assert.IsNotNull(root, "the Game scene must carry the root scope");
 
+            // THE SCOPE EXISTS BEFORE ITS CONTAINER DOES, and resolving in the same frame the scene
+            // loaded is what broke every case in this assembly at once. RootScope.Awake builds the
+            // app's one PanelRenderer from Root.uxml and WAITS for its tree before calling Build(),
+            // so for the first frame or two after a scene load LifetimeScope.Find returns a live
+            // scope whose Container is still null - and Resolve on a null resolver is a
+            // NullReferenceException thrown from inside VContainer, which names neither the scope nor
+            // the reason.
+            //
+            // Waiting for the container rather than for RootEnabled: RootEnabled is set by
+            // RootEntryPoint, which is itself resolved out of the container, so it cannot be the
+            // thing that says the container is ready.
+            yield return WaitFor(() => root.Container != null, SetupSeconds,
+                "the root scope to build its container");
+
             var container = root.Container;
             var gameData = container.Resolve<GameData>();
             var playerService = container.Resolve<PlayerService>();
@@ -135,11 +149,18 @@ namespace BH.Services.Game.Tests
             _peak = baseline;
             _sampling = true;
 
+            // WHICH LEVEL, NOT WHETHER ANY LEVEL - see BotCorpusTests for the whole of it. The menu
+            // background now runs a level of its own, so both flags are already true here and the
+            // wait would return on the OUTGOING level, timing a load that had not started.
+            var outgoing = gameData.Level;
+
             var watch = Stopwatch.StartNew();
             scopes.Load("Game");
 
-            yield return WaitFor(() => playerService.IsInitialized && playerService.IsStarted,
-                SetupSeconds, "the level to start");
+            yield return WaitFor(
+                () => playerService.IsInitialized && playerService.IsStarted
+                      && gameData.Level != null && !ReferenceEquals(gameData.Level, outgoing),
+                SetupSeconds, "this case's own level to start");
             watch.Stop();
 
             var opened = MemoryProbe.Take();

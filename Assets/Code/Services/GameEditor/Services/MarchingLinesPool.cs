@@ -197,7 +197,7 @@ namespace BH.Services.GameEditor.Services
                 _dashes.Set(segment, i, NewSlot(objectId, i));
 
                 var color = ((i + phase) & 1) == 0 ? colorA : colorB;
-                _builder.AddInframeShape(objectId, parentId, true, ShapeId.Square.Fill,
+                _builder.AddInframeShape(objectId, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                     LineChildrenData.BuildTransform(a, b, thickness, layer), color, ref levelState);
             }
 
@@ -265,7 +265,7 @@ namespace BH.Services.GameEditor.Services
                     _dashes.Set(newSegment, i, NewSlot(objectId, i));
 
                     var color = (i & 1) == 0 ? colorA : colorB;
-                    _builder.AddInframeShape(objectId, parentId, true, ShapeId.Square.Fill,
+                    _builder.AddInframeShape(objectId, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                         LineChildrenData.BuildTransform(float2.zero, float2.zero, 0f, line.Layer), color, ref levelState);
                 }
             }

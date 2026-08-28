@@ -8,6 +8,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
+using Unity.Mathematics;
 
 namespace BH.Services.Root.Services.Bots
 {
@@ -46,6 +47,7 @@ namespace BH.Services.Root.Services.Bots
         private readonly LevelPlayerSettings _playerSettings;
         private readonly WarmBotSettings _settings;
         private readonly AvatarSettings _avatarSettings;
+        private readonly GameSettings _gameSettings;
 
         private WarmRoute _route;
         private WarmBake _bake;
@@ -57,7 +59,7 @@ namespace BH.Services.Root.Services.Bots
 
         public WarmBotDriver(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, WarmBotSettings settings,
-            AvatarSettings avatarSettings)
+            AvatarSettings avatarSettings, GameSettings gameSettings)
         {
             _gameData = gameData;
             _playData = playData;
@@ -66,6 +68,7 @@ namespace BH.Services.Root.Services.Bots
             _playerSettings = playerSettings;
             _settings = settings;
             _avatarSettings = avatarSettings;
+            _gameSettings = gameSettings;
         }
 
         /// <summary> How the last bake ended. </summary>
@@ -76,6 +79,21 @@ namespace BH.Services.Root.Services.Bots
 
         /// <summary> What the last bake did and what it is willing to claim. </summary>
         public WarmBakeReport Report => _route?.Report ?? default;
+
+        // KEPT SO THE CORPUS CAN MEASURE THIS BOT AT ALL. BotRunTrace records one avatar position per
+        // tick - distance travelled, the fingerprint that makes two runs comparable, how much of the
+        // run was spent standing still - and it took that position off ReflexBotDriver, which on a
+        // warm run is never asked anything. Every one of those numbers came out zero, and the
+        // warnings derived from them came out wrong ("the horizon was cold"), on runs that had passed.
+        //
+        // It is where the avatar WAS when it was asked, not where the route said to be: the whole
+        // value of the pair is the difference between them.
+
+        /// <summary> Where the avatar stood the last time this driver was asked for input. </summary>
+        public float2 LastAvatarPosition { get; private set; }
+
+        /// <summary> Where the route wanted it to be at that moment. </summary>
+        public float2 LastRouteTarget { get; private set; }
 
         // THE ROUTE IS NOT DROPPED HERE, and that is the one place this driver disagrees with every
         // other consumer of Invalidate. BotService raises it on a load, a start, a stop, an edit and a
@@ -149,8 +167,21 @@ namespace BH.Services.Root.Services.Bots
             // One line, and it names the pair that separates the two failure modes: a plan that
             // expected no hits and a replay that found some means the grid is too coarse for this
             // level, while both being non-zero means the level has no clean line through it.
+            //
+            // THE KEY CARRIES THE SEED, and printing it is the whole answer to "was this baked for
+            // the run it is being played on". It cannot be anything else by construction - the bake
+            // reads the LIVE LevelState and BuildInstancesJob keys every random draw off that same
+            // Settings.Seed - and TryGetInput re-checks the key every frame, so a mismatch would make
+            // the bot decline outright rather than play a route from another roll. The line is what
+            // lets that be verified rather than argued.
+            //
+            // The grid shape rides along because it is not in the report and every other number in
+            // the line is read against it: a verified hit count means one thing at 128x72 with three
+            // samples a slot and quite another at 64x36 with one.
             BHLogger.Log<WarmBotDriver>(
-                $"route {_route.Count} waypoints for {_route.Key} | {_route.Report}");
+                $"route {_route.Count} waypoints for {_route.Key} " +
+                $"| grid {runtime.Resolution.x}x{runtime.Resolution.y} " +
+                $"x{runtime.SweepSubSamples} samples | {_route.Report}");
         }
 
         private WarmBakeContext BuildContext()
@@ -169,6 +200,13 @@ namespace BH.Services.Root.Services.Bots
                 settings.dashCooldown,
                 settings.dashInvulnerabilityTime,
                 settings.knockoutSpeed,
+                settings.damageTime,
+
+                // READ FROM THE ONE ASSET THE GAME READS IT FROM, never mirrored as a constant here:
+                // the verifier's hit count only means what the run's means while the two share this
+                // number. Null on a driver built with no dependencies at all, which is what the
+                // contract tests do - they never bake.
+                _gameSettings != null ? _gameSettings.DamageTimeout : 0f,
                 settings.avatarScale,
                 settings.collisionScale,
                 settings.sizeSpeedInfluence);
@@ -202,9 +240,12 @@ namespace BH.Services.Root.Services.Bots
 
             if (!_playerService.IsInitialized || !_gameData.LevelState.Initialized) return true;
 
+            LastAvatarPosition = controller.RunData.avatarPosition;
+
             var frame = _playData.frameLevel;
             if (!_route.TryGetPosition(frame, out var position)) return true;
 
+            LastRouteTarget = position;
             input = AvatarInput.FromTarget(position, ConsumeDash(frame));
             return true;
         }

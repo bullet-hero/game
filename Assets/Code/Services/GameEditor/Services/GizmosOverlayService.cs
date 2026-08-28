@@ -264,35 +264,35 @@ namespace BH.Services.GameEditor.Services
 
             var shaftXLayer = _layers.Get();
             var shaftX = _idPool.Get();
-            _builder.AddInframeShape(shaftX, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(shaftX, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildAxisShaft(origin, new float2(1f, 0f), shaftXLayer, sizeMultiplier),
                 AxisColor(true, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(shaftX, GizmoHandlePart.ShaftX, anchorPoint, shaftXLayer));
 
             var headXLayer = _layers.Get();
             var headX = _idPool.Get();
-            _builder.AddInframeShape(headX, parentId, true, ShapeId.Triangle.Fill,
+            _builder.AddInframeShape(headX, parentId, true, ShapeId.Triangle.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(1f, 0f), headXLayer, sizeMultiplier),
                 AxisColor(true, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(headX, GizmoHandlePart.AxisX, anchorPoint, headXLayer));
 
             var shaftYLayer = _layers.Get();
             var shaftY = _idPool.Get();
-            _builder.AddInframeShape(shaftY, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(shaftY, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildAxisShaft(origin, new float2(0f, 1f), shaftYLayer, sizeMultiplier),
                 AxisColor(false, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(shaftY, GizmoHandlePart.ShaftY, anchorPoint, shaftYLayer));
 
             var headYLayer = _layers.Get();
             var headY = _idPool.Get();
-            _builder.AddInframeShape(headY, parentId, true, ShapeId.Triangle.Fill,
+            _builder.AddInframeShape(headY, parentId, true, ShapeId.Triangle.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildAxisArrowHead(origin, new float2(0f, 1f), headYLayer, sizeMultiplier),
                 AxisColor(false, anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(headY, GizmoHandlePart.AxisY, anchorPoint, headYLayer));
 
             var centerLayer = _layers.Get();
             var center = _idPool.Get();
-            _builder.AddInframeShape(center, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(center, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildCenterHandle(origin, centerLayer, sizeMultiplier),
                 CenterColor(anchorPoint), ref levelState);
             list.Add(new GizmoHandleInstance(center, GizmoHandlePart.Center, anchorPoint, centerLayer));
@@ -320,7 +320,7 @@ namespace BH.Services.GameEditor.Services
 
             var layer = _layers.Get();
             var ring = _idPool.Get();
-            _builder.AddInframeShape(ring, parentId, true, ShapeId.Circle.T16,
+            _builder.AddInframeShape(ring, parentId, true, ShapeId.Circle.T16, ShapeId.Null,
                 GizmosShapeFactory.BuildRotationRing(origin, layer, sizeMultiplier),
                 _settings.Gizmos.RotationColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(ring, GizmoHandlePart.Ring, AnchorPoint.None, layer));
@@ -342,35 +342,35 @@ namespace BH.Services.GameEditor.Services
 
             var shaftXLayer = _layers.Get();
             var shaftX = _idPool.Get();
-            _builder.AddInframeShape(shaftX, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(shaftX, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildScaleShaft(origin, new float2(1f, 0f), shaftXLayer, sizeMultiplier),
                 _settings.Gizmos.AxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftX, GizmoHandlePart.ShaftX, AnchorPoint.None, shaftXLayer));
 
             var boxXLayer = _layers.Get();
             var boxX = _idPool.Get();
-            _builder.AddInframeShape(boxX, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(boxX, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(1f, 0f), boxXLayer, sizeMultiplier),
                 _settings.Gizmos.AxisXColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxX, GizmoHandlePart.AxisX, AnchorPoint.None, boxXLayer));
 
             var shaftYLayer = _layers.Get();
             var shaftY = _idPool.Get();
-            _builder.AddInframeShape(shaftY, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(shaftY, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildScaleShaft(origin, new float2(0f, 1f), shaftYLayer, sizeMultiplier),
                 _settings.Gizmos.AxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(shaftY, GizmoHandlePart.ShaftY, AnchorPoint.None, shaftYLayer));
 
             var boxYLayer = _layers.Get();
             var boxY = _idPool.Get();
-            _builder.AddInframeShape(boxY, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(boxY, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildScaleHandleBox(origin, new float2(0f, 1f), boxYLayer, sizeMultiplier),
                 _settings.Gizmos.AxisYColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(boxY, GizmoHandlePart.AxisY, AnchorPoint.None, boxYLayer));
 
             var centerLayer = _layers.Get();
             var center = _idPool.Get();
-            _builder.AddInframeShape(center, parentId, true, ShapeId.Square.Fill,
+            _builder.AddInframeShape(center, parentId, true, ShapeId.Square.Fill, ShapeId.Null,
                 GizmosShapeFactory.BuildScaleCenterHandle(origin, centerLayer, sizeMultiplier),
                 _settings.Gizmos.CenterColor.ToFloat4(), ref levelState);
             list.Add(new GizmoHandleInstance(center, GizmoHandlePart.Center, AnchorPoint.None, centerLayer));

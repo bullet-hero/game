@@ -14,16 +14,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: GamePlayer::BH.GamePlayer.Bots.Warm.WarmBotSettings
   _resolution: {x: 64, y: 36}
   _preferredStride: 2
+  _sweepSubSamples: 3
   _influenceRadius: 4
   _useTriangleDistance: 0
   _edgeWeight: 0.6
-  _samplingMarginRadii: 12
+  _samplingMarginRadii: 2
   _comfortRadii: 9
   _hitPenalty: 100000
+  _planWithDash: 1
+  _smoothPasses: 6
+  _smoothWeight: 0.5
+  _relaxStep: 0.35
+  _stepBias: 0.02
+  _opennessWeight: 0.02
+  _cameraBiasWeight: 0.15
+  _cameraSweetSpot: 0.5
+  _wanderWeight: 0.1
+  _wanderPeriod: 2.5
   _maxMemoryMb: 192
   _verifyStride: 1
   _repairSlotsBefore: 60
+  _repairSlotsBeforeMax: 360
   _repairSlotsAfter: 30
   _maxRepairPasses: 3
+  _repairWindowMs: 2000
   _repairWithDash: 1
   _diagnostics: 1

@@ -60,6 +60,15 @@ different seed, and all three sit together on the launch screen.
 |---|---|---|
 | One run of a level | `LevelPlayerInfo.Bot` (not serialized) | the `bot-kind` dropdown on the menu's level screen and on the editor's Play tab |
 | The editor's preview player | `EditorPlayerSettings.BotControl` (`bool`, `UserSettings`, key `bot`) | a **toggle** in Settings → Game Editor → Player |
+| The menu's arena background | nothing — a constant | not picked at all; `MenuAvatarService.ActiveBot` is `Reflex` |
+
+**The menu's arena is the third place a bot plays, and it offers no choice for the editor's own
+reason.** It is a background rather than a run, its content is emitted a frame at a time, and only a
+bot that needs nothing prepared fits that — so the kind is a constant in code rather than a setting,
+and what the player picks is whether the arena is the background at all
+(`UserSettings.Interface.MenuBackground`). It is also the one place a bot runs against **inframe**
+content, which costs it its lookahead entirely: see `Docs/issues/MENU_BACKGROUND_HISTORY.md` and
+`ReflexProfile.MenuArena`.
 
 **The editor's row is a bool on purpose, and that is a statement about that screen.** A bot there is
 a way of watching the level you are editing play itself, so the only one that fits is the one that

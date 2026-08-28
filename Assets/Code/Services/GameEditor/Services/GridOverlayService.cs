@@ -178,7 +178,7 @@ namespace BH.Services.GameEditor.Services
             while (lines.Count < count)
             {
                 var objectId = _idPool.Get();
-                _builder.AddInframeShape(objectId, ObjectId.Null, true, ShapeId.Square.Fill,
+                _builder.AddInframeShape(objectId, ObjectId.Null, true, ShapeId.Square.Fill, ShapeId.Null,
                     LineChildrenData.BuildTransform(float2.zero, float2.zero, 0f, ValueRules.MinLayerGrid),
                     float4.zero, ref levelState);
                 lines.Add(objectId);

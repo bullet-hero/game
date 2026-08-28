@@ -8,12 +8,16 @@ namespace BH.GamePlayer.Models
         Unknown = 0,
         Menu = 1,
         Editor = 2,
+
+        /// <summary> The menu's own arena background - a run nobody launched, playing behind the
+        /// buttons. Distinct from <see cref="Menu"/>, which means a run launched FROM the menu. </summary>
+        MenuBackground = 3,
     }
-    
+
     public readonly struct LevelPlayerInfo
     {
         public readonly bool Initialized;
-        
+
         public readonly bool UseCheckpoints;
 
         // WHICH BOT, NOT WHETHER A BOT. It replaced a bool, and the reason a launch carries the whole
@@ -58,7 +62,8 @@ namespace BH.GamePlayer.Models
 
         public override string ToString()
         {
-            return !Initialized ? "Not initialized"
+            return !Initialized
+                ? "Not initialized"
                 : $"UseCheckpoints:{UseCheckpoints}, Bot:{Bot}, LifeCount:{LifeCount}, Speed:{Speed}, Seed:{Seed}, LaunchSource:{LaunchSource}";
         }
     }

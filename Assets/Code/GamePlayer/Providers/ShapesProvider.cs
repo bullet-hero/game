@@ -138,18 +138,44 @@ namespace BH.GamePlayer.Providers
             ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(handle);
             system.Init(_entities, ref state);
         }
+        // THE SYSTEM IS TOLD FIRST, AND THAT ORDER IS THE WHOLE FIX. RenderInstancesSystem caches
+        // IdsFrameGroup and ShapeInstancesFrameGroup BY VALUE - handles, not buffers - so once
+        // LevelFrameState is disposed it schedules a job over freed native memory on every
+        // PresentationSystemGroup tick. Nothing ever set its _initialized back to false, so it did
+        // that for the rest of the session: Init had a caller and its counterpart did not exist.
+        //
+        // Unbinding before DestroyEntity means no tick between the two can find a live query and a
+        // dead frame state; DestroyEntity is a structural change and therefore a sync point, so any
+        // job already in flight is finished before the entities go.
+
         public void Dispose()
         {
+            Unbind();
+
             if (!_entities.IsCreated) return;
 
             if (_world.IsCreated) _entityManager.DestroyEntity(_entities);
             _entities.Dispose();
         }
 
+        /// <summary> Closes the Init this provider opened. GetExisting rather than GetOrCreate: a
+        /// world being torn down must not have a system created into it on the way out. </summary>
+        private void Unbind()
+        {
+            if (!_world.IsCreated) return;
+
+            var handle = _world.GetExistingSystem<RenderInstancesSystem>();
+            if (handle == SystemHandle.Null) return;
+
+            ref var system = ref _world.Unmanaged.GetUnsafeSystemRef<RenderInstancesSystem>(handle);
+            system.Shutdown();
+        }
+
         // Force zero shapes to render immediately - see LevelPlayer.ClearFrame.
-        // RenderInstancesSystem reads the counts fresh every PresentationSystemGroup tick (no cached
-        // state of its own), so zeroing them here hides whatever was on screen; the next
-        // LevelFrameStateBuilder.Build recomputes them from the real simulated frame as usual.
+        // RenderInstancesSystem holds the frame groups by value but reads the COUNTS out of them
+        // fresh every PresentationSystemGroup tick, so zeroing them here hides whatever was on
+        // screen; the next LevelFrameStateBuilder.Build recomputes them from the real simulated
+        // frame as usual.
         public void Clear(ref LevelFrameState state)
         {
             state.FrameIds.ShapeOpaqueCount = 0;

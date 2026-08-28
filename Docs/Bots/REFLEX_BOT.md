@@ -19,7 +19,7 @@ Assets/Code/GamePlayer/Bots/Reflex/
     ReflexLookahead.cs          the ring of grids, and the decision made out of it
     ReflexBotSettings.cs        the tunables (+ Assets/Settings/Game/ReflexBotSettings.asset)
     ReflexMath.cs               every pure function the jobs and the host share
-    Models/                     ReflexRuntimeSettings, ReflexRingKey, ReflexSlotMap,
+    Models/                     ReflexRuntimeSettings, ReflexProfile, ReflexRingKey, ReflexSlotMap,
                                 ReflexTickContext, ReflexFrameContext, ReflexDecision,
                                 ReflexDashReason
     Jobs/                       RasterizeClearanceGridJob, CollapseClearanceWindowJob,
@@ -30,7 +30,7 @@ Assets/Code/Services/GameEditor/Services/ReflexDebugOverlayService.cs   (+ Refle
 ```
 
 Tests: `GamePlayer.Tests`' `ReflexMathTests`, `ReflexSteeringTests`, `ReflexRingKeyTests`,
-`ClearanceGridTests`, `RouteClearanceGridTests`.
+`ReflexProfileTests`, `ClearanceGridTests`, `RouteClearanceGridTests`.
 
 Nothing in the simulation core references any of it, and `LevelPlayer.Simulate` did not gain a line.
 That separability is a requirement: the editor simulates while paused, so a lookahead folded into
@@ -82,6 +82,11 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `HorizonSeconds` | 1.5 | how far ahead the window reaches, in real seconds |
 | `RingSlots` | 30 | future frames held; with the horizon, this sets the stride |
 | `EditorHorizonScale` | 0.5 | the editor keeps half the ring — it scrubs constantly, so most of a full one is rebuild that is thrown away |
+| `MenuHorizonSeconds` | 0.35 † | the menu arena's horizon. With no future to read it sizes the reach and nothing else |
+| `MenuResolution` | 24 × 14 † | the menu arena's grid. Rasterizing the live frame is its whole per-tick cost |
+| `MenuTargetDeadband` | 1 † | must clear a whole grid cell — see below |
+| `MenuDashSteeringResponse` | 0.12 † | a near-zero response reads as the avatar spinning mid-dash |
+| `MenuWanderWeight` | **0** † | the idle drift is what a watched avatar spends most of its life doing |
 | `Resolution` | 32 × 18 | the grid. Bounds the rasterizer quadratically |
 | `InfluenceRadius` | 8 | past this a collider is not a consideration, and it is the floor the field saturates at |
 | `UseTriangleDistance` | off | the OBB distance is a proven lower bound, so it errs towards caution |
@@ -105,6 +110,32 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `SkipSettledCells` | on | the rasterizer skips a cell no shape can improve |
 | `MaxBuildsPerTick` / `MaxAdvanceSlotsPerTick` | 1 / 4 | the budget, and where a fast playhead is treated as discontinuous |
 | `DiagnosticsInterval` | 0 | silent |
+
+† The five menu rows are the FIELD defaults, not asset values: `ReflexBotSettings.asset` predates
+them and will only carry them once Unity next re-serializes it. Every other row is the asset.
+
+**Three of those five are about being WATCHED rather than played**, which is a different question
+from cost and the reason they do not reach a run. `MenuTargetDeadband` is the one worth the
+arithmetic: `ReflexMath.ArrivalMagnitude` tapers as `(d − deadband) / (arriveRadius − deadband)`, and
+`AvatarController` calls the avatar TRAVELLING — trail, squish, eyes, heading — at a fifth of walking
+speed, so at an arrive radius of 1.2 the look switches on at `d = 0.52`. One cell of the menu grid is
+0.74 across, so **every single-cell hop of the target played a full walk cycle over a step nobody
+could see** — and the field never settles while hazards cross it. `(0.74 − D) < 0.2 × (1.2 − D)`
+gives `D > 0.625`. A first attempt at 0.35 only halved the symptom.
+
+**Three profiles resolve this table, and only one of them is a run.** `ToRuntime` takes a
+`ReflexProfile` — `Game` (the table as written), `EditorPreview` (`EditorHorizonScale` applied) and
+`MenuArena` (the two rows above, plus **`RingSlots` forced to 1**). Which one a session takes is read
+off `LevelPlayerInfo.LaunchSource` by `ReflexBotDriver.ResolveProfile` and from nowhere else, so no
+new state is plumbed through: a launch already says which screen it belongs to.
+
+`RingSlots = 1` is not a tuning choice and deliberately has no field. The menu's hazards are inframe
+objects, which hold exactly one keyframe per field, so they stand in the same place in every built
+future frame — a future there carries no information at all. At one slot `ReflexLookahead.BuildTail`
+finds its target already met by the head slot, which is rasterized from the LIVE frame, so **no
+future frame is ever built and the ring allocates one grid instead of `RingSlots` of them**. The
+`_key.IsFrozen` path already forced the same `target = 1`, so this is an exercised branch rather than
+a new one. `GamePlayer.Tests`' `ReflexProfileTests` pins all three profiles, `Game` first.
 
 **Two of these carry a dependency nothing in the code enforces.** `ComfortRadii` is set so comfort
 lands on the field's saturation point, and `SamplingMarginRadii` so it resolves to half a cell

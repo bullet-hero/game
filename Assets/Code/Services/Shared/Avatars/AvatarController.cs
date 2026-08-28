@@ -36,6 +36,7 @@ namespace BH.Services.Shared.Avatars
 
         // private TimePoint _startTime;
         private TimePoint _stopTime;
+        private TimePoint _travelTime;
         private TimePoint _blinkTime;
 
         public AvatarController(AvatarSettings avatarSettings, GameData gameData,
@@ -128,6 +129,7 @@ namespace BH.Services.Shared.Avatars
             _dashTime = TimePoint.Invalid;
             _damageTime = TimePoint.Invalid;
             _stopTime = TimePoint.Invalid;
+            _travelTime = TimePoint.Invalid;
             _blinkTime = TimePoint.Invalid;
 
             ResetEmote();
@@ -207,6 +209,30 @@ namespace BH.Services.Shared.Avatars
         // thing the direction-mode dash it has to match does in one burst.
 
         // TODO add shattered effect for player health via future universal texture shader, feature mask
+        // TRAVELLING IS A SPEED, NOT A NON-ZERO DISTANCE, and conflating the two is what made the
+        // avatar twitch while following a baked route. `Moving` is true whenever there is any
+        // distance left to the target at all, which for a target that is itself moving slowly means
+        // a few hundredths of a unit a frame - so the avatar was declared to be MOVING while it
+        // crawled, and every look driven off that ran at full strength: the trail was emitted at
+        // walking velocity and stayed under the avatar rather than behind it, and the squish, the
+        // eyes and the heading all snapped to their moving targets over a step nobody could see.
+        //
+        // Worse, the distance hovered around AvatarStepMath.ArrivedDistance, so the flag flipped at
+        // frame rate - which restarted the stop-squish spring and blinked the trail several times a
+        // second. That is the "дёрганье" this pair of constants removes.
+        //
+        // THE HOLD IS WHAT MAKES IT STABLE RATHER THAN MERELY QUIETER. A threshold alone moves the
+        // flicker to a different speed instead of removing it; keeping the travelling state alive for
+        // a few frames after the last one means a target briefly caught up with cannot blink
+        // anything, while a genuine stop still lands inside a tenth of a second.
+
+        /// <summary> Fraction of full walking speed that counts as travelling for the LOOK - the
+        /// trail, the squish, the eyes and the heading. Below it the avatar still moves, in silence. </summary>
+        private const float TravelSpeedThreshold = 0.2f;
+
+        /// <summary> How long the travelling look survives after the last frame that earned it. </summary>
+        private const float TravelHoldTime = 0.1f;
+
         public void UpdateAvatar(in AvatarInput input)
         {
             var time = _gameData.PlayerTime;
@@ -243,7 +269,16 @@ namespace BH.Services.Shared.Avatars
             var step = AvatarStepMath.Step(state, hasTarget, input.Target, direction, speeds,
                 time.DeltaTime);
 
-            var nextMove = step.Moving;
+            // Measured against what this frame's scaling actually allows, so a level that halves the
+            // player's speed does not make every step read as a crawl - the fraction is of what the
+            // avatar could be doing right now, not of the authored number.
+            var walkSpeed = math.max(speeds.MoveSpeed * speeds.Scale, math.EPSILON);
+            var travelling = step.Moving && step.TargetSpeed >= walkSpeed * TravelSpeedThreshold;
+
+            if (travelling) _travelTime = new TimePoint(time);
+
+            var nextMove = travelling
+                           || TimePoint.IsActive(_travelTime.GetDelta(time), TravelHoldTime);
             // var startMove = nextMove && !_prevMove;
             var stopMove = !nextMove && _prevMove;
             _prevMove = nextMove;

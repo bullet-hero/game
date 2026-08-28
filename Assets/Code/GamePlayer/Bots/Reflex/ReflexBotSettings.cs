@@ -43,21 +43,70 @@ namespace BH.GamePlayer.Bots.Reflex
         // three frames instead of every one. On a busy level that difference is the whole feature
         // being affordable.
 
-        [Header("Horizon")]
-        [SerializeField, Min(0f)] private float _horizonSeconds = 0.5f;
-        [SerializeField, Range(1, MaxRingSlots)] private int _ringSlots = 10;
+        [Header("Horizon")] [SerializeField, Min(0f)]
+        private float _horizonSeconds = 0.5f;
+
+        [SerializeField, Range(1, MaxRingSlots)]
+        private int _ringSlots = 10;
 
         /// <summary> How much of the horizon the editor's preview keeps. The editor scrubs constantly,
         /// so most of its ring is rebuild that never gets used. </summary>
         [SerializeField, Range(0.1f, 1f)] private float _editorHorizonScale = 0.5f;
+
+        // THE MENU ARENA HAS NO RING SETTING, and that omission is the point: its hazards are inframe
+        // objects, which hold one keyframe per field and therefore stand in the same place in every
+        // built future frame. One slot is not a tuning choice there, it is what the content can say -
+        // a second slot would cost a Build per tick and reproduce the first one exactly. What IS
+        // authorable is the pair below, because both remain real questions once the future is gone.
+
+        /// <summary> Horizon the menu arena resolves to. Shorter than a run's: with no future to read,
+        /// this only sizes the walk/dash reach, and a field that is true only right now does not
+        /// support planning a long way into it. </summary>
+        [SerializeField, Min(0f)] private float _menuHorizonSeconds = 0.35f;
+
+        // THE MENU IS WATCHED, NOT PLAYED, and these three exist because that changes what "good" is.
+        // In a run every one of them is tuned for the fastest correct answer and nobody is looking at
+        // the avatar; behind the buttons the avatar IS the thing being looked at, and the same numbers
+        // read as a machine twitching. None of them changes where the bot goes - only how it gets
+        // there and how it looks doing it.
+
+        // THE DEADBAND HAS TO CLEAR A WHOLE GRID CELL, and that is arithmetic rather than taste - a
+        // first attempt at 0.35 only halved the symptom. ReflexMath.ArrivalMagnitude tapers as
+        // (d - deadband) / (arriveRadius - deadband), and AvatarController calls the avatar
+        // TRAVELLING - trail, squish, eyes, heading - at a fifth of walking speed. So with an arrive
+        // radius of 1.2 the look switches on at d = 0.52, while one cell of the menu grid is 0.74
+        // across (24 x 14 over an arena of 17.8 x 10). Every single-cell hop of the target therefore
+        // played a walk cycle over a step nobody could see, and the field never stops moving while
+        // hazards cross it.
+        //
+        // Solving (0.74 - D) < 0.2 * (1.2 - D) gives D > 0.625; one is the round number above it. A
+        // hop of two cells still reads as walking, which is right - that is a real reposition.
+
+        /// <summary> Deadband the menu arena resolves to. Inside it the bot emits no direction at all,
+        /// so the avatar does not move and does not look like it is. </summary>
+        [SerializeField, Min(0f)] private float _menuTargetDeadband = 1f;
+
+        /// <summary> How long the heading takes to turn mid-dash in the menu arena. The run's value is
+        /// near zero so a dash can be steered inside a frame; at dash speed that reads as the avatar
+        /// spinning, since the field it is answering can disagree with itself every frame. </summary>
+        [SerializeField, Min(0f)] private float _menuDashSteeringResponse = 0.12f;
+
+        /// <summary> Drift weight in the menu arena. Zero by default: the arena is empty most of the
+        /// time, so the tie-break drift is what the avatar spends most of its life doing, and a bot
+        /// idling in a slow circle reads as one that never stops moving. </summary>
+        [SerializeField, Min(0f)] private float _menuWanderWeight;
 
         // The grid is the OTHER cost dial, and it bounds the rasterizer quadratically. It is also the
         // only bound the rasterizer has: a per-shape footprint cap used to sit on top of it and was a
         // correctness bug - it trimmed a screen-filling collider to its middle and left the rest
         // reading as clear, so the bot sat inside lethal objects. Shrink this instead.
 
-        [Header("Grid")]
-        [SerializeField] private Vector2Int _resolution = new(32, 18);
+        [Header("Grid")] [SerializeField] private Vector2Int _resolution = new(32, 18);
+
+        /// <summary> Grid the menu arena resolves to. Rasterizing the live frame is the whole of its
+        /// per-tick cost once the ring is one slot, and the main menu is the one screen every device
+        /// opens. </summary>
+        [SerializeField] private Vector2Int _menuResolution = new(24, 14);
 
         /// <summary> Past this distance a collider is not a consideration at all. It also bounds how
         /// many cells one shape has to touch, which is what makes the rasterizer cheap. </summary>
@@ -69,8 +118,8 @@ namespace BH.GamePlayer.Bots.Reflex
         [SerializeField] private bool _useTriangleDistance;
 
 
-        [Header("Weighting")]
-        [SerializeField, Min(0f)] private float _decaySeconds = 0.25f;
+        [Header("Weighting")] [SerializeField, Min(0f)]
+        private float _decaySeconds = 0.25f;
 
         /// <summary> How much the camera's own edge counts as an obstacle: 1 treats the frame border
         /// exactly like a bullet, 0 ignores it. This is the whole of "equidistant from the colliders
@@ -81,7 +130,8 @@ namespace BH.GamePlayer.Bots.Reflex
         [Header("Steering")]
         /// <summary> How much better a challenger has to be before the bot abandons the target it
         /// already chose. Two near-equal cells otherwise trade the target every single frame. </summary>
-        [SerializeField, Min(0f)] private float _switchMargin = 0.1f;
+        [SerializeField, Min(0f)]
+        private float _switchMargin = 0.1f;
 
         /// <summary> Closer than this to its target, the bot asks for nothing at all. </summary>
         [SerializeField, Min(0f)] private float _targetDeadband = 0.05f;
@@ -222,7 +272,8 @@ namespace BH.GamePlayer.Bots.Reflex
         [Header("Budget")]
         /// <summary> Future frames built per tick while the ring refills after a discontinuity. Small
         /// on purpose: the point of a lazy rebuild is that a scrub costs no frame time. </summary>
-        [SerializeField, Range(1, 16)] private int _maxBuildsPerTick = 2;
+        [SerializeField, Range(1, 16)]
+        private int _maxBuildsPerTick = 2;
 
         /// <summary> Past this many slots consumed in one tick the playhead is treated as discontinuous
         /// rather than merely fast. </summary>
@@ -239,38 +290,63 @@ namespace BH.GamePlayer.Bots.Reflex
 
         [Header("Diagnostics")]
         /// <summary> Seconds between diagnostic log lines while the bot runs. 0 is silent. </summary>
-        [SerializeField, Min(0f)] private float _diagnosticsInterval;
+        [SerializeField, Min(0f)]
+        private float _diagnosticsInterval;
 
         public float HorizonSeconds => _horizonSeconds;
         public float InfluenceRadius => _influenceRadius;
         public int MaxBuildsPerTick => _maxBuildsPerTick;
+        public int RingSlots => _ringSlots;
 
         /// <summary> The tunables in the blittable form a job carries. </summary>
-        /// <param name="editorPreview"> Whether this is the editor's preview player, which keeps only
-        /// part of the horizon. </param>
-        public ReflexRuntimeSettings ToRuntime(bool editorPreview = false)
+        /// <param name="profile"> Which screen is asking - see <see cref="ReflexProfile"/>. </param>
+        public ReflexRuntimeSettings ToRuntime(ReflexProfile profile = ReflexProfile.Game)
         {
             var slots = _ringSlots;
-            if (editorPreview) slots = math.max((int)math.round(slots * _editorHorizonScale), 1);
+            var horizon = _horizonSeconds;
+            var authoredResolution = _resolution;
+            var targetDeadband = _targetDeadband;
+            var dashSteeringResponse = _dashSteeringResponse;
+            var wanderWeight = _wanderWeight;
 
-            var resolution = math.clamp(new int2(_resolution.x, _resolution.y),
+            switch (profile)
+            {
+                case ReflexProfile.EditorPreview:
+                    slots = math.max((int)math.round(slots * _editorHorizonScale), 1);
+                    break;
+
+                case ReflexProfile.MenuArena:
+                    targetDeadband = _menuTargetDeadband;
+                    dashSteeringResponse = _menuDashSteeringResponse;
+                    wanderWeight = _menuWanderWeight;
+                    // One slot means BuildTail's target is already met by the head slot, which is
+                    // rasterized from the LIVE frame - so no future frame is ever built and the ring
+                    // allocates one grid instead of RingSlots of them. That is a fact about inframe
+                    // content rather than a tuning choice, which is why it is not a field.
+                    slots = 1;
+                    horizon = _menuHorizonSeconds;
+                    authoredResolution = _menuResolution;
+                    break;
+            }
+
+            var resolution = math.clamp(new int2(authoredResolution.x, authoredResolution.y),
                 MinResolution, MaxResolution);
 
             return new ReflexRuntimeSettings(
-                math.max(_horizonSeconds, 0f),
+                math.max(horizon, 0f),
                 math.clamp(slots, 1, MaxRingSlots),
                 resolution,
                 math.max(_influenceRadius, 0f),
                 math.max(_decaySeconds, 0f),
                 math.saturate(_edgeWeight),
                 math.max(_switchMargin, 0f),
-                math.max(_targetDeadband, 0f),
+                math.max(targetDeadband, 0f),
                 math.max(_dashGainThreshold, 0f),
                 math.max(_maxBuildsPerTick, 1),
                 math.max(_maxAdvanceSlotsPerTick, 1),
                 _useTriangleDistance,
                 math.max(_comfortRadii, 0f),
-                math.max(_wanderWeight, 0f),
+                math.max(wanderWeight, 0f),
                 math.max(_wanderPeriod, 0.1f),
                 math.saturate(_wanderSpeed),
                 math.max(_cameraBiasWeight, 0f),
@@ -288,7 +364,7 @@ namespace BH.GamePlayer.Bots.Reflex
                 math.max(_holdRadius, 0f),
                 math.max(_arriveRadius, 0f),
                 math.max(_steeringResponse, 0f),
-                math.max(_dashSteeringResponse, 0f),
+                math.max(dashSteeringResponse, 0f),
                 math.clamp(_dashUrgency, 0.1f, 1f),
                 math.max(_diagnosticsInterval, 0f),
                 _dashLanding, _skipSettledCells);

@@ -16,15 +16,32 @@ namespace BH.Services.Menu
     public class MenuScope : RootChildLifetimeScope
     {
         [SerializeField] private BackgroundShapesService.Settings _backgroundSettings;
+        [SerializeField] private BackgroundBotService.Settings _botBackgroundSettings;
         [SerializeField] private MenuSettings _menuSettings;
-        
+
+        // The same asset GameScope and EditorScope point at. GameCycleService is per-scope by
+        // convention (see Services.Shared's CLAUDE.md), and the menu now needs one for the arena's
+        // damage flash - only for the flash: nothing here subscribes to GameDeath.
+        [SerializeField] private GameSettings _gameSettings;
+
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
         {
             builder.RegisterInstance(_backgroundSettings);
+            builder.RegisterInstance(_botBackgroundSettings);
             builder.RegisterInstance(_menuSettings);
+            builder.RegisterInstance(_gameSettings).AsSelf();
 
-            builder.Register<BackgroundShapesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            
+            builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+            builder.Register<MenuAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // AsSelf ONLY, and that is the switch working: registering the interfaces would let
+            // VContainer initialize and tick a background the player did not pick. Which one is live
+            // is MenuBackgroundService's answer, re-read every frame - see its header.
+            builder.Register<BackgroundShapesService>(Lifetime.Singleton).AsSelf();
+            builder.Register<BackgroundBotService>(Lifetime.Singleton).AsSelf();
+            builder.Register<MenuBackgroundService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+
             ConfigureUI(builder, layer);
 
             builder.Register<MenuCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

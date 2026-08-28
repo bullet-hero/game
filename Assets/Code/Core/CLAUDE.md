@@ -360,7 +360,16 @@ level file) — see `AddInframeXxx`/`RemoveInframeXxx` on `LevelStateBuilder` an
 `AddInframe` overloads on each Group. Their ids come from `Services/Pools/InframeObjectIdPool`/
 `InframeEffectIdPool` (`ObjectId.MaxInframeValue` downward) so they never collide with
 file-persisted ids, and they get exactly one keyframe per field (frame 0) instead of a full
-keyframe list — see `ObjectId.IsInframe()`.
+keyframe list — see `ObjectId.IsInframe()`. Their `ColliderId` is stated by the caller and has no
+default: an inframe level needs a real hitbox, every overlay in the project passes `ShapeId.Null`.
+
+**Anything about an inframe object that has to CHANGE over time is driven from the outside, one frame
+at a time**, and that is the direct consequence of the single keyframe: there is no track to
+interpolate. `ShapeInstancesGroup` has three setters for it — `SetInframeShape`, `SetInframeCollider`
+and `SetInframeColor` — all writing element zero, beside `RectInstancesGroup.SetInframe` for the
+transform. The menu arena's hazards are the worked example: they move, grow and fade in and out
+entirely through those, and the same property is why a built FUTURE frame shows an inframe object
+exactly where it is now (see the root `CLAUDE.md`, "The menu background").
 
 ## Shapes: geometry and the two render paths
 
@@ -459,7 +468,7 @@ geometry**, and the render path it takes is a per-object decision made once, at 
   colour/UV/texture/`ShaderType`, and it deliberately **updates only an existing entry** (a Prefab
   *template* object has no `LevelState` entry — only a placement's materialized copy does).
   Inframe objects have no `ShapeObject` to resolve from, so `AddInframe` takes the verdict as an
-  argument, defaulting to transparent — gizmos, selection outlines and marching ants all live on
+  argument (and the `ColliderId` beside it), defaulting to transparent — gizmos, selection outlines and marching ants all live on
   alpha. A caller passing `opaque: true` (the menu background) asserts what the resolver would
   otherwise have to prove: every alpha it draws with is 1. Nothing re-checks it.
 - **Per-texture lookups all key off `TextureResourceId`**: `ResourceId2MaterialId` /

@@ -42,6 +42,22 @@ namespace BH.GamePlayer.Bots.Warm
         /// this on a long level whatever is written here. </summary>
         [SerializeField, Range(1, MaxStride)] private int _preferredStride = 2;
 
+        // WHAT A SLOT IS WORTH DEPENDS ON WHETHER IT IS A SNAPSHOT OR AN INTERVAL, and one sample is
+        // a snapshot. A slot spans several frames; a bullet crosses a cell inside one; content
+        // authored on randomized tracks moves somewhere else entirely between two slot boundaries. A
+        // plan built on one sample per slot therefore plans against frames that are true and against
+        // gaps it has never seen - and the verifier, which walks EVERY frame, then rejects routes the
+        // planner keeps re-proposing, because the re-plan reads the same blind grid.
+        //
+        // The grid is an atomic MIN, so several frames rasterized into one slot without clearing it
+        // between them ARE the pointwise minimum clearance across that interval - a swept volume, for
+        // the price of the extra builds and nothing else.
+
+        /// <summary> Frames sampled into each slot's grid, spread across the slot. 1 is a snapshot of
+        /// the slot's first frame; more is a conservative sweep of the whole slot, at a proportional
+        /// cost in bake time. </summary>
+        [SerializeField, Range(1, 8)] private int _sweepSubSamples = 3;
+
         /// <summary> Clearance saturates here. Past this a collider is not a consideration. </summary>
         [SerializeField, Min(0f)] private float _influenceRadius = 4f;
 
@@ -53,9 +69,17 @@ namespace BH.GamePlayer.Bots.Warm
         /// costs mobility, a bullet costs a life. </summary>
         [SerializeField, Range(0f, 1f)] private float _edgeWeight = 0.6f;
 
+        // MEASURED DOWN FROM 12, AND ONLY THE REFINEMENT MADE THAT SAFE. The margin lets one cell
+        // CENTRE stand for its whole cell, and at 12 radii the cap always bound: half a cell diagonal,
+        // which on volcano's 178-unit camera is 1.97 against an avatar radius of 0.2. Ten times too
+        // fat, so every gap under about four units read as solid and the plan predicted twelve hits
+        // on a level a human clears. At 2 radii it predicts five, and the exactness it gave up is
+        // bought back where it belongs - by the sub-cell refinement, which reads the field BETWEEN
+        // the samples, and by the verify pass, which replays against real geometry.
+
         /// <summary> Inflates the avatar when a cell centre is read, in avatar radii, capped at half a
         /// cell diagonal. </summary>
-        [SerializeField, Min(0f)] private float _samplingMarginRadii = 12f;
+        [SerializeField, Min(0f)] private float _samplingMarginRadii = 2f;
 
         /// <summary> Clearance that counts as comfortable, in avatar radii. </summary>
         [SerializeField, Min(0f)] private float _comfortRadii = 9f;
@@ -75,6 +99,44 @@ namespace BH.GamePlayer.Bots.Warm
         // ALL THREE ARE TIE-BREAKS AND MUST STAY SMALLER THAN THE SMALLEST REAL DISCOMFORT. Their sum
         // is bounded by WarmMath.GraceCeiling; against a comfort deficit of a couple of world units
         // that leaves about an order of magnitude of headroom, and against a hit, five.
+
+        /// <summary> Whether the forward trace may spend the dash, not just the repair pass. The
+        /// COST FIELD is still walk-only - a cooldown cannot ride in the whole-level DP - so this
+        /// buys reach opportunistically against a plan that assumed none, which is exactly what makes
+        /// it safe: a dash is only ever taken when the cell it reaches is strictly cheaper than the
+        /// one walking reaches. </summary>
+        [SerializeField] private bool _planWithDash = true;
+
+        // SMOOTHING IS WHAT TURNS A GRID ANSWER INTO A MOVEMENT. The trace answers in cells, so its
+        // waypoints are cell CENTRES and every leg is one of eight directions - which is why the bot
+        // read as turning by ninety degrees and as trembling wherever two slots landed on the same
+        // cell. Neither is a planning defect; both are the staircase.
+        //
+        // IT CAN NEVER TRADE SAFETY FOR SMOOTHNESS. A candidate is accepted only when the cost field
+        // says the rest of the level is NO WORSE from it, and only when both of its legs stay inside
+        // what the avatar can actually walk. So it moves a point within a flat region and refuses to
+        // move it out of one.
+
+        /// <summary> How many relaxation passes the route is smoothed with after tracing. 0 leaves
+        /// the raw staircase. </summary>
+        [SerializeField, Range(0, 16)] private int _smoothPasses = 6;
+
+        /// <summary> How far each pass pulls a point towards the midpoint of its neighbours. </summary>
+        [SerializeField, Range(0f, 1f)] private float _smoothWeight = 0.5f;
+
+        /// <summary> How far each pass pushes a point up the interpolated clearance field, in cells.
+        /// This is the sub-cell half of the refinement and the reason a coarse grid is survivable: the
+        /// plan inflates the avatar by half a cell diagonal so a cell centre may stand for its cell,
+        /// which on a wide camera is ten times the avatar's real radius - so the grid sees a wall
+        /// wherever a player sees a corridor, and reading the field BETWEEN its samples finds the
+        /// ridge down the middle of that corridor. </summary>
+        [SerializeField, Range(0f, 1f)] private float _relaxStep = 0.35f;
+
+        /// <summary> What moving costs, as a fraction of one slot's reach. A pure tie-break: in a flat
+        /// region every reachable cell costs the same and the scan picks whichever it met first, which
+        /// flips between neighbours from slot to slot and reads as a shiver. Big enough to break the
+        /// tie, small enough that the grace terms still decide where to drift. </summary>
+        [SerializeField, Range(0f, 0.5f)] private float _stepBias = 0.02f;
 
         [Header("Grace")]
 
@@ -127,16 +189,16 @@ namespace BH.GamePlayer.Bots.Warm
         /// of the same computation, which would produce the same answer. </summary>
         [SerializeField, Range(0, 8)] private int _maxRepairPasses = 3;
 
-        /// <summary> How long one window may be worked on, in milliseconds of bake time, before the
-        /// bake keeps the best hypothesis so far and moves on. This is the ceiling on how long the
-        /// loading screen can sit at one place: without it a dense section holds the playhead for as
-        /// long as its hypotheses keep failing. </summary>
+        /// <summary> How long one window may be worked on, in milliseconds of BAKE time - the
+        /// slices actually spent on it, not the wall clock the yields between them run up - before
+        /// the bake keeps the best hypothesis so far and moves on. This is the ceiling on how long
+        /// the loading screen can sit at one place: without it a dense section holds the playhead for
+        /// as long as its hypotheses keep failing. </summary>
         [SerializeField, Range(100, 30000)] private int _repairWindowMs = 2000;
 
-        /// <summary> Whether the repair pass may spend the dash. It is deliberately not available to
-        /// the main plan: a dash cooldown is a state dimension, and multiplying every layer of a
-        /// whole-level DP by it is exactly the memory this design cannot afford. A repair window is
-        /// small enough to pay for it where it is actually needed. </summary>
+        /// <summary> Whether a repair hypothesis may spend the dash. Separate from
+        /// <see cref="_planWithDash"/> only so a route that plans clean and a route that had to be
+        /// repaired can be given different tools while this is being tuned. </summary>
         [SerializeField] private bool _repairWithDash = true;
 
         [Header("Diagnostics")]
@@ -153,6 +215,12 @@ namespace BH.GamePlayer.Bots.Warm
             return new WarmRuntimeSettings(
                 resolution,
                 math.clamp(_preferredStride, 1, MaxStride),
+                math.clamp(_sweepSubSamples, 1, 8),
+                _planWithDash,
+                math.clamp(_smoothPasses, 0, 16),
+                math.saturate(_smoothWeight),
+                math.saturate(_relaxStep),
+                math.clamp(_stepBias, 0f, 0.5f),
                 math.max(_influenceRadius, 0f),
                 _useTriangleDistance,
                 math.saturate(_edgeWeight),

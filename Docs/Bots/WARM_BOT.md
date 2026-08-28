@@ -89,13 +89,32 @@ five times fewer slots to build.
 
 ### Sweep — where nearly all the time goes
 
-For each planning slot, at frame `slot * Stride`: `LevelFrameStateBuilder.BuildGeometry` into one
-scratch frame state, then `RasterizeClearanceGridJob` — **the reflex bot's own rasterizer, used
-verbatim** — into that slot's clearance grid. Two bots planning against two subtly different fields is
-exactly how one of them ends up wrong in a way nobody can reproduce in the other.
+For each planning slot: `LevelFrameStateBuilder.BuildGeometry` into one scratch frame state, then
+`RasterizeClearanceGridJob` — **the reflex bot's own rasterizer, used verbatim** — into that slot's
+clearance grid. Two bots planning against two subtly different fields is exactly how one of them ends
+up wrong in a way nobody can reproduce in the other.
+
+**A slot is an interval, and it is sampled as one** (`SweepSubSamples`, 3). Sampling a slot once is
+sampling its first frame, and everything that moves inside a slot — which is every bullet, and every
+track carrying a randomized value — is then invisible to the plan. The failure is not a route that
+looks wrong; it is a route the per-frame verifier keeps rejecting while the re-planner keeps
+proposing it again, because both read the same blind grid. **The grid is an atomic minimum**, so
+several frames rasterized into one slot without clearing between them *are* the pointwise lowest
+clearance across that interval — a swept volume, for the price of the extra builds and nothing else.
+The samples span the slot inclusive of both ends, because the boundary between two slots is the one
+gap the neighbour cannot cover either. Every sub-sample is rasterized in the slot's **own** camera:
+a grid is addressed in exactly one camera, since the plan turns its cells back into world points
+through it.
 
 Five numbers per slot survive the frame they came from (`WarmSlot`): the camera, the level's Player
 Size and Speed tracks, whether the avatar is visible, and whether the level lets anything steer.
+**Those four Player numbers were `PlayerFrameData.Default` for every slot of every bake until now** —
+`BuildGeometry` skipped `BuildPlayerJob`, which is right for the reflex bot (it reads the avatar off
+the live frame) and silently wrong for a whole-level bake. `FramePlayerData` is *constructed* as the
+default rather than left empty, so the bake did not read as missing data: it read as a level where
+the avatar is always visible, always steering and always size 1, which is a plausible lie and
+therefore the worst kind. `BuildGeometry` now takes a `withPlayer` flag, and calibration and each
+slot's first sub-sample pass it.
 
 ### Plan — a DAG, not a search
 
@@ -133,13 +152,67 @@ camera, because a cell index means a different place in every slot. It tests the
 box: a square kernel lets the plan cut a corner the avatar cannot, by up to √2, and every one of those
 is a waypoint the follower then fails to reach on time.
 
-### Trace — the field becomes waypoints
+### Trace — the field becomes waypoints, then a movement
 
 Walk forward from where the avatar starts, taking the reachable cell with the lowest cost-to-end and
 resolving it to a world point through that slot's camera. One kernel scan per slot; single-digit
 milliseconds, so it is not sliced.
 
-### Verify — the only reason the bot may claim anything
+**The first waypoint is the avatar's exact position, not its cell centre.** Snapping it moved the
+very first target by up to half a cell — on a wide camera most of a world unit — so the follower's
+first act was a sprint sideways onto a point nothing had asked it to stand on.
+
+**The forward walk spends the dash on the hard places**, and a dash is two things of which the plan
+only ever modelled one. Reach is the obvious half — on the shipped avatar a dash covers 6.65 world
+units against 1.33 for a slot of walking. The half that matters is the **i-frames**: for
+`dashInvulnerabilityTime` (0.2 s) the avatar cannot be hit at all, so a stretch the plan calls lethal
+costs the route *nothing* to cross. The verifier has honoured that since the first version; the
+planner never asked for it. So the rule is now: **if the walk is about to be hit and the dash is up,
+dash** — and while the window is open, every candidate is judged by where it *leaves* the route rather
+than by what it crosses (`CostAt`'s `forgiveHit`, one hit's worth for the landing cell alone, so every
+later hit stays in the number). Spending it for comfort is gone: that burned the cooldown before the
+place it was needed.
+
+The **cost field stays walk-only**, and that is what keeps this safe rather than optimistic — a
+cooldown is a state dimension and multiplying every layer of a whole-level DP by it is exactly the
+memory this design cannot afford. So the backward relaxation assumes no dash and the forward walk,
+which has the cooldown as scalar state, can only ever improve on it. The cooldown is rounded **up** in
+slots and the i-frame window **down**, both away from the dangerous direction.
+
+**It did not fire once for the life of this bot, and the cause was arithmetic.** `lastDashSlot`
+started at `int.MinValue` against a guard reading `slot - lastDashSlot >= cooldownSlots` — and
+`0 - int.MinValue` overflows int32 straight back to `int.MinValue`, so the comparison was false for
+every slot of every level. A flag replaced the sentinel. Nothing reported it, because a bot that never
+dashes looks exactly like a bot that never needs to; `WarmBakeReport.Dashes` is what says which.
+
+**Then the route is refined** (`SmoothPasses`, `SmoothWeight`, `RelaxStep`) — two proposals per
+waypoint per pass, answering different halves of the same defect.
+
+- **The Laplacian pull takes the staircase off.** The trace answers in cells, so every leg runs along
+  one of eight directions and two slots landing on one cell produce a waypoint pair with no distance
+  between them — which on screen is a bot that turns by ninety degrees and shivers in place. Neither
+  is a planning defect; both are the grid.
+- **The clearance push takes the route off the obstacle, at SUB-CELL resolution**, and it is what
+  makes a coarse grid survivable at all. The plan inflates the avatar by half a cell diagonal so a
+  cell centre may stand for its whole cell; on volcano that is an effective radius of **2.17 against a
+  real one of 0.2**, so the grid sees a wall wherever a player sees a corridor. But the grid is a
+  *distance field*: interpolating between its samples recovers the ridge down the middle of that
+  corridor, which is exactly the line a player takes. Central differences over half a cell give the
+  gradient; the point steps up it.
+
+**Neither may overrule the plan.** Both are accepted only when the cost field says the rest of the
+level is no worse from the new point, and only when both legs stay inside what the avatar can walk in
+a slot. Inside one cell the cost is constant, so the push slides freely there — precisely where the
+grid is blind and nowhere else. The endpoints never move: they are where the stretch hands over.
+
+**Moving costs a little** (`StepBias`, 0.02 of one slot's reach), and that is a tie-break rather than
+a reluctance. Above the comfort ceiling every reachable cell costs the same, so the kernel scan picks
+whichever corner it met first — and two slots whose fields differ in the last decimal pick opposite
+corners, which is the shiver. It is measured against the slot's own reach rather than a world
+distance, so it means the same thing on a camera 20 units across and one 107 across, and it is an
+order of magnitude under the grace terms, so a real reason to drift still wins.
+
+### Verify — the only reason the bot may claim anything, and it has to count like the game
 
 Replay the route through **`AvatarStepMath`** — the same function the player's own avatar is moved by
 — against **`OverlapDetectionProvider.CollideShapes`**, the same narrowphase the damage path asks, one
@@ -288,28 +361,35 @@ hint window behind a `?` is not enough: the wait lands whether or not anyone ope
 |---|---:|---|
 | `Resolution` | 64 × 36 | the grid. Bounds the rasterizer quadratically and the memory linearly |
 | `PreferredStride` | 2 | a FLOOR, not the value. Calibration and the memory cap both raise it |
+| `SweepSubSamples` | 3 | frames rasterized into one slot's grid. Above 1 the grid is a swept minimum rather than a snapshot |
 | `InfluenceRadius` | 4 | past this a collider is not a consideration, and the field's saturation point |
 | `UseTriangleDistance` | off | the OBB distance is a proven lower bound, so it errs towards caution |
 | `EdgeWeight` | 0.6 | how much the camera border counts. Not 1: the edge costs mobility, a bullet costs a life |
-| `SamplingMarginRadii` | 12 | inflates the avatar by half a cell diagonal, so a cell centre is honest about its cell |
+| `SamplingMarginRadii` | 2 | inflates the avatar when a cell centre is read. **Was 12**, where the cap always bound at half a cell diagonal — 2.17 against a real radius of 0.2, which alone accounted for 7 of the plan's 12 predicted hits on volcano |
 | `ComfortRadii` | 9 | clearance that counts as enough, in avatar radii — the field's saturation point |
 | `HitPenalty` | 100000 | what one hit costs. Must dominate a whole level of discomfort — see below |
 | `OpennessWeight` | 0.02 | per world unit of clearance beyond comfort |
 | `CameraBiasWeight` / `SweetSpot` | 0.15 / 0.5 | where in the frame it would rather idle |
 | `WanderWeight` / `Period` | 0.1 / 2.5 | the seeded drift that keeps an open stretch moving |
+| `PlanWithDash` | on | whether the forward trace may spend the dash, not just repair |
+| `SmoothPasses` / `Weight` | 6 / 0.5 | how hard the traced staircase is relaxed, never against the cost field |
+| `RelaxStep` | 0.35 | how far one pass pushes a point up the **interpolated** clearance field, in cells — the sub-cell half of the refinement |
+| `StepBias` | 0.02 | what moving costs, as a fraction of a slot's reach — the tie-break that stops a flat region shivering |
 | `MaxMemoryMb` | 192 | a hard ceiling the **stride** gives way to, never exceeded |
 | `FrameBudgetMs` | 8 | how much of a frame one slice may take |
 | `VerifyStride` | 1 | frames between verification steps. 1 checks every frame the level will play |
 | `RepairSlotsBefore` / `After` | 60 / 30 | how far the FIRST hypothesis reaches either side of a hit |
 | `RepairSlotsBeforeMax` | 360 | how far the widening may reach back; the effective floor is the smaller of this and `Before × MaxRepairPasses` |
 | `MaxRepairPasses` | 3 | how many different hypotheses one window gets |
-| `RepairWindowMs` | 2000 | how long one window may hold the bake before the best answer so far is kept |
-| `RepairWithDash` | on | whether repair may spend the dash |
+| `RepairWindowMs` | 2000 | how long one window may hold the bake before the best answer so far is kept — measured in **bake** milliseconds, not wall clock |
+| `RepairWithDash` | on | whether a repair hypothesis may spend the dash |
 | `Diagnostics` | on | one line per bake |
 
 **Four of these carry a dependency nothing in the code enforces.** `ComfortRadii` is set so comfort
 lands on the field's saturation point and `SamplingMarginRadii` so it resolves to about half a cell
-diagonal — move `Resolution` or `InfluenceRadius` and both have to move with them. `HitPenalty` must
+diagonal — move `Resolution` or `InfluenceRadius` and both have to move with them. (`SamplingMargin`
+is *capped* at half a cell diagonal, so 12 radii is far above the cap and follows the grid on its
+own; `ComfortRadii` hangs off `InfluenceRadius`, which did not move.) `HitPenalty` must
 exceed what a whole level of maximum discomfort can accumulate (`ComfortRadii × avatar radius ×
 slots`), or a plan can buy one hit with enough tight cells; at 100000 against a few thousand slots
 there is about an order of magnitude of slack. And the three **grace** weights must stay well below
@@ -323,9 +403,17 @@ one comfort unit, which `WarmMathTests` asserts as an inequality rather than tru
   smaller steps towards the same targets and the chase converges rather than diverging, so the
   positions agree to well under the avatar's own radius — but they are not identical. **This is the
   reason "zero damage" is qualified as "to within measurement error"** and not stated flat.
-- **The replay does not knock the avatar back on a hit it finds.** A knockback would invalidate every
-  frame after it, so the replay would be measuring a route nobody is going to fly. The repair pass
-  answers a hit by changing the route, not by simulating the consequences of keeping it.
+- **A hit is an event with a DURATION, and the replay now counts one the way the game does.**
+  `GameCycleService.ProcessDamage` takes one life and then blocks damage for
+  `GameSettings.DamageTimeout` — a whole second — so a level that parks the avatar inside a wall for a
+  second and a half costs one life, not ninety. The replay used to count every FRAME of every overlap
+  and reported **25–31 hits on volcano where the run took 3**; the repair pass is driven by that
+  count, so its three windows and their hypotheses were spent almost entirely on phantoms. With the
+  timeout reproduced it reports **4**. The shove is reproduced too (`AvatarController.Damage`: away
+  from the collision point, captured once, `damageTime` of answering no input) — it was left out on
+  the grounds that a knockback invalidates every frame after it, which is true and is exactly the
+  point: the real avatar *is* thrown, so a replay that kept following the route was measuring a
+  position the game will never be in.
 - **A coarse plan on a long level is a weaker promise.** Calibration and the memory cap both raise
   the stride behind the author's back; `WarmBakeReport.StrideRaised` is what says so, and it is in
   the log line.
@@ -335,12 +423,23 @@ one comfort unit, which `WarmMathTests` asserts as an inequality rather than tru
   walking backwards rather than standing still. `WarmBakeReport` names it: windows against
   hypotheses, so "every stretch solved first try" and "every stretch fought over" are one glance
   apart.
-- **The PLAN's reaction time is one slot, and on a wide camera that is ~180 ms.** The FOLLOWER is as
-  sharp as the avatar can be — full walk speed towards the target every frame, with none of the
+- **The PLAN's reaction time is one slot, and on a wide camera that is ~180 ms.** The FOLLOWER is
+  as sharp as the avatar can be — full walk speed towards the target every frame, with none of the
   heading smoothing the reflex bot deliberately applies — but the route itself can only change
   direction at a slot boundary, where the reflex bot re-decides every frame. That is inherent to a
-  memory-bounded whole-level plan: halving the slot doubles the memory and the sweep. The verify pass
-  is what catches the places where it matters, and the repair pass is what answers them.
+  memory-bounded whole-level plan, and the grid is what would buy it back: the stride is resolved as
+  one cell diagonal of walking, so halving the cell halves the reaction time. **It is paid for
+  cubically and that is why the grid stayed at 64 × 36.** Slots scale with the resolution and cells
+  with its square, so doubling both axes is roughly eight times the memory and, with the sweep
+  sub-sampling on top, a bake long enough that the author asked for it back. 128 × 72 was tried and
+  reverted on exactly that measurement; `SweepSubSamples` was kept, because it buys the same kind of
+  accuracy for a linear cost in the sweep alone.
+- **What happens BETWEEN two sampled frames is still unseen.** `SweepSubSamples` narrows the gap from
+  a whole slot to a slot divided by three; it does not close it, and closing it means planning every
+  frame. The verify pass walks every frame regardless, so an unseen hazard becomes a verified hit
+  rather than a surprise at runtime — but a hit whose cause lies in an unsampled frame is one the
+  re-planner cannot see either, which is exactly the shape "it reacts badly in randomized sections"
+  had.
 - **The camera edge is a comfort term, never a hit.** The avatar is clamped back into the frame every
   frame, so the border cannot damage it — but a plan that hugs it has nowhere to go when something
   arrives. Charging a hit for it would make every level with a moving camera read as unplannable.
@@ -356,17 +455,54 @@ one comfort unit, which `WarmMathTests` asserts as an inequality rather than tru
 
 ## 10. Where it stands
 
-Not yet measured against the corpus. `BotCorpusTests` is the instrument and it is not reflex-specific
-— a case is a level and a seed, and the pass criterion is one hit. **The bar this bot is judged
-against is not the reflex bot's 2/1/3/3; it is zero.** Read [README.md](README.md) §5 on the noise
-floor before concluding anything from a count that moved.
+Measured, on the whole corpus at seed 1234. **Two of three levels are clean; volcano is not.**
 
-The first numbers worth having, in order:
+| case | result | plan | verified | dashes | repair | bake |
+|---|---|---|---|---|---|---|
+| `smoke@1234/Warm` | **pass, 0 hits** | 0 | 0 | 0 | none | 0.5 s |
+| `weathergirl@1234/Warm` | **pass, 0 hits** | 0 | 0 | 0 | none | 33 s |
+| `volcano@1234/Warm` | fail, **3 hits** | 5 | 4 | 3 | 3 windows, 3 hypotheses | 50 s |
 
-1. **What the sweep actually costs per slot, Burst ON**, on volcano and weathergirl. Every default in
-   §8 is written against an estimate until then, and the Reflex file's §5 records what happens when a
-   rasterizer is judged by wall-clock in an unfocused editor.
-2. **Whether the plan-only route is already clean.** If verify finds nothing on the corpus, the repair
-   pass is smaller than budgeted for and `MaxRepairPasses` can come down.
-3. **How far plan hits and verified hits diverge.** That gap is the honest measure of whether 64×36 is
-   fine enough, and it is the number that decides resolution — not taste.
+The bar is not the reflex bot's 2/1/3/3; it is zero, and it is met on two levels out of three. Read
+[README.md](README.md) §5 on the noise floor before concluding anything from a count that moved.
+
+**Weathergirl is the interesting pass, not smoke.** It is the longer level of the two (15537 frames
+against volcano's 14193) and the plan found a clean line through all of it **first try** — no repair
+window opened, and the dash was never needed. Volcano differs in one measurable way that explains
+everything above: its camera is **178 world units across against weathergirl's 107**, so at a fixed
+64 x 36 grid its cells are 2.78 units against 1.67, and its resolved stride is the same 8 frames over
+a frame that is two thirds larger. The bot is not worse at volcano; it is looking at volcano through a
+coarser lens, and every number in the table follows from that one ratio.
+
+Everything below was measured on that one case, in order, each figure from a full corpus run with
+**Burst OFF** (the author's debugging configuration — a shipped build rasterizes about forty times
+faster, so no absolute millisecond here is a budget):
+
+| change | plan | verified | dashes | **actual** |
+|---|---|---|---|---|
+| starting point | 12 | 28 | — | **3** |
+| `RepairWindowMs` measured in bake time, not wall clock | 12 | 26 | — | **3** |
+| sub-cell refinement + dash for i-frames | 12 | 26 | 0 | **3** |
+| the dash's `int.MinValue` overflow fixed | 12 | 31 | 7 | **3** |
+| `SamplingMarginRadii` 12 → 2 | **5** | 25 | 3 | **3** |
+| the verifier counts hits the way the game does | 5 | **4** | 3 | **3** |
+| `RepairWindowMs` 2000 → 6000 (reverted: +21 s, no change) | 5 | 4 | 3 | **3** |
+
+What that says, plainly: **the plan's own fidelity more than doubled and the verifier went from lying
+by a factor of eight to agreeing with the run — and the number that matters did not move once.** The
+three hits sit between 42% and 50% of the level and survive every mechanism above, which makes them a
+property of the plan's resolution on a 178-unit camera rather than of any of the machinery.
+
+The honest next questions, in order:
+
+1. **What the bake costs with Burst ON.** Every millisecond in §8 and above is the debugging
+   configuration. Until this is measured, nothing here is a budget.
+2. **Whether the three hits are avoidable at all at stride 8.** A slot is 133 ms on volcano; if the
+   window they sit in demands a correction inside that, no amount of repair will find it and the
+   answer is a per-level stride rather than a global one.
+3. **A stride and a resolution resolved PER LEVEL rather than globally.** This is now the concrete
+   finding rather than a guess: weathergirl passes and volcano does not, and the two differ by a
+   factor of 1.7 in camera width at one shared grid. `WarmMath.StrideForCell` already resolves the
+   stride from the level's own camera; the RESOLUTION does not, and on the evidence here it should -
+   a wide camera needs more cells to hold the same world detail, and the memory cap is what should
+   bound that rather than a fixed number that is generous on one level and blind on another.

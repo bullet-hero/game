@@ -21,20 +21,29 @@ using UnityEngine;
 
 namespace BH.Services.Menu.Services
 {
-    public class BackgroundShapesService : BaseInframeService
+    public class BackgroundShapesService : BaseInframeService, IMenuBackground
     {
         private readonly Settings _settings;
         private readonly GameResources _resources;
         private readonly LevelStateBuilder _builder;
         private readonly InframeObjectIdPool _inframeObjectIdPool;
-        
+
         private Unity.Mathematics.Random _random;
         private NativeArray<ObjectId> _ids;
         private NativeArray<RectTransform2D> _transforms;
         private NativeArray<Entry> _entries;
-        
+
+        // Whether the shapes are currently IN the level state, which is not the same question as
+        // whether this object exists: MenuBackgroundService switches the field off when another mode
+        // is picked and hands the same instance back when it is picked again. It also makes
+        // Create/Destroy idempotent, which they have to be now that the scope's own teardown can
+        // arrive after a Deactivate that already emptied the field - a second Destroy would return
+        // pooled ObjectIds that were returned once already.
+        private bool _active;
+
         public BackgroundShapesService(Settings settings, GameResources resources, GameData gameData,
-            LevelPlayer player, LevelStateBuilder builder, InframeObjectIdPool inframeObjectIdPool) : base(gameData, player)
+            LevelPlayer player, LevelStateBuilder builder, InframeObjectIdPool inframeObjectIdPool) : base(gameData,
+            player)
         {
             _settings = settings;
             _resources = resources;
@@ -47,17 +56,33 @@ namespace BH.Services.Menu.Services
             _transforms = new NativeArray<RectTransform2D>(_settings.Total, Allocator.Persistent);
             _entries = new NativeArray<Entry>(_settings.Total, Allocator.Persistent);
         }
+
+        /// <summary> Fills the field. See <see cref="IMenuBackground"/>. </summary>
+        public void Activate() => Create(ref GameData.LevelState);
+
+        /// <summary> Empties it again, keeping every buffer this already took. </summary>
+        public void Deactivate()
+        {
+            if (!GameData.LevelState.Initialized) return;
+            Destroy(ref GameData.LevelState);
+        }
+
         public override void Dispose()
         {
             base.Dispose();
-            
-            _ids.Dispose();
-            _transforms.Dispose();
-            _entries.Dispose();
+
+            // Guarded rather than trusted: the scope disposes this after MenuBackgroundService
+            // already has, and a NativeArray disposed twice throws.
+            if (_ids.IsCreated) _ids.Dispose();
+            if (_transforms.IsCreated) _transforms.Dispose();
+            if (_entries.IsCreated) _entries.Dispose();
         }
-        
+
         protected override void Create(ref LevelState levelState)
         {
+            if (_active) return;
+            _active = true;
+
             // The menu loads no level, so PlayerService's preallocation never runs here and the
             // pools would otherwise discover this background one frame after it exists - a
             // reallocation plus a "grown mid-playback" warning on every entry into the menu, for a
@@ -128,15 +153,16 @@ namespace BH.Services.Menu.Services
                 var size = _random.NextFloat(_settings.boundsSize.x, _settings.boundsSize.y);
                 var transform = new RectTransform2D(defaults.position,
                     layer, rotation, size, defaults.scale, anchor, anchor, defaults.pivot);
-                
+
                 _builder.AddInframeShape(id, ObjectId.Camera, true,
-                    shapeId, transform, colors, ref levelState, opaque: opaque);
-                
+                    shapeId, ShapeId.Null, transform, colors, ref levelState, opaque: opaque);
+
                 _ids[i] = id;
                 _transforms[i] = transform;
                 _entries[i] = entry;
             }
         }
+
         private float4 GenerateRandomColor(bool opaque)
         {
             var colorR1 = _random.NextFloat(_settings.boundsRbg.x, _settings.boundsRbg.y);
@@ -148,6 +174,9 @@ namespace BH.Services.Menu.Services
 
         protected override void Destroy(ref LevelState levelState)
         {
+            if (!_active) return;
+            _active = false;
+
             for (var i = 0; i < _settings.Total; i++)
             {
                 var id = _ids[i];
@@ -155,6 +184,7 @@ namespace BH.Services.Menu.Services
                 _inframeObjectIdPool.Return(id);
             }
         }
+
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
         {
             var job = new Job()
@@ -167,20 +197,21 @@ namespace BH.Services.Menu.Services
             };
             job.Schedule(_settings.Total, constants.jobInnerBatchCount).Complete();
         }
-        
+
 #if BH_USE_BURST
-        [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+        [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor =
+ Unity.Burst.OptimizeFor.Performance)]
 #endif
         private struct Job : IJobParallelFor
         {
             [ReadOnly] public float DeltaTime;
-            
+
             [ReadOnly] public NativeArray<ObjectId> Ids;
             [ReadOnly] public NativeArray<Entry> Entries;
             public NativeArray<RectTransform2D> Transforms;
-            
+
             [NativeDisableParallelForRestriction] public RectInstancesGroup rectInstances;
-            
+
             public void Execute(int index)
             {
                 var id = Ids[index];

@@ -219,13 +219,28 @@ namespace BH.Services.Root.Services.Bots
         {
             if (_lookahead != null) return;
 
-            // Half the horizon in the editor: it scrubs constantly, so most of a full ring there is
-            // rebuild that is thrown away before it is ever read.
-            var editorPreview = _gameData.PlayerInfo.Initialized
-                                && _gameData.PlayerInfo.LaunchSource == LaunchSource.Editor;
-
-            _runtime = _settings.ToRuntime(editorPreview);
+            _runtime = _settings.ToRuntime(ResolveProfile());
             _lookahead = new ReflexLookahead(_playerSettings, _runtime, _player.Capacities);
+        }
+
+        // The launch already says which screen this is, so a profile needs nothing plumbed through:
+        // the menu's arena sets its own PlayerInfo exactly as a launch screen does. What each profile
+        // then changes, and why, is ReflexProfile's own header.
+        //
+        // An uninitialized PlayerInfo is the ordinary case rather than an error - a level opened
+        // straight into the editor never went through a launch screen - and Game is the right answer
+        // for it: the full ring is the only one that is correct everywhere.
+
+        private ReflexProfile ResolveProfile()
+        {
+            if (!_gameData.PlayerInfo.Initialized) return ReflexProfile.Game;
+
+            return _gameData.PlayerInfo.LaunchSource switch
+            {
+                LaunchSource.Editor => ReflexProfile.EditorPreview,
+                LaunchSource.MenuBackground => ReflexProfile.MenuArena,
+                _ => ReflexProfile.Game,
+            };
         }
 
         private ReflexTickContext BuildTickContext()

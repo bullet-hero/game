@@ -68,6 +68,7 @@ namespace BH.Core.Models.Groups
             if (shapeObject == null || !Shaders.ContainsKey(shapeObject.ObjectId)) return;
             Shaders[shapeObject.ObjectId] = ResolveOpaque(shapeObject, themes);
         }
+
         private bool ResolveOpaque(ShapeObject shapeObject, in NativeHashMap<ThemeId, ThemeMatrix> themes)
         {
             var textureOpaque = ResourceId2TextureOpaque.TryGetValue(shapeObject.TextureResourceId, out var opaque)
@@ -97,33 +98,35 @@ namespace BH.Core.Models.Groups
         // asks for opaque is asserting the same thing ShapeShaderResolver would have to prove:
         // every alpha it draws with is 1. Nothing re-checks that here.
         //
-        // Collision stays Null for every overlay: a gizmo handle the player could be killed by would
-        // be a bug rather than a feature.
+        // colliderId has no default on purpose: an overlay that silently gained a hitbox kills the
+        // player with a gizmo handle, so every caller states it and every overlay says ShapeId.Null.
 
-        /// <summary> Adds one editor/menu-owned object with a single flat colour. </summary>
-        public void AddInframe(ObjectId objectId, ShapeId shapeId, TextureResourceId textureResourceId,
-            float4 color, bool opaque = false)
+        /// <summary> Adds one inframe object with a single flat colour. </summary>
+        public void AddInframe(ObjectId objectId, ShapeId shapeId, ShapeId colliderId,
+            TextureResourceId textureResourceId, float4 color, bool opaque = false)
         {
             Shaders.Add(objectId, opaque);
             Shapes.Add(objectId, shapeId);
-            Colliders.Add(objectId, ShapeId.Null);
+            Colliders.Add(objectId, colliderId);
             Textures.Add(objectId, textureResourceId);
             var colorState = Color4X4KeyState.GetDefault(color);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
-        /// <summary> Adds one editor/menu-owned object with a per-corner colour matrix. </summary>
-        public void AddInframe(ObjectId objectId, ShapeId shapeId, TextureResourceId textureResourceId,
-            float4x4 colors, bool opaque = false)
+
+        /// <summary> Adds one inframe object with a per-corner colour matrix. </summary>
+        public void AddInframe(ObjectId objectId, ShapeId shapeId, ShapeId colliderId,
+            TextureResourceId textureResourceId, float4x4 colors, bool opaque = false)
         {
             Shaders.Add(objectId, opaque);
             Shapes.Add(objectId, shapeId);
-            Colliders.Add(objectId, ShapeId.Null);
+            Colliders.Add(objectId, colliderId);
             Textures.Add(objectId, textureResourceId);
             var colorState = Color4X4KeyState.GetDefault(colors);
             ColorStates.Add(objectId, colorState);
             UVStates.AddRange(objectId);
         }
+
         /// <summary> Repoints an existing inframe object at another shape. An overlay pool reuses one
         /// slot for whatever object it is drawing this tick, and its shape is the part that changes -
         /// the collider view draws a different ColliderId through the same slot every frame. </summary>
@@ -132,6 +135,28 @@ namespace BH.Core.Models.Groups
             if (!Shapes.ContainsKey(objectId)) return;
             Shapes[objectId] = shapeId;
         }
+
+        /// <summary> Repoints an existing inframe object at another hitbox, leaving what it draws
+        /// alone - the two ids move independently, exactly as they do on a ShapeObject. </summary>
+        public void SetInframeCollider(ObjectId objectId, ShapeId colliderId)
+        {
+            if (!Colliders.ContainsKey(objectId)) return;
+            Colliders[objectId] = colliderId;
+        }
+
+        // The third of the pair above, and it writes element ZERO rather than a range: an inframe
+        // object holds exactly one keyframe per field (see AddInframe), so there is nothing to
+        // interpolate and the single flat colour is the whole track. A caller that wants a colour to
+        // CHANGE over time drives it from the outside, one frame at a time - which is what the menu
+        // arena's fade in and out is.
+
+        /// <summary> Recolours an existing inframe object, leaving everything else alone. </summary>
+        public void SetInframeColor(ObjectId objectId, float4 color)
+        {
+            if (!ColorStates.ContainsKey(objectId)) return;
+            ColorStates.SetElement(objectId, 0, Color4X4KeyState.GetDefault(color));
+        }
+
         public void Remove(ObjectId objectId)
         {
             Shaders.Remove(objectId);
@@ -151,6 +176,7 @@ namespace BH.Core.Models.Groups
             foreach (var shapeId in levelResources.CompositeShapes.Keys)
                 AddShape(shapeId, shapeMeshRegistry);
         }
+
         public void AddGameDefined(GameResources gameResources, TextureRegistry textureRegistry,
             ShapeMeshRegistry shapeMeshRegistry)
         {
@@ -170,6 +196,7 @@ namespace BH.Core.Models.Groups
                 AddShape(entry.ShapeId, shapeMeshRegistry);
             }
         }
+
         public void RemoveUserDefined(LevelResources levelResources)
         {
             foreach (var textureResourceId in levelResources.Textures.Keys)
@@ -178,6 +205,7 @@ namespace BH.Core.Models.Groups
             foreach (var shapeId in levelResources.CompositeShapes.Keys)
                 RemoveShape(shapeId);
         }
+
         public void RemoveGameDefined(GameResources gameResources)
         {
             RemoveTexture(TextureResourceId.Null);
@@ -191,6 +219,7 @@ namespace BH.Core.Models.Groups
                 RemoveShape(entry.ShapeId);
             }
         }
+
         public void ClearTextures()
         {
             ResourceId2MaterialId.Clear();
@@ -208,6 +237,7 @@ namespace BH.Core.Models.Groups
             ResourceId2DefaultUV.Add(textureResourceId, entry.UV);
             ResourceId2TextureOpaque.Add(textureResourceId, IsFormatOpaque(entry.Texture));
         }
+
         // Incremental single-resource counterpart to AddTexture above.
         public void RemoveTexture(TextureResourceId textureResourceId)
         {
@@ -228,11 +258,13 @@ namespace BH.Core.Models.Groups
             if (!shapeMeshRegistry.TryGetMeshId(shapeId, out var meshId)) return;
             ShapeId2MeshId[shapeId] = meshId;
         }
+
         public void UpdateShape(ShapeId shapeId, ShapeMeshRegistry shapeMeshRegistry)
         {
             RemoveShape(shapeId);
             AddShape(shapeId, shapeMeshRegistry);
         }
+
         public void RemoveShape(ShapeId shapeId)
         {
             ShapeId2MeshId.Remove(shapeId);
@@ -254,16 +286,22 @@ namespace BH.Core.Models.Groups
             Shapes = new NativeHashMap<ObjectId, ShapeId>(instancesCapacity, Allocator.Persistent);
             Colliders = new NativeHashMap<ObjectId, ShapeId>(instancesCapacity, Allocator.Persistent);
             Textures = new NativeHashMap<ObjectId, TextureResourceId>(instancesCapacity, Allocator.Persistent);
-            ColorStates = new NativeListedHashMap<ObjectId, Color4X4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            UVStates = new NativeListedHashMap<ObjectId, Float4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            ColorStates =
+                new NativeListedHashMap<ObjectId, Color4X4KeyState>(instancesCapacity, keyframesCapacity,
+                    Allocator.Persistent);
+            UVStates = new NativeListedHashMap<ObjectId, Float4KeyState>(instancesCapacity, keyframesCapacity,
+                Allocator.Persistent);
 
             Shaders = new NativeHashMap<ObjectId, bool>(instancesCapacity, Allocator.Persistent);
             ShapeId2MeshId = new NativeHashMap<ShapeId, int>(shapeCapacity, Allocator.Persistent);
             ResourceId2MaterialId = new NativeHashMap<TextureResourceId, int>(textureCapacity, Allocator.Persistent);
-            ResourceId2MaterialIdOpaque = new NativeHashMap<TextureResourceId, int>(textureCapacity, Allocator.Persistent);
+            ResourceId2MaterialIdOpaque =
+                new NativeHashMap<TextureResourceId, int>(textureCapacity, Allocator.Persistent);
             ResourceId2DefaultUV = new NativeHashMap<TextureResourceId, float4>(textureCapacity, Allocator.Persistent);
-            ResourceId2TextureOpaque = new NativeHashMap<TextureResourceId, bool>(textureCapacity, Allocator.Persistent);
+            ResourceId2TextureOpaque =
+                new NativeHashMap<TextureResourceId, bool>(textureCapacity, Allocator.Persistent);
         }
+
         public void Dispose()
         {
             Shapes.Dispose();

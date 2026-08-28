@@ -66,3 +66,6 @@ MonoBehaviour:
       x: -1
       y: 1
   _menuSettings: {fileID: 11400000, guid: db78c752f1ad64c4984794b142f72ba4, type: 2}
+  _botBackgroundSettings:
+    maxHazards: 128
+  _gameSettings: {fileID: 11400000, guid: ea97428a0b92d51438f1f1db7df9e974, type: 2}

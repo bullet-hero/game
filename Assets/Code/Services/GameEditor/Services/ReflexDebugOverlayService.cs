@@ -220,7 +220,7 @@ namespace BH.Services.GameEditor.Services
                 var layer = _layers.Get();
                 var objectId = _idPool.Get();
 
-                _builder.AddInframeShape(objectId, ObjectId.Null, true, shapeId,
+                _builder.AddInframeShape(objectId, ObjectId.Null, true, shapeId, ShapeId.Null,
                     ReflexDebugOverlayMath.BuildMarkerTransform(float2.zero, 0f, layer), float4.zero,
                     ref levelState);
 

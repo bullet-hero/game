@@ -48,6 +48,15 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// about what happens after a hit it already counted. </summary>
         public readonly float KnockoutSpeed;
 
+        /// <summary> How long that shove lasts, with the avatar answering no input - AvatarController's
+        /// own damageTime. </summary>
+        public readonly float DamageTime;
+
+        /// <summary> How long after a counted hit the game ignores every further collision -
+        /// GameSettings.DamageTimeout. Without it a replay counts one overlap once per FRAME where the
+        /// game counts it once per second, and the repair pass spends its budget on the difference. </summary>
+        public readonly float DamageTimeout;
+
         /// <summary> The avatar's authored scale, before the level's Size track. </summary>
         public readonly float AvatarScale;
 
@@ -59,8 +68,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
 
         public WarmBakeContext(int framerate, int frameDuration, uint seed,
             float2 startPosition, float moveSpeed, float dashSpeed, float dashTime, float dashCooldown,
-            float dashInvulnerabilityTime, float knockoutSpeed, float avatarScale, float collisionScale,
-            float sizeSpeedInfluence)
+            float dashInvulnerabilityTime, float knockoutSpeed, float damageTime, float damageTimeout,
+            float avatarScale, float collisionScale, float sizeSpeedInfluence)
         {
             Framerate = framerate;
             FrameDuration = frameDuration;
@@ -72,6 +81,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
             DashCooldown = dashCooldown;
             DashInvulnerabilityTime = dashInvulnerabilityTime;
             KnockoutSpeed = knockoutSpeed;
+            DamageTime = damageTime;
+            DamageTimeout = damageTimeout;
             AvatarScale = avatarScale;
             CollisionScale = collisionScale;
             SizeSpeedInfluence = sizeSpeedInfluence;

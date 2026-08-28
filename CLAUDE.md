@@ -32,7 +32,9 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
   have bought nothing back when a shape was alpha painted into a quad). **FXAA** is the alternative
   offered, for one reason: its cost is a single full-screen pass no matter how much the level
   overdraws, while MSAA's blending resolves per sample and therefore grows with transparent
-  overdraw — the trade a weak phone running the 1000-shape menu actually faces. **TAA/STP are
+  overdraw — the trade a weak phone running the 1000-shape menu background actually faces (that
+  background is no longer the default, but it is still one dropdown away — see "The menu background"
+  below). **TAA/STP are
   deliberately not offered at all**: ghosting behind fast-moving bullets is a readability problem in
   this genre, and the jitter fights the Glitch effects. HDR ships **off** everywhere (nothing drawn
   needs values above 1, and it doubles the bandwidth MSAA multiplies). Depth priming stays off
@@ -543,6 +545,35 @@ any of this; only the load-bearing shape is repeated here.
   real levels the bot must clear untouched, kept outside git. A corpus run cannot be interrupted and
   belongs in a ParrelSync clone; its noise floor at three seeds is 1-3 hits, so **a count that moved
   is not a defect that was seen**.
+
+### The menu background
+
+What the main menu draws behind its buttons is a **setting** with three values —
+`UserSettings.Interface.MenuBackground` (SDK `MenuBackgroundKind`: `None`/`Shapes`/`Bot`), default
+**`Bot`**. `Docs/issues/MENU_BACKGROUND_HISTORY.md` is the design record; `Services.Menu`'s own
+`CLAUDE.md` describes what shipped.
+
+- **The default plays itself.** `Bot` is a live **arena**: a real avatar, driven by the real reflex
+  bot through the ordinary substitution point, dodging hazards emitted in real time. It is the
+  project's demo of an **inframe level** — every hazard is an inframe object carrying a real
+  `ColliderId`, with no file, no authored content and no `Level` behind it.
+- **It still loads an empty level, and only for the AVATAR.** `PlayerService.AllowInput` (without
+  which `BaseAvatarService` never asks a bot for a frame), `LevelSimulated`, an advancing clock and
+  `AddCompositeShapes` (what makes a preset `ShapeId` usable as a hitbox) all come from
+  `_data.levelInitialized`, and `InitLevel` is the only thing that sets it.
+- **The bot there is REACTIVE, not predictive, and that is a property of inframe data.** An inframe
+  object holds exactly one keyframe per field, so it stands in the same place in every built future
+  frame and the reflex ring sees K identical snapshots. The menu therefore runs
+  `ReflexProfile.MenuArena` — `RingSlots` forced to **1**, so no future frame is ever built and the
+  ring is one grid instead of thirty — and the content is tuned for a dodger with no lead time:
+  slow, sparse, a hard concurrency cap, and growing hazards it can always simply walk out of. A hit
+  is decorative (`LifeCount` 0, nothing subscribed to `GameDeath`).
+- **`ToRuntime` takes a `ReflexProfile`, not a bool.** `Game` resolves to the shipped numbers,
+  `EditorPreview` keeps `EditorHorizonScale`, `MenuArena` is the above; which one applies is read off
+  `LevelPlayerInfo.LaunchSource` and from nowhere else. `GamePlayer.Tests`' `ReflexProfileTests` pins
+  that `Game` did not move.
+- **`Shapes` is the old field of rotating shapes** and remains the standing overdraw stress scene —
+  one dropdown away rather than gone.
 
 ### Shapes and the two render paths
 

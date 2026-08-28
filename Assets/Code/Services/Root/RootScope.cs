@@ -53,6 +53,14 @@ namespace BH.Services.Root
         private ReflexBotSettings _reflexBotSettings;
 
         [SerializeField] private WarmBotSettings _warmBotSettings;
+
+        // REGISTERED HERE RATHER THAN IN GameScope, WHERE IT USED TO LIVE ALONE, because the warm
+        // bot's verifier needs the one rule on it: a hit costs a life and then blocks damage for
+        // DamageTimeout, so the game counts at most one hit per second however long the avatar sits
+        // inside something. A replay without that rule counts every frame of an overlap and reports
+        // an order of magnitude too many. The asset was already in Settings/Root; GameScope keeps its
+        // own reference and resolves the same instance.
+        [SerializeField] private GameSettings _gameSettings;
         [SerializeField] private BuildSpec _buildSpec;
         [SerializeField] private VisualTreeAsset _rootAsset;
 
@@ -159,6 +167,7 @@ namespace BH.Services.Root
             builder.RegisterInstance(_avatarSettings);
             builder.RegisterInstance(_reflexBotSettings);
             builder.RegisterInstance(_warmBotSettings);
+            builder.RegisterInstance(_gameSettings);
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 

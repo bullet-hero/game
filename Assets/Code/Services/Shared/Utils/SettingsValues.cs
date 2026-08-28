@@ -90,6 +90,8 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Graphics_PostProcessing_RenderDigitalGlitch;
 
         public readonly Toggle Interface_OpenMenuOnLose;
+        public readonly DropdownField Interface_MenuBackground;
+        private readonly LocalizedEnumDropdown<MenuBackgroundKind> Interface_MenuBackground_Choices;
         public readonly Toggle Interface_StatsActive;
         public readonly FloatField Interface_StatsAlignmentX;
         public readonly FloatField Interface_StatsAlignmentY;
@@ -224,6 +226,9 @@ namespace BH.Services.Shared.Utils
                 root.Q<Toggle>("graphics-postprocessing-render-digital-glitch");
 
             Interface_OpenMenuOnLose = root.Q<Toggle>("interface-open-menu-on-lose");
+            Interface_MenuBackground = root.Q<DropdownField>("interface-menu-background");
+            Interface_MenuBackground_Choices =
+                new LocalizedEnumDropdown<MenuBackgroundKind>(Interface_MenuBackground, text);
             Interface_StatsActive = root.Q<Toggle>("interface-stats-active");
             Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
             Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
@@ -367,6 +372,9 @@ namespace BH.Services.Shared.Utils
                 .SubscribeCallbackValue(Graphics_PostProcessing_RenderDigitalGlitch_Changed).AddTo(_disposables);
 
             Interface_OpenMenuOnLose.SubscribeCallbackValue(Interface_OpenMenuOnLose_Changed).AddTo(_disposables);
+            Interface_MenuBackground_Choices.Register().AddTo(_disposables);
+            Interface_MenuBackground_Choices.Value
+                .Subscribe(Interface_MenuBackground_Changed).AddTo(_disposables);
             Interface_StatsActive.SubscribeCallbackValue(Interface_StatsActive_Changed).AddTo(_disposables);
             Interface_StatsAlignmentX.SubscribeCallbackValue(Interface_StatsAlignmentX_Changed).AddTo(_disposables);
             Interface_StatsAlignmentY.SubscribeCallbackValue(Interface_StatsAlignmentY_Changed).AddTo(_disposables);
@@ -396,30 +404,51 @@ namespace BH.Services.Shared.Utils
                 .SubscribeCallbackValue(GameEditor_CopySerializeMode_Changed, GameEditor_CopySerializeMode)
                 .AddTo(_disposables);
 
-            GameEditor_Savings_HistoryLength.SubscribeCallbackValue(GameEditor_Savings_HistoryLength_Changed).AddTo(_disposables);
+            GameEditor_Savings_HistoryLength.SubscribeCallbackValue(GameEditor_Savings_HistoryLength_Changed)
+                .AddTo(_disposables);
             GameEditor_Camera_Invert.SubscribeCallbackValue(GameEditor_Camera_Invert_Changed).AddTo(_disposables);
-            GameEditor_Camera_SensitivityX.SubscribeCallbackValue(GameEditor_Camera_SensitivityX_Changed).AddTo(_disposables);
-            GameEditor_Camera_SensitivityY.SubscribeCallbackValue(GameEditor_Camera_SensitivityY_Changed).AddTo(_disposables);
-            GameEditor_Camera_WheelMultiplier.SubscribeCallbackValue(GameEditor_Camera_WheelMultiplier_Changed).AddTo(_disposables);
-            GameEditor_Camera_ZoomToMouse.SubscribeCallbackValue(GameEditor_Camera_ZoomToMouse_Changed).AddTo(_disposables);
-            GameEditor_Player_ActiveDefault.SubscribeCallbackValue(GameEditor_Player_ActiveDefault_Changed).AddTo(_disposables);
-            GameEditor_Player_ResetGizmos.SubscribeCallbackValue(GameEditor_Player_ResetGizmos_Changed).AddTo(_disposables);
-            GameEditor_Player_BotControl.SubscribeCallbackValue(GameEditor_Player_BotControl_Changed).AddTo(_disposables);
+            GameEditor_Camera_SensitivityX.SubscribeCallbackValue(GameEditor_Camera_SensitivityX_Changed)
+                .AddTo(_disposables);
+            GameEditor_Camera_SensitivityY.SubscribeCallbackValue(GameEditor_Camera_SensitivityY_Changed)
+                .AddTo(_disposables);
+            GameEditor_Camera_WheelMultiplier.SubscribeCallbackValue(GameEditor_Camera_WheelMultiplier_Changed)
+                .AddTo(_disposables);
+            GameEditor_Camera_ZoomToMouse.SubscribeCallbackValue(GameEditor_Camera_ZoomToMouse_Changed)
+                .AddTo(_disposables);
+            GameEditor_Player_ActiveDefault.SubscribeCallbackValue(GameEditor_Player_ActiveDefault_Changed)
+                .AddTo(_disposables);
+            GameEditor_Player_ResetGizmos.SubscribeCallbackValue(GameEditor_Player_ResetGizmos_Changed)
+                .AddTo(_disposables);
+            GameEditor_Player_BotControl.SubscribeCallbackValue(GameEditor_Player_BotControl_Changed)
+                .AddTo(_disposables);
             GameEditor_Player_BotDebug.SubscribeCallbackValue(GameEditor_Player_BotDebug_Changed).AddTo(_disposables);
-            GameEditor_Player_BotDebugGrid.SubscribeCallbackValue(GameEditor_Player_BotDebugGrid_Changed).AddTo(_disposables);
-            GameEditor_Player_BotDebugTarget.SubscribeCallbackValue(GameEditor_Player_BotDebugTarget_Changed).AddTo(_disposables);
-            GameEditor_Player_BotDebugReach.SubscribeCallbackValue(GameEditor_Player_BotDebugReach_Changed).AddTo(_disposables);
-            GameEditor_Selection_LongPressDelay.SubscribeCallbackValue(GameEditor_Selection_LongPressDelay_Changed).AddTo(_disposables);
-            GameEditor_Selection_LongPressThreshold.SubscribeCallbackValue(GameEditor_Selection_LongPressThreshold_Changed).AddTo(_disposables);
-            GameEditor_Selection_ColliderOpacity.SubscribeCallbackValue(GameEditor_Selection_ColliderOpacity_Changed).AddTo(_disposables);
-            GameEditor_Selection_ColliderOpacityView.SubscribeCallbackValue(GameEditor_Selection_ColliderOpacityView_Changed).AddTo(_disposables);
+            GameEditor_Player_BotDebugGrid.SubscribeCallbackValue(GameEditor_Player_BotDebugGrid_Changed)
+                .AddTo(_disposables);
+            GameEditor_Player_BotDebugTarget.SubscribeCallbackValue(GameEditor_Player_BotDebugTarget_Changed)
+                .AddTo(_disposables);
+            GameEditor_Player_BotDebugReach.SubscribeCallbackValue(GameEditor_Player_BotDebugReach_Changed)
+                .AddTo(_disposables);
+            GameEditor_Selection_LongPressDelay.SubscribeCallbackValue(GameEditor_Selection_LongPressDelay_Changed)
+                .AddTo(_disposables);
+            GameEditor_Selection_LongPressThreshold
+                .SubscribeCallbackValue(GameEditor_Selection_LongPressThreshold_Changed).AddTo(_disposables);
+            GameEditor_Selection_ColliderOpacity.SubscribeCallbackValue(GameEditor_Selection_ColliderOpacity_Changed)
+                .AddTo(_disposables);
+            GameEditor_Selection_ColliderOpacityView
+                .SubscribeCallbackValue(GameEditor_Selection_ColliderOpacityView_Changed).AddTo(_disposables);
             GameEditor_Gizmos_Scale.SubscribeCallbackValue(GameEditor_Gizmos_Scale_Changed).AddTo(_disposables);
-            GameEditor_Timeline_SnapThreshold.SubscribeCallbackValue(GameEditor_Timeline_SnapThreshold_Changed).AddTo(_disposables);
-            GameEditor_Timeline_EdgeHandle.SubscribeCallbackValue(GameEditor_Timeline_EdgeHandle_Changed).AddTo(_disposables);
-            GameEditor_Timeline_LoopGlobal.SubscribeCallbackValue(GameEditor_Timeline_LoopGlobal_Changed).AddTo(_disposables);
-            GameEditor_Timeline_LoopLocal.SubscribeCallbackValue(GameEditor_Timeline_LoopLocal_Changed).AddTo(_disposables);
-            GameEditor_Interface_DirtyFieldDelay.SubscribeCallbackValue(GameEditor_Interface_DirtyFieldDelay_Changed).AddTo(_disposables);
-            GameEditor_Interface_LogClamps.SubscribeCallbackValue(GameEditor_Interface_LogClamps_Changed).AddTo(_disposables);
+            GameEditor_Timeline_SnapThreshold.SubscribeCallbackValue(GameEditor_Timeline_SnapThreshold_Changed)
+                .AddTo(_disposables);
+            GameEditor_Timeline_EdgeHandle.SubscribeCallbackValue(GameEditor_Timeline_EdgeHandle_Changed)
+                .AddTo(_disposables);
+            GameEditor_Timeline_LoopGlobal.SubscribeCallbackValue(GameEditor_Timeline_LoopGlobal_Changed)
+                .AddTo(_disposables);
+            GameEditor_Timeline_LoopLocal.SubscribeCallbackValue(GameEditor_Timeline_LoopLocal_Changed)
+                .AddTo(_disposables);
+            GameEditor_Interface_DirtyFieldDelay.SubscribeCallbackValue(GameEditor_Interface_DirtyFieldDelay_Changed)
+                .AddTo(_disposables);
+            GameEditor_Interface_LogClamps.SubscribeCallbackValue(GameEditor_Interface_LogClamps_Changed)
+                .AddTo(_disposables);
 
             GameEditor_Interface_RotationUnit_Choices.Register().AddTo(_disposables);
             GameEditor_Interface_RotationUnit_Choices.Value
@@ -455,6 +484,7 @@ namespace BH.Services.Shared.Utils
         {
             Unregister();
             _statsAlignmentPresets.Dispose();
+            Interface_MenuBackground_Choices.Dispose();
         }
 
         private void General_ResourceParallelLoadCount_Changed(ChangeEvent<int> e)
@@ -479,6 +509,12 @@ namespace BH.Services.Shared.Utils
         private void Interface_OpenMenuOnLose_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.Interface.OpenMenuOnLose = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_MenuBackground_Changed(MenuBackgroundKind value)
+        {
+            _gameData.Settings.Interface.MenuBackground = value;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1052,6 +1088,7 @@ namespace BH.Services.Shared.Utils
                 _gameData.Settings.Graphics.PostProcessing.RenderDigitalGlitch;
 
             Interface_OpenMenuOnLose.value = _gameData.Settings.Interface.OpenMenuOnLose;
+            Interface_MenuBackground_Choices.SetValueWithoutNotify(_gameData.Settings.Interface.MenuBackground);
             Interface_StatsActive.value = _gameData.Settings.Interface.StatsActive;
             Interface_StatsAlignmentX.value = _gameData.Settings.Interface.StatsAlignmentX;
             Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;
@@ -1089,9 +1126,12 @@ namespace BH.Services.Shared.Utils
             GameEditor_Player_BotDebugTarget.value = _gameData.Settings.GameEditor.Player.BotDebugTarget;
             GameEditor_Player_BotDebugReach.value = _gameData.Settings.GameEditor.Player.BotDebugReach;
             GameEditor_Selection_LongPressDelay.value = _gameData.Settings.GameEditor.Selection.LongPressDelay;
-            GameEditor_Selection_LongPressThreshold.value = _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold;
-            GameEditor_Selection_ColliderOpacity.value = _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection;
-            GameEditor_Selection_ColliderOpacityView.value = _gameData.Settings.GameEditor.Selection.ColliderOpacityView;
+            GameEditor_Selection_LongPressThreshold.value =
+                _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold;
+            GameEditor_Selection_ColliderOpacity.value =
+                _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection;
+            GameEditor_Selection_ColliderOpacityView.value =
+                _gameData.Settings.GameEditor.Selection.ColliderOpacityView;
             GameEditor_Gizmos_Scale.value = _gameData.Settings.GameEditor.Gizmos.Scale;
             GameEditor_Timeline_SnapThreshold.value = _gameData.Settings.GameEditor.Timeline.SnapThresholdPx;
             GameEditor_Timeline_EdgeHandle.value = _gameData.Settings.GameEditor.Timeline.EdgeHandlePx;
@@ -1200,9 +1240,12 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Player.BotDebugTarget = GameEditor_Player_BotDebugTarget.value;
             _gameData.Settings.GameEditor.Player.BotDebugReach = GameEditor_Player_BotDebugReach.value;
             _gameData.Settings.GameEditor.Selection.LongPressDelay = GameEditor_Selection_LongPressDelay.value;
-            _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold = GameEditor_Selection_LongPressThreshold.value;
-            _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection = GameEditor_Selection_ColliderOpacity.value;
-            _gameData.Settings.GameEditor.Selection.ColliderOpacityView = GameEditor_Selection_ColliderOpacityView.value;
+            _gameData.Settings.GameEditor.Selection.LongPressMoveThreshold =
+                GameEditor_Selection_LongPressThreshold.value;
+            _gameData.Settings.GameEditor.Selection.ColliderOpacitySelection =
+                GameEditor_Selection_ColliderOpacity.value;
+            _gameData.Settings.GameEditor.Selection.ColliderOpacityView =
+                GameEditor_Selection_ColliderOpacityView.value;
             _gameData.Settings.GameEditor.Gizmos.Scale = GameEditor_Gizmos_Scale.value;
             _gameData.Settings.GameEditor.Timeline.SnapThresholdPx = GameEditor_Timeline_SnapThreshold.value;
             _gameData.Settings.GameEditor.Timeline.EdgeHandlePx = GameEditor_Timeline_EdgeHandle.value;
