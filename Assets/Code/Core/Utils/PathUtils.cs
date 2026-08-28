@@ -55,6 +55,38 @@ namespace BH.Core.Utils
             return new DirectoryInfo(directoryPath);
         }
 
+        // A SIBLING OF levels/ AND backups/, never a child of a level folder, and for the reason
+        // backups already are: what is in here describes the PLAYER, and a level folder is a
+        // portable document that gets zipped, shared and deleted. Progress that travelled with a
+        // level would arrive already won; progress kept inside one would die with it.
+        //
+        // The file is named by the LevelId, exactly as the level folder and the backups folder are.
+        // A title is edited, translated and duplicated; an id is not.
+
+        /// <summary> Where the player's own statistics live. </summary>
+        public static DirectoryInfo GetStatisticsDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.StatisticsDirectory);
+            return new DirectoryInfo(path);
+        }
+
+        /// <summary> The device-wide statistics file, relative to PersistentData - the form
+        /// FileLoaderService.Load/Save take. </summary>
+        public static string GetStatisticsFilePath()
+            => Path.Combine(FileNames.StatisticsDirectory, FileNames.StatisticsFileName);
+
+        /// <summary> One level's statistics file, in the same relative form. </summary>
+        public static string GetLevelStatisticsFilePath(LevelId levelId)
+            => Path.Combine(FileNames.StatisticsDirectory,
+                levelId.value + SerializationType.Json.ToFileExtension());
+
+        // The probe a level browser uses before reading anything: most levels in a folder have
+        // never been played, and opening a file per row to discover that is the cost this avoids.
+
+        /// <summary> One level's statistics file, for an existence check. </summary>
+        public static FileInfo GetLevelStatisticsFile(LevelId levelId)
+            => new(GetPath(BasePathType.PersistentData, GetLevelStatisticsFilePath(levelId)));
+
         public static DirectoryInfo GetThemesDirectoryInfo()
         {
             var path = GetPath(BasePathType.PersistentData, FileNames.ResourcesDirectory, FileNames.ThemesDirectory);

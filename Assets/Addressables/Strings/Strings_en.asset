@@ -12084,6 +12084,212 @@ MonoBehaviour:
       stays exactly where it was and still takes a press'
     m_Metadata:
       m_Items: []
+  - m_Id: 26166237296844800
+    m_Localized: Unlimited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560000
+    m_Localized: None reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560001
+    m_Localized: On
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560002
+    m_Localized: Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560003
+    m_Localized: Not set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167676865863680
+    m_Localized: Best
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607360
+    m_Localized: Attempts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607361
+    m_Localized: Cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607362
+    m_Localized: Never played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607363
+    m_Localized: 'Your own history with this level, for the launch options currently
+      selected on the right. Change the lives, the speed, the checkpoints or the
+      bot and the record changes with them: a run under different conditions is a
+      different achievement, so each set keeps its own best. Attempts and clears
+      count every run whatever the settings'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739190792192
+    m_Localized: Profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455488
+    m_Localized: Account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455489
+    m_Localized: Playing since
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455490
+    m_Localized: Last played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455491
+    m_Localized: Launches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455492
+    m_Localized: Time in game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455493
+    m_Localized: Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455494
+    m_Localized: Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455495
+    m_Localized: Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455496
+    m_Localized: Editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455497
+    m_Localized: Loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455498
+    m_Localized: Totals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455499
+    m_Localized: Attempts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455500
+    m_Localized: Clears
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455501
+    m_Localized: Deaths
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455502
+    m_Localized: Hits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455503
+    m_Localized: Levels played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455504
+    m_Localized: Levels cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455505
+    m_Localized: Frames simulated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455506
+    m_Localized: Streaks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455507
+    m_Localized: Current clear streak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455508
+    m_Localized: Longest clear streak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455509
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455510
+    m_Localized: Dashes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455511
+    m_Localized: Distance travelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455512
+    m_Localized: Authoring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455513
+    m_Localized: Levels created
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649792
+    m_Localized: Levels deleted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649793
+    m_Localized: Objects created
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649794
+    m_Localized: Operations
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649795
+    m_Localized: Generator runs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649796
+    m_Localized: Resources added
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649797
+    m_Localized: Devices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649798
+    m_Localized: Keyboard and mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649799
+    m_Localized: Touchscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649800
+    m_Localized: Gamepad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649801
+    m_Localized: Gyroscope
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649802
+    m_Localized: Never
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649803
+    m_Localized: 'Everything this device remembers about how the game has been played
+      and what has been built with it. It is local: nothing here is uploaded anywhere,
+      and the files behind it sit next to the levels in a folder that can be opened
+      and read. Times are real seconds rather than level time, so the checkpoint
+      ramp and a run at half speed count as long as they actually took. The device
+      row measures which of the four control devices was leading while a level was
+      being played, not merely connected'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

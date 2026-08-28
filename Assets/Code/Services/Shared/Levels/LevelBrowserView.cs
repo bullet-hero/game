@@ -8,6 +8,7 @@ using BH.SDK.Models.Enums.Meta;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
+using BH.Services.Shared.Statistics;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using UniRx;
@@ -59,6 +60,12 @@ namespace BH.Services.Shared.Levels
         /// card is complete either way and this only says which one will ask for something. </summary>
         private const string LockGlyph = "🔒";
 
+        // A CLEARED LEVEL SHOWS A MARK RATHER THAN "100.0%", because the two are not the same claim:
+        // a run can reach the last frame of a level it did not survive, and only one of those is
+        // finishing it. Same reasoning as the lock above - a glyph, not a translated word, since it
+        // sits in a cell that is 180px wide in grid layout.
+        private const string ClearedGlyph = "✓";
+
         private const string SourceKeyPrefix = "root_level-source_";
         private const string DurationKeyPrefix = "root_level-duration_";
 
@@ -93,6 +100,13 @@ namespace BH.Services.Shared.Levels
 
         private SearchCellLayout _layout = SearchCellLayout.List;
         private string _query = string.Empty;
+
+        // OPTIONAL, AND THE ABSENCE OF IT IS THE FEATURE. Both the menu and the editor host this one
+        // browser; only the menu hands it a progress source. With none, no badge is drawn and no
+        // statistics file is opened at all - which is what "the editor lists levels without loading
+        // anything about them" means in practice, expressed as a call that is not made rather than
+        // as a flag somebody has to remember to set.
+        private ILevelProgressSource _progress;
 
         public LevelBrowserView(VisualElement root, ILocalizedText text, LocalizationService localization)
         {
@@ -243,7 +257,27 @@ namespace BH.Services.Shared.Levels
                 : LicensingDisplayUtils.GetAgeRatingLabel(rating));
 
             cell.SetBadge(info.LevelProtected ? LockGlyph : null);
+
+            // The action slot, which this browser has never used otherwise - the lock already owns
+            // the badge, and a percentage belongs on the far side of the row rather than stacked
+            // with it. A level nobody has played draws nothing at all, since a row of zeroes reads
+            // as a level that was played badly rather than as one never opened.
+            cell.SetActionLabel(DescribeProgress(info));
+
             cell.Preview.SetImage(info.Logo);
+        }
+
+        /// <summary> Where the badges come from, or null for a host that shows none. </summary>
+        public void SetProgressSource(ILevelProgressSource source) => _progress = source;
+
+        private string DescribeProgress(in LevelMetaInfo info)
+        {
+            if (_progress == null || info.Meta == null) return null;
+            if (!_progress.TryGetBadge(info.Meta.LevelId, out var badge)) return null;
+
+            return badge.Cleared
+                ? ClearedGlyph
+                : StatisticsMath.FormatProgress(badge.BestProgress);
         }
 
         private void EnsureCells(int count)

@@ -157,9 +157,11 @@ Assets/Plugins/**       linguist-vendored
 # Spine export file for Unity
 *.skel.bytes            lfs
 
+# Raw binary blobs: baked builtin levels, and any TextAsset read as bytes
+*.bytes                 lfs
+
 # Exceptions for .asset files (mostly scene generated files)
 LightingData.asset      binary
 *.terrain.asset         binary
 *_comp_dir.png          binary
 *_comp_light.exr        binary
-*.bytes                 binary

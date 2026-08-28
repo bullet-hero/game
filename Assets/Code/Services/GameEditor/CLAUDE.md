@@ -409,6 +409,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `EditorService.RestoreBackupAsync` — a file copy plus an ordinary reload under one busy slot; see
   `docs/issues/AUTOSAVE_HISTORY.md` section 8 for why the three file steps happen in that order.
 
+- `EditorStatisticsService` — the authoring half of the statistics: time in the editor, saves,
+  autosaves and operations per level, plus the device-wide authoring counters. It writes only the
+  EDITOR block of a level's file — a preview run launched from here sets no record, since it plays a
+  level that exists in memory and differs from the one on disk (`Services.Game`'s
+  `GameStatisticsService.MayRecord` is where that is decided). One submit per session rather than a
+  write per operation: an edit is a keystroke away from the next one. Object creations, generator
+  runs and resource additions are read off the applied operation itself rather than wired into each
+  panel — `ICreateObjectOperation`, `OpRunGenerator`, and the resource operations' own namespace.
 - `AutosaveService` — the editor's autosave, and it is POLICY only: the timer, the dirty flag and
   the snapshot. The files are `Core`'s `LevelBackupService`
   (`backups/<level id>/backup_level_<timestamp>.<the level's own format>`, outside the level's folder

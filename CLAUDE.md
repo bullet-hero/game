@@ -616,6 +616,51 @@ any of this; only the load-bearing shape is repeated here.
   belongs in a ParrelSync clone; its noise floor at three seeds is 1-3 hits, so **a count that moved
   is not a defect that was seen**.
 
+### Statistics and progress
+
+What a player has done, kept on disk. `docs/issues/STATISTICS_HISTORY.md` is the design record; the
+folder `CLAUDE.md`s carry the rest.
+
+- **`<persistentDataPath>/stats/` is a SIBLING of `levels/` and `backups/`**, for the reason backups
+  already are: a level folder is a portable document that gets zipped, shared and deleted, and
+  progress must survive that. Progress travelling *with* a level would also arrive already won.
+  `statistics.json` is device-wide; `<LevelId>.json` is one level. Keyed by `LevelId` because
+  `LevelMeta` has always declared it the thing scores attach to - a title is edited, translated and
+  duplicated, an id is not.
+- **One file per level, never one document holding all of them.** The menu needs a handful to draw a
+  list and the game needs exactly one; a single document would be rewritten whole for every run of
+  every level, putting the entire history at risk on each write.
+- **A record is filed under a `RunProfile`** - lives, speed, checkpoints, bot. Three lives at half
+  speed with a bot is not the same achievement as one life at double speed, and a single "best" over
+  all of them is meaningless in exactly the cases a player cares about. `BestRun` carries none of
+  those four numbers; the key does.
+- **An editor run COUNTS but never RECORDS.** It plays a level that exists only in memory and
+  differs from the file on disk, so a record set on it is reproducible by nobody - but an author
+  testing a ten-second passage starts it hundreds of times an evening, and folding those into
+  `Attempts` would make the clear rate meaningless for everyone. The menu background arena is
+  excluded structurally instead: it runs in `MenuScope`, and the collector exists only in
+  `GameScope`.
+- **Three traps in the player lifecycle shape the collector**, all invisible from outside:
+  `LevelStopped` fires on a RESTART (so the close is deferred one frame - a `LevelStarted` arriving
+  first means restart); a DEATH does not end a run under the default settings (the level rewinds to
+  its checkpoint and play continues, so deaths come from `GameDeath`, progress is a MAXIMUM, and
+  lives are read at the close); and an Editor->Game round trip never initializes the level, so
+  nothing may hang off `LevelInitialized`/`LevelDisposed`.
+- **Everything decidable is pure** (`Services.Shared/Statistics/`: `RunAccumulator`, `RunSnapshot`,
+  `StatisticsMath`), because the service driving it lives in `Services.Game`, whose only test
+  assembly is the PlayMode bot corpus. The services above it hold wiring and nothing else.
+- **Time is REAL seconds.** The level clock is bent by the launch speed and by the checkpoint ramp,
+  so it answers "how much level was played" rather than "how long the player sat there".
+- **The store does not use `FileLoaderService.DebounceSave`**, which holds one process-wide
+  `CancellationTokenSource` and cancels it before writing - reaching the token a different caller is
+  already writing under. It writes through `SaveAtomic` (temp file plus `File.Replace`) on its own
+  token: time enters the model every second, the disk every thirty, plus immediately at the end of a
+  run, on a screen swap and on `Application.quitting`.
+- Player-facing surface: the result panel (authored long ago and empty until now), a progress badge
+  on level cards **in the menu only** - the editor hands the shared browser no progress source and
+  therefore opens no statistics file at all - a record block on the level screen that follows the
+  selected launch options, and Settings > Profile.
+
 ### The menu background
 
 What the main menu draws behind its buttons is a **setting** with three values —

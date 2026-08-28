@@ -8,6 +8,7 @@
     <ui:Template name="ControlsPriorityPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsPriorityPanel.uxml"/>
     <ui:Template name="ControlsUnsupportedPanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsUnsupportedPanel.uxml"/>
     <ui:Template name="ControlsDevicePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Controls/ControlsDevicePanel.uxml"/>
+    <ui:Template name="ProfilePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Statistics/ProfilePanel.uxml"/>
     <ui:VisualElement name="container" class="bg1 safe-area-bleed settings-screen">
         <ui:VisualElement name="header" class="settings-header">
             <ui:Button text="Back" name="back" class="btn1 settings-back">
@@ -976,6 +977,15 @@
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(81537822879744)"/>
                 </Bindings>
+            </ui:Tab>
+            <ui:Tab label="Profile">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739190792192)"/>
+                </Bindings>
+                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_profile" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
+                <ui:ScrollView class="scrollview1">
+                    <ui:Instance template="ProfilePanel" name="profile-panel"/>
+                </ui:ScrollView>
             </ui:Tab>
             <ui:Tab label="Other">
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_other" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>

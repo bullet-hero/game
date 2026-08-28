@@ -289,3 +289,25 @@
     min-height: 80px;
     font-size: 34px;
 }
+
+/* The record sits with the facts rather than with the launch options it depends on, because it is a
+   fact about the level the same way the authors and the rating are - and the options column is
+   already a scroll view the player is working down. */
+.level-record {
+    flex-wrap: wrap;
+}
+
+.level-record-label {
+    font-size: 22px;
+    opacity: 0.7;
+    margin-right: 6px;
+}
+
+/* Each value keeps the room its widest form needs, so switching lives or speed cannot make the
+   three pairs jump sideways while the player is reading them. */
+.level-record-value {
+    font-size: 26px;
+    -unity-font-style: bold;
+    min-width: 70px;
+    margin-right: 20px;
+}

@@ -74,7 +74,22 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
     BotKind.None`, i.e. which bot this RUN was launched with, defaulting to "nobody chose one" for a
     Game screen entered with no launch behind it. Whether that bot has anything to say this frame is
     `BotService`'s question, asked inside `BaseAvatarService.GetInput`.
-  - `CheckpointService` — `ITickable`. What a checkpoint DOES; see Checkpoints below.
+  - `CheckpointService` — `ITickable`. What a checkpoint DOES; see Checkpoints below. It also
+    carries `Respawned`, which fires for BOTH ways back to a checkpoint — the silent rewind and the
+    button — since both are "the player resumed from a checkpoint"; whether it was also a new attempt
+    is what `LevelStarted` already answers.
+  - `GameStatisticsService` — where a run BEGINS and ENDS, and nothing else. Everything it computes
+    lives in `Services.Shared`'s `RunAccumulator`/`StatisticsMath` so it is testable in the ordinary
+    EditMode lane; what stays here is the wiring, which is the part that has to answer three traps in
+    the player lifecycle. **(1) `LevelStopped` fires on a RESTART** — all three restart paths call
+    `Stop()` then `Resume()` synchronously, so the close is DEFERRED by one frame: a `LevelStarted`
+    arriving first means it was a restart, a `Tick` arriving first means the run really ended.
+    **(2) A death does not end a run** under the default settings, so deaths come from `GameDeath`
+    rather than from the ending, progress is a MAXIMUM (a rewind must not lower it) and the life
+    count is READ at the close. **(3) An Editor round trip never initializes the level**, so identity
+    is read at `LevelStarted` and the final close hangs off `Dispose`. Registered only here, which is
+    what structurally keeps the menu's background arena out of the statistics. `MayRecord` is its one
+    judgement call: an editor-launched run counts towards attempts and deaths and sets no record.
 - **Views/** — `GameView` (main HUD: progress bar + checkpoint notches, pause button, `ITickable`
   for the progress fill; a `ViewParent` rather than a plain `View`, only so it can adopt
   `OnScreenControlsView` below), `GamePauseView`/`GameResultView` (modal-style `View`s with

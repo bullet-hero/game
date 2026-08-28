@@ -75,6 +75,97 @@ namespace BH.Core.Services
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
         }
 
+        // SYNCHRONOUS, AND ONLY FOR Application.quitting. Everything else here is async because
+        // serializing is the longest piece of managed work in the app and must not freeze a frame -
+        // but on the way out there is no next frame to protect, and an awaited write simply never
+        // resumes: the editor tears the domain down, a build exits the process, and whatever was
+        // still in flight is lost. That is acceptable for a setting the player just changed and not
+        // for a session of statistics.
+        //
+        // Writes through a temporary file and then replaces, unlike Save above. A statistics file
+        // is the accumulated history of everything the player has done, so a write interrupted
+        // half-way must not be able to leave a truncated one behind - and the one moment this
+        // method is called is exactly the moment the process is least likely to survive.
+
+        /// <summary> Writes a document immediately, atomically, on the calling thread. </summary>
+        public void SaveBlocking<TValue>(BasePathType pathType, string path, TValue value)
+        {
+            var uri = PathUtils.GetPath(pathType, path);
+
+            try
+            {
+                var text = _serializationService.SerializeData(value);
+                WriteAtomic(uri, text);
+                BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Exception while saving {uri} ({e})", null, nameof(FileLoaderService));
+            }
+        }
+
+        /// <summary> Writes a document atomically, off the main thread. </summary>
+        public async UniTask SaveAtomic<TValue>(BasePathType pathType, string path, TValue value,
+            CancellationToken token = default)
+        {
+            var uri = PathUtils.GetPath(pathType, path);
+            var text = _serializationService.SerializeData(value);
+
+            await UniTask.RunOnThreadPool(() => WriteAtomic(uri, text), cancellationToken: token);
+            BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
+        }
+
+        // File.Replace refuses a destination that does not exist yet, so the first write is a plain
+        // move. Both are atomic on every platform this ships to; what neither is, is safe against a
+        // second writer - one slot per document is the caller's contract, not this method's.
+        //
+        // WHAT THIS IS ATOMIC AGAINST, PRECISELY: a process that dies between the two steps. The
+        // rename either happened or it did not, so no reader ever sees half a document. It is NOT
+        // durability, and the five things below are the difference. None of them is a defect in what
+        // ships today - statistics is the only caller, and losing a session of it costs a player some
+        // numbers - but each becomes one the day something that matters more takes this path.
+        //
+        // TODO (1) NO FLUSH TO DISK. WriteAllText returns once the OS has the bytes, not once the
+        // drive does, and File.Replace only reorders metadata - so a power cut (as opposed to a
+        // process crash) can leave the new name pointing at a file whose contents never landed,
+        // which on most filesystems reads back as zero bytes. A real guarantee needs the temporary
+        // file flushed (FileStream.Flush(true)) BEFORE the replace, and on POSIX the directory
+        // entry flushed after it. Measure first: an fsync per write is milliseconds, and this runs
+        // every thirty seconds.
+        //
+        // TODO (2) AN ORPHANED .tmp IS NEVER CLEANED UP OR CLAIMED. Dying between the write and the
+        // replace leaves `<name>.json.tmp` next to the document forever: nothing sweeps it, and
+        // nothing reads it back either - so the one copy that may hold the newest data is also the
+        // one nothing looks at. Decide which it is (sweep on load, or prefer it when the main file
+        // is missing) rather than leaving both unanswered.
+        //
+        // TODO (3) UNVERIFIED ON MOBILE, WHICH IS A FIRST-CLASS TARGET. File.Replace is documented
+        // for NTFS and behaves on desktop; on Android's app-private storage it is untested here, and
+        // on a FAT32 SD card or a network path it can throw outright. A platform where it throws
+        // currently loses the write entirely, since the catch in SaveBlocking only logs. Establish
+        // what happens there and fall back to delete-then-move if it does not hold.
+        //
+        // TODO (4) settings.json STILL WRITES NON-ATOMICALLY through Save/DebounceSave. The argument
+        // for atomicity is weaker there (a lost settings file resets to defaults rather than losing
+        // history) but it is not zero, and having two write paths with different guarantees is how
+        // the weaker one gets picked by accident. Either route it here or write down why it stays.
+        //
+        // TODO (5) THE ONE-WRITER CONTRACT IS UNCHECKED. Two concurrent writers to one path race on
+        // the same .tmp name and can replace each other's bytes; today StatisticsStore is the only
+        // caller and serializes its own writes, so nothing enforces it. A per-path guard (the shape
+        // BusyGateService already has for level writes) is the fix if a second caller appears.
+        private static void WriteAtomic(string uri, string text)
+        {
+            var directory = Path.GetDirectoryName(uri);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+
+            var temporary = uri + ".tmp";
+            File.WriteAllText(temporary, text);
+
+            if (File.Exists(uri)) File.Replace(temporary, uri, null);
+            else File.Move(temporary, uri);
+        }
+
         // Envelope (versioned, format-agnostic) read/write - used for anything that needs Bson
         // support and/or migration, unlike Load/Save above which are JSON-only plain text. TValue
         // must carry a [DataVersion] attribute (every aggregate root - Level, LevelMeta, ThemeData,

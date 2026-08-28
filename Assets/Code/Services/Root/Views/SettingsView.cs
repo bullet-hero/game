@@ -8,6 +8,7 @@ using BH.SDK.Models.Enums.Controls;
 using BH.Services.Root.Services;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
+using BH.Services.Root.Views.Statistics;
 using BH.Services.Shared;
 using BH.Shared.Localization;
 using BH.Services.Shared.Controls;
@@ -56,6 +57,7 @@ namespace BH.Services.Root.Views
         private readonly ControlsUnsupportedView _controlsUnsupported;
         private readonly ControlsDeviceView _controlsDevice;
         private readonly KeybindingsView _keybindingsView;
+        private readonly ProfileView _profileView;
 
         private readonly AsyncRunner _anyChangedRunner;
 
@@ -65,8 +67,8 @@ namespace BH.Services.Root.Views
             FileLoaderService fileLoader, ControlService controls, OrientationService orientation,
             ControlsActiveView controlsActive, ControlsCommonView controlsCommon,
             ControlsPriorityView controlsPriority, ControlsUnsupportedView controlsUnsupported,
-            ControlsDeviceView controlsDevice, KeybindingsView keybindingsView, ILocalizedText loc,
-            VisualElement root) : base(root)
+            ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
+            ProfileView profileView, ILocalizedText loc, VisualElement root) : base(root)
         {
             _loc = loc;
             _keybindings = keybindings;
@@ -88,6 +90,7 @@ namespace BH.Services.Root.Views
             _controlsUnsupported = controlsUnsupported;
             _controlsDevice = controlsDevice;
             _keybindingsView = keybindingsView;
+            _profileView = profileView;
 
             AddChild(controlsActive);
             AddChild(controlsCommon);
@@ -95,6 +98,7 @@ namespace BH.Services.Root.Views
             AddChild(controlsUnsupported);
             AddChild(controlsDevice);
             AddChild(keybindingsView);
+            AddChild(profileView);
 
             _anyChangedRunner = new AsyncRunner(OnAnyChanged);
 
@@ -215,6 +219,10 @@ namespace BH.Services.Root.Views
             PushOrientation();
             PushControls();
             _keybindingsView.Push();
+
+            // Read-only, so it is pushed and never pulled: nothing on that tab writes a setting,
+            // and it raises no OnAnyChanged for the debounced save to react to.
+            _profileView.Push();
         }
 
         // AFTER Push(), never instead of it: Push writes the STORED value, and on a platform

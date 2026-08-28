@@ -89,17 +89,6 @@
     margin-left: 16px;
 }
 
-/* Says why every value is a dash. Muted rather than warning-coloured: nothing is wrong, the numbers
-   simply do not exist yet. */
-.result-pending {
-    font-size: 20px;
-    -unity-font-style: italic;
-    white-space: normal;
-    -unity-text-align: middle-center;
-    margin-top: 8px;
-    opacity: 0.7;
-}
-
 /* `wrap` rather than a fixed count, because how many buttons are shown depends on where the run was
    launched from - three of the six are display:none at any one time. */
 .result-buttons {

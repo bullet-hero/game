@@ -8335,6 +8335,202 @@ MonoBehaviour:
     m_Key: hint_settings_interface-show-game-interface
     m_Metadata:
       m_Items: []
+  - m_Id: 26166237296844800
+    m_Key: game_game-result_lives-infinite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560000
+    m_Key: game_game-result_checkpoint-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560001
+    m_Key: game_game-result_checkpoints-on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560002
+    m_Key: game_game-result_checkpoints-off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26166237506560003
+    m_Key: game_game-result_seed-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167676865863680
+    m_Key: menu_levelview_record-best
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607360
+    m_Key: menu_levelview_record-attempts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607361
+    m_Key: menu_levelview_record-clears
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607362
+    m_Key: menu_levelview_record-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26167677054607363
+    m_Key: hint_menu_level-record
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739190792192
+    m_Key: settings_profile_tab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455488
+    m_Key: settings_profile_section-account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455489
+    m_Key: settings_profile_first-played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455490
+    m_Key: settings_profile_last-played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455491
+    m_Key: settings_profile_launches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455492
+    m_Key: settings_profile_app-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455493
+    m_Key: settings_profile_section-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455494
+    m_Key: settings_profile_menu-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455495
+    m_Key: settings_profile_game-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455496
+    m_Key: settings_profile_editor-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455497
+    m_Key: settings_profile_loading-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455498
+    m_Key: settings_profile_section-totals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455499
+    m_Key: settings_profile_attempts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455500
+    m_Key: settings_profile_clears
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455501
+    m_Key: settings_profile_deaths
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455502
+    m_Key: settings_profile_hits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455503
+    m_Key: settings_profile_levels-played
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455504
+    m_Key: settings_profile_levels-cleared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455505
+    m_Key: settings_profile_frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455506
+    m_Key: settings_profile_section-streaks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455507
+    m_Key: settings_profile_streak-current
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455508
+    m_Key: settings_profile_streak-longest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455509
+    m_Key: settings_profile_section-avatar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455510
+    m_Key: settings_profile_dashes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455511
+    m_Key: settings_profile_distance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455512
+    m_Key: settings_profile_section-editor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739291455513
+    m_Key: settings_profile_levels-created
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649792
+    m_Key: settings_profile_levels-deleted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649793
+    m_Key: settings_profile_objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649794
+    m_Key: settings_profile_operations
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649795
+    m_Key: settings_profile_generators
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649796
+    m_Key: settings_profile_resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649797
+    m_Key: settings_profile_section-devices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649798
+    m_Key: settings_profile_device-keyboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649799
+    m_Key: settings_profile_device-touch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649800
+    m_Key: settings_profile_device-gamepad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649801
+    m_Key: settings_profile_device-gyro
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649802
+    m_Key: settings_profile_never
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26168739295649803
+    m_Key: hint_settings_profile
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

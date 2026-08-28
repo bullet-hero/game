@@ -52,12 +52,24 @@ namespace BH.Services.GameEditor.Services
         // nothing else has, so both a fresh level and a manual save reset its clock.
         private readonly Subject<Unit> _levelOpened = new();
         private readonly Subject<Unit> _levelSaved = new();
+        private readonly Subject<Unit> _levelCreated = new();
+        private readonly Subject<Unit> _levelDeleted = new();
 
         /// <summary> Fires once a level has been loaded or created and is fully in memory. </summary>
         public IObservable<Unit> LevelOpened => _levelOpened;
 
         /// <summary> Fires once level.* and metadata.* on disk match the open level. </summary>
         public IObservable<Unit> LevelSaved => _levelSaved;
+
+        // SEPARATE FROM LevelOpened, which fires for a created level too - so a listener that wanted
+        // to tell the two apart could not. Creating and deleting are the two things a counter of
+        // "levels made on this device" is actually about.
+
+        /// <summary> Fires once a NEW level has been created and opened. </summary>
+        public IObservable<Unit> LevelCreated => _levelCreated;
+
+        /// <summary> Fires once the open level has been deleted from disk. </summary>
+        public IObservable<Unit> LevelDeleted => _levelDeleted;
 
         public EditorService(GameData gameData, LevelLoaderService levelLoader, PlayData playData, LevelEditor editor,
             OperationBuffer operationBuffer, PlayerService playerService, UserLogger logger,
@@ -79,7 +91,7 @@ namespace BH.Services.GameEditor.Services
             _loading = loading;
             _backups = backups;
 
-            _disposables = new CompositeDisposable(4) { _levelOpened, _levelSaved };
+            _disposables = new CompositeDisposable(4) { _levelOpened, _levelSaved, _levelCreated, _levelDeleted };
         }
 
         private readonly LevelProtectionService _protection;
@@ -315,6 +327,7 @@ namespace BH.Services.GameEditor.Services
             //
             // The UNGATED half, because this call already holds the slot - the public `Save` would
             // refuse itself here, which is exactly the shape a re-entrancy guard has to avoid.
+            _levelCreated.OnNext(Unit.Default);
             _levelOpened.OnNext(Unit.Default);
 
             _loading.Report(LoadingStage.Saving);
@@ -495,6 +508,7 @@ namespace BH.Services.GameEditor.Services
             DisposeLevel();
             await _levelLoader.DeleteLevel(levelDirectory);
 
+            _levelDeleted.OnNext(Unit.Default);
             _logger.InfoKey("editor_level_deleted");
         }
     }

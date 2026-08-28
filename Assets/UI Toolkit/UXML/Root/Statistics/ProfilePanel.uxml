@@ -1,0 +1,288 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Root/Statistics/ProfileStyle.uss"/>
+    <!-- Every value is written by ProfileView from GameStatistics. The dashes are what a
+         row shows before that happens, and they are runtime-text so nothing binds over them. -->
+    <ui:VisualElement name="profile-panel" class="profile-panel">
+        <ui:VisualElement class="profile-group">
+            <ui:Label text="Account" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455488)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="First Played" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455489)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-first-played" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Last Played" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455490)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-last-played" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Launches" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455491)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-launches" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="App Time" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455492)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-app-time" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="profile-group">
+            <ui:Label text="Time" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455493)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Menu Time" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455494)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-menu-time" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Game Time" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455495)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-game-time" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Editor Time" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455496)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-editor-time" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Loading Time" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455497)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-loading-time" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="profile-group">
+            <ui:Label text="Totals" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455498)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Attempts" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455499)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-attempts" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Clears" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455500)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-clears" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Deaths" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455501)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-deaths" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Hits" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455502)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-hits" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Levels Played" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455503)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-levels-played" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Levels Cleared" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455504)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-levels-cleared" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Frames" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455505)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-frames" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="profile-group">
+            <ui:Label text="Streaks" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455506)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Streak Current" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455507)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-streak-current" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Streak Longest" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455508)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-streak-longest" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="profile-group">
+            <ui:Label text="Avatar" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455509)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Dashes" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455510)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-dashes" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Distance" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455511)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-distance" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="profile-group">
+            <ui:Label text="Editor" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455512)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Levels Created" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739291455513)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-levels-created" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Levels Deleted" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649792)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-levels-deleted" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Objects" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649793)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-objects" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Operations" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649794)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-operations" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Generators" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649795)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-generators" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Resources" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649796)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-resources" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="profile-group">
+            <ui:Label text="Devices" class="text1 profile-group-title">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649797)"/>
+                </Bindings>
+            </ui:Label>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Device Keyboard" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649798)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-device-keyboard" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Device Touch" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649799)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-device-touch" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Device Gamepad" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649800)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-device-gamepad" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-row">
+                <ui:Label text="Device Gyro" class="text2 profile-row-label">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739295649801)"/>
+                    </Bindings>
+                </ui:Label>
+                <ui:Label text="—" name="profile-device-gyro" class="text1 runtime-text profile-row-value"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

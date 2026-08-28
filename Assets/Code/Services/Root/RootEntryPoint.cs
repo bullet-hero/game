@@ -22,19 +22,21 @@ namespace BH.Services.Root
         private readonly PlayerService _playerService;
         private readonly FileLoaderService _fileLoader;
         private readonly ControlService _controls;
+        private readonly StatisticsService _statistics;
         private readonly UserLogger _logger;
 
         private readonly CompositeDisposable _disposables = new();
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
-            UserLogger logger)
+            StatisticsService statistics, UserLogger logger)
         {
             _gameData = gameData;
             _scopeManager = scopeManager;
             _playerService = playerService;
             _fileLoader = fileLoader;
             _controls = controls;
+            _statistics = statistics;
             _logger = logger;
         }
 
@@ -48,6 +50,12 @@ namespace BH.Services.Root
             _controls.Fallbacks.Subscribe(OnControlFallback).AddTo(_disposables);
 
             await LoadSettings();
+
+            // After the settings and before the first screen: the menu draws level cards with
+            // progress on them, so the device-wide file has to be readable by the time it does.
+            // A missing file is a fresh player rather than an error, so nothing here can fail.
+            await _statistics.LoadAsync(cancellation);
+
             _playerService.InitGame();
             _gameData.RootEnabled = true;
             _scopeManager.Boot();

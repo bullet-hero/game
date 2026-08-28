@@ -4,6 +4,7 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Models.Levels;
 using BH.Core.Services;
+using BH.SDK.Models.Primitives;
 using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -47,13 +48,18 @@ namespace BH.Services.Menu.Views
         private readonly LevelBrowserView _browser;
         private readonly OrientationService _orientation;
 
+        private readonly StatisticsService _statistics;
+        private readonly List<LevelId> _prefetchIds = new();
+
         private readonly CompositeDisposable _disposables;
 
         public LevelsView(GameData gameData, KeybindingsService keybindings,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, LevelProtectionService protection,
             LocalizationService localization, ILocalizedText text, OrientationService orientation,
-            IReadOnlyList<ILevelSource> sources, VisualElement root) : base(root)
+            StatisticsService statistics, IReadOnlyList<ILevelSource> sources, VisualElement root)
+            : base(root)
         {
+            _statistics = statistics;
             _localization = localization;
             _protection = protection;
             _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"));
@@ -69,6 +75,11 @@ namespace BH.Services.Menu.Views
             _back = Root.Q<Button>("back");
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
             _browser = new LevelBrowserView(root.Q("level-browser"), text, localization);
+
+            // THE MENU HANDS THE BROWSER ITS PROGRESS AND THE EDITOR DOES NOT. Same view, same
+            // markup; the editor lists levels to open them for editing, where a percentage is noise
+            // and reading a file per row is cost for nothing.
+            _browser.SetProgressSource(_statistics);
 
             // BACK SHARES THE SEARCH ROW. It is authored in this screen's own markup, because it
             // belongs to the screen rather than to the browser - the editor's copy has no Back at
@@ -98,6 +109,10 @@ namespace BH.Services.Menu.Views
             _orientation.PortraitChanged.Subscribe(_browser.SetPortrait).AddTo(_disposables);
 
             _levelsCache.EntriesUpdated.Subscribe(_ => OnEntriesUpdated()).AddTo(_disposables);
+
+            // One row rather than the whole list: a run that just ended changes exactly one level,
+            // and rebuilding hundreds of cells for it would be visible on a phone.
+            _statistics.BadgeUpdated.Subscribe(_ => RefreshBrowser()).AddTo(_disposables);
 
             _levelsExplorerFetchRunner.AddTo(_disposables);
             _loadLevelRunner.AddTo(_disposables);
@@ -146,7 +161,23 @@ namespace BH.Services.Menu.Views
             if (_levelsCache.List.Count == 0) _loadingImageView.Show();
             else _loadingImageView.Hide();
 
+            PrefetchProgress();
             RefreshBrowser();
+        }
+
+        // Reads the statistics of whatever the scan has found so far. Cheap by construction: a level
+        // that has never been played has no file, and the store answers that with one existence
+        // probe rather than by opening anything.
+        private void PrefetchProgress()
+        {
+            if (_levelsCache.List.Count == 0) return;
+
+            _prefetchIds.Clear();
+            foreach (var info in _levelsCache.List)
+                if (info.Meta != null)
+                    _prefetchIds.Add(info.Meta.LevelId);
+
+            _statistics.PrefetchAsync(_prefetchIds).Forget();
         }
 
         private void RefreshBrowser()

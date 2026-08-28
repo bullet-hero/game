@@ -30,6 +30,27 @@
                             <ui:Label text="" name="content-descriptors" class="text1" style="font-size: 26px; flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-rating" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <ui:VisualElement name="record-container" class="level-hero-row level-record">
+                            <ui:Label text="Best" class="text2 level-record-label">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26167676865863680)"/>
+                                </Bindings>
+                            </ui:Label>
+                            <ui:Label text="—" name="record-best" class="text1 runtime-text level-record-value"/>
+                            <ui:Label text="Attempts" class="text2 level-record-label">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26167677054607360)"/>
+                                </Bindings>
+                            </ui:Label>
+                            <ui:Label text="—" name="record-attempts" class="text1 runtime-text level-record-value"/>
+                            <ui:Label text="Cleared" class="text2 level-record-label">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26167677054607361)"/>
+                                </Bindings>
+                            </ui:Label>
+                            <ui:Label text="—" name="record-clears" class="text1 runtime-text level-record-value"/>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-record" class="hint-btn--field"/>
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:ScrollView name="description-scroll" class="scrollview1 level-description">

@@ -390,6 +390,28 @@ were near-identical copies before, down to both having a `search` field whose ha
   instead of Back owning a row. Back stays authored in the SCREEN's markup, because it belongs to
   the screen: the editor's copy of the browser has no Back at all.
 
+## Statistics (the pure half)
+
+`Statistics/` holds everything about a run that can be decided without Unity: `RunAccumulator`
+(one run, accumulated), `RunSnapshot` (what it amounted to), `RunOutcome`, `StatisticsMath` (the
+arithmetic and the merge rules), plus `LevelProgressBadge`/`ILevelProgressSource` for the browser.
+
+- **It is here rather than in the SDK for one reason**: `StatisticsMath.ProfileOf` reads a
+  `LevelPlayerInfo`, which belongs to `GamePlayer`. Everything else would have been at home there.
+- **It is here rather than in `Services.Game` for a better one**: that assembly's only test project
+  is the PlayMode bot corpus, where every case is `5_extreme`. Anything left in the collector is
+  effectively untested; anything moved here runs in the ordinary EditMode lane
+  (`Tests/RunAccumulatorTests`, `Tests/StatisticsMathTests`).
+- **The accumulator owns no clock and no engine call.** Time, frames and the avatar's running
+  counters are all handed in, which is what makes the three lifecycle traps it is built around
+  reproducible in a test - a rewind that must not lower progress, a death that does not end the run,
+  a restart that must not become a clear.
+- **`ILevelProgressSource` is how the browser gets progress without looking upwards.** The level
+  browser lives in this assembly and the statistics service lives in `Services.Root`, above it; one
+  read-only interface implemented up there and handed down inverts that with no asmdef change - the
+  same shape `ISearchLimits` already uses for one number. The menu hands it over and the editor does
+  not, which is the whole of "the editor lists levels without loading anything about them".
+
 ## Search
 
 `Search/` is the query engine, and it is here rather than in the editor because **two hosts share

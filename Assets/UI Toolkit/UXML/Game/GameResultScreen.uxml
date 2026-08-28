@@ -8,10 +8,9 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202752)"/>
             </Bindings>
         </ui:Label>
-        <!-- RESERVED, NOT IMPLEMENTED. Every value below is a dash and nothing writes it yet: the
-             run's statistics are not collected. The rows exist so the shape of the screen is
-             decided now rather than after the numbers arrive, and the caption at the bottom says so
-             out loud, because a screen full of dashes with no explanation reads as a defect. -->
+        <!-- Every value below is written by GameResultView.FillStatistics from the run the
+             GameStatisticsService just closed. The dashes are what a row shows before that runs, and
+             what it keeps if a run somehow produced no numbers at all. -->
         <ui:ScrollView name="stats" class="scrollview1 result-stats">
             <ui:VisualElement name="stats-progress" class="result-group">
                 <ui:Label text="Progress" class="text1 result-group-title">
@@ -130,11 +129,6 @@
                     <ui:Label text="—" name="result-checkpoints-value" class="text1 runtime-text result-row-value"/>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label text="These are not measured yet" name="result-pending" class="text2 result-pending">
-                <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26089111382122510)"/>
-                </Bindings>
-            </ui:Label>
         </ui:ScrollView>
     </ui:VisualElement>
     <ui:VisualElement name="buttons" class="result-buttons">

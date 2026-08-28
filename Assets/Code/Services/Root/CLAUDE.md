@@ -420,6 +420,25 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   enumerator for a "recent log" panel. `Type` severities (Debug/Info/Warn/Error/Fatal/Trace) map to
   `_settings.Colors`/`_settings.Textures` by enum index — keep the two arrays in sync with the enum
   if it ever changes.
+- `Services/StatisticsStore.cs` + `Services/StatisticsService.cs` — the player's own statistics,
+  split the way `LevelBackupService` and `AutosaveService` are: one owns FILES, the other owns WHEN.
+  Root-lifetime for `ControlService`'s reason — three of the things measured (time in the app, time
+  per screen, which control device is leading) are precisely what no single screen can measure about
+  itself. `RootEntryPoint` reads the device-wide file after the settings and before the first screen,
+  since the menu draws level cards with progress on them.
+  - **The flow of data is strictly upwards.** This assembly cannot see `Services.Game` or
+    `Services.GameEditor`, so the screens call `Submit*`; what goes back down is
+    `ILevelProgressSource` (`Services.Shared`), which the level browser reads without naming this
+    type at all — and which the EDITOR is simply never handed, so it opens no statistics file.
+  - **It does not use `FileLoaderService.DebounceSave`.** That method holds one process-wide
+    `CancellationTokenSource` and cancels it before writing, reaching the token a DIFFERENT caller's
+    write is already running under; with statistics writing every thirty seconds it would eventually
+    truncate `settings.json` mid-write. Every write here goes through `SaveAtomic` (temp file plus
+    `File.Replace`, since losing this file loses the player's whole history) on its own token.
+  - **`FlushBlocking` on `Application.quitting` is not tidiness.** That event fires before any
+    `OnDestroy`, and an awaited write started there never resumes — the editor tears the domain down
+    and a build exits the process. It is the only moment a synchronous write is both possible and
+    necessary, which is what `FileLoaderService.SaveBlocking` exists for.
 - `Services/LevelsCache.cs` / `Services/LevelsExplorer.cs` — level browser data source pair.
   `LevelsExplorer.Fetch` walks `PathUtils.GetLevelDirectoryInfo()` (currently a single directory)
   and calls `LevelsCache.RegisterLoad` per subdirectory; `LevelsCache` dedupes by directory path,

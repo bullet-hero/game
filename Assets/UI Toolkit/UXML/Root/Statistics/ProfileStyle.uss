@@ -1,0 +1,45 @@
+/* This tab is a READOUT, not a settings form: every row is a label and a number, nothing here takes
+   a value from the player. That is why it borrows none of the field classes the other tabs use -
+   there is no control to align to, so the number simply sits at the end of its row. */
+
+.profile-panel {
+    flex-direction: column;
+    padding-bottom: 24px;
+}
+
+.profile-group {
+    flex-direction: column;
+    margin-bottom: 20px;
+}
+
+.profile-group-title {
+    font-size: 30px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+/* space-between rather than a fixed label width: the two languages this ships in differ enough in
+   length that any column position picked for one crowds the other. */
+.profile-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.profile-row-label {
+    font-size: 24px;
+    opacity: 0.75;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.profile-row-value {
+    font-size: 26px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+    margin-left: 16px;
+}

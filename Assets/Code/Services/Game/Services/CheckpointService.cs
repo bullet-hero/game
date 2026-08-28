@@ -59,12 +59,22 @@ namespace BH.Services.Game.Services
         private Checkpoint _reached;
 
         private readonly Subject<Checkpoint> _reachedChanged = new();
+        private readonly Subject<Checkpoint> _respawned = new();
 
         /// <summary> The checkpoint a retry would resume from, or null for the level's start. </summary>
         public Checkpoint Reached => _reached;
 
         /// <summary> Fires when <see cref="Reached"/> becomes a different checkpoint (null included). </summary>
         public IObservable<Checkpoint> ReachedChanged => _reachedChanged;
+
+        // BOTH WAYS BACK TO A CHECKPOINT FIRE THIS, and the asymmetry between them is exactly why
+        // it is one event rather than two: the silent rewind keeps the run alive while the button
+        // goes through RestartFrom and therefore starts a new one. Both are "the player resumed
+        // from a checkpoint", which is the number this feeds; whether it was also a new attempt is
+        // a question LevelStarted already answers.
+
+        /// <summary> Fires whenever the run resumes from a checkpoint, by rewind or by button. </summary>
+        public IObservable<Checkpoint> Respawned => _respawned;
 
         /// <summary> Whether a rewind would land anywhere other than the level's start. </summary>
         public bool HasReached => _reached != null;
@@ -96,6 +106,7 @@ namespace BH.Services.Game.Services
 
             _disposables.Dispose();
             _reachedChanged.Dispose();
+            _respawned.Dispose();
         }
 
         public void Tick()
@@ -170,6 +181,8 @@ namespace BH.Services.Game.Services
             _playData.speedModifier = 0f;
             _phase = Phase.SpeedingUp;
             _rampTime = 0f;
+
+            _respawned.OnNext(checkpoint);
         }
 
         // NOT a restart: the run never ended, so LevelStopped must not fire - a screen watching it
@@ -188,6 +201,8 @@ namespace BH.Services.Game.Services
             // rewind becomes a loop the player cannot get out of.
             _cycle.BlockDamage(RampSeconds);
             _avatar.Respawn(_reached);
+
+            _respawned.OnNext(_reached);
         }
 
         private int ResolveRespawnFrame()

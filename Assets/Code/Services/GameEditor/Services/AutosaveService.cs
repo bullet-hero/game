@@ -54,6 +54,15 @@ namespace BH.Services.GameEditor.Services
         private readonly BusyGateService _busy;
         private readonly UserLogger _logger;
 
+        private readonly Subject<Unit> _autosaved = new();
+
+        // Fires only for a backup that actually reached the disk. A failed write is logged and
+        // swallowed on purpose (a full disk must not take the session down), and counting one would
+        // make the number a count of attempts rather than of copies the author actually has.
+
+        /// <summary> Fires after an autosave has been written. </summary>
+        public IObservable<Unit> Autosaved => _autosaved;
+
         private readonly CompositeDisposable _disposables = new(3);
 
         private float _elapsed;
@@ -86,6 +95,7 @@ namespace BH.Services.GameEditor.Services
         public void Dispose()
         {
             _disposables.Dispose();
+            _autosaved.Dispose();
         }
 
         private void OnBufferUpdated(Unit _)
@@ -149,6 +159,7 @@ namespace BH.Services.GameEditor.Services
             {
                 var file = await _backup.SaveBackup(levelId, snapshot, format, maxFiles, DateTime.Now);
                 _logger.InfoKey("editor_level_autosaved", file.Name);
+                _autosaved.OnNext(Unit.Default);
             }
             // A backup that cannot be written must never take the session with it - a full disk, a
             // read-only folder or a locked file are all ordinary, and the level in memory is fine.

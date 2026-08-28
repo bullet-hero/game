@@ -239,3 +239,20 @@
     overflow: hidden;
     margin-bottom: 4px;
 }
+
+/* The progress badge. Scoped under `.browser` like everything else in this sheet: the same cell
+   draws thirty-row pickers in the editor, where it has no progress and must stay compact.
+
+   Bigger and less faded than the shared rule it overrides, because here it is the one number a
+   player scans a list for rather than a hint about what a row does. */
+.browser .search-cell__action-label {
+    font-size: 24px;
+    opacity: 1;
+    color: var(--color-foreground3);
+}
+
+/* A grid cell is 180px wide and already carries a cover, a title and a badge, so the number gives
+   two points back rather than competing with them. */
+.browser .search-cell--grid .search-cell__action-label {
+    font-size: 22px;
+}

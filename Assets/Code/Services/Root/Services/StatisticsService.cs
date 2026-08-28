@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using BH.SDK.Models.Interfaces.Values;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Statistics;
+using BH.SDK.Rules;
+using BH.Services.Shared;
+using BH.Services.Shared.Controls;
+using BH.Services.Shared.Progress;
+using BH.Services.Shared.Statistics;
+using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
+using UniRx;
+using UnityEngine;
+using VContainer.Unity;
+
+namespace BH.Services.Root.Services
+{
+    // WHEN THE NUMBERS MOVE AND WHEN THEY REACH THE DISK. StatisticsStore owns the files; this owns
+    // the clock, the screen accounting, and the one door every screen submits through. App-wide,
+    // because three of the things it measures - time in the app, time per screen, and which control
+    // device is leading - are exactly the things no screen can measure about itself.
+    //
+    // THE FLOW OF DATA IS STRICTLY UPWARDS. Services.Root cannot see Services.Game or
+    // Services.GameEditor, so the screens call Submit*; nothing here reaches down into a run. The
+    // one thing it hands back down is ILevelProgressSource, which the level browser reads without
+    // naming this type at all.
+    //
+    // TWO CADENCES, both from StatisticsRules so a reader of the file can state what it promises:
+    // time enters the model once a second, and a dirty model reaches the disk every thirty. A crash
+    // therefore costs at most thirty seconds of play - and never a run, because the end of a run
+    // flushes on the spot.
+
+    /// <summary> Owns when the statistics change and when they are written. </summary>
+    public class StatisticsService : ILevelProgressSource, IInitializable, ITickable, IDisposable
+    {
+        private readonly StatisticsStore _store;
+        private readonly ScopeManager _scopes;
+        private readonly LoadingScreenService _loading;
+        private readonly ControlService _controls;
+
+        private readonly Subject<LevelId> _badgeUpdated = new();
+        private readonly CompositeDisposable _disposables = new();
+        private readonly CancellationTokenSource _lifetime = new();
+
+        private float _modelTimer;
+        private float _flushTimer;
+        private float _lastSampleTime;
+
+        private ScreenTimeKind _screen = ScreenTimeKind.Menu;
+        private bool _runActive;
+        private bool _quitting;
+
+        /// <summary> Fires when one level badge changed, so a list on screen can redraw that row. </summary>
+        public IObservable<LevelId> BadgeUpdated => _badgeUpdated;
+
+        /// <summary> The device-wide statistics. </summary>
+        public GameStatistics Global => _store.Global;
+
+        public StatisticsService(StatisticsStore store, ScopeManager scopes,
+            LoadingScreenService loading, ControlService controls)
+        {
+            _store = store;
+            _scopes = scopes;
+            _loading = loading;
+            _controls = controls;
+        }
+
+        public void Initialize()
+        {
+            _lastSampleTime = Time.realtimeSinceStartup;
+
+            _scopes.OnLoad.Subscribe(OnScreenLoaded).AddTo(_disposables);
+
+            // The last write of the session. Application.quitting fires before any OnDestroy, so the
+            // numbers are still complete and the process is still alive - which is the only moment
+            // a synchronous write is both possible and necessary.
+            Application.quitting += OnQuitting;
+        }
+
+        public void Dispose()
+        {
+            Application.quitting -= OnQuitting;
+
+            if (!_quitting) FlushBlocking();
+
+            _lifetime.Cancel();
+            _lifetime.Dispose();
+            _disposables.Dispose();
+            _badgeUpdated.Dispose();
+        }
+
+        /// <summary> Reads the device-wide file and counts this launch. </summary>
+        public async UniTask LoadAsync(CancellationToken token = default)
+        {
+            await _store.LoadAsync(token);
+
+            var profile = Global.Profile;
+            profile.AppLaunches++;
+
+            // FirstPlayedUtc is stamped by the first RUN rather than by the first launch, so the
+            // profile screen says "playing since" rather than "installed on". LastPlayedUtc moves
+            // with a run for the same reason.
+            _store.MarkGlobalDirty();
+        }
+
+        #region Time
+
+        public void Tick()
+        {
+            var now = Time.realtimeSinceStartup;
+            var delta = now - _lastSampleTime;
+            _lastSampleTime = now;
+
+            // A negative or absurd delta is the editor coming back from a domain reload or the app
+            // waking from the background; charging it would add hours nobody played.
+            if (delta <= 0f || delta > 10f) return;
+
+            _modelTimer += delta;
+            if (_modelTimer < StatisticsRules.ModelTickSeconds) return;
+
+            var seconds = (double)_modelTimer;
+            _modelTimer = 0f;
+
+            AccumulateTime(seconds);
+
+            _flushTimer += (float)seconds;
+            if (_flushTimer < StatisticsRules.FlushSeconds) return;
+
+            _flushTimer = 0f;
+            FlushAsync().Forget();
+        }
+
+        // WHAT A SECOND IS CHARGED TO. The screen totals do not add up to the app total and are not
+        // meant to: the app total is measured on its own, so neither number can end up being the
+        // other minus a rounding error. A loading screen is charged to loading rather than to the
+        // screen underneath it, since the whole point of that number is being able to see it shrink.
+        private void AccumulateTime(double seconds)
+        {
+            Global.Profile.TotalAppSeconds += seconds;
+
+            var screen = _loading.IsActive ? ScreenTimeKind.Loading : _screen;
+            Global.Screens.Add(screen, seconds);
+
+            // Devices are charged only while a run is actually being played. Outside one the leading
+            // device is whatever last touched a menu, and counting that would make this a measure of
+            // idle time rather than of how the game is steered.
+            if (_runActive)
+            {
+                var device = _controls.ActiveDevice();
+                if (device.HasValue) Global.Devices.Add(device.Value, seconds);
+            }
+
+            _store.MarkGlobalDirty();
+        }
+
+        private void OnScreenLoaded(string key)
+        {
+            _screen = ScreenOf(key);
+
+            // A screen swap is a natural place to write: the player is between things, the numbers
+            // for what they just left are complete, and nothing is being simulated.
+            FlushAsync().Forget();
+        }
+
+        // The scope keys are string literals throughout this project (ScopeManagerSettings binds
+        // them to prefabs, and every caller of ScopeManager.Load writes one out), so this matches
+        // them the same way rather than introducing a constants class only this file would use.
+        private static ScreenTimeKind ScreenOf(string key) => key switch
+        {
+            "Game" => ScreenTimeKind.Game,
+            "Editor" => ScreenTimeKind.Editor,
+            _ => ScreenTimeKind.Menu,
+        };
+
+        /// <summary> Told by the game screen whether a run is in progress, which is what device time
+        /// is charged against. </summary>
+        public void SetRunActive(bool active) => _runActive = active;
+
+        #endregion
+
+        #region Submitting
+
+        /// <summary> Records that a level was opened on the game screen. A visit, not an attempt. </summary>
+        public void SubmitLevelSession(LevelId levelId, IString name, Version version)
+        {
+            var stats = _store.GetOrCreate(levelId, out var created);
+            if (stats == null) return;
+
+            if (created) Global.Totals.DistinctLevelsPlayed++;
+
+            _store.RememberIdentity(stats, name, version);
+            stats.SessionCount++;
+
+            _store.MarkLevelDirty(levelId);
+            _store.MarkGlobalDirty();
+        }
+
+        // RECORD IS THE EDITOR RULE, and it is passed in rather than decided here: whether a run may
+        // set a record is a fact about how it was launched, which the screen that launched it knows
+        // and this service does not.
+
+        /// <summary> Folds a finished run into both files and writes them. </summary>
+        public void SubmitRun(in RunSnapshot run, RunAccumulator accumulator, bool record,
+            IString name, Version version)
+        {
+            var levelId = run.LevelId;
+            var stats = _store.GetOrCreate(levelId, out var created);
+            if (stats == null) return;
+
+            if (created) Global.Totals.DistinctLevelsPlayed++;
+
+            var wasCleared = stats.Cleared;
+            var now = DateTime.UtcNow;
+
+            _store.RememberIdentity(stats, name, version);
+            StatisticsMath.MergeRun(stats, run, record, now, version);
+            StatisticsMath.MergeDifficulty(stats.Difficulty, accumulator);
+            StatisticsMath.MergeRun(Global, run, levelId, stats.Attempts, now);
+
+            // Counted here rather than inside the merge, because "how many different levels have
+            // been finished" is a fact about the collection of files and the merge only ever sees
+            // one of them.
+            if (!wasCleared && stats.Cleared) Global.Totals.DistinctLevelsCleared++;
+
+            _store.MarkLevelDirty(levelId);
+            _store.MarkGlobalDirty();
+            _badgeUpdated.OnNext(levelId);
+
+            // A finished run is written immediately rather than waiting for the thirty-second
+            // timer: it is the one piece of state a player would actually notice losing.
+            FlushAsync().Forget();
+        }
+
+        /// <summary> Folds an editing session into a level file. </summary>
+        public void SubmitEditorSession(LevelId levelId, IString name, Version version,
+            double seconds, int saves, int autosaves, int operations)
+        {
+            var stats = _store.GetOrCreate(levelId, out var created);
+            if (stats == null) return;
+
+            if (created) Global.Totals.DistinctLevelsPlayed++;
+
+            _store.RememberIdentity(stats, name, version);
+
+            var editor = stats.Editor;
+            editor.EditorOpens++;
+            editor.TotalEditSeconds += seconds;
+            editor.LastEditedUtc = DateTime.UtcNow;
+            editor.Saves += saves;
+            editor.Autosaves += autosaves;
+            editor.Operations += operations;
+
+            Global.Editor.OperationsExecuted += operations;
+
+            _store.MarkLevelDirty(levelId);
+            _store.MarkGlobalDirty();
+            FlushAsync().Forget();
+        }
+
+        /// <summary> Steps one of the device-wide authoring counters. </summary>
+        public void AddEditorTotal(EditorTotalKind kind, int delta = 1)
+        {
+            if (delta == 0) return;
+
+            var editor = Global.Editor;
+            switch (kind)
+            {
+                case EditorTotalKind.LevelsCreated: editor.LevelsCreated += delta; break;
+                case EditorTotalKind.LevelsDeleted: editor.LevelsDeleted += delta; break;
+                case EditorTotalKind.ObjectsCreated: editor.ObjectsCreated += delta; break;
+                case EditorTotalKind.GeneratorsRun: editor.GeneratorsRun += delta; break;
+                case EditorTotalKind.Resources: editor.TotalResources += delta; break;
+                default: return;
+            }
+
+            _store.MarkGlobalDirty();
+        }
+
+        #endregion
+
+        #region Reading
+
+        /// <summary> One level, from memory only - a list calls this per row, per keystroke. </summary>
+        public bool TryGetBadge(LevelId levelId, out LevelProgressBadge badge)
+        {
+            badge = default;
+            if (!_store.TryGet(levelId, out var stats)) return false;
+
+            badge = StatisticsMath.BadgeOf(stats);
+            return badge.HasValue;
+        }
+
+        /// <summary> One level, from memory only. </summary>
+        public bool TryGetLevel(LevelId levelId, out LevelStatistics stats)
+            => _store.TryGet(levelId, out stats);
+
+        /// <summary> Reads several levels so a list can draw them. </summary>
+        public async UniTask PrefetchAsync(IReadOnlyList<LevelId> levelIds,
+            CancellationToken token = default)
+        {
+            try
+            {
+                await _store.PrefetchAsync(levelIds, token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (levelIds == null) return;
+            foreach (var levelId in levelIds) _badgeUpdated.OnNext(levelId);
+        }
+
+        #endregion
+
+        #region Writing
+
+        /// <summary> Writes whatever is dirty. </summary>
+        public async UniTask FlushAsync()
+        {
+            if (_lifetime.IsCancellationRequested) return;
+
+            try
+            {
+                await _store.FlushAsync(_lifetime.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Failed to write statistics ({e})", null, nameof(StatisticsService));
+            }
+        }
+
+        /// <summary> Writes whatever is dirty, immediately, on this thread. </summary>
+        public void FlushBlocking() => _store.FlushBlocking();
+
+        private void OnQuitting()
+        {
+            _quitting = true;
+            FlushBlocking();
+        }
+
+        #endregion
+    }
+
+    /// <summary> The device-wide authoring counters that belong to no single level. </summary>
+    public enum EditorTotalKind : byte
+    {
+        LevelsCreated = 0,
+        LevelsDeleted = 1,
+        ObjectsCreated = 2,
+        GeneratorsRun = 3,
+        Resources = 4,
+    }
+}

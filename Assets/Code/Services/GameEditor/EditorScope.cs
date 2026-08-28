@@ -161,6 +161,11 @@ namespace BH.Services.GameEditor
             // does: only the editor writes a level, so only the editor can owe it a backup.
             builder.Register<LevelBackupService>(Lifetime.Singleton).AsSelf();
             builder.Register<AutosaveService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // The authoring half of the statistics. It writes only the editor block of a level file
+            // - a preview run launched from here sets no record, since it plays a level that exists
+            // in memory and differs from the one on disk.
+            builder.Register<EditorStatisticsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelDirtyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UnsavedChangesGuard>(Lifetime.Singleton).AsSelf();
 

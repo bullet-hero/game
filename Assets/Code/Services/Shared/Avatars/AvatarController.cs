@@ -120,8 +120,26 @@ namespace BH.Services.Shared.Avatars
         public static bool IsInvulnerable(float dashDelta, float window)
             => window > 0f && TimePoint.IsActive(dashDelta, window);
 
+        // TWO PLAIN COUNTERS RATHER THAN EVENTS, and they are the only thing in this type that is
+        // not about moving an avatar. A dash is already decided here and a step is already measured
+        // here, so a subscriber would be told what this object just computed - and it would have to
+        // be torn down on a screen the player can leave mid-dash. Whoever wants the numbers reads
+        // the delta across whatever window they care about instead.
+        //
+        // Reset zeroes them, so they are per-avatar rather than per-session; the run accumulator
+        // rebases when it sees them go backwards for exactly that reason.
+
+        /// <summary> Dashes actually taken - a dash swallowed by the cooldown does not count. </summary>
+        public long DashCount { get; private set; }
+
+        /// <summary> Distance travelled, in world units. </summary>
+        public double DistanceMoved { get; private set; }
+
         public void Reset()
         {
+            DashCount = 0L;
+            DistanceMoved = 0.0;
+
             RunData = _avatarSettings.DefaultRunData;
             _emote = _avatarSettings.FallbackEmote;
             _dashDirection = float2.zero;
@@ -183,6 +201,8 @@ namespace BH.Services.Shared.Avatars
                 return false;
 
             var length = math.length(direction);
+
+            DashCount++;
 
             _dashTime = new TimePoint(time);
             _initialDashHasMove = length > 0;
@@ -303,6 +323,8 @@ namespace BH.Services.Shared.Avatars
 
             var squish = inDash ? _settings.dashSquish : _settings.moveSquish;
             var targetMoveAngle = step.MoveAngle;
+
+            DistanceMoved += math.distance(RunData.avatarPosition, step.Position);
 
             RunData.avatarPosition = step.Position;
             RunData.backgroundShadowOffset = _settings.backgroundShadowOffset;

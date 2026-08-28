@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using BH.SDK.Models;
+using BH.SDK.Models.Statistics;
 using BH.Core.Services;
 using BH.Core.Extensions;
 using BH.Core.Models.Groups;
@@ -11,6 +13,7 @@ using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.UI;
+using BH.Services.Shared.Statistics;
 using BH.Services.Shared.ViewsUnmanaged;
 using SimpleUITK;
 using UnityEngine.UIElements;
@@ -56,15 +59,24 @@ namespace BH.Services.Menu.Views
         private readonly LocalizedEnumDropdown<BotKind> _bot;
         private readonly BotWarningLabel _botWarning;
         private readonly IntegerField _seed;
+
+        private readonly VisualElement _playerOptions;
+        private readonly VisualElement _recordContainer;
+        private readonly Label _recordBest;
+        private readonly Label _recordAttempts;
+        private readonly Label _recordClears;
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
 
         private readonly ILocalizedText _text;
+        private readonly StatisticsService _statistics;
 
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
-            LocalizationService localization, ILocalizedText text, VisualElement root) : base(root)
+            LocalizationService localization, ILocalizedText text, StatisticsService statistics,
+            VisualElement root) : base(root)
         {
+            _statistics = statistics;
             _text = text;
             _localization = localization;
             _gameData = gameData;
@@ -91,6 +103,12 @@ namespace BH.Services.Menu.Views
             _bot = new LocalizedEnumDropdown<BotKind>(_botField, text);
             _botWarning = new BotWarningLabel(root.Q<Label>("bot-warning"), text);
             _seed = root.Q<IntegerField>("seed-value");
+
+            _playerOptions = root.Q<VisualElement>("player-options");
+            _recordContainer = root.Q<VisualElement>("record-container");
+            _recordBest = root.Q<Label>("record-best");
+            _recordAttempts = root.Q<Label>("record-attempts");
+            _recordClears = root.Q<Label>("record-clears");
             _seedRandomize = root.Q<Button>("seed-randomize");
             _seedClear = root.Q<Button>("seed-clear");
         }
@@ -110,6 +128,20 @@ namespace BH.Services.Menu.Views
             _licenses.RegisterCallback<ClickEvent>(OpenLicenses);
             _seedRandomize.RegisterCallback<ClickEvent>(RandomizeSeed);
             _seedClear.RegisterCallback<ClickEvent>(ClearSeed);
+
+            // THE RECORD FOLLOWS THE OPTIONS, because a record belongs to the conditions it was set
+            // under: three lives at half speed is not the same achievement as one life at double,
+            // and this screen is where the player picks between them.
+            //
+            // Caught on the CONTAINER rather than on each control, since a ChangeEvent bubbles and
+            // the two option views expose no event of their own - subscribing properly would mean
+            // giving both of them one, for a screen that only wants to know that something moved.
+            // One registration per value type is what a bubbling handler costs.
+            _playerOptions?.RegisterCallback<ChangeEvent<int>>(OnOptionsChanged);
+            _playerOptions?.RegisterCallback<ChangeEvent<float>>(OnOptionsChanged);
+            _playerOptions?.RegisterCallback<ChangeEvent<bool>>(OnOptionsChanged);
+            _playerOptions?.RegisterCallback<ChangeEvent<string>>(OnOptionsChanged);
+            _playerOptions?.RegisterCallback<ChangeEvent<ToggleButtonGroupState>>(OnOptionsChanged);
         }
         protected override void DisposeImpl()
         {
@@ -122,6 +154,12 @@ namespace BH.Services.Menu.Views
             _licenses.UnregisterCallback<ClickEvent>(OpenLicenses);
             _seedRandomize.UnregisterCallback<ClickEvent>(RandomizeSeed);
             _seedClear.UnregisterCallback<ClickEvent>(ClearSeed);
+
+            _playerOptions?.UnregisterCallback<ChangeEvent<int>>(OnOptionsChanged);
+            _playerOptions?.UnregisterCallback<ChangeEvent<float>>(OnOptionsChanged);
+            _playerOptions?.UnregisterCallback<ChangeEvent<bool>>(OnOptionsChanged);
+            _playerOptions?.UnregisterCallback<ChangeEvent<string>>(OnOptionsChanged);
+            _playerOptions?.UnregisterCallback<ChangeEvent<ToggleButtonGroupState>>(OnOptionsChanged);
         }
 
         // Both only touch the field - this screen commits nothing until Play, so there is no
@@ -131,6 +169,47 @@ namespace BH.Services.Menu.Views
         // order - which is the same reading back LocalizedEnumDropdown does, and for the same reason:
         // parsing the visible string stops working the moment the language changes.
         private void OnBotChanged(ChangeEvent<string> e) => _botWarning.Apply((BotKind)_botField.index);
+
+        private void OnOptionsChanged<T>(ChangeEvent<T> e) => RefreshRecord();
+
+        // READS FROM MEMORY ONLY. The browser this screen was opened from has already prefetched the
+        // level, so the record is there; a level somehow not prefetched simply shows nothing rather
+        // than making the screen wait on a disk read while the player is choosing options.
+        private void RefreshRecord()
+        {
+            if (_recordContainer == null) return;
+
+            var meta = _gameData.MetaInfo.Meta;
+            if (meta == null || !_statistics.TryGetLevel(meta.LevelId, out var stats) || !stats.HasValue)
+            {
+                ShowNoRecord();
+                return;
+            }
+
+            _recordContainer.style.display = DisplayStyle.Flex;
+            _recordAttempts.text = stats.Attempts.ToString(CultureInfo.InvariantCulture);
+            _recordClears.text = stats.Clears.ToString(CultureInfo.InvariantCulture);
+
+            // The record of the profile SELECTED RIGHT NOW, not the best of all of them: the point
+            // of the row is telling the player what the settings under their hand are worth.
+            var profile = RunProfile.FromLaunch(_lifeOptionsView.LifeCount, _speedOptionsView.Speed,
+                _checkpointsToggle.value, (BotKind)_botField.index);
+
+            var record = stats.GetRecord(profile);
+            _recordBest.text = record == null
+                ? _text.Get("menu_levelview_record-none")
+                : StatisticsMath.FormatProgress(record.Progress);
+        }
+
+        // The whole row goes away for a level never played. An empty one would read as a level
+        // played badly rather than as one never opened, and there is nothing to say yet.
+        private void ShowNoRecord()
+        {
+            _recordContainer.style.display = DisplayStyle.None;
+            _recordBest.text = _text.Get("menu_levelview_record-none");
+            _recordAttempts.text = "0";
+            _recordClears.text = "0";
+        }
 
         private void RandomizeSeed(ClickEvent e) => _seed.value = SettingsGroup.GenerateSeed();
         private void ClearSeed(ClickEvent e) => _seed.value = LevelRules.NullSeed;
@@ -166,6 +245,8 @@ namespace BH.Services.Menu.Views
             _bot.SetValueWithoutNotify(_playerInfo.Bot);
             _botWarning.Apply(_playerInfo.Bot);
             _seed.value = _playerInfo.Seed;
+
+            RefreshRecord();
         }
         protected override void HideImpl()
         {

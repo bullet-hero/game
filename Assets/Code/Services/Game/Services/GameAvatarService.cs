@@ -20,6 +20,11 @@ namespace BH.Services.Game.Services
         private readonly GameCycleService _gameCycleService;
         private readonly AvatarController _controller;
 
+        // Exposed for the statistics collector, which reads the two running counters the controller
+        // keeps (dashes and distance) and takes the delta across a run. Read-only on purpose: this
+        // service owns the controller lifecycle, and nothing outside may drive it.
+        public AvatarController Controller => _controller;
+
         private int _avatarId = -1;
         private bool HasAvatar => _avatarId >= 0;
 

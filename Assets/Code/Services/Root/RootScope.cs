@@ -15,6 +15,7 @@ using BH.Services.Root.Utils;
 using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
+using BH.Services.Root.Views.Statistics;
 using BH.Services.Root.ViewsUnmanaged;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
@@ -230,6 +231,14 @@ namespace BH.Services.Root
             builder.Register<ControlService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<InframeCursorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // The player's own statistics. Root-lifetime for the reason ControlService is: three of
+            // the things it measures - time in the app, time per screen, and which device is
+            // leading - are precisely the things no single screen can measure about itself. The
+            // store is registered plainly (it only owns files); the service takes its interfaces,
+            // which is what makes it tick and what gives the level browser its ILevelProgressSource.
+            builder.Register<StatisticsStore>(Lifetime.Singleton).AsSelf();
+            builder.Register<StatisticsService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             builder.Register<LevelsCache>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelProtectionService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             // WHERE LEVELS ARE READ FROM, as a list rather than as a hard-coded folder. Every
@@ -379,6 +388,7 @@ namespace BH.Services.Root
             // the catalog is the whole catalog, not this screen's slice of it, which is what makes one
             // instance for the session correct.
             builder.RegisterViewUnmanaged<KeybindingsView>(root, "keybindings-panel");
+            builder.RegisterViewUnmanaged<ProfileView>(root, "profile-panel");
 
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
