@@ -1,4 +1,12 @@
 :root {
+    /* The one place the project's typeface is named. It sits here rather than on each element
+       because -unity-font-definition INHERITS and the theme imports this sheet after
+       unity-theme://default: :root therefore beats the built-in face and every panel, screen and
+       control takes it with no markup of its own. An inline -unity-font-definition in a .uxml is
+       consequently a claim that THAT element needs a DIFFERENT face - it is never how an element
+       gets the project font. */
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&guid=b49ff5330a798fd48970a0c65bb3767f&type=3#JetBrainsMono-VariableFont_wght");
+
     --color-transparent: rgba(0, 0, 0, 0);
     --color-background-blackout: rgba(0, 0, 0, 0.2);
     --color-white: rgb(255, 255, 255);

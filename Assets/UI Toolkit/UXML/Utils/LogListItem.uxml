@@ -3,7 +3,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorStyle.uss?fileID=7433441132597879392&amp;guid=1dbca10fdebe9ed4bbaf035252518ad3&amp;type=3#EditorStyle"/>
     <ui:VisualElement class="bg2" style="flex-grow: 1; flex-direction: row;">
         <ui:Image name="message-type" class="img1" style="height: 100%; aspect-ratio: 1; width: auto; margin-top: 8px; margin-right: 8px; margin-bottom: 8px; margin-left: 8px;"/>
-        <ui:Label text="Status: File saved, eq=453, w=&quot;test&quot;" name="message-text" class="text1 runtime-text" style="-unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 60px; -unity-font-definition: url(&quot;project://database/Assets/Art/Fonts/Sources/JetBrainsMono-VariableFont_wght.ttf?fileID=12800000&amp;guid=b49ff5330a798fd48970a0c65bb3767f&amp;type=3#JetBrainsMono-VariableFont_wght&quot;); flex-shrink: 1; flex-grow: 1;">
+        <ui:Label text="Status: File saved, eq=453, w=&quot;test&quot;" name="message-text" class="text1 runtime-text" style="-unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 60px; flex-shrink: 1; flex-grow: 1;">
         </ui:Label>
         <ui:Button name="message-copy" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
     </ui:VisualElement>
