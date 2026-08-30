@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using BH.SDK.Models.Primitives;
+using BH.Shared.Primitives;
 using UnityEngine;
 
 namespace BH.Core.Editor.Builtin
@@ -26,16 +27,15 @@ namespace BH.Core.Editor.Builtin
         [SerializeField] private bool _include = true;
 
         [Tooltip("The author's working copy in persistentData/levels/, read by Sync.")]
-        [SerializeField] private string _sourceLevelId;
+        [SerializeField] private SerializableGuid _sourceLevelId;
 
         [Tooltip("The identity the level ships under. Player statistics attach to THIS one.")]
-        [SerializeField] private string _builtinLevelId;
+        [SerializeField] private SerializableGuid _builtinLevelId;
 
         public BuiltinLevelBakeEntry() { }
 
         /// <summary> For tooling and tests; the inspector fills the serialized fields instead. </summary>
-        public BuiltinLevelBakeEntry(string slug, string sourceLevelId, string builtinLevelId,
-            bool include = true)
+        public BuiltinLevelBakeEntry(string slug, Guid sourceLevelId, Guid builtinLevelId, bool include = true)
         {
             _slug = slug;
             _sourceLevelId = sourceLevelId;
@@ -45,12 +45,9 @@ namespace BH.Core.Editor.Builtin
 
         public string Slug => _slug;
         public bool Include => _include;
-        public string SourceLevelIdRaw => _sourceLevelId;
-        public string BuiltinLevelIdRaw => _builtinLevelId;
-
-        public bool TryGetSourceLevelId(out LevelId id) => TryParse(_sourceLevelId, out id);
-        public bool TryGetBuiltinLevelId(out LevelId id) => TryParse(_builtinLevelId, out id);
-
+        public Guid SourceLevelId => _sourceLevelId;
+        public Guid BuiltinLevelId => _builtinLevelId;
+        
         private static bool TryParse(string raw, out LevelId id)
         {
             id = LevelId.Null;

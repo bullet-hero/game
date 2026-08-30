@@ -44,8 +44,7 @@ namespace BH.Core.Tests
             if (_root.Exists) _root.Delete(recursive: true);
         }
 
-        private static BuiltinLevelBakeEntry Entry()
-            => new(Slug, SourceId.value.ToString(), BuiltinId.value.ToString());
+        private static BuiltinLevelBakeEntry Entry() => new(Slug, SourceId.value, BuiltinId.value);
 
         private string SourceFolder()
             => Path.Combine(_sourceRoot.FullName, SourceId.value.ToString());
@@ -170,7 +169,7 @@ namespace BH.Core.Tests
         {
             WriteSourceLevel();
             var report = new BuiltinLevelBaker.Report();
-            var entry = new BuiltinLevelBakeEntry(Slug, SourceId.value.ToString(), SourceId.value.ToString());
+            var entry = new BuiltinLevelBakeEntry(Slug, SourceId.value, SourceId.value);
 
             BuiltinLevelBaker.Sync(entry, report, _sourceRoot, _projectRoot);
 
@@ -204,10 +203,8 @@ namespace BH.Core.Tests
             var report = new BuiltinLevelBaker.Report();
             BuiltinLevelBaker.Sync(Entry(), report, _sourceRoot, _projectRoot);
 
-            var missing = new BuiltinLevelBakeEntry("absent", SourceId.value.ToString(),
-                BuiltinId.value.ToString());
-            var excluded = new BuiltinLevelBakeEntry(Slug, SourceId.value.ToString(),
-                BuiltinId.value.ToString(), include: false);
+            var missing = new BuiltinLevelBakeEntry("absent", SourceId.value, BuiltinId.value);
+            var excluded = new BuiltinLevelBakeEntry(Slug, SourceId.value, BuiltinId.value, include: false);
 
             var index = BuiltinLevelIndex.Parse(
                 BuiltinLevelBaker.BuildIndexJson(new[] { Entry(), missing }, _projectRoot));

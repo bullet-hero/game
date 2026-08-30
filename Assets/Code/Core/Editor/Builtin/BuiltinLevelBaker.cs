@@ -170,17 +170,8 @@ namespace BH.Core.Editor.Builtin
                 return false;
             }
 
-            if (!entry.TryGetSourceLevelId(out sourceId))
-            {
-                report.Error($"'{entry.Slug}': source level id '{entry.SourceLevelIdRaw}' is not a guid");
-                return false;
-            }
-
-            if (!entry.TryGetBuiltinLevelId(out builtinId))
-            {
-                report.Error($"'{entry.Slug}': builtin level id '{entry.BuiltinLevelIdRaw}' is not a guid");
-                return false;
-            }
+            sourceId = new LevelId(entry.SourceLevelId);
+            builtinId = new LevelId(entry.BuiltinLevelId);
 
             // The one a player would find rather than a build: one id for both means one stats file
             // for both, on the author's own machine first of all.
