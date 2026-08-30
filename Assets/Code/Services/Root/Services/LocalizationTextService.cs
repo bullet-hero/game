@@ -76,6 +76,32 @@ namespace BH.Services.Root.Services
         }
 
         /// <inheritdoc/>
+        public bool TryGetInLanguage(string key, string languageCode, out string text)
+        {
+            text = null;
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(languageCode)) return false;
+
+            // A build spec's own text has no language dimension - it answers for the build, not for
+            // a locale - so it is deliberately NOT consulted here. This member exists for level
+            // content, and a level's own strings never come from a spec.
+            if (!LocalizationSettings.HasSettings) return false;
+
+            var locale = LocalizationSettings.AvailableLocales?.GetLocale(languageCode);
+            if (locale == null) return false;
+
+            // Asking for an unselected locale can reach a table that is not loaded. GetTableEntry
+            // answers with a null Entry rather than throwing, and that is read as a miss - the
+            // caller falls back to the current language, which is always loaded. Nothing here waits
+            // on a load: blocking the main thread on an Addressables handle to suffix a name is a
+            // trade nobody would make.
+            var result = LocalizationSettings.StringDatabase.GetTableEntry(Table, key, locale);
+            if (result.Entry == null) return false;
+
+            text = result.Entry.GetLocalizedString();
+            return !string.IsNullOrEmpty(text);
+        }
+
+        /// <inheritdoc/>
         public string Get(string key) => TryGet(key, out var text) ? text : key;
 
         /// <inheritdoc/>

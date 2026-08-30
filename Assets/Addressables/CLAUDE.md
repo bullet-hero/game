@@ -287,6 +287,26 @@ compare key sets and the `Id` column against `Strings Shared Data.asset`.
   Unity displays as `New Entry`; it then rode into the sheet. Delete the entry, do not blank it.
 - **`removeMissingEntries: true` on CSV import deletes every entry absent from the file.** The
   built-in menu passes `false`. Never reach for `true` to remove one row.
+- **`removeMissingEntries: false` DELETED ENTRIES ANYWAY - measured, not theorised.** Adding six
+  keys by editing the CSV and importing it with that flag `false` took the table from **2129 entries
+  to 2096**: the six were added and **thirty-nine were removed** - every key the table had that the
+  CSV did not, which was the `settings_profile_*` block, added to the table and never exported. So
+  the flag did not do what its name and the line above promise, and the failure is silent: the
+  import reports nothing and the count only moves if you look. The tables were closed and had to be
+  restored with `git checkout HEAD -- "Assets/Addressables/Strings/Strings*.asset"`.
+
+  **Therefore: do not add a key by importing the CSV.** Two safe routes, in order of preference:
+  1. **Write the entries straight into the table** (`SharedData.AddKey` / `table.AddEntry`), then
+     **export**. That touches exactly the keys you name and nothing else - it is what shipped the six
+     `editor_copy-level_*` / `level_copy_*` keys.
+  2. If an import is genuinely the only option, **export first and diff**: the file must contain
+     every key the table has before it is allowed to write back. The rule in section 14 ("export →
+     edit the CSV → import") is not a preference, it is what keeps this from happening - and the
+     measurement above is what it costs when the export half is skipped.
+
+  The CSV being BEHIND the table is the ordinary state, not an exceptional one: every key added in
+  the Editor since the last export is in it. Check with an export to a scratch file and a set
+  difference before any import.
 - **Do NOT press Push in Unity's Google extension after the layout is established** unless the
   sheet is meant to be overwritten wholesale — and never with a different column mapping, which
   would strip the id notes.

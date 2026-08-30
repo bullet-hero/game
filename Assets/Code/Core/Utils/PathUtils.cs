@@ -144,6 +144,11 @@ namespace BH.Core.Utils
         public static (FileInfo File, SerializationType Format)? FindProtectedDataFile(
             DirectoryInfo directory, string baseFileName)
         {
+            // A level with no folder behind it - one the game ships - has no encrypted twin to find.
+            // Its sibling IsLevelProtected has always been null-safe; this one was not, and answered
+            // an unopenable level with a NullReferenceException across the loading screen.
+            if (directory is not { Exists: true }) return null;
+
             var jsonFile = new FileInfo(Path.Combine(directory.FullName,
                 baseFileName + SerializationType.Json.ToFileExtension() + FileNames.EncryptedExtension));
             if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
@@ -157,6 +162,26 @@ namespace BH.Core.Utils
 
         /// <summary> Whether this level's own document is protected. One file probe, so a level
         /// browser can draw the lock without reading anything. </summary>
+        // WHICH OF A LEVEL'S FILES ARE ITS DOCUMENTS, as opposed to the media they reference. Both
+        // callers copy a level's files somewhere and must leave these two out, for the same reason:
+        // the documents are written from the MODEL at the destination - with a fresh id, a new name,
+        // a different format - so copying the source's own copies over them would put the originals
+        // back. It moved here from LevelPackageService once a second caller needed it.
+
+        /// <summary> Whether this file is level.* or metadata.*, encrypted or not. </summary>
+        public static bool IsLevelDocument(string path)
+        {
+            var name = Path.GetFileName(path);
+            if (string.IsNullOrEmpty(name)) return false;
+
+            if (name.EndsWith(FileNames.EncryptedExtension, StringComparison.Ordinal))
+                name = name[..^FileNames.EncryptedExtension.Length];
+
+            var stem = Path.GetFileNameWithoutExtension(name);
+            return string.Equals(stem, FileNames.LevelFileBaseName, StringComparison.Ordinal)
+                   || string.Equals(stem, FileNames.MetadataFileBaseName, StringComparison.Ordinal);
+        }
+
         public static bool IsLevelProtected(DirectoryInfo levelDirectory) =>
             levelDirectory is { Exists: true }
             && FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName) != null;

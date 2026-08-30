@@ -1,253 +1,239 @@
 # Builtin levels
 
 Levels the game itself ships, playable but not editable, and copyable into the player's own folder.
-`LevelSourceIds.Builtin` has named the source since `ILevelSource` was written; nothing implemented
-it. This is the design record for what does.
+`LevelSourceIds.Builtin` has named the source since `ILevelSource` was written and nothing
+implemented it. This is the design record for what does.
 
 ## What a builtin level is
 
-- **Read-only.** It plays exactly like any other level and the editor cannot open it.
+- **Read-only.** It plays like any other level and the editor cannot open it.
 - **Copyable.** The player can turn one into a level of their own, which is then ordinary and
-  editable. This is the feature that constrains everything below.
-- **Updated only with the game.** No remote catalog, no download, no patching. Deliberate: it takes
-  Play Asset Delivery, remote hosting and version skew off the table entirely.
-- **Never written to `persistentData`.** A builtin level is not unpacked, staged or cached to disk
-  before it plays. Also deliberate, and it is what rules out the "unpack once into a cache folder"
-  design that would otherwise have let the whole existing filesystem stack serve builtin levels
-  untouched.
+  editable. This constrains everything below.
+- **Updated only with the game.** No remote catalog, no download, no patching - which takes Play
+  Asset Delivery, remote hosting and version skew off the table entirely.
+- **Never staged to `persistentData`.** Not unpacked, not cached, not extracted before it plays.
+- **It loads no faster than a player's own level, and that is the accepted floor.** Parity with what
+  the game already does for ordinary content is the bar; beating it was not worth what it cost.
 
-## Two axes, and conflating them is the mistake
+## The trilemma, and which corner was given up
 
-Every option here is a point on two independent axes, and the argument only becomes tractable once
-they are separated:
+A builtin level's images cannot be all three of these at once:
 
-- **The container** — Addressables, or StreamingAssets.
-- **The asset form** — resources as assets Unity imported at build time (a `Texture2D` already in
-  BC/ASTC, an `AudioClip` already encoded), or resources as the author's own files decoded at
-  runtime the way a player's own level's are.
+1. **one copy in the build**
+2. **offline-quality compression** (BC/ASTC produced by the importer on a build machine)
+3. **the original file recoverable** (so a copy is exact rather than approximate)
 
-They are not independent in practice, and that is the finding that decides the container:
-**StreamingAssets cannot hold imported assets.** Files under `Assets/StreamingAssets` are copied into
-the build verbatim; Unity does not import them and there is no importer output to ship. Choosing
-StreamingAssets is therefore choosing the runtime decode path, whatever else is said about it.
+(2) is the one given up. (1) and (3) hold on every platform, always.
 
-## Container comparison
+That single decision is what collapses the rest of the design, because **offline compression is only
+available to an asset Unity imported, and an imported asset cannot give its original file back** - a
+`Texture2D` in ASTC with `isReadable = false` yields no PNG, an `AudioClip` yields PCM and neither
+Unity nor the BCL ships a Vorbis encoder. Keeping (2) therefore meant shipping every binary resource
+twice: once imported to play from, once raw to copy from. Giving it up means nothing is imported,
+nothing is duplicated, and a builtin level is simply a folder of the author's own files - the same
+thing a player's level already is.
 
-The hypothesis this section exists to answer: *StreamingAssets, used correctly, gives better memory
-and speed.* It does not, on either of those two axes. It does win elsewhere.
+What it costs is exactly what a player's level already pays: `ImageConversion.LoadImage` and, where
+the plan asks for it, `Texture2D.Compress` at load, both on the main thread, and audio decoded by
+Unity's own decoder rather than pre-encoded. `Core`'s `TextureDecoder` and `TextureLoadPlanner` are
+that path and are unchanged by any of this.
 
-### Memory and load speed favour Addressables, and by a lot
+## Why StreamingAssets, and why the container was not a free choice
 
-Read off this project's own decode path (`Core`'s `TextureDecoder`, `TextureLoadPlanner`,
-`ResourceUtils`), not from general reasoning:
+Once nothing is imported, every resource ships as raw bytes - and there the two containers are not
+equivalent. One asymmetry decides it:
 
-- **`TextureLoadPlanner.ResolveCompression` maps `Auto` to `device.IsMobile`.** On desktop that is
-  `false` - a runtime-decoded texture stays **RGBA32**. A 2048x2048 image is 16 MB of VRAM that way
-  against 2 MB as BC1 or 4 MB as BC3. The importer decides this at build time and always compresses;
-  the runtime planner deliberately does not, because a player's own image is theirs and the desktop
-  default is to keep it whole.
-- **Runtime `Texture2D.Compress` is not the importer's encoder.** It produces DXT/ETC-class formats,
-  not ASTC, and it is a fast low-quality encoder by construction. The importer can emit ASTC at a
-  chosen block size, which on the mobile targets is both smaller and better at equal size.
-- **The decode allocates before it compresses.** `TextureDecoder` builds a full RGBA32 texture from
-  `ImageConversion.LoadImage`, may `Repack` it into a second full texture, and only then calls
-  `Compress`. The transient peak is up to twice the uncompressed image. Its own header records this,
-  and the size cap exists to bound it.
-- **All of it is main thread.** `LoadImage`, the repack blits and `Compress` are; an imported asset
-  needs none of them, because the encode already happened on a build machine.
-- **Audio load type is an import setting, and only an imported asset has one.** The runtime path is
-  pinned to `CompressedInMemory` by `ResourceUtils.CreateAudioClipRequest` (`compressed = true`).
-  That header rejects `Streaming` for the editor's scrubbing, which is the right call *there* - but a
-  builtin level in play is exactly the case where streaming a long track is cheapest, and only an
-  imported `AudioClip` can express it. StreamingAssets cannot say it at all.
+- **StreamingAssets hands over a URI**, which is what `UnityWebRequestMultimedia.GetAudioClip`
+  requires and the only thing it accepts.
+- **Addressables hands over bytes**, and there is no Unity API that turns bytes into an `AudioClip`.
 
-### StreamingAssets wins on build size and simplicity
+Documents, textures and fonts read from bytes either way (`SerializationService`,
+`ImageConversion.LoadImage`, `UniTextFont.CreateFontAsset`). Audio does not, so audio decides for
+everything, and a single container can only be StreamingAssets.
 
-Honestly, and the first of these is significant:
+With nothing imported, Addressables also buys nothing it could trade against that: LZ4 over PNG and
+OGG that are already compressed is close to a no-op, per-platform asset variants are moot when there
+are no assets, and per-platform group exclusion is moot when there is no duplication to exclude. Its
+runtime cost, meanwhile, is already paid - `com.unity.localization` runs on Addressables, so the
+catalog loads every launch regardless.
 
-- **No duplication.** With imported assets, copying a level to the player's folder needs the ORIGINAL
-  files as well - see "The duplication" below - so every binary resource ships twice. Under
-  StreamingAssets the file *is* the original, so a copy is a file copy and the second copy never
-  exists. This is the single strongest argument for StreamingAssets and it is a real one.
-- **No groups, no bundles, no catalog entries.** The baker becomes a folder copy.
-- **Bundle compression buys little here anyway.** PNG and OGG are already compressed; LZ4 over them
-  is close to a no-op.
+### Measured on device
 
-### Two costs the hypothesis expects to avoid, which are not actually available
+Unity 6000.5.3f1, Xiaomi 2209116AG, Android 13 / API-33, walking the production path
+(`PathUtils.GetPath` -> `ResourceUtils.ToFileUri` -> `ResourceUtils.CreateAudioClipRequest`), on a
+**clean release APK install** - `streamingAssetsPath` is
+`jar:file:///data/app/~~<hash>/<pkg>-<hash>/base.apk!/assets`, i.e. zip entries inside the package
+rather than a folder anywhere.
 
-- **Addressables' runtime cost is already paid.** `Packages/manifest.json` carries
-  `com.unity.localization` 1.5.12, and Unity Localization runs on Addressables - the catalog is
-  loaded on every launch whether or not any level touches it. Moving levels to StreamingAssets
-  removes no startup cost, because the startup cost is not theirs.
-- **Android enumeration is a wash.** StreamingAssets is a `jar:` URI on Android, so
-  `Directory.EnumerateDirectories` cannot list it and a manifest file is required; Addressables has
-  labels. Neither is hard. Note that everything else about Android already works either way, because
-  every resource read in this project goes through `UnityWebRequest` (`WebRequestUtils`,
-  `ResourceUtils.ToFileUri`, which passes a `jar:` URI through unprefixed).
+- **Audio loads and plays out of the APK.** A 4.2 MB / 106.84 s stereo MP3: 26 ms to transfer, 4 ms
+  to build the clip, and it plays. Ogg Vorbis and WAV likewise. `UnityWebRequest` handles the `jar:`
+  scheme, so `ResourceUtils.ToFileUri` passing it through unprefixed is exactly right.
+- **There is no directory, and that is why the index exists.** `File.Exists`, `Directory.Exists` and
+  `Directory.GetFiles` all fail - `GetFiles` throws `DirectoryNotFoundException`. **No API lists
+  StreamingAssets on Android**, so without a shipped list nothing is discoverable at all. An earlier
+  development build deployed by Patch reported a real extracted folder
+  (`/data/data/<pkg>/pram-shadow-files/assets`) where enumeration did work; that is an artifact of
+  patching, never of a shipped build, and nothing may be designed against it.
+- **`DownloadHandlerAudioClip.compressed` is honoured, and `AudioClip.loadType` lies.** The same MP3
+  loaded twice, differing only in that flag: `getContent` took **4 ms** with it on and **385 ms** with
+  it off - a factor of ~96, and the slow figure matches `ResourceUtils.CreateAudioClipRequest`'s own
+  ~316 ms measurement of a real decompress-on-load. Yet `loadType` reported `DecompressOnLoad` in
+  BOTH runs. So the flag works and the property is simply not meaningful for a clip Unity did not
+  import - it reports an importer default. The concern that every level's music was silently decoding
+  whole on Android is **refuted**; nothing in `ResourceUtils` needs changing.
+- **The decode is where the cost is, not the transfer.** Timing `GetContent` separately is what shows
+  it: the clip is built lazily on first access to the handler's `audioClip`, so a decompress-on-load
+  lands there and nowhere else.
 
-### Rejected: AssetBundles in StreamingAssets
+## Addressables leaves the level format entirely
 
-`AssetBundle.LoadFromFile` over hand-built bundles would give imported assets without Addressables.
-Rejected because it buys nothing here: the Addressables runtime is already loaded for localization,
-`Core`'s `AddressableResourceLoader` is already written against it, and
-`com.unity.addressables.android` is already in the manifest. What it costs is a hand-rolled bundle
-and dependency manager - which is the thing Addressables is.
+`ResourceUriType.AddressableKey` is **removed**, not merely unused. It was added speculatively for
+this feature ("for build-in levels", says its own comment) and this feature is what decided it is the
+wrong shape: **a level is always a folder of files**, and a key into a Unity content catalog is the
+one location a level can name that no other tool can open. That contradicts what the open SDK exists
+for, so it goes for good rather than sitting in the enum as an option nobody should take.
 
-### Verdict
+**`StreamingAssets` WAS renumbered, 5 to 4.** An earlier draft of this file said the opposite, on
+the grounds that leaving a hole costs nothing; the enum was written the other way and this records
+what shipped. It is safe for one reason only - no level exists carrying either value. The feature
+`AddressableKey` was reserved for never shipped, and `StreamingAssets` had no producer until the
+baker written here became one. Had either been authored anywhere, the hole would have been the right
+call: a value read back under a different name is data silently changing meaning, which no migration
+can detect after the fact.
 
-**Addressables**, for memory and load time, accepting the duplication as its price. The hypothesis is
-right that StreamingAssets is smaller and simpler and wrong that it is faster or lighter at runtime.
+No `DataVersion` moved.
 
-This is reasoned from the decode path and from documented importer behaviour, not measured on this
-project's content. `Services.Game.Tests`' `CorpusLoadTimeTests` already reports wall-clock load and
-start/peak/end memory through the real composition - baking one real level both ways and running it
-is what would settle it beyond argument, and it is cheap enough to be worth doing before the design
-is built out.
+What it touches, and the list is short because nothing was ever built on it:
 
-## The duplication
+- the SDK enum, `PublishProfile.CreateStandard`/`CreateStrict` (two list entries), and one case in
+  `LevelPackageBuilder`;
+- `ResourceManager` - two cases and the `_addressableLoader` field, construction and disposal;
+- `Core`'s `AddressableResourceLoader`, deleted, and with it `IBytesDataProvider`/`ITextDataProvider`,
+  which are its only consumers and have **zero implementors** anywhere - a `TextAsset` implements
+  neither, so those two branches of that loader never worked in the first place;
+- two comments, and the dropdown in `BaseLevelResourceView` that currently skips the value.
 
-A copy of a builtin level must produce a folder of real files: the player then edits it and may
-share it. Reconstructing those files from imported assets fails, per type:
+**Nothing else in the game loses anything**: `AddressableResourceLoader` is reachable only from that
+one `ResourceManager` case, and Addressables itself stays in the project for localization, which does
+not go through this path.
 
-- **Textures - possible, lossy, rejected.** A blit to a RenderTexture plus a readback works
-  regardless of `isReadable` (the generators already do exactly this). But what comes back is the
-  block-compressed image decoded again, so the copy is silently degraded, and a PNG over block
-  artifacts re-compresses worse than the original. The size cap may also already have changed the
-  dimensions.
-- **Audio - blocked.** `AudioClip.GetData` yields PCM and neither Unity nor the BCL ships a Vorbis
-  encoder, so the copy could only be WAV: `ResourceUtils`' own measurement puts an 8.6 MB Vorbis
-  track at roughly 90 MB of PCM. A level built on that is unshareable. With a `Streaming` import
-  type - the right setting for a long track - `GetData` does not work at all.
-- **Fonts - blocked.** There is no API returning the original `.ttf` from a `UniTextFont`.
-
-So the original bytes ship alongside the imported assets, in a group that is never loaded during
-play. **In practice the duplication is the music twice** - a few megabytes per level. Excluding only
-textures from it would save little and degrade quality without saying so, and is not done.
-
-The one way to remove the duplication entirely is to stop importing audio and write a temp file at
-load time to feed `UnityWebRequest` - which reintroduces the on-disk staging this design rules out.
-Recorded as the trade, not taken.
-
-If the size becomes a problem on mobile, the raw group can be dropped from mobile builds through the
-existing `BuildSpec` mechanism, at the cost of "copy this level" being desktop-only.
+While the case is being removed, `ResourceManager`'s `default:` branch should stop throwing
+`ArgumentOutOfRangeException` and instead log and return `ResourceId.Null`. A level carrying a value
+this build does not know is a missing resource, not an exception thrown across a loading screen -
+the stance `LevelLoaderService` and `KeyBindingMask` already take, degrade toward the default rather
+than toward a crash.
 
 ## Layout
 
-Sources live in the project, under git, and are the source of truth. The bundle is never that.
+A builtin level is a level folder, verbatim - the same shape as one in `persistentData/levels/`.
 
 ```
-Assets/Addressables/Levels/<slug>/
-  level.json        Sync writes it verbatim. Git source of truth. NOT addressable, never shipped.
-  metadata.json     Same.
-  Assets/           Sync writes them verbatim. Unity imports them; import settings are hand-tuned
-                    and live in the .meta beside each file. This is what plays.
-  Raw/*.bytes       Sync writes them byte-identical, renamed so Unity keeps them opaque. Ships, and
-                    is loaded only when a level is copied.
-  Baked/*.bytes     Build Groups generates them. Derived, regenerable, need not be in git.
+Assets/StreamingAssets/levels/
+  index.json                    ["tutorial", "rush", ...]
+  tutorial/
+    level.json
+    metadata.json
+    logo.png
+    music.ogg
 ```
 
-**`Raw/` is a separate folder because it has a different fate from the two documents at the root, not
-because both are unused.** `Raw/` ships and is the only reason copying works in a build; `level.json`
-and `metadata.json` do not ship at all. Group assignment by folder, one LFS rule per folder, and not
-mixing `logo.png` with `logo.png.bytes` in the imported-assets folder are secondary reasons.
+- **`index.json` lists slugs, and it is the catalogue rather than an optimisation.** On a shipped
+  Android build there is no directory to walk - measured above - so without this file not one builtin
+  level is discoverable. It also records each level's document formats, which removes the extension
+  probing `PathUtils.FindDataFile` does with `File.Exists`: that probe cannot work here, and the
+  alternative is a wasted request per level to find out which of the two is present.
+- **TWO formats per level, not one** (`{"slug": "volcano", "meta": "json", "level": "json"}`).
+  `LevelMetaInfo` has always distinguished `MetaFormat` from `LevelFormat`, and a `metadata.json`
+  beside a `level.bson` is ordinary authored data. They are words rather than the enum's numbers: the
+  file is written by a baker and read by a person in a diff.
+- **The catalogue is read PLAINLY, not through `SerializationService`.** That path is for versioned
+  documents and refuses a type carrying no `[DataVersion]` outright - which this deliberately has
+  none of, an envelope being the wrong shape for a hand-readable list. `BuiltinLevelIndex.Parse`
+  owns it, so a catalogue that is not JSON at all costs the builtin levels and nothing else.
+- **A slug names a level, never its `LevelId`.** A `SerializableGuid` is unreadable in a build, in a
+  report and to a person; the id stays inside `metadata.json`, where identity belongs.
+- **The index may later carry every level's metadata inline**, so the browser draws the whole
+  catalogue from one request instead of one per level. It is not done now, and the reason is worth
+  keeping: it saves N small reads and **cannot save the logos**, which are separate image files read
+  per level whatever the index says. A catalogue the game ships is small, so that trade is not
+  currently worth the metadata living in two places. Should it be done, `metadata.json` stays in each folder: a builtin
+  level's folder must remain a real level folder, which is what makes copying a copy.
 
-**The extension is kept inside the raw name** (`music.ogg.bytes`), and that is load-bearing:
-`ResourceUtils.GetAudioTypeFromFileExtension` and `GetFontTypeFromFileExtension` resolve the type
-from the extension, and the unbaker has to write the file back under its original name. The same
-discipline as `level.json.gpg`, whose inner extension answers "which `SerializationType`".
+**Nothing rewrites URIs.** A builtin level's `level.json` is byte-identical to a player's: its
+resources use `ResourceUriType.LevelPath`, resolved against the folder they live in. That falls out
+of the `ResourceContext` fix below and is the largest single simplification here - no
+`AddressableKey` rewriting, no requirement that the mapping be invertible, no inversion in the
+unbaker.
 
-## Groups and keys
-
-- `builtin_index` - every level's `Baked/metadata.bytes` plus every logo. **One group for all
-  levels**, not one per level: the browser opens the whole list at once, so N micro-bundles would be
-  N catalog entries and N opens where one does. `PackTogether`.
-- `builtin_<slug>` - that level's `Baked/level.bytes` and its imported resources. `PackTogether`.
-- `builtin_<slug>_raw` - that level's `Raw/`. Never loaded during play. **Not split** the way the
-  index is: it is read only while copying, and then entirely, so the split that serves browser
-  responsiveness would serve nothing here.
-
-Keys are invertible by construction, which is what makes the unbaker a string operation:
-
-- `levels/<slug>/metadata`, `levels/<slug>/level`
-- a resource: `levels/<slug>/<its original LevelPath uri>`
-- a raw twin: `levels/<slug>/raw/<its original LevelPath uri>`
-
-## The baker
+## Baker and unbaker
 
 An Editor-only ScriptableObject, following `Core/Editor`'s `ShapeGeneratorSettingsScriptable`
-exactly - Editor-only assembly inside a runtime layer, `#if UNITY_EDITOR`, `[CreateAssetMenu]`, an
-emitter beside it. Buttons are NaughtyAttributes `[Button]`, as on `StyleGenerator`,
-`AudioResourceGeneratorScriptable` and `EasePresetScriptable`.
+exactly - Editor-only assembly inside a runtime layer, `#if UNITY_EDITOR`, `[CreateAssetMenu]`.
+Buttons are NaughtyAttributes `[Button]`, as on `StyleGenerator` and `AudioResourceGeneratorScriptable`.
 
-It holds a list of entries - a `Slug` (the folder name in the project, human-readable), a `LevelId`,
-and an `Include` flag. A `LevelId` is enough to find the source with no scanning:
-`PathUtils.GetLevelDirectoryInfo(levelId)` already exists and level folders in `persistentData` are
-named by that GUID.
+**There is nothing to build, so there is no Build.** Both directions are a folder copy plus
+validation, and `index.json` is rewritten as part of the copy rather than by a button of its own -
+a separate Build would only ever be a button that has to be remembered after the one that mattered.
 
-**A `LevelId` never appears in a group or bundle name.** It is a `SerializableGuid` and unreadable in
-a build report or in Addressables Analyze; the slug is what names things, the id is what identifies
-them.
+- **Sync** - `persistentData/levels/<SourceLevelId>/` into `Assets/StreamingAssets/levels/<slug>/`,
+  then `index.json`.
+- **Restore** - the same copy the other way, into `persistentData/levels/<SourceLevelId>/`.
 
-Three buttons:
+### Two ids per entry, and Restore swaps their roles
 
-- **Sync** - pulls the level folder out of `persistentData` into the project. Does not touch
-  `Baked/`.
-- **Build Groups** - reads the two documents, rewrites every `ResourceKey.UriType` from `LevelPath`
-  to `AddressableKey`, writes `Baked/*.bytes` as BSON, then creates or refreshes the groups and
-  assigns addresses. `Include == false` keeps a level out of every group.
-- **Restore** - the unbaker aimed at the project folder instead of `persistentData`. Reconstructs
-  sources from what is baked, and is the natural harness for the round-trip test.
+An entry is a `Slug`, an `Include` flag, and **two** `LevelId`s:
 
-**Sync and Restore overwrite in place and never delete-then-recreate.** A `.meta` is keyed by path,
-so overwriting a file's bytes keeps its GUID and its import settings; recreating the file loses both,
-and with them the hand-tuned compression that is the entire point of importing. A resource genuinely
-gone from the level is removed with `AssetDatabase.DeleteAsset`, which takes the `.meta` with it
-deliberately.
+- **`SourceLevelId`** - the author's working copy, the folder Sync reads
+  (`PathUtils.GetLevelDirectoryInfo(levelId)` already resolves it, since level folders in
+  `persistentData` are named by that GUID, so nothing has to be scanned).
+- **`BuiltinLevelId`** - the identity the level ships under, and therefore the one every player's
+  statistics and story progress attach to.
 
-**Restore does not mint a new `LevelId`; a player-facing copy does.** Minting is a parameter of the
-unbaker rather than its behaviour - the same shape as the SDK's
-`LevelPackageGenerator.Parameters.NewLevelId`, which exists for the same reason.
+They must differ, because otherwise the author's own working copy and the shipped level are the same
+level to the game: one `stats/<levelId>.json` for both, on the machine of the person most likely to
+have both installed.
 
-Both buttons validate rather than proceed quietly: slug unique and latin, the `LevelId` actually
-present in `persistentData`, and the id in the baked metadata equal to the one in the asset.
+So the copy is **not quite byte-for-byte**: exactly one field moves, `LevelMeta.LevelId` in
+`metadata.json`. Sync writes `BuiltinLevelId` into it, Restore writes `SourceLevelId` back. That is
+what "the ids swap roles" means, and it is the only edit either direction makes to the bytes it
+carries - which the round-trip test has to allow for and must otherwise forbid.
 
-## What has to change in existing code
+**Only `metadata.*` goes through the model; `level.*`, the music and the images are copied byte for
+byte** - measured on volcano, whose 16.5 MB `level.json`, 9.5 MB `audio.ogg` and `logo.jpg` are
+identical across source, shipped and restored copies. That split is deliberate: a level document is
+never re-serialized, so it cannot be normalised, reordered or lossily upgraded on its way into a
+build.
 
-- **`ResourceContext.IdentifierDirectory` holds only the folder NAME, and `ResourceManager` resolves
-  `LevelPath` against a hard-coded `persistentData/levels/<name>/`.** Every non-local source is
-  therefore broken today, workshop included: such a level finds `level.json` and none of its images.
-  It becomes a full path. **Purely runtime** - `ResourceUriType` is untouched, `ResourceKey.Uri` is
-  untouched, no format change, no migration, no `DataVersion` move.
-- **`AddressableResourceLoader`'s `Bytes` and `Text` branches do not work.** They resolve
-  `IBytesDataProvider` / `ITextDataProvider`, which are this project's own interfaces
-  (`Core/Services/Loaders/`) with **zero implementors** - a `TextAsset` implements neither. A
-  `TextAsset` branch is needed, and `Bytes` is exactly what `Baked/` and `Raw/` load through. The
-  `Texture`, `Audio` and `Font` branches are complete and need nothing.
-- **The envelope layer moves from `DirectoryInfo` to `IContentStore`** (SDK `Services/Content`).
-  `FileLoaderService`'s four envelope methods and `LevelLoaderService`'s seven; the internals
-  (`SerializePayload`, `DeserializePayload`, the crypto, the `SerializerGate`) already work on
-  `byte[]` and do not move. `PathUtils.FindDataFile` / `FindProtectedDataFile` / `IsLevelProtected` /
-  `DeleteOtherFormats` map onto `ExistsAsync` / `ListAsync` / `DeleteAsync` with no interface change.
-  One seam to remember: `IContentStore` is `ValueTask` (the SDK is BCL-only, a future server DLL),
-  `Core` is `UniTask`.
-- **`LevelMetaInfo` gains a `Store` and keeps `LevelDirectory`.** `IsValid()` becomes
-  `Store != null && Meta != null`. Directory-backed levels keep a non-null `LevelDirectory`, so the
-  52 read sites across 19 files are unaffected; only the few construction sites change. A builtin
-  level has a null `LevelDirectory`, **and that null is what makes "the editor cannot open a builtin
-  level" structural** - `EditorService`, `AutosaveService`, `LevelResourcesService` and
-  `LevelPackageService` all reach for it.
-- **`LevelsCache` keys on `LevelDirectory.FullName`** and needs a key that covers an address too.
-  `IContentStore.Name` is not it - by its own contract that is a label for a log line, not identity.
-- **`LevelsExplorer.Fetch` drops `if (!entry.IsDirectory) continue;`**, and `ILevelSource` gains
-  `IContentStore Open(LevelSourceEntry)` - a source knows how to open its own entries.
-- **`LevelLoaderService.LoadMetaInfo` loads the logo inside itself.** Splitting metadata from logo is
-  what actually makes card text appear before art, and it is not an Addressables question at all -
-  local levels have the same stall today. Bundle layout does not help here: a local Addressables
-  bundle is opened, not read whole, and `LoadAssetAsync<T>` reads only the requested asset, so
-  splitting the index into text and logo bundles would buy nothing that ordering already gives.
-  `LevelsView` is also not virtualised (no `ListView`), so logos are worth loading lazily.
-- **`Core.Editor` needs an Addressables Editor reference**, added through the AssemblyBuilder asset
-  in `Assets/Code/Architecture/`.
+**Metadata, being read as a model, is also NORMALISED to the current `LevelMeta`** - volcano's own
+file gained `tags` and `duration`, 616 bytes to 641, because it was written before those fields
+existed. That is an upgrade rather than a loss and it is idempotent, so "one field changed and
+nothing else" is true of the SECOND Sync onward, not of the first. A round-trip test comparing
+against a file written by an older build has to expect it.
+
+A **third** id exists and belongs to neither: a player-facing copy mints a fresh one. Minting stays a
+parameter of the unbaker rather than its behaviour - the shape the SDK's
+`LevelPackageGenerator.Parameters.NewLevelId` already has, for the same reason.
+
+### Both directions
+
+**Overwrite in place, never delete-then-recreate.** A `.meta` is keyed by path, so overwriting a
+file's bytes keeps its GUID; recreating loses it. A resource genuinely gone from the level is removed
+with `AssetDatabase.DeleteAsset`.
+
+**Validate rather than proceed quietly**: slug unique and latin, the two ids both present and
+different from each other, `SourceLevelId` actually a folder in `persistentData`, and the id in the
+copied `metadata.json` equal to whichever of the two that direction should have written.
+
+## Copying a builtin level
+
+Read each file with `UnityWebRequest` and write it with `File`. **Never `File.Copy` from
+StreamingAssets** - the probe showed the files are physically reachable there once the scheme is
+stripped, but what puts them there is not known, while `UnityWebRequest` works on every platform and
+in every packaging.
+
+Which files to copy comes from the level's own model plus its metadata, never from a directory
+listing - the rule `docs/issues/PACKAGE_HISTORY.md` already states for packaging, for the same
+reason.
 
 ## Statistics and story progress
 
@@ -255,38 +241,115 @@ Per-level statistics (`stats/<levelId>.json`, `StatisticsStore`) are independent
 load in parallel. Three things about `LevelId` are not:
 
 - **A player-facing copy must mint a new `LevelId`.** Sharing the original's id points both at one
-  `stats/<levelId>.json`; since the copy is editable, a player could strip a copy bare, clear it in
+  `stats/<levelId>.json`; the copy is editable, so a player could strip one bare, clear it in
   seconds, and have it counted against the builtin level - and, once there is a story, against story
-  progress. The SDK already decided this the same way for the same reason
-  (`LevelPackageGenerator.ReadMeta`).
-- **A builtin `LevelId` must be stable across bakes.** It comes from the git-tracked
-  `metadata.json`, so it is stable by construction, but the baker must never regenerate it and a test
-  should pin that: a rebake that changes it wipes every player's statistics and story progress on
-  update.
-- **Story progress must survive a dangling `LevelId`.** Builtin levels change with the game, so a
-  level can be removed or replaced; an unknown step is skipped, never fatal and never a reset. The
-  same stance `LevelHints` already takes about itself.
+  progress.
+- **A builtin `LevelId` must be stable across bakes.** It comes from the git-tracked `metadata.json`
+  and so is stable by construction, but the baker must never regenerate it and a test should pin
+  that: a rebake that changes it wipes every player's statistics and story progress on update.
+- **Story progress must survive a dangling `LevelId`.** Builtin levels change with the game, so one
+  can be removed or replaced; an unknown step is skipped, never fatal and never a reset. The stance
+  `LevelHints` already takes about itself.
 
-Builtin cards will show progress badges automatically, since `LevelsView` hands
-`_browser.SetProgressSource(_statistics)` every source. Probably right - but a decision, not a
+Builtin cards show progress badges automatically, since `LevelsView` hands
+`_browser.SetProgressSource(_statistics)` every source. Probably right, but a decision rather than a
 discovery.
+
+## Work list
+
+0. **Remove `ResourceUriType.AddressableKey`** and everything reachable only from it - see
+   "Addressables leaves the level format entirely". Independent of the rest and worth doing first,
+   since it deletes code the later steps would otherwise have to keep working.
+1. **`ResourceContext` carries the level's base location**, and `ResourceManager` resolves
+   `LevelPath` against it instead of the hard-coded `persistentData/levels/<folder name>`. Purely
+   runtime: `ResourceKey.Uri` is untouched, no format change, no
+   migration, no `DataVersion` move. It also fixes the workshop source, which is broken today for
+   exactly this reason - such a level finds `level.json` and none of its images. **This is what makes
+   a builtin `level.json` identical to a player's.**
+2. **`ResourceManager`'s `StreamingAssets` branch must stop consuming `context.IdentifierDirectory`**
+   as a subfolder. After (1) that field is a full path, and the two meanings must not mix.
+3. **Reading a document must not need a `DirectoryInfo`.** `FileLoaderService`'s envelope methods
+   probe extensions with `File.Exists` and read with `File.ReadAllBytesAsync`; neither works here.
+   The format comes from `index.json`, so the probing disappears rather than being ported, and the
+   read becomes one `UnityWebRequest`.
+4. **`StreamingAssetsLevelSource`** - reads `index.json`, yields entries.
+4b. **`LevelLocation`** carries where a level's files are - a `DirectoryInfo` or a base URI plus the
+   two formats - and is what the loader takes instead of a directory. Deliberately not
+   `LevelSourceEntry`: that one carries a `SourceId`, which is a fact about the SCAN and a concept
+   belonging to the browser, and handing it down would make `Core` take a parameter it must not read.
+5. **`LevelMetaInfo` learns to live without `DirectoryInfo`.** `IsValid()` stops meaning
+   "`LevelDirectory != null`". Directory-backed levels keep a non-null `LevelDirectory`, so the 52
+   read sites across 19 files are unaffected and only the few construction sites change. A builtin
+   level's `LevelDirectory` is null, **and that null is what makes "the editor cannot open a builtin
+   level" structural** - `EditorService`, `AutosaveService`, `LevelResourcesService` and
+   `LevelPackageService` all reach for it.
+6. **`LevelsCache` keys on `LevelDirectory.FullName`** and needs a key that covers a builtin level
+   too - the resolved base, which both kinds answer. The same change fixes a dedup that never
+   worked: a folder reached through two sources was loaded once and listed twice, since a cache hit
+   fell through to the same `_list.Add` a miss did.
+7. **`LevelsExplorer.Fetch` drops `if (!entry.IsDirectory) continue;`.**
+8. **The baker/unbaker ScriptableObject**, and an Addressables-free `Core.Editor` (no new asmdef
+   reference needed under this design).
+9. **`LevelLoaderService.LoadMetaInfo` splits metadata from logo.** It loads the logo inside itself
+   today, so card text cannot appear before art - for local levels as much as builtin ones.
+   `LevelsView` is also not virtualised (no `ListView`), so logos are worth loading lazily.
+
+`IContentStore` (SDK `Services/Content`) is **not required by this design** and should not block it.
+It stays the right abstraction for packages and for the future server, and is worth doing on its own.
+
+## Rejected
+
+- **Addressables with imported assets plus raw twins.** Keeps corner (2) of the trilemma at the cost
+  of corner (1): every binary resource ships twice. Rejected when the duplication was judged not
+  worth offline compression.
+- **Addressables with raw `.bytes` and no import.** Buys nothing over StreamingAssets and cannot load
+  audio at all, since a clip needs a URI and a `TextAsset` is bytes.
+- **A temp file in `Application.temporaryCachePath`** to feed `GetAudioClip` from bytes: write the
+  track out, load it, delete on completion. It works, and the deletion is safe - a clip built by
+  `DownloadHandlerAudioClip` outlives the handler, which `FileResourceLoader` already relies on. Not
+  needed once audio is a file already, and it is a moving part that can fail (no space, permissions,
+  a process killed mid-write). Recorded because it is the fallback if a container without URIs is
+  ever forced.
+- **A hand-written MP3/Vorbis decoder** producing an `AudioClip` from bytes. It would make every
+  container equivalent and is genuinely valuable elsewhere - packages playable without unpacking, the
+  future server, `MemoryContentStore` as a real runtime path. It is not a prerequisite here, and the
+  hard part is not decoding to PCM but decoding *lazily* in `PCMReaderCallback` on the audio thread,
+  with seeking, which is exactly what the editor's scrubbing stresses. Deferred as its own capability.
+- **One `.tar.gz` per level.** Audio inside an archive is bytes again - the same dead end.
+- **AssetBundles in StreamingAssets** (`AssetBundle.LoadFromFile`). Imported assets without
+  Addressables, at the cost of a hand-rolled bundle and dependency manager - which is what
+  Addressables is, and which this project already pays for.
+- **Unpacking to a cache folder on first run.** Would let the whole existing filesystem stack serve
+  builtin levels untouched, and is ruled out by "never staged to `persistentData`".
+- **Reconstructing a PNG from an imported texture** by blit and readback when copying. It works
+  regardless of `isReadable` - the generators already do it - but returns the block-compressed image
+  decoded again, so a copy would be silently degraded and its PNG would re-compress worse. A copy has
+  to be exact.
 
 ## Tests
 
-- **Document round trip** - `Level` baked to `AddressableKey` form and unbaked back to `LevelPath`
-  equals the original. Pure model work, no `AssetDatabase`, so it belongs in `Core.Tests`. A full
-  level round trip is `Extreme` by the project's own scale.
-- **`LevelId` stability** - a rebake does not change it.
-- **Asset side** - the groups exist, every key resolves, `Raw/` holds exactly the level's binary
-  resources. Needs `AssetDatabase`, so an EditMode test in an Editor assembly; `Services.Editor` has
-  no test assembly yet, so per Rule 5 the file is written and the `.asmdef` is the author's to add.
+- **Round trip** - a level folder synced in and restored out is byte-identical **except**
+  `LevelMeta.LevelId`, which must read `BuiltinLevelId` in the project copy and `SourceLevelId` after
+  Restore. The test asserts both halves: that one field moved, and that nothing else did. Pure file
+  work; `AssetDatabase` only for the asset side.
+- **`index.json` agrees with what is on disk** - every listed slug has a folder, every folder is
+  listed, every recorded format matches the file present.
+- **A copy mints a new `LevelId`** and leaves the original's statistics alone.
 - Disk-touching cases write to `Application.temporaryCachePath`, as `LevelBackupServiceTests` does.
-- Moving the envelope layer onto `IContentStore` lets several existing `Core.Tests` cases run against
-  a `MemoryContentStore` instead of the disk, which moves them off `Hard`.
+- The asset-side cases need an Editor test assembly; `Services.Editor` has none, so per Rule 5 the
+  file is written and the `.asmdef` is the author's to add.
+
+## Open
+
+- **iOS is untested.** StreamingAssets there is a real folder in the app bundle and `UnityWebRequest`
+  over `file://` is the documented way in, but nothing here has been run on a device.
+- **Probe scaffolding must be deleted** before this ships: `Assets/StreamingAssets/probe/`
+  (including `track.mp3`, a copy of licensed test music), `Assets/Code/Test/TestStreamingAssetsAudio.cs`
+  and `Assets/Scenes/Tests/TestStreamingAssetsAudio.unity`.
 
 ## Related
 
-- `docs/issues/TEXTURES_HISTORY.md` - the runtime decode path this design routes around.
-- `docs/issues/PACKAGE_HISTORY.md` - `IContentStore` and why the SDK's "reads no files" rule was
-  lifted.
+- `docs/issues/TEXTURES_HISTORY.md` - the runtime decode path builtin levels now share with player
+  levels.
+- `docs/issues/PACKAGE_HISTORY.md` - `IContentStore`, and composition computed from the model.
 - `docs/issues/STATISTICS_HISTORY.md` - the per-level statistics files.

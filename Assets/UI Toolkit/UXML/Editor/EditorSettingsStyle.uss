@@ -111,3 +111,99 @@
 #bottom-container > .btn-dangerous1 {
     flex-shrink: 0;
 }
+
+/* THE COPY-LEVEL MODAL. Laid out with classes rather than the inline percent insets its neighbour
+   `unsaved-changes` still carries, because that shape works at exactly one aspect ratio: at 9:16 a
+   `top: 30%; left: 20%` window is a letterbox slot and at 21:9 a stripe. ExitGameStyle.uss records
+   the same finding and the replacement used here - centre the window and CAP it, so it is the same
+   physical size on every screen until the screen is too small for it.
+
+   These are also the first portrait rules in this file. The editor scope is locked horizontal, so
+   a phone never reaches them - a NARROW DESKTOP WINDOW does, since OrientationService writes the
+   class off the measured aspect without actuating anything. */
+.copy-level {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.2);
+    display: none;
+}
+
+/* SIZED FOR THE LONGEST ANSWER, not the English one. "Скопировать и открыть" is half again the
+   width of "Copy and open", and three of those side by side is what decides this window - so the
+   width is generous and every label auto-sizes down rather than being clipped by a box that fits
+   one language. */
+.copy-level-window {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+
+    width: 1100px;
+    max-width: 94%;
+    height: 420px;
+    max-height: 80%;
+
+    padding: 24px;
+}
+
+.copy-level-title {
+    flex-grow: 1;
+    font-size: 32px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* space-evenly rather than grow spacers between the buttons: one declaration says "spread these
+   across the row" and goes on saying it if a fourth answer is ever added. */
+.copy-level-buttons {
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: space-evenly;
+    align-items: center;
+}
+
+/* flex-basis: 0 with an equal grow makes the three buttons one width whatever their text, so the
+   row cannot end up with one wide button and two narrow ones. The text shrinks inside that width -
+   `best-fit` needs the definite width the basis gives it, the trap SearchStyle.uss records for the
+   grid cell's own title. */
+.copy-level-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    min-height: 88px;
+    margin: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+    font-size: 28px;
+    white-space: normal;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 28px;
+}
+
+/* Stacked, the button under the thumb is the LAST one, so Cancel takes that place and the two
+   copies move up - the same reasoning as the quit window, with `column-reverse` keeping the tab
+   order the markup declares. */
+.portrait .copy-level-window {
+    width: 88%;
+    height: auto;
+    max-height: 70%;
+}
+
+.portrait .copy-level-buttons {
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+}
+
+.portrait .copy-level-btn {
+    width: 100%;
+    flex-grow: 0;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.portrait .copy-level-title {
+    font-size: 26px;
+}

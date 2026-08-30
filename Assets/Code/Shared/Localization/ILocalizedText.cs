@@ -39,6 +39,21 @@ namespace BH.Shared.Localization
         /// it. Substitution is Smart Format's, so the entry decides what it names. </summary>
         string Get(string key, params object[] args);
 
+        // ONE KEY IN A LANGUAGE THAT IS NOT THE ONE ON SCREEN, which every other member here
+        // deliberately cannot do. It exists for content that is itself multilingual: a level's name
+        // is an IString carrying one string PER LANGUAGE, and copying it has to suffix each of them
+        // in its own language - otherwise a player running the game in English turns a Russian name
+        // into "Моё имя (copy)".
+        //
+        // A LANGUAGE THAT DOES NOT RESOLVE IS NOT AN ERROR, and the caller is expected to fall back
+        // to the current locale: the project ships two locales while a level may carry any number,
+        // and a table for an unselected locale may simply not be loaded - which this reports as a
+        // miss rather than by blocking on it.
+
+        /// <summary> Text for <paramref name="key"/> in one specific language. False when that
+        /// language, or that entry within it, does not resolve. </summary>
+        bool TryGetInLanguage(string key, string languageCode, out string text);
+
         /// <summary> Every key in the table starting with <paramref name="prefix"/>, ordered. Lets a
         /// consumer derive an index from the table itself rather than from a second list kept in
         /// step with it. </summary>

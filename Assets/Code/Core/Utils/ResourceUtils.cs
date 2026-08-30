@@ -1,9 +1,9 @@
-﻿using System;
-using System.IO;
+﻿using System.IO;
 using BH.Core.Models;
 using BH.Core.Services.Registries;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.SettingGroups.Graphics;
+using BH.Shared.Logging;
 using LightSide;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -27,19 +27,65 @@ namespace BH.Core.Utils
             return path.Contains("://") ? path : FilePathPrefix + path;
         }
 
+        // A level lives at a BASE LOCATION, and on Android that base is a jar: URI rather than a
+        // path - so joining a resource onto it cannot go through Path.Combine. Three separate
+        // reasons, and only the first is about separators:
+        //
+        // - Path.Combine DISCARDS its left argument when the right one is rooted, so an authored
+        //   uri of "/music.mp3" silently resolves outside the level folder. Refused here.
+        // - On Windows it joins with a backslash, which is not legal in a URI path, and ToFileUri
+        //   passes a string that already carries a scheme through untouched - so the backslash
+        //   would reach UnityWebRequest verbatim.
+        // - It cannot be preceded by PathUtils.GetPath either: prefixing persistentDataPath onto
+        //   an absolute base is dropped (rooted), while prefixing it onto a jar: base is NOT, and
+        //   the result is "/data/.../jar:file:///...". That asymmetry fails on Android alone.
+        //
+        // A refusal returns null, which every caller already treats as a missing resource.
+
+        /// <summary> Joins a resource uri onto a level base that may be a path or a URI. </summary>
+        public static string CombineUri(string basePath, string relative)
+        {
+            if (string.IsNullOrEmpty(basePath) || string.IsNullOrEmpty(relative))
+            {
+                BHLogger.LogWarning($"Can't combine uri, base='{basePath}' relative='{relative}'",
+                    null, nameof(ResourceUtils));
+                return null;
+            }
+
+            if (relative[0] == '/' || relative[0] == '\\' || Path.IsPathRooted(relative))
+            {
+                BHLogger.LogWarning($"Can't combine rooted uri '{relative}', it would leave the level",
+                    null, nameof(ResourceUtils));
+                return null;
+            }
+
+            if (!basePath.Contains("://")) return Path.Combine(basePath, relative);
+
+            var tail = relative.Replace('\\', '/');
+            while (tail.Contains("//")) tail = tail.Replace("//", "/");
+            return basePath.TrimEnd('/') + "/" + tail;
+        }
+
         // The settings are passed as the LIVE object off UserSettings rather than as a copy: a
         // context outlives the moment it was built (one is held for as long as a level is open), and
         // a copy would pin whatever the player had chosen when the level was opened.
 
+        /// <summary> The canonical one: a level's resolved base, whatever produced it. </summary>
+        public static ResourceContext CreateContext(string levelBase,
+            TexturesGraphicsSettings textureSettings = null)
+        {
+            return new ResourceContext(levelBase, textureSettings);
+        }
+
         public static ResourceContext CreateContext(LevelMetaInfo metaInfo,
             TexturesGraphicsSettings textureSettings = null)
         {
-            return new ResourceContext(metaInfo.LevelDirectory.Name, textureSettings);
+            return new ResourceContext(metaInfo.BaseLocation, textureSettings);
         }
         public static ResourceContext CreateContext(DirectoryInfo levelDirectory,
             TexturesGraphicsSettings textureSettings = null)
         {
-            return new ResourceContext(levelDirectory.Name, textureSettings);
+            return new ResourceContext(levelDirectory?.FullName, textureSettings);
         }
         
         // Every audio request in the project is built here rather than at the two call sites, because
@@ -154,7 +200,17 @@ namespace BH.Core.Utils
                         Object.Destroy(font);
                     break;
                 }
-                default: throw new ArgumentOutOfRangeException();
+                // ResourceType, NOT ResourceUriType - a different enum and therefore a separate
+                // decision from ResourceManager's two. Nothing authored reaches here, since the
+                // type is chosen by the caller rather than read out of a level; an unknown value is
+                // a bug in this project. It still must not throw, because this runs during teardown
+                // and an exception would strand every resource after it.
+                default:
+                {
+                    BHLogger.LogWarning($"Can't destroy resource with unknown type {(byte)descriptor.Type}",
+                        null, nameof(ResourceUtils));
+                    break;
+                }
             }
         }
     }

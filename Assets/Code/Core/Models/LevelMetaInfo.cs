@@ -10,6 +10,19 @@ namespace BH.Core.Models
     public readonly struct LevelMetaInfo : IEquatable<LevelMetaInfo>
     {
         public readonly DirectoryInfo LevelDirectory;
+
+        // WHERE THE LEVEL LIVES, resolved: this folder's full path, or - for a level the game
+        // itself ships - the URI its files hang off inside StreamingAssets. It is what every
+        // resource of the level resolves against (ResourceUtils.CreateContext -> ResourceContext
+        // .LevelBase), which is why it sits beside LevelDirectory rather than being derived from it
+        // at each reader: a builtin level HAS no directory and would derive nothing.
+        //
+        // Every With* below must carry it, and that is not a style point - each one rebuilds the
+        // whole struct, so one that reconstructed the base from LevelDirectory would silently blank
+        // it for a builtin level the moment EditorService or a format conversion touched it, and
+        // every image of that level would stop resolving with nothing thrown.
+        public readonly string BaseLocation;
+
         public readonly LevelMeta Meta;
         public readonly Texture Logo;
         public readonly ResourceId LogoResourceId;
@@ -31,29 +44,53 @@ namespace BH.Core.Models
         public readonly bool LevelProtected;
 
         // TODO add Steam folder support
-        // TODO add readonly resources support (Addressables, Resources)
 
-        public bool IsValid() => LevelDirectory != null && Meta != null;
-        public bool IsNotValid() => LevelDirectory == null || Meta == null;
+        // VALIDITY IS "DID THE READ PRODUCE A LEVEL", not "does it have a folder". Those were the
+        // same question while every level was a folder, and a level the game ships is what separates
+        // them: it has no DirectoryInfo and is perfectly valid. LevelsCache leans on this as its
+        // "load succeeded" answer against LoadMetaInfo's `return default`, so the base has to be
+        // part of it - a struct with a Meta and nowhere to read its images from is not a level.
+        //
+        // The flip side, and the thing worth knowing before touching this: a null LevelDirectory is
+        // what makes "the editor cannot open a builtin level" STRUCTURAL rather than remembered.
+        // EditorService, AutosaveService, LevelResourcesService and LevelPackageService all reach
+        // for it - and they are all behind EditorService.LoadLevelAsync, which a builtin level never
+        // reaches because EditorLevelsView offers to copy it instead.
+        public bool IsValid() => Meta != null && !string.IsNullOrEmpty(BaseLocation);
+        public bool IsNotValid() => Meta == null || string.IsNullOrEmpty(BaseLocation);
 
         public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta,
             SerializationType levelFormat = SerializationType.Json,
             SerializationType metaFormat = SerializationType.Json, bool levelProtected = false)
+            : this(levelDirectory, levelDirectory?.FullName, meta, null, ResourceId.Null,
+                levelFormat, metaFormat, levelProtected)
         {
-            LevelDirectory = levelDirectory;
-            Meta = meta;
-            Logo = null;
-            LogoResourceId = ResourceId.Null;
-            LevelFormat = levelFormat;
-            MetaFormat = metaFormat;
-            LevelProtected = levelProtected;
         }
 
         public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta, Texture logo, ResourceId logoResourceId,
             SerializationType levelFormat = SerializationType.Json,
             SerializationType metaFormat = SerializationType.Json, bool levelProtected = false)
+            : this(levelDirectory, levelDirectory?.FullName, meta, logo, logoResourceId,
+                levelFormat, metaFormat, levelProtected)
+        {
+        }
+
+        /// <summary> A level with no folder behind it - one the game ships, read through URIs. </summary>
+        public LevelMetaInfo(string baseLocation, LevelMeta meta, Texture logo, ResourceId logoResourceId,
+            SerializationType levelFormat = SerializationType.Json,
+            SerializationType metaFormat = SerializationType.Json)
+            : this(null, baseLocation, meta, logo, logoResourceId, levelFormat, metaFormat,
+                levelProtected: false)
+        {
+        }
+
+        /// <summary> The one that actually assigns; every other ctor and With* routes here. </summary>
+        private LevelMetaInfo(DirectoryInfo levelDirectory, string baseLocation, LevelMeta meta,
+            Texture logo, ResourceId logoResourceId, SerializationType levelFormat,
+            SerializationType metaFormat, bool levelProtected)
         {
             LevelDirectory = levelDirectory;
+            BaseLocation = baseLocation;
             Meta = meta;
             Logo = logo;
             LogoResourceId = logoResourceId;
@@ -66,20 +103,20 @@ namespace BH.Core.Models
         // LoadMetaInfo already produced this struct's Meta/MetaFormat half) - this carries that
         // resolved format over without re-specifying every other field.
         public LevelMetaInfo WithLevelFormat(SerializationType levelFormat) =>
-            new(LevelDirectory, Meta, Logo, LogoResourceId, levelFormat, MetaFormat, LevelProtected);
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, levelFormat, MetaFormat, LevelProtected);
 
         // Its counterpart, used when the author converts an already-created level to another format
         // (EditorService.SaveMetaAs): the file on disk moved, so what this struct claims about it has
         // to move with it, or the next ordinary Save would write the old format back.
         public LevelMetaInfo WithMetaFormat(SerializationType metaFormat) =>
-            new(LevelDirectory, Meta, Logo, LogoResourceId, LevelFormat, metaFormat, LevelProtected);
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, metaFormat, LevelProtected);
 
         // The same shape again, for the moment protection is added or removed: the next ordinary
         // Save reads this flag to decide which of the two files to write, so a stale one would
         // either leave a protected level writing itself out in the clear or keep asking for a
         // passphrase the author has just deleted.
         public LevelMetaInfo WithLevelProtection(bool levelProtected) =>
-            new(LevelDirectory, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat, levelProtected);
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat, levelProtected);
 
         // The logo is the one part of this struct that can change while a level is open (the editor
         // lets the author set it), and it is a pair - a Texture is meaningless without the
@@ -88,11 +125,12 @@ namespace BH.Core.Models
         /// <summary> Repoints this info at a freshly loaded logo, everything else untouched. Pass
         /// (null, ResourceId.Null) for "no logo". </summary>
         public LevelMetaInfo WithLogo(Texture logo, ResourceId logoResourceId) =>
-            new(LevelDirectory, Meta, logo, logoResourceId, LevelFormat, MetaFormat, LevelProtected);
+            new(LevelDirectory, BaseLocation, Meta, logo, logoResourceId, LevelFormat, MetaFormat, LevelProtected);
 
         public bool Equals(LevelMetaInfo other)
         {
             return Equals(LevelDirectory, other.LevelDirectory)
+                   && BaseLocation == other.BaseLocation
                    && Equals(Meta, other.Meta)
                    && Equals(Logo, other.Logo)
                    && LogoResourceId == other.LogoResourceId
@@ -103,7 +141,7 @@ namespace BH.Core.Models
 
         public override bool Equals(object obj) => obj is LevelMetaInfo other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine(LevelDirectory, Meta, Logo, LogoResourceId,
-            LevelFormat, MetaFormat, LevelProtected);
+        public override int GetHashCode() => HashCode.Combine(LevelDirectory, BaseLocation, Meta, Logo,
+            LogoResourceId, LevelFormat, MetaFormat, LevelProtected);
     }
 }

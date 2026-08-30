@@ -359,7 +359,43 @@
     -unity-text-auto-size: best-fit 14px 28px;
 }
 
+/* The chip matches the NAME rather than the meta line it used to sit on: on a row it stands beside
+   the title, and a smaller word beside a larger one reads as a footnote to it rather than as its
+   own fact. The length keeps the meta size - it is a number, and a number is legible small. */
+.search-cell--list .search-cell__title-row > .search-cell__tag {
+    font-size: 28px;
+}
+
 .search-preview {
+    flex-shrink: 0;
+}
+
+/* Row one. It is a ROW rather than the bare title because the list layout pins the source chip and
+   the length to its far end - see SearchCell's own comment. In the grid it holds the title alone and
+   behaves exactly as the label used to. */
+.search-cell__title-row {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+}
+
+/* The title is the one thing on that row that may give way: a name is arbitrarily long, while the
+   two facts pinned after it are a word and a clock. */
+.search-cell__title-row > .search-cell__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* Pushed to the end of the title row by the TITLE's own flex-grow rather than by a margin of their
+   own, which is what makes the three gaps between them equal: one number, three times. An auto
+   margin here would collapse to nothing whenever the label before it is empty - a level nobody has
+   played draws no progress - and the spacing would then depend on what the row happens to know. */
+.search-cell__title-row > .search-cell__action-label,
+.search-cell__title-row > .search-cell__type,
+.search-cell__title-row > .search-cell__tag {
+    margin-left: 12px;
+    margin-right: 0;
     flex-shrink: 0;
 }
 
@@ -368,6 +404,25 @@
     flex-direction: row;
     align-items: center;
     flex-wrap: wrap;
+}
+
+/* WHERE THE ROW CAME FROM, drawn as a chip rather than as one more grey word: on a list mixing the
+   player's own levels with the ones the game ships, this is the fact that decides whether the row
+   can be edited, so it reads before the ones that only describe it. Borrowed weight from the filter
+   chips above it deliberately - the chip on the row and the chip that filtered it in are the same
+   idea, and look it. */
+.search-cell__tag {
+    font-size: 22px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    padding-left: 6px;
+    padding-right: 6px;
+    margin-right: 8px;
+    border-radius: var(--radius-control);
+    background-color: var(--color-background-hovered);
+    opacity: 0.9;
+    flex-shrink: 0;
+    -unity-text-generator: advanced;
 }
 
 .search-cell__type {

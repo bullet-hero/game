@@ -17,6 +17,7 @@ MonoBehaviour:
   _publicParents:
   - {fileID: 11400000, guid: 298960957465f4a4ba277725e59f4df1, type: 2}
   - {fileID: 11400000, guid: 46ddef874c5e38842a1aee17883ca508, type: 2}
+  - {fileID: 11400000, guid: 2a12927af3e6124408b632ff6b3f5c18, type: 2}
   _privateParents: []
   _definitions:
   - {fileID: 5897886265953266890, guid: 2769c57d450b5ba44af25a61eea274aa, type: 3}

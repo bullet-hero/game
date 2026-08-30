@@ -223,26 +223,16 @@ namespace BH.Services.GameEditor.Services
             foreach (var path in listing)
             {
                 token.ThrowIfCancellationRequested();
-                if (IsDocument(path)) continue;
+                // The two documents are written by the level's own save path, out of the model the
+                // generator just built - copying the package's own copies over them would put the
+                // pre-import ids back, and in the protected case would leave an encrypted
+                // level.json.gpg beside a plain one.
+                if (PathUtils.IsLevelDocument(path)) continue;
 
                 using var source = await outcome.Payload.OpenReadAsync(path, token);
                 using var destination = await store.OpenWriteAsync(path, token);
                 await source.CopyToAsync(destination, 81920, token);
             }
-        }
-
-        // The two documents are written by the level's own save path, out of the model the generator
-        // just built - copying the package's own copies over them would put the pre-import ids back,
-        // and in the protected case would leave an encrypted level.json.gpg beside a plain one.
-        private static bool IsDocument(string path)
-        {
-            var name = Path.GetFileName(path);
-            if (name.EndsWith(FileNames.EncryptedExtension, StringComparison.Ordinal))
-                name = name.Substring(0, name.Length - FileNames.EncryptedExtension.Length);
-
-            var stem = Path.GetFileNameWithoutExtension(name);
-            return string.Equals(stem, FileNames.LevelFileBaseName, StringComparison.Ordinal)
-                   || string.Equals(stem, FileNames.MetadataFileBaseName, StringComparison.Ordinal);
         }
 
         private static string[] ToArray(IReadOnlyList<string> names)

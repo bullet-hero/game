@@ -8531,6 +8531,34 @@ MonoBehaviour:
     m_Key: hint_settings_profile
     m_Metadata:
       m_Items: []
+  - m_Id: 26705490229583872
+    m_Key: editor_copy-level_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555392
+    m_Key: editor_copy-level_copy-open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555393
+    m_Key: editor_copy-level_copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555394
+    m_Key: editor_copy-level_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555395
+    m_Key: level_copy_suffix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555396
+    m_Key: level_copy_suffix-numbered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26721034932576256
+    m_Key: hint_menu_level-identity
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

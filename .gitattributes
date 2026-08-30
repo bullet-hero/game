@@ -160,6 +160,12 @@ Assets/Plugins/**       linguist-vendored
 # Raw binary blobs: baked builtin levels, and any TextAsset read as bytes
 *.bytes                 lfs
 
+# Builtin levels: the whole folder, whatever is in it. A level the game ships is the author's own
+# level folder verbatim - a level document of any size, music, images, and whatever a level gains
+# later - so the rule is the FOLDER rather than a list of extensions that would need extending
+# every time a level carries something new.
+Assets/StreamingAssets/levels/**        lfs
+
 # Exceptions for .asset files (mostly scene generated files)
 LightingData.asset      binary
 *.terrain.asset         binary

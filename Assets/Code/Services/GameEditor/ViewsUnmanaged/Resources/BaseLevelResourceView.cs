@@ -227,8 +227,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
 
         // DropdownField choices are "LevelPath,AbsolutePath,DirectUrl" (index 0..2) — +1 maps
-        // onto ResourceUriType, skipping Undefined(0) and AddressableKey(4, "for build-in levels"
-        // per its own doc comment — not a valid target for a user-added level resource).
+        // onto ResourceUriType, skipping Undefined(0) and StreamingAssets(4), which names content
+        // the game itself ships — not a valid target for a user-added level resource.
         private ResourceUriType GetUriType() => (ResourceUriType)(_uriType.index + 1);
 
         private void OnBrowseClicked(ClickEvent evt)

@@ -224,6 +224,14 @@ namespace BH.Shared.Tests
             public void Set(string key, string text) => _entries[key] = text;
             public void ChangeLanguage() => _changed.OnNext(Unit.Default);
 
+            /// <summary> Nothing bound to a UI element reads a language other than the current one,
+            /// so this always misses - a caller falls back exactly as it would in a build. </summary>
+            public bool TryGetInLanguage(string key, string languageCode, out string text)
+            {
+                text = null;
+                return false;
+            }
+
             public bool TryGet(string key, out string text)
             {
                 text = null;

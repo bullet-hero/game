@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Collections;
 using System.Text;
 using BH.Core.Models;
+using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.GamePlayer.Bots.Reflex.Models;
 using BH.GamePlayer.Bots.Reflex;
@@ -246,7 +247,8 @@ namespace BH.Services.Game.Tests
             Time.captureDeltaTime = Step;
 
             var meta = default(LevelMetaInfo);
-            yield return loader.LoadMetaInfo(staged).ToCoroutine(loaded => meta = loaded);
+            yield return loader.LoadMetaInfo(LevelLocation.OfDirectory(staged))
+                .ToCoroutine(loaded => meta = loaded);
             Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
             gameData.SetMeta(meta);
 

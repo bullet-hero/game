@@ -3,64 +3,51 @@ using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
 {
-    // The duration filter's whole decision, as a pure function. What is worth pinning is not where
-    // the two boundaries sit - those are a taste call and may move - but the ONE case that is not:
-    // zero is UNKNOWN, never "instant". Every level authored before LevelMeta carried a duration
-    // reads back as zero, so a bucket that folded them in with the short ones would let one click
-    // hide every level nobody has re-saved.
-
+    // The three coarse buckets this used to pin - short, medium, long - are gone: they were relative
+    // to a library no two players have the same copy of, and a filter nobody can learn is worse than
+    // no filter. What replaced them is the number itself, on the row.
     public class LevelBrowserDurationTests
     {
-        [Test]
+        // FLOORED, never rounded. A level of 119.9 seconds reads 1:59, because showing 2:00 for a
+        // level that ends before it is wrong in the one direction a player notices.
+        [TestCase(0.5f, "0:00")]
+        [TestCase(1f, "0:01")]
+        [TestCase(59.9f, "0:59")]
+        [TestCase(60f, "1:00")]
+        [TestCase(119.9f, "1:59")]
+        [TestCase(222f, "3:42")]
+        [TestCase(3599f, "59:59")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Zero_IsUnknownAndNotShort()
+        public void FormatDuration_ReadsAsAClock(float seconds, string expected)
         {
-            Assert.AreEqual(LevelBrowserView.DurationBucket.Unknown, LevelBrowserView.BucketOf(0f));
+            Assert.AreEqual(expected, LevelBrowserView.FormatDuration(seconds));
         }
 
-        // A negative length is nonsense a hand-edited file can hold. It reads as unknown rather than
-        // as an error, for the reason every other malformed input here does: a browser that refuses
-        // to list a level is worse than one that lists it without a length.
-        [Test]
+        // Hours appear only when there are any - a two-minute level must not read "0:02:00".
+        [TestCase(3600f, "1:00:00")]
+        [TestCase(3661f, "1:01:01")]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ANegativeLength_ReadsAsUnknown()
+        public void FormatDuration_PastAnHour_GrowsAField(float seconds, string expected)
         {
-            Assert.AreEqual(LevelBrowserView.DurationBucket.Unknown, LevelBrowserView.BucketOf(-10f));
+            Assert.AreEqual(expected, LevelBrowserView.FormatDuration(seconds));
         }
 
-        [TestCase(1f, LevelBrowserView.DurationBucket.Short)]
-        [TestCase(119f, LevelBrowserView.DurationBucket.Short)]
-        [TestCase(120f, LevelBrowserView.DurationBucket.Medium)]
-        [TestCase(300f, LevelBrowserView.DurationBucket.Medium)]
-        [TestCase(301f, LevelBrowserView.DurationBucket.Long)]
-        [TestCase(3600f, LevelBrowserView.DurationBucket.Long)]
+        // A level whose metadata predates the duration field reads back as zero, and a row showing
+        // "0:00" for it would be a claim rather than a blank.
+        [TestCase(0f)]
+        [TestCase(-10f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void EveryPositiveLength_LandsInExactlyOneBucket(
-            float seconds, LevelBrowserView.DurationBucket expected)
+        public void FormatDuration_Unknown_IsNothingAtAll(float seconds)
         {
-            Assert.AreEqual(expected, LevelBrowserView.BucketOf(seconds));
-        }
-
-        // The boundaries are adjacent with no gap and no overlap - a length cannot fall between two
-        // buckets, and cannot fall in both.
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.Easy)]
-        public void TheBucketsTileEveryPositiveLength()
-        {
-            for (var seconds = 0.5f; seconds < 1000f; seconds += 0.5f)
-            {
-                var bucket = LevelBrowserView.BucketOf(seconds);
-                Assert.AreNotEqual(LevelBrowserView.DurationBucket.Unknown, bucket,
-                    $"{seconds}s fell outside every bucket");
-            }
+            Assert.IsNull(LevelBrowserView.FormatDuration(seconds));
         }
     }
 }

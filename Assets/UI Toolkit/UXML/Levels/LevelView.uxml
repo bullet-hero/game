@@ -30,6 +30,15 @@
                             <ui:Label text="" name="content-descriptors" class="text1" style="font-size: 26px; flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-rating" class="hint-btn--field"/>
                         </ui:VisualElement>
+                        <!-- WHICH LEVEL THIS ACTUALLY IS, on one line: where it came from, the id
+                             its statistics are filed under, and the folder holding it when that is
+                             not the id. It is the line a bug report is matched against and the one
+                             way to tell a builtin level from the copy somebody made of it, since
+                             those two share every other fact on this screen. -->
+                        <ui:VisualElement name="identity-container" class="level-hero-row">
+                            <ui:Label text="" name="identity-line" class="text2 runtime-text level-identity-line"/>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_menu_level-identity" class="hint-btn--field"/>
+                        </ui:VisualElement>
                         <ui:VisualElement name="record-container" class="level-hero-row level-record">
                             <ui:Label text="Best" class="text2 level-record-label">
                                 <Bindings>

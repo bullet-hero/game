@@ -200,7 +200,7 @@ Composition is computed **from the model**, never from a directory listing.
 |---|---|
 | `LevelPath` | pack the file from the store; missing on disk → report |
 | `AbsolutePath` | **collect**: copy into the package, rewrite the key to `LevelPath` in the exported copy |
-| `DirectUrl`, `AddressableKey`, `StreamingAssets` | cannot travel inside a package — report, leave the key alone |
+| `DirectUrl`, `StreamingAssets` | cannot travel inside a package — report, leave the key alone |
 
 **Why collecting is not optional.** `EditorCreateLevelView` sets `UriType = AbsolutePath` for the
 audio file a level is created around, so the single most common way to start a level produces one

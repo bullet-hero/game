@@ -21,7 +21,6 @@ namespace BH.Core.Services
         private readonly ResourceRegistry _registry;
         private readonly FileResourceLoader _fileLoader;
         private readonly WebResourceLoader _webLoader;
-        private readonly AddressableResourceLoader _addressableLoader;
 
         // Two sources, and the split is the one this whole layer follows: the POOL CAPACITY is an
         // engine reserve nobody outside this repo can reason about and stays on the project asset,
@@ -33,7 +32,6 @@ namespace BH.Core.Services
             _registry = new ResourceRegistry(resourceSettings.ResourcePoolCapacity);
             _fileLoader = new FileResourceLoader(generalSettings);
             _webLoader = new WebResourceLoader(generalSettings);
-            _addressableLoader = new AddressableResourceLoader(resourceSettings.ResourcePoolCapacity);
         }
 
         public void Dispose()
@@ -44,7 +42,6 @@ namespace BH.Core.Services
             _registry.Dispose();
             _fileLoader.Dispose();
             _webLoader.Dispose();
-            _addressableLoader.Dispose();
         }
 
         /// <summary>
@@ -68,15 +65,21 @@ namespace BH.Core.Services
                 }
                 case ResourceUriType.LevelPath:
                 {
-                    if (string.IsNullOrWhiteSpace(context.IdentifierDirectory))
+                    if (string.IsNullOrWhiteSpace(context.LevelBase))
                     {
                         BHLogger.LogWarning<ResourceManager>(
-                            $"Can't load LevelPath with not initialized IdentifierDirectory, uri={uri}");
+                            $"Can't load LevelPath with not initialized LevelBase, uri={uri}");
                         return ResourceId.Null;
                     }
 
-                    var absolutePath = PathUtils.GetPath(BasePathType.PersistentData,
-                        FileNames.LevelDirectory, context.IdentifierDirectory, uri);
+                    // The base is already resolved, so persistentDataPath is NOT prefixed here any
+                    // more - and that is the whole point rather than a tidy-up. Prefixing it onto
+                    // an absolute base is dropped by Path.Combine (rooted), while prefixing it onto
+                    // a jar: base is not, which produced "/data/.../jar:file:///..." on Android and
+                    // nowhere else. CombineUri is what serves both shapes, and it refuses a rooted
+                    // uri rather than letting it walk out of the level.
+                    var absolutePath = ResourceUtils.CombineUri(context.LevelBase, uri);
+                    if (absolutePath == null) return ResourceId.Null;
 
                     var obj = await _fileLoader.Load(absolutePath, type, context, token);
                     if (obj == null) return ResourceId.Null;
@@ -106,21 +109,14 @@ namespace BH.Core.Services
                         $"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
-                case ResourceUriType.AddressableKey:
-                {
-                    var obj = await _addressableLoader.Load(uri, type, context, token);
-                    if (obj == null) return ResourceId.Null;
-
-                    var resourceId = _registry.Add(uri, uriType, type, obj);
-                    BHLogger.Log<ResourceManager>(
-                        $"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
-                    return resourceId;
-                }
                 case ResourceUriType.StreamingAssets:
                 {
-                    var absolutePath = string.IsNullOrEmpty(context.IdentifierDirectory)
-                        ? PathUtils.GetPath(BasePathType.StreamingAssets, uri)
-                        : PathUtils.GetPath(BasePathType.StreamingAssets, context.IdentifierDirectory, uri);
+                    // The context's base is NOT mixed in here. Since it became a resolved location
+                    // it can already BE a StreamingAssets uri (that is how a builtin level resolves
+                    // its own files, through LevelPath above), so folding it in again would compose
+                    // the same root twice. A StreamingAssets uri is relative to StreamingAssets, and
+                    // to nothing else.
+                    var absolutePath = PathUtils.GetPath(BasePathType.StreamingAssets, uri);
 
                     var obj = await _fileLoader.Load(absolutePath, type, context, token);
                     if (obj == null) return ResourceId.Null;
@@ -130,7 +126,17 @@ namespace BH.Core.Services
                         $"Load resourceId: {resourceId}, type: {type}, uriType: {uriType}, uri: {uri}");
                     return resourceId;
                 }
-                default: throw new ArgumentOutOfRangeException();
+                // A level carrying a uri type this build does not know is a MISSING RESOURCE, not
+                // an exception thrown across a loading screen - the stance LevelLoaderService and
+                // KeyBindingMask already take, degrade toward the default rather than toward a
+                // crash. It is reachable from authored data alone, since ResourceKey.UriType is
+                // checked by a rule that reports rather than refuses.
+                default:
+                {
+                    BHLogger.LogWarning<ResourceManager>(
+                        $"Can't load resource with unknown uri type {(byte)uriType}, uri={uri}");
+                    return ResourceId.Null;
+                }
             }
         }
 
@@ -166,12 +172,14 @@ namespace BH.Core.Services
                     _webLoader.Unload(descriptor);
                     break;
                 }
-                case ResourceUriType.AddressableKey:
+                // Nothing was ever loaded under this type, so there is no loader to release it
+                // from - but DestroyResource below still runs, so an engine object is not stranded.
+                default:
                 {
-                    _addressableLoader.Unload(descriptor);
+                    BHLogger.LogWarning<ResourceManager>($"Can't unload resource {resourceId} " +
+                        $"with unknown uri type {(byte)descriptor.UriType}");
                     break;
                 }
-                default: throw new ArgumentOutOfRangeException();
             }
 
             ResourceUtils.DestroyResource(descriptor);

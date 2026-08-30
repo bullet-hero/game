@@ -166,6 +166,19 @@ namespace BH.Services.Root.Services
 
         public void Tick()
         {
+            // NOTHING IS SIMULATED BEFORE InitGame, and this guard is what says so. LevelState's
+            // native collections are allocated there, while ticking starts the moment the container
+            // is built - and RootEntryPoint reaches InitGame only after two awaits (the settings
+            // file and the statistics file, both real requests). So there is a window of at least
+            // one frame where this ran against an unallocated state, and BOTH branches below call
+            // Simulate: the else branch is not a safe path, it is the same jobs over an empty level.
+            //
+            // It surfaced as "Frame2Id.Intervals has not been assigned or constructed" out of
+            // BuildIdsJob - a scheduling error rather than a null, since the collection is a struct.
+            // The same window reopens after a domain reload in Play mode, which is why this is a
+            // lifecycle check rather than a one-off ordering fix.
+            if (!_data.initialized) return;
+
             ProcessTime();
 
             if (_data.levelInitialized)

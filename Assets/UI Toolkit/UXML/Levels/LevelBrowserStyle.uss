@@ -45,27 +45,95 @@
     margin-right: 8px;
 }
 
+/* SIZED LIKE A CONTROL, not like the search field it used to sit beside. It was 210x90 at 36px
+   because it lived on the search row and had to match a 48px field; on the filter row it stands
+   next to chips, so it takes the editor's own button height (60px, EditorStyle.uss) and the chips'
+   own text size. */
 .browser-layout {
     flex-shrink: 0;
-    min-width: 210px;
-    min-height: 90px;
+    min-width: 0;
+    min-height: 60px;
+    padding-left: 16px;
+    padding-right: 16px;
     margin: 0;
-    font-size: 36px;
-}
-
-.browser-sources {
-    flex-shrink: 0;
-    margin-bottom: 8px;
-}
-
-/* A muted chip is off. Two states rather than the tag chips' three: a source is listed or it is
-   not, which is one question. */
-.browser-source {
     font-size: 22px;
 }
 
-.search-filter--muted {
-    opacity: 0.35;
+/* THE ONE CONTROL ROW: the layout toggle, then the source chips, then the tag chips. It wraps
+   rather than scrolling, since on a desktop it is one line and on a phone it is two.
+   
+   It carries its whole layout here rather than inheriting the editor's `.search-filters-row`: that
+   one is authored `flex-wrap: nowrap` for a bar that never wraps, and two rules disagreeing about
+   wrapping is how a chip ends up laid out past the edge of a panel that clips. */
+.browser-filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+    padding-left: 12px;
+    padding-right: 12px;
+    margin-bottom: 8px;
+}
+
+/* A GROUP IS A ROW OF ITS OWN, and it needs a height: it is an empty element until its chips are
+   built, and a zero-height box next to a 60px button is what "the filters did not appear" looks
+   like even when they did. */
+.browser-sources,
+.browser-tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 1;
+    min-height: 60px;
+}
+
+/* The layout toggle leads the row and never gives way - it is the one control here that is always
+   present, so it is what the chips flow after. */
+.browser-filters > .browser-layout {
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+.browser-source,
+.browser-tag {
+    min-height: 60px;
+    font-size: 22px;
+}
+
+/* NO BORDER AND NO FOCUS RING ON A CHIP, in any state. A chip carries its whole meaning in its own
+   fill - on is filled, off is dim - so a border adds a second outline that competes with it, and a
+   FOCUS ring adds a third that says something else entirely: "this is where the keyboard is". That
+   is worth showing on a control the keyboard walks between; a filter row is pressed and forgotten,
+   and the ring stayed behind on whichever chip was last clicked, reading as a state the chip does
+   not have.
+   
+   Every state is listed rather than relying on the base rule alone, because the theme's own
+   :focus and :hover rules would otherwise put the border width back. */
+.browser-source,
+.browser-tag,
+.browser-source:hover,
+.browser-tag:hover,
+.browser-source:focus,
+.browser-tag:focus,
+.browser-source:active,
+.browser-tag:active,
+.browser-source:focus:hover,
+.browser-tag:focus:hover {
+    border-width: 0;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+/* ON AND OFF HAVE TO LOOK DIFFERENT, and before this they did not: `.search-filter` is authored at
+   opacity 0.55 and the muted class took it to 0.35, which is a difference nobody reads as a state.
+   So the ON state is what carries the mark - full opacity and a filled ground, the same way the
+   editor's own `--require` chips read - and OFF is the quiet default. */
+.browser-filter--on {
+    opacity: 1;
+    background-color: var(--color-background-checked);
+}
+
+.browser-filter--off {
+    opacity: 0.4;
 }
 
 .browser-results {
@@ -113,13 +181,22 @@
 /* 64px was a badge; at arm's length on a phone it says nothing about which level it is. The row's
    height follows the picture rather than the type, or a 128px cover would be clipped by a row
    sized for text. */
+/* ONE GAP ON ALL FOUR SIDES, and the row's height follows from it rather than being set beside it.
+   The base cell pads 8/8/10 and states a min-height; carrying both here meant the taller of the two
+   won and the extra showed up as slack above and below the cover. So: no min-height at all - the
+   row is the cover plus its padding - and the padding is a single number, which also puts a margin
+   between the last thing on the row and the scrollbar.
+   
+   The 3px border `.search-cell` draws for its selection ring sits outside this, so the real inset is
+   15px; equal on every side is what matters, not the number. */
 .browser .search-cell--list {
-    min-height: 152px;
+    min-height: auto;
+    padding: 12px;
 }
 
 .browser .search-cell--list .search-preview {
-    width: 128px;
-    height: 128px;
+    width: 136px;
+    height: 136px;
     margin-right: 18px;
 }
 
@@ -180,17 +257,16 @@
     margin-bottom: 16px;
 }
 
-/* Tags and durations are two more chip rows with the same look and two different lifecycles: the tag
-   row is rebuilt from what the folder currently holds and hides itself when nothing is tagged, the
-   duration row is fixed because its four buckets exist whether or not a folder has one of each. */
-.browser-tags,
-.browser-durations {
+/* One more chip row, rebuilt from what the folder currently holds and hiding itself when nothing is
+   tagged. The duration row that used to sit beside it is gone: "short" and "long" are relative to a
+   library no two players have the same copy of, and the length now reads as a clock on the row
+   itself. */
+.browser-tags {
     flex-shrink: 0;
     margin-bottom: 8px;
 }
 
-.browser-tag,
-.browser-duration {
+.browser-tag {
     font-size: 22px;
 }
 
@@ -230,11 +306,10 @@
     height: 200px;
 }
 
-/* Three chip rows plus the bar is most of a phone's height before a single level appears, so in
+/* Two chip rows plus the bar is a good part of a phone's height before a single level appears, so in
    portrait they scroll sideways instead of wrapping down. */
 .portrait .browser-sources,
-.portrait .browser-tags,
-.portrait .browser-durations {
+.portrait .browser-tags {
     flex-wrap: nowrap;
     overflow: hidden;
     margin-bottom: 4px;

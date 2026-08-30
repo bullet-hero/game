@@ -13,13 +13,12 @@ namespace BH.Services.Root.Services
     // build whose workshop folder happens to sort first would have listed no levels at all.
     //
     // Sources are injected now (Core's ILevelSource), which is what lets a build spec add its store's
-    // own folder without this file knowing which store, and what leaves room for a source that is not
-    // a folder at all - see LevelSourceIds' Addressables note.
+    // own folder without this file knowing which store, and what makes a source that is not a folder
+    // at all possible - the game's own StreamingAssets catalogue is one.
     //
-    // WHAT THIS STILL ASSUMES is that an entry has a DirectoryInfo, because LevelsCache below it
-    // does: the metadata loaders take a directory. That is the seam an Addressables source has to
-    // widen, and it is deliberately left as a skip rather than a throw so a source that produces
-    // addresses can be registered before the loaders can read them.
+    // THE SEAM THIS FILE USED TO NAME IS CLOSED. An entry that had no DirectoryInfo was skipped here,
+    // because everything below took a directory; it now carries a LevelLocation, which a folder and a
+    // URI both answer, and the skip is gone. Nothing here knows which kind it just registered.
 
     /// <summary>
     /// Walks every registered <see cref="ILevelSource"/> and registers what it finds with the cache.
@@ -36,6 +35,16 @@ namespace BH.Services.Root.Services
             _levelsCache = levelsCache;
             _sources = sources;
         }
+
+        // THE SOURCES THIS ACTUALLY SCANS, published because asking the container for them a second
+        // time does not give the same answer. VContainer resolves IReadOnlyList<T> both as a
+        // registered instance AND as "every T registered in this scope"; a CHILD scope taking the
+        // second reading finds no ILevelSource of its own and gets an empty list. This service is
+        // built in the root scope, so its own list is the real one - and a browser filtering by
+        // source has to filter by what was walked, not by what a second resolve happened to return.
+
+        /// <summary> The sources walked by <see cref="Fetch"/>, in composition order. </summary>
+        public IReadOnlyList<ILevelSource> Sources => _sources;
 
         /// <summary> The writable source, i.e. where a new level is created. Null when a build ships
         /// with none, which no build does today. </summary>
@@ -65,10 +74,13 @@ namespace BH.Services.Root.Services
             foreach (var entry in _entries)
             {
                 if (token.IsCancellationRequested) return;
-                if (!entry.IsDirectory) continue;
 
-                await _levelsCache.RegisterLoad(entry.Directory, entry.SourceId, token);
+                await _levelsCache.RegisterLoad(entry.Location, entry.SourceId, token);
             }
+
+            // Covers last, so the browser draws every title, author and badge before the first image
+            // is decoded rather than after the last one.
+            await _levelsCache.LoadLogos(token);
         }
 
         /// <summary> The source every build has: the player's own folder, created on first run. </summary>

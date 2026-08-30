@@ -31,7 +31,24 @@ namespace BH.Services.Shared.Search.Views
         public const string CurrentUssClassName = "search-cell--current";
 
         private readonly Label _title;
+        // WHERE THE ROW CAME FROM, as a chip at the head of the meta line. The level browser is
+        // what needs it - a list mixing the player's own levels with the ones the game ships has to
+        // say which is which on the ROW, not only in the filter that let it through - and it is
+        // empty everywhere else, which costs an unset label.
+        private readonly Label _tag;
+
         private readonly Label _type;
+
+        // The two parents those move between, per layout - see the title row's own comment.
+        private readonly VisualElement _titleRow;
+        private VisualElement _meta;
+
+        // OPT-IN, because this cell has two callers with opposite needs. The level browser wants its
+        // three facts - progress, length, source - pinned to the end of the NAME, where a wide row
+        // has the room and they line up down the list. The editor's own search wants its action label
+        // where it has always been, at the end of the ROW, because there it reads as "what pressing
+        // this does" rather than as a property of the thing named.
+        private bool _pinFactsToTitle;
         private readonly Label _subtitle;
         private readonly Label _badge;
         private readonly Label _action;
@@ -54,21 +71,36 @@ namespace BH.Services.Shared.Search.Views
             text.AddToClassList("search-cell__text");
             Add(text);
 
-            // Row one: the name.
+            // Row one: the name, and - in the LIST layout - whatever belongs beside it on the far
+            // right. A row is wide and its second line is the description; the two facts that decide
+            // whether a row is even worth reading (where it came from, how long it is) read better
+            // pinned to the end of the name than buried in front of that description. In the GRID
+            // layout there is no room for either beside a 180px title, so SetLayout moves them back
+            // down to the meta line.
+            _titleRow = new VisualElement { pickingMode = PickingMode.Ignore };
+            _titleRow.AddToClassList("search-cell__title-row");
+            text.Add(_titleRow);
+
             _title = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
             _title.AddToClassList("text1");
             _title.AddToClassList("search-cell__title");
-            text.Add(_title);
+            _titleRow.Add(_title);
 
             // Row two: type, id, origin - everything that tells two similar names apart.
             var meta = new VisualElement { pickingMode = PickingMode.Ignore };
             meta.AddToClassList("search-cell__meta");
             text.Add(meta);
+            _meta = meta;
 
             _type = new Label { pickingMode = PickingMode.Ignore };
             _type.AddToClassList("text1");
             _type.AddToClassList("search-cell__type");
             meta.Add(_type);
+
+            _tag = new Label { pickingMode = PickingMode.Ignore };
+            _tag.AddToClassList("text1");
+            _tag.AddToClassList("search-cell__tag");
+            meta.Add(_tag);
 
             _subtitle = new Label { pickingMode = PickingMode.Ignore };
             _subtitle.AddToClassList("text1");
@@ -101,10 +133,37 @@ namespace BH.Services.Shared.Search.Views
             Add(Button);
         }
 
+        /// <summary> Pins progress, length and source to the end of the title row instead of leaving
+        /// them on the meta line and the row's end. The level browser's arrangement. </summary>
+        public void PinFactsToTitle(bool pin) => _pinFactsToTitle = pin;
+
         /// <summary> Switches between the grid and list arrangements. </summary>
         public void SetLayout(SearchCellLayout layout)
         {
-            EnableInClassList(GridUssClassName, layout == SearchCellLayout.Grid);
+            var grid = layout == SearchCellLayout.Grid;
+            var host = grid || !_pinFactsToTitle ? _meta : _titleRow;
+
+            // Re-parented rather than duplicated: one label per fact, so nothing can show two
+            // different answers, and the move is a no-op when the layout has not actually changed.
+            if (_tag.parent != host)
+            {
+                if (host == _meta)
+                {
+                    _meta.Insert(0, _tag);
+                    _meta.Insert(0, _type);
+                    Add(_action);
+                }
+                else
+                {
+                    // Progress first, then the length, then the source - left to right, in the order
+                    // a row is scanned once the name has been read.
+                    _titleRow.Add(_action);
+                    _titleRow.Add(_type);
+                    _titleRow.Add(_tag);
+                }
+            }
+
+            EnableInClassList(GridUssClassName, grid);
             EnableInClassList(ListUssClassName, layout == SearchCellLayout.List);
         }
 
@@ -113,6 +172,9 @@ namespace BH.Services.Shared.Search.Views
             => _title.text = SearchHighlight.Build(title, ranges);
 
         /// <summary> What KIND of thing this is - "Shape", "Theme", "Command". </summary>
+        /// <summary> A short chip saying where this row came from. Null hides it. </summary>
+        public void SetTag(string tag) => Assign(_tag, tag);
+
         public void SetType(string type) => Assign(_type, type);
 
         /// <summary> The identifying detail - an id, a frame range, a tempo. </summary>

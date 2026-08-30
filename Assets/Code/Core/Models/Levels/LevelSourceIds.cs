@@ -16,12 +16,13 @@ namespace BH.Core.Models.Levels
         /// <summary> A store's subscribed-content folder, supplied by the build spec. </summary>
         public const string Workshop = "workshop";
 
-        // TODO Addressables. The interface is already shaped for it - a source yields entries, not
-        // directories, and LevelSourceEntry carries an Address for exactly this case - but nothing
-        // implements ILevelSource over Addressables yet, and the loaders below LevelsCache still
-        // assume a DirectoryInfo. Both halves have to land together.
+        // NOT Addressables, and that was decided rather than deferred: a level is always a folder of
+        // files, and a key into a Unity content catalogue is the one location a level can name that
+        // no other tool can open - which contradicts what the open SDK exists for. ResourceUriType
+        // .AddressableKey is gone from the format entirely. StreamingAssetsLevelSource is what
+        // implements this id; docs/issues/BUILTIN_LEVELS_HISTORY.md is the record.
 
-        /// <summary> Levels the game itself ships, read through Addressables. Not implemented. </summary>
+        /// <summary> Levels the game itself ships, read out of StreamingAssets. </summary>
         public const string Builtin = "builtin";
     }
 }

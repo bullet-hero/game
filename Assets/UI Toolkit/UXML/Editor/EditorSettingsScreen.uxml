@@ -202,5 +202,15 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement class="safe-area-bleed copy-level" name="copy-level">
+            <ui:VisualElement name="window" class="background bg1 copy-level-window">
+                <ui:Label text="Copy this level?" name="copy-level-title" class="text1 runtime-text copy-level-title"/>
+                <ui:VisualElement class="copy-level-buttons">
+                    <ui:Button text="Copy and open" name="copy-level-copy-open" class="btn1 runtime-text copy-level-btn"/>
+                    <ui:Button text="Copy only" name="copy-level-copy" class="btn1 runtime-text copy-level-btn"/>
+                    <ui:Button text="Cancel" name="copy-level-cancel" class="btn1 runtime-text copy-level-btn"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

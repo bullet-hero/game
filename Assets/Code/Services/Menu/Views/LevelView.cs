@@ -1,9 +1,12 @@
+using System;
 using System.Globalization;
+using System.IO;
 using System.Text;
 using BH.SDK.Models;
 using BH.SDK.Models.Statistics;
 using BH.Core.Services;
 using BH.Core.Extensions;
+using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
@@ -50,6 +53,7 @@ namespace BH.Services.Menu.Views
         // holds the full list with each author's url - what it is bad at is being read while a
         // player decides whether to play, which is a glance rather than a click.
         private readonly Label _authorsLine;
+        private readonly Label _identityLine;
 
         private LevelPlayerInfo _playerInfo;
         private readonly PlayerLifeOptionsView _lifeOptionsView;
@@ -70,12 +74,14 @@ namespace BH.Services.Menu.Views
 
         private readonly ILocalizedText _text;
         private readonly StatisticsService _statistics;
+        private readonly LevelsCache _levelsCache;
 
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
             LocalizationService localization, ILocalizedText text, StatisticsService statistics,
-            VisualElement root) : base(root)
+            LevelsCache levelsCache, VisualElement root) : base(root)
         {
+            _levelsCache = levelsCache;
             _statistics = statistics;
             _text = text;
             _localization = localization;
@@ -95,6 +101,7 @@ namespace BH.Services.Menu.Views
             _ageRating = Root.Q<Label>("age-rating");
             _contentDescriptors = Root.Q<Label>("content-descriptors");
             _authorsLine = Root.Q<Label>("authors-line");
+            _identityLine = Root.Q<Label>("identity-line");
 
             _lifeOptionsView = new PlayerLifeOptionsView(_playerInfo.LifeCount, root.Q("life-options"));
             _speedOptionsView = new PlayerSpeedOptionsView(_playerInfo.Speed, root.Q("speed-options"));
@@ -235,6 +242,7 @@ namespace BH.Services.Menu.Views
                 LicensingDisplayUtils.GetAgeRatingLabel(meta.LevelAgeRating));
             _contentDescriptors.text = LicensingDisplayUtils.GetDescriptorsSummary(meta.LevelContentDescriptors);
             _authorsLine.text = BuildAuthorsLine(meta);
+            _identityLine.text = BuildIdentityLine(_gameData.MetaInfo);
 
             _playerInfo = LevelPlayerInfo.Default;
             _lifeOptionsView.Initialize();
@@ -258,6 +266,7 @@ namespace BH.Services.Menu.Views
             _ageRating.text = null;
             _contentDescriptors.text = null;
             _authorsLine.text = null;
+            _identityLine.text = null;
 
             _lifeOptionsView.Dispose();
             _speedOptionsView.Dispose();
@@ -283,6 +292,40 @@ namespace BH.Services.Menu.Views
         // are IString - they resolve through the same localization service every other level
         // string does. An empty list produces an empty line rather than a placeholder: a level
         // with no authors credited should show nothing, not the word "none".
+        // WHICH LEVEL THIS ACTUALLY IS, in one line: the source it was found through, the LevelId
+        // its statistics are filed under, and the folder holding it when that folder is not simply
+        // the id. Those three are what separate a builtin level from the copy somebody made of it -
+        // the copy shares its name, its cover, its authors and its rating, and differs in all three
+        // of these.
+        //
+        // The FOLDER is included only when it says something the id does not. A level in
+        // persistentData lives in a folder NAMED by its id, so printing both would be the same guid
+        // twice; a builtin level lives in a folder named by a slug, and a workshop one will live in
+        // a folder named by whatever the store calls it. That is the case worth showing.
+        private string BuildIdentityLine(in LevelMetaInfo info)
+        {
+            if (info.IsNotValid()) return string.Empty;
+
+            var builder = new StringBuilder();
+
+            var sourceId = _levelsCache.SourceOf(info);
+            if (!string.IsNullOrEmpty(sourceId))
+                builder.Append(_text.GetOr("root_level-source_" + sourceId, sourceId)).Append(" · ");
+
+            var levelId = info.Meta.LevelId.value.ToString();
+            builder.Append(levelId);
+
+            var folder = info.LevelDirectory?.Name;
+            if (string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(info.BaseLocation))
+                folder = Path.GetFileName(info.BaseLocation.TrimEnd('/', '\\'));
+
+            if (!string.IsNullOrEmpty(folder)
+                && !string.Equals(folder, levelId, StringComparison.OrdinalIgnoreCase))
+                builder.Append(" · ").Append(folder);
+
+            return builder.ToString();
+        }
+
         private string BuildAuthorsLine(LevelMeta meta)
         {
             if (meta?.LevelAuthors == null || meta.LevelAuthors.Count == 0) return string.Empty;

@@ -222,9 +222,9 @@ namespace BH.Services.GameEditor.Services
         //
         // Only local files are hashed. A DirectUrl resource has no bytes on this machine to read,
         // and downloading it a second time purely to digest it would double the import's traffic for
-        // a value the record can gain later; an AddressableKey or StreamingAssets resource is the
-        // game's own content, which needs no UGC paperwork. All three simply produce no hash, and a
-        // record without one is refused only by a profile that requires hashes.
+        // a value the record can gain later; a StreamingAssets resource is the game's own content,
+        // which needs no UGC paperwork. Both simply produce no hash, and a record without one is
+        // refused only by a profile that requires hashes.
         //
         // Hashing runs off the main thread: it reads a whole audio file, and a multi-megabyte track
         // read synchronously is a visible hitch right after the file picker closes.
@@ -266,8 +266,8 @@ namespace BH.Services.GameEditor.Services
                     return File.Exists(uri) ? uri : null;
 
                 case ResourceUriType.LevelPath:
-                    var levelDirectory = PathUtils.GetPath(BasePathType.PersistentData,
-                        FileNames.LevelDirectory, _gameData.ResourceContext.IdentifierDirectory);
+                    var levelDirectory = _gameData.ResourceContext.LevelBase;
+                    if (string.IsNullOrEmpty(levelDirectory)) return null;
                     var path = Path.Combine(levelDirectory, uri);
                     return File.Exists(path) ? path : null;
 
@@ -285,8 +285,11 @@ namespace BH.Services.GameEditor.Services
         {
             if (uriType != ResourceUriType.LevelPath) return uri;
 
-            var levelDirectory = Path.GetFullPath(PathUtils.GetPath(BasePathType.PersistentData,
-                FileNames.LevelDirectory, _gameData.ResourceContext.IdentifierDirectory));
+            // ResourceContext carries the level's resolved base now, so this no longer rebuilds
+            // persistentData/levels/<folder name> for itself. It stays a plain path rather than
+            // going through CombineUri because this service only ever runs on an open, EDITABLE
+            // level - one the editor could not have opened without a real folder behind it.
+            var levelDirectory = Path.GetFullPath(_gameData.ResourceContext.LevelBase);
             var sourcePath = Path.GetFullPath(uri);
 
             if (sourcePath.StartsWith(levelDirectory, StringComparison.OrdinalIgnoreCase))

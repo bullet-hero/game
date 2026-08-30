@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Diagnostics;
 using BH.Core.Models;
+using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.GamePlayer.Models;
 using BH.SDK.Models.Enums.Settings;
@@ -136,7 +137,8 @@ namespace BH.Services.Game.Tests
             Application.targetFrameRate = -1;
 
             var meta = default(LevelMetaInfo);
-            yield return loader.LoadMetaInfo(staged).ToCoroutine(loaded => meta = loaded);
+            yield return loader.LoadMetaInfo(LevelLocation.OfDirectory(staged))
+                .ToCoroutine(loaded => meta = loaded);
             Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
             gameData.SetMeta(meta);
             gameData.SetPlayerInfo(new LevelPlayerInfo(false, BotKind.Reflex, 3, 1f, 1234,

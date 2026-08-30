@@ -12290,6 +12290,38 @@ MonoBehaviour:
       being played, not merely connected'
     m_Metadata:
       m_Items: []
+  - m_Id: 26705490229583872
+    m_Localized: '"{0}" is a built-in level and cannot be edited. Copy it into your
+      own levels?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555392
+    m_Localized: Copy and open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555393
+    m_Localized: Copy only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555394
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555395
+    m_Localized: '{0} (copy)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26705490250555396
+    m_Localized: '{0} (copy {1})'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26721034932576256
+    m_Localized: 'Which level this actually is: the source it was found in, the id
+      its statistics are filed under, and the folder holding it when that folder
+      is not named by the id. A built-in level and a copy you made of it share every
+      other fact on this screen and differ in these'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

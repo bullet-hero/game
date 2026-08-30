@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using BH.Core.Models;
+using BH.Core.Models.Levels;
 using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.SDK.Models;
@@ -64,26 +65,72 @@ namespace BH.Core.Services
             _textureSettings = textureSettings;
         }
 
-        public async UniTask<LevelMetaInfo> LoadMetaInfo(DirectoryInfo levelDirectory, CancellationToken token = new())
+        // A LOCATION RATHER THAN A DIRECTORY, because a level the game ships has no folder to pass.
+        // The two halves that differ are the read (probe the folder, or ask for a stated format over
+        // a URI) and the protection probe; everything after them - the logo, the struct - is shared,
+        // and resolves against the location's base either way.
+        // THE LOGO IS OPTIONAL, and that is what lets a browser draw its text before its art: a scan
+        // is one metadata read per level plus one IMAGE DECODE per level, and the second is by far
+        // the larger half. `LoadLogo` is the other side of it - the caller reads every level's
+        // metadata first, then fills the covers in.
+        public async UniTask<LevelMetaInfo> LoadMetaInfo(LevelLocation location,
+            CancellationToken token = new(), bool loadLogo = true)
         {
-            var (meta, metaFormat) =
-                await _fileLoader.LoadEnvelope<LevelMeta>(levelDirectory, FileNames.MetadataFileBaseName, token);
+            if (location.IsNotValid()) return default;
+
+            LevelMeta meta;
+            SerializationType metaFormat;
+
+            if (location.IsDirectory)
+            {
+                (meta, metaFormat) = await _fileLoader.LoadEnvelope<LevelMeta>(
+                    location.Directory, FileNames.MetadataFileBaseName, token);
+            }
+            else
+            {
+                metaFormat = location.MetaFormat;
+                meta = await _fileLoader.LoadEnvelopeUri<LevelMeta>(
+                    location.BaseLocation, FileNames.MetadataFileBaseName, metaFormat, token);
+            }
+
             if (meta == null) return default;
 
-            var resourceId = await _resourceManager.Load(meta.LevelLogo.Uri,
-                meta.LevelLogo.UriType, ResourceType.Texture, ResourceUtils.CreateContext(levelDirectory, _textureSettings), token);
+            var resourceId = ResourceId.Null;
+            if (loadLogo)
+                resourceId = await _resourceManager.Load(meta.LevelLogo.Uri, meta.LevelLogo.UriType,
+                    ResourceType.Texture,
+                    ResourceUtils.CreateContext(location.BaseLocation, _textureSettings), token);
 
             // One file probe, during the scan that is already walking this folder: it is what lets a
-            // level card show a lock without decrypting - or even reading - the level itself.
-            var levelProtected = PathUtils.IsLevelProtected(levelDirectory);
+            // level card show a lock without decrypting - or even reading - the level itself. It is
+            // already null-safe, so a level with no folder simply comes back unprotected - which is
+            // also what the baker enforces, since nothing here could ask for a passphrase.
+            var levelProtected = PathUtils.IsLevelProtected(location.Directory);
 
-            if (resourceId == ResourceId.Null)
-                return new LevelMetaInfo(levelDirectory, meta, metaFormat: metaFormat,
-                    levelProtected: levelProtected);
+            var logo = resourceId == ResourceId.Null ? null : _resourceManager.GetTexture(resourceId);
 
-            var logo = _resourceManager.GetTexture(resourceId);
-            return new LevelMetaInfo(levelDirectory, meta, logo, resourceId, metaFormat: metaFormat,
-                levelProtected: levelProtected);
+            if (location.IsDirectory)
+                return new LevelMetaInfo(location.Directory, meta, logo, resourceId,
+                    location.LevelFormat, metaFormat, levelProtected);
+
+            return new LevelMetaInfo(location.BaseLocation, meta, logo, resourceId,
+                location.LevelFormat, metaFormat);
+        }
+
+        /// <summary> Loads the cover of a level whose metadata is already read, returning the same
+        /// info with it attached. Resolves against the level's own base, so a level shipped inside
+        /// the build finds its cover exactly as a folder-backed one does. </summary>
+        public async UniTask<LevelMetaInfo> LoadLogo(LevelMetaInfo metaInfo, CancellationToken token = new())
+        {
+            if (metaInfo.IsNotValid() || metaInfo.LogoResourceId != ResourceId.Null) return metaInfo;
+
+            var resourceId = await _resourceManager.Load(metaInfo.Meta.LevelLogo.Uri,
+                metaInfo.Meta.LevelLogo.UriType, ResourceType.Texture,
+                ResourceUtils.CreateContext(metaInfo.BaseLocation, _textureSettings), token);
+
+            return resourceId == ResourceId.Null
+                ? metaInfo
+                : metaInfo.WithLogo(_resourceManager.GetTexture(resourceId), resourceId);
         }
 
         public void UnloadMetaInfo(LevelMetaInfo metaInfo)
@@ -96,11 +143,28 @@ namespace BH.Core.Services
         // libraries over a format tightening, and repairing it silently would rewrite content the
         // author never asked us to touch. The editor is where a level gets fixed, deliberately and
         // visibly; the player just needs to know what it is about to run.
-        public async UniTask<(Level Level, SerializationType Format)> LoadLevel(DirectoryInfo levelDirectory,
+        // TAKES THE META INFO, NOT A DIRECTORY, and that replacement rather than an overload beside
+        // it is the point: the one caller on the play path (GameEntryPoint) handed over
+        // MetaInfo.LevelDirectory, which is null for a level the game ships. Changing the signature
+        // is what turned that into a compile error instead of a launch that reads nothing.
+        public async UniTask<(Level Level, SerializationType Format)> LoadLevel(LevelMetaInfo metaInfo,
             CancellationToken token, LevelValidation validation = LevelValidation.Skip)
         {
-            var loaded = await LoadLevelProtected(levelDirectory, null, token, validation);
-            return (loaded.Value, loaded.Format);
+            if (metaInfo.LevelDirectory != null)
+            {
+                var loaded = await LoadLevelProtected(metaInfo.LevelDirectory, null, token, validation);
+                return (loaded.Value, loaded.Format);
+            }
+
+            using var session = _progress.Begin(LoadingStage.Reading);
+
+            var level = await _fileLoader.LoadEnvelopeUri<Level>(metaInfo.BaseLocation,
+                FileNames.LevelFileBaseName, metaInfo.LevelFormat, token);
+
+            if (level != null && validation == LevelValidation.Report)
+                await LogValidation(level, metaInfo.LevelDirectory, token);
+
+            return (level, metaInfo.LevelFormat);
         }
 
         // THE PASSPHRASE IS A PARAMETER, NOT A DEPENDENCY, and that is what keeps the session cache
@@ -116,6 +180,18 @@ namespace BH.Core.Services
             char[] passphrase, CancellationToken token,
             LevelValidation validation = LevelValidation.Report)
         {
+            // THIS PATH IS FOR A LEVEL ON DISK, and a level the game ships has no folder to read.
+            // Reaching here with one is a routing mistake upstream (the editor is supposed to offer
+            // a copy instead), so it reports rather than throwing - the stance every other refusal
+            // in this file takes, and the difference between a message and a stack trace across a
+            // loading screen.
+            if (levelDirectory == null)
+            {
+                BHLogger.LogError<LevelLoaderService>(
+                    "Can't read a level with no directory - it has to be copied first");
+                return ProtectedEnvelope<Level>.Failed(ProtectedLoadResult.NotFound);
+            }
+
             using var session = _progress.Begin(LoadingStage.Reading);
 
             var loaded = await _fileLoader.LoadEnvelopeProtected<Level>(

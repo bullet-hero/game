@@ -20,8 +20,24 @@ namespace BH.Services.GameEditor.Tests
 
         public IReadOnlyList<string> AvailableLanguages { get; set; } = new List<string>();
 
+        // Per-language entries live under "<language>/<key>", so a test can make one language
+        // answer and another miss - which is the branch the copy-name suffix cares about.
+        private readonly Dictionary<string, string> _perLanguage = new(StringComparer.Ordinal);
+
         public void Set(string key, string text) => _entries[key] = text;
+
+        public void Set(string languageCode, string key, string text)
+            => _perLanguage[languageCode + "/" + key] = text;
+
         public void ChangeLanguage() => _changed.OnNext(Unit.Default);
+
+        public bool TryGetInLanguage(string key, string languageCode, out string text)
+        {
+            text = null;
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(languageCode)) return false;
+            return _perLanguage.TryGetValue(languageCode + "/" + key, out text)
+                   && !string.IsNullOrEmpty(text);
+        }
 
         public bool TryGet(string key, out string text)
         {

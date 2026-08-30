@@ -8,6 +8,7 @@ using BH.Core.Services.Pools;
 using BH.GamePlayer;
 using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Warm;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Serialization;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
@@ -244,9 +245,18 @@ namespace BH.Services.Root
             // WHERE LEVELS ARE READ FROM, as a list rather than as a hard-coded folder. Every
             // build has the player's own directory; a store build adds its subscribed-content
             // folder through its BuildSpec, and this is the only place that composition happens.
-            // The list is registered as an instance because it is decided at boot from the spec
-            // and never changes afterwards.
-            builder.RegisterInstance<IReadOnlyList<ILevelSource>>(BuildLevelSources());
+            // REGISTERED AS A READY INSTANCE, and it has to be one rather than a factory. VContainer
+            // also resolves IReadOnlyList<T> as "every T registered here", and a CHILD scope building
+            // that collection finds no ILevelSource of its own - so a factory registered in the root
+            // was answered with an empty list in MenuScope and EditorScope. The symptom was precise
+            // and misleading: the browser still listed levels (LevelsExplorer resolves in this scope
+            // and got the real list) while its source filter row had nothing in it at all.
+            //
+            // The list is decided at boot from the spec and never changes afterwards, so an instance
+            // costs nothing; the one source that needs the player's fetch timeout takes it from the
+            // settings object this scope already holds.
+            builder.RegisterInstance<IReadOnlyList<ILevelSource>>(
+                BuildLevelSources(gameData.Settings.General));
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
@@ -329,9 +339,16 @@ namespace BH.Services.Root
         // rather than dropped silently or thrown on: an unimplemented kind is a spec authored
         // ahead of the code, which is a legitimate state to be in during development, and a
         // build that refused to boot over it would be worse than one that lists fewer levels.
-        private List<ILevelSource> BuildLevelSources()
+        private List<ILevelSource> BuildLevelSources(GeneralSettings generalSettings)
         {
             var sources = new List<ILevelSource> { LevelsExplorer.CreateLocalSource() };
+
+            // AFTER the local one, and the order is the browser's: a player is looking for their own
+            // work first, and what the game handed them second. It is registered unconditionally -
+            // a build that ships no levels has no index.json, which the source reads as an empty
+            // catalogue rather than as a fault, and the browser hides the chips at one source.
+            sources.Add(new StreamingAssetsLevelSource(generalSettings));
+
             if (_buildSpec == null) return sources;
 
             foreach (var asset in _buildSpec.LevelSources)

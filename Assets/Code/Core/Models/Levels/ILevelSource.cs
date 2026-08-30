@@ -7,14 +7,14 @@ namespace BH.Core.Models.Levels
     // WHERE LEVELS COME FROM, as a plug rather than as a path. There was one source and it was a
     // hard-coded folder: LevelsExplorer built a one-element list in its constructor and walked it.
     // That is not enough for two reasons that arrived together - a Steam build has to read the
-    // workshop folder as well as the player's own, and levels the game itself ships have to come out
-    // of Addressables, which is not a folder at all.
+    // workshop folder as well as the player's own, and levels the game itself ships come out of
+    // StreamingAssets, which on Android is not a folder at all but a set of zip entries.
     //
     // SO THE ABSTRACTION IS "A SOURCE YIELDS ENTRIES", NOT "A SOURCE IS A DIRECTORY". A directory is
-    // one implementation of that and today it is the only one, but the browser above never learns
-    // which kind it is listing - it gets LevelSourceEntry values and a source id to filter and label
-    // by. Making the interface directory-shaped would have meant rewriting every consumer the day
-    // Addressables landed, which is exactly the day it must not be rewritten.
+    // one implementation of that and StreamingAssetsLevelSource is the other, but the browser above
+    // never learns which kind it is listing - it gets LevelSourceEntry values and a source id to
+    // filter and label by. Making the interface directory-shaped would have meant rewriting every
+    // consumer the day the second kind landed, which is exactly the day it must not be rewritten.
     //
     // COLLECTION IS ASYNC AND CANCELLABLE because it already needs to be: the folder walk awaits a
     // metadata load per level, and a browser closed mid-scan must stop scanning. It also means an

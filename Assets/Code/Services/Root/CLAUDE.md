@@ -440,10 +440,15 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
     and a build exits the process. It is the only moment a synchronous write is both possible and
     necessary, which is what `FileLoaderService.SaveBlocking` exists for.
 - `Services/LevelsCache.cs` / `Services/LevelsExplorer.cs` — level browser data source pair.
-  `LevelsExplorer.Fetch` walks `PathUtils.GetLevelDirectoryInfo()` (currently a single directory)
-  and calls `LevelsCache.RegisterLoad` per subdirectory; `LevelsCache` dedupes by directory path,
-  caches `LevelMetaInfo` per level, and exposes `List` + `EntriesUpdated` (UniRx `Subject<Unit>`) for
-  UI to rebuild off. `Clear(metaInfo)` is the special case used right after loading a level into the
+  `LevelsExplorer.Fetch` walks every registered `ILevelSource` and calls `LevelsCache.RegisterLoad`
+  per entry - a folder for the player's own levels, an address for the ones the game ships.
+  `LevelsCache` keys on the level's RESOLVED BASE (a folder's full path, or the URI a builtin level
+  hangs off), caches `LevelMetaInfo` per level, and exposes `List` + `EntriesUpdated` (UniRx
+  `Subject<Unit>`) for UI to rebuild off. **That key is also the dedup, and it did not work before**:
+  one folder reached through two configured sources was loaded once and then LISTED TWICE, because a
+  cache hit fell through to the same `_list.Add` a miss did. It returns early now, which also settles
+  which source owns a shared folder - the FIRST that offered it, matching the order `RootScope`
+  composes them in. `Clear(metaInfo)` is the special case used right after loading a level into the
   editor: it keeps only that one entry cached (so re-opening the level browser doesn't need to
   re-scan disk) while unloading every other cached entry's resources.
 - `Services/SettingsApplier.cs` — the only consumer of `GameData.OnSettingsChanged` for

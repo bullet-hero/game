@@ -169,6 +169,33 @@
     opacity: 0.85;
 }
 
+/* The identification line. Smaller and quieter than the authors line above it - it is reference
+   rather than presentation, read when something has to be matched against a report or a folder -
+   and it ellipsizes for the same reason: a guid plus a folder name is longer than the column. */
+.level-identity-line {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-bottom: 4px;
+    opacity: 0.6;
+}
+
+/* THE HINT BUTTON SITS AT THE COLUMN'S EDGE, not after the text. A label that grows only to fit its
+   own content leaves the button wherever that content ended, so the three `?` down this panel landed
+   at three different x positions - and a control whose place moves with the sentence beside it reads
+   as part of the sentence. `margin-left: auto` pins it to the end of the row whatever the text did.
+
+   Written for every row here rather than for this one: the authors and rating rows have the same
+   shape and the same defect, and one rule is what keeps the three aligned with each other. */
+.level-hero-row > .hint-btn--field {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
 .level-description {
     flex-grow: 1;
     flex-shrink: 1;

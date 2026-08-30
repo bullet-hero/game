@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using BH.Core.Models;
 using BH.Core.Services;
@@ -11,6 +12,7 @@ using BH.Services.Shared.Search.Views;
 using BH.Services.Shared.Statistics;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
+using BH.Shared.Logging;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -46,16 +48,6 @@ namespace BH.Services.Shared.Levels
     /// </summary>
     public sealed class LevelBrowserView : IDisposable
     {
-        /// <summary> How long a level runs, coarsely. <see cref="Unknown"/> is a level whose
-        /// metadata predates the duration field, and is never hidden by the other three. </summary>
-        public enum DurationBucket : byte
-        {
-            Unknown = 0,
-            Short = 1,
-            Medium = 2,
-            Long = 3,
-        }
-
         /// <summary> A glyph rather than a word: metadata is never encrypted, so a protected level's
         /// card is complete either way and this only says which one will ask for something. </summary>
         private const string LockGlyph = "🔒";
@@ -67,13 +59,11 @@ namespace BH.Services.Shared.Levels
         private const string ClearedGlyph = "✓";
 
         private const string SourceKeyPrefix = "root_level-source_";
-        private const string DurationKeyPrefix = "root_level-duration_";
 
-        // The two boundaries between short, medium and long, in seconds. Round numbers a player
-        // would recognise rather than percentiles of what happens to be installed - a bucket that
-        // moves when a folder gains a level is not a filter anyone can learn.
-        private const float ShortSeconds = 120f;
-        private const float LongSeconds = 300f;
+        // THE SOURCE A BUILD ALWAYS HAS, and the one chip that starts ON. Every other source starts
+        // muted, which is what makes the browser open on the player's own work rather than on a list
+        // their levels are mixed into - see BuildSourceChips.
+        private const string DefaultSourceId = "local";
 
         private readonly ILocalizedText _text;
         private readonly LocalizationService _localization;
@@ -82,7 +72,6 @@ namespace BH.Services.Shared.Levels
         private readonly TextField _search;
         private readonly VisualElement _sourceChips;
         private readonly VisualElement _tagChips;
-        private readonly VisualElement _durationChips;
         private readonly Button _layoutToggle;
         private readonly ScrollView _grid;
         private readonly Label _empty;
@@ -91,15 +80,18 @@ namespace BH.Services.Shared.Levels
         private readonly List<LevelMetaInfo> _results = new();
         private readonly HashSet<string> _mutedSources = new();
         private readonly HashSet<string> _mutedTags = new();
-        private readonly HashSet<DurationBucket> _mutedDurations = new();
 
         private readonly Dictionary<string, Button> _sourceButtons = new();
         private readonly Dictionary<string, Button> _tagButtons = new();
-        private readonly Dictionary<DurationBucket, Button> _durationButtons = new();
         private readonly Subject<LevelMetaInfo> _chosen = new();
 
         private SearchCellLayout _layout = SearchCellLayout.List;
         private string _query = string.Empty;
+
+        // Held from the last Refresh so a CELL can say which source it came from, not only the chip
+        // row that let it through. A row is what a player reads before deciding to press it, and on
+        // a list showing two sources at once "can I edit this" is decided by exactly this fact.
+        private Func<LevelMetaInfo, string> _sourceOf;
 
         // OPTIONAL, AND THE ABSENCE OF IT IS THE FEATURE. Both the menu and the editor host this one
         // browser; only the menu hands it a progress source. With none, no badge is drawn and no
@@ -126,7 +118,6 @@ namespace BH.Services.Shared.Levels
             _grid = root.Q<ScrollView>("browser-results");
             _empty = root.Q<Label>("browser-empty");
             _tagChips = root.Q<VisualElement>("browser-tags");
-            _durationChips = root.Q<VisualElement>("browser-durations");
             LeadingSlot = root.Q<VisualElement>("browser-leading");
         }
 
@@ -157,7 +148,6 @@ namespace BH.Services.Shared.Levels
             _layoutToggle.SubscribeCallback<ClickEvent>(_ => ToggleLayout()).AddTo(disposables);
 
             BuildSourceChips(sourceIds);
-            BuildDurationChips();
 
             return disposables;
         }
@@ -170,6 +160,7 @@ namespace BH.Services.Shared.Levels
         /// <summary> Redraws from the given levels, applying the current query and filters. </summary>
         public void Refresh(IReadOnlyList<LevelMetaInfo> levels, Func<LevelMetaInfo, string> sourceOf)
         {
+            _sourceOf = sourceOf;
             _results.Clear();
             BuildTagChips(levels);
 
@@ -180,7 +171,6 @@ namespace BH.Services.Shared.Levels
             {
                 if (!info.IsValid()) continue;
                 if (_mutedSources.Contains(sourceOf(info) ?? string.Empty)) continue;
-                if (_mutedDurations.Contains(BucketOf(info.Meta.LevelDuration))) continue;
                 if (IsMutedByTags(info)) continue;
 
                 var title = _localization.Resolve(info.Meta.LevelName);
@@ -251,10 +241,15 @@ namespace BH.Services.Shared.Levels
                 ? _localization.Resolve(info.Meta.LevelDescription)
                 : null);
 
+            cell.SetTag(DescribeSource(info));
+
+            // LENGTH AND RATING SHARE THE TYPE SLOT, in that order: both are one short token, both
+            // answer "what am I about to start", and a cell 180px wide in grid layout has room for
+            // one line of them rather than two. Either may be absent - an unrated level, or one
+            // whose metadata predates the duration field - and the separator goes with it.
             var rating = info.Meta.LevelAgeRating;
-            cell.SetType(rating == AgeRating.Unrated
-                ? null
-                : LicensingDisplayUtils.GetAgeRatingLabel(rating));
+            cell.SetType(Join(FormatDuration(info.Meta.LevelDuration),
+                rating == AgeRating.Unrated ? null : LicensingDisplayUtils.GetAgeRatingLabel(rating)));
 
             cell.SetBadge(info.LevelProtected ? LockGlyph : null);
 
@@ -265,6 +260,31 @@ namespace BH.Services.Shared.Levels
             cell.SetActionLabel(DescribeProgress(info));
 
             cell.Preview.SetImage(info.Logo);
+        }
+
+        // ON AND OFF ARE BOTH MARKED, rather than only the muted half. The shared `.search-filter`
+        // class is authored at opacity 0.55 - it looks switched off on its own - so a chip that is
+        // actually on has to say so, and the two classes together mean the state can never be read
+        // off the absence of a mark.
+        private static void ApplyChipState(Button chip, bool on)
+        {
+            chip.EnableInClassList("browser-filter--on", on);
+            chip.EnableInClassList("browser-filter--off", !on);
+        }
+
+        /// <summary> The source's own name, as the chip row shows it. Null when unattributed. </summary>
+        private string DescribeSource(in LevelMetaInfo info)
+        {
+            var id = _sourceOf?.Invoke(info);
+            return string.IsNullOrEmpty(id) ? null : _text.GetOr(SourceKeyPrefix + id, id);
+        }
+
+        private static string Join(string left, string right)
+        {
+            if (string.IsNullOrEmpty(left)) return right;
+            if (string.IsNullOrEmpty(right)) return left;
+
+            return left + " · " + right;
         }
 
         /// <summary> Where the badges come from, or null for a host that shows none. </summary>
@@ -288,6 +308,10 @@ namespace BH.Services.Shared.Levels
             {
                 var cell = new SearchCell();
                 var index = _cells.Count;
+
+                // Progress, length and source belong to the LEVEL, so they read at the end of its
+                // name rather than scattered down the row - see SearchCell.PinFactsToTitle.
+                cell.PinFactsToTitle(true);
 
                 cell.RegisterCallback<ClickEvent>(_ => Choose(index));
                 _cells.Add(cell);
@@ -337,13 +361,32 @@ namespace BH.Services.Shared.Levels
             return true;
         }
 
-        /// <summary> Which bucket a duration falls in. 0 is unknown, never "instant". </summary>
-        public static DurationBucket BucketOf(float seconds)
+        // HOW LONG THE LEVEL RUNS, as the clock a player reads rather than as a bucket they have to
+        // learn. Three coarse buckets used to be a FILTER here and are gone: "short" and "long" are
+        // relative to a library nobody has the same copy of, and the number itself is both shorter
+        // to read and exact.
+        //
+        // FLOORED, never rounded: a level of 119.9 seconds reads 1:59, and showing 2:00 for a level
+        // that ends before it would be wrong in the one direction a player notices. Hours appear
+        // only when there are any.
+
+        /// <summary> A level's length as m:ss, or h:mm:ss past an hour. Null when unknown. </summary>
+        public static string FormatDuration(float seconds)
         {
-            if (seconds <= 0f) return DurationBucket.Unknown;
-            if (seconds < ShortSeconds) return DurationBucket.Short;
-            if (seconds <= LongSeconds) return DurationBucket.Medium;
-            return DurationBucket.Long;
+            if (seconds <= 0f || float.IsNaN(seconds) || float.IsInfinity(seconds)) return null;
+
+            var total = (int)Math.Floor(seconds);
+            var minutes = total / 60;
+            var remainder = total % 60;
+
+            if (minutes < 60)
+                return minutes.ToString(CultureInfo.InvariantCulture) + ":" +
+                       remainder.ToString("00", CultureInfo.InvariantCulture);
+
+            var hours = minutes / 60;
+            return hours.ToString(CultureInfo.InvariantCulture) + ":" +
+                   (minutes % 60).ToString("00", CultureInfo.InvariantCulture) + ":" +
+                   remainder.ToString("00", CultureInfo.InvariantCulture);
         }
 
         private void OnSearchChanged(ChangeEvent<string> e)
@@ -373,14 +416,31 @@ namespace BH.Services.Shared.Levels
         // A chip per source that actually exists, and none at all when there is only one - the same
         // rule SearchFilterBar keeps, and the reason a single-source build shows no filter row rather
         // than one chip that can only be on.
+        //
+        // ONLY THE PLAYER'S OWN SOURCE STARTS ON. A browser opening on every source at once mixes
+        // the levels somebody made with the ones the game shipped, and the list a player came to
+        // this screen for is the first of those - so the rest start muted and are one press away.
+        // Turning them all on is what "show everything together" is, and it is the player's press
+        // rather than the default.
         private void BuildSourceChips(IReadOnlyList<string> sourceIds)
         {
             _sourceChips.Clear();
             _sourceButtons.Clear();
             _mutedSources.Clear();
 
-            if (sourceIds == null || sourceIds.Count < 2)
+            // SHOWN FOR ONE SOURCE TOO, unlike the editor's own filter bars. Their rule - hide a
+            // group of fewer than two chips - is right for a filter that only ever narrows a list
+            // somebody is already looking at. Here the chip is also the ANSWER to "where do these
+            // levels come from", and a build that ships levels has two sources whether or not both
+            // are switched on, so hiding the row left the browser unable to say what it was showing.
+            if (sourceIds == null || sourceIds.Count == 0)
             {
+                // A browser with no sources lists nothing and can say nothing about what it lists,
+                // so this is a broken composition rather than an empty folder - and it is worth one
+                // line, because the two look identical on screen.
+                BHLogger.LogWarning<LevelBrowserView>(
+                    "The level browser was given no sources, so it can draw no source filters");
+
                 _sourceChips.style.display = DisplayStyle.None;
                 return;
             }
@@ -398,7 +458,16 @@ namespace BH.Services.Shared.Levels
 
                 _sourceButtons[id] = chip;
                 _sourceChips.Add(chip);
+
+                if (id != DefaultSourceId) _mutedSources.Add(id);
             }
+
+            // A build with no local source at all (none ships, but nothing here may assume it) would
+            // otherwise open with every chip muted and an empty list.
+            if (_mutedSources.Count >= _sourceButtons.Count) _mutedSources.Clear();
+
+            foreach (var pair in _sourceButtons)
+                ApplyChipState(pair.Value, !_mutedSources.Contains(pair.Key));
         }
 
         // Two states, not three: a source is listed or it is not. The editor's tag chips are
@@ -466,58 +535,7 @@ namespace BH.Services.Shared.Levels
         private void ApplyTagChipStates()
         {
             foreach (var pair in _tagButtons)
-                pair.Value.EnableInClassList("search-filter--muted", _mutedTags.Contains(pair.Key));
-        }
-
-        // Fixed and always shown, unlike the tag row: the four buckets exist whether or not a
-        // folder happens to contain one of each, and a chip that appears and disappears as levels
-        // are installed is a control nobody can rely on.
-        private void BuildDurationChips()
-        {
-            _durationChips.Clear();
-            _durationButtons.Clear();
-            _mutedDurations.Clear();
-
-            foreach (DurationBucket bucket in System.Enum.GetValues(typeof(DurationBucket)))
-            {
-                var key = DurationKeyPrefix + bucket.ToString().ToLowerInvariant();
-                var chip = new Button { text = _text.GetOr(key, bucket.ToString()) };
-                chip.AddToClassList("search-filter");
-                chip.AddToClassList("browser-duration");
-
-                // Unknown is a READOUT, not a control - see ToggleDuration for why it may not be
-                // muted. Disabling it says so on screen instead of letting a click do nothing.
-                if (bucket == DurationBucket.Unknown)
-                {
-                    chip.SetEnabled(false);
-                }
-                else
-                {
-                    var captured = bucket;
-                    chip.clicked += () => ToggleDuration(captured);
-                }
-
-                _durationButtons[bucket] = chip;
-                _durationChips.Add(chip);
-            }
-        }
-
-        // Unknown refuses to be muted, and that is the whole reason it is a bucket rather than a
-        // silent pass: every level written before LevelMeta carried a duration reads back as
-        // unknown, so hiding them would empty a folder nobody has re-saved since.
-        private void ToggleDuration(DurationBucket bucket)
-        {
-            if (bucket == DurationBucket.Unknown) return;
-
-            if (!_mutedDurations.Remove(bucket)) _mutedDurations.Add(bucket);
-
-            foreach (var pair in _durationButtons)
-            {
-                pair.Value.EnableInClassList("search-filter--muted",
-                    _mutedDurations.Contains(pair.Key));
-            }
-
-            RefreshRequested?.Invoke();
+                ApplyChipState(pair.Value, !_mutedTags.Contains(pair.Key));
         }
 
         private void ToggleSource(string id)
@@ -529,7 +547,7 @@ namespace BH.Services.Shared.Levels
             if (_mutedSources.Count >= _sourceButtons.Count) _mutedSources.Remove(id);
 
             foreach (var pair in _sourceButtons)
-                pair.Value.EnableInClassList("search-filter--muted", _mutedSources.Contains(pair.Key));
+                ApplyChipState(pair.Value, !_mutedSources.Contains(pair.Key));
 
             RefreshRequested?.Invoke();
         }

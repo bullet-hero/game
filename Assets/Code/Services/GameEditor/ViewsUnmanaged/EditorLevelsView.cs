@@ -52,7 +52,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly LoadingImageView _loadingImageView;
         private readonly LevelBrowserView _browser;
         private readonly OrientationService _orientation;
-        private readonly IReadOnlyList<ILevelSource> _sources;
+        // See LevelsExplorer.Sources: injecting this list into a child scope yields an empty one.
+        private readonly LevelsExplorer _levelsExplorer;
+        private readonly CopyLevelView _copyLevel;
+        private readonly LevelCopyService _levelCopy;
 
         private readonly CompositeDisposable _disposables;
 
@@ -60,7 +63,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
             LevelProtectionService protection, LocalizationService localization, BusyGateService busy,
             UnsavedChangesGuard unsavedChanges, ILocalizedText text, OrientationService orientation,
-            IReadOnlyList<ILevelSource> sources, VisualElement root)
+            CopyLevelView copyLevel, LevelCopyService levelCopy,
+            VisualElement root)
             : base(root)
         {
             _busy = busy;
@@ -79,7 +83,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _loadLevelRunner = new AsyncRunner<LevelMetaInfo>(LoadLevel);
 
             _orientation = orientation;
-            _sources = sources;
+            _levelsExplorer = levelsExplorer;
+            _copyLevel = copyLevel;
+            _levelCopy = levelCopy;
 
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
             _browser = new LevelBrowserView(root.Q("level-browser"), text, localization);
@@ -100,6 +106,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // refused must not ask for a password first, and neither must one the author is about to
             // call off because the level they have open is not saved.
             if (_busy.IsBusy) return;
+
+            // A LEVEL THE GAME SHIPS IS OFFERED AS A COPY INSTEAD, and the branch sits HERE - before
+            // the unsaved-changes guard - for two reasons. It must run before EnsurePassphrase,
+            // since a level that is only going to be copied must not be asked for a password; and
+            // asking about unsaved work first would put two modals back to back in front of somebody
+            // who may well answer Cancel to the first one. The copy path asks the guard itself, once
+            // it knows the answer was Copy-and-open.
+            if (!IsWritable(info)) { await OfferCopy(info, token); return; }
+
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
             if (!await EnsurePassphrase(info, token)) return;
@@ -115,6 +130,74 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (_editorService.LastLoadResult != ProtectedLoadResult.Ok) return;
 
             _manager.Hide<EditorSettingsView>();
+        }
+
+        // TWO QUESTIONS, and the order matters. `ILevelSource.IsWritable` is the general answer -
+        // asking it rather than testing for "is this builtin" is what makes a workshop folder behave
+        // correctly on the day one appears, with no second branch - but it depends on the level
+        // being ATTRIBUTED to a source, which is scan state and can be absent. The folder is the
+        // fact that cannot be absent, so it is checked first.
+        //
+        // A level that has a folder and no resolvable source is treated as writable, which is what a
+        // local level is.
+        private bool IsWritable(LevelMetaInfo info)
+        {
+            // THE STRUCTURAL HALF FIRST. A level with no folder cannot be written to whatever any
+            // source says, and unlike the attribution below it cannot go missing - everything under
+            // EditorService reaches for LevelDirectory. The source lookup is what additionally
+            // covers a workshop level, which does have a folder and still may not be edited.
+            if (info.LevelDirectory == null) return false;
+
+            var sourceId = _levelsCache.SourceOf(info);
+            if (sourceId == null) return true;
+
+            foreach (var source in _levelsExplorer.Sources)
+                if (source.Id == sourceId)
+                    return source.IsWritable;
+
+            return true;
+        }
+
+        // NOTHING IS WRITTEN UNTIL THE ANSWER IS IN, and for Copy-and-open not until the unsaved
+        // guard has agreed too: EditorService.CreateLevelAsync returns SILENTLY on a taken busy slot,
+        // so writing the media first would leave a folder of resources with no level.* beside it -
+        // the half-committed shape CreateLevelAsync's own header warns about.
+        //
+        // The busy slot itself is deliberately NOT taken around Copy-and-open: TryEnter is not
+        // reentrant and CreateLevelAsync takes it first thing. Copy-only writes its documents
+        // directly, so it holds the slot across the whole write.
+        private async UniTask OfferCopy(LevelMetaInfo info, CancellationToken token)
+        {
+            var name = _localizationForPrompt.Resolve(info.Meta.LevelName);
+            var answer = await _copyLevel.AskAsync(name, token);
+            if (answer == CopyLevelAnswer.Cancel) return;
+
+            if (answer == CopyLevelAnswer.CopyAndOpen)
+            {
+                if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
+                if (_busy.IsBusy) return;
+
+                var opened = await _levelCopy.CopyAsync(info, token);
+                if (!opened.IsValid()) return;
+
+                await _editorService.CreateLevelAsync(opened.Level, opened.MetaInfo.Meta,
+                    opened.MetaInfo.LevelFormat, opened.MetaInfo.MetaFormat, token);
+
+                _manager.Hide<EditorSettingsView>();
+                return;
+            }
+
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            var copy = await _levelCopy.CopyAsync(info, token);
+            if (!copy.IsValid()) return;
+
+            await _levelCopy.WriteDocumentsAsync(copy, token);
+
+            // The browser is rebuilt so the copy appears under the player's own source, where the
+            // author is about to look for it.
+            await _levelsExplorerFetchRunner.CallTaskAsync();
         }
 
         private async UniTask<bool> EnsurePassphrase(LevelMetaInfo info, CancellationToken token)
@@ -146,8 +229,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
 
-            var ids = new List<string>(_sources.Count);
-            foreach (var source in _sources) ids.Add(source.Id);
+            var sources = _levelsExplorer.Sources;
+            var ids = new List<string>(sources.Count);
+            foreach (var source in sources) ids.Add(source.Id);
             _browser.Register(ids).AddTo(_disposables);
 
             _browser.RefreshRequested += RefreshBrowser;

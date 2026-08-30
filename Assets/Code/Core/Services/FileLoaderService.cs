@@ -5,12 +5,14 @@ using System.Threading;
 using BH.Core.Models;
 using BH.Core.Utils;
 using BH.SDK.Models;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Serialization;
 using BH.SDK.Services.Crypto;
 using BH.SDK.Serialization.Serializers;
 using BH.SDK.Versions;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 
 namespace BH.Core.Services
 {
@@ -41,9 +43,26 @@ namespace BH.Core.Services
 
         private readonly SerializationService _serializationService;
 
-        public FileLoaderService(SerializationService serializationService)
+        // The player's own fetch timeout, live off UserSettings - the same object and the same
+        // reason as ResourceManager's two loaders. It exists here at all because a document is not
+        // always a file any more: a level the game ships is read over UnityWebRequest, and
+        // WebRequestUtils defaults to THREE SECONDS, which a multi-megabyte level.json on a cold
+        // device does not finish in. A truncated read comes back as null, i.e. as a level that
+        // simply is not there.
+        private readonly GeneralSettings _generalSettings;
+
+        private int Timeout => _generalSettings == null
+            ? DefaultTimeout
+            : Mathf.Max(1, Mathf.RoundToInt(_generalSettings.ResourceWebTimeout));
+
+        /// <summary> Used when no settings were supplied, e.g. in tests. </summary>
+        private const int DefaultTimeout = 5;
+
+        public FileLoaderService(SerializationService serializationService,
+            GeneralSettings generalSettings = null)
         {
             _serializationService = serializationService;
+            _generalSettings = generalSettings;
         }
 
         public async UniTask<TValue> Load<TValue>(BasePathType pathType, string path, CancellationToken token = default)
@@ -198,6 +217,51 @@ namespace BH.Core.Services
                 BHLogger.LogError($"Exception while loading envelope at {file.FullName} ({e})", null,
                     nameof(FileLoaderService));
                 return (default, format);
+            }
+        }
+
+        // THE SAME ENVELOPE, READ WHERE THERE IS NO DIRECTORY. A level the game ships lives inside
+        // StreamingAssets, which on Android is a set of zip entries rather than a folder:
+        // File.Exists answers false for every one of them and Directory.GetFiles throws outright.
+        // So neither half of LoadEnvelope above survives here - and rather than port the extension
+        // probe to web requests (two round trips per level to learn which of .json/.bson exists),
+        // the FORMAT BECOMES AN INPUT. index.json states it, which is what makes the probe
+        // unnecessary instead of merely cheaper.
+        //
+        // There is deliberately no protected twin: a builtin level may not be encrypted at all, and
+        // the baker refuses to ship one that is.
+
+        /// <summary> Reads an envelope from a base URI plus a known format, with no directory and no
+        /// extension probing. </summary>
+        public async UniTask<TValue> LoadEnvelopeUri<TValue>(string baseUri, string baseFileName,
+            SerializationType format, CancellationToken token = default)
+        {
+            var uri = ResourceUtils.CombineUri(baseUri, baseFileName + format.ToFileExtension());
+            if (uri == null) return default;
+
+            var bytes = await WebRequestUtils.LoadBytes(uri, Timeout, token);
+            if (bytes == null)
+            {
+                BHLogger.LogWarning($"Can't read {typeof(TValue).Name} envelope at {uri}", null,
+                    nameof(FileLoaderService));
+                return default;
+            }
+
+            try
+            {
+                var value = await DeserializePayload<TValue>(bytes, format, token);
+                BHLogger.Log($"Load {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
+                return value;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Exception while loading envelope at {uri} ({e})", null,
+                    nameof(FileLoaderService));
+                return default;
             }
         }
 

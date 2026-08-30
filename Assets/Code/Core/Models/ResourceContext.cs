@@ -4,7 +4,8 @@ using BH.SDK.Models.SettingGroups.Graphics;
 namespace BH.Core.Models
 {
     // Everything a loader needs that is not the URI itself, which used to be one directory name and
-    // is now also how an image is to be TREATED. The two halves of that answer arrive from opposite
+    // is now a RESOLVED BASE - a path on desktop, a jar: URI inside an Android APK - plus how an
+    // image is to be TREATED. The two halves of that answer arrive from opposite
     // directions and meet here: TextureSettings is the player's, held as a LIVE REFERENCE into
     // UserSettings so a settings change is picked up by the next load with nothing to push, while
     // TextureKind is the author's and belongs to one resource, so it is spliced in per resource
@@ -20,8 +21,14 @@ namespace BH.Core.Models
     /// </summary>
     public readonly struct ResourceContext
     {
-        /// <summary> The level folder a LevelPath URI is relative to. </summary>
-        public readonly string IdentifierDirectory;
+        // A NAME would be enough only while every level lived in one known folder. It does not: a
+        // level shipped inside the build resolves against StreamingAssets and a workshop level
+        // against somebody else's directory, so the base travels with the context rather than being
+        // rebuilt from persistentDataPath by whoever reads it. Renamed rather than repurposed on
+        // purpose - every place that read the old field is a compile error this way.
+
+        /// <summary> Where the level lives: a resolved path or URI a LevelPath uri hangs off. </summary>
+        public readonly string LevelBase;
 
         /// <summary> The player's own texture settings, or null for the defaults. </summary>
         public readonly TexturesGraphicsSettings TextureSettings;
@@ -29,33 +36,33 @@ namespace BH.Core.Models
         /// <summary> What the author said the image being loaded is. </summary>
         public readonly TextureKind TextureKind;
 
-        public ResourceContext(string identifierDirectory)
+        public ResourceContext(string levelBase)
         {
-            IdentifierDirectory = identifierDirectory;
+            LevelBase = levelBase;
             TextureSettings = null;
             TextureKind = TextureKind.Auto;
         }
 
-        public ResourceContext(string identifierDirectory, TexturesGraphicsSettings textureSettings)
+        public ResourceContext(string levelBase, TexturesGraphicsSettings textureSettings)
         {
-            IdentifierDirectory = identifierDirectory;
+            LevelBase = levelBase;
             TextureSettings = textureSettings;
             TextureKind = TextureKind.Auto;
         }
 
-        private ResourceContext(string identifierDirectory, TexturesGraphicsSettings textureSettings,
+        private ResourceContext(string levelBase, TexturesGraphicsSettings textureSettings,
             TextureKind textureKind)
         {
-            IdentifierDirectory = identifierDirectory;
+            LevelBase = levelBase;
             TextureSettings = textureSettings;
             TextureKind = textureKind;
         }
 
         /// <summary> The same context, for loading one image the author classified. </summary>
         public ResourceContext WithTextureKind(TextureKind textureKind)
-            => new(IdentifierDirectory, TextureSettings, textureKind);
+            => new(LevelBase, TextureSettings, textureKind);
 
-        public bool IsValid() => !string.IsNullOrWhiteSpace(IdentifierDirectory);
-        public bool IsNotValid() => string.IsNullOrWhiteSpace(IdentifierDirectory);
+        public bool IsValid() => !string.IsNullOrWhiteSpace(LevelBase);
+        public bool IsNotValid() => string.IsNullOrWhiteSpace(LevelBase);
     }
 }

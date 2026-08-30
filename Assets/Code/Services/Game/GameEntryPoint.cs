@@ -68,7 +68,7 @@ namespace BH.Services.Game
                 // used to surface as a NullReferenceException deep inside PathUtils instead.
                 _gameData.AssertMeta();
 
-                var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo.LevelDirectory, token);
+                var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo, token);
                 _gameData.SetLevel(level);
 
                 // Resources and Building are reported by InitLevel itself, which is the only thing

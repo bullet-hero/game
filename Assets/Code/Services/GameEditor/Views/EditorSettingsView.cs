@@ -53,7 +53,7 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
 
         public EditorSettingsView(EditorLevelsView levelsView, EditorCreateLevelView createLevelView,
-            UnsavedChangesView unsavedChangesView,
+            UnsavedChangesView unsavedChangesView, CopyLevelView copyLevelView,
             KeybindingsService keybindings, PlayData playData, EditorService editorService,
             ScopeManager scopeManager, FileSystemService fileSystem, GameData gameData,
             FileLoaderService fileLoader, BusyGateService busy, VisualElement root) : base(root)
@@ -76,6 +76,12 @@ namespace BH.Services.GameEditor.Views
             // `UnsavedChangesGuard`; the AddChild is only what runs its Initialize, the same way
             // every other unmanaged view here becomes live.
             AddChild(unsavedChangesView);
+
+            // The same arrangement for the copy question the level browser asks about a level it may
+            // not open. Without this AddChild the view is constructed and registered but never
+            // Initialized - so its buttons carry their authored English and are wired to nothing,
+            // which is exactly how it failed.
+            AddChild(copyLevelView);
 
             _close = Root.Q<Button>("close");
             _quit = Root.Q<Button>("quit");

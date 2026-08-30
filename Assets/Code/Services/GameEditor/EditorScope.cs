@@ -169,6 +169,11 @@ namespace BH.Services.GameEditor
             builder.Register<LevelDirtyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UnsavedChangesGuard>(Lifetime.Singleton).AsSelf();
 
+            // Reads a level the editor may not open and writes an editable copy of it. Registered
+            // here rather than in RootScope because it is an EDITOR action - the menu has no reason
+            // to copy anything.
+            builder.Register<LevelCopyService>(Lifetime.Singleton).AsSelf();
+
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorReadOnlyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationHistoryJumpService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -238,6 +243,7 @@ namespace BH.Services.GameEditor
             // Declared before the two screens that ask it, since sibling order in
             // EditorSettingsScreen.uxml is draw order and this one opens over both of them.
             builder.RegisterViewUnmanaged<UnsavedChangesView>(root, "unsaved-changes");
+            builder.RegisterViewUnmanaged<CopyLevelView>(root, "copy-level");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");
             builder.RegisterViewUnmanaged<EditorCreateLevelView>(root, "create-level-view");
             builder.RegisterViewUnmanaged<CommunityView>(root, "community-view");

@@ -38,7 +38,10 @@ namespace BH.Services.Menu.Views
         private readonly LevelsCache _levelsCache;
         private readonly LevelProtectionService _protection;
         private readonly LevelPassphraseView _passphrase;
-        private readonly IReadOnlyList<ILevelSource> _sources;
+        // Taken from the explorer rather than injected: the same type resolves to an EMPTY list in a
+        // child scope - see LevelsExplorer.Sources for why - and a filter row built from that list
+        // simply never appeared.
+        private readonly LevelsExplorer _levelsExplorer;
 
         private readonly AsyncRunner _levelsExplorerFetchRunner;
         private readonly AsyncRunner<LevelMetaInfo> _loadLevelRunner;
@@ -56,7 +59,7 @@ namespace BH.Services.Menu.Views
         public LevelsView(GameData gameData, KeybindingsService keybindings,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, LevelProtectionService protection,
             LocalizationService localization, ILocalizedText text, OrientationService orientation,
-            StatisticsService statistics, IReadOnlyList<ILevelSource> sources, VisualElement root)
+            StatisticsService statistics, VisualElement root)
             : base(root)
         {
             _statistics = statistics;
@@ -67,7 +70,7 @@ namespace BH.Services.Menu.Views
             _keybindings = keybindings;
             _levelsCache = levelsCache;
             _orientation = orientation;
-            _sources = sources;
+            _levelsExplorer = levelsExplorer;
 
             _levelsExplorerFetchRunner = new AsyncRunner(levelsExplorer.Fetch);
             _loadLevelRunner = new AsyncRunner<LevelMetaInfo>(LoadLevel);
@@ -96,8 +99,9 @@ namespace BH.Services.Menu.Views
 
             _back.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
 
-            var ids = new List<string>(_sources.Count);
-            foreach (var source in _sources) ids.Add(source.Id);
+            var sources = _levelsExplorer.Sources;
+            var ids = new List<string>(sources.Count);
+            foreach (var source in sources) ids.Add(source.Id);
             _browser.Register(ids).AddTo(_disposables);
 
             _browser.RefreshRequested += RefreshBrowser;

@@ -51,9 +51,12 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   backed, negative range) and `InframeEffectIdPool` (Guid-backed — its own doc comment explains a
   real bug it fixes, duplicate `Guid.Empty` collisions in `EffectInstancesGroup` on a second avatar
   effect). Replaces the older single `LevelStateInframePool` class.
-- **Services/Loaders/** — `IResourceLoader` implementations, one per `ResourceUriType`
-  (`FileResourceLoader` = local disk/`file://`, `WebResourceLoader` = `http(s)://`,
-  `AddressableResourceLoader` = Addressables key). All return `object` (boxed
+- **Services/Loaders/** — `IResourceLoader` implementations, **two** of them
+  (`FileResourceLoader` = local disk/`file://`/a `jar:` URI inside an APK, `WebResourceLoader` =
+  `http(s)://`). There is no Addressables loader: `ResourceUriType.AddressableKey` was removed from
+  the format outright, because a key into a Unity content catalogue is the one location a level can
+  name that no other tool can open - see `docs/issues/BUILTIN_LEVELS_HISTORY.md`. Both return
+  `object` (boxed
   `Texture2D`/`AudioClip`/`UniTextFont`/`byte[]`/`string`) so `ResourceManager` can stay
   type-erased; `ResourceManager.Get*` unboxes.
 - **Services/Registries/** — in-memory id ↔ engine-object lookup tables (see "Registries" below).
@@ -534,24 +537,29 @@ persisted `LevelResources` lists in sync themselves (see the doc comment above `
 ## Resource loading pipeline
 
 `ResourceManager.Load(uri, ResourceUriType, ResourceType, context, token)` is the single entry
-point for loading anything — it dispatches to one of `FileResourceLoader`/`WebResourceLoader`/
-`AddressableResourceLoader` by `ResourceUriType` (`LevelPath` resolves relative to
-`PersistentData/Levels/<context.IdentifierDirectory>/`, `AbsolutePath`/`DirectUrl`/`AddressableKey`
-are self-explanatory), stores the loaded object in `ResourceRegistry` under a fresh `ResourceId`,
-and returns that id (`ResourceId.Null` = load failed — always check before use). `Unload(resourceId)`
+point for loading anything — it dispatches to `FileResourceLoader` or `WebResourceLoader` by
+`ResourceUriType`, stores the loaded object in `ResourceRegistry` under a fresh `ResourceId`,
+and returns that id (`ResourceId.Null` = load failed — always check before use).
+
+**`LevelPath` resolves against `context.LevelBase`, a RESOLVED LOCATION rather than a folder name**,
+and nothing prefixes `persistentDataPath` onto it any more. That is what lets one branch serve a
+level in the player's folder, a level in somebody else's (workshop) and a level shipped inside the
+build, whose base is a `jar:` URI on Android. The join is `ResourceUtils.CombineUri`, never
+`Path.Combine`: that one discards its left argument when the right is rooted, so an authored uri of
+`/music.mp3` used to escape the level folder, and prefixing a persistent path onto a `jar:` base is
+dropped on Windows but NOT on Android. An unknown `ResourceUriType` is a MISSING RESOURCE - logged,
+`ResourceId.Null` - rather than an exception thrown across a loading screen. `Unload(resourceId)`
 is the only teardown path and routes back through the same loader + `ResourceUtils.DestroyResource`.
 `RegistryManager` is the only caller that should ever touch `ResourceManager` directly — everything
 else goes through `RegistryManager`'s typed `Get*`/`AddUser*`/`RemoveUser*` API.
 
 **An image is the one resource kind with a PLAN behind it**, and `ResourceContext` is what carries
-it: alongside the level directory it now holds the player's `TexturesGraphicsSettings` (a LIVE
+it: alongside the level's base location it now holds the player's `TexturesGraphicsSettings` (a LIVE
 reference into `UserSettings`, so a settings change needs nothing pushed) and the one resource's
 authored `TextureKind`, spliced in per resource by `RegistryManager.LoadResourceAsync`. Both loaders
 that read a level's own files resolve that pair through `Utils/TextureLoadPlanner` and execute the
-result through `Utils/TextureDecoder`; `AddressableResourceLoader` ignores it entirely, since a
-shipped asset's format was decided by its importer. See the root CLAUDE.md, "Loading a level's
-images", for the split the planner implements and the three measured Unity facts the decoder is
-written against.
+result through `Utils/TextureDecoder`. See the root CLAUDE.md, "Loading a level's images", for the
+split the planner implements and the three measured Unity facts the decoder is written against.
 
 `FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
 uses one process-wide shared `CancellationTokenSource` so overlapping debounced saves collapse into
