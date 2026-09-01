@@ -3,7 +3,7 @@ using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Controls.Modes;
 using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Controls;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

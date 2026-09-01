@@ -16,7 +16,8 @@ Small, frequently-`using`'d types that don't warrant their own folder — all un
 directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2`/`int2`):
 
 - **`BHMath.cs`** — `static partial class BHMath`, the project's math helper library on top of
-  `Unity.Mathematics.math` (rotation, lerp/clamp variants, angle math in both radians and degrees,
+  `Unity.Mathematics.math` (rotation — four of whose primitives now delegate to `BH.SDK.Math2D`, see
+  `Transforms/` — lerp/clamp variants, angle math in both radians and degrees,
   `Approximately` overloads with/without epsilon). `long2`/`long3`/`long4`/`ulong2`/`ulong3`/`ulong4`
   each add a `BHMath` partial with constructors/hash/shuffle — same generated shape as Unity's own
   `int2`/`uint2`/etc, just extended to 64-bit (Unity.Mathematics doesn't ship long/ulong vector
@@ -33,9 +34,11 @@ directly (files are lowercase to mirror `Unity.Mathematics` naming, e.g. `float2
   previous hand-computed set drifted in the fifth decimal. A test pins them against the generated
   geometry rather than against each other.
 - **`defaults.cs`** — the canonical fallback values (`position`, `size`, `rotation`, `color`, `uv`,
-  ...) for when a per-object keyframe collection is empty. **This is the single source of truth**
-  referenced by root CLAUDE.md's "empty keyframe collections are valid data" note — any code reading
-  a zero-length keyframe slice directly must fall back to the matching `defaults.xxx` field.
+  ...) for when a per-object keyframe collection is empty. **This is still the name to read**, and
+  what root CLAUDE.md's "empty keyframe collections are valid data" note points at — any code reading
+  a zero-length keyframe slice directly must fall back to the matching `defaults.xxx` field. Its eight
+  TRANSFORM fields now delegate to `BH.SDK.TransformDefaults`, which is where the structs that need
+  them live; see `Transforms/` below.
 - **`color.cs`** / **`color2.cs`** — `float4`/`(float4,float4)` named-color presets (CSS-style color
   table plus a few project-specific ones like `softRed`/`softBlue`/`yellowNice`). Purely constant
   lookup tables, safe to skim past.
@@ -308,32 +311,24 @@ A minimal generic FSM, deliberately Unity-`MonoBehaviour`-agnostic (plain C# cla
   `TryEnter<TState>`/`Enter<TState>`/`ExitCurrent()`) — the abstraction point for DI/mocking a
   consumer that only needs to drive/query a state machine, not construct one.
 
-## `Transforms/`
+## `Transforms/` — GONE, and where it went
 
-Two independent local-transform structs used across `Core`/`GamePlayer`/`GameEditor` for 2D
-positioning math without touching Unity's own `Transform`/`RectTransform` per-frame (those are
-applied only at the render boundary via `ApplyTo`).
+`Transform2D` and `RectTransform2D` are `BH.SDK.Transforms` now
+(`Assets/Plugins/BulletHeroSDK/UnityExtensions/Transforms/`). Nothing about either struct changed -
+same fields, same `Apply` composition, same `ApplyTo` overloads - only which assembly owns them, so
+every call site took one `using` and nothing else. `Shared` references `BulletHeroSDK.UnityExtensions`
+for them.
 
-- **`Transform2D`** (`[StructLayout(Explicit)]`, exactly 32 bytes — `position, layer, rotation,
-  scale`, no size/pivot/anchors) — the lightweight one, used for objects with a fixed "center is the
-  origin" pivot (e.g. particle/bullet instances). `TRS()` builds a `float4x4`; `Apply(parent)`
-  composes local→parent in place (scale, then rotate, then translate — standard TRS order).
-- **`RectTransform2D`** — the full one, mirrors Unity's `RectTransform` model (`size`, `anchorMin/
-  Max`, `pivot`, plus `position/layer/rotation/scale`) for UI-rect-shaped objects. `Apply(parent)`
-  does full anchor-relative composition (parent's `anchorMin/anchorMax` stretch `size`, `pivot`
-  positions the local origin within that stretched rect) — read this method's comments before
-  touching anchor/pivot math elsewhere, it's the canonical implementation other code should match
-  rather than re-derive. `ApplyTo(...)` has overloads for `Transform`, `RectTransform`,
-  `TransformHandle`, `TransformAccess`, and `Camera` (the `Camera` overload also handles
-  aspect-preserving orthographic-size fitting via `setAspect`).
-- Both types have a `(Transform, invertLayer)` / `(RectTransform, invertLayer)` constructor for
-  reading a value back out of an existing Unity component (`invertLayer` flips Z sign — Unity's `+Z`
-  is "away from camera" but this project's `layer` convention is "+layer is towards camera" /
-  higher-drawn, matching `defaults.layer` = 0 = baseline).
-- **`layer` is parent-relative, exactly like position/rotation/scale**: `Apply(parent)` composes it
-  as `layer += parent.layer`, so a value read off one of these structs is only that object's *own*
-  contribution until it's been composed. The edit-time equivalent for the SDK model side is `Core`'s
-  `LayerMath.GetGlobalLayer` — see root CLAUDE.md's note on layer bands.
+Two things stayed behind and now DELEGATE, so there is still one source of truth for each:
+
+- **`defaults`' eight transform fields** (`position`, `layer`, `rotation`, `scale`, `size`,
+  `anchor_min`, `anchor_max`, `pivot`) read `BH.SDK.TransformDefaults`. The rest of `defaults` -
+  `color`, `uv`, `cameraZoom`, `shake`, `layer_int`, `scaleUniform` - reaches for `alignment` and
+  `color`, which stay here, so the type could not follow the structs down.
+- **`BHMath`'s four rotation primitives** (`RotateVector`, `RotateVectorFast`, `GetVector`,
+  `RotateZ`) call `BH.SDK.Math2D`. They keep their extension-method form here; the SDK's are plain
+  statics, because a second `RotateVector(this float2, …)` would be ambiguous in every file that has
+  both namespaces in scope - which is most of the project.
 
 ## `Utils/`
 

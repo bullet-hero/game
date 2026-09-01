@@ -3,7 +3,7 @@ using BH.Core.Models.Primitives;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums;
 using BH.SDK.Rules;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Collections;
 
 namespace BH.GamePlayer.Models.Groups

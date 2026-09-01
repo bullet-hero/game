@@ -8,13 +8,14 @@ using BH.GamePlayer.Bots.Warm.Models;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Providers;
 using BH.GamePlayer.Utils;
+using BH.SDK.Avatars;
 using BH.SDK.Rules;
+using BH.SDK.Transforms;
 using BH.Shared;
-using BH.Shared.Transforms;
-using BH.Shared.Utils;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using BH.Shared.Utils;
 
 namespace BH.GamePlayer.Bots.Warm
 {
@@ -69,7 +70,7 @@ namespace BH.GamePlayer.Bots.Warm
         private NativeArray<long> _work;
 
         private WarmWaypoint[] _waypoints;
-        private WarmReplayCheckpoint[] _checkpoints;
+        private AvatarMovement[] _checkpoints;
 
         // NOT READONLY ANY MORE, and that is the whole shape of the calibration phase: the stride is
         // resolved from the level's own geometry rather than authored, and everything sized by it -
@@ -124,8 +125,8 @@ namespace BH.GamePlayer.Bots.Warm
 
         // The replay's own avatar, carried across slices. It is not an AvatarController - that type
         // lives three assemblies up and owns a clock, an emote and a squish spring none of which move
-        // the avatar. What it shares with the real one is AvatarStepMath, which is the whole point.
-        private WarmReplayCheckpoint _replay;
+        // the avatar. What it shares with the real one is AvatarMovement, which is the whole point.
+        private AvatarMovement _replay;
 
         // ONE WINDOW AT A TIME, AND EVERY FLIGHT OF IT IS MEASURED. See the repair region's header for
         // why a hit opens a window rather than triggering an immediate re-plan, and why each flight is
@@ -147,9 +148,9 @@ namespace BH.GamePlayer.Bots.Warm
         // best flight's waypoints while leaving the last flight's checkpoints behind leaves the two
         // disagreeing, and the next window to anchor inside this one rewinds onto a state that never
         // belonged to the route it is about to fly.
-        private WarmReplayCheckpoint[] _windowBaseChecks;
-        private WarmReplayCheckpoint[] _windowBestChecks;
-        private WarmReplayCheckpoint _windowBestExit;
+        private AvatarMovement[] _windowBaseChecks;
+        private AvatarMovement[] _windowBestChecks;
+        private AvatarMovement _windowBestExit;
         private int _windowsClosed;
 
         // WHERE THE LAST FLIGHT WAS HIT, AND HOW WIDE A BERTH THE NEXT ONE MUST GIVE IT. A hypothesis
@@ -170,7 +171,7 @@ namespace BH.GamePlayer.Bots.Warm
             _scratch = new LevelFrameState(playerSettings.Resolve(capacities));
             _work = new NativeArray<long>(4, Allocator.Persistent);
 
-            _replay = WarmReplayCheckpoint.At(context.StartPosition);
+            _replay = AvatarMovement.At(context.StartPosition);
             _clock.Start();
         }
 
@@ -287,8 +288,8 @@ namespace BH.GamePlayer.Bots.Warm
             var player = _scratch.FramePlayerData.Value;
 
             _calibrationCameras[_calibrationSample] = math.abs(camera.FullSize);
-            _calibrationSpeeds[_calibrationSample] = _context.MoveSpeed *
-                AvatarStepMath.GetSpeedScale(player.Size, player.Speed, _context.SizeSpeedInfluence);
+            _calibrationSpeeds[_calibrationSample] = AvatarRules.MoveSpeed *
+                AvatarMovement.GetSpeedScale(player.Size, player.Speed);
 
             _calibrationSample++;
             Progress = 0.02f * _calibrationSample / CalibrationSamples;
@@ -326,7 +327,7 @@ namespace BH.GamePlayer.Bots.Warm
             _slots = new NativeArray<WarmSlot>(_slotCount, Allocator.Persistent);
 
             _waypoints = new WarmWaypoint[_slotCount];
-            _checkpoints = new WarmReplayCheckpoint[_slotCount];
+            _checkpoints = new AvatarMovement[_slotCount];
 
             // Sized by the WIDEST a window can be - the furthest a hypothesis may reach back plus the
             // furthest it may reach forward - so the two snapshots are taken once and never grow.
@@ -334,8 +335,8 @@ namespace BH.GamePlayer.Bots.Warm
                 _settings.RepairSlotsBeforeMax + _settings.RepairSlotsAfter + 1, _slotCount);
             _windowBase = new WarmWaypoint[window];
             _windowBest = new WarmWaypoint[window];
-            _windowBaseChecks = new WarmReplayCheckpoint[window];
-            _windowBestChecks = new WarmReplayCheckpoint[window];
+            _windowBaseChecks = new AvatarMovement[window];
+            _windowBestChecks = new AvatarMovement[window];
 
             _phase = WarmPhase.Sweep;
         }
@@ -600,7 +601,7 @@ namespace BH.GamePlayer.Bots.Warm
 
             _phase = WarmPhase.Verify;
             _verifyFrame = 0;
-            _replay = WarmReplayCheckpoint.At(_context.StartPosition);
+            _replay = AvatarMovement.At(_context.StartPosition);
             if (_slotCount > 0) _checkpoints[0] = _replay;
         }
 
@@ -753,7 +754,7 @@ namespace BH.GamePlayer.Bots.Warm
 
             if (here.ControlsEnabled && _waypoints[slot].Dash)
                 reach = math.max(reach, WarmMath.DashReach(_context.WalkSpeedAt(here),
-                    _context.DashSpeed * _context.SpeedsAt(here).Scale, _context.DashTime,
+                    AvatarRules.DashSpeed * _context.SpeedsAt(here).Scale, AvatarRules.DashTime,
                     slotSeconds));
 
             return math.distancesq(from, to) <= reach * reach;
@@ -818,12 +819,12 @@ namespace BH.GamePlayer.Bots.Warm
 
         // THE ONLY REASON THIS BOT MAY CLAIM ANYTHING ABOUT DAMAGE. Everything before it reasons about
         // a grid whose cells are several times wider than the avatar; this replays the route through
-        // AvatarStepMath - the same function the player's own avatar is moved by - and asks the same
+        // AvatarMovement - the same function the player's own avatar is moved by - and asks the same
         // narrowphase the damage path asks. A hit here is ground truth.
         //
         // A HIT IS AN EVENT WITH A DURATION, AND GETTING THAT WRONG COST THE REPAIR PASS ITS WHOLE
         // BUDGET. GameCycleService.ProcessDamage takes one life and then BLOCKS damage for
-        // GameSettings.DamageTimeout - a whole second - so a level that parks the avatar inside a wall
+        // AvatarRules.DamageTimeout - a whole second - so a level that parks the avatar inside a wall
         // for a second and a half costs one life, not ninety. The replay counted every frame of every
         // overlap, so it reported 25 to 31 hits on volcano where the run took 3, and the windows spent
         // their hypotheses on phantoms. It now blocks exactly as the game blocks, and it reproduces
@@ -867,8 +868,8 @@ namespace BH.GamePlayer.Bots.Warm
             // GameAvatarService; and one inside its damage timeout has the collision IGNORED by
             // GameCycleService rather than merely survived.
             var radius = _context.RadiusAt(here);
-            if (radius > 0f && !_replay.Invulnerable(time, _context.DashInvulnerabilityTime)
-                            && !_replay.DamageBlocked(time, _context.DamageTimeout))
+            if (radius > 0f && !_replay.InInvulnerability(time, AvatarRules.DashInvulnerabilityTime)
+                            && !_replay.DamageBlocked(time))
             {
                 var hit = OverlapDetectionProvider.CollideShapes(_replay.Position, radius,
                     ref state, ref _scratch);
@@ -927,23 +928,15 @@ namespace BH.GamePlayer.Bots.Warm
             // chasing a route it already had. The cooldown is asked exactly as the avatar asks it, so
             // a dash the game would swallow is swallowed here too.
             if (here.ControlsEnabled && IsDashingAt(_verifyFrame)
-                                     && !_replay.InDash(time, _context.DashTime)
-                                     && _replay.CanDash(time, _context.DashCooldown))
+                                     && !_replay.InDash(time)
+                                     && _replay.CanDash(time))
                 _replay = _replay.StartDash(time, target - _replay.Position);
 
-            // The knockback outranks the dash, exactly as AvatarStepMath orders its own branches: a
+            // The knockback outranks the dash, exactly as AvatarMovement orders its own branches: a
             // dash that still steered during a shove would let a player cancel their own knockback.
-            var inDash = _replay.InDash(time, _context.DashTime);
-            var inDamage = _replay.InDamage(time, _context.DamageTime);
-
-            var state = new AvatarStepState(_replay.Position, 0f, inDash, inDamage,
-                _replay.DashHadMove, _replay.DashDirection, _replay.KnockoutDirection);
-
             var dt = _context.FrameSeconds * math.max(_settings.VerifyStride, 1);
-            var step = AvatarStepMath.Step(state, here.ControlsEnabled, target, float2.zero,
-                _context.SpeedsAt(here), dt);
-
-            _replay = _replay.Advance(step.Position);
+            _replay = _replay.Step(here.ControlsEnabled, target, float2.zero, 0f,
+                _context.SpeedsAt(here), time, dt, out _);
 
             // A slot boundary is where a repair may rewind to, so the replay's own state is recorded
             // there and nowhere else - a checkpoint per frame would be the same array the backward
@@ -1122,7 +1115,7 @@ namespace BH.GamePlayer.Bots.Warm
         }
 
         /// <summary> Copies the window's route and the replay states along it out of the bake. </summary>
-        private void SaveWindow(WarmWaypoint[] into, WarmReplayCheckpoint[] checks)
+        private void SaveWindow(WarmWaypoint[] into, AvatarMovement[] checks)
         {
             var length = math.min(_windowEnd - _windowFloor + 1, into.Length);
             for (var i = 0; i < length; i++)
@@ -1133,7 +1126,7 @@ namespace BH.GamePlayer.Bots.Warm
         }
 
         /// <summary> Puts both back. </summary>
-        private void RestoreWindow(WarmWaypoint[] from, WarmReplayCheckpoint[] checks)
+        private void RestoreWindow(WarmWaypoint[] from, AvatarMovement[] checks)
         {
             var length = math.min(_windowEnd - _windowFloor + 1, from.Length);
             for (var i = 0; i < length; i++)
@@ -1239,9 +1232,9 @@ namespace BH.GamePlayer.Bots.Warm
             var position = _waypoints[from].Position;
             var slotSeconds = WarmMath.SlotSeconds(_stride, _context.Framerate);
 
-            var cooldownSlots = WarmMath.CooldownSlots(_context.DashCooldown, slotSeconds);
+            var cooldownSlots = WarmMath.CooldownSlots(AvatarRules.DashCooldown, slotSeconds);
             var invulnerableSlots =
-                WarmMath.InvulnerableSlots(_context.DashInvulnerabilityTime, slotSeconds);
+                WarmMath.InvulnerableSlots(AvatarRules.DashInvulnerabilityTime, slotSeconds);
 
             // A FLAG RATHER THAN A SENTINEL SLOT, and the sentinel is why this bot never dashed once
             // in a whole corpus run. `lastDashSlot` started at int.MinValue and the guard read
@@ -1284,7 +1277,7 @@ namespace BH.GamePlayer.Bots.Warm
                 if (mayDash && threatened)
                 {
                     var dash = WarmMath.DashReach(_context.WalkSpeedAt(here),
-                        _context.DashSpeed * _context.SpeedsAt(here).Scale, _context.DashTime,
+                        AvatarRules.DashSpeed * _context.SpeedsAt(here).Scale, AvatarRules.DashTime,
                         slotSeconds);
 
                     dashed = BestStep(position, walk, here, next, slot + 1, true, dash, true);

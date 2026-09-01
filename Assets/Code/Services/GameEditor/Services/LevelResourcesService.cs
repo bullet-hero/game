@@ -123,6 +123,43 @@ namespace BH.Services.GameEditor.Services
             return await ReimportTexture(textureResourceId, token);
         }
 
+        // The two siblings of SetTextureKind, and the reimport is what applies either of them for
+        // the same reason: all three fields are inputs to LOADING.
+        //
+        // Wrap is the one that looks like it could skip it - the texture is already in memory and
+        // wrapMode is a settable property - and it deliberately does not. TextureDecoder is the only
+        // place in this project that writes a wrap mode; poking the registry's live texture here
+        // would make a second writer, and the next reload would silently revert whatever it did.
+
+        /// <summary> Sets what the author claims about this image's transparency, and reloads it.
+        /// </summary>
+        public async UniTask<bool> SetTextureAlpha(TextureResourceId textureResourceId,
+            TextureAlpha alpha, CancellationToken token = default)
+        {
+            if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
+            if (resource.Alpha == alpha) return true;
+
+            var operation = _operationPool.Get<OpLevelTextureResourceAlpha>();
+            operation.Init(textureResourceId, alpha);
+            _levelEditor.Execute(operation, _gameData);
+
+            return await ReimportTexture(textureResourceId, token);
+        }
+
+        /// <summary> Sets what this image does past its own edges, and reloads it. </summary>
+        public async UniTask<bool> SetTextureWrap(TextureResourceId textureResourceId,
+            TextureWrapKind wrap, CancellationToken token = default)
+        {
+            if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
+            if (resource.Wrap == wrap) return true;
+
+            var operation = _operationPool.Get<OpLevelTextureResourceWrap>();
+            operation.Init(textureResourceId, wrap);
+            _levelEditor.Execute(operation, _gameData);
+
+            return await ReimportTexture(textureResourceId, token);
+        }
+
         public async UniTask<bool> AddFont(ResourceUriType uriType, string uri, CancellationToken token = default)
         {
             uri = ResolveUri(uriType, uri);

@@ -116,7 +116,12 @@ namespace BH.Core.Models.Groups
         }
 
         public void Remove(EffectId effectId) => _entries.Remove(effectId);
-        public void Clear() => _entries.Clear();
+
+        // Null-tolerant for the reason TextsGroup.Clear is, and it is the same one line of
+        // LevelState.Dispose that reaches both: this group is disposed immediately after that one, so
+        // fixing only Texts would have moved the crash rather than removed it.
+        /// <summary> Drops every entry, e.g. on level unload. </summary>
+        public void Clear() => _entries?.Clear();
 
         // Reads
 

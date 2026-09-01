@@ -4,7 +4,7 @@ using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
 using BH.Shared;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Jobs;
 using Unity.Mathematics;
 

@@ -8559,6 +8559,134 @@ MonoBehaviour:
     m_Key: hint_menu_level-identity
     m_Metadata:
       m_Items: []
+  - m_Id: 27613446789914624
+    m_Key: settings_level-settings_copy-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613446831857664
+    m_Key: editor_copy-level_copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495808
+    m_Key: enum_texture-kind_gradient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495809
+    m_Key: enum_texture-alpha_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495810
+    m_Key: enum_texture-alpha_opaque
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495811
+    m_Key: enum_texture-wrap-kind_clamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495812
+    m_Key: enum_texture-wrap-kind_repeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495813
+    m_Key: enum_texture-wrap-kind_mirror
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495814
+    m_Key: enum_texture-filter-mode_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495815
+    m_Key: enum_texture-filter-mode_point
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495816
+    m_Key: enum_texture-filter-mode_bilinear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495817
+    m_Key: enum_texture-filter-mode_trilinear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495818
+    m_Key: enum_texture-compression-quality_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495819
+    m_Key: enum_texture-compression-quality_fast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495820
+    m_Key: enum_texture-compression-quality_high
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495821
+    m_Key: enum_texture-size-limit_side512
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495822
+    m_Key: enum_texture-size-limit_side8192
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495823
+    m_Key: settings_graphics-textures_filtering
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495824
+    m_Key: settings_graphics-textures-filtering_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495825
+    m_Key: settings_graphics-textures_compression-quality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495826
+    m_Key: settings_graphics-textures-compression-quality_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495827
+    m_Key: hint_settings_graphics-textures-filtering
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495828
+    m_Key: hint_settings_graphics-textures-compression-quality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495829
+    m_Key: level_resources_texture-details
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495830
+    m_Key: level_resources_texture-alpha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495831
+    m_Key: level_resources_texture-wrap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495832
+    m_Key: level_resources_texture-report-not-loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495833
+    m_Key: level_resources_texture-report-source-unknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495834
+    m_Key: level_resources_texture-report-mips
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495835
+    m_Key: level_resources_texture-report-alpha-dropped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495836
+    m_Key: op_level_texture_resource_alpha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27613922197495837
+    m_Key: op_level_texture_resource_wrap
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

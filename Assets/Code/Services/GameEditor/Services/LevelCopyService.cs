@@ -82,6 +82,28 @@ namespace BH.Services.GameEditor.Services
                 return default;
             }
 
+            return await CopyAsync(source, level, token);
+        }
+
+        // THE LEVEL ALREADY IN MEMORY IS COPIED FROM MEMORY, never re-read, and that is what makes
+        // the Dangerous Zone's own entry point a "save a copy" rather than a duplicate of the file:
+        // the copy carries the state the author is looking at, unsaved edits included, while the
+        // level that stays open keeps whatever was last written to it. The same split every Save As
+        // makes.
+        //
+        // THE MODEL IS CLONED HERE rather than by the caller. The copy is written, opened and edited
+        // from that moment on, so a caller handing its own live Level in would find the editor
+        // writing into the level it still has open - and one clone of a model is nothing beside the
+        // resource files this then copies.
+
+        /// <summary> Writes an editable copy of a level that is already loaded. The documents are not
+        /// written here - see WriteDocumentsAsync. </summary>
+        public async UniTask<Copy> CopyAsync(LevelMetaInfo source, Level level, CancellationToken token)
+        {
+            if (source.IsNotValid() || level == null) return default;
+
+            var copied = level.Copy();
+
             var meta = source.Meta.Copy();
             meta.LevelId = LevelId.NewId();
             meta.LevelName = NameOfCopy(source.Meta);
@@ -89,10 +111,10 @@ namespace BH.Services.GameEditor.Services
             var destination = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
             destination.Create();
 
-            await CopyResources(source, level, meta, destination, token);
+            await CopyResources(source, copied, meta, destination, token);
 
             return new Copy(new LevelMetaInfo(destination, meta, source.LevelFormat, source.MetaFormat),
-                level);
+                copied);
         }
 
         /// <summary> Writes the two documents of a copy that is not being opened. </summary>

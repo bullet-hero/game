@@ -62,6 +62,16 @@ namespace BH.Core.Tests
             Assert.AreEqual(expected.b, actual.b, tolerance, $"blue: {expected} vs {actual}");
         }
 
+        // Eight positional arguments, several of them adjacent bools, is the signature a test
+        // transposes silently - so every case here builds its plan by name. The two filter questions
+        // are separate parameters on purpose: a test that means "pixel art" sets both, and one that
+        // means "the player chose Point" sets only the first.
+        private static TextureLoadPlan Plan(bool compress = false, bool highQuality = false,
+            int maxSide = 0, bool mipmaps = false, FilterMode filter = FilterMode.Bilinear,
+            FilterMode resample = FilterMode.Bilinear,
+            TextureWrapMode wrap = TextureWrapMode.Clamp, bool dropAlpha = false)
+            => new(compress, highQuality, maxSide, mipmaps, filter, resample, wrap, dropAlpha);
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -100,7 +110,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void SizeCap_ScalesDownAndKeepsTheAspectRatio()
         {
-            var plan = new TextureLoadPlan(false, false, 64, false, FilterMode.Bilinear);
+            var plan = Plan(maxSide: 64);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 512, 256, Flat), plan);
 
             Assert.IsNotNull(texture);
@@ -117,7 +127,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void SmallerThanTheCap_IsNeverScaledUp()
         {
-            var plan = new TextureLoadPlan(false, false, 4096, false, FilterMode.Bilinear);
+            var plan = Plan(maxSide: 4096);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 40, 24, Flat), plan);
 
             Assert.AreEqual(40, texture.width);
@@ -166,7 +176,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void Mipmaps_AreBuiltWhenAskedFor()
         {
-            var plan = new TextureLoadPlan(false, false, 0, true, FilterMode.Bilinear);
+            var plan = Plan(mipmaps: true);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 64, 64, Flat), plan);
 
             Assert.Greater(texture.mipmapCount, 1);
@@ -179,7 +189,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void Compression_ActuallyCompresses()
         {
-            var plan = new TextureLoadPlan(true, false, 0, false, FilterMode.Bilinear);
+            var plan = Plan(compress: true);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 64, 64, Flat), plan);
 
             Assert.IsTrue(GraphicsFormatUtility.IsCompressedFormat(texture.graphicsFormat),
@@ -200,7 +210,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void Compression_RoundsAnOffBlockSizeFirst(int width, int height)
         {
-            var plan = new TextureLoadPlan(true, false, 0, false, FilterMode.Bilinear);
+            var plan = Plan(compress: true);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, width, height, Flat), plan);
 
             Assert.AreEqual(0, texture.width % 4);
@@ -220,7 +230,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void Compression_NeverRoundsPastTheCap()
         {
-            var plan = new TextureLoadPlan(true, false, 100, false, FilterMode.Bilinear);
+            var plan = Plan(compress: true, maxSide: 100);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 512, 512, Flat), plan);
 
             Assert.LessOrEqual(texture.width, 100);
@@ -236,13 +246,56 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void Filter_IsWhateverThePlanAsksFor()
         {
-            var point = new TextureLoadPlan(false, false, 0, false, FilterMode.Point);
+            var point = Plan(filter: FilterMode.Point, resample: FilterMode.Point);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 32, 32, Flat), point);
 
             Assert.AreEqual(FilterMode.Point, texture.filterMode);
             Assert.AreEqual(TextureWrapMode.Clamp, texture.wrapMode);
 
             Object.DestroyImmediate(texture);
+        }
+
+        [Test]
+        [TestCase(TextureWrapMode.Clamp)]
+        [TestCase(TextureWrapMode.Repeat)]
+        [TestCase(TextureWrapMode.Mirror)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Wrap_IsWhateverThePlanAsksFor(TextureWrapMode expected)
+        {
+            var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 32, 32, Flat),
+                Plan(wrap: expected));
+
+            Assert.AreEqual(expected, texture.wrapMode);
+
+            Object.DestroyImmediate(texture);
+        }
+
+        // THE AUTHOR'S CLAIM BEATS A HEADER THAT SAYS ALPHA IS POSSIBLE, and that is the only case
+        // TextureAlpha.Opaque exists for: a file that CANNOT be transparent is already stripped by
+        // the header path, while a PNG carrying an alpha channel it never uses below 255 is
+        // unprovable from 33 bytes and can only be declared.
+        //
+        // The slip this guards is writing the claim INSIDE the header.IsValid guard, where it would
+        // silently do nothing on exactly the containers the reader cannot answer for.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void DeclaredOpaque_DropsAnAlphaChannelTheFileReallyHas()
+        {
+            var transparent = new Color32(255, 0, 0, 128);
+            var bytes = EncodePng(TextureFormat.RGBA32, 32, 32, transparent);
+
+            var kept = TextureDecoder.Decode(bytes, Plan());
+            var dropped = TextureDecoder.Decode(bytes, Plan(dropAlpha: true));
+
+            Assert.IsTrue(GraphicsFormatUtility.HasAlphaChannel(kept.graphicsFormat));
+            Assert.IsFalse(GraphicsFormatUtility.HasAlphaChannel(dropped.graphicsFormat));
+
+            Object.DestroyImmediate(kept);
+            Object.DestroyImmediate(dropped);
         }
 
         // Point filtering also has to survive the resize path - a downscaled pixel-art image that
@@ -253,7 +306,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Normal)]
         public void PixelArtPlan_StaysPointFilteredThroughAResize()
         {
-            var point = new TextureLoadPlan(false, false, 32, false, FilterMode.Point);
+            var point = Plan(maxSide: 32, filter: FilterMode.Point, resample: FilterMode.Point);
             var texture = TextureDecoder.Decode(EncodePng(TextureFormat.RGBA32, 256, 256, Flat), point);
 
             Assert.AreEqual(32, texture.width);
@@ -261,6 +314,51 @@ namespace BH.Core.Tests
             AssertCloseTo(Flat, ReadCenter(texture));
 
             Object.DestroyImmediate(texture);
+        }
+
+        // THE DECODER HALF OF THE SAMPLE/RESAMPLE SPLIT. A player who picks Point globally gets a
+        // point-sampled texture - and an image that was still reduced by averaging, because Repack
+        // reads plan.Resample rather than plan.Filter for the blit. Reading the wrong one turns a
+        // 4096 -> 32 reduction into fifteen discarded pixels in sixteen.
+        //
+        // A checkerboard is what makes the difference measurable at all: averaged, its centre reads
+        // as the mean of the two colours; point-sampled, it reads as one of them.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void PointFilterWithBilinearResample_StillAveragesWhileDownscaling()
+        {
+            var bytes = EncodeCheckerboardPng(256, 256);
+
+            var averaged = TextureDecoder.Decode(bytes,
+                Plan(maxSide: 4, filter: FilterMode.Point, resample: FilterMode.Bilinear));
+
+            // Halfway between black and white, within what a chain of bilinear halvings and an sRGB
+            // round trip can be expected to hold. Point-sampled it would land on 0 or 255.
+            var centre = ReadCenter(averaged);
+            Assert.Greater(centre.r, 48);
+            Assert.Less(centre.r, 208);
+
+            Object.DestroyImmediate(averaged);
+        }
+
+        private static byte[] EncodeCheckerboardPng(int width, int height)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var pixels = new Color32[width * height];
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                pixels[y * width + x] = (x + y) % 2 == 0
+                    ? new Color32(0, 0, 0, 255)
+                    : new Color32(255, 255, 255, 255);
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+
+            var bytes = texture.EncodeToPNG();
+            Object.DestroyImmediate(texture);
+            return bytes;
         }
     }
 }

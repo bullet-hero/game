@@ -30,15 +30,15 @@ namespace BH.Services.Root.Services.Bots
         public readonly WarmBotSettings WarmSettings;
         public readonly AvatarSettings AvatarSettings;
 
-        /// <summary> The one rule the warm bot's VERIFIER needs: how long the game ignores a
-        /// collision after a counted hit. Nothing else in this bundle is a gameplay rule, and this
-        /// one is here rather than mirrored as a constant because a replay's hit count only means
-        /// what the run's means while the two read the same number. </summary>
-        public readonly GameSettings GameSettings;
+        // NOTHING IN THIS BUNDLE IS A GAMEPLAY RULE ANY MORE. It used to carry GameSettings too, for
+        // one number the warm bot's verifier needs - how long the game ignores a collision after a
+        // counted hit - on the grounds that a replay's hit count only means what the run's means
+        // while the two read the same number. That is still true, and it is now true for free:
+        // AvatarRules.DamageTimeout is a constant both sides read, so there is nothing to pass.
 
         public BotDependencies(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, ReflexBotSettings reflexSettings,
-            WarmBotSettings warmSettings, AvatarSettings avatarSettings, GameSettings gameSettings)
+            WarmBotSettings warmSettings, AvatarSettings avatarSettings)
         {
             GameData = gameData;
             PlayData = playData;
@@ -48,7 +48,6 @@ namespace BH.Services.Root.Services.Bots
             ReflexSettings = reflexSettings;
             WarmSettings = warmSettings;
             AvatarSettings = avatarSettings;
-            GameSettings = gameSettings;
         }
     }
 }

@@ -1,6 +1,6 @@
 ﻿using System;
 using BH.Core.Models.States;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using UnityEngine;
 
 namespace BH.Services.Shared.Avatars

@@ -1,7 +1,7 @@
 ﻿// ReSharper disable InconsistentNaming
 
+using BH.SDK;
 using BH.SDK.Rules;
-using BH.Shared.Transforms;
 using Unity.Mathematics;
 
 namespace BH.Shared
@@ -14,18 +14,23 @@ namespace BH.Shared
     // least one keyframe exists - see BuildInstancesJob for the canonical read pattern.
     public struct defaults
     {
-        public static readonly float2 position = new(0f, 0f);
-        public static readonly float layer = 0f;
+        // The eight transform fields DELEGATE to BH.SDK.TransformDefaults rather than restating it.
+        // Transform2D and RectTransform2D moved into the SDK and needed their own zero state there; the
+        // rest of this type could not follow, since it reaches for alignment and color, which stay here.
+        // So the SDK owns those eight numbers and this stays the name every consumer already reads.
+        
+        public static readonly float2 position = TransformDefaults.Position;
+        public static readonly float layer = TransformDefaults.Layer;
         public static readonly int layer_int = 0;
-        public static readonly float rotation = 0f;
-        public static readonly float2 scale = new(1f, 1f);
+        public static readonly float rotation = TransformDefaults.Rotation;
+        public static readonly float2 scale = TransformDefaults.Scale;
         public static readonly float scaleUniform = 1f;
-        public static readonly float2 size = new(1f, 1f);
+        public static readonly float2 size = TransformDefaults.Size;
         
         public static readonly float cameraZoom = ValueRules.DefaultZoom;
-        public static readonly float2 anchor_min = alignment.center_middle;
-        public static readonly float2 anchor_max = alignment.center_middle;
-        public static readonly float2 pivot = alignment.center_middle;
+        public static readonly float2 anchor_min = TransformDefaults.AnchorMin;
+        public static readonly float2 anchor_max = TransformDefaults.AnchorMax;
+        public static readonly float2 pivot = TransformDefaults.Pivot;
         
         public static readonly float4 color = Shared.color.white;
         public static readonly (float4, float4) color2 = (color, color);

@@ -5,7 +5,7 @@ using BH.GamePlayer.Utils;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;

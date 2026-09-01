@@ -65,6 +65,10 @@ namespace BH.Services.Shared.Utils
         private readonly LocalizedEnumDropdown<TextureSizeLimit> Graphics_Textures_SizeLimit_Choices;
         public readonly DropdownField Graphics_Textures_Mipmaps;
         private readonly LocalizedEnumDropdown<TextureMipmapMode> Graphics_Textures_Mipmaps_Choices;
+        public readonly DropdownField Graphics_Textures_Filtering;
+        private readonly LocalizedEnumDropdown<TextureFilterMode> Graphics_Textures_Filtering_Choices;
+        public readonly DropdownField Graphics_Textures_CompressionQuality;
+        private readonly LocalizedEnumDropdown<TextureCompressionQuality> Graphics_Textures_CompressionQuality_Choices;
 
         public readonly Toggle Graphics_Audio_Render;
         public readonly Toggle Graphics_Audio_RenderEffects;
@@ -200,15 +204,34 @@ namespace BH.Services.Shared.Utils
             Graphics_AntiAliasing_Msaa = root.Q<DropdownField>("graphics-antialiasing-msaa");
             Graphics_AntiAliasing_Hdr = root.Q<Toggle>("graphics-antialiasing-hdr");
 
+            // Every one of these five states its order explicitly (SettingsEnumOrders) rather than
+            // letting LocalizedEnumDropdown fall back to Enum.GetValues, which sorts by the member's
+            // NUMBER - and a number here is what a settings file stores, so a rung appended to
+            // TextureSizeLimit lands wherever it was appended rather than where it belongs on the
+            // ladder. Supplying an order is also what makes an index stop equalling a member's value,
+            // which is why all five read through Value and write through SetValueWithoutNotify.
             Graphics_Textures_Compression = root.Q<DropdownField>("graphics-textures-compression");
             Graphics_Textures_Compression_Choices =
-                new LocalizedEnumDropdown<TextureCompressionMode>(Graphics_Textures_Compression, text);
+                new LocalizedEnumDropdown<TextureCompressionMode>(Graphics_Textures_Compression, text,
+                    SettingsEnumOrders.TextureCompression);
             Graphics_Textures_SizeLimit = root.Q<DropdownField>("graphics-textures-size-limit");
             Graphics_Textures_SizeLimit_Choices =
-                new LocalizedEnumDropdown<TextureSizeLimit>(Graphics_Textures_SizeLimit, text);
+                new LocalizedEnumDropdown<TextureSizeLimit>(Graphics_Textures_SizeLimit, text,
+                    SettingsEnumOrders.TextureSize);
             Graphics_Textures_Mipmaps = root.Q<DropdownField>("graphics-textures-mipmaps");
             Graphics_Textures_Mipmaps_Choices =
-                new LocalizedEnumDropdown<TextureMipmapMode>(Graphics_Textures_Mipmaps, text);
+                new LocalizedEnumDropdown<TextureMipmapMode>(Graphics_Textures_Mipmaps, text,
+                    SettingsEnumOrders.TextureMipmaps);
+            Graphics_Textures_Filtering = root.Q<DropdownField>("graphics-textures-filtering");
+            Graphics_Textures_Filtering_Choices =
+                new LocalizedEnumDropdown<TextureFilterMode>(Graphics_Textures_Filtering, text,
+                    SettingsEnumOrders.TextureFilter);
+            Graphics_Textures_CompressionQuality =
+                root.Q<DropdownField>("graphics-textures-compression-quality");
+            Graphics_Textures_CompressionQuality_Choices =
+                new LocalizedEnumDropdown<TextureCompressionQuality>(
+                    Graphics_Textures_CompressionQuality, text,
+                    SettingsEnumOrders.TextureCompressionQuality);
 
             Graphics_Audio_Render = root.Q<Toggle>("graphics-audio-render");
             Graphics_Audio_RenderEffects = root.Q<Toggle>("graphics-audio-render-effects");
@@ -336,16 +359,19 @@ namespace BH.Services.Shared.Utils
             Graphics_Textures_Compression_Choices.Register().AddTo(_disposables);
             Graphics_Textures_SizeLimit_Choices.Register().AddTo(_disposables);
             Graphics_Textures_Mipmaps_Choices.Register().AddTo(_disposables);
+            Graphics_Textures_Filtering_Choices.Register().AddTo(_disposables);
+            Graphics_Textures_CompressionQuality_Choices.Register().AddTo(_disposables);
 
-            Graphics_Textures_Compression
-                .SubscribeCallbackValue(Graphics_Textures_Compression_Changed, Graphics_Textures_Compression)
-                .AddTo(_disposables);
-            Graphics_Textures_SizeLimit
-                .SubscribeCallbackValue(Graphics_Textures_SizeLimit_Changed, Graphics_Textures_SizeLimit)
-                .AddTo(_disposables);
-            Graphics_Textures_Mipmaps
-                .SubscribeCallbackValue(Graphics_Textures_Mipmaps_Changed, Graphics_Textures_Mipmaps)
-                .AddTo(_disposables);
+            Graphics_Textures_Compression_Choices.Value
+                .Subscribe(Graphics_Textures_Compression_Changed).AddTo(_disposables);
+            Graphics_Textures_SizeLimit_Choices.Value
+                .Subscribe(Graphics_Textures_SizeLimit_Changed).AddTo(_disposables);
+            Graphics_Textures_Mipmaps_Choices.Value
+                .Subscribe(Graphics_Textures_Mipmaps_Changed).AddTo(_disposables);
+            Graphics_Textures_Filtering_Choices.Value
+                .Subscribe(Graphics_Textures_Filtering_Changed).AddTo(_disposables);
+            Graphics_Textures_CompressionQuality_Choices.Value
+                .Subscribe(Graphics_Textures_CompressionQuality_Changed).AddTo(_disposables);
 
             Graphics_Audio_Render.SubscribeCallbackValue(Graphics_Audio_Render_Changed).AddTo(_disposables);
             Graphics_Audio_RenderEffects.SubscribeCallbackValue(Graphics_Audio_RenderEffects_Changed)
@@ -524,6 +550,11 @@ namespace BH.Services.Shared.Utils
             Interface_MenuBackground_Choices.Dispose();
             Interface_ScreenOrientation_Choices.Dispose();
             Graphics_WindowMode_Choices.Dispose();
+            Graphics_Textures_Compression_Choices.Dispose();
+            Graphics_Textures_SizeLimit_Choices.Dispose();
+            Graphics_Textures_Mipmaps_Choices.Dispose();
+            Graphics_Textures_Filtering_Choices.Dispose();
+            Graphics_Textures_CompressionQuality_Choices.Dispose();
         }
 
         private void General_ResourceParallelLoadCount_Changed(ChangeEvent<int> e)
@@ -703,26 +734,38 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        // These three are read when a level's resources LOAD, so nothing applies them here the way
+        // These five are read when a level's resources LOAD, so nothing applies them here the way
         // AntiAliasingApplier applies its own - the next level (or the next Reimport in the editor)
         // is when they take effect. That is stated in each field's tooltip rather than enforced by
         // reloading every open texture behind the player's back.
 
-        private void Graphics_Textures_Compression_Changed(ChangeEvent<string> e, DropdownField field)
+        private void Graphics_Textures_Compression_Changed(TextureCompressionMode value)
         {
-            _gameData.Settings.Graphics.Textures.Compression = (TextureCompressionMode)field.index;
+            _gameData.Settings.Graphics.Textures.Compression = value;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        private void Graphics_Textures_SizeLimit_Changed(ChangeEvent<string> e, DropdownField field)
+        private void Graphics_Textures_SizeLimit_Changed(TextureSizeLimit value)
         {
-            _gameData.Settings.Graphics.Textures.SizeLimit = (TextureSizeLimit)field.index;
+            _gameData.Settings.Graphics.Textures.SizeLimit = value;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        private void Graphics_Textures_Mipmaps_Changed(ChangeEvent<string> e, DropdownField field)
+        private void Graphics_Textures_Mipmaps_Changed(TextureMipmapMode value)
         {
-            _gameData.Settings.Graphics.Textures.Mipmaps = (TextureMipmapMode)field.index;
+            _gameData.Settings.Graphics.Textures.Mipmaps = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_Textures_Filtering_Changed(TextureFilterMode value)
+        {
+            _gameData.Settings.Graphics.Textures.Filtering = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_Textures_CompressionQuality_Changed(TextureCompressionQuality value)
+        {
+            _gameData.Settings.Graphics.Textures.CompressionQuality = value;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1152,9 +1195,16 @@ namespace BH.Services.Shared.Utils
                 AntiAliasingModeUtils.MsaaToIndex(_gameData.Settings.Graphics.AntiAliasing.Msaa);
             Graphics_AntiAliasing_Hdr.value = _gameData.Settings.Graphics.AntiAliasing.Hdr;
 
-            Graphics_Textures_Compression.index = (int)_gameData.Settings.Graphics.Textures.Compression;
-            Graphics_Textures_SizeLimit.index = (int)_gameData.Settings.Graphics.Textures.SizeLimit;
-            Graphics_Textures_Mipmaps.index = (int)_gameData.Settings.Graphics.Textures.Mipmaps;
+            Graphics_Textures_Compression_Choices
+                .SetValueWithoutNotify(_gameData.Settings.Graphics.Textures.Compression);
+            Graphics_Textures_SizeLimit_Choices
+                .SetValueWithoutNotify(_gameData.Settings.Graphics.Textures.SizeLimit);
+            Graphics_Textures_Mipmaps_Choices
+                .SetValueWithoutNotify(_gameData.Settings.Graphics.Textures.Mipmaps);
+            Graphics_Textures_Filtering_Choices
+                .SetValueWithoutNotify(_gameData.Settings.Graphics.Textures.Filtering);
+            Graphics_Textures_CompressionQuality_Choices
+                .SetValueWithoutNotify(_gameData.Settings.Graphics.Textures.CompressionQuality);
 
             Graphics_Audio_Render.value = _gameData.Settings.Graphics.Audio.Render;
             Graphics_Audio_RenderEffects.value = _gameData.Settings.Graphics.Audio.RenderEffects;
@@ -1274,11 +1324,15 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.AntiAliasing.Hdr = Graphics_AntiAliasing_Hdr.value;
 
             _gameData.Settings.Graphics.Textures.Compression =
-                (TextureCompressionMode)Graphics_Textures_Compression.index;
+                Graphics_Textures_Compression_Choices.Value.Value;
             _gameData.Settings.Graphics.Textures.SizeLimit =
-                (TextureSizeLimit)Graphics_Textures_SizeLimit.index;
+                Graphics_Textures_SizeLimit_Choices.Value.Value;
             _gameData.Settings.Graphics.Textures.Mipmaps =
-                (TextureMipmapMode)Graphics_Textures_Mipmaps.index;
+                Graphics_Textures_Mipmaps_Choices.Value.Value;
+            _gameData.Settings.Graphics.Textures.Filtering =
+                Graphics_Textures_Filtering_Choices.Value.Value;
+            _gameData.Settings.Graphics.Textures.CompressionQuality =
+                Graphics_Textures_CompressionQuality_Choices.Value.Value;
 
             _gameData.Settings.Graphics.Audio.Render = Graphics_Audio_Render.value;
             _gameData.Settings.Graphics.Audio.RenderEffects = Graphics_Audio_RenderEffects.value;

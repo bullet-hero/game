@@ -148,7 +148,7 @@ Numbers the articles now state, all verified against the code rather than guesse
 | Move speed | 10 units/s | same |
 | Dash | 50 units/s, 0.2 s, 0.5 s cooldown | same |
 | Knockback | 0.3 s with no control | `damageTime` |
-| Invulnerability | 1 s | `GameSettings._damageTimeout` |
+| Invulnerability | 1 s | `AvatarRules.DamageTimeout` |
 | Launch defaults | 3 lives, speed 1.0, checkpoints on | `LevelPlayerInfo.Default` |
 | Image memory | width x height x 4 bytes, no mips | `FileResourceLoader` decodes to RGBA32, mipChain false |
 | Max texture size | hardware only, no cap in code | `SystemInfo.maxTextureSize` (32768 on the dev PC) |

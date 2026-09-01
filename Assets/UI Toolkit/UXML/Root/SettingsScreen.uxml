@@ -234,7 +234,7 @@
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-compression" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:DropdownField style="flex-grow: 1;" label="Size Limit" name="graphics-textures-size-limit" choices="Auto,Unlimited,1024,2048,4096" index="0" tooltip="The largest side an image may occupy in memory on this device. Anything bigger is scaled down as it loads, and the file on disk is never touched. Memory falls with the square of the side, so one step down saves more than compression does. Auto is 2048 on phones and 4096 on desktops" class="dropdown2">
+                        <ui:DropdownField style="flex-grow: 1;" label="Size Limit" name="graphics-textures-size-limit" choices="Auto,Unlimited,512,1024,2048,4096,8192" index="0" tooltip="The largest side an image may occupy in memory on this device. Anything bigger is scaled down as it loads, and the file on disk is never touched. Memory falls with the square of the side, so one step down saves more than compression does. Auto is 2048 on phones and 4096 on desktops" class="dropdown2">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442113)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442114)"/>
@@ -250,6 +250,24 @@
                             </Bindings>
                         </ui:DropdownField>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-mipmaps" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Filtering" name="graphics-textures-filtering" choices="Auto,Point,Bilinear,Trilinear" index="0" tooltip="How a level&apos;s images are sampled when they are drawn. Auto blends between mip levels when mip-maps are on, which removes the seam where one takes over from the next. Point gives hard-edged texels on everything - it does not change how an image is scaled down, only how it is drawn. Images their author marked as pixel art are always point-sampled" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(27613922197495823)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(27613922197495824)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-filtering" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="Compression Quality" name="graphics-textures-compression-quality" choices="Auto,Fast,High" index="0" tooltip="How long this device spends compressing an image. The result is the same size in the same format either way - all this trades is loading time against block artefacts on gradients and hard edges. Auto takes the careful encoder for everything except photographs. Ignored on phones, whose encoders take no such setting" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(27613922197495825)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(27613922197495826)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-compression-quality" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:Label text="Graphics Audio" name="" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>

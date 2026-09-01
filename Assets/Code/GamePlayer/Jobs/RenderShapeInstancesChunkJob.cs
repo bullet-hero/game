@@ -2,7 +2,7 @@
 using BH.Core.Models.Components;
 using BH.GamePlayer.Models;
 using BH.Core.Utils;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Entities;

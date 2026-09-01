@@ -1,16 +1,22 @@
-using BH.GamePlayer.Models;
-using BH.GamePlayer.Utils;
+using BH.SDK.Avatars;
+using BH.SDK.Rules;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Warm.Models
 {
-    // EVERYTHING ABOUT THE RUN THAT IS NOT THE LEVEL, handed to the bake as plain numbers. The avatar's
-    // tuning lives on a ScriptableObject in Services.Shared, three layers above this assembly, so it
-    // arrives flattened - the same shape ReflexFrameContext takes for the same reason.
+    // EVERYTHING ABOUT THE RUN THAT IS NOT THE LEVEL. It used to carry the avatar's whole tuning as
+    // fifteen flattened numbers, because that tuning lived on a ScriptableObject in Services.Shared,
+    // three layers above this assembly, and nothing here could reach it. It is AvatarRules now - SDK
+    // constants this assembly reads directly - so the flattening had no purpose left and nine of the
+    // fifteen are gone.
     //
-    // THE SPEEDS HERE ARE THE AUTHORED ONES, BEFORE ANY SCALING. What the level's own Player tracks do
-    // to them changes per frame and is read out of each slot (see WarmSlot); folding it in here would
-    // make a level that speeds the player up halfway through unplannable.
+    // NOTHING ABOUT THE AVATAR ARRIVES HERE ANY MORE - not its speeds, not its windows, not its
+    // hitbox, and not the damage timeout, which was the last one to go when GameSettings was deleted.
+    // What is left is what this RUN is: its clock, its length, its seed and where the avatar starts.
+    //
+    // WHAT THE LEVEL'S OWN Player TRACKS DO changes per frame and is read out of each slot (see
+    // WarmSlot); folding that in here would make a level that speeds the player up halfway through
+    // unplannable.
 
     /// <summary> What one bake is planning for. </summary>
     public readonly struct WarmBakeContext
@@ -27,65 +33,23 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Where the avatar stands when the level starts. </summary>
         public readonly float2 StartPosition;
 
-        /// <summary> Authored walking speed. </summary>
-        public readonly float MoveSpeed;
 
-        /// <summary> Authored dash speed. </summary>
-        public readonly float DashSpeed;
 
-        /// <summary> How long a dash lasts, in seconds. </summary>
-        public readonly float DashTime;
 
-        /// <summary> How long before another dash may be taken. </summary>
-        public readonly float DashCooldown;
 
-        /// <summary> How long a dash keeps the avatar untouchable. 0 switches i-frames off, which is
-        /// what a level authored around solid obstacles needs - and the verifier has to honour it
-        /// either way or it reports a hit on every deliberate crossing. </summary>
-        public readonly float DashInvulnerabilityTime;
 
-        /// <summary> Speed of the shove a hit gives. Only the replay needs it, and only to be honest
-        /// about what happens after a hit it already counted. </summary>
-        public readonly float KnockoutSpeed;
 
-        /// <summary> How long that shove lasts, with the avatar answering no input - AvatarController's
-        /// own damageTime. </summary>
-        public readonly float DamageTime;
 
-        /// <summary> How long after a counted hit the game ignores every further collision -
-        /// GameSettings.DamageTimeout. Without it a replay counts one overlap once per FRAME where the
-        /// game counts it once per second, and the repair pass spends its budget on the difference. </summary>
-        public readonly float DamageTimeout;
 
-        /// <summary> The avatar's authored scale, before the level's Size track. </summary>
-        public readonly float AvatarScale;
 
-        /// <summary> What fraction of that scale is its collision radius. </summary>
-        public readonly float CollisionScale;
 
-        /// <summary> How much of the player's size carries into its speed. </summary>
-        public readonly float SizeSpeedInfluence;
 
-        public WarmBakeContext(int framerate, int frameDuration, uint seed,
-            float2 startPosition, float moveSpeed, float dashSpeed, float dashTime, float dashCooldown,
-            float dashInvulnerabilityTime, float knockoutSpeed, float damageTime, float damageTimeout,
-            float avatarScale, float collisionScale, float sizeSpeedInfluence)
+        public WarmBakeContext(int framerate, int frameDuration, uint seed, float2 startPosition)
         {
             Framerate = framerate;
             FrameDuration = frameDuration;
             Seed = seed;
             StartPosition = startPosition;
-            MoveSpeed = moveSpeed;
-            DashSpeed = dashSpeed;
-            DashTime = dashTime;
-            DashCooldown = dashCooldown;
-            DashInvulnerabilityTime = dashInvulnerabilityTime;
-            KnockoutSpeed = knockoutSpeed;
-            DamageTime = damageTime;
-            DamageTimeout = damageTimeout;
-            AvatarScale = avatarScale;
-            CollisionScale = collisionScale;
-            SizeSpeedInfluence = sizeSpeedInfluence;
         }
 
         /// <summary> Seconds one level frame lasts. </summary>
@@ -96,16 +60,17 @@ namespace BH.GamePlayer.Bots.Warm.Models
 
         /// <summary> The avatar's collision radius under a slot's own Player tracks. </summary>
         public float RadiusAt(in WarmSlot slot)
-            => slot.PlayerVisible ? AvatarScale * slot.PlayerSize * CollisionScale : 0f;
+            => slot.PlayerVisible
+                ? AvatarRules.AvatarScale * slot.PlayerSize * AvatarRules.CollisionScale
+                : 0f;
 
         /// <summary> Its walking speed under them. </summary>
         public float WalkSpeedAt(in WarmSlot slot)
-            => MoveSpeed * AvatarStepMath.GetSpeedScale(slot.PlayerSize, slot.PlayerSpeed,
-                SizeSpeedInfluence);
+            => AvatarRules.MoveSpeed * AvatarMovement.GetSpeedScale(slot.PlayerSize, slot.PlayerSpeed);
 
         /// <summary> The speeds one replayed frame is stepped with. </summary>
         public AvatarStepSpeeds SpeedsAt(in WarmSlot slot)
-            => new(MoveSpeed, DashSpeed, KnockoutSpeed,
-                AvatarStepMath.GetSpeedScale(slot.PlayerSize, slot.PlayerSpeed, SizeSpeedInfluence));
+            => AvatarStepSpeeds.Default(
+                AvatarMovement.GetSpeedScale(slot.PlayerSize, slot.PlayerSpeed));
     }
 }

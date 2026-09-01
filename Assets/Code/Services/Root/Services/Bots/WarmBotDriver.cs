@@ -47,7 +47,6 @@ namespace BH.Services.Root.Services.Bots
         private readonly LevelPlayerSettings _playerSettings;
         private readonly WarmBotSettings _settings;
         private readonly AvatarSettings _avatarSettings;
-        private readonly GameSettings _gameSettings;
 
         private WarmRoute _route;
         private WarmBake _bake;
@@ -59,7 +58,7 @@ namespace BH.Services.Root.Services.Bots
 
         public WarmBotDriver(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, WarmBotSettings settings,
-            AvatarSettings avatarSettings, GameSettings gameSettings)
+            AvatarSettings avatarSettings)
         {
             _gameData = gameData;
             _playData = playData;
@@ -68,7 +67,6 @@ namespace BH.Services.Root.Services.Bots
             _playerSettings = playerSettings;
             _settings = settings;
             _avatarSettings = avatarSettings;
-            _gameSettings = gameSettings;
         }
 
         /// <summary> How the last bake ended. </summary>
@@ -184,33 +182,15 @@ namespace BH.Services.Root.Services.Bots
                 $"x{runtime.SweepSubSamples} samples | {_route.Report}");
         }
 
+        // WHAT THE BAKE NEEDS THAT IS NOT A CONSTANT, and there is not much of it left. Every number
+        // about the avatar - its speeds, its dash and knockback windows, its scale, its hitbox, and
+        // now the damage timeout - is an AvatarRules constant the bake reads for itself, so what
+        // still has to be handed over is only what this RUN is: its clock, its length, its seed and
+        // where the avatar starts.
+
         private WarmBakeContext BuildContext()
-        {
-            var settings = _avatarSettings.ControllerSettings;
-            var run = _avatarSettings.DefaultRunData;
-
-            return new WarmBakeContext(
-                _playerService.Framerate,
-                _playerService.FrameDuration,
-                _gameData.LevelState.Settings.Seed,
-                run.avatarPosition,
-                settings.moveSpeed,
-                settings.dashSpeed,
-                settings.dashTime,
-                settings.dashCooldown,
-                settings.dashInvulnerabilityTime,
-                settings.knockoutSpeed,
-                settings.damageTime,
-
-                // READ FROM THE ONE ASSET THE GAME READS IT FROM, never mirrored as a constant here:
-                // the verifier's hit count only means what the run's means while the two share this
-                // number. Null on a driver built with no dependencies at all, which is what the
-                // contract tests do - they never bake.
-                _gameSettings != null ? _gameSettings.DamageTimeout : 0f,
-                settings.avatarScale,
-                settings.collisionScale,
-                settings.sizeSpeedInfluence);
-        }
+            => new(_playerService.Framerate, _playerService.FrameDuration,
+                _gameData.LevelState.Settings.Seed, _avatarSettings.DefaultRunData.avatarPosition);
 
         #endregion
 

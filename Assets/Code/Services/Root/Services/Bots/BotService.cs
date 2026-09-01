@@ -66,10 +66,10 @@ namespace BH.Services.Root.Services.Bots
 
         public BotService(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, ReflexBotSettings reflexSettings,
-            WarmBotSettings warmSettings, AvatarSettings avatarSettings, GameSettings gameSettings)
+            WarmBotSettings warmSettings, AvatarSettings avatarSettings)
         {
             _dependencies = new BotDependencies(gameData, playData, playerService, player,
-                playerSettings, reflexSettings, warmSettings, avatarSettings, gameSettings);
+                playerSettings, reflexSettings, warmSettings, avatarSettings);
             _playerService = playerService;
 
             _playerService.LevelInitialized.Subscribe(_ => Invalidate()).AddTo(_disposables);
@@ -190,8 +190,7 @@ namespace BH.Services.Root.Services.Bots
                     dependencies.ReflexSettings, dependencies.AvatarSettings),
                 BotKind.Warm => new WarmBotDriver(dependencies.GameData, dependencies.PlayData,
                     dependencies.PlayerService, dependencies.Player, dependencies.PlayerSettings,
-                    dependencies.WarmSettings, dependencies.AvatarSettings,
-                    dependencies.GameSettings),
+                    dependencies.WarmSettings, dependencies.AvatarSettings),
                 _ => null,
             };
     }

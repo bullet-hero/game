@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
+using BH.SDK.Rules;
 using BH.Shared.Logging;
 using UniRx;
 using UnityEngine;
@@ -12,7 +13,6 @@ namespace BH.Services.Shared
     {
         private readonly LevelPlayer _player;
         private readonly GameData _gameData;
-        private readonly GameSettings _settings;
 
         // A DEADLINE RATHER THAN A FLAG, because two windows can now overlap: a respawn opens one
         // as a grace period (see Services.Game's CheckpointService) and the hit that ends it opens
@@ -41,11 +41,10 @@ namespace BH.Services.Shared
 
         private readonly CompositeDisposable _disposables = new();
         
-        public GameCycleService(LevelPlayer player, GameData gameData, GameSettings settings)
+        public GameCycleService(LevelPlayer player, GameData gameData)
         {
             _player = player;
             _gameData = gameData;
-            _settings = settings;
         }
         public void Initialize()
         {
@@ -80,7 +79,7 @@ namespace BH.Services.Shared
             LifeCount--;
             BHLogger.Log<GameCycleService>($"Process damage, health={LifeCount}");
             _gameDamage.OnNext(collisionResult);
-            BlockDamage(_settings.DamageTimeout);
+            BlockDamage(AvatarRules.DamageTimeout);
             
             if (LifeCount <= 0) ProcessDeath();
         }

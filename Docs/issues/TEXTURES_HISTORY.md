@@ -1,4 +1,4 @@
-# Image loading: the author/player split, and the three Unity facts it is written against
+﻿# Image loading: the author/player split, and the three Unity facts it is written against
 
 A level's images used to load one way and one way only: decoded into whatever `ImageConversion
 .LoadImage` picked, kept readable, never resized, never compressed, no mip-maps. The guide stated
@@ -72,6 +72,85 @@ it made the verdict format-only.
 - The guide's images article and the mobile article were rewritten where they stated the old
   behaviour as fact.
 
+## Stage 2: the other three axes, and one defect found on the way
+
+The first version shipped ONE field on the author's side and THREE on the player's, which is the
+thinnest form of the split that works at all. Four gaps closed here, every one additive with a zero
+default, so no `DataVersion` moved and no migrator exists.
+
+**A tiling texture was inexpressible.** `TextureResourceUV`'s tiling half has always reached the
+shader as `_BaseMap_ST`, and `TextureDecoder` hard-coded `TextureWrapMode.Clamp` - the single write
+site of a wrap mode in the whole project - so a tiling UV could only ever stretch one row of pixels
+across whatever it was meant to repeat over. `TextureWrapKind` (`Clamp`/`Repeat`/`Mirror`) is the
+author's alone: what lies outside an image is composition, and no device has an opinion about it.
+
+**An opaque PNG with an unused alpha channel paid for blending forever.** The header proves a file
+*cannot* be transparent and the decoder already stripped those; what nobody can prove cheaply is
+that an alpha channel which EXISTS is 255 everywhere, since that needs every pixel read - the cost
+`Core`'s CLAUDE.md rejected the first time round. `TextureAlpha` (`Auto`/`Opaque`) is therefore a
+CLAIM, unverified, and unlike `ShaderType.Auto` it *can* change how a level looks if it is wrong.
+That is the trade `ShapeObject.ShaderType = Opaque` already makes, and the per-row readout below is
+what keeps a wrong claim diagnosable. An enum rather than a bool because `Cutout` is the obvious
+next member.
+
+**`Gradient` is the fifth kind**, and the opposite trade from a photo despite looking like one: a
+block format stores two 5:6:5 endpoints per 4x4 block, so a gradual ramp comes back banded however
+carefully it is encoded. It refuses compression outright, like `PixelArt`, and refuses nothing else.
+**The cost is recorded rather than discovered later**: two of five kinds now refuse compression, and
+a gradient is a large backdrop by nature where pixel art is small and already exempt below
+`MinCompressedSide` - an author who classifies everything `Gradient` quadruples a phone's texture
+memory, and only the size cap still holds.
+
+**Two decisions were wired to the wrong half.** `CompressHighQuality` came from the kind
+(`kind != Photo`), and the encoder's effort yields the same size in the same format either way, so
+all it trades is the player's own loading time; sampling likewise is how a device draws. Both moved
+to `TexturesGraphicsSettings` with an `Auto` that reproduces the old derivation - except
+`Filtering.Auto`, which resolves to Trilinear wherever mip-maps are on. That IS a behaviour change
+for every existing level, taken deliberately: it is free in memory and removes the seam where one
+mip level takes over from the next.
+
+### The defect the `Filtering` setting would have introduced
+
+`TextureDecoder.Repack` read `plan.Filter` in three places, and one of them was not a sampling
+decision at all: `plan.Filter != FilterMode.Point` chose whether to halve progressively or blit
+straight to the target. That conflation was correct only while the sole producer of `Point` was
+`TextureKind.PixelArt`.
+
+The moment a player could pick Point globally, a 4096 photograph capped to 1024 would have taken the
+direct path with a point-filtered source - one pixel in sixteen kept, the rest discarded, which is
+exactly the aliasing the halving loop exists to prevent and which the mip chain cannot repair
+afterwards because the detail is gone. Silent, visible only as a shimmering backdrop, and diagnosed
+by an author as "my level looks different on someone else's machine".
+
+`TextureLoadPlan` therefore carries **`Filter`** (how the finished texture is sampled - the player's,
+kind may veto) and **`Resample`** (how it is filtered while being resized - the kind's alone, `Point`
+for pixel art and `Bilinear` for everything else). `Core.Tests`'
+`PlayerFilter_NeverChangesHowAnImageIsResampled` and
+`PointFilterWithBilinearResample_StillAveragesWhileDownscaling` are the two halves of the regression.
+
+### Everything else that shipped
+
+- **`TextureAuthoring`** (`Core/Models/`) bundles the author's three answers, so `ResourceContext`
+  carries one value rather than a field per axis and `Resolve` stays four arguments.
+- **`TextureLoadReport`** (`Core/Utils/`) - what one image actually became, DERIVED from the file's
+  header plus the live texture and never stored, since a stored report is one more thing that can
+  disagree with what it describes. No `Texture2D` and no `Profiler` in any signature, which is what
+  makes it testable; the memory figure is a formula summed per mip level rather than the platform's
+  own answer.
+- **Editor**: a foldout on the texture resource row (Alpha, Wrap, the readout), `Kind` staying on the
+  collapsed row. Expansion is held in a `HashSet<TextureResourceId>` owned by the view rather than in
+  the `Foldout`'s own value - a `ListView` recycles elements, so element state follows whichever row
+  an element currently shows, and a row scrolled away would otherwise come back expanded on top of a
+  different resource. The list moved to `virtualization-method="DynamicHeight"`, without which the
+  expanded content is simply clipped.
+- **Settings**: two more dropdowns, and a fix that had to land in the same change. Every texture
+  dropdown now states its order explicitly (`Services.Shared`'s `SettingsEnumOrders`) instead of
+  letting `LocalizedEnumDropdown` fall back to `Enum.GetValues`, which sorts by the member's NUMBER -
+  and `Side512 = 5` would have read after `4096`. Supplying an order is also what stops an index
+  equalling a member's value, so the three `(TextureSizeLimit)field.index` reads and the
+  `field.index = (int)value` writes moved to `Value`/`SetValueWithoutNotify` at the same instant.
+  Those three dropdowns were also never `Dispose`d; they are now.
+
 ## Still open
 
 - **Nothing has been measured on a device.** The numbers here are memory arithmetic and format
@@ -83,6 +162,15 @@ it made the verdict format-only.
   encoder step - deliberately not taken yet.
 - **A changed setting only reaches the next load.** Reimport applies it in the editor; a running
   level keeps what it decoded with.
+- **Three axes are deliberately not taken yet**, each for a stated reason: `AlphaEdges` (bleeding
+  colour into transparent pixels to kill filtering fringes) needs its own blit pass, i.e. a pipeline
+  change rather than a data one; a whole-level `MemoryBudget` needs a two-pass resource load (read
+  every header, then hand out per-image caps) and is the only thing that would bound what a level
+  costs in total rather than per image; and an `Importance` hint only means something once there is
+  a budget to sacrifice against.
+- **The readout reads the source file synchronously** when a row is expanded, and only for a
+  `LevelPath`/`AbsolutePath` resource - a `DirectUrl` one reports its source as unknown rather than
+  issuing a web request from a settings row.
 - **Rounding for compression changes an image's proportions by up to two pixels per axis.** Below
   `TextureLoadPlanner.MinCompressedSide` (64) nothing is compressed at all, which is what keeps that
   from being visible on small sprites.

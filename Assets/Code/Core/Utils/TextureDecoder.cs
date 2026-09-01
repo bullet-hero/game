@@ -16,7 +16,10 @@ namespace BH.Core.Utils
     // - COMPRESS NEEDS THE CPU COPY, so "drop the CPU copy" (markNonReadable) and "compress" cannot
     //   both be decided at decode time; the copy is released afterwards instead, by Apply.
     // - RESIZING IS A GPU BLIT, and a blit reads the SOURCE's filterMode rather than the target's -
-    //   which is why the source's is set before blitting rather than the result's after.
+    //   which is why the source's is set before blitting rather than the result's after. It also
+    //   means the blit is filtered by plan.Resample and NOT by plan.Filter: those are two questions
+    //   (see TextureLoadPlan), and reading the drawing filter here would let a player who picked
+    //   Point globally turn every downscale into a nearest-neighbour one.
     //
     // Nothing here reads pixels back into managed memory: a 4096 image is 64 MB of Color32 that way,
     // which is precisely the allocation the size cap exists to avoid. Everything is a blit, and the
@@ -57,7 +60,10 @@ namespace BH.Core.Utils
             // Three separate reasons to rebuild the texture rather than keep what LoadImage made.
             // The mip one is a fallback rather than an expectation - TextureDecodeContractTests pins
             // that LoadImage keeps the chain, and this is what happens on the day it stops.
-            var dropAlpha = decodedAlpha && header.IsValid && !header.HasAlpha;
+            // The plan carries the AUTHOR's claim, this ORs it with what the file itself proves.
+            // Neither is inside the other's guard: a header that cannot answer must not silence the
+            // author, and an author who said nothing must not silence the header.
+            var dropAlpha = decodedAlpha && (plan.DropAlpha || (header.IsValid && !header.HasAlpha));
             var missingMips = plan.Mipmaps && source.mipmapCount <= 1;
 
             var texture = source;
@@ -79,7 +85,7 @@ namespace BH.Core.Utils
             if (texture.isReadable) texture.Apply(false, true);
 
             texture.filterMode = plan.Filter;
-            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.wrapMode = plan.Wrap;
 
             LogResult(texture, header, plan, uri);
             return texture;
@@ -138,15 +144,17 @@ namespace BH.Core.Utils
         // Halving repeatedly rather than blitting straight to the target: one bilinear tap from
         // 4096 to 2048 samples a quarter of the source pixels and drops the rest, which is aliasing
         // the mip chain was going to fix and now cannot, because the detail is already gone. Point
-        // filtering (pixel art) takes the direct path instead - averaging is exactly what it refuses.
+        // RESAMPLING (pixel art, and only pixel art) takes the direct path instead - averaging is
+        // exactly what that kind refuses.
         private static Texture2D Repack(Texture2D source, int width, int height, bool alpha,
             in TextureLoadPlan plan)
         {
             var previousActive = RenderTexture.active;
             var previousFilter = source.filterMode;
 
-            // Graphics.Blit filters with the SOURCE texture's own mode.
-            source.filterMode = plan.Filter;
+            // Graphics.Blit filters with the SOURCE texture's own mode - and the mode that matters
+            // while RESIZING is plan.Resample, never the one the finished texture is drawn with.
+            source.filterMode = plan.Resample;
 
             RenderTexture current = null;
             try
@@ -155,7 +163,7 @@ namespace BH.Core.Utils
                 var stepHeight = source.height;
                 Texture step = source;
 
-                if (plan.Filter != FilterMode.Point)
+                if (plan.Resample != FilterMode.Point)
                 {
                     while (stepWidth > width * 2 && stepHeight > height * 2)
                     {
@@ -175,7 +183,7 @@ namespace BH.Core.Utils
 
                 var target = RenderTexture.GetTemporary(width, height, 0,
                     RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                target.filterMode = plan.Filter;
+                target.filterMode = plan.Resample;
                 Graphics.Blit(step, target);
 
                 if (current != null) RenderTexture.ReleaseTemporary(current);
@@ -208,11 +216,13 @@ namespace BH.Core.Utils
 
             var resized = header.IsValid && (header.Width != texture.width || header.Height != texture.height);
             var compressed = GraphicsFormatUtility.IsCompressedFormat(texture.graphicsFormat);
-            if (!resized && !compressed && !plan.Mipmaps) return;
+            if (!resized && !compressed && !plan.Mipmaps && !plan.DropAlpha
+                && texture.wrapMode == TextureWrapMode.Clamp) return;
 
             var source = header.IsValid ? $"{header.Width}x{header.Height}" : "?";
             BHLogger.Log($"Texture {uri}: {source} -> {texture.width}x{texture.height} " +
-                         $"{texture.format}, mips={texture.mipmapCount}" +
+                         $"{texture.format}, mips={texture.mipmapCount}, wrap={texture.wrapMode}" +
+                         (plan.DropAlpha ? ", alpha dropped" : string.Empty) +
                          (plan.Compress && !compressed ? " (compression unavailable)" : string.Empty));
         }
     }

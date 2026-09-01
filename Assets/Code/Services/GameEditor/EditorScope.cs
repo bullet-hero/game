@@ -38,7 +38,6 @@ namespace BH.Services.GameEditor
         [SerializeField] private EditorSettings _editorSettings;
         [SerializeField] private LevelEditorSettings _levelEditorSettings;
         [SerializeField] private CameraDragViewportSettings _cameraDragViewportSettings;
-        [SerializeField] private GameSettings _gameSettings;
 
         // Locked horizontal, whatever the player set and whatever the open level prefers - including
         // for the preview player, which runs a level inside this scope. The editor's docked panels
@@ -51,7 +50,6 @@ namespace BH.Services.GameEditor
             builder.RegisterInstance(_editorSettings);
             builder.RegisterInstance(_levelEditorSettings);
             builder.RegisterInstance(_cameraDragViewportSettings);
-            builder.RegisterInstance(_gameSettings);
 
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<OperationPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

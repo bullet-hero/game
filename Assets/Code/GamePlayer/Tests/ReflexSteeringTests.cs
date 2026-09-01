@@ -3,7 +3,7 @@ using BH.GamePlayer.Bots.Reflex.Jobs;
 using BH.GamePlayer.Bots.Reflex.Models;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Utils;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -1060,7 +1060,7 @@ namespace BH.GamePlayer.Tests
 
         #region The grace window after a hit
 
-        // GameSettings.DamageTimeout means the next collision after a hit costs no life for about a
+        // AvatarRules.DamageTimeout means the next collision after a hit costs no life for about a
         // second, and the knockback has just put the bot somewhere it did not choose. So for that
         // window the dash is not braver, it is CHEAPER: the urgency test stops discounting and a dash
         // no longer has to be worth half its own travel. Watched by the author - the bot took a hit,

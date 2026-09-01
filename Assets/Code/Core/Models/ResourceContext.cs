@@ -1,5 +1,4 @@
-﻿using BH.SDK.Models.Enums.Resources;
-using BH.SDK.Models.SettingGroups.Graphics;
+﻿using BH.SDK.Models.SettingGroups.Graphics;
 
 namespace BH.Core.Models
 {
@@ -8,8 +7,8 @@ namespace BH.Core.Models
     // image is to be TREATED. The two halves of that answer arrive from opposite
     // directions and meet here: TextureSettings is the player's, held as a LIVE REFERENCE into
     // UserSettings so a settings change is picked up by the next load with nothing to push, while
-    // TextureKind is the author's and belongs to one resource, so it is spliced in per resource
-    // (WithTextureKind) rather than carried by the level-wide context.
+    // Texture is the author's and belongs to one resource, so it is spliced in per resource
+    // (WithTexture) rather than carried by the level-wide context.
     //
     // Both are optional by construction: a context built without them loads exactly the way
     // everything did before, since a null TextureSettings resolves to Auto, and Auto is what the
@@ -33,34 +32,34 @@ namespace BH.Core.Models
         /// <summary> The player's own texture settings, or null for the defaults. </summary>
         public readonly TexturesGraphicsSettings TextureSettings;
 
-        /// <summary> What the author said the image being loaded is. </summary>
-        public readonly TextureKind TextureKind;
+        /// <summary> What the author stated about the image being loaded. </summary>
+        public readonly TextureAuthoring Texture;
 
         public ResourceContext(string levelBase)
         {
             LevelBase = levelBase;
             TextureSettings = null;
-            TextureKind = TextureKind.Auto;
+            Texture = TextureAuthoring.Unstated;
         }
 
         public ResourceContext(string levelBase, TexturesGraphicsSettings textureSettings)
         {
             LevelBase = levelBase;
             TextureSettings = textureSettings;
-            TextureKind = TextureKind.Auto;
+            Texture = TextureAuthoring.Unstated;
         }
 
         private ResourceContext(string levelBase, TexturesGraphicsSettings textureSettings,
-            TextureKind textureKind)
+            in TextureAuthoring texture)
         {
             LevelBase = levelBase;
             TextureSettings = textureSettings;
-            TextureKind = textureKind;
+            Texture = texture;
         }
 
-        /// <summary> The same context, for loading one image the author classified. </summary>
-        public ResourceContext WithTextureKind(TextureKind textureKind)
-            => new(LevelBase, TextureSettings, textureKind);
+        /// <summary> The same context, for loading one image the author described. </summary>
+        public ResourceContext WithTexture(in TextureAuthoring texture)
+            => new(LevelBase, TextureSettings, texture);
 
         public bool IsValid() => !string.IsNullOrWhiteSpace(LevelBase);
         public bool IsNotValid() => string.IsNullOrWhiteSpace(LevelBase);

@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using BH.SDK;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -12,22 +13,10 @@ namespace BH.Shared
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 RotateVector(this float2 vector, float radians)
-        {
-            math.sincos(radians, out var sin, out var cos);
-            
-            return new float2(
-                vector.x * cos - vector.y * sin,
-                vector.x * sin + vector.y * cos
-            );
-        }
+            => Math2D.RotateVector(vector, radians);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 RotateVectorFast(this float2 vector, float sin, float cos)
-        {
-            return new float2(
-                vector.x * cos - vector.y * sin,
-                vector.x * sin + vector.y * cos
-            );
-        }
+            => Math2D.RotateVectorFast(vector, sin, cos);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void RotateVector(ref float x, ref float y, float radians)
@@ -49,16 +38,9 @@ namespace BH.Shared
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 GetVector(float radians)
-        {
-            math.sincos(radians, out var sin, out var cos);
-            return new float2(cos, sin);
-        }
+        public static float2 GetVector(float radians) => Math2D.GetVector(radians);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 GetVectorFast(float sin, float cos)
-        {
-            return new float2(cos, sin);
-        }
+        public static float2 GetVectorFast(float sin, float cos) => Math2D.GetVectorFast(sin, cos);
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float Repeat(float t, float length)
@@ -241,11 +223,7 @@ namespace BH.Shared
             return new Quaternion(0.0f, sinA, 0.0f, cosA);
         }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Quaternion RotateZ(float angle)
-        {
-            math.sincos(0.5f * angle, out var sinA, out var cosA);
-            return new Quaternion(0.0f, 0.0f, sinA, cosA);
-        }
+        public static Quaternion RotateZ(float angle) => Math2D.RotateZ(angle);
         
         public static float MoveTowards(float current, float target, float maxDistanceDelta)
         {

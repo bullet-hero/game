@@ -23,7 +23,7 @@ namespace BH.Services.Root.Tests
     public class BotDriverContractTests
     {
         private static WarmBotDriver Unbaked()
-            => new(null, null, null, null, null, null, null, null);
+            => new(null, null, null, null, null, null, null);
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

@@ -353,7 +353,7 @@ namespace BH.Core.Services
             // hand at once. Everything else in the context is the same for every resource in the
             // level, which is why it is not carried per resource everywhere else.
             var loadContext = resource is TextureResource textureResource
-                ? context.WithTextureKind(textureResource.Kind)
+                ? context.WithTexture(TextureAuthoring.Of(textureResource))
                 : context;
 
             var tasks = resource.Sources.Select(async key =>

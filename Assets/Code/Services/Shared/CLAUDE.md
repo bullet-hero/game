@@ -33,10 +33,6 @@ gets its own instance:
   `GameEditor` all register their own `SettingsView`/`ErrorView` pair). Left as a pointer here since
   `Utils/SettingsValues.cs` (this folder's actual `UserSettings` field-binding logic, see below) is
   still what `SettingsView` wraps.
-- `GameSettings` (the `ScriptableObject`) — each consuming `*Scope` declares its own
-  `[SerializeField] GameSettings` and does `builder.RegisterInstance(_gameSettings)`; these are meant
-  to point at the same underlying asset in the Editor, but that's an Editor-authoring convention, not
-  something this assembly enforces in code.
 - **`GameData` is the one true exception** — constructed once (`new GameData()`) and registered as a
   singleton instance in `RootScope` (`Assets/Code/Services/Root/RootScope.cs`), then injected
   everywhere via VContainer's parent-scope resolution. Treat `GameData` as the actual cross-screen
@@ -67,9 +63,12 @@ gets its own instance:
     `SelectionService.Select` is a no-op while `ActivePrefabId` is set) and with no live preview tied
     to any specific placement (`PrefabTimelineView`'s own header comment). `PrefabModeService` still
     keeps its own local `ActivePlacement`/`ActivePrefab` for breadcrumb/UI-label purposes only.
-- **`GameSettings.cs`** — tiny gameplay-tuning `ScriptableObject` (currently just `DamageTimeout`).
-  Not to be confused with `GameData.Settings` (`UserSettings`, the persisted player-facing options) —
-  this is designer-facing/build-time tuning, that is player-facing/save-file data.
+- **`GameSettings` is GONE.** It was a `ScriptableObject` holding one number, `DamageTimeout`, which
+  is now `BH.SDK.Rules.AvatarRules.DamageTimeout` — the same freeze the rest of the avatar's balance
+  took, and for the same reason (root `CLAUDE.md`, "The avatar's movement"). Four scopes lost a
+  `[SerializeField]` and a `RegisterInstance` with it. What remains under the name "settings" here is
+  `GameData.Settings` — `UserSettings`, the persisted player-facing options, which was always a
+  different thing and is easy to confuse with what this used to be.
 - **`Build/`** — WHICH build this is and what that build carries: `GamePlatform`/
   `GameDistributionChannel` (the two axes of `BUILD_CLIENT.md`), `BuildSpecifications` (the one `#if`
   block reading the `BH_BUILD_*` symbols a Build Profile sets), `BuildSpec` (one asset per
@@ -85,7 +84,7 @@ gets its own instance:
 - **`GameCycleService.cs`** — life/damage/death state machine for whichever screen owns gameplay
   simulation (`Services.Game` today). Subscribes to `LevelPlayer.OverlapDetectionProvider.IsCollided`;
   exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one *does* follow the
-  project's event convention). `DamageTimeout` is a debounce window (`GameSettings.DamageTimeout`)
+  project's event convention). `DamageTimeout` is a debounce window (`AvatarRules.DamageTimeout`)
   during which further collisions are ignored — check `DamageTimeout`/`LifeCount <= 0` before assuming
   every `IsCollided` tick produces a `GameDamage` emission. It is a **deadline, not a flag**, and
   `BlockDamage(seconds)` opens one without a hit behind it: a checkpoint respawn grants itself a
@@ -170,8 +169,10 @@ gets its own instance:
   `LevelStateBuilder`/`LevelState` — the only type here that touches `ObjectId`s/`LevelState`
   directly), `AvatarSettings` (`ScriptableObject`: `InitData`, `FallbackSkin`, `ControllerSettings`,
   `FallbackEmote`, `DefaultRunData` — now a single `RootScope`-level instance shared across screens,
-  not registered per-scope), `AvatarController` (pure C# per-frame physics/animation math — movement,
-  dash, blink, squish, emote blending), `AvatarEmote`/`AvatarInitData`/`AvatarRunData`/
+  not registered per-scope), `AvatarController` (pure C# per-frame animation math — blink, squish,
+  eyes, hands, emote blending; **the movement itself is the SDK's `AvatarMovement`**, one value this
+  class holds and reassigns, and the balance behind it is `AvatarRules` constants rather than fields
+  on the settings asset), `AvatarEmote`/`AvatarInitData`/`AvatarRunData`/
   `AvatarShowMask`/`AvatarSkinState` (the plain data models `AvatarController`/`AvatarData` operate
   on — one-time layout, per-frame pose, visibility flags, cosmetics). The generic per-frame lifecycle
   glue (`PlayerService` subscriptions, keybinding wiring) lives in `Services.Root`'s

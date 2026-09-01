@@ -100,10 +100,18 @@ namespace BH.Core.Models.Groups
             _texts[objectId] = new Entry(entry.Source, entry.Text, mask ?? string.Empty);
         }
 
-        /// <summary> Re-resolves every localizable entry against the language that is active now. </summary>
+        // A MANAGED GROUP HAS A DEFAULT STATE AND MUST SURVIVE IT. LevelState is a struct held by
+        // value on GameData, so a session that never loads a level still holds one with every field
+        // at its default - and its Dispose runs unconditionally when the scope is torn down. The
+        // unmanaged groups tolerate that on their own (a default NativeHashMap disposes to nothing);
+        // a null Dictionary does not, so the two methods anything calls WITHOUT a level check say so
+        // themselves. Every other member here is reached only through a loaded level.
+
+        /// <summary> Re-resolves every localizable entry against the language that is active now.
+        /// Does nothing when no level is loaded. </summary>
         public void RefreshLanguage()
         {
-            if (_texts.Count == 0) return;
+            if (_texts == null || _texts.Count == 0) return;
 
             var objectIds = new ObjectId[_texts.Count];
             _texts.Keys.CopyTo(objectIds, 0);
@@ -129,7 +137,7 @@ namespace BH.Core.Models.Groups
         public void Remove(ObjectId objectId) => _texts.Remove(objectId);
 
         /// <summary> Drops every entry, e.g. on level unload. </summary>
-        public void Clear() => _texts.Clear();
+        public void Clear() => _texts?.Clear();
 
         public void Dispose() => Clear();
 

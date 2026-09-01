@@ -61,7 +61,7 @@ namespace BH.Core.Services.Loaders
                     var textureBytes = await WebRequestUtils.LoadBytes(uri, Timeout, token);
                     if (textureBytes == null) return null;
 
-                    var plan = TextureLoadPlanner.Resolve(context.TextureKind, context.TextureSettings,
+                    var plan = TextureLoadPlanner.Resolve(context.Texture, context.TextureSettings,
                         ImageHeaderReader.Read(textureBytes));
 
                     var texture = TextureDecoder.Decode(textureBytes, plan, uri);

@@ -1,4 +1,4 @@
-# CLAUDE.md
+﻿# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -337,6 +337,10 @@ Anything bigger — creating/deleting an asset, restructuring a scene or prefab 
 ### 2. No commit
 Never commit. Only the author commits.
 
+If the author ever asks for a commit explicitly, its message carries **no trailers at all** — no
+`Co-Authored-By:`, no `Claude-Session:`, no "Generated with Claude Code". The author is the sole
+author of every commit in this repo, and the history was rewritten once already to make that true.
+
 ### 3. Only English in the repo, only Russian in conversation
 Write comments and in-repo text only in English. When talking to the author (chat replies, explanations, questions), always respond in Russian — this is mandatory, not just a preference.
 
@@ -566,6 +570,39 @@ the one place that decides otherwise; that folder's own `CLAUDE.md` is the recor
 - **A respawn resolves its position one frame late, on purpose**: a `CheckpointSpace.Camera`
   checkpoint is a point inside a shot, and the shot is the one being resumed into.
 
+### The avatar's movement
+
+One value, one place, and eleven constants nobody may retune. `docs/issues/MOVEMENT_HISTORY.md` is
+the design record.
+
+- **`BH.SDK.Rules.AvatarRules` is the balance, frozen as `public const`** — walk and dash speed, the
+  dash/cooldown/i-frame/knockback windows, the damage timeout, the avatar's scale and its hitbox
+  fraction. **`GameSettings` was deleted along the way**: it was a `ScriptableObject` holding the
+  timeout and nothing else, and four scopes carried a `[SerializeField]` for it. It was ten
+  serialized fields on `AvatarController.Settings` with `AvatarSettings.asset` overriding them, which
+  meant two answers per number, and they had **drifted**: the asset played `dashTime` 0.15 against a
+  code default of 0.2, `dashCooldown` 0.25 against 0.5, `damageTime` 0.2 against 0.3, `collisionScale`
+  0.4 against 0.5, and `knockoutSpeed` **50 against 2**. The shipped values won. `AvatarRulesTests`
+  names every one of them a second time, so moving one fails there rather than in a level.
+- **Why frozen rather than tuned**: levels are authored against `DashSpeed * DashTime` = 7.5 world
+  units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
+  player share these. None of that survives a number anyone can drag in an inspector. What stays on
+  the asset is exactly the cosmetics — squish, eyes, eyelids, hands, shadows, effects, emotes.
+- **`BH.SDK.Avatars.AvatarMovement` is the mechanism**, a `readonly struct` owning the position, the
+  dash and damage timers and both directions, with `Step` on it. It is a VALUE because the warm bot's
+  repair pass rewinds by restoring one wholesale; the game just reassigns its copy each frame.
+- **It touches no Unity runtime** — no `Time`, `Transform`, `Camera`, `Screen` or `UnityEngine.Random`.
+  The clock arrives as a `float`. That is what lets the game (level clock, bent by playback speed and
+  the checkpoint ramp) and the bake (the frame being replayed) share one implementation.
+- **It replaced THREE copies of the same state machine**: the controller's loose fields, the per-frame
+  `AvatarStepState`, and `GamePlayer`'s `WarmReplayCheckpoint`, which restated it by hand because the
+  `TimePoint` it needed was private to a class three assemblies above it.
+- **A knockback with no direction moves nothing, and that is the determinism fix**: `AvatarController
+  .Damage` used to draw `UnityEngine.Random.Range` when the avatar stood exactly on the collision
+  point, on a path the bot corpus replays.
+- **Screen clamping is NOT in it.** `BaseAvatarService.ClampToCameraView` still does that, because it
+  reads the level's own camera rect for the frame.
+
 ### Bots
 
 A bot plays a level in the player's place. **`Docs/Bots/` is the record** — `README.md` for what is
@@ -606,7 +643,9 @@ any of this; only the load-bearing shape is repeated here.
 - **A bot cannot cheat, by construction rather than by promise.** The only thing it may produce is
   one `AvatarInput` — the same struct a keyboard produces — so it has the same speed, dash, hitbox
   and damage a player has. Anything that would let a bot act outside that struct is a bug in this
-  design, not a feature to add. The player is told this, and the four other promises, in
+  design, not a feature to add. **The numbers behind that promise are frozen** (`AvatarRules`, see
+  "The avatar's movement" above), so "the same speed" no longer depends on what a settings asset
+  happens to hold. The player is told this, and the four other promises, in
   `hint_menu_level-bot_*` and `guide_workflow_bot_*`.
 - **Nothing bot-shaped goes into the simulation core.** `LevelPlayer.Simulate` has not gained a line
   for either bot, because the editor simulates while paused — anything folded in there is paid for
@@ -751,24 +790,54 @@ author says what the picture IS, the player's device says what to do with pictur
 neither can express the other's half. A level has to play the same everywhere, so an author may not
 author a device's memory budget; a player must never be asked what a picture depicts.
 
-- **The author's half is one field** — `TextureResource.Kind` (SDK `TextureKind`: `Auto`/`Photo`/
-  `Graphic`/`PixelArt`), edited on the row in the editor's resources list and written by
-  `OpLevelTextureResourceKind`. Purely artistic, and additive with a zero default, so a level
-  written before it reads back as `Auto`.
-- **The player's half is three settings** — `UserSettings.Graphics.Textures`
-  (`TexturesGraphicsSettings`: `Compression`, `SizeLimit`, `Mipmaps`), every one of them defaulting
-  to `Auto` and resolving per platform: a phone compresses and caps at 2048, a desktop keeps the
-  full image and caps at 4096, and mip-maps are on everywhere. Read when a level's resources LOAD,
-  so nothing pushes them the way `AntiAliasingApplier` pushes its own; the editor's Reimport button
-  is what applies a change to an already-open level.
-- **The two meet in exactly one place**, `Core`'s `TextureLoadPlanner`. A kind may only ever
-  RESTRICT (pixel art is never compressed, never mip-mapped and always point-sampled, however the
-  player set those), and the size cap is the one lever no kind may refuse — it is what bounds the
-  worst case a level can inflict on a device.
-- **The plan reaches a loader through `ResourceContext`**, which now carries the player's settings
-  as a LIVE reference into `UserSettings` (so a change is picked up by the next load with nothing to
-  push) plus the one resource's kind, spliced in per resource by `RegistryManager`. Addressables
-  ignore it: a shipped asset's format was decided by its importer.
+- **The author's half is three fields on `TextureResource`**, three independent axes, none of them
+  a format, a size or a switch. `Kind` (SDK `TextureKind`: `Auto`/`Photo`/`Graphic`/`PixelArt`/
+  `Gradient`) names what the picture is. `Alpha` (`TextureAlpha`: `Auto`/`Opaque`) answers the one
+  question about it a device can read the file and still not know — `ImageHeaderReader` proves a
+  file *cannot* be transparent, but proving an alpha channel that EXISTS is 255 everywhere needs
+  every pixel read, which `Core`'s CLAUDE.md rejects, so the author is the only one who can say it.
+  `Wrap` (`TextureWrapKind`: `Clamp`/`Repeat`/`Mirror`) says what lies past its edges, which is what
+  finally makes `TextureResourceUV`'s tiling half mean something — that data always reached the
+  shader as `_BaseMap_ST` while the decoder hard-coded `Clamp`, so tiling could only stretch an edge.
+  Each is edited on the row in the editor's resources list, written by its own
+  `OpLevelTextureResource*` operation, and additive with a zero default, so a level written before
+  them reads back as `Auto`/`Auto`/`Clamp` — the behaviour it already had.
+  **`Alpha = Opaque` is an unchecked CLAIM**, unlike `ShaderType.Auto`, whose contract is that it
+  never changes how a level looks: a wrong one flattens an authored fade. The editor's per-row
+  readout is what makes that visible rather than mysterious.
+- **The player's half is five settings** — `UserSettings.Graphics.Textures`
+  (`TexturesGraphicsSettings`: `Compression`, `SizeLimit`, `Mipmaps`, `Filtering`,
+  `CompressionQuality`), every one of them defaulting to `Auto` and resolving per platform: a phone
+  compresses and caps at 2048, a desktop keeps the full image and caps at 4096, mip-maps are on
+  everywhere, and sampling blends between mip levels. Read when a level's resources LOAD, so nothing
+  pushes them the way `AntiAliasingApplier` pushes its own; the editor's Reimport button is what
+  applies a change to an already-open level.
+  **The last two used to be derived from the author's `Kind` and were on the wrong side of the
+  split**: the encoder's effort produces the same size in the same format either way, so all it
+  costs is the player's own loading time, and filtering is how a device draws. Their `Auto`
+  reproduces the old derivation exactly — except `Filtering`, which now resolves to Trilinear
+  wherever mip-maps are on, a deliberate change from the Bilinear every level sampled with before.
+- **The two meet in exactly one place**, `Core`'s `TextureLoadPlanner`, and its resolution order is
+  itself the rule: player first, kind veto second, header veto third, cross-field consistency last.
+  A kind may VETO a destructive transform (pixel art is never compressed, mip-mapped, smoothed or
+  averaged; a gradient is never compressed, since a block format stores two 5:6:5 endpoints per 4x4
+  block and bands a ramp however carefully it is encoded) and may SEED an `Auto`; it may never
+  override an explicit player choice, and it may never touch the size cap — that one is what bounds
+  the worst case a level can inflict on a device. **Two of five kinds now refusing compression is a
+  known cost**: pixel art is small by nature and `MinCompressedSide` already exempts it, while a
+  gradient is a large backdrop, so an author who classifies everything `Gradient` quadruples a
+  phone's texture memory and only the cap still holds.
+- **SAMPLING AND RESAMPLING ARE TWO QUESTIONS**, and conflating them is the defect this split
+  fixed. `TextureLoadPlan.Filter` is how the finished texture is drawn (the player's, kind may veto);
+  `Resample` is how it is filtered while being RESIZED (the kind's alone). They were one member only
+  while the sole producer of `Point` was `PixelArt` — the moment a player could choose Point
+  globally, `TextureDecoder.Repack` would have taken the direct-blit path on a photograph, keeping
+  one pixel in sixteen going 4096 → 1024, which is aliasing the mip chain then cannot repair.
+- **The plan reaches a loader through `ResourceContext`**, which carries the player's settings as a
+  LIVE reference into `UserSettings` (so a change is picked up by the next load with nothing to push)
+  plus the one resource's `TextureAuthoring` — the author's three answers as one value — spliced in
+  per resource by `RegistryManager`. Addressables ignore it: a shipped asset's format was decided by
+  its importer.
 - **`Core`'s `TextureDecoder` executes it**, and three measured facts shape what it does
   (`Core.Tests`' `TextureDecodeContractTests` pins all three): `LoadImage` picks the format from the
   CONTAINER, so every PNG decodes WITH an alpha channel whether or not it uses one; `Compress` picks
@@ -777,6 +846,15 @@ author a device's memory budget; a player must never be asked what a picture dep
   format — which is the one change here that is not a quality trade at all, since an alpha channel
   is exactly what forces a shape onto the transparent path — and a size is rounded before
   compressing.
+- **What an image actually BECAME is derived and never stored** (`Core`'s `TextureLoadReport`,
+  shown per row behind the editor's resource foldout). Every failure mode here is silent on screen —
+  a level that quietly loaded at half its authored resolution, one whose compression was
+  unavailable, one whose transparency was thrown away on a wrong `Opaque` claim — and all three look
+  exactly like a level that loaded normally. Both halves of the answer are already in hand wherever
+  it is asked (the file is on disk, the texture is in `TextureRegistry`), so it reads them and
+  formats; a report recorded at decode time and threaded back would be one more thing that can
+  disagree with what it describes. It takes no `Texture2D` and no `Profiler`, which is what makes it
+  testable.
 - **`ImageHeaderReader` answers "can this file be transparent" from 33 bytes**, without decoding.
   Content is deliberately never scanned: reading every pixel of every user image at load is the cost
   `Core`'s CLAUDE.md already rejected, while the header is free and correct for the case that

@@ -42,12 +42,20 @@ namespace BH.Services.GameEditor.Tests
         {
             private sealed class Session : IDisposable
             {
-                public void Dispose() { }
+                public void Dispose()
+                {
+                }
             }
 
             public IDisposable Begin(LoadingStage stage) => new Session();
-            public void Report(LoadingStage stage) { }
-            public void ReportProgress(float normalized) { }
+
+            public void Report(LoadingStage stage)
+            {
+            }
+
+            public void ReportProgress(float normalized)
+            {
+            }
         }
 
         [SetUp]
@@ -168,6 +176,49 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.AreNotEqual("Volcano", name.Value);
             Assert.IsTrue(name.Value.StartsWith("Volcano"), "the original name is still readable in it");
+
+            copy.MetaInfo.LevelDirectory.Delete(recursive: true);
+        }
+
+        // THE LEVEL THAT IS OPEN IS COPIED FROM MEMORY, which is what the Dangerous Zone's own Copy
+        // buttons do - so the resource list that decides which files travel is the one the author is
+        // editing rather than the one on disk, and the model handed in comes back out untouched,
+        // since the editor goes on writing into that one.
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator CopyOfAnOpenLevel_ReadsTheModelInMemory_AndClonesIt()
+            => CopyInMemory().ToCoroutine();
+
+        private async UniTask CopyInMemory()
+        {
+            await WriteSourceLevel();
+
+            // A resource the file on disk does not name at all: carrying it proves the copy was made
+            // from THIS model rather than from a re-read of the level document.
+            File.WriteAllBytes(Path.Combine(_sourceFolder.FullName, "unsaved.png"), new byte[] { 1, 2, 3 });
+
+            var open = new Level();
+            var textureId = new TextureResourceId(7);
+            open.Resources.Textures.Add(textureId,
+                new TextureResource(textureId, new System.Collections.Generic.List<ResourceKey>
+                {
+                    new(SDK.Models.Enums.Resources.ResourceUriType.LevelPath, "unsaved.png"),
+                }));
+
+            var copy = await _service.CopyAsync(_source, open, default);
+
+            Assert.IsTrue(copy.IsValid(), "the copy must be readable");
+            Assert.AreNotSame(open, copy.Level,
+                "the copy is edited from now on, so it may not be the model the editor still holds");
+            Assert.AreNotEqual(SourceId, copy.MetaInfo.Meta.LevelId);
+
+            var carried = Path.Combine(copy.MetaInfo.LevelDirectory.FullName, "unsaved.png");
+            Assert.IsTrue(File.Exists(carried), "the files the OPEN model names are the ones copied");
+            Assert.AreEqual(new byte[] { 1, 2, 3 }, File.ReadAllBytes(carried));
+
+            Assert.AreEqual(1, open.Resources.Textures.Count, "the model handed in is not written to");
 
             copy.MetaInfo.LevelDirectory.Delete(recursive: true);
         }

@@ -65,7 +65,6 @@ namespace BH.Services.Root
         // inside something. A replay without that rule counts every frame of an overlap and reports
         // an order of magnitude too many. The asset was already in Settings/Root; GameScope keeps its
         // own reference and resolves the same instance.
-        [SerializeField] private GameSettings _gameSettings;
         [SerializeField] private BuildSpec _buildSpec;
         [SerializeField] private VisualTreeAsset _rootAsset;
 
@@ -172,7 +171,6 @@ namespace BH.Services.Root
             builder.RegisterInstance(_avatarSettings);
             builder.RegisterInstance(_reflexBotSettings);
             builder.RegisterInstance(_warmBotSettings);
-            builder.RegisterInstance(_gameSettings);
 
             builder.Register<SerializationService>(Lifetime.Singleton).AsSelf();
 

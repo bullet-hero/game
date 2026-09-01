@@ -3,7 +3,8 @@ using System.Runtime.CompilerServices;
 using BH.Core.Models;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
-using BH.GamePlayer.Utils;
+using BH.SDK.Avatars;
+using BH.SDK.Rules;
 using BH.Shared;
 using NaughtyAttributes;
 using Unity.Mathematics;
@@ -27,12 +28,13 @@ namespace BH.Services.Shared.Avatars
 
         private bool _prevMove;
 
-        private TimePoint _dashTime;
-        private bool _initialDashHasMove;
-        private float2 _dashDirection;
+        // THE WHOLE MECHANISM IS ONE VALUE, AND IT IS THE SDK'S. This class owns everything the avatar
+        // LOOKS like - the squish spring, the eyes, the hands, the emote blend - and nothing about where
+        // it ends up. What sat here as two timers, two directions and a launch flag is AvatarMovement
+        // now, which the warm bot's route verifier holds a copy of too: two copies of "is the dash still
+        // going" is how a verifier starts certifying routes the game will not fly.
 
-        private TimePoint _damageTime;
-        private float2 _knockoutDirection;
+        private AvatarMovement _movement;
 
         // private TimePoint _startTime;
         private TimePoint _stopTime;
@@ -54,13 +56,13 @@ namespace BH.Services.Shared.Avatars
         /// <summary> The avatar's own collision radius this frame - what ClampToCameraView bounds it by,
         /// and what the control cursor is bounded by so it can never ask for a place the avatar is not
         /// allowed to stand. Zero while the avatar is hidden, exactly as its own clamp reads it. </summary>
-        public float CollisionRadius => RunData.avatarScale * _settings.collisionScale;
+        public float CollisionRadius => RunData.avatarScale * AvatarRules.CollisionScale;
 
         // Taking damage is THREE stages, and only the first two are states this type holds - the third
         // is an EDGE, so nothing here runs for it and whoever needs it watches InDamage fall:
         //
         //   1. the hit itself       - Damage(), one call, records when and which way. See its own note.
-        //   2. the uncontrolled fly - InDamage, the [damageTime] window, where AvatarStepMath drives the
+        //   2. the uncontrolled fly - InDamage, the DamageTime window, where AvatarMovement drives the
         //                             knockback and ignores every input, dash included.
         //   3. control returns      - the frame InDamage goes false. There is no third method, because
         //                             there is nothing to remember: the ordinary branch simply applies
@@ -71,17 +73,16 @@ namespace BH.Services.Shared.Avatars
         // avatar visibly refuses to chase it throughout. See Controls/CursorDamageGate.
 
         /// <summary> Whether the avatar is inside the uncontrolled knockback window - stage 2. </summary>
-        public bool InDamage
-            => TimePoint.IsActive(_damageTime.GetDelta(_gameData.PlayerTime), _settings.damageTime);
+        public bool InDamage => _movement.InDamage(_gameData.PlayerTime.Time);
 
         // STAGE 3 IS AN EDGE AND THIS IS THE ONLY WAY TO SEE HOW LONG AGO IT WAS. `InDamage` covers
         // the knockback, during which every input is ignored - so a consumer that wants to act on
         // "I have just been hit" cannot use it: by the time it can act, the flag is already false.
-        // TimePoint.Invalid sits at int.MinValue, so this reads as an enormous number before the first
+        // TimePoint.Never sits far in the past, so this reads as an enormous number before the first
         // hit of a run and needs no separate "never" case.
 
         /// <summary> Seconds since the last hit landed, counting the knockback window. </summary>
-        public float SinceDamage => _damageTime.GetDelta(_gameData.PlayerTime);
+        public float SinceDamage => _movement.SinceDamage(_gameData.PlayerTime.Time);
 
         // A dash grants i-frames, and that is a rule of the game rather than a detail of this type:
         // levels are authored around crossing a solid obstacle by dashing through it, which the speed
@@ -99,19 +100,18 @@ namespace BH.Services.Shared.Avatars
         // keep receiving the collision it is debouncing.
 
         /// <summary> Whether the avatar is inside its dash's movement window. </summary>
-        public bool InDash
-            => TimePoint.IsActive(_dashTime.GetDelta(_gameData.PlayerTime), _settings.dashTime);
+        public bool InDash => _movement.InDash(_gameData.PlayerTime.Time);
 
         /// <summary> Whether the avatar currently cannot be hit at all. </summary>
-        public bool InInvulnerability
-            => IsInvulnerable(_dashTime.GetDelta(_gameData.PlayerTime), _settings.dashInvulnerabilityTime);
+        public bool InInvulnerability => _movement.InInvulnerability(_gameData.PlayerTime.Time,
+            AvatarRules.DashInvulnerabilityTime);
 
         /// <summary> Whether a dash asked for right now would be taken rather than swallowed by the
         /// cooldown. </summary>
-        public bool CanDash => !_dashTime.InCooldown(_gameData.PlayerTime, _settings.dashCooldown);
+        public bool CanDash => _movement.CanDash(_gameData.PlayerTime.Time);
 
         /// <summary> How long a dash keeps the avatar untouchable, in seconds. 0 means never. </summary>
-        public float DashInvulnerabilityTime => _settings.dashInvulnerabilityTime;
+        public float DashInvulnerabilityTime => AvatarRules.DashInvulnerabilityTime;
 
         /// <summary> The window test on its own, so it is reachable from a test that cannot build a
         /// LevelPlayer. A window of 0 means the feature is off, which IsActive alone would read as
@@ -119,6 +119,10 @@ namespace BH.Services.Shared.Avatars
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsInvulnerable(float dashDelta, float window)
             => window > 0f && TimePoint.IsActive(dashDelta, window);
+
+        /// <summary> Where the avatar is and what is currently moving it - the state the warm bot's
+        /// verifier replays against. </summary>
+        public AvatarMovement Movement => _movement;
 
         // TWO PLAIN COUNTERS RATHER THAN EVENTS, and they are the only thing in this type that is
         // not about moving an avatar. A dash is already decided here and a step is already measured
@@ -142,10 +146,8 @@ namespace BH.Services.Shared.Avatars
 
             RunData = _avatarSettings.DefaultRunData;
             _emote = _avatarSettings.FallbackEmote;
-            _dashDirection = float2.zero;
+            _movement = AvatarMovement.At(RunData.avatarPosition);
 
-            _dashTime = TimePoint.Invalid;
-            _damageTime = TimePoint.Invalid;
             _stopTime = TimePoint.Invalid;
             _travelTime = TimePoint.Invalid;
             _blinkTime = TimePoint.Invalid;
@@ -175,19 +177,22 @@ namespace BH.Services.Shared.Avatars
         /// answering input until <see cref="InDamage"/> falls again. </summary>
         public void Damage(CollisionResult collisionResult)
         {
-            _damageTime = new TimePoint(_gameData.PlayerTime);
             RunData.damageEffectPosition = RunData.avatarPosition;
 
-            var direction = RunData.avatarPosition - collisionResult.CollisionPoint;
-            if (math.length(direction) <= math.EPSILON) // if invalid, otherwise NaN
-                direction = BHMath.GetVector(Random.Range(0f, math.PI2));
-
-            _knockoutDirection = math.normalize(direction);
+            // A ZERO DIRECTION IS PASSED THROUGH RATHER THAN REPLACED BY A RANDOM ONE. It used to draw
+            // UnityEngine.Random.Range(0, 2pi) here for the case where the avatar stands exactly on the
+            // collision point, which broke determinism on a path the bot corpus replays across sessions
+            // (root CLAUDE.md, "Randomness is addressed, not drawn"). AvatarMovement normalizes what it
+            // is given and treats a zero as "nowhere to be shoved" - which is the honest answer when the
+            // avatar is on top of what hit it, and is invisible in play: the damage window, the effect
+            // and the lost life all still happen, only the shove has no direction to take.
+            _movement = _movement.Damage(_gameData.PlayerTime.Time,
+                RunData.avatarPosition - collisionResult.CollisionPoint);
         }
 
         public void Blink()
         {
-            _blinkTime = new TimePoint(_gameData.PlayerTime);
+            _blinkTime = new TimePoint(_gameData.PlayerTime.Time);
             // BHLogger.Log<AvatarService>($"Manual blink, time: {_blinkTime}");
         }
 
@@ -196,18 +201,12 @@ namespace BH.Services.Shared.Avatars
         /// opened, so a caller reasoning about its own safety reads this rather than assuming. </returns>
         public bool Dash(float2 direction)
         {
-            var time = _gameData.PlayerTime;
-            if (_dashTime.InCooldown(time, _settings.dashCooldown))
+            var time = _gameData.PlayerTime.Time;
+            if (!_movement.CanDash(time))
                 return false;
 
-            var length = math.length(direction);
-
             DashCount++;
-
-            _dashTime = new TimePoint(time);
-            _initialDashHasMove = length > 0;
-            _dashDirection = _initialDashHasMove ? direction / length : float2.zero;
-            // BHLogger.Log<AvatarService>($"Dash, time: {_dashTime}");
+            _movement = _movement.StartDash(time, direction);
             return true;
         }
 
@@ -237,7 +236,7 @@ namespace BH.Services.Shared.Avatars
         // walking velocity and stayed under the avatar rather than behind it, and the squish, the
         // eyes and the heading all snapped to their moving targets over a step nobody could see.
         //
-        // Worse, the distance hovered around AvatarStepMath.ArrivedDistance, so the flag flipped at
+        // Worse, the distance hovered around AvatarRules.ArrivedDistance, so the flag flipped at
         // frame rate - which restarted the stop-squish spring and blinked the trail several times a
         // second. That is the "дёрганье" this pair of constants removes.
         //
@@ -259,35 +258,41 @@ namespace BH.Services.Shared.Avatars
             var frameData = _player.LevelFrameState.FramePlayerData.Value;
             var controlsEnabled = frameData.Controls;
 
-            var deltaDashTime = _dashTime.GetDelta(time);
-            var inDash = TimePoint.IsActive(deltaDashTime, _settings.dashTime);
+            var deltaDashTime = _movement.SinceDash(time.Time);
+            var inDash = _movement.InDash(time.Time);
 
             // Stage 2, read through the property rather than restated here: the control layer asks
             // the same question a layer up, and two copies of the window test could drift apart.
             var inDamage = InDamage;
             var targetIdleAngle = math.round(RunData.avatarAngle / BHMath.HalfPI) * BHMath.HalfPI;
 
-            // THE POSITION IS NOT COMPUTED IN THIS CLASS ANY MORE. AvatarStepMath owns it, and the
-            // warm bot's verifier calls that same function to replay a baked route against the real
+            // THE POSITION IS NOT COMPUTED IN THIS CLASS. AvatarMovement owns it, and the warm bot's
+            // verifier steps a copy of that same value to replay a baked route against the real
             // collision pass - a verifier stepping the avatar with its own copy of the arithmetic
             // would certify a route the game will not actually fly. Everything below the call is the
             // LOOK of the avatar, which stays this class's own and goes nowhere.
-            var state = new AvatarStepState(RunData.avatarPosition, targetIdleAngle, inDash, inDamage,
-                _initialDashHasMove, _dashDirection, _knockoutDirection);
-
+            //
             // Size scales speed because a bigger avatar covers a bigger part of the screen per step,
             // so leaving its speed alone makes it feel slower the larger it gets, and the dodge it has
-            // to make grows while the distance it can travel does not. sizeSpeedInfluence is what
-            // decides how much of that carries over - it is a feel setting, not a rule of the format,
-            // which is why it lives on the avatar and not in ValueRules.
-            var speeds = new AvatarStepSpeeds(_settings.moveSpeed, _settings.dashSpeed,
-                _settings.knockoutSpeed, AvatarStepMath.GetSpeedScale(frameData.Size, frameData.Speed,
-                    _settings.sizeSpeedInfluence));
+            // to make grows while the distance it can travel does not. AvatarRules.SizeSpeedInfluence
+            // is what decides how much of that carries over.
+            var speeds = AvatarStepSpeeds.Default(
+                AvatarMovement.GetSpeedScale(frameData.Size, frameData.Speed));
 
             var hasTarget = controlsEnabled && input.HasTarget;
             var direction = controlsEnabled ? input.Direction : float2.zero;
-            var step = AvatarStepMath.Step(state, hasTarget, input.Target, direction, speeds,
-                time.DeltaTime);
+
+            // RunData IS THE POSITION, and this line is what keeps that true. The step produces a
+            // position, but it is not the last word on it: the avatar service clamps it into the
+            // camera bounds afterwards (BaseAvatarService.ClampToCameraView), and a checkpoint
+            // respawn writes it outright. Both write RunData, and neither knows this type exists - so
+            // the movement value has to be re-seeded from RunData each frame rather than carrying its
+            // own copy forward. Without it an avatar held against the edge of the screen keeps
+            // walking in the value while standing still on screen, and every frame drifts further.
+            _movement = _movement.Advance(RunData.avatarPosition);
+
+            _movement = _movement.Step(hasTarget, input.Target, direction, targetIdleAngle, speeds,
+                time.Time, time.DeltaTime, out var step);
 
             // Measured against what this frame's scaling actually allows, so a level that halves the
             // player's speed does not make every step read as a crawl - the fraction is of what the
@@ -295,21 +300,21 @@ namespace BH.Services.Shared.Avatars
             var walkSpeed = math.max(speeds.MoveSpeed * speeds.Scale, math.EPSILON);
             var travelling = step.Moving && step.TargetSpeed >= walkSpeed * TravelSpeedThreshold;
 
-            if (travelling) _travelTime = new TimePoint(time);
+            if (travelling) _travelTime = new TimePoint(time.Time);
 
             var nextMove = travelling
-                           || TimePoint.IsActive(_travelTime.GetDelta(time), TravelHoldTime);
+                           || TimePoint.IsActive(_travelTime.GetDelta(time.Time), TravelHoldTime);
             // var startMove = nextMove && !_prevMove;
             var stopMove = !nextMove && _prevMove;
             _prevMove = nextMove;
 
-            // if (startMove) _startTime = new TimePoint(time);
-            if (stopMove) _stopTime = new TimePoint(time);
+            // if (startMove) _startTime = new TimePoint(time.Time);
+            if (stopMove) _stopTime = new TimePoint(time.Time);
 
-            var deltaDamageTime = _damageTime.GetDelta(time);
-            // var deltaStartTime = _startTime.GetDelta(time);
-            var deltaStopTime = _stopTime.GetDelta(time);
-            var deltaBlinkTime = _blinkTime.GetDelta(time);
+            var deltaDamageTime = _movement.SinceDamage(time.Time);
+            // var deltaStartTime = _startTime.GetDelta(time.Time);
+            var deltaStopTime = _stopTime.GetDelta(time.Time);
+            var deltaBlinkTime = _blinkTime.GetDelta(time.Time);
 
             RunData.showMask = _settings.showMask;
             if (!_customEmote) UpdateDefaultEmote();
@@ -329,12 +334,12 @@ namespace BH.Services.Shared.Avatars
             RunData.avatarPosition = step.Position;
             RunData.backgroundShadowOffset = _settings.backgroundShadowOffset;
 
-            RunData.avatarScale = frameData.Visible ? _settings.avatarScale * frameData.Size : 0f;
+            RunData.avatarScale = frameData.Visible ? AvatarRules.AvatarScale * frameData.Size : 0f;
 
             if (nextMove || inDash || inDamage)
             {
                 RunData.avatarAngle = BHMath.LerpRadians(RunData.avatarAngle, targetMoveAngle,
-                    _settings.rotateLerpSpeed * time.DeltaTime);
+                    AvatarRules.RotateLerpSpeed * time.DeltaTime);
                 RunData.backgroundSquish = BHMath.Lerp01(RunData.backgroundSquish, squish,
                     _settings.squishLerpSpeed * time.DeltaTime);
 
@@ -357,7 +362,7 @@ namespace BH.Services.Shared.Avatars
             else
             {
                 RunData.avatarAngle = BHMath.LerpRadians(RunData.avatarAngle, targetIdleAngle,
-                    _settings.rotateLerpSpeed * time.DeltaTime);
+                    AvatarRules.RotateLerpSpeed * time.DeltaTime);
                 if (deltaStopTime > _settings.timeSquish)
                 {
                     RunData.backgroundSquish = BHMath.Lerp01(RunData.backgroundSquish, 0f,
@@ -410,7 +415,7 @@ namespace BH.Services.Shared.Avatars
                 RunData.rightUpperEyelid = _emote.rightUpperEyelid;
 
                 var timeOffset = Random.Range(_settings.randomTimeBlink.x, _settings.randomTimeBlink.y);
-                _blinkTime = new TimePoint(time, timeOffset);
+                _blinkTime = new TimePoint(time.Time + timeOffset);
             }
             else if (deltaBlinkTime >= 0f)
             {
@@ -444,7 +449,7 @@ namespace BH.Services.Shared.Avatars
         /// times as much of the player's size as <paramref name="sizeSpeedInfluence"/> lets through. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetSpeedScale(float size, float speed, float sizeSpeedInfluence)
-            => AvatarStepMath.GetSpeedScale(size, speed, sizeSpeedInfluence);
+            => AvatarMovement.GetSpeedScale(size, speed, sizeSpeedInfluence);
 
         private void UpdateDefaultEmote()
         {
@@ -462,77 +467,16 @@ namespace BH.Services.Shared.Avatars
         private static float GetSquishSpring(float x, float decay, float freq) =>
             math.exp(-decay * x) * math.cos(freq * x);
 
-        private struct TimePoint
-        {
-            public float Time;
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public TimePoint(TimeData timeData)
-            {
-                Time = timeData.Time;
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public TimePoint(TimeData timeData, float timeOffset)
-            {
-                Time = timeData.Time + timeOffset;
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public TimePoint(float time)
-            {
-                Time = time;
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public void Reset()
-            {
-                Time = 0f;
-            }
-
-            public static TimePoint Default => new(0f);
-            public static TimePoint Invalid => new(int.MinValue);
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public float GetDelta(TimeData timeData)
-            {
-                return timeData.Time - Time;
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public bool InCooldown(TimeData timeData, float cooldown)
-            {
-                return timeData.Time < Time + cooldown;
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public static bool IsActive(float deltaTime, float timeActive)
-            {
-                return timeActive >= deltaTime && deltaTime >= 0;
-            }
-        }
+        // EVERYTHING HERE IS COSMETIC, and that is now the membership test. The avatar's balance - its
+        // speeds, its dash and knockback windows, its scale and its hitbox - moved to AvatarRules in the
+        // SDK as constants, because two answers for one number is exactly what this class had: the asset
+        // played dashTime 0.15 against a field initializer of 0.2, and knockoutSpeed 50 against 2. What
+        // stays is what a designer may legitimately retune without changing what a level plays like.
 
         [Serializable]
         public class Settings
         {
             [AllowNesting, EnumFlags] public AvatarShowMask showMask = (AvatarShowMask)int.MaxValue;
-            public float avatarScale = 0.5f;
-            public float collisionScale = 0.5f;
-            [Header("Body")] public float moveSpeed = 10f;
-
-            /// <summary> How much of the player's size carries into its speed: 0 keeps a giant and a
-            /// dot moving at the same pace, 1 makes speed exactly proportional to size. </summary>
-            [Range(0f, 1f)] public float sizeSpeedInfluence = 1f;
-
-            public float dashSpeed = 50f;
-            public float rotateLerpSpeed = 0.3f;
-            public float dashTime = 0.2f;
-            public float dashCooldown = 0.5f;
-
-            /// <summary> How long a dash makes the avatar untouchable, measured from the frame it was
-            /// launched. 0 switches i-frames off entirely, which is what a level authored against
-            /// solid obstacles needs. </summary>
-            public float dashInvulnerabilityTime = 0.2f;
 
             [Header("Health")] public float deadUpperEyelid = 0.4f;
             public float deadLowerEyelid = 0.3f;
@@ -560,8 +504,6 @@ namespace BH.Services.Shared.Avatars
             public float2 dashEffectStartVelocityMax = new(-4f, -2f);
             public float damageEffectTime = 0.1f;
             [Header("Emotes")] public float emoteEyelidsLerpSpeed = 0.1f;
-            [Header("Collision")] public float knockoutSpeed = 2f;
-            public float damageTime = 0.3f;
         }
     }
 }

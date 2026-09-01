@@ -103,7 +103,13 @@ namespace BH.Services.Root.Services
         {
             if (!_localization.Apply(generalSettings)) return;
 
-            _gameData.LevelState.Texts.RefreshLanguage();
+            // Guarded rather than merely tolerated: a language can change before any level exists -
+            // the stored language differing from the device's own makes the FIRST Apply of a session
+            // return true, right inside RootEntryPoint.LoadSettings - and "there is no level text to
+            // re-resolve yet" is a fact this method knows and the group should not have to infer.
+            if (_gameData.ValidLevel)
+                _gameData.LevelState.Texts.RefreshLanguage();
+
             ApplyUnityLocale();
 
             // Last, and that ordering is the contract: everything listening re-resolves keys, and a

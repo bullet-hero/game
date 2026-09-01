@@ -581,7 +581,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-textures" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-textures-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-textures-list" fixed-item-height="60" virtualization-method="DynamicHeight" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-textures-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-textures-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
@@ -912,6 +912,20 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575507333120)"/>
                     </Bindings>
                 </ui:Button>
+                <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
+                    <ui:Label text="Copy level" name="level-copy-label" class="text1 runtime-text" style="width: 40%;"/>
+                    <ui:Label text="" name="level-copy-status" class="text1 runtime-text" style="flex-grow: 1;"/>
+                    <ui:Button text="Copy only" name="level-copy-run" class="btn-dangerous1" style="width: 20%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26705490250555393)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <ui:Button text="Copy and open" name="level-copy-open" class="btn-dangerous1" style="width: 20%;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26705490250555392)"/>
+                        </Bindings>
+                    </ui:Button>
+                </ui:VisualElement>
                 <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
                     <ui:Label text="&quot;level&quot; File Format" class="text1" style="width: 40%;">
                         <Bindings>

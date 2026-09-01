@@ -50,4 +50,3 @@ MonoBehaviour:
   autoInjectGameObjects: []
   _rootAsset: {fileID: 9197481963319205126, guid: b43164506bf6311498ec2af7991de791, type: 3}
   _shortcutContext: 4
-  _gameSettings: {fileID: 11400000, guid: ea97428a0b92d51438f1f1db7df9e974, type: 2}

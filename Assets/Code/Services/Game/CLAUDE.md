@@ -23,9 +23,10 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
 
 ## Composition root
 
-- `GameScope.cs` — the `RootChildLifetimeScope` for this screen. Registers `GameSettings` as an
-  instance (NOT `AvatarSettings` — that's now a `RootScope`-level instance shared across screens,
-  see `Services.Root`'s `CLAUDE.md`), then `KeybindingsService`/`GameCameraService`/
+- `GameScope.cs` — the `RootChildLifetimeScope` for this screen. It registers no settings asset at
+  all any more (`AvatarSettings` is a `RootScope`-level instance shared across screens, see
+  `Services.Root`'s `CLAUDE.md`, and `GameSettings` was deleted when its one number became
+  `AvatarRules.DamageTimeout`), then `KeybindingsService`/`GameCameraService`/
   `GameCycleService`/`GameService`/`GameAvatarService` as singletons, then UI views (`GameView`→
   `game-screen`, `OnScreenControlsView`→`onscreen-controls`, `GamePauseView`→`game-pause-view`,
   `GameResultView`→`game-result-screen`), then `GameEntryPoint` last. **The settings screen is not

@@ -32,6 +32,14 @@ it may produce is one `AvatarInput` per frame, and `AvatarInput` is the same str
 produces. Same speed, same dash, same hitbox, same damage. **Anything that would let a bot act
 outside that struct is a bug in this design, not a feature to add.**
 
+Those four numbers are frozen rather than configured. They are `public const` in the SDK's
+`AvatarRules` and the avatar is stepped by `AvatarMovement`, which both the game and the warm bot's
+route verifier hold a copy of - so "same speed" is a fact about the call graph, not about what an
+inspector currently holds. They used to be serialized fields with an asset overriding them, and the
+two had drifted far enough that `knockoutSpeed` read 50 in one and 2 in the other; a corpus run that
+moved because someone dragged a slider is indistinguishable from one that moved because a bot got
+worse. Changing any of them re-baselines the corpus.
+
 **Bots improve on levels the developers have never seen.** A level that beats a bot is the only
 input that teaches it anything, which is why the player-facing text asks for one: an issue on
 [bullet-hero-sdk](https://github.com/vertoker/bullet-hero-sdk) naming the bot, where it lost, and

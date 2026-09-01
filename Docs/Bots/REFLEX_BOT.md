@@ -103,7 +103,7 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `DashGainThreshold` | 0.5 | clearance a dash must buy to be worth spending |
 | `DashUrgency` | 0.75 | fraction of the time left it will spend walking before it dashes instead |
 | `DashLanding` | on | a dash must land somewhere the collapsed window calls safe |
-| `RecoverySeconds` | 1 | after a hit the dash is spent freely — a second collision inside `GameSettings.DamageTimeout` costs no life, so crossing a hazard to get clear is free |
+| `RecoverySeconds` | 1 | after a hit the dash is spent freely — a second collision inside `AvatarRules.DamageTimeout` costs no life, so crossing a hazard to get clear is free |
 | `SteeringResponse` / `DashSteeringResponse` | 0.04 / 0.01 | how long the heading takes to turn, walking and mid-dash |
 | `WanderWeight` / `Period` / `Speed` | 0.05 / 2.5 / 0.35 | the drift that breaks ties between equally comfortable cells |
 | `CameraBiasWeight` / `SweetSpot` | 0.08 / 0.5 | where in the frame it would rather idle |

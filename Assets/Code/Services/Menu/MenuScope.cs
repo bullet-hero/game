@@ -22,14 +22,12 @@ namespace BH.Services.Menu
         // The same asset GameScope and EditorScope point at. GameCycleService is per-scope by
         // convention (see Services.Shared's CLAUDE.md), and the menu now needs one for the arena's
         // damage flash - only for the flash: nothing here subscribes to GameDeath.
-        [SerializeField] private GameSettings _gameSettings;
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
         {
             builder.RegisterInstance(_backgroundSettings);
             builder.RegisterInstance(_botBackgroundSettings);
             builder.RegisterInstance(_menuSettings);
-            builder.RegisterInstance(_gameSettings).AsSelf();
 
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<MenuAvatarService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

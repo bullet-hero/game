@@ -1,7 +1,9 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Enums.Resources;
@@ -19,18 +21,45 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     public class LevelTexturesView : BaseLevelResourceView<TextureResourceId>
     {
+        // How much of an image file is read to answer "how big is it, and can it be transparent".
+        // ImageHeaderReader needs 33 bytes for a PNG and walks a JPEG's segments, which are a few
+        // hundred at most - this is generous rather than tuned, and it is read at most once per
+        // expanded row.
+        private const int HeaderProbeBytes = 8 * 1024;
+
         private readonly RegistryManager _registryManager;
         private readonly ILocalizedText _text;
 
-        // The Kind dropdown's choices, rebuilt once per Refresh rather than held for the view's
-        // lifetime: a row is a pooled element, so there is no per-row object to hang a
-        // LocalizedEnumDropdown off, and rebuilding four strings per refresh is what makes the list
-        // follow a language change for free.
+        // The dropdown choices, rebuilt once per Refresh rather than held for the view's lifetime: a
+        // row is a pooled element, so there is no per-row object to hang a LocalizedEnumDropdown off,
+        // and rebuilding a dozen strings per refresh is what makes the list follow a language change
+        // for free.
         private readonly List<string> _kindChoices = new();
+        private readonly List<string> _alphaChoices = new();
+        private readonly List<string> _wrapChoices = new();
+
+        // WHICH ROWS ARE EXPANDED IS HELD BY RESOURCE, NEVER BY ELEMENT. A ListView recycles its
+        // elements, so a Foldout's own value belongs to whichever row that element is currently
+        // showing - leave it alone across a bind and a row scrolled away arrives back expanded on top
+        // of a different resource, showing that one's fields under the previous one's numbers. This
+        // set is the same "hold state by id, re-resolve on read" rule the inspector already follows,
+        // and every bind writes the foldout from it explicitly.
+        private readonly HashSet<TextureResourceId> _expanded = new();
 
         private static readonly TextureKind[] KindOrder =
         {
             TextureKind.Auto, TextureKind.Photo, TextureKind.Graphic, TextureKind.PixelArt,
+            TextureKind.Gradient,
+        };
+
+        private static readonly TextureAlpha[] AlphaOrder =
+        {
+            TextureAlpha.Auto, TextureAlpha.Opaque,
+        };
+
+        private static readonly TextureWrapKind[] WrapOrder =
+        {
+            TextureWrapKind.Clamp, TextureWrapKind.Repeat, TextureWrapKind.Mirror,
         };
 
         // Level.Resources.Textures is a Dictionary<TextureResourceId,TextureResource> (unordered,
@@ -62,9 +91,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _resources.Clear();
             _resources.AddRange(GameData.Level.Resources.Textures.Values);
 
-            _kindChoices.Clear();
-            foreach (var kind in KindOrder)
-                _kindChoices.Add(_text?.GetOr(EnumKeys.Key(kind), kind.ToString()) ?? kind.ToString());
+            Fill(_kindChoices, KindOrder);
+            Fill(_alphaChoices, AlphaOrder);
+            Fill(_wrapChoices, WrapOrder);
+
+            // A resource that is gone must not keep a row expanded when its id is reused - and an id
+            // IS reused, since NextUserResourceId fills the first free negative slot.
+            _expanded.RemoveWhere(id => !GameData.Level.Resources.Textures.ContainsKey(id));
 
             return _resources;
         }
@@ -100,16 +133,33 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             }
 
             BindKind(element, resourceId);
+            BindDetails(element, resourceId);
         }
 
-        // The one authored field an image carries, and the only editor surface for it. It sits on
-        // the ROW rather than in an inspector because it belongs to the resource itself, exactly
-        // like the reimport and metadata buttons beside it.
+        protected override void UnbindPreview(VisualElement element, ItemState state)
+        {
+            // Called for EVERY pooled element when the panel hides, including ones that were never
+            // bound - so nothing here may assume a resource. Clearing the report is what stops a
+            // recycled row from showing the previous resource's numbers for the frame between a bind
+            // and the read that replaces them.
+            var report = element.Q<Label>("texture-report");
+            if (report != null) report.text = string.Empty;
+
+            base.UnbindPreview(element, state);
+        }
+
+        // The three authored fields an image carries, and the only editor surface for them. They sit
+        // on the ROW rather than in an inspector because they belong to the resource itself, exactly
+        // like the reimport and metadata buttons beside them.
         //
-        // The change handler is registered once per POOLED element and reads its resource from the
-        // dropdown's own userData, which is the same hazard BaseLevelResourceView's own MakeItem
-        // comment describes: registering it here per bind would stack one handler per rebind, and a
-        // row is rebound every time the list scrolls.
+        // Kind stays on the collapsed row and the other two are behind the foldout, which is a
+        // judgement about frequency rather than about importance: a list of twenty textures has to
+        // stay readable, and Kind is the one an author sets on nearly every image.
+        //
+        // Every change handler is registered once per POOLED element and reads its resource from the
+        // control's own userData - the same hazard BaseLevelResourceView's own MakeItem comment
+        // describes. Registering per bind would stack one handler per rebind, and a row is rebound
+        // every time the list scrolls.
         private void BindKind(VisualElement element, TextureResourceId resourceId)
         {
             var dropdown = element.Q<DropdownField>("texture-kind");
@@ -125,7 +175,56 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var kind = GameData.Level.Resources.Textures.TryGetValue(resourceId, out var resource)
                 ? resource.Kind
                 : TextureKind.Auto;
-            dropdown.SetValueWithoutNotify(_kindChoices[IndexOfKind(kind)]);
+            dropdown.SetValueWithoutNotify(_kindChoices[IndexOf(KindOrder, kind)]);
+        }
+
+        private void BindDetails(VisualElement element, TextureResourceId resourceId)
+        {
+            var foldout = element.Q<Foldout>("texture-details");
+            var alpha = element.Q<DropdownField>("texture-alpha");
+            var wrap = element.Q<DropdownField>("texture-wrap");
+            var report = element.Q<Label>("texture-report");
+            if (foldout == null || alpha == null || wrap == null || report == null) return;
+
+            if (foldout.userData == null)
+            {
+                foldout.RegisterValueChangedCallback(OnDetailsToggled);
+                alpha.RegisterValueChangedCallback(OnAlphaChanged);
+                wrap.RegisterValueChangedCallback(OnWrapChanged);
+
+                foldout.text = _text?.GetOr(KeyDetails, "Import") ?? "Import";
+                alpha.label = _text?.GetOr(KeyAlphaLabel, "Alpha") ?? "Alpha";
+                wrap.label = _text?.GetOr(KeyWrapLabel, "Wrapping") ?? "Wrapping";
+            }
+
+            foldout.userData = alpha.userData = wrap.userData = resourceId;
+            foldout.style.display = DisplayStyle.Flex;
+            alpha.choices = _alphaChoices;
+            wrap.choices = _wrapChoices;
+
+            var resource = GameData.Level.Resources.Textures.GetValueOrDefault(resourceId);
+            alpha.SetValueWithoutNotify(_alphaChoices[IndexOf(AlphaOrder, resource?.Alpha ?? TextureAlpha.Auto)]);
+            wrap.SetValueWithoutNotify(_wrapChoices[IndexOf(WrapOrder, resource?.Wrap ?? TextureWrapKind.Clamp)]);
+
+            var expanded = _expanded.Contains(resourceId);
+            foldout.SetValueWithoutNotify(expanded);
+
+            // Unconditional, then refilled only when expanded: without the clear, a recycled row that
+            // arrives expanded shows the resource it USED to hold until the read below replaces it.
+            report.text = string.Empty;
+            if (expanded) report.text = Describe(resourceId);
+        }
+
+        private void OnDetailsToggled(ChangeEvent<bool> evt)
+        {
+            if (evt.target is not Foldout foldout) return;
+            if (foldout.userData is not TextureResourceId resourceId) return;
+
+            if (evt.newValue) _expanded.Add(resourceId);
+            else _expanded.Remove(resourceId);
+
+            var report = foldout.Q<Label>("texture-report");
+            if (report != null) report.text = evt.newValue ? Describe(resourceId) : string.Empty;
         }
 
         private void OnKindChanged(ChangeEvent<string> evt)
@@ -137,12 +236,135 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             ResourcesService.SetTextureKind(resourceId, KindOrder[index]).Forget();
         }
 
-        private static int IndexOfKind(TextureKind kind)
+        private void OnAlphaChanged(ChangeEvent<string> evt)
         {
-            for (var i = 0; i < KindOrder.Length; i++)
-                if (KindOrder[i] == kind)
+            if (evt.target is not DropdownField dropdown) return;
+            if (dropdown.userData is not TextureResourceId resourceId) return;
+
+            var index = Mathf.Clamp(dropdown.index, 0, AlphaOrder.Length - 1);
+            ResourcesService.SetTextureAlpha(resourceId, AlphaOrder[index]).Forget();
+        }
+
+        private void OnWrapChanged(ChangeEvent<string> evt)
+        {
+            if (evt.target is not DropdownField dropdown) return;
+            if (dropdown.userData is not TextureResourceId resourceId) return;
+
+            var index = Mathf.Clamp(dropdown.index, 0, WrapOrder.Length - 1);
+            ResourcesService.SetTextureWrap(resourceId, WrapOrder[index]).Forget();
+        }
+
+        // WHAT THE IMAGE ACTUALLY BECAME, read fresh every time rather than remembered. Both halves
+        // are already in hand here - the file is on disk and the texture is in the registry - so a
+        // stored report would only ever be a chance for the two to disagree.
+        //
+        // It is read SYNCHRONOUSLY, and only for a row the author has expanded: it is a few kilobytes
+        // off a local file, once, on a click. A DirectUrl resource is deliberately not fetched - a
+        // settings row must not issue a web request - and reports its source as unknown instead.
+        private string Describe(TextureResourceId resourceId)
+        {
+            var header = ReadSourceHeader(resourceId);
+            var facts = _registryManager.Textures.Indexes.TryGetValue(resourceId, out var entry)
+                        && entry.Texture is Texture2D texture
+                ? new TextureLoadFacts(header, true, texture.width, texture.height, texture.format,
+                    texture.mipmapCount, texture.filterMode, texture.wrapMode)
+                : TextureLoadFacts.Unloaded(header);
+
+            return TextureLoadReport.Describe(facts, Labels());
+        }
+
+        private TextureReportLabels Labels()
+            => new(
+                _text?.GetOr(KeyNotLoaded, "not loaded") ?? "not loaded",
+                _text?.GetOr(KeyUnknownSource, "unknown source") ?? "unknown source",
+                _text?.GetOr(KeyMips, "mips") ?? "mips",
+                _text?.GetOr(KeyAlphaDropped, "alpha dropped") ?? "alpha dropped");
+
+        private ImageHeader ReadSourceHeader(TextureResourceId resourceId)
+        {
+            if (!GameData.Level.Resources.Textures.TryGetValue(resourceId, out var resource)) return default;
+
+            foreach (var source in resource.Sources)
+            {
+                var path = ResolveLocalPath(source);
+                if (string.IsNullOrEmpty(path)) continue;
+
+                var header = ReadHeader(path);
+                if (header.IsValid) return header;
+            }
+
+            return default;
+        }
+
+        private string ResolveLocalPath(ResourceKey source)
+        {
+            switch (source.UriType)
+            {
+                case ResourceUriType.AbsolutePath:
+                    return source.Uri;
+                case ResourceUriType.LevelPath:
+                    var combined = ResourceUtils.CombineUri(GameData.ResourceContext.LevelBase, source.Uri);
+                    return combined != null && combined.StartsWith("file://")
+                        ? combined.Substring("file://".Length)
+                        : combined;
+                default:
+                    return null;
+            }
+        }
+
+        // Best effort by design: a missing, locked or unreadable file is an invalid header, which the
+        // report already renders as "unknown source". Nothing here may throw into a bind.
+        private static ImageHeader ReadHeader(string path)
+        {
+            try
+            {
+                if (!File.Exists(path)) return default;
+
+                using var stream = File.OpenRead(path);
+                var length = (int)Mathf.Min(HeaderProbeBytes, stream.Length);
+                var bytes = new byte[length];
+
+                var read = 0;
+                while (read < length)
+                {
+                    var step = stream.Read(bytes, read, length - read);
+                    if (step <= 0) break;
+                    read += step;
+                }
+
+                return ImageHeaderReader.Read(bytes);
+            }
+            catch (IOException)
+            {
+                return default;
+            }
+            catch (System.UnauthorizedAccessException)
+            {
+                return default;
+            }
+        }
+
+        private void Fill<TEnum>(List<string> choices, TEnum[] order) where TEnum : struct, System.Enum
+        {
+            choices.Clear();
+            foreach (var value in order)
+                choices.Add(_text?.GetOr(EnumKeys.Key(value), value.ToString()) ?? value.ToString());
+        }
+
+        private static int IndexOf<TEnum>(TEnum[] order, TEnum value) where TEnum : struct, System.Enum
+        {
+            for (var i = 0; i < order.Length; i++)
+                if (EqualityComparer<TEnum>.Default.Equals(order[i], value))
                     return i;
             return 0;
         }
+
+        private const string KeyDetails = "level_resources_texture-details";
+        private const string KeyAlphaLabel = "level_resources_texture-alpha";
+        private const string KeyWrapLabel = "level_resources_texture-wrap";
+        private const string KeyNotLoaded = "level_resources_texture-report-not-loaded";
+        private const string KeyUnknownSource = "level_resources_texture-report-source-unknown";
+        private const string KeyMips = "level_resources_texture-report-mips";
+        private const string KeyAlphaDropped = "level_resources_texture-report-alpha-dropped";
     }
 }

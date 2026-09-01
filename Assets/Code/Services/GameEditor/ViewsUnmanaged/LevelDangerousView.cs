@@ -68,6 +68,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly AsyncRunner<ClickEvent> _protectRunner;
         private readonly BusyButtonView _protectBusy;
 
+        private readonly LevelCopyService _levelCopy;
+        private readonly LocalizationService _localization;
+        private readonly Label _copyLabel;
+        private readonly Label _copyStatus;
+        private readonly Button _copyRun;
+        private readonly Button _copyOpen;
+        private readonly AsyncRunner<ClickEvent> _copyRunner;
+        private readonly AsyncRunner<ClickEvent> _copyOpenRunner;
+        private readonly BusyButtonView _copyBusy;
+        private readonly BusyButtonView _copyOpenBusy;
+
         private readonly AsyncRunner<ClickEvent> _deleteLevelRunner;
         private readonly AsyncRunner<ClickEvent> _levelFormatRunner;
         private readonly AsyncRunner<ClickEvent> _metadataFormatRunner;
@@ -84,9 +95,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
             ABFolderService afterBeatFolders, LevelPackageService packages, UserLogger userLogger,
             LevelBackupsView backups, InteropReportView interopReport, ScreenPanel panel,
-            ILocalizedText loc, BusyGateService busy, VisualElement root) : base(root)
+            ILocalizedText loc, BusyGateService busy, LevelCopyService levelCopy,
+            LocalizationService localization, VisualElement root) : base(root)
         {
             _loc = loc;
+            _levelCopy = levelCopy;
+            _localization = localization;
             _afterBeatFolders = afterBeatFolders;
             _packages = packages;
             _userLogger = userLogger;
@@ -120,6 +134,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _protectStatus = root.Q<Label>("protect-level-status");
             _protectApply = root.Q<Button>("protect-level-apply");
 
+            // NOT `copy-level-*`: those names are taken by the modal EditorLevelsView opens over the
+            // OTHER settings screen, and both screens hang off one panel root - the modal's view
+            // resolves its buttons from that root, and this screen is instanced BEFORE it, so a
+            // shared name here would hand the modal these buttons instead of its own.
+            _copyLabel = root.Q<Label>("level-copy-label");
+            _copyStatus = root.Q<Label>("level-copy-status");
+            _copyRun = root.Q<Button>("level-copy-run");
+            _copyOpen = root.Q<Button>("level-copy-open");
+
             _busy = busy;
 
             _deleteLevelRunner = new AsyncRunner<ClickEvent>(DeleteLevel);
@@ -143,6 +166,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _protectRunner = new AsyncRunner<ClickEvent>(ApplyProtection);
             _protectBusy = new BusyButtonView(busy, _protectApply);
 
+            _copyRunner = new AsyncRunner<ClickEvent>(CopyLevel);
+            _copyOpenRunner = new AsyncRunner<ClickEvent>(CopyLevelAndOpen);
+            _copyBusy = new BusyButtonView(busy, _copyRun);
+            _copyOpenBusy = new BusyButtonView(busy, _copyOpen);
+
             _disposables = new CompositeDisposable(12);
         }
 
@@ -160,6 +188,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _packageExport.SubscribeCallback<ClickEvent>(_packageExportRunner.CallAsync).AddTo(_disposables);
             _packageMode.SubscribeCallbackValue<string>(_ => RefreshPassphraseRow()).AddTo(_disposables);
             _protectApply.SubscribeCallback<ClickEvent>(_protectRunner.CallAsync).AddTo(_disposables);
+            _copyRun.SubscribeCallback<ClickEvent>(_copyRunner.CallAsync).AddTo(_disposables);
+            _copyOpen.SubscribeCallback<ClickEvent>(_copyOpenRunner.CallAsync).AddTo(_disposables);
+
+            // The row's own caption is the one text on this panel a view fills rather than a binding,
+            // because the two buttons beside it are the modal's own entries reused - so the caption
+            // has to follow the language the same way they do, and a binding cannot be given a key.
+            RefreshCopyCaption();
+            _loc.LanguageChanged.Subscribe(_ => RefreshCopyCaption()).AddTo(_disposables);
 
             _deleteBusy.Register().AddTo(_disposables);
             _levelFormatBusy.Register().AddTo(_disposables);
@@ -167,13 +203,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _afterBeatExportBusy.Register().AddTo(_disposables);
             _packageExportBusy.Register().AddTo(_disposables);
             _protectBusy.Register().AddTo(_disposables);
+            _copyBusy.Register().AddTo(_disposables);
+            _copyOpenBusy.Register().AddTo(_disposables);
 
             _deleteLevelRunner.AddTo(_disposables);
             _levelFormatRunner.AddTo(_disposables);
             _metadataFormatRunner.AddTo(_disposables);
             _packageExportRunner.AddTo(_disposables);
             _protectRunner.AddTo(_disposables);
+            _copyRunner.AddTo(_disposables);
+            _copyOpenRunner.AddTo(_disposables);
         }
+
+        private void RefreshCopyCaption() => _copyLabel.text = _loc.Get(CopyLevelKey);
 
         // Both dropdowns show what the files on disk ACTUALLY are, so they are pushed on every show:
         // creating, loading or converting a level all move MetaInfo behind this screen's back, and a
@@ -203,6 +245,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             RefreshPassphraseRow();
             RefreshProtection();
+
+            // The name of the LAST copy, which belongs to the level that was open when it was made -
+            // so it is cleared on every show rather than left standing over a different level.
+            _copyStatus.text = string.Empty;
         }
 
         // The status says what the level IS, not what the field holds: the field is where a NEW
@@ -297,6 +343,67 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             await _editor.SetProtection(_protectPassword.value, token);
             RefreshProtection();
+        }
+
+        private const string CopyLevelKey = "settings_level-settings_copy-level";
+        private const string CopiedKey = "editor_copy-level_copied";
+
+        // COPYING THE LEVEL THAT IS OPEN, which is a "save a copy" and not a duplicate of the folder:
+        // the copy carries what the author is looking at, unsaved edits included, and the level that
+        // stays open keeps whatever was last written to it - see LevelCopyService's own header. It is
+        // on this tab because it writes FILES, a whole level folder of them, rather than content.
+        //
+        // NOTHING IS DESTRUCTIVE HERE, unlike the two rows above it: the original is read and left
+        // alone, so neither button asks first. The unsaved-changes guard is likewise not consulted -
+        // there is nothing to lose, since the edits are exactly what the copy is made of.
+        private async UniTask CopyLevel(ClickEvent evt, CancellationToken token)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            // Held across the whole write, exactly as the Afterbeat export holds it: this path writes
+            // the two documents itself, so a save starting underneath it would race the folder it is
+            // still filling.
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
+            var copy = await _levelCopy.CopyAsync(_gameData.MetaInfo, _gameData.Level, token);
+            if (!copy.IsValid())
+            {
+                // The service logs WHY - an unreadable source, a folder that could not be made - and
+                // the status is cleared rather than left saying a copy that failed was made.
+                _copyStatus.text = string.Empty;
+                return;
+            }
+
+            await _levelCopy.WriteDocumentsAsync(copy, token);
+
+            var name = _localization.Resolve(copy.MetaInfo.Meta.LevelName);
+            _copyStatus.text = name;
+            _userLogger.InfoKey(CopiedKey, name);
+        }
+
+        // The copy is opened through the ordinary create path, which takes the busy slot first thing -
+        // so this one only CHECKS it. TryEnter is not reentrant, the same reasoning EditorLevelsView
+        // .OfferCopy records for the builtin half of this feature.
+        private async UniTask CopyLevelAndOpen(ClickEvent evt, CancellationToken token)
+        {
+            if (!_gameData.ValidLevel) return;
+            if (_busy.IsBusy) return;
+
+            var copy = await _levelCopy.CopyAsync(_gameData.MetaInfo, _gameData.Level, token);
+            if (!copy.IsValid()) return;
+
+            // CreateLevelAsync writes both documents itself, so this path never calls
+            // WriteDocumentsAsync - see LevelCopyService.Copy.
+            await _editor.CreateLevelAsync(copy.Level, copy.MetaInfo.Meta,
+                copy.MetaInfo.LevelFormat, copy.MetaInfo.MetaFormat, token);
+
+            var name = _localization.Resolve(copy.MetaInfo.Meta.LevelName);
+            _userLogger.InfoKey(CopiedKey, name);
+
+            // Straight back to the editor, which is now showing the copy. Nothing is shown in its
+            // place, unlike after a delete: there IS a level open.
+            _manager.Hide<LevelSettingsView>();
         }
 
         private const string ExportName = "Afterbeat export";

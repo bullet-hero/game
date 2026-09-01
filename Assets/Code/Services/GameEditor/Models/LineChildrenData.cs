@@ -7,7 +7,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Models

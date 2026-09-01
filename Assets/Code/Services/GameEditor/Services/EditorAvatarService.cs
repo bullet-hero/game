@@ -4,6 +4,7 @@ using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
@@ -227,7 +228,7 @@ namespace BH.Services.GameEditor.Services
 
             DriveAvatarGated();
 
-            var radius = Controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;
+            var radius = Controller.RunData.avatarScale * AvatarRules.CollisionScale;
             Controller.RunData.avatarPosition = ClampToCameraView(Controller.RunData.avatarPosition, radius);
 
             // Same i-frame gate the game screen carries - see GameAvatarService. The visible cost is

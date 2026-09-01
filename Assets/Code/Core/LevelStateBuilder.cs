@@ -18,7 +18,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Collections;
 using BH.Shared.Primitives;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Collections;
 using Unity.Mathematics;
 

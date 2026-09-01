@@ -9,7 +9,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using BH.Shared.Utils;
 using SimpleUITK;
 using UniRx;

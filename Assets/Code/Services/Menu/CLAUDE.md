@@ -16,7 +16,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `MenuBackgroundService` and the two backgrounds it switches between, `GameCycleService`,
   `MenuAvatarService`, `MenuCameraService`, `MenuEntryPoint` as singletons, plus the settings
   ScriptableObjects (`BackgroundShapesService.Settings`, `BackgroundBotService.Settings`,
-  `MenuSettings`, `GameSettings`) via `RegisterInstance`. **The two backgrounds are registered
+  `MenuSettings`) via `RegisterInstance`. **The two backgrounds are registered
   `AsSelf()` only** — registering their interfaces would let VContainer initialize and tick one the
   player did not pick.
   `ConfigureUI` wires **six** views via `RegisterView` (all managed — visibility owned by

@@ -176,10 +176,21 @@ touching level load/save or the runtime data model, it's the map of which SDK ty
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
   (see "Determinism"), `ShapeMeshUtils`/`ShapeShaderResolver` (see "Shapes: geometry and the two
   render paths"), `PathUtils`, `ResourceUtils`, `SerializationModeUtils`, `UIMath`,
-  `WebRequestUtils`, plus the three that own image loading — `ImageHeaderReader` (what a PNG's or
-  JPEG's header states, read without decoding), `TextureLoadPlanner` (author's `TextureKind` x
-  player's `TexturesGraphicsSettings` x device -> one `TextureLoadPlan`) and `TextureDecoder`
-  (executes it: decode, repack, resize, mips, compress, drop the CPU copy).
+  `WebRequestUtils`, plus the four that own image loading — `ImageHeaderReader` (what a PNG's or
+  JPEG's header states, read without decoding), `TextureLoadPlanner` (author's `TextureAuthoring`
+  x player's `TexturesGraphicsSettings` x device -> one `TextureLoadPlan`), `TextureDecoder`
+  (executes it: decode, repack, resize, mips, compress, wrap, drop the CPU copy) and
+  `TextureLoadReport` (what one image actually became, DERIVED from the file's header plus the live
+  texture, never stored — see the root CLAUDE.md's "Loading a level's images").
+  - **`TextureDecoder` is the only place in this project that writes a wrap mode**, which is why the
+    editor's `SetTextureWrap` reimports rather than poking `Texture2D.wrapMode` on the registry's
+    live texture: a second writer could disagree with the first, and a reload would silently revert
+    it.
+  - **`TextureLoadPlan` carries `Filter` AND `Resample`**, and they are two questions rather than
+    one member: how the finished texture is sampled belongs to the player, how it is filtered while
+    being resized belongs to the author's kind alone. `Repack` reads `Resample`; reading `Filter`
+    there would let a player who chose Point globally turn every downscale into a nearest-neighbour
+    one.
   - **`CursorResolver`** turns one frame of device input into a WORLD-space cursor target, as pure
     math with no engine state — which is what lets the whole device x mode matrix be tested with
     nothing attached. Two spaces meet here and mixing them up is the mistake to avoid: a sample is

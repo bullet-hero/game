@@ -1,7 +1,7 @@
 ﻿using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Reflex.Models;
 using BH.GamePlayer.Utils;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -101,7 +101,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
         // JUST HIT, AND THEREFORE BRIEFLY UNABLE TO BE HIT AGAIN FOR ANYTHING. The knockback window
         // ignores every input including the dash, so by the time the bot can act it has been moved
         // somewhere it did not choose - usually further into whatever hit it - and walking out is what
-        // it was already too slow to do. Meanwhile GameSettings.DamageTimeout means the next collision
+        // it was already too slow to do. Meanwhile AvatarRules.DamageTimeout means the next collision
         // costs no life, so crossing the hazard is free for about a second.
         //
         // So this does not make the bot braver. It makes the dash CHEAPER, for exactly as long as the

@@ -3,6 +3,8 @@ using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Reflex.Models;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Utils;
+using BH.SDK.Avatars;
+using BH.SDK.Rules;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
 using BH.Services.Shared.Avatars;
@@ -253,17 +255,15 @@ namespace BH.Services.Root.Services.Bots
 
         private ReflexFrameContext BuildFrameContext(AvatarController controller)
         {
-            var settings = _avatarSettings.ControllerSettings;
             var frameData = _player.LevelFrameState.FramePlayerData.Value;
 
             // GetSpeedScale is REUSED rather than restated: the bot's reach and the avatar's real
             // step have to come out of one formula, or they diverge the first time a level animates
             // its Player Size or Speed track - and the failure reads as the bot misjudging distance.
-            var scale = AvatarController.GetSpeedScale(frameData.Size, frameData.Speed,
-                settings.sizeSpeedInfluence);
+            var scale = AvatarMovement.GetSpeedScale(frameData.Size, frameData.Speed);
 
             return new ReflexFrameContext(controller.RunData.avatarPosition, controller.CollisionRadius,
-                settings.moveSpeed * scale, settings.dashSpeed * scale, settings.dashTime,
+                AvatarRules.MoveSpeed * scale, AvatarRules.DashSpeed * scale, AvatarRules.DashTime,
                 controller.DashInvulnerabilityTime, controller.CanDash, controller.SinceDamage,
                 controller.InDash, _heading);
         }

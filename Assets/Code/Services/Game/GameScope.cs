@@ -17,7 +17,6 @@ namespace BH.Services.Game
 {
     public class GameScope : RootChildLifetimeScope
     {
-        [SerializeField] private GameSettings _gameSettings;
 
         // The level being played decides which way the phone is held, falling back to the player's
         // own setting where the level stated no preference. The pause menu and the result window are
@@ -27,7 +26,6 @@ namespace BH.Services.Game
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
         {
-            builder.RegisterInstance(_gameSettings).AsSelf();
 
             builder.Register<GameCameraService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameCycleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();

@@ -42,16 +42,18 @@ Assets/Code/GamePlayer/Bots/Warm/
     WarmBotSettings.cs          the tunables (+ Assets/Settings/Game/WarmBotSettings.asset)
     WarmMath.cs                 slots, the memory cap, the cost function, reach
     Models/                     WarmRuntimeSettings, WarmBakeContext, WarmBakeKey, WarmSlot,
-                                WarmWaypoint, WarmRoute, WarmReplayCheckpoint, WarmBakeReport
+                                WarmWaypoint, WarmRoute, WarmBakeReport
     Jobs/                       PropagateWarmLayerJob
-Assets/Code/GamePlayer/Utils/AvatarStepMath.cs        the movement model, shared with the real avatar
+Assets/Plugins/BulletHeroSDK/UnityExtensions/Avatars/AvatarMovement.cs
+                                the movement model AND the state around it, shared with the real avatar
 Assets/Code/GamePlayer/Models/AvatarStep*.cs          its three value types
 Assets/Code/Services/Root/Services/Bots/WarmBotDriver.cs
 Assets/Code/Services/Root/Services/Bots/IBotPrebake.cs
 Assets/Code/Services/Game/Services/LoadingBotPrebakeHost.cs
 ```
 
-Tests: `GamePlayer.Tests`' `AvatarStepMathTests`, `WarmMathTests`, `WarmRouteTests`,
+Tests: `BulletHeroSDK.UnityExtensions.Tests`' `AvatarMovementTests`/`AvatarMovementStateTests`,
+`GamePlayer.Tests`' `WarmMathTests`, `WarmRouteTests`,
 `WarmLayerPropagationTests`; `Services.Shared.Tests`' `LoadingScreenServiceTests` for the new stage.
 
 Nothing in the simulation core references any of it, and `LevelPlayer.Simulate` did not gain a line —
@@ -214,7 +216,7 @@ order of magnitude under the grace terms, so a real reason to drift still wins.
 
 ### Verify — the only reason the bot may claim anything, and it has to count like the game
 
-Replay the route through **`AvatarStepMath`** — the same function the player's own avatar is moved by
+Replay the route through **`AvatarMovement`** — the same value the player's own avatar is moved by
 — against **`OverlapDetectionProvider.CollideShapes`**, the same narrowphase the damage path asks, one
 level frame at a time. A second Build pass, and the honest half of the cost.
 
@@ -405,7 +407,7 @@ one comfort unit, which `WarmMathTests` asserts as an inequality rather than tru
   reason "zero damage" is qualified as "to within measurement error"** and not stated flat.
 - **A hit is an event with a DURATION, and the replay now counts one the way the game does.**
   `GameCycleService.ProcessDamage` takes one life and then blocks damage for
-  `GameSettings.DamageTimeout` — a whole second — so a level that parks the avatar inside a wall for a
+  `AvatarRules.DamageTimeout` — a whole second — so a level that parks the avatar inside a wall for a
   second and a half costs one life, not ninety. The replay used to count every FRAME of every overlap
   and reported **25–31 hits on volcano where the run took 3**; the repair pass is driven by that
   count, so its three windows and their hypotheses were spent almost entirely on phantoms. With the

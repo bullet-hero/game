@@ -72,11 +72,22 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Context_WithTextureKind_KeepsTheBase()
+        public void Context_WithTexture_KeepsTheBase()
         {
             var context = new ResourceContext("jar:file:///base.apk!/assets/levels/volcano");
-            Assert.AreEqual(context.LevelBase,
-                context.WithTextureKind(SDK.Models.Enums.Resources.TextureKind.PixelArt).LevelBase);
+            var authoring = new TextureAuthoring(SDK.Models.Enums.Resources.TextureKind.PixelArt,
+                SDK.Models.Enums.Resources.TextureAlpha.Opaque,
+                SDK.Models.Enums.Resources.TextureWrapKind.Repeat);
+
+            var spliced = context.WithTexture(authoring);
+
+            Assert.AreEqual(context.LevelBase, spliced.LevelBase);
+
+            // The splice is per resource, so it must carry all three of the author's answers and
+            // nothing else - the settings reference stays the level-wide one it was built with.
+            Assert.AreEqual(authoring.Kind, spliced.Texture.Kind);
+            Assert.AreEqual(authoring.Alpha, spliced.Texture.Alpha);
+            Assert.AreEqual(authoring.Wrap, spliced.Texture.Wrap);
         }
     }
 }

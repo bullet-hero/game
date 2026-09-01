@@ -234,12 +234,12 @@ namespace BH.GamePlayer.Bots.Reflex
         [SerializeField, Range(0, 2)] private int _erodeCells = 1;
 
         // AFTER A HIT THE DASH IS CHEAP, AND THAT IS A FACT ABOUT THE GAME RATHER THAN A PREFERENCE.
-        // GameSettings.DamageTimeout means a second collision inside this window costs no life at all,
+        // AvatarRules.DamageTimeout means a second collision inside this window costs no life at all,
         // so crossing a hazard to get clear of it is free - which is exactly what the bot could not
         // otherwise afford. The knockback has also just put it somewhere it did not choose, so what it
         // most needs is to LEAVE, and walking out is what it was already too slow to do.
         //
-        // Match this to GameSettings.DamageTimeout; longer only spends dashes for nothing.
+        // Match this to AvatarRules.DamageTimeout; longer only spends dashes for nothing.
 
         /// <summary> Seconds after a hit during which the bot spends the dash freely to get clear.
         /// Zero switches the behaviour off. </summary>

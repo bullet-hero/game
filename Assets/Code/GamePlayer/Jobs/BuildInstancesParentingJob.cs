@@ -4,7 +4,7 @@ using BH.GamePlayer.Models.Groups;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
-using BH.Shared.Transforms;
+using BH.SDK.Transforms;
 using Unity.Assertions;
 using Unity.Collections;
 using Unity.Jobs;

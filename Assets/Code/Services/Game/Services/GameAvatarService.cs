@@ -2,6 +2,7 @@
 using BH.GamePlayer;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Events;
+using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Root.Utils;
@@ -96,7 +97,7 @@ namespace BH.Services.Game.Services
 
             DriveAvatar(_controller);
 
-            var radius = _controller.RunData.avatarScale * _settings.ControllerSettings.collisionScale;
+            var radius = _controller.RunData.avatarScale * AvatarRules.CollisionScale;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);
 
             // The clamp above keeps the REAL radius - an i-framed avatar is still bounded by the camera.

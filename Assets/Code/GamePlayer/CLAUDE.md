@@ -259,16 +259,21 @@ a literal value, resolved against this matrix by index. This is why all three jo
 - **Utils/** — static math/helpers consumed by the Jobs (`FrameMath`, `LevelPlayerMath`,
   `AudioMath`, `EffectMath`, `PostProcessingMath` — parallel to `EffectMath`/`AudioMath`, one `Get*`
   per effect, theme-aware for Bloom/Vignette/LiftGammaGain/ShadowsMidtonesHighlights,
-  `CollisionUtils`, `NameUtils`, `AvatarStepMath`).
-  - **`AvatarStepMath` is the AVATAR's movement, living here rather than beside `AvatarController`**
-    (`Services.Shared`), and the dependency is why: that assembly references this one and not the
-    reverse, so the warm bot's bake — native, jobs-bound, therefore this assembly's — could never
-    have reached upward for it. `AvatarController` calls it for the one thing that is not a look: its
-    position. **There is exactly one copy on purpose.** The bake VERIFIES a route by replaying the
-    avatar frame by frame against the real collision pass, and a verifier stepping with its own copy
-    of that arithmetic certifies a route the game will not actually fly. Its three value types
-    (`AvatarStepState`/`Speeds`/`Result`) are in `Models/`.
-  - **`TargetSpeed` is the speed TRAVELLED, not the setting**, and the distinction is what separates
+  `CollisionUtils`, `NameUtils`).
+  - **The avatar's movement is NOT here any more** — it is the SDK's `BH.SDK.Avatars.AvatarMovement`
+    (`Assets/Plugins/BulletHeroSDK/UnityExtensions/Avatars/`). It used to be `AvatarStepMath` plus
+    three value types in `Models/`, placed in this assembly because `Services.Shared` references it
+    and not the reverse, so the bake — native, jobs-bound, therefore this assembly's — could reach it
+    while `AvatarController` could not have been reached the other way. Moving it into the SDK put it
+    below BOTH of them and collapsed something the old note got wrong: **there was exactly one copy of
+    the ARITHMETIC and three of the STATE MACHINE around it.** The controller held the timers as loose
+    fields, a per-frame `AvatarStepState` re-assembled them, and this assembly's own
+    `WarmReplayCheckpoint` restated the whole thing by hand — its header said so — because the
+    `TimePoint` it needed was private to a class three assemblies above. `WarmBake` now replays an
+    `AvatarMovement`, which is the value the player's avatar is moved by.
+  - **`AvatarStepResult.TargetSpeed` is the speed TRAVELLED, not the setting** (over in the SDK with
+    the rest of it, but recorded here because this assembly is where the bug it fixes was seen), and
+    the distinction is what separates
     a crawl from a sprint for everything downstream. In target mode the last fraction of a unit is
     approached at the speed that fraction needs; the position is identical either way (the snap onto
     the target was already exact), but `AvatarController` reads it back to decide whether the avatar

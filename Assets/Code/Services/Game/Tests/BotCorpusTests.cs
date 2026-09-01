@@ -75,9 +75,17 @@ namespace BH.Services.Game.Tests
         /// <summary> Lives the run is given - enough that the level ends the run, never a death. </summary>
         private const int Lives = 999;
 
-        /// <summary> Seconds between distinct damaging events, mirroring GameSettings.DamageTimeout.
-        /// Restated rather than resolved: GameSettings is not in this scope's graph, and a test that
-        /// silently followed a retuned number would stop comparing runs with each other. </summary>
+        // STILL RESTATED, and now for the only reason left. It used to be unreachable - the number
+        // lived on a ScriptableObject outside this scope's graph - and it is an AvatarRules constant
+        // now, so it could simply be read. It is not: a corpus run only means something against runs
+        // it can be compared with, and a test that silently followed a retuned number would compare
+        // this month's run with last month's under two different rules and report the difference as
+        // the bot. If AvatarRules.DamageTimeout ever moves, this fails, and re-baselining the corpus
+        // is the work that failure is asking for.
+
+        /// <summary> Seconds between distinct damaging events, mirroring
+        /// <see cref="BH.SDK.Rules.AvatarRules.DamageTimeout"/> at the value the corpus was baselined
+        /// against. </summary>
         private const float DamageTimeout = 1f;
 
         // IN REAL SECONDS, NOT IN FRAMES, and that distinction is the whole of it. Everything waited
@@ -270,7 +278,7 @@ namespace BH.Services.Game.Tests
             // DEBOUNCED EXACTLY AS THE GAME DEBOUNCES IT. IsCollided fires every frame the avatar
             // overlaps something, so a bot that ends up inside a wall would report one "hit" per
             // frame and the count would measure time spent inside colliders rather than damage taken.
-            // GameSettings.DamageTimeout is what the game answers that with, and one damaging event
+            // AvatarRules.DamageTimeout is what the game answers that with, and one damaging event
             // per second is what a player loses a life to.
             var lastHit = float.NegativeInfinity;
 

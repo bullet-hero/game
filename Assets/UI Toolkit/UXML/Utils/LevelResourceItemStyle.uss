@@ -1,0 +1,35 @@
+/*
+ * The resource row's own numbers. It is a sheet of its own rather than a screen's because the row
+ * template is shared by three tabs (textures, fonts, audio) and by one screen, so no per-screen
+ * sheet can own it - the same reason FrameHierarchyStyle.uss beside this file exists.
+ *
+ * Nothing here restates a shared value: the radii, colours and sizes read the tokens Style.uss
+ * already names. What is genuinely this row's own is the detail panel's inset and the width its
+ * two fields share.
+ */
+
+.texture-details {
+    margin-left: 8px;
+    margin-right: 8px;
+    margin-bottom: 4px;
+}
+
+.texture-details-content {
+    background-color: var(--color-background2);
+    border-radius: var(--radius-control);
+    padding-top: 6px;
+    padding-right: 8px;
+    padding-bottom: 6px;
+    padding-left: 8px;
+}
+
+.texture-details-field {
+    margin-bottom: 4px;
+}
+
+/* The report is a sentence, not a field: it has to wrap rather than ellipsize, since the part that
+ * gets cut off is exactly the part an author is looking for. Its colour and size come from the
+ * .text2 class it already carries. */
+.texture-report {
+    white-space: normal;
+}
