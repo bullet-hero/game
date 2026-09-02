@@ -160,6 +160,21 @@ Assets/Plugins/**       linguist-vendored
 # Raw binary blobs: baked builtin levels, and any TextAsset read as bytes
 *.bytes                 lfs
 
+# The .blob level format. A level document written through the generated codec - the same data
+# level.json holds, in a third of the bytes and unreadable by eye. It is binary, it changes
+# wholesale on every save, and there is nothing in it to diff or merge, which is the whole case
+# for LFS. Listed as an extension as well as being covered by the builtin-levels folder rule
+# below, because a .blob is not confined to that folder: a test fixture, a packaged level or an
+# author's folder committed anywhere else is the same file.
+*.blob                  lfs
+
+# An OpenPGP message: a protected level's own document (level.json.gpg / level.blob.gpg) or a
+# whole exported package (<name>.tar.gz.gpg). Ciphertext, so it is incompressible and differs in
+# every byte from the previous version even when the plaintext barely moved - the worst possible
+# thing to keep as a plain object. Listed for the same reason .blob is: a protected level is not
+# confined to any one folder.
+*.gpg                   lfs
+
 # Builtin levels: the whole folder, whatever is in it. A level the game ships is the author's own
 # level folder verbatim - a level document of any size, music, images, and whatever a level gains
 # later - so the rule is the FOLDER rather than a list of extensions that would need extending
