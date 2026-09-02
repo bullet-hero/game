@@ -72,7 +72,7 @@ gets its own instance:
 - **`Build/`** — WHICH build this is and what that build carries: `GamePlatform`/
   `GameDistributionChannel` (the two axes of `BUILD_CLIENT.md`), `BuildSpecifications` (the one `#if`
   block reading the `BH_BUILD_*` symbols a Build Profile sets), `BuildSpec` (one asset per
-  platform-channel pair, in `Assets/Settings/Build/`), its `BuildSpecText`/`BuildSpecAssetEntry`
+  platform-channel pair, in `Assets/Settings/Build Specs/`), its `BuildSpecText`/`BuildSpecAssetEntry`
   rows, `CommunityLinkAsset`/`CommunityKeys`, and `BuildSpecService`. The service is one of the FEW
   types here registered in `RootScope` rather than per screen — a build has exactly one spec, and two
   screens disagreeing about it would be a defect. It VALIDATES rather than resolves: which spec ships

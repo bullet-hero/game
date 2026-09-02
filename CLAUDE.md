@@ -303,7 +303,7 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   Unity's own defines when ours are absent, since Unity cannot be wrong about it; the channel falls
   back to `Independent`, because a build with no channel symbol *is* the free one.
 - **One `BuildSpec` asset per platform-channel PAIR**, named as the specification names it —
-  `Spec_WIN_STEAM`, `Spec_ANDROID_RUSTORE`, in `Assets/Settings/Build/`. It carries what differs
+  `Spec_WIN_STEAM`, `Spec_ANDROID_RUSTORE`, in `Assets/Settings/Build Specs/`. It carries what differs
   between builds: `CommunityLinks`, `Texts` (localization keys this build answers itself) and
   `Assets` (named objects — a store badge, a rating mark). Three generic collections rather than a
   field per store, which is the shape this refuses.
@@ -314,6 +314,17 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   `RootScope._buildSpec` on the temporary scene copy at build time (the scene on disk is never
   touched) and **fails the build** when zero or two specs claim the pair. It addresses the field by
   NAME, so Editor tooling pulls in neither `Services.Root` nor VContainer.
+- **`RootScope._buildSpec` is EMPTY in the scene and `[HideInInspector]`**, because an author is not
+  the one who answers it: the build writes it on the copy, and Play mode reads
+  `BuildSpecResolver` instead. A value saved there is a second answer that travels through git and
+  outlives the question - the scene carried `Spec_ANDROID_FREE` while every desktop session ran as
+  Windows/Independent, which is what the resolver replaced. The field is hidden rather than removed
+  because it must stay SERIALIZED for the build to write it.
+  That leaves ONE silent path, and it is closed: `OnProcessScene` finds no scope in most scenes, so
+  "found none anywhere" is only knowable afterwards - `OnPostprocessBuild` therefore **fails a build
+  that assigned no spec at all** (a scene left out of the build settings, a renamed field, a scope
+  moved into a runtime-instantiated prefab). `Services.Shared.Tests`' `BuildSpecAssignmentTests`
+  pins both halves: a scene in the build carries the field, and it carries nothing in it.
 - **A spec's `Texts` are the one text that can be kept out of other builds.** The string table is
   Addressable and ships whole no matter who references it, so a key that must not exist in another
   build cannot live there. `LocalizationTextService` consults `BuildSpecService` first and the table

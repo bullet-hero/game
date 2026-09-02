@@ -52,12 +52,6 @@ namespace BH.Services.Root
         [SerializeField] private ScopeManagerSettings _scopeManagerSettings;
         [SerializeField] private ResourceSettings _resourceSettings;
         [SerializeField] private GameResources _gameResources;
-        [SerializeField] private AvatarSettings _avatarSettings;
-
-        [FormerlySerializedAs("_botSettings")] [SerializeField]
-        private ReflexBotSettings _reflexBotSettings;
-
-        [SerializeField] private WarmBotSettings _warmBotSettings;
 
         // REGISTERED HERE RATHER THAN IN GameScope, WHERE IT USED TO LIVE ALONE, because the warm
         // bot's verifier needs the one rule on it: a hit costs a life and then blocks damage for
@@ -65,7 +59,22 @@ namespace BH.Services.Root
         // inside something. A replay without that rule counts every frame of an overlap and reports
         // an order of magnitude too many. The asset was already in Settings/Root; GameScope keeps its
         // own reference and resolves the same instance.
-        [SerializeField] private BuildSpec _buildSpec;
+        [SerializeField] private AvatarSettings _avatarSettings;
+
+        [FormerlySerializedAs("_botSettings")] [SerializeField]
+        private ReflexBotSettings _reflexBotSettings;
+
+        [SerializeField] private WarmBotSettings _warmBotSettings;
+
+        // WRITTEN BY THE BUILD, NEVER BY AN AUTHOR, so it is EMPTY in the scene on disk and hidden
+        // from the inspector. BuildSpecSceneProcessor rewrites it on the temporary scene copy from
+        // the build's own symbols, and the Editor answers the same question from the active build
+        // target instead (BuildSpecResolver) - a value saved here would be a second answer that
+        // travels through git and outlives the question, which is exactly what it did: the scene
+        // carried Spec_ANDROID_FREE while every desktop session ran as Windows/Independent.
+        // Hiding it keeps it SERIALIZED, which is all the build needs - SerializedObject reaches a
+        // hidden field exactly as before.
+        [HideInInspector] [SerializeField] private BuildSpec _buildSpec;
         [SerializeField] private VisualTreeAsset _rootAsset;
 
         private ScreenPanel _panel;

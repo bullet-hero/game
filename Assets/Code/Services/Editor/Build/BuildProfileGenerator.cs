@@ -24,8 +24,11 @@ namespace BH.Services.Editor.Build
     // IT REUSES A PROFILE RATHER THAN RECREATING IT, and that is the whole of "safe to run twice".
     // `CreateBuildProfile` goes through `AssetDatabase.GenerateUniqueAssetPath`, so a second run
     // would leave `WIN_STEAM_Release 1.asset` beside the first; and deleting to make room would
-    // throw away every per-profile setting an author set by hand - compression, architecture, an
-    // Android keystore. Only the three fields this generator owns are ever written.
+    // throw away every per-profile setting an author set by hand - compression, an Android
+    // keystore, the output path. Only the fields this generator OWNS are ever written, and the list
+    // is closed: the scripting defines and their `m_HasScriptingDefines` flag, Development Build,
+    // Autoconnect Profiler, Android's Profileable Shell, and macOS' architecture. Everything the
+    // generator writes, `Audit` reports drift on; a field in one list and not the other is a bug.
 
     /// <summary> Writes one Build Profile per platform-channel pair per variant. </summary>
     public static class BuildProfileGenerator
@@ -204,6 +207,9 @@ namespace BH.Services.Editor.Build
 
             development.boolValue = variant == BuildProfileVariant.Debug;
 
+            if (!WriteProfiling(serialized, platform, variant, name, report))
+                return null;
+
             if (platform == GamePlatform.MacOS && !WriteMacArchitecture(serialized, name, report))
                 return null;
 
@@ -216,8 +222,51 @@ namespace BH.Services.Editor.Build
             return created;
         }
 
-        // APPLE SILICON ONLY, and the only field this generator writes that is neither a symbol nor
-        // the Development Build flag. Unity creates a macOS profile as a UNIVERSAL build, and 6.6
+        // BOTH VARIANTS SAY THE SAME THING - "this build can be profiled" - and they need two
+        // different fields to say it, because a development build and a shipping build are profiled
+        // by different machinery.
+        //
+        // Debug gets AUTOCONNECT PROFILER: it is already a development build, so the profiler can
+        // attach, and having it connect on launch is the difference between catching a startup or
+        // first-level frame and missing it while reaching for the Profiler window.
+        //
+        // Release gets PROFILEABLE SHELL, which is new in 6.6 and is the only way a NON-development
+        // Android build is profilable by Android's own system tools at all. That matters here more
+        // than it does in most projects: every performance figure this project has was taken in a
+        // development configuration with Burst off, which is not the game - see the root CLAUDE.md
+        // on BH_USE_BURST. The honest numbers can only come off a Release build, and this is what
+        // lets one be measured.
+        //
+        // ANDROID ALONE has `m_ProfileableShell` - it is an Android build setting and no other
+        // platform's settings object carries it - so it is guarded by platform and then required,
+        // rather than skipped when absent: a silent skip would hide Unity renaming the field.
+        // `m_ConnectProfiler` is on the shared base and must exist everywhere.
+        private static bool WriteProfiling(SerializedObject serialized, GamePlatform platform,
+            BuildProfileVariant variant, string name, StringBuilder report)
+        {
+            var connectProfiler = serialized.FindProperty("m_PlatformBuildProfile.m_ConnectProfiler");
+            if (connectProfiler == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_ConnectProfiler on the platform settings.");
+                return false;
+            }
+
+            connectProfiler.boolValue = variant == BuildProfileVariant.Debug;
+
+            if (platform != GamePlatform.Android) return true;
+
+            var profileableShell = serialized.FindProperty("m_PlatformBuildProfile.m_ProfileableShell");
+            if (profileableShell == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_ProfileableShell on the Android platform settings.");
+                return false;
+            }
+
+            profileableShell.boolValue = variant == BuildProfileVariant.Release;
+            return true;
+        }
+
+        // APPLE SILICON ONLY. Unity creates a macOS profile as a UNIVERSAL build, and 6.6
         // deprecated Intel (x86_64) macOS for the Editor and standalone Players alike - so a profile
         // left at its default ships a doubled binary whose second half is already scheduled for
         // removal. Mac is a shipping target here, so that is a decision rather than a default, and
@@ -343,6 +392,25 @@ namespace BH.Services.Editor.Build
                 ? " m_HasScriptingDefines is 0 - the defines below are ignored."
                 : string.Empty;
 
+            // Every field the generator writes is reported, or "ok" here would mean "the defines
+            // match" rather than "this profile is what the generator would produce".
+            var so = new SerializedObject(profile);
+
+            var connectProfiler = so.FindProperty("m_PlatformBuildProfile.m_ConnectProfiler");
+            var wantsConnect = variant == BuildProfileVariant.Debug;
+            var connectDrift = connectProfiler != null && connectProfiler.boolValue != wantsConnect
+                ? $" AUTOCONNECT PROFILER is {connectProfiler.boolValue}, expected {wantsConnect}."
+                : string.Empty;
+
+            var shellDrift = string.Empty;
+            if (spec.Platform == GamePlatform.Android)
+            {
+                var shell = so.FindProperty("m_PlatformBuildProfile.m_ProfileableShell");
+                var wantsShell = variant == BuildProfileVariant.Release;
+                if (shell != null && shell.boolValue != wantsShell)
+                    shellDrift = $" PROFILEABLE SHELL is {shell.boolValue}, expected {wantsShell}.";
+            }
+
             // Reported for macOS alone, for the same reason `WriteMacArchitecture` writes it there
             // alone. Without this an Intel or Universal macOS profile reads "ok" here, which is the
             // one drift that costs a shipped binary rather than a compile.
@@ -355,13 +423,15 @@ namespace BH.Services.Editor.Build
             }
 
             if (missing.Length == 0 && extra.Length == 0 && developmentDrift.Length == 0 &&
-                flagDrift.Length == 0 && architectureDrift.Length == 0)
+                flagDrift.Length == 0 && architectureDrift.Length == 0 &&
+                connectDrift.Length == 0 && shellDrift.Length == 0)
                 return "ok";
 
             var drift = new StringBuilder("DRIFT.");
             if (missing.Length > 0) drift.Append(" missing: ").Append(missing);
             if (extra.Length > 0) drift.Append(" extra: ").Append(extra);
-            drift.Append(developmentDrift).Append(flagDrift).Append(architectureDrift);
+            drift.Append(developmentDrift).Append(flagDrift).Append(architectureDrift)
+                 .Append(connectDrift).Append(shellDrift);
             return drift.ToString();
         }
 

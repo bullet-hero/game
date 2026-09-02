@@ -139,6 +139,22 @@ line-count deletions in those files are the word-unwrapping and nothing else. Th
 (`BulletHeroSDK`, `UnityIntervalTree`, `UnityCollisionDetection2D`) contain **no** serialized assets
 at all, so only their `.meta` files were touched and the blast radius stayed in this repo.
 
+**REVERTING THE FILES IS NOT ENOUGH, and this is the half that actually cost something.** After the
+`git checkout` the working tree was clean and the whole suite passed — but Unity still held the
+CORRUPTED objects in memory, and the next `AssetDatabase.SaveAssets()` (`BuildProfileGenerator
+.Generate` calls one) wrote them back over the restored files, from where the shape library was
+committed. Recovering it a second time took restoring the asset from the last good commit **and**
+`AssetDatabase.ImportAsset(..., ForceUpdate | ForceSynchronousImport)` to make the Editor drop its
+copy. Anything that reverts a serialized asset behind Unity's back has to reimport it in the same
+breath, or the next save undoes the revert silently.
+
+`ShapePresetLibraryScriptable` has a second reason to be reimported rather than merely restored:
+`ShapePresetEntry.Triangles` is a LAZY CACHE materialized from `_vertices`/`_indices` and guarded by
+`if (_trianglesCache != null) return _trianglesCache;`. Built once while the data was broken, it
+stays empty for the lifetime of the loaded object, so the asset reads correct on disk and empty in
+the Editor — which is exactly what `EveryEntry_HasGeometry` reported while the file was already
+fixed.
+
 So the diff noise from the wrapping change is simply lived with, per-asset, as Unity touches things.
 Revisit only on a later 6.6 patch, and only by running the pass and then grepping the diff for
 `[0-9a-f]{32,}[g-z]` before believing it.
@@ -161,6 +177,31 @@ alone, since which architecture a Windows build targets is the author's call exa
 compression and the Android keystore. `Audit` reports architecture drift, and
 `BuildProfileAuditTests.MacProfiles_AreAppleSiliconOnly` fails on it, because the failure is
 otherwise invisible: the profile builds, runs, and reports nothing but a doubled download.
+
+## Every profile says how it is measured
+
+Both variants now carry a profiling setting, written by the generator and asserted by
+`BuildProfileAuditTests`, because a build that cannot be measured fails silently — it builds, runs,
+and is only noticed on the day somebody needs a number.
+
+- **Debug → Autoconnect Profiler** (`m_ConnectProfiler`, on the shared platform-settings base, so
+  every platform has it). A Debug profile is already a development build; connecting on launch is
+  the difference between catching a startup or first-level frame and missing it while reaching for
+  the Profiler window.
+- **Release → Profileable Shell** (`m_ProfileableShell`, **Android only** — no other platform's
+  settings object carries the field). New in 6.6, and the only way a NON-development build is
+  profilable by Android's own system tools. It matters more here than in most projects: every
+  performance figure this project has — the 1000-shape stress scene on an Adreno 618, the 22 ms vs
+  0.6 ms rasterizer number — was taken in a development configuration with Burst OFF, which is not
+  the game. Burst is on in Release and nowhere else, so a Release build is the only place an honest
+  number exists, and this is what lets one be taken.
+
+**It could not be a global setting**, and not for want of an API: `EditorUserBuildSettings
+.connectProfiler` and `UnityEditor.Android.UserBuildSettings.profileableShell` both exist, but each
+is one value for the project while the rule is per-variant — one flag cannot mean "on for the Debug
+profiles and off for the Release ones". The value that builds is the one serialized in the profile,
+so the generator is the only place that can express it. `BuildProfileVariant` now moves four things
+rather than two, and its header carries the closed list.
 
 ## `backdrop-filter` does not work here, and the reason is the overlay architecture
 
@@ -217,10 +258,6 @@ Ordered by value to this project. Each is a separate task.
 - **Code build size optimization**: smaller Android and iOS Players, plus two new **Code
   Optimization** options in Build Settings — **Maximum Size Reduction** and **Maximum Size Reduction
   with LTO**. Measure both against the current build for each of the six distribution channels.
-- **Profileable Shell** (Android build setting): Android system services and shell tools can profile
-  a RELEASE build. Every performance number this project has (the 1000-shape stress scene on an
-  Adreno 618, the 22 ms vs 0.6 ms rasterizer figure) was taken under a development configuration;
-  this is how they get retaken honestly.
 - **Set shader constant values per build profile** — a different constant per platform with no extra
   shader variant. Fits `BuildSpec` and the `BH_BUILD_*` symbol scheme; see
   `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md`.

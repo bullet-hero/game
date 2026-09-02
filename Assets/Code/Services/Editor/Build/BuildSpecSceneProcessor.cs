@@ -18,16 +18,30 @@ namespace BH.Services.Editor.Build
     // Addressables group juggling, no post-build restore that a cancelled build could skip.
     //
     // THE SCENE ON DISK IS NEVER TOUCHED, which is what makes this safe to run on a build farm and
-    // what keeps the field meaningful in the Editor: whatever the author assigned is what Play mode
-    // uses, and `Tools/Build/Assign Active Build Spec` is how they point it at the right one.
+    // what lets the field stay EMPTY in the project: Play mode does not read it at all, since
+    // `BuildSpecResolver` answers from the active build target instead. The manual
+    // `Tools/Build/Assign Active Build Spec` this used to rely on is gone for that reason - its
+    // answer had to be remembered and travelled to every other machine as a scene diff.
     //
     // It FAILS THE BUILD rather than guessing. Zero matching specs or two of them is a
     // misconfiguration whose only other outcome is a store build shipping another store's content -
     // invisible until a reviewer or a player finds it, which is far too late to be cheap.
+    //
+    // AND IT FAILS A BUILD THAT ASSIGNED NOTHING AT ALL. `OnProcessScene` runs per scene and finds
+    // no scope in most of them, so "found none anywhere" cannot be an error there - it is only
+    // knowable once every scene has been processed. Left unchecked it is the one silent path here:
+    // the scope's own field is empty by design, so a scene left out of the build, a renamed field or
+    // a scope moved into a runtime-instantiated prefab all produce a player carrying no spec, whose
+    // only trace is one warning in a log nobody reads.
 
     /// <summary> Points the built scene at this build's own <see cref="BuildSpec"/>. </summary>
-    public class BuildSpecSceneProcessor : IProcessSceneWithReport, IPreprocessBuildWithReport
+    public class BuildSpecSceneProcessor : IProcessSceneWithReport, IPreprocessBuildWithReport,
+        IPostprocessBuildWithReport
     {
+        // Static because Unity constructs a fresh instance per callback, and one build is one
+        // process - `OnPreprocessBuild` clears it before every build, so nothing carries over.
+        private static bool _assigned;
+
         // ADDRESSED BY FIELD NAME, and the scope's TYPE is deliberately not referenced: naming
         // RootScope here would pull Services.Root - and with it VContainer, whose LifetimeScope it
         // derives from - into an Editor tooling assembly that otherwise needs neither. The field name
@@ -41,6 +55,8 @@ namespace BH.Services.Editor.Build
 
         public void OnPreprocessBuild(BuildReport report)
         {
+            _assigned = false;
+
             var target = report.summary.platform;
             var platform = BuildSpecCatalog.ResolvePlatform(target);
             var channel = BuildSpecCatalog.ResolveChannel(target);
@@ -61,7 +77,7 @@ namespace BH.Services.Editor.Build
             if (matching.Count == 0)
                 throw new BuildFailedException(
                     $"No BuildSpec for {platform}/{channel}. Create '{expected}' " +
-                    "(Assets/Settings/Build/) before building this pair.");
+                    "(Assets/Settings/Build Specs/) before building this pair.");
 
             var names = new StringBuilder();
             foreach (var spec in matching) names.Append('\'').Append(spec.name).Append("' ");
@@ -87,7 +103,30 @@ namespace BH.Services.Editor.Build
                     $"{matching.Count} BuildSpecs match {platform}/{channel} - exactly one must.");
 
             Assign(scope, matching[0]);
+            _assigned = true;
             Debug.Log($"[Build] {scene.name} points at '{matching[0].name}' for {platform}/{channel}.");
+        }
+
+        // The player is already written by the time this runs - there is no callback between the
+        // last scene and the output that could stop it earlier - so this cannot prevent the binary,
+        // only refuse to call it a success. That is still the whole point: a failed build is not
+        // uploaded, and the alternative is a green build carrying no spec.
+        public void OnPostprocessBuild(BuildReport report)
+        {
+            if (!ShouldReportMissingAssignment(report.summary.result, _assigned)) return;
+
+            throw new BuildFailedException(
+                $"No scene in this build carries a '{SpecFieldName}' field, so it ships with no BuildSpec: " +
+                "every community link, store text and build asset is missing from it. Check that the scene " +
+                "holding the root scope is in the build settings and that the field is still named that.");
+        }
+
+        /// <summary> Whether a finished build must be refused for having assigned no spec. A build
+        /// that already failed or was cancelled is left alone - its own error is the one to read. </summary>
+        public static bool ShouldReportMissingAssignment(BuildResult result, bool assigned)
+        {
+            if (assigned) return false;
+            return result != BuildResult.Failed && result != BuildResult.Cancelled;
         }
 
         /// <summary> Writes <paramref name="spec"/> into the scope's spec field. </summary>

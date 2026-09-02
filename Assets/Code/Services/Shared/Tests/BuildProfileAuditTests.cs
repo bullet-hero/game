@@ -133,6 +133,54 @@ namespace BH.Services.Shared.Tests
             }
         }
 
+        // Both fail the same silent way the Development Build flag does: the profile builds, runs,
+        // and simply cannot be measured - which is only noticed on the day somebody needs a number.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void OnlyDebugProfiles_AutoconnectTheProfiler()
+        {
+            foreach (var spec in _specs)
+            foreach (var variant in Variants(spec))
+            {
+                var profile = Load(spec, variant);
+                if (profile == null) continue;
+
+                var connect = new SerializedObject(profile)
+                    .FindProperty("m_PlatformBuildProfile.m_ConnectProfiler");
+                Assert.That(connect, Is.Not.Null, $"'{Name(spec, variant)}' has no m_ConnectProfiler.");
+                Assert.That(connect.boolValue, Is.EqualTo(variant == BuildProfileVariant.Debug),
+                    $"'{Name(spec, variant)}' has the wrong Autoconnect Profiler flag.");
+            }
+        }
+
+        // Android only, because no other platform's settings object carries the field - a Release
+        // build is the only place Burst is on, so it is the only place an honest number lives.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void OnlyAndroidReleaseProfiles_AreProfileableShells()
+        {
+            foreach (var spec in _specs)
+            {
+                if (spec.Platform != GamePlatform.Android) continue;
+
+                foreach (var variant in Variants(spec))
+                {
+                    var profile = Load(spec, variant);
+                    if (profile == null) continue;
+
+                    var shell = new SerializedObject(profile)
+                        .FindProperty("m_PlatformBuildProfile.m_ProfileableShell");
+                    Assert.That(shell, Is.Not.Null, $"'{Name(spec, variant)}' has no m_ProfileableShell.");
+                    Assert.That(shell.boolValue, Is.EqualTo(variant == BuildProfileVariant.Release),
+                        $"'{Name(spec, variant)}' has the wrong Profileable Shell flag.");
+                }
+            }
+        }
+
         // Mac is a shipping target and 6.6 deprecated Intel macOS, so a Universal profile is a
         // binary half of which is already scheduled for removal. It fails invisibly: the profile
         // builds, runs and reports nothing - the only symptom is a doubled download.
