@@ -1644,17 +1644,12 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 23638127288508465
     m_Localized: The file format a level is written in. <b><color=#D4B483>Json</color></b>
-      is readable, <b><color=#D4B483>Bson</color></b> is smaller and faster, <b><color=#D4B483>Json
-      Pretty</color></b> is readable and diffs well
+      is text - readable and repairable by hand. <b><color=#D4B483>Blob</color></b>
+      is binary - dozens of times faster to load, and almost unrepairable once damaged
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508466
     m_Localized: The same choice for the resources a level carries
-    m_Metadata:
-      m_Items: []
-  - m_Id: 23638127288508467
-    m_Localized: The format used when a selection is copied out as text, to be pasted
-      into another level
     m_Metadata:
       m_Items: []
   - m_Id: 23639983460966400
@@ -4873,14 +4868,6 @@ MonoBehaviour:
   - m_Id: 24195264771780610
     m_Localized: Format every resource exported to the device library is written
       with
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264771780611
-    m_Localized: Copy Serialize Mode
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264775974912
-    m_Localized: Format a copied selection is serialized with for the clipboard
     m_Metadata:
       m_Items: []
   - m_Id: 24195264784363520
@@ -8143,22 +8130,22 @@ MonoBehaviour:
 
 
       <b>You
-      choose the file format.</b> Creating a level offers three:
+      choose the file format.</b> Creating a level offers two:
 
       - <color=#D4B483>Json</color>
-      - plain text json
+      - plain text, openable in any editor and repairable by hand
 
-      - <color=#D4B483>Json Pretty</color> - the same json
-      indented, readable by a human, larger
-
-      - <color=#D4B483>Bson</color>
-      - binary, smaller and faster, unreadable by eye
+      - <color=#D4B483>Blob</color>
+      - binary, dozens of times faster to load and a third of the size, unreadable
+      by eye
 
 
-      <color=#7FC97F><b>Recommendation:</b></color>
-      keep levels in <color=#D4B483>Json</color>. The load-time difference only shows
-      on very large levels, while being able to open the file in a text editor and
-      read it is what turns a broken level into a fixable one
+      <color=#7FC97F><b>Recommendation:</b></color> build the level
+      in <color=#D4B483>Json</color> and switch to <color=#D4B483>Blob</color> when
+      it is finished. Json is the stable format to work in, because a level that
+      stopped opening can still be read and fixed by hand. Blob is the fast format
+      to play, and it is almost unrepairable - a single damaged byte fails its integrity
+      check and there is nothing inside that a person can read
 
 
       <b>The format
@@ -8839,46 +8826,46 @@ MonoBehaviour:
       game''s own folder. Inside it:
 
       - <color=#D4B483>level.json</color> -
-      the level''s content. It can be <color=#D4B483>level.bson</color> if you chose
+      the level''s content. It can be <color=#D4B483>level.blob</color> if you chose
       the binary format
 
       - <color=#D4B483>metadata.json</color> - name, description,
-      authors, tags. Can be bson as well
+      authors, tags. Can be <color=#D4B483>metadata.blob</color> as well
 
-      - <color=#D4B483>logo.png</color>
-      or <color=#D4B483>logo.jpg</color> - the cover
+      -
+      <color=#D4B483>logo.png</color> or <color=#D4B483>logo.jpg</color> - the cover
 
-      - <color=#D4B483>resources</color>
-      - the folder holding everything the level uses: the track, images, fonts
-
-
-      Next
-      to <color=#D4B483>levels</color> sit the device-wide libraries: <color=#D4B483>themes</color>,
-      <color=#D4B483>effects</color>, <color=#D4B483>shapes</color>, <color=#D4B483>prefabs</color>.
-      Those are not part of any level. You export into them what you want to reuse
-      elsewhere and import out of them
+      -
+      <color=#D4B483>resources</color> - the folder holding everything the level
+      uses: the track, images, fonts
 
 
-      <color=#B48CE0><b>Worth knowing:</b></color>
-      a level sent to another person carries everything it needs inside itself. The
-      library does not travel with it
+      Next to <color=#D4B483>levels</color>
+      sit the device-wide libraries: <color=#D4B483>themes</color>, <color=#D4B483>effects</color>,
+      <color=#D4B483>shapes</color>, <color=#D4B483>prefabs</color>. Those are not
+      part of any level. You export into them what you want to reuse elsewhere and
+      import out of them
 
 
-      <b>The file format is decided by the
-      extension, not by a field inside.</b> The game looks at what is on disk. Which
-      is why changing the format in the editor does not merely write a new file,
-      it deletes the old one - otherwise two would sit there and nothing could say
-      which is real
+      <color=#B48CE0><b>Worth knowing:</b></color> a level
+      sent to another person carries everything it needs inside itself. The library
+      does not travel with it
 
 
-      <color=#E86A5A><b>Caution:</b></color> do not rename
-      files in <color=#D4B483>resources</color>. References to them are stored by
-      name
+      <b>The file format is decided by the extension,
+      not by a field inside.</b> The game looks at what is on disk. Which is why
+      changing the format in the editor does not merely write a new file, it deletes
+      the old one - otherwise two would sit there and nothing could say which is
+      real
 
 
-      <color=#E86A5A><b>Caution:</b></color> do not edit <color=#D4B483>level.json</color>
-      in a text editor while the level is open in the game. Saving from the editor
-      overwrites those edits silently
+      <color=#E86A5A><b>Caution:</b></color> do not rename files in
+      <color=#D4B483>resources</color>. References to them are stored by name
+
+
+      <color=#E86A5A><b>Caution:</b></color>
+      do not edit <color=#D4B483>level.json</color> in a text editor while the level
+      is open in the game. Saving from the editor overwrites those edits silently
 
 
       <color=#7FC97F><b>Recommendation:</b></color>
@@ -8896,18 +8883,21 @@ MonoBehaviour:
 
 
       <b>A level that
-      stopped opening is not lost.</b> The file is text and can be read by eye. The
-      editor''s Raw tab shows the entire saved file as a tree of fields
+      stopped opening is not lost, as long as it is <color=#D4B483>Json</color>.</b>
+      That file is text and can be read by eye, and the editor''s Raw tab shows the
+      entire saved file as a tree of fields. A <color=#D4B483>Blob</color> gives
+      you neither - it is binary, and a damaged one is refused whole rather than
+      read in part
 
 
-      <color=#E86A5A><b>Caution:</b></color>
-      the Raw tab validates nothing. It is the one surface through which deliberately
-      broken data reaches a level, which is what it exists for. Edit there with a
-      copy of the folder beside you
+      <color=#E86A5A><b>Caution:</b></color> the Raw tab validates
+      nothing. It is the one surface through which deliberately broken data reaches
+      a level, which is what it exists for. Edit there with a copy of the folder
+      beside you
 
 
-      Next: <link="guide_workflow_safety"><color=#59A6FF>Not
-      losing your work</color></link>, <link="guide_reference_metadata"><color=#59A6FF>Metadata
+      Next: <link="guide_workflow_safety"><color=#59A6FF>Not losing
+      your work</color></link>, <link="guide_reference_metadata"><color=#59A6FF>Metadata
       and sharing a level</color></link>'
     m_Metadata:
       m_Items: []
@@ -10463,10 +10453,11 @@ MonoBehaviour:
       Two things touch the disk directly:
 
       - <b>Changing the level''s file
-      format.</b> Writing the level as bson deletes the json it replaced
+      format.</b> Writing the level as <color=#D4B483>Blob</color> deletes the <color=#D4B483>Json</color>
+      it replaced, and a blob cannot be read or repaired by eye
 
-      -
-      <b>Deleting a level.</b> It is behind a dangerous-actions panel for that reason
+      - <b>Deleting
+      a level.</b> It is behind a dangerous-actions panel for that reason
 
 
       <b>The

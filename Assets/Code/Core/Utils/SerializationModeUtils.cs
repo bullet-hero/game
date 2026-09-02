@@ -4,19 +4,24 @@ using BH.SDK.Serialization.Serializers;
 namespace BH.Core.Utils
 {
     // The display half of SerializationType, in one place because every screen that offers the choice
-    // used to spell it out itself: six .uxml files carried a hardcoded choices="Json,Bson" list and
-    // five call sites parsed it back with `value == "Bson" ? Bson : Json`. That ternary reads any
-    // third member of the enum as Json, silently - which is exactly what adding JsonPretty would have
-    // done to all five.
+    // used to spell it out itself: six .uxml files carried a hardcoded choices list and five call
+    // sites parsed it back with `value == "Bson" ? Bson : Json`. That ternary reads any third member
+    // of the enum as Json, silently - which is exactly what a third member did to all five.
     //
     // Choices is ordered BY ENUM VALUE, not alphabetically or by preference, because every consumer
     // here maps through DropdownField.index (the convention SettingsValues already follows for
     // FramerateTarget and every other enum dropdown). A .uxml authoring its own choices list must
     // repeat this order exactly.
+    //
+    // THE INDEX IS NO LONGER THE ENUM'S OWN NUMBER, and that is the price of retiring a member
+    // rather than reusing its slot: Bson was 1, Blob is 3, and 1 is never reissued so that an old
+    // settings file holding it lands on an undefined value RuleEnumValid repairs, instead of
+    // silently meaning something new. Order is what this class promises; equality was a
+    // coincidence of the numbers happening to be 0, 1, 2.
     public static class SerializationModeUtils
     {
-        /// <summary> Display names, index-aligned with the SerializationType values themselves. </summary>
-        public static readonly string[] Choices = { "Json", "Bson", "Json Pretty" };
+        /// <summary> Display names, in the enum's own order. </summary>
+        public static readonly string[] Choices = { "Json", "Blob" };
 
         public static string GetDisplayName(SerializationType type) => Choices[ToIndex(type)];
 
@@ -25,8 +30,7 @@ namespace BH.Core.Utils
             return type switch
             {
                 SerializationType.Json => 0,
-                SerializationType.Bson => 1,
-                SerializationType.JsonPretty => 2,
+                SerializationType.Blob => 1,
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }
@@ -38,8 +42,7 @@ namespace BH.Core.Utils
             return index switch
             {
                 0 => SerializationType.Json,
-                1 => SerializationType.Bson,
-                2 => SerializationType.JsonPretty,
+                1 => SerializationType.Blob,
                 _ => SerializationType.Json
             };
         }

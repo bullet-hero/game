@@ -55,7 +55,7 @@ namespace BH.Services.GameEditor.Services
             if (string.IsNullOrEmpty(destination)) return LevelExportOutcome.Cancelled();
 
             // The formats the level is ALREADY written in, not a fresh choice: an export is a copy
-            // of this level, and a Bson level arriving as Json would be a conversion nobody asked
+            // of this level, and a Blob level arriving as Json would be a conversion nobody asked
             // for. The Dangerous Zone's own dropdowns are where that decision is made.
             var options = new LevelPackageOptions
             {

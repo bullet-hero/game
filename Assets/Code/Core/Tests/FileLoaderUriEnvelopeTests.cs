@@ -48,8 +48,8 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Hard)]
-        public IEnumerator LoadEnvelopeUri_Bson_ReadsWhatSaveEnvelopeWrote()
-            => ReadThroughUri(SerializationType.Bson).ToCoroutine();
+        public IEnumerator LoadEnvelopeUri_Blob_ReadsWhatSaveEnvelopeWrote()
+            => ReadThroughUri(SerializationType.Blob).ToCoroutine();
 
         private async UniTask ReadThroughUri(SerializationType format)
         {

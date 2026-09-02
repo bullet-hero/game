@@ -27,7 +27,7 @@ namespace BH.Core.Models
         public readonly Texture Logo;
         public readonly ResourceId LogoResourceId;
 
-        // Which serialized format level.json/level.bson and metadata.json/metadata.bson are
+        // Which serialized format level.json/level.blob and metadata.json/metadata.blob are
         // written in for this level - resolved by file extension at load time (PathUtils.FindDataFile)
         // or chosen at creation time, never stored inside Level/LevelMeta itself. Defaults to Json.
         public readonly SerializationType LevelFormat;

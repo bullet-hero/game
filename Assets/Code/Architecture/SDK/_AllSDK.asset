@@ -13,12 +13,8 @@ MonoBehaviour:
   m_Name: _AllSDK
   m_EditorClassIdentifier: AssemblyBuilder::AssemblyBuilder.AssemblyBuilderCollection
   _builders:
-  - {fileID: 11400000, guid: 46ddef874c5e38842a1aee17883ca508, type: 2}
-  - {fileID: 11400000, guid: 24e422cfb4d1b7d4db6142d99ea5ff84, type: 2}
-  - {fileID: 11400000, guid: d1b5df794e2a45848ba7343504faf19a, type: 2}
-  - {fileID: 11400000, guid: 3f9b5c1a0dbee8e4d9b2c9128849a505, type: 2}
-  - {fileID: 11400000, guid: 255d3657b35a70542afb05973016e619, type: 2}
-  - {fileID: 11400000, guid: 0faa066571849ac4bb89091ea254bcac, type: 2}
-  - {fileID: 11400000, guid: 0e551bb75f9fa3a48a8085053ea9e84a, type: 2}
-  - {fileID: 11400000, guid: 8069bf2ace8afff4c8dd96a91acaaff2, type: 2}
-  - {fileID: 11400000, guid: 2807e79250dc4f34b3ccf293a993e301, type: 2}
+  - {fileID: 11400000, guid: bea6e00cadc66bf4a8c8713b82d60f47, type: 2}
+  - {fileID: 11400000, guid: f35e8d3d9fdd4aa9a4db493ffd60f324, type: 2}
+  - {fileID: 11400000, guid: ea90ae67560d1664fb4f1eb7fc69428c, type: 2}
+  - {fileID: 11400000, guid: 908dc850d0654b43a1b9faece8d512a7, type: 2}
+  - {fileID: 11400000, guid: e946f255bcf432a44aa0d3a53eeed174, type: 2}

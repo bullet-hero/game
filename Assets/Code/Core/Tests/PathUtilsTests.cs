@@ -54,15 +54,15 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void FindDataFile_ResolvesBson_WhenOnlyBsonExists()
+        public void FindDataFile_ResolvesBlob_WhenOnlyBlobExists()
         {
-            File.WriteAllBytes(Path.Combine(_tempDirectory.FullName, "level.bson"), Array.Empty<byte>());
+            File.WriteAllBytes(Path.Combine(_tempDirectory.FullName, "level.blob"), Array.Empty<byte>());
 
             var result = PathUtils.FindDataFile(_tempDirectory, "level");
 
             Assert.IsNotNull(result);
-            Assert.AreEqual(SerializationType.Bson, result.Value.Format);
-            Assert.AreEqual("level.bson", result.Value.File.Name);
+            Assert.AreEqual(SerializationType.Blob, result.Value.Format);
+            Assert.AreEqual("level.blob", result.Value.File.Name);
         }
 
         [Test]
@@ -72,7 +72,7 @@ namespace BH.Core.Tests
         public void FindDataFile_PrefersJson_WhenBothExist()
         {
             File.WriteAllText(Path.Combine(_tempDirectory.FullName, "level.json"), "{}");
-            File.WriteAllBytes(Path.Combine(_tempDirectory.FullName, "level.bson"), Array.Empty<byte>());
+            File.WriteAllBytes(Path.Combine(_tempDirectory.FullName, "level.blob"), Array.Empty<byte>());
 
             var result = PathUtils.FindDataFile(_tempDirectory, "level");
 

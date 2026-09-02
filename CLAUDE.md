@@ -983,9 +983,33 @@ given up with it, is `docs/issues/PACKAGE_HISTORY.md` — read it before touchin
 
 Level format models, serialization, validation rules, and Roslyn source generators live in `Assets/Plugins/BulletHeroSDK` (namespace `BH.SDK.*`), a separate git submodule/repo (`vertoker/bullet-hero-sdk`) — see Rule 4. Check its own README/TODO before making structural changes, and prefer editing the submodule's repo directly over patching it in place here.
 
+**Every model's `IModel<T>` contract is GENERATED, and so are both of its codecs.** A model file holds
+its members, its constructors and whatever is genuinely its own; `Copy`/`Clone`/`Reset`/`Update`/
+`Pull`/`Equals`/`GetHashCode`, the `.blob` `Write`/`Read` and the JSON `WriteJson`/`ReadJson` are all
+written by `BH.SDK.Roslyn`'s `ModelGenerator` for every type carrying `[GenerateModel]`. Adding a model means writing
+`[GenerateModel] public sealed partial class`; adding a member means adding the property. Three
+types opt out on purpose and say why in their own headers (`FrameSpan`, `ModificationKey`,
+`Modification`). The generator REFUSES rather than degrades: a member it cannot encode, a type that
+forgot `partial`, a base it does not also own are all errors naming the thing, because a member
+quietly missing from one of seven bodies is the defect it exists to end.
+
+**A level has two formats and `.blob` is the fast one.** `level.json` stays the readable, diffable,
+portable one and is what the project's longevity promise is about; `level.blob` is the same data
+through the generated codec, and the difference is measured on the real corpus rather than
+estimated — volcano (15.7 MB, 19 341 objects) reads in **203 ms against JSON's 9 946 ms**, writes in
+147 ms against 9.6 s, and occupies a third of the bytes, round-tripping `Level.Equals`-identical.
+**The `.json` path is generated too**, and its acceptance test is that the format did not change by
+one byte — checked against the corpus, volcano included. Reading one is six times faster (11 249 ms
+to 1 837 ms); writing is unchanged, because reflection dominates reading while writing is the text
+writer, which both paths do identically.
+
+**BSON is gone** (it was never the fast format — 5% faster to read, 30% larger to write) and so is
+the level cache it stood in for: a side-car has to decide when it is stale, while a format cannot
+disagree with the file because it IS the file.
+
 **The Roslyn half is compiled separately and must be rebuilt by hand.** `Roslyn/` holds real,
 running analyzers and incremental generators (`BH.SDK.Roslyn`), and Unity loads them only as the
-built `.dll` sitting in the SDK root — the asmdef beside the sources (`BH.SDK.Roslyn.Sources`)
+built `.dll` sitting in the SDK root — the asmdef beside the sources (`BH.SDK.Roslyn.Src`)
 exists so the IDE resolves them and is used by nothing else. Editing a source there and refreshing
 does **not** change what the compiler runs; `Tools/BH.SDK.Roslyn/Build Analyzer` does (Rule 7's
 second standing exception says to just run it). `Assets/Plugins/BulletHeroSDK/Roslyn/README.md` is

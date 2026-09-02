@@ -733,9 +733,8 @@ More: <link=""guide_licensing_overview""><color=#59A6FF>Licensing: the whole thi
 "hint_settings_game-editor-pick-invisible-aabb",23638127288508462,"","Let a click select an object that draws nothing. Needed for invisible walls, which have a hitbox and no shape","","Разрешать клику выделять объект, который ничего не рисует. Нужно для невидимых стен: у них есть хитбокс и нет фигуры",""
 "hint_settings_game-editor-grid-size",23638127288508463,"","The spacing of the viewport grid, in level units","","Шаг сетки во вьюпорте, в единицах уровня",""
 "hint_settings_game-editor-grid-opacity",23638127288508464,"","How visible the grid is. A grid too faint to read is not drawn at all","","Насколько сетка заметна. Слишком бледную, чтобы её читать, не рисуют вовсе",""
-"hint_settings_game-editor-level-serialize-mode",23638127288508465,"","The file format a level is written in. <b><color=#D4B483>Json</color></b> is readable, <b><color=#D4B483>Bson</color></b> is smaller and faster, <b><color=#D4B483>Json Pretty</color></b> is readable and diffs well","","Формат, в котором пишется уровень. <b><color=#D4B483>Json</color></b> читаем, <b><color=#D4B483>Bson</color></b> компактнее и быстрее, <b><color=#D4B483>Json Pretty</color></b> читаем и хорошо ложится в diff",""
+"hint_settings_game-editor-level-serialize-mode",23638127288508465,"","The file format a level is written in. <b><color=#D4B483>Json</color></b> is text - readable and repairable by hand. <b><color=#D4B483>Blob</color></b> is binary - dozens of times faster to load, and almost unrepairable once damaged","","Формат, в котором пишется уровень. <b><color=#D4B483>Json</color></b> текстовый - читается и чинится руками. <b><color=#D4B483>Blob</color></b> бинарный - грузится в десятки раз быстрее, но повреждённый почти не чинится",""
 "hint_settings_game-editor-resources-serialize-mode",23638127288508466,"","The same choice for the resources a level carries","","Тот же выбор для ресурсов, которые несёт уровень",""
-"hint_settings_game-editor-copy-serialize-mode",23638127288508467,"","The format used when a selection is copied out as text, to be pasted into another level","","Формат, в котором выделение копируется текстом, чтобы вставить его в другой уровень",""
 "hint_gen_audio_waveform_header",23639983460966400,"","Audio Waveform","","Волна звука",""
 "hint_gen_audio_waveform_body",23639983490326528,"","Builds objects that trace the shape of an audio track, so the level visibly follows what is heard
 
@@ -1637,8 +1636,6 @@ More: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 "settings_game-editor-level-serialize-mode_tooltip",24195264771780608,"","Format new levels are created with - level and metadata files alike. Reading always follows the file itself, so this never makes existing levels unreadable","","Формат, в котором создаются новые уровни - и файл уровня, и метаданные. Чтение всегда идёт по самому файлу, так что существующие уровни от этого не станут нечитаемыми",""
 "settings_game-editor-resources-serialize_mode",24195264771780609,"","Resources Serialize Mode","","Формат ресурсов",""
 "settings_game-editor-resources-serialize-mode_tooltip",24195264771780610,"","Format every resource exported to the device library is written with","","Формат, в котором записывается каждый ресурс, экспортированный в библиотеку устройства",""
-"settings_game-editor-copy-serialize_mode",24195264771780611,"","Copy Serialize Mode","","Формат копирования",""
-"settings_game-editor-copy-serialize-mode_tooltip",24195264775974912,"","Format a copied selection is serialized with for the clipboard","","Формат, в котором скопированное выделение сериализуется в буфер обмена",""
 "root_stats-overlay_stats-frame-title",24195264784363520,"","Frame","","Кадр",""
 "root_stats-overlay_stats-objects-title",24195264784363521,"","Frame objects","","Объекты кадра",""
 "root_stats-overlay_stats-level-title",24195264784363522,"","Level","","Уровень",""
@@ -2464,12 +2461,11 @@ Next to them sits everything the level uses: the track, images, fonts. The devel
 
 <color=#B48CE0><b>Worth knowing:</b></color> <color=#D4B483>metadata.json</color> is read separately from <color=#D4B483>level.json</color>, and that is for the catalogue: listing a thousand levels must not mean opening a thousand levels. The name and the description therefore live apart from the content
 
-<b>You choose the file format.</b> Creating a level offers three:
-- <color=#D4B483>Json</color> - plain text json
-- <color=#D4B483>Json Pretty</color> - the same json indented, readable by a human, larger
-- <color=#D4B483>Bson</color> - binary, smaller and faster, unreadable by eye
+<b>You choose the file format.</b> Creating a level offers two:
+- <color=#D4B483>Json</color> - plain text, openable in any editor and repairable by hand
+- <color=#D4B483>Blob</color> - binary, dozens of times faster to load and a third of the size, unreadable by eye
 
-<color=#7FC97F><b>Recommendation:</b></color> keep levels in <color=#D4B483>Json</color>. The load-time difference only shows on very large levels, while being able to open the file in a text editor and read it is what turns a broken level into a fixable one
+<color=#7FC97F><b>Recommendation:</b></color> build the level in <color=#D4B483>Json</color> and switch to <color=#D4B483>Blob</color> when it is finished. Json is the stable format to work in, because a level that stopped opening can still be read and fixed by hand. Blob is the fast format to play, and it is almost unrepairable - a single damaged byte fails its integrity check and there is nothing inside that a person can read
 
 <b>The format is open.</b> The level data model is a separate MIT repository, <link=""https://github.com/vertoker/bullet-hero-sdk""><color=#59A6FF>bullet-hero-sdk</color></link>, so the levels stay readable independently of the game, a third-party tool can be written against them, and a defect in the format is visible from outside
 
@@ -2492,12 +2488,11 @@ Next: <link=""guide_start_first-level""><color=#59A6FF>Your first level: the rou
 
 <color=#B48CE0><b>Интересно:</b></color> <color=#D4B483>metadata.json</color> читается отдельно от <color=#D4B483>level.json</color>, и сделано это ради каталога: чтобы показать список из тысячи уровней, не надо открывать тысячу уровней. Поэтому имя и описание живут отдельно от содержимого
 
-<b>Формат файла выбираете вы.</b> При создании уровня есть три варианта:
-- <color=#D4B483>Json</color> - обычный текстовый json
-- <color=#D4B483>Json Pretty</color> - тот же json с отступами, читается человеком, весит больше
-- <color=#D4B483>Bson</color> - бинарный, меньше и быстрее, глазами не читается
+<b>Формат файла выбираете вы.</b> При создании уровня есть два варианта:
+- <color=#D4B483>Json</color> - обычный текст, открывается любым редактором и чинится руками
+- <color=#D4B483>Blob</color> - бинарный, грузится в десятки раз быстрее и весит втрое меньше, глазами не читается
 
-<color=#7FC97F><b>Рекомендация:</b></color> держите уровни в формате <color=#D4B483>Json</color>. Разница в скорости загрузки заметна только на очень больших уровнях, а возможность открыть файл текстовым редактором и прочитать его - это то, что превращает сломанный уровень в починяемый
+<color=#7FC97F><b>Рекомендация:</b></color> делайте уровень в <color=#D4B483>Json</color>, а на <color=#D4B483>Blob</color> переводите готовый. Json это стабильный формат для работы: уровень, переставший открываться, всё ещё можно прочитать и починить руками. Blob это быстрый формат для игры, и он почти не поддаётся починке - один испорченный байт не проходит проверку целостности, а внутри нет ничего, что человек мог бы прочитать
 
 <b>Формат открытый.</b> Модель данных уровня лежит отдельным репозиторием под MIT, <link=""https://github.com/vertoker/bullet-hero-sdk""><color=#59A6FF>bullet-hero-sdk</color></link>: уровни остаются читаемыми независимо от игры, сторонний инструмент можно написать под них, а дефект формата виден снаружи
 
@@ -2930,8 +2925,8 @@ Next: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 "guide_resources_folder-and-backups_header",24360084808130571,"","The level folder and backups","","Папка уровня и бэкапы",""
 "guide_resources_folder-and-backups_summary",24360084808130572,"","What is in the folder, what not to touch by hand, and why a copy of the folder is the only backup there is","","Что лежит в папке, чего не трогать руками и почему копия папки это единственный бэкап, который существует",""
 "guide_resources_folder-and-backups_body",24360084808130573,"","A level folder lives in <color=#D4B483>levels</color>, inside the game's own folder. Inside it:
-- <color=#D4B483>level.json</color> - the level's content. It can be <color=#D4B483>level.bson</color> if you chose the binary format
-- <color=#D4B483>metadata.json</color> - name, description, authors, tags. Can be bson as well
+- <color=#D4B483>level.json</color> - the level's content. It can be <color=#D4B483>level.blob</color> if you chose the binary format
+- <color=#D4B483>metadata.json</color> - name, description, authors, tags. Can be <color=#D4B483>metadata.blob</color> as well
 - <color=#D4B483>logo.png</color> or <color=#D4B483>logo.jpg</color> - the cover
 - <color=#D4B483>resources</color> - the folder holding everything the level uses: the track, images, fonts
 
@@ -2951,13 +2946,13 @@ Next to <color=#D4B483>levels</color> sit the device-wide libraries: <color=#D4B
 
 <color=#7FC97F><b>Recommendation:</b></color> make a copy before every large rework and name them by date
 
-<b>A level that stopped opening is not lost.</b> The file is text and can be read by eye. The editor's Raw tab shows the entire saved file as a tree of fields
+<b>A level that stopped opening is not lost, as long as it is <color=#D4B483>Json</color>.</b> That file is text and can be read by eye, and the editor's Raw tab shows the entire saved file as a tree of fields. A <color=#D4B483>Blob</color> gives you neither - it is binary, and a damaged one is refused whole rather than read in part
 
 <color=#E86A5A><b>Caution:</b></color> the Raw tab validates nothing. It is the one surface through which deliberately broken data reaches a level, which is what it exists for. Edit there with a copy of the folder beside you
 
 Next: <link=""guide_workflow_safety""><color=#59A6FF>Not losing your work</color></link>, <link=""guide_reference_metadata""><color=#59A6FF>Metadata and sharing a level</color></link>","","Папка уровня лежит в <color=#D4B483>levels</color> внутри папки игры. Внутри неё:
-- <color=#D4B483>level.json</color> - содержимое уровня. Может быть <color=#D4B483>level.bson</color>, если вы выбрали бинарный формат
-- <color=#D4B483>metadata.json</color> - название, описание, авторы, теги. Тоже может быть bson
+- <color=#D4B483>level.json</color> - содержимое уровня. Может быть <color=#D4B483>level.blob</color>, если вы выбрали бинарный формат
+- <color=#D4B483>metadata.json</color> - название, описание, авторы, теги. Тоже может быть <color=#D4B483>metadata.blob</color>
 - <color=#D4B483>logo.png</color> или <color=#D4B483>logo.jpg</color> - обложка
 - <color=#D4B483>resources</color> - папка со всем, что уровень использует: трек, картинки, шрифты
 
@@ -2977,7 +2972,7 @@ Next: <link=""guide_workflow_safety""><color=#59A6FF>Not losing your work</color
 
 <color=#7FC97F><b>Рекомендация:</b></color> делайте копию перед каждой большой переделкой и называйте их по дате
 
-<b>Уровень, переставший открываться, не потерян.</b> Файл текстовый, его можно прочитать глазами. Вкладка Raw показывает весь сохраняемый файл как дерево полей
+<b>Уровень, переставший открываться, не потерян, если он в <color=#D4B483>Json</color>.</b> Такой файл текстовый, его можно прочитать глазами, а вкладка Raw показывает весь сохраняемый файл как дерево полей. С <color=#D4B483>Blob</color> нет ни того, ни другого: он бинарный, и повреждённый отвергается целиком, а не читается частично
 
 <color=#E86A5A><b>Внимание:</b></color> вкладка Raw не проверяет ничего. Это единственная поверхность, через которую в уровень попадают заведомо сломанные данные, ради этого она и существует. Правьте там с копией папки под рукой
 
@@ -3989,7 +3984,7 @@ Next: <link=""guide_workflow_pipeline""><color=#59A6FF>The order of work</color>
 - <b>saving</b>. Undo walks the model back, it does not un-write a file
 
 <b>What has no undo at all.</b> Two things touch the disk directly:
-- <b>Changing the level's file format.</b> Writing the level as bson deletes the json it replaced
+- <b>Changing the level's file format.</b> Writing the level as <color=#D4B483>Blob</color> deletes the <color=#D4B483>Json</color> it replaced, and a blob cannot be read or repaired by eye
 - <b>Deleting a level.</b> It is behind a dangerous-actions panel for that reason
 
 <b>The Raw tab is the last resort and it validates nothing.</b> It shows the entire saved file as a tree of fields and applies no rules, no clamps and no checks. Its whole session commits as one undoable operation, so getting out is easy
@@ -4018,7 +4013,7 @@ Next: <link=""guide_resources_folder-and-backups""><color=#59A6FF>The level fold
 - <b>сохранение</b>. Отмена откатывает модель, а не отписывает файл обратно
 
 <b>У чего отмены нет вовсе.</b> Два действия трогают диск напрямую:
-- <b>Смена формата файла уровня.</b> Запись уровня в bson удаляет json, который она заменила
+- <b>Смена формата файла уровня.</b> Запись уровня в <color=#D4B483>Blob</color> удаляет <color=#D4B483>Json</color>, который она заменила, а blob нельзя прочитать и починить глазами
 - <b>Удаление уровня.</b> Оно за панелью опасных действий именно поэтому
 
 <b>Вкладка Raw это последняя инстанция, и она не проверяет ничего.</b> Она показывает весь сохраняемый файл как дерево полей и не применяет ни правил, ни ограничений, ни проверок. Вся её сессия применяется одной отменяемой операцией, так что выйти легко

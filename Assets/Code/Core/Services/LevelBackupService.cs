@@ -20,7 +20,7 @@ namespace BH.Core.Services
     // outlive the level folder, and it must never be able to damage it.
     //
     // Restoring one is therefore a deliberate act, and a legible one: copy the file into the level's
-    // folder and rename it to `level.json` (or `level.bson`). That is the whole procedure with or
+    // folder and rename it to `level.json` (or `level.blob`). That is the whole procedure with or
     // without this class - `RestoreBackup` below only does it on the author's behalf, behind a
     // confirmation - which is the point of writing plain level files rather than an archive format
     // of our own.
@@ -39,7 +39,7 @@ namespace BH.Core.Services
             _fileLoader = fileLoader;
         }
 
-        // The FORMAT is the level's own, not a choice made here: a backup of a bson level is bson, so
+        // The FORMAT is the level's own, not a choice made here: a backup of a blob level is blob, so
         // restoring it is a rename and nothing else. `maxFiles` is the author's `MaxAutosaveFiles` -
         // the depth of the safety net, traded against disk, and it is applied AFTER the write so a
         // failed write never costs an existing copy.
@@ -73,7 +73,7 @@ namespace BH.Core.Services
         //    destroys the author's own saved file, so it is the one that must leave a way back;
         // 3. only then is `level.*` overwritten, and the OTHER format's `level.*` removed - the same
         //    "one (directory, base name) pair names exactly one file" rule `SaveEnvelope` enforces.
-        //    Restoring a bson backup into a folder holding `level.json` would otherwise leave the
+        //    Restoring a blob backup into a folder holding `level.json` would otherwise leave the
         //    json behind, and `PathUtils.FindDataFile` prefers it unconditionally, so the restore
         //    would look like it did nothing at all.
 
@@ -200,7 +200,7 @@ namespace BH.Core.Services
 
         private static bool IsDataFile(string extension) =>
             extension.Equals(".json", StringComparison.OrdinalIgnoreCase) ||
-            extension.Equals(".bson", StringComparison.OrdinalIgnoreCase);
+            extension.Equals(".blob", StringComparison.OrdinalIgnoreCase);
 
         // Rotation is best-effort by design: a copy that will not delete (open elsewhere, read-only,
         // a locked network share) is reported and left alone rather than being allowed to fail the

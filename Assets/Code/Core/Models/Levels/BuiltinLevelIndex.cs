@@ -13,12 +13,12 @@ namespace BH.Core.Models.Levels
     // shipped list, not one builtin level is discoverable at all.
     //
     // IT ALSO CARRIES EACH LEVEL'S DOCUMENT FORMATS, and that is the second thing it exists for:
-    // PathUtils.FindDataFile learns whether a level is .json or .bson by probing both with
+    // PathUtils.FindDataFile learns whether a level is .json or .blob by probing both with
     // File.Exists, which cannot work here. Stating the formats removes the probe rather than porting
     // it - the alternative was a wasted request per level to find out which of the two is present.
     //
     // TWO formats, not one: LevelMetaInfo has always distinguished MetaFormat from LevelFormat, and
-    // a level whose metadata.json sits beside a level.bson is ordinary authored data.
+    // a level whose metadata.json sits beside a level.blob is ordinary authored data.
     //
     // The formats are STRINGS on the wire, not the enum's numbers. This file is written by a baker
     // and read by a person; "json" survives a renumbering of SerializationType and reads correctly
@@ -84,7 +84,7 @@ namespace BH.Core.Models.Levels
         // levels it does, and JSON is what a level written by anything else will be.
         private static SerializationType ParseFormat(string format) => format?.ToLowerInvariant() switch
         {
-            "bson" => SerializationType.Bson,
+            "blob" => SerializationType.Blob,
             _ => SerializationType.Json,
         };
     }

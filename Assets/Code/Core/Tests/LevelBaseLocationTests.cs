@@ -62,8 +62,8 @@ namespace BH.Core.Tests
             var info = new LevelMetaInfo(directory, new LevelMeta());
             var expected = directory.FullName;
 
-            Assert.AreEqual(expected, info.WithLevelFormat(SerializationType.Bson).BaseLocation);
-            Assert.AreEqual(expected, info.WithMetaFormat(SerializationType.Bson).BaseLocation);
+            Assert.AreEqual(expected, info.WithLevelFormat(SerializationType.Blob).BaseLocation);
+            Assert.AreEqual(expected, info.WithMetaFormat(SerializationType.Blob).BaseLocation);
             Assert.AreEqual(expected, info.WithLevelProtection(true).BaseLocation);
             Assert.AreEqual(expected, info.WithLogo(null, default).BaseLocation);
         }

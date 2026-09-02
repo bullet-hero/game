@@ -33,7 +33,7 @@ namespace Test
         {
             var serialization = new SerializationService(new SerializationSettings());
             var level = CreateLevelInstance();
-            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
+            var data = serialization.SerializeData(level);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.LevelFileBaseName + ".json"), data);
@@ -43,7 +43,7 @@ namespace Test
         {
             var serialization = new SerializationService(new SerializationSettings());
             var level = CreateLevelMetaInstance();
-            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
+            var data = serialization.SerializeData(level);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.MetadataFileBaseName + ".json"), data);
@@ -53,7 +53,7 @@ namespace Test
         {
             var serialization = new SerializationService(new SerializationSettings());
             var level = CreateEmptyLevelInstance();
-            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
+            var data = serialization.SerializeData(level);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.LevelFileBaseName + ".json"), data);
@@ -63,7 +63,7 @@ namespace Test
         {
             var serialization = new SerializationService(new SerializationSettings());
             var level = CreateEmptyLevelMetaInstance();
-            var data = serialization.SerializeData(level, SerializationType.JsonPretty);
+            var data = serialization.SerializeData(level);
             Debug.Log(data);
             File.WriteAllText(Path.Combine(Application.persistentDataPath,
                 FileNames.LevelDirectory, "test", FileNames.MetadataFileBaseName + ".json"), data);

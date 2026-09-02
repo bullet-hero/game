@@ -215,13 +215,13 @@ namespace BH.Core.Editor.Builtin
         }
 
         // THE ONE FIELD THAT MOVES. Read as an envelope and written back as one rather than patched
-        // as text, because the same code has to serve .bson - where there is no text to patch.
+        // as text, because the same code has to serve .blob - where there is no text to patch.
         private static void CopyMetadataWithId(FileInfo file, string target, LevelId writtenId,
             Report report)
         {
-            var format = file.Extension.Equals(SerializationType.Bson.ToFileExtension(),
+            var format = file.Extension.Equals(SerializationType.Blob.ToFileExtension(),
                 StringComparison.OrdinalIgnoreCase)
-                ? SerializationType.Bson
+                ? SerializationType.Blob
                 : SerializationType.Json;
 
             try
@@ -275,7 +275,7 @@ namespace BH.Core.Editor.Builtin
         }
 
         private static string ToWord(SerializationType format)
-            => format == SerializationType.Bson ? "bson" : "json";
+            => format == SerializationType.Blob ? "blob" : "json";
     }
 }
 #endif

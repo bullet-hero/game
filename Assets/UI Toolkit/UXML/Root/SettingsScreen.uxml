@@ -965,7 +965,7 @@
                         </Bindings>
                     </ui:Label>
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:DropdownField style="flex-grow: 1;" label="Level Serialize Mode" name="game-editor-level-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format new levels are created with - level and metadata files alike. Reading always follows the file itself, so this never makes existing levels unreadable." class="dropdown2">
+                        <ui:DropdownField style="flex-grow: 1;" label="Level Serialize Mode" name="game-editor-level-serialize-mode" choices="Json,Blob" index="0" tooltip="Format new levels are created with - level and metadata files alike. Reading always follows the file itself, so this never makes existing levels unreadable." class="dropdown2">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264763392003)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264771780608)"/>
@@ -974,22 +974,13 @@
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-level-serialize-mode" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:DropdownField style="flex-grow: 1;" label="Resources Serialize Mode" name="game-editor-resources-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format every resource exported to the device library is written with." class="dropdown2">
+                        <ui:DropdownField style="flex-grow: 1;" label="Resources Serialize Mode" name="game-editor-resources-serialize-mode" choices="Json,Blob" index="0" tooltip="Format every resource exported to the device library is written with." class="dropdown2">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264771780609)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264771780610)"/>
                             </Bindings>
                         </ui:DropdownField>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-resources-serialize-mode" class="hint-btn--field"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement style="flex-direction: row;">
-                        <ui:DropdownField style="flex-grow: 1;" label="Copy Serialize Mode" name="game-editor-copy-serialize-mode" choices="Json,Bson,Json Pretty" index="0" tooltip="Format a copied selection is serialized with for the clipboard." class="dropdown2">
-                            <Bindings>
-                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264771780611)"/>
-                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264775974912)"/>
-                            </Bindings>
-                        </ui:DropdownField>
-                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-copy-serialize-mode" class="hint-btn--field"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
                 <Bindings>

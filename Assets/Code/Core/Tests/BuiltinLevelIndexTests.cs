@@ -13,7 +13,7 @@ namespace BH.Core.Tests
     public class BuiltinLevelIndexTests
     {
         private const string Json = @"{""levels"":[
-            {""slug"":""volcano"",""meta"":""json"",""level"":""bson""},
+            {""slug"":""volcano"",""meta"":""json"",""level"":""blob""},
             {""slug"":""tutorial""}
         ]}";
 
@@ -30,7 +30,7 @@ namespace BH.Core.Tests
             Assert.AreEqual(2, index.Levels.Count);
             Assert.AreEqual("volcano", index.Levels[0].Slug);
             Assert.AreEqual(SerializationType.Json, index.Levels[0].ResolveMetaFormat());
-            Assert.AreEqual(SerializationType.Bson, index.Levels[0].ResolveLevelFormat());
+            Assert.AreEqual(SerializationType.Blob, index.Levels[0].ResolveLevelFormat());
         }
 
         // Both formats default to json, so an entry may state only its slug.
@@ -90,10 +90,10 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ResolveFormat_UnknownWord_IsJson()
         {
-            var entry = new BuiltinLevelEntry { Slug = "x", MetaFormat = "yaml", LevelFormat = "BSON" };
+            var entry = new BuiltinLevelEntry { Slug = "x", MetaFormat = "yaml", LevelFormat = "BLOB" };
 
             Assert.AreEqual(SerializationType.Json, entry.ResolveMetaFormat());
-            Assert.AreEqual(SerializationType.Bson, entry.ResolveLevelFormat(), "case is not identity");
+            Assert.AreEqual(SerializationType.Blob, entry.ResolveLevelFormat(), "case is not identity");
         }
     }
 }

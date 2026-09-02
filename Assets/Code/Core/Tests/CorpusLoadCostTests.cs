@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using BH.SDK.Models;
 using BH.SDK.Serialization;
 using BH.SDK.Serialization.Serializers;
 using BH.SDK.Validations;
 using BH.SDK.Validations.Graph;
+using BH.SDK.Versions;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -126,6 +128,189 @@ namespace BH.Core.Tests
                 $"rules {ruleMs:0} ms ({ruleIssues.Count} issues) | " +
                 $"graph {graphMs:0} ms ({graphIssues.Count} issues) | " +
                 $"total {deserializeMs + ruleMs + graphMs:0} ms | resident {resident / 1024d / 1024d:0.0} MB");
+        }
+
+        // THE NUMBER THE BINARY FORMAT WAS BUILT FOR, on the levels it was built for. Everything
+        // above measures the JSON path this project has always had; this measures the same levels
+        // through the generated codec, on the same three-pass minimum, so the two figures are
+        // comparable to each other rather than to a benchmark somewhere else.
+        //
+        // It asserts nothing, deliberately, exactly like the pass above: a ratio worth reporting on
+        // this machine is not a budget worth failing a build on. The claim it exists to support is
+        // in the round trip beside it - what this adds is the size of the prize.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Extreme)]
+        public void Load_OfEveryCorpusLevel_ComparesJsonAgainstBlob()
+        {
+            var root = CorpusRoot;
+            if (!root.Exists)
+            {
+                TestContext.WriteLine($"No corpus at {root.FullName} - nothing to measure.");
+                return;
+            }
+
+            var serializer = new SerializationService();
+            var measured = 0;
+
+            foreach (var directory in root.GetDirectories())
+            {
+                var file = new FileInfo(Path.Combine(directory.FullName, "level.json"));
+                if (!file.Exists) continue;
+
+                Compare(serializer, directory.Name, file);
+                measured++;
+            }
+
+            Assert.Greater(measured, 0, "the corpus holds no readable level.json");
+        }
+
+        private static void Compare(SerializationService serializer, string name, FileInfo file)
+        {
+            var json = File.ReadAllBytes(file.FullName);
+            var level = serializer.DeserializeEnvelope<Level>(json, SerializationType.Json);
+
+            var blobSerializer = serializer.GetDataSerializer(SerializationType.Blob);
+            var attribute = typeof(Level).GetCustomAttribute<DataVersionAttribute>();
+
+            var watch = new Stopwatch();
+            var writeMs = double.MaxValue;
+            byte[] blob = null;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                blob = blobSerializer.SerializeEnvelope(attribute.Domain,
+                    new EnvelopeData(attribute.Version, level));
+                watch.Stop();
+                writeMs = Math.Min(writeMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            var jsonMs = double.MaxValue;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                serializer.DeserializeEnvelope<Level>(json, SerializationType.Json);
+                watch.Stop();
+                jsonMs = Math.Min(jsonMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            var blobMs = double.MaxValue;
+            Level back = null;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                back = (Level)blobSerializer.DeserializeEnvelope(blob, typeof(Level)).RawPayload;
+                watch.Stop();
+                blobMs = Math.Min(blobMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            // The round trip is checked here rather than assumed: a fast reader that loses data is
+            // not a faster reader. Equals walks the whole graph.
+            var identical = level.Equals(back);
+
+            TestContext.WriteLine(
+                $"[{name}] json {json.Length / 1024d / 1024d:0.0} MB in {jsonMs:0} ms | " +
+                $"blob {blob.Length / 1024d / 1024d:0.0} MB in {blobMs:0} ms " +
+                $"(write {writeMs:0} ms) | speedup {jsonMs / blobMs:0.0}x | " +
+                $"size {(double)blob.Length / json.Length:0.00}x | round trip {(identical ? "equal" : "DIFFERENT")}");
+
+            Assert.IsTrue(identical, $"[{name}] the blob round trip changed the level");
+        }
+
+        // THE ONE THAT MATTERS MOST, and it is a byte comparison rather than a round trip. A
+        // generated reader that writes and reads its own mistakes agrees with itself perfectly -
+        // that is exactly how a change on this path once passed 4494 tests and shipped a game that
+        // could not open a level. So the corpus is re-serialized through BOTH paths, the reflective
+        // one that wrote every level on disk and the generated one, and the bytes must be equal.
+        //
+        // It also reports what the generated reader is worth on the format an AUTHOR opens, which
+        // .blob does not answer: an author editing volcano still opens the .json.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Extreme)]
+        public void EveryCorpusLevel_IsWrittenAndReadIdenticallyByBothJsonPaths()
+        {
+            var root = CorpusRoot;
+            if (!root.Exists)
+            {
+                TestContext.WriteLine($"No corpus at {root.FullName} - nothing to measure.");
+                return;
+            }
+
+            var reflective = SerializationService.CreateWithoutGeneratedCodecs();
+            var generated = new SerializationService();
+            var measured = 0;
+
+            foreach (var directory in root.GetDirectories())
+            {
+                var file = new FileInfo(Path.Combine(directory.FullName, "level.json"));
+                if (!file.Exists) continue;
+
+                CompareJson(reflective, generated, directory.Name, file);
+                measured++;
+            }
+
+            Assert.Greater(measured, 0, "the corpus holds no readable level.json");
+        }
+
+        private static void CompareJson(SerializationService reflective, SerializationService generated,
+            string name, FileInfo file)
+        {
+            var bytes = File.ReadAllBytes(file.FullName);
+            var watch = new Stopwatch();
+
+            var oldMs = double.MaxValue;
+            Level oldLevel = null;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                oldLevel = reflective.DeserializeEnvelope<Level>(bytes, SerializationType.Json);
+                watch.Stop();
+                oldMs = Math.Min(oldMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            var newMs = double.MaxValue;
+            Level newLevel = null;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                newLevel = generated.DeserializeEnvelope<Level>(bytes, SerializationType.Json);
+                watch.Stop();
+                newMs = Math.Min(newMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            // Written by both, from the SAME graph, and compared as text - the strongest statement
+            // available about a format: a level saved by this build is the file the last one wrote.
+            var oldWriteMs = double.MaxValue;
+            string oldText = null;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                oldText = reflective.SerializeData(oldLevel);
+                watch.Stop();
+                oldWriteMs = Math.Min(oldWriteMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            var newWriteMs = double.MaxValue;
+            string newText = null;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                newText = generated.SerializeData(oldLevel);
+                watch.Stop();
+                newWriteMs = Math.Min(newWriteMs, watch.Elapsed.TotalMilliseconds);
+            }
+
+            TestContext.WriteLine(
+                $"[{name}] read {oldMs:0} -> {newMs:0} ms ({oldMs / newMs:0.0}x) | " +
+                $"write {oldWriteMs:0} -> {newWriteMs:0} ms ({oldWriteMs / newWriteMs:0.0}x)");
+
+            Assert.AreEqual(oldText, newText, $"[{name}] the two writers disagree byte for byte");
+            Assert.IsTrue(oldLevel.Equals(newLevel), $"[{name}] the two readers disagree");
         }
 
         private static long Collected()

@@ -162,16 +162,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Refresh();
         }
 
-        // GameEditorSettings.Serialization.CopyMode picks the shape of what lands in the system clipboard,
-        // and it only ever means compact vs. indented here: the clipboard carries TEXT, so Bson has no
-        // form to take and resolves to the same compact JSON as Json (SerializationTypeExtensions
-        // .ToFormatting). Paste reads either without being told which - it is one document.
+        // THE CLIPBOARD CARRIES TEXT, and that is why there is no format setting to read here: a
+        // blob has no text form and the indented JSON mode is retired, so the choice was between
+        // JSON and JSON. EditorSerializationSettings.CopyMode was removed for it.
         private void OnSerializeCopyClicked(ClickEvent evt)
         {
             try
             {
-                var format = _gameData.Settings.GameEditor.Serialization.CopyMode;
-                GUIUtility.systemCopyBuffer = _serialization.SerializeData(_clipboard.Buffer, format);
+                GUIUtility.systemCopyBuffer = _serialization.SerializeData(_clipboard.Buffer);
                 ShowResult("Copied every buffer to the system clipboard.", false);
             }
             catch (Exception exception)

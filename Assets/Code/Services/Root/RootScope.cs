@@ -194,9 +194,6 @@ namespace BH.Services.Root
 
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
 
-            // `LevelCacheService` is deliberately NOT registered - it is dead code awaiting removal,
-            // see its own header and docs/issues/ROSLYN_PLAN.md. Registering it is the one line that
-            // would bring the whole level cache back to life, so it is called out rather than absent.
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeObjectIdPool>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeEffectIdPool>(Lifetime.Singleton).AsSelf();

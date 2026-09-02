@@ -48,10 +48,10 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Hard)]
-        public IEnumerator SaveThenLoadEnvelope_RoundTrips_Bson() => RoundTrip(SerializationType.Bson).ToCoroutine();
+        public IEnumerator SaveThenLoadEnvelope_RoundTrips_Blob() => RoundTrip(SerializationType.Blob).ToCoroutine();
 
         // The failure this pins is silent and permanent: FindDataFile prefers .json unconditionally,
-        // so a level converted to Bson used to keep loading the level.json left behind - every edit
+        // so a level converted to Blob used to keep loading the level.json left behind - every edit
         // after the conversion written to a file nothing read.
         [UnityTest]
         [Author(Metadata.Author.Vertoker)]
@@ -64,40 +64,15 @@ namespace BH.Core.Tests
             var theme = new ThemeData(ThemeId.NewGuid(), "Test Theme");
 
             await _fileLoader.SaveEnvelope(_tempDirectory, "theme", theme, SerializationType.Json);
-            await _fileLoader.SaveEnvelope(_tempDirectory, "theme", theme, SerializationType.Bson);
+            await _fileLoader.SaveEnvelope(_tempDirectory, "theme", theme, SerializationType.Blob);
 
             var jsonFile = new FileInfo(Path.Combine(_tempDirectory.FullName, "theme.json"));
-            var bsonFile = new FileInfo(Path.Combine(_tempDirectory.FullName, "theme.bson"));
+            var blobFile = new FileInfo(Path.Combine(_tempDirectory.FullName, "theme.blob"));
             Assert.IsFalse(jsonFile.Exists, "Stale .json survived the conversion");
-            Assert.IsTrue(bsonFile.Exists);
+            Assert.IsTrue(blobFile.Exists);
 
             var (loaded, loadedFormat) = await _fileLoader.LoadEnvelope<ThemeData>(_tempDirectory, "theme");
-            Assert.AreEqual(SerializationType.Bson, loadedFormat);
-            Assert.IsTrue(theme.Equals(loaded));
-        }
-
-        // JsonPretty and Json share an extension, so converting between them overwrites the one file
-        // rather than deleting it - the opposite outcome from the test above, out of the same code.
-        [UnityTest]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.Normal)]
-        public IEnumerator SaveEnvelope_KeepsTheFileWhenBothModesShareAnExtension() => ConvertPretty().ToCoroutine();
-
-        private async UniTask ConvertPretty()
-        {
-            var theme = new ThemeData(ThemeId.NewGuid(), "Test Theme");
-
-            await _fileLoader.SaveEnvelope(_tempDirectory, "theme", theme, SerializationType.Json);
-            var compactLength = new FileInfo(Path.Combine(_tempDirectory.FullName, "theme.json")).Length;
-
-            await _fileLoader.SaveEnvelope(_tempDirectory, "theme", theme, SerializationType.JsonPretty);
-            var prettyFile = new FileInfo(Path.Combine(_tempDirectory.FullName, "theme.json"));
-
-            Assert.IsTrue(prettyFile.Exists);
-            Assert.Greater(prettyFile.Length, compactLength);
-
-            var (loaded, _) = await _fileLoader.LoadEnvelope<ThemeData>(_tempDirectory, "theme");
+            Assert.AreEqual(SerializationType.Blob, loadedFormat);
             Assert.IsTrue(theme.Equals(loaded));
         }
 

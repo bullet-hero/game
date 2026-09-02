@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BH.Core.Utils;
 using BH.SDK.Serialization.Serializers;
 using NUnit.Framework;
@@ -28,10 +29,20 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToIndex_MatchesTheEnumsOwnValue()
+        // The invariant is the ORDER, not equality with the enum's number - those coincided only
+        // while the members happened to be 0, 1, 2, and stopped the day one was retired rather than
+        // reused. What a dropdown needs is that every member has an index, that the indices cover
+        // 0..n-1, and that they follow the enum's own order, which is what a .uxml choices list has
+        // to repeat.
+        public void ToIndex_CoversEveryMemberInTheEnumsOrder()
         {
-            foreach (SerializationType type in Enum.GetValues(typeof(SerializationType)))
-                Assert.AreEqual((int)type, SerializationModeUtils.ToIndex(type));
+            var indices = Enum.GetValues(typeof(SerializationType))
+                .Cast<SerializationType>()
+                .OrderBy(type => (int)type)
+                .Select(SerializationModeUtils.ToIndex)
+                .ToArray();
+
+            CollectionAssert.AreEqual(Enumerable.Range(0, indices.Length), indices);
         }
 
         [Test]

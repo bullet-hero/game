@@ -14,7 +14,7 @@ namespace BH.Core.Models.Levels
     // nothing else.
     //
     // THE TWO FORMATS ARE ONLY MEANINGFUL FOR AN ADDRESSED LEVEL. A folder is probed
-    // (PathUtils.FindDataFile tries .json then .bson with File.Exists), which is exactly what
+    // (PathUtils.FindDataFile tries .json then .blob with File.Exists), which is exactly what
     // cannot be done against zip entries - so an addressed level states both up front, out of
     // index.json, and they are ignored for a directory.
     public readonly struct LevelLocation

@@ -129,7 +129,6 @@ namespace BH.Services.Shared.Utils
         public readonly Slider GameEditor_GridOpacity;
         public readonly DropdownField GameEditor_LevelSerializeMode;
         public readonly DropdownField GameEditor_ResourcesSerializeMode;
-        public readonly DropdownField GameEditor_CopySerializeMode;
 
         public readonly IntegerField GameEditor_Savings_HistoryLength;
         public readonly Toggle GameEditor_Camera_Invert;
@@ -181,7 +180,7 @@ namespace BH.Services.Shared.Utils
             Graphics_FramerateTarget = root.Q<DropdownField>("graphics-framerate-target");
 
             // The two dropdowns here whose choices are WORDS. MSAA's samples (x2/x4/x8) and the
-            // serialization modes (Json/Bson) are identifiers rather than words - translating them
+            // serialization modes (Json/Blob) are identifiers rather than words - translating them
             // would be inventing a second name for something the file format already names, so
             // their choices stay authored in the markup.
             //
@@ -293,7 +292,6 @@ namespace BH.Services.Shared.Utils
             GameEditor_GridOpacity = root.Q<Slider>("game-editor-grid-opacity");
             GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
             GameEditor_ResourcesSerializeMode = root.Q<DropdownField>("game-editor-resources-serialize-mode");
-            GameEditor_CopySerializeMode = root.Q<DropdownField>("game-editor-copy-serialize-mode");
 
             GameEditor_Savings_HistoryLength = root.Q<IntegerField>("game-editor-history-length");
             GameEditor_Camera_Invert = root.Q<Toggle>("game-editor-camera-invert");
@@ -462,9 +460,6 @@ namespace BH.Services.Shared.Utils
                 .AddTo(_disposables);
             GameEditor_ResourcesSerializeMode
                 .SubscribeCallbackValue(GameEditor_ResourcesSerializeMode_Changed, GameEditor_ResourcesSerializeMode)
-                .AddTo(_disposables);
-            GameEditor_CopySerializeMode
-                .SubscribeCallbackValue(GameEditor_CopySerializeMode_Changed, GameEditor_CopySerializeMode)
                 .AddTo(_disposables);
 
             GameEditor_Savings_HistoryLength.SubscribeCallbackValue(GameEditor_Savings_HistoryLength_Changed)
@@ -1009,12 +1004,6 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
-        private void GameEditor_CopySerializeMode_Changed(ChangeEvent<string> e, DropdownField field)
-        {
-            _gameData.Settings.GameEditor.Serialization.CopyMode = SerializationModeUtils.FromIndex(field.index);
-            _onAnyChanged.OnNext(Unit.Default);
-        }
-
         private void GameEditor_Savings_HistoryLength_Changed(ChangeEvent<int> e)
         {
             _gameData.Settings.GameEditor.Savings.HistoryLength = e.newValue;
@@ -1269,8 +1258,6 @@ namespace BH.Services.Shared.Utils
                 SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.LevelMode);
             GameEditor_ResourcesSerializeMode.index =
                 SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.ResourcesMode);
-            GameEditor_CopySerializeMode.index =
-                SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.CopyMode);
 
             GameEditor_Savings_HistoryLength.value = _gameData.Settings.GameEditor.Savings.HistoryLength;
             GameEditor_Camera_Invert.value = _gameData.Settings.GameEditor.Camera.Invert;
@@ -1391,8 +1378,6 @@ namespace BH.Services.Shared.Utils
                 SerializationModeUtils.FromIndex(GameEditor_LevelSerializeMode.index);
             _gameData.Settings.GameEditor.Serialization.ResourcesMode =
                 SerializationModeUtils.FromIndex(GameEditor_ResourcesSerializeMode.index);
-            _gameData.Settings.GameEditor.Serialization.CopyMode =
-                SerializationModeUtils.FromIndex(GameEditor_CopySerializeMode.index);
 
             _gameData.Settings.GameEditor.Savings.HistoryLength = GameEditor_Savings_HistoryLength.value;
             _gameData.Settings.GameEditor.Camera.Invert = GameEditor_Camera_Invert.value;

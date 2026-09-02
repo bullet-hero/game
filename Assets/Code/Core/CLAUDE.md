@@ -589,7 +589,7 @@ split the planner implements and the three measured Unity facts the decoder is w
 host half of the SDK's level pool (`BH.SDK.Services.Cache`); it is kept in the tree only so the
 session that builds the `.blob` format can read it before deleting it. Same for
 `PathUtils.GetLevelCacheDirectoryInfo` and the SDK's `FileNames.CacheDirectory`. See
-`docs/issues/ROSLYN_PLAN.md` and `LOADING_HISTORY.md` §10. **Do not wire it back up to make
+`docs/issues/MODEL_CODEGEN_HISTORY.md` and `LOADING_HISTORY.md` §10. **Do not wire it back up to make
 something faster** - that is the format's job now.
 
 `FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
@@ -612,13 +612,15 @@ policy (the timer, the dirty flag, the snapshot); this owns the files. See
 after writing, it deletes the same base name under every *other* `SerializationType`'s extension.
 Without that, converting a level to Bson left `level.json` beside `level.bson`, and
 `PathUtils.FindDataFile` prefers `.json` unconditionally — so every edit after the conversion went
-to a file nothing ever read again. `Json`/`JsonPretty` share `.json`, so switching between those two
-overwrites rather than deletes. The deletion runs **after** the write, never before: a failed write
+to a file nothing ever read again. Every surviving mode has an extension of its own, so a
+conversion always deletes; when two modes shared one (`Json` and the retired `JsonPretty`), the same
+code overwrote instead. The deletion runs **after** the write, never before: a failed write
 must not take the only copy with it. Which format a save uses is still the caller's argument —
 `LevelMetaInfo.LevelFormat`/`MetaFormat` (what the files on disk *are*, resolved by extension at
 load, carried over by `WithLevelFormat`/`WithMetaFormat`) for a level, and
-`GameEditorSettings.Serialization.LevelMode`/`Serialization.ResourcesMode`/`Serialization.CopyMode` (the author's
-per-device preference) for a new level, a library export and the clipboard respectively.
+`GameEditorSettings.Serialization.LevelMode`/`Serialization.ResourcesMode` (the author's
+per-device preference) for a new level and a library export respectively. The clipboard has no such
+setting: it carries TEXT, so a blob has no form to take there and there is only one JSON.
 `Utils/SerializationModeUtils` is the display/index half every mode dropdown maps through — its
 `Choices` order IS the mapping, since UI Toolkit dropdowns here bind by `index`.
 

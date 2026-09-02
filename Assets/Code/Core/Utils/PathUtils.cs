@@ -55,24 +55,6 @@ namespace BH.Core.Utils
             return new DirectoryInfo(directoryPath);
         }
 
-        // A DELETION CANDIDATE, along with FileNames.CacheDirectory and everything under
-        // BH.SDK.Services.Cache - see docs/issues/ROSLYN_PLAN.md. Nothing calls this any more: the
-        // only caller was LevelCacheService, which is no longer registered, so no `cache/` folder is
-        // created at runtime.
-        //
-        // ONE FLAT FOLDER, not a folder per level, and that is what made it disposable: every
-        // payload named itself after a hash of its source plus that source's length and stamp (see
-        // the SDK's LevelCachePool), so nothing had to be walked to decide what was stale and
-        // deleting the whole directory was always safe.
-
-        /// <summary> Where parsed levels were kept so the next load did not have to parse them.
-        /// Unused - see the note above. </summary>
-        public static DirectoryInfo GetLevelCacheDirectoryInfo()
-        {
-            var path = GetPath(BasePathType.PersistentData, FileNames.CacheDirectory);
-            return new DirectoryInfo(Path.Combine(path, FileNames.LevelDirectory));
-        }
-
         // A SIBLING OF levels/ AND backups/, never a child of a level folder, and for the reason
         // backups already are: what is in here describes the PLAYER, and a level folder is a
         // portable document that gets zipped, shared and deleted. Progress that travelled with a
@@ -131,7 +113,7 @@ namespace BH.Core.Utils
 
         // Resolves a base file name (no extension, e.g. "level"/"metadata"/a GUID) to whichever
         // serialized variant actually exists on disk, trying .json first (the default format) then
-        // .bson - this is the "resolved at load time, not stored in the model" format-detection this
+        // .blob - this is the "resolved at load time, not stored in the model" format-detection this
         // project uses for level/metadata/theme/effect files instead of a persisted format field.
         public static (FileInfo File, SerializationType Format)? FindDataFile(DirectoryInfo directory,
             string baseFileName)
@@ -140,9 +122,9 @@ namespace BH.Core.Utils
                 baseFileName + SerializationType.Json.ToFileExtension()));
             if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
 
-            var bsonFile = new FileInfo(Path.Combine(directory.FullName,
-                baseFileName + SerializationType.Bson.ToFileExtension()));
-            if (bsonFile.Exists) return (bsonFile, SerializationType.Bson);
+            var blobFile = new FileInfo(Path.Combine(directory.FullName,
+                baseFileName + SerializationType.Blob.ToFileExtension()));
+            if (blobFile.Exists) return (blobFile, SerializationType.Blob);
 
             return null;
         }
@@ -154,7 +136,7 @@ namespace BH.Core.Utils
         // eleven of them can never be in.
         //
         // The INNER extension is what answers "which SerializationType is this": level.json.gpg is
-        // json, level.bson.gpg is bson. That is exactly why the encrypted name keeps it (see
+        // json, level.blob.gpg is blob. That is exactly why the encrypted name keeps it (see
         // FileNames.EncryptedExtension) - a level.gpg would have thrown the answer away and needed a
         // header byte to get it back.
 
@@ -171,9 +153,9 @@ namespace BH.Core.Utils
                 baseFileName + SerializationType.Json.ToFileExtension() + FileNames.EncryptedExtension));
             if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
 
-            var bsonFile = new FileInfo(Path.Combine(directory.FullName,
-                baseFileName + SerializationType.Bson.ToFileExtension() + FileNames.EncryptedExtension));
-            if (bsonFile.Exists) return (bsonFile, SerializationType.Bson);
+            var blobFile = new FileInfo(Path.Combine(directory.FullName,
+                baseFileName + SerializationType.Blob.ToFileExtension() + FileNames.EncryptedExtension));
+            if (blobFile.Exists) return (blobFile, SerializationType.Blob);
 
             return null;
         }

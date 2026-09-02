@@ -911,10 +911,6 @@ MonoBehaviour:
     m_Key: hint_settings_game-editor-resources-serialize-mode
     m_Metadata:
       m_Items: []
-  - m_Id: 23638127288508467
-    m_Key: hint_settings_game-editor-copy-serialize-mode
-    m_Metadata:
-      m_Items: []
   - m_Id: 23639983460966400
     m_Key: hint_gen_audio_waveform_header
     m_Metadata:
@@ -3765,14 +3761,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264771780610
     m_Key: settings_game-editor-resources-serialize-mode_tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264771780611
-    m_Key: settings_game-editor-copy-serialize_mode
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264775974912
-    m_Key: settings_game-editor-copy-serialize-mode_tooltip
     m_Metadata:
       m_Items: []
   - m_Id: 24195264784363520

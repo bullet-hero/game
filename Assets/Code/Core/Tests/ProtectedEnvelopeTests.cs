@@ -21,7 +21,7 @@ namespace BH.Core.Tests
     // means the probe finds the encrypted one first and asks forever for a passphrase the author has
     // just deleted - and the level they can still see in the browser never opens again. It is the
     // same failure DeleteOtherFormats was written for one layer down, where converting a level to
-    // Bson left the json behind and every later edit went to a file nothing read.
+    // Blob left the json behind and every later edit went to a file nothing read.
     //
     // The other half is that NONE of the refusals throw. A wrong passphrase is a sentence shown to a
     // player, and an exception thrown across a loading screen is not one - so each of them is
@@ -128,15 +128,15 @@ namespace BH.Core.Tests
             await _fileLoader.SaveEnvelopeProtected(_tempDirectory, BaseName, document,
                 SerializationType.Json, Passphrase);
             await _fileLoader.SaveEnvelopeProtected(_tempDirectory, BaseName, document,
-                SerializationType.Bson, Passphrase);
+                SerializationType.Blob, Passphrase);
 
-            Assert.IsTrue(Exists("level.bson.gpg"));
+            Assert.IsTrue(Exists("level.blob.gpg"));
             Assert.IsFalse(Exists("level.json.gpg"));
             Assert.IsFalse(Exists("level.json"));
-            Assert.IsFalse(Exists("level.bson"));
+            Assert.IsFalse(Exists("level.blob"));
 
             var loaded = await _fileLoader.LoadEnvelopeProtected<ThemeData>(_tempDirectory, BaseName, Passphrase);
-            Assert.AreEqual(SerializationType.Bson, loaded.Format);
+            Assert.AreEqual(SerializationType.Blob, loaded.Format);
         }
 
         [UnityTest]

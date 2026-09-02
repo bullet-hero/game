@@ -147,7 +147,7 @@ namespace BH.Core.Tests
 
         private async UniTask RestoreRemovesStale()
         {
-            var backup = await _backup.SaveBackup(_levelId, new Level(), SerializationType.Bson, 25, Timestamp);
+            var backup = await _backup.SaveBackup(_levelId, new Level(), SerializationType.Blob, 25, Timestamp);
 
             var stale = Path.Combine(_levelDirectory.FullName, FileNames.LevelFileBaseName + ".json");
             await File.WriteAllTextAsync(stale, "{}");
@@ -158,7 +158,7 @@ namespace BH.Core.Tests
             // restore read as having done nothing at all.
             Assert.IsFalse(File.Exists(stale), "The old format's level file survived the restore.");
             Assert.IsTrue(File.Exists(Path.Combine(_levelDirectory.FullName,
-                FileNames.LevelFileBaseName + ".bson")), "The restored level file is missing.");
+                FileNames.LevelFileBaseName + ".blob")), "The restored level file is missing.");
         }
     }
 }

@@ -138,7 +138,7 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909702)"/>
                             </Bindings>
                         </ui:Label>
-                        <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="create-level-format" class="dropdown1" style="flex-grow: 1;"/>
+                        <ui:DropdownField index="0" choices="Json,Blob" name="create-level-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row; width: 100%;">
                         <ui:Label text="&quot;metadata&quot; File Format" name="" class="text1" style="width: 50%;">
@@ -146,7 +146,7 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909703)"/>
                             </Bindings>
                         </ui:Label>
-                        <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="create-metadata-format" class="dropdown1" style="flex-grow: 1;"/>
+                        <ui:DropdownField index="0" choices="Json,Blob" name="create-metadata-format" class="dropdown1" style="flex-grow: 1;"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>

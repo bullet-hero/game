@@ -186,7 +186,7 @@ namespace BH.Core.Services
             else File.Move(temporary, uri);
         }
 
-        // Envelope (versioned, format-agnostic) read/write - used for anything that needs Bson
+        // Envelope (versioned, format-agnostic) read/write - used for anything that needs Blob
         // support and/or migration, unlike Load/Save above which are JSON-only plain text. TValue
         // must carry a [DataVersion] attribute (every aggregate root - Level, LevelMeta, ThemeData,
         // EffectData, ... - already does); this is the first real caller of
@@ -225,7 +225,7 @@ namespace BH.Core.Services
         // StreamingAssets, which on Android is a set of zip entries rather than a folder:
         // File.Exists answers false for every one of them and Directory.GetFiles throws outright.
         // So neither half of LoadEnvelope above survives here - and rather than port the extension
-        // probe to web requests (two round trips per level to learn which of .json/.bson exists),
+        // probe to web requests (two round trips per level to learn which of .json/.blob exists),
         // the FORMAT BECOMES AN INPUT. index.json states it, which is what makes the probe
         // unnecessary instead of merely cheaper.
         //
@@ -491,10 +491,10 @@ namespace BH.Core.Services
         }
 
         // One (directory, baseFileName) pair means exactly ONE file on disk, and this is what enforces
-        // it. Writing level.bson next to an existing level.json used to leave both there, and
+        // it. Writing level.blob next to an existing level.json used to leave both there, and
         // PathUtils.FindDataFile prefers .json unconditionally - so a format change wrote a file
         // nothing would ever read again and kept loading the stale one. Runs after the write, never
-        // before: a failed write must not take the only copy with it. Json/JsonPretty share ".json",
+        // before: a failed write must not take the only copy with it. Every JSON mode shares ".json",
         // so switching between those two overwrites rather than deletes.
         // THE ENCRYPTED TWIN IS PART OF THE SAME RULE, and forgetting it is the exact bug this
         // method exists to prevent, one layer down: removing a level's protection writes level.json

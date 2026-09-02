@@ -932,7 +932,7 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264402681859)"/>
                         </Bindings>
                     </ui:Label>
-                    <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="level-format" class="dropdown1" style="flex-grow: 1;"/>
+                    <ui:DropdownField index="0" choices="Json,Blob" name="level-format" class="dropdown1" style="flex-grow: 1;"/>
                     <ui:Button text="Save" name="level-format-save" class="btn-dangerous1" style="width: 20%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264402681860)"/>
@@ -945,7 +945,7 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264402681861)"/>
                         </Bindings>
                     </ui:Label>
-                    <ui:DropdownField index="0" choices="Json,Bson,Json Pretty" name="metadata-format" class="dropdown1" style="flex-grow: 1;"/>
+                    <ui:DropdownField index="0" choices="Json,Blob" name="metadata-format" class="dropdown1" style="flex-grow: 1;"/>
                     <ui:Button text="Save" name="metadata-format-save" class="btn-dangerous1" style="width: 20%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264406876160)"/>
