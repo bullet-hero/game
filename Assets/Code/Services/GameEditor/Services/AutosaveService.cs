@@ -51,6 +51,7 @@ namespace BH.Services.GameEditor.Services
         private readonly OperationBuffer _operationBuffer;
         private readonly EditorService _editorService;
         private readonly LevelBackupService _backup;
+        private readonly LevelProtectionService _protection;
         private readonly BusyGateService _busy;
         private readonly UserLogger _logger;
 
@@ -70,13 +71,15 @@ namespace BH.Services.GameEditor.Services
         private bool _writing;
 
         public AutosaveService(GameData gameData, PlayData playData, OperationBuffer operationBuffer,
-            EditorService editorService, LevelBackupService backup, BusyGateService busy, UserLogger logger)
+            EditorService editorService, LevelBackupService backup, LevelProtectionService protection,
+            BusyGateService busy, UserLogger logger)
         {
             _gameData = gameData;
             _playData = playData;
             _operationBuffer = operationBuffer;
             _editorService = editorService;
             _backup = backup;
+            _protection = protection;
             _busy = busy;
             _logger = logger;
         }
@@ -138,6 +141,12 @@ namespace BH.Services.GameEditor.Services
             var levelId = _gameData.MetaInfo.Meta.LevelId;
             var format = _gameData.MetaInfo.LevelFormat;
 
+            // A BACKUP OF A PROTECTED LEVEL IS PROTECTED. Read inside the frozen window like
+            // everything else the write needs, so a level whose protection changes mid-write is
+            // backed up as it was when the snapshot was taken rather than as a mixture. Null when the
+            // level carries no password, which is what an ordinary level does.
+            var passphrase = _gameData.MetaInfo.LevelProtected ? _protection.Get(levelId) : null;
+
             // Cleared at the SNAPSHOT rather than after the write, so an edit landing during the write
             // is owed a copy of its own instead of being swallowed by the one already in flight.
             _changed = false;
@@ -145,7 +154,7 @@ namespace BH.Services.GameEditor.Services
             _writing = true;
             // ---- End of the frozen window.
 
-            WriteAsync(levelId, snapshot, format, maxFiles).Forget();
+            WriteAsync(levelId, snapshot, format, maxFiles, passphrase).Forget();
         }
 
         // NO CANCELLATION TOKEN, deliberately: a half-written backup is worse than a late one, and
@@ -153,11 +162,12 @@ namespace BH.Services.GameEditor.Services
         // holds onto is a snapshot nothing else can reach, so letting it finish after the editor
         // closes costs one pool thread and nothing else.
         private async UniTaskVoid WriteAsync(LevelId levelId, Level snapshot, SerializationType format,
-            int maxFiles)
+            int maxFiles, char[] passphrase)
         {
             try
             {
-                var file = await _backup.SaveBackup(levelId, snapshot, format, maxFiles, DateTime.Now);
+                var file = await _backup.SaveBackup(levelId, snapshot, format, maxFiles, DateTime.Now,
+                    passphrase);
                 _logger.InfoKey("editor_level_autosaved", file.Name);
                 _autosaved.OnNext(Unit.Default);
             }

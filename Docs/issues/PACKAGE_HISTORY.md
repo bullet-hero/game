@@ -27,7 +27,7 @@ Three artifacts, and the test of every one of them is that something other than 
 |---|---|---|
 | Level archive | `<name>.tar.gz` | `tar -xzf`, Windows 11 Explorer, 7-Zip, Keka, Ark |
 | Password-protected archive | `<name>.tar.gz.gpg` | `gpg -d <file> \| tar -xz` |
-| Password-protected level | `level.json.gpg` / `level.bson.gpg` | `gpg -d level.json.gpg` |
+| Password-protected level | `level.json.gpg` / `level.blob.gpg` | `gpg -d level.json.gpg` |
 
 **Open standards only** — no in-house container. That is the author's decision, and it is what
 killed the `BHENC` design recorded below.
@@ -133,7 +133,7 @@ work is genuinely measured in — and `PgpSymmetricService.ToCodedS2K` rounds up
 the format can express. The shipped default is 16 MB of SHA-256, a quarter of gpg's own, chosen
 because what this protects is a level file on the player's own disk and the game runs on phones.
 
-**On disk a protected level is `level.json.gpg` / `level.bson.gpg`.** The inner extension stays in
+**On disk a protected level is `level.json.gpg` / `level.blob.gpg`.** The inner extension stays in
 the name because that is what gpg itself does, and because it also answers "which `SerializationType`
 is this" without a header byte or a guess.
 

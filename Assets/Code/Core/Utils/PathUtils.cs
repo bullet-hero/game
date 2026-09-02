@@ -112,19 +112,25 @@ namespace BH.Core.Utils
         }
 
         // Resolves a base file name (no extension, e.g. "level"/"metadata"/a GUID) to whichever
-        // serialized variant actually exists on disk, trying .json first (the default format) then
-        // .blob - this is the "resolved at load time, not stored in the model" format-detection this
-        // project uses for level/metadata/theme/effect files instead of a persisted format field.
+        // serialized variant actually exists on disk - this is the "resolved at load time, not stored
+        // in the model" format-detection this project uses for level/metadata/theme/effect files
+        // instead of a persisted format field.
+        //
+        // WHICH FORMAT WINS WHEN TWO EXIST is SerializationTypeExtensions.ProbeOrder's answer and not
+        // this file's. It was two hand-written branches here and two more below, plus a third pair in
+        // the SDK's package reader, so a format added to the enum resolved to "no file" until all
+        // three were found.
         public static (FileInfo File, SerializationType Format)? FindDataFile(DirectoryInfo directory,
             string baseFileName)
         {
-            var jsonFile = new FileInfo(Path.Combine(directory.FullName,
-                baseFileName + SerializationType.Json.ToFileExtension()));
-            if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
-
-            var blobFile = new FileInfo(Path.Combine(directory.FullName,
-                baseFileName + SerializationType.Blob.ToFileExtension()));
-            if (blobFile.Exists) return (blobFile, SerializationType.Blob);
+            var order = SerializationTypeExtensions.ProbeOrder;
+            for (var i = 0; i < order.Count; i++)
+            {
+                var format = order[i];
+                var file = new FileInfo(Path.Combine(directory.FullName,
+                    baseFileName + format.ToFileExtension()));
+                if (file.Exists) return (file, format);
+            }
 
             return null;
         }
@@ -149,13 +155,14 @@ namespace BH.Core.Utils
             // an unopenable level with a NullReferenceException across the loading screen.
             if (directory is not { Exists: true }) return null;
 
-            var jsonFile = new FileInfo(Path.Combine(directory.FullName,
-                baseFileName + SerializationType.Json.ToFileExtension() + FileNames.EncryptedExtension));
-            if (jsonFile.Exists) return (jsonFile, SerializationType.Json);
-
-            var blobFile = new FileInfo(Path.Combine(directory.FullName,
-                baseFileName + SerializationType.Blob.ToFileExtension() + FileNames.EncryptedExtension));
-            if (blobFile.Exists) return (blobFile, SerializationType.Blob);
+            var order = SerializationTypeExtensions.ProbeOrder;
+            for (var i = 0; i < order.Count; i++)
+            {
+                var format = order[i];
+                var file = new FileInfo(Path.Combine(directory.FullName,
+                    baseFileName + format.ToFileExtension() + FileNames.EncryptedExtension));
+                if (file.Exists) return (file, format);
+            }
 
             return null;
         }

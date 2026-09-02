@@ -24,6 +24,19 @@ namespace BH.Core.Services
     // without this class - `RestoreBackup` below only does it on the author's behalf, behind a
     // confirmation - which is the point of writing plain level files rather than an archive format
     // of our own.
+    //
+    // A BACKUP OF A PROTECTED LEVEL IS PROTECTED, with that level's own passphrase, and this is the
+    // one thing here that is not a convenience. Backups went through `SaveEnvelope` and were
+    // therefore written in the CLEAR: an author who put a password on a level got
+    // `backup_level_*.json` accumulating beside it, on a timer, holding exactly the content the
+    // password was for. The encryption is the level's own, so the file is `backup_level_*.json.gpg`
+    // and `gpg -d` opens it - a backup the author cannot read would be no backup at all.
+    //
+    // WHAT RESTORING A BACKUP OF THE OTHER KIND DOES follows from a restore being a byte copy: an
+    // encrypted backup restores as `level.*.gpg` and the level is protected again under the
+    // passphrase that backup was written with, while a plain one restores as `level.*` and the level
+    // is no longer protected. Both are honest - the bytes are what they are - and neither can
+    // silently produce a file nobody can open.
     public class LevelBackupService
     {
         // Sortable, filename-safe on every platform, and second-resolution because that is what makes
@@ -43,19 +56,34 @@ namespace BH.Core.Services
         // restoring it is a rename and nothing else. `maxFiles` is the author's `MaxAutosaveFiles` -
         // the depth of the safety net, traded against disk, and it is applied AFTER the write so a
         // failed write never costs an existing copy.
+        //
+        // The PASSPHRASE is the level's own too, and passing none is what an unprotected level does -
+        // the same argument `LevelLoaderService.SaveLevelProtected` takes, for the same reason. Core
+        // never holds one: which passphrases this run has been told is `Services.Root`'s
+        // LevelProtectionService, one layer up, and it hands one down per call.
 
         /// <summary> Writes one backup of a level and drops the oldest ones past `maxFiles`. </summary>
         public async UniTask<FileInfo> SaveBackup(LevelId levelId, Level level, SerializationType format,
-            int maxFiles, DateTime timestamp, CancellationToken token = default)
+            int maxFiles, DateTime timestamp, char[] passphrase = null, CancellationToken token = default)
         {
             var directory = PathUtils.GetBackupsDirectoryInfo(levelId);
             if (!directory.Exists) directory.Create();
 
             var baseName = ResolveFreeBaseName(directory, timestamp);
-            await _fileLoader.SaveEnvelope(directory, baseName, level, format, token);
+            var suffix = format.ToFileExtension();
+
+            if (passphrase is { Length: > 0 })
+            {
+                await _fileLoader.SaveEnvelopeProtected(directory, baseName, level, format, passphrase, token);
+                suffix += FileNames.EncryptedExtension;
+            }
+            else
+            {
+                await _fileLoader.SaveEnvelope(directory, baseName, level, format, token);
+            }
 
             Prune(directory, maxFiles);
-            return new FileInfo(Path.Combine(directory.FullName, baseName + format.ToFileExtension()));
+            return new FileInfo(Path.Combine(directory.FullName, baseName + suffix));
         }
 
         // RESTORING IS A FILE COPY, NOT A LOAD, and that is what makes it trustworthy: the bytes that
@@ -87,16 +115,19 @@ namespace BH.Core.Services
 
             var bytes = await File.ReadAllBytesAsync(backup.FullName, token);
 
-            var extension = backup.Extension;
-            if (!IsDataFile(extension))
+            // NOT `backup.Extension`, which answers ".gpg" for a protected backup and would restore
+            // it as `level.gpg` - a name nothing probes for and whose format nothing could recover.
+            // The suffix travels with the bytes, so the restored file keeps both halves of it.
+            var suffix = DataSuffixOf(backup.Name);
+            if (suffix == null)
                 throw new InvalidOperationException($"{backup.Name} is not a level file.");
 
             BackUpCurrentLevelFile(levelDirectory, levelId, timestamp, maxFiles);
 
             if (!levelDirectory.Exists) levelDirectory.Create();
-            var restored = Path.Combine(levelDirectory.FullName, FileNames.LevelFileBaseName + extension);
+            var restored = Path.Combine(levelDirectory.FullName, FileNames.LevelFileBaseName + suffix);
             await File.WriteAllBytesAsync(restored, bytes, token);
-            DeleteOtherLevelFormats(levelDirectory, extension);
+            DeleteOtherLevelFormats(levelDirectory, suffix);
 
             BHLogger.Log($"Restored {backup.Name} into {levelDirectory.Name}", null, nameof(LevelBackupService));
         }
@@ -107,14 +138,19 @@ namespace BH.Core.Services
         private static void BackUpCurrentLevelFile(DirectoryInfo levelDirectory, LevelId levelId,
             DateTime timestamp, int maxFiles)
         {
-            var current = PathUtils.FindDataFile(levelDirectory, FileNames.LevelFileBaseName);
+            // THE PROTECTED TWIN COUNTS AS THE CURRENT FILE, and missing it is how this method used
+            // to fail quietly: a protected level has no `level.json` at all, so the probe found
+            // nothing, returned, and the restore overwrote the author's only copy with no way back.
+            var current = PathUtils.FindDataFile(levelDirectory, FileNames.LevelFileBaseName)
+                          ?? PathUtils.FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName);
             if (current == null) return;
 
             var directory = PathUtils.GetBackupsDirectoryInfo(levelId);
             if (!directory.Exists) directory.Create();
 
             var baseName = ResolveFreeBaseName(directory, timestamp);
-            var target = Path.Combine(directory.FullName, baseName + current.Value.File.Extension);
+            var target = Path.Combine(directory.FullName,
+                baseName + (DataSuffixOf(current.Value.File.Name) ?? current.Value.File.Extension));
 
             try
             {
@@ -132,26 +168,38 @@ namespace BH.Core.Services
             Prune(directory, maxFiles);
         }
 
-        private static void DeleteOtherLevelFormats(DirectoryInfo levelDirectory, string writtenExtension)
+        // EVERY FORMAT CONTRIBUTES TWO FILES, and the encrypted twin is the one that bites: restoring
+        // a plain backup over a protected level would leave `level.json.gpg` beside the `level.json`
+        // just written, and the loader consults the protected probe first - so the restore would
+        // appear to do nothing and go on asking for a passphrase. Same rule and same reasoning as
+        // FileLoaderService.DeleteOtherFormats, one layer down.
+        private static void DeleteOtherLevelFormats(DirectoryInfo levelDirectory, string writtenSuffix)
         {
             foreach (SerializationType other in Enum.GetValues(typeof(SerializationType)))
             {
                 var extension = other.ToFileExtension();
-                if (extension == writtenExtension) continue;
 
-                var stale = new FileInfo(Path.Combine(levelDirectory.FullName,
-                    FileNames.LevelFileBaseName + extension));
-                if (!stale.Exists) continue;
+                DeleteIfStale(levelDirectory, extension, writtenSuffix);
+                DeleteIfStale(levelDirectory, extension + FileNames.EncryptedExtension, writtenSuffix);
+            }
+        }
 
-                try
-                {
-                    stale.Delete();
-                }
-                catch (Exception e)
-                {
-                    BHLogger.LogError($"Can't remove stale {stale.FullName} ({e})", null,
-                        nameof(LevelBackupService));
-                }
+        private static void DeleteIfStale(DirectoryInfo levelDirectory, string suffix, string writtenSuffix)
+        {
+            if (suffix == writtenSuffix) return;
+
+            var stale = new FileInfo(Path.Combine(levelDirectory.FullName,
+                FileNames.LevelFileBaseName + suffix));
+            if (!stale.Exists) return;
+
+            try
+            {
+                stale.Delete();
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Can't remove stale {stale.FullName} ({e})", null,
+                    nameof(LevelBackupService));
             }
         }
 
@@ -181,11 +229,13 @@ namespace BH.Core.Services
             return baseName + "_" + Guid.NewGuid().ToString("N");
         }
 
-        // Both extensions, not just the one about to be written: `FileLoaderService.SaveEnvelope`
-        // removes the other format's file under the same base name, so a name that looks free in one
-        // format and is taken in the other would delete a real backup on the way past.
+        // Every format AND its encrypted twin, not just the one about to be written:
+        // `FileLoaderService.SaveEnvelope` removes every other file under the same base name, so a
+        // name that looks free in one shape and is taken in another would delete a real backup on the
+        // way past - and a level that gained or lost its passphrase between two backups has both.
         private static bool AnyFormatExists(DirectoryInfo directory, string baseName) =>
-            PathUtils.FindDataFile(directory, baseName) != null;
+            PathUtils.FindDataFile(directory, baseName) != null ||
+            PathUtils.FindProtectedDataFile(directory, baseName) != null;
 
         private static IReadOnlyList<FileInfo> GetBackups(DirectoryInfo directory)
         {
@@ -193,14 +243,27 @@ namespace BH.Core.Services
 
             return directory
                 .GetFiles(FileNames.BackupLevelFilePrefix + "*")
-                .Where(file => IsDataFile(file.Extension))
+                .Where(file => DataSuffixOf(file.Name) != null)
                 .OrderByDescending(file => file.Name, StringComparer.Ordinal)
                 .ToArray();
         }
 
-        private static bool IsDataFile(string extension) =>
-            extension.Equals(".json", StringComparison.OrdinalIgnoreCase) ||
-            extension.Equals(".blob", StringComparison.OrdinalIgnoreCase);
+        // THE SUFFIX IS THE WHOLE TAIL PAST THE BASE NAME, one string rather than two, because every
+        // consumer needs both halves at once: a protected backup restores as `level.json.gpg` and the
+        // sweep compares against that exact tail. Null means "not a level file", which is what keeps
+        // a stray `.txt` out of the listing - and it is returned rather than thrown, since a backups
+        // folder is a place an author drops things.
+        private static string DataSuffixOf(string fileName)
+        {
+            var name = fileName;
+            var encrypted = name.EndsWith(FileNames.EncryptedExtension, StringComparison.OrdinalIgnoreCase);
+            if (encrypted) name = name[..^FileNames.EncryptedExtension.Length];
+
+            if (!SerializationTypeExtensions.TryFromFileExtension(Path.GetExtension(name), out var format))
+                return null;
+
+            return format.ToFileExtension() + (encrypted ? FileNames.EncryptedExtension : string.Empty);
+        }
 
         // Rotation is best-effort by design: a copy that will not delete (open elsewhere, read-only,
         // a locked network share) is reported and left alone rather than being allowed to fail the

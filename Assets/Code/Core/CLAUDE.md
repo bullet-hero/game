@@ -602,7 +602,13 @@ for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMe
 autosaves to `backups/<level id>/backup_level_<timestamp>.<level's own format>`, **outside** the
 level's folder and outside `levels/` entirely. A backup carries the level alone (no metadata, no
 resources), survives the level being deleted, and is read back by nobody — restoring one is a copy
-plus a rename to `level.json`. Rotation is by COUNT (`GameEditorSettings.Savings.MaxAutosaveFiles`), applied
+plus a rename to `level.json`. **A backup of a PROTECTED level is protected**, under that level's own
+passphrase, so it is `backup_level_<timestamp>.<format>.gpg` and `gpg -d` opens it; it went through
+the plain path until 2026-09-02, which meant an author who put a password on a level got exactly the
+content it was for accumulating in the clear beside it, on a timer. Restoring is still a byte copy,
+so an encrypted backup restores as `level.*.gpg` and a plain one as `level.*` — the level ends up
+protected or not according to the bytes, which is the only honest answer. Rotation is by COUNT
+(`GameEditorSettings.Savings.MaxAutosaveFiles`), applied
 after the write and best-effort, and it leans on the timestamp name sorting chronologically rather
 than on file times, which a copied folder loses. `Services.GameEditor`'s `AutosaveService` owns the
 policy (the timer, the dirty flag, the snapshot); this owns the files. See
@@ -610,8 +616,9 @@ policy (the timer, the dirty flag, the snapshot); this owns the files. See
 
 **One (directory, base name) pair names exactly ONE file, and `SaveEnvelope` is what enforces it**:
 after writing, it deletes the same base name under every *other* `SerializationType`'s extension.
-Without that, converting a level to Bson left `level.json` beside `level.bson`, and
-`PathUtils.FindDataFile` prefers `.json` unconditionally — so every edit after the conversion went
+Without that, converting a level to the binary format left `level.json` beside `level.blob`, and
+`PathUtils.FindDataFile` resolves in a fixed order that puts `.json` first — so every edit after the
+conversion went
 to a file nothing ever read again. Every surviving mode has an extension of its own, so a
 conversion always deletes; when two modes shared one (`Json` and the retired `JsonPretty`), the same
 code overwrote instead. The deletion runs **after** the write, never before: a failed write

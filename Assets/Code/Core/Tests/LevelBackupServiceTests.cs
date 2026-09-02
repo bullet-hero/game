@@ -22,6 +22,11 @@ namespace BH.Core.Tests
     {
         private static readonly DateTime Timestamp = new(2026, 8, 24, 18, 5, 3);
 
+        // What is under test here is the FILE - its name, its listing, its restore - so the passphrase
+        // only has to open what it locked. How a non-ASCII one reaches gpg is the crypto layer's own
+        // question and is covered where it belongs, in the SDK's PgpSymmetricServiceTests.
+        private static readonly char[] Passphrase = "level password".ToCharArray();
+
         private LevelId _levelId;
         private LevelBackupService _backup;
 
@@ -159,6 +164,110 @@ namespace BH.Core.Tests
             Assert.IsFalse(File.Exists(stale), "The old format's level file survived the restore.");
             Assert.IsTrue(File.Exists(Path.Combine(_levelDirectory.FullName,
                 FileNames.LevelFileBaseName + ".blob")), "The restored level file is missing.");
+        }
+
+        // A BACKUP OF A PROTECTED LEVEL IS PROTECTED. It was written through the plain path, so an
+        // author who put a password on a level got the content they were protecting accumulating in
+        // the clear beside it, on a timer. These four cover the whole of what that changed.
+
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator SaveBackup_WithAPassphrase_WritesAnEncryptedFile() =>
+            ProtectedBackupIsEncrypted().ToCoroutine();
+
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator SaveBackup_Protected_IsListedAndRotatedLikeAnyOther() =>
+            ProtectedBackupIsListed().ToCoroutine();
+
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator RestoreBackup_Protected_RestoresTheEncryptedTwin() =>
+            RestoreProtected().ToCoroutine();
+
+        [UnityTest]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public IEnumerator RestoreBackup_OverAProtectedLevel_BacksItUpAndSweepsIt() =>
+            RestoreOverProtected().ToCoroutine();
+
+        private async UniTask ProtectedBackupIsEncrypted()
+        {
+            var file = await _backup.SaveBackup(_levelId, new Level(), SerializationType.Blob, 25, Timestamp,
+                Passphrase);
+
+            Assert.AreEqual(LevelBackupService.GetBaseName(Timestamp) + ".blob.gpg", file.Name,
+                "The encrypted backup did not keep its format's own extension.");
+            Assert.IsTrue(file.Exists);
+
+            // The point of the whole change: the level's content is NOT sitting in the clear. An
+            // OpenPGP message opens with a packet tag, never with the blob's own magic.
+            var bytes = await File.ReadAllBytesAsync(file.FullName);
+            Assert.AreNotEqual((byte)'B', bytes[0], "The backup looks like a plain blob.");
+            Assert.AreEqual(0x80, bytes[0] & 0x80, "Not an OpenPGP packet.");
+        }
+
+        private async UniTask ProtectedBackupIsListed()
+        {
+            await _backup.SaveBackup(_levelId, new Level(), SerializationType.Json, 25, Timestamp, Passphrase);
+            var second = await _backup.SaveBackup(_levelId, new Level(), SerializationType.Json, 25, Timestamp,
+                Passphrase);
+
+            // The free-name probe has to see the encrypted twin, or the second write lands on the
+            // first one's name and `SaveEnvelope`'s sweep takes a real backup with it.
+            Assert.AreNotEqual(LevelBackupService.GetBaseName(Timestamp) + ".json.gpg", second.Name);
+
+            var backups = LevelBackupService.GetBackups(_levelId);
+            Assert.AreEqual(2, backups.Count, "An encrypted backup is not listed as one.");
+        }
+
+        private async UniTask RestoreProtected()
+        {
+            var backup = await _backup.SaveBackup(_levelId, new Level(), SerializationType.Json, 25, Timestamp,
+                Passphrase);
+            var bytes = await File.ReadAllBytesAsync(backup.FullName);
+
+            await _backup.RestoreBackup(backup, _levelDirectory, _levelId, 25, Timestamp.AddMinutes(1));
+
+            // NOT `level.gpg`: the inner extension is what says which format is behind the password,
+            // and `PathUtils.FindProtectedDataFile` is what has to find it again.
+            var restored = Path.Combine(_levelDirectory.FullName, FileNames.LevelFileBaseName + ".json.gpg");
+            Assert.IsTrue(File.Exists(restored), "The restored level is not the encrypted twin.");
+            CollectionAssert.AreEqual(bytes, await File.ReadAllBytesAsync(restored));
+
+            var found = PathUtils.FindProtectedDataFile(_levelDirectory, FileNames.LevelFileBaseName);
+            Assert.IsNotNull(found);
+            Assert.AreEqual(SerializationType.Json, found.Value.Format);
+        }
+
+        private async UniTask RestoreOverProtected()
+        {
+            var backup = await _backup.SaveBackup(_levelId, new Level(), SerializationType.Json, 25, Timestamp);
+
+            // The level on disk is protected, so it has no plain `level.json` at all - which is
+            // exactly the state the restore used to walk straight past, overwriting the author's only
+            // copy with nothing backed up.
+            var live = Path.Combine(_levelDirectory.FullName, FileNames.LevelFileBaseName + ".json.gpg");
+            await File.WriteAllTextAsync(live, "not really encrypted");
+
+            await _backup.RestoreBackup(backup, _levelDirectory, _levelId, 25, Timestamp.AddMinutes(1));
+
+            Assert.IsFalse(File.Exists(live), "The protected level file survived the restore.");
+            Assert.IsTrue(File.Exists(Path.Combine(_levelDirectory.FullName,
+                FileNames.LevelFileBaseName + ".json")), "The restored level file is missing.");
+
+            var backups = LevelBackupService.GetBackups(_levelId);
+            Assert.AreEqual(2, backups.Count, "The protected level file was not backed up.");
+            Assert.AreEqual(".gpg", Path.GetExtension(backups[0].Name),
+                "The copy of the replaced file lost its encrypted suffix.");
+            Assert.AreEqual("not really encrypted", await File.ReadAllTextAsync(backups[0].FullName));
         }
     }
 }

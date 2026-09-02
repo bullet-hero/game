@@ -34,7 +34,7 @@ Every decision here follows from one line: **a backup is not a save.**
   is named by the level's ID, and the case this feature exists for is the author's own file having
   gone wrong.
 - **Nothing reads one back on its own.** Restoring is a copy and a rename — put the file in the
-  level's folder as `level.json` (or `.bson`). That is the whole procedure, it is legible without any
+  level's folder as `level.json` (or `.blob`). That is the whole procedure, it is legible without any
   of this code, and it is what the editor's own restore does on the author's behalf (section 8). Both
   are the point of writing plain level files rather than an archive format of our own.
 - The **format is the level's own**, so a bson level's backup is bson, and a restore stays a rename.
@@ -259,10 +259,34 @@ on.** Autosave writes to `backups/` and nothing else, correctly (§1) — but fi
   existed since it was written with nothing drawing it, which is why the modal was the first time an
   author ever heard there was something to lose.
 
+### Protection, and the two defects it fixed
+
+A backup of a protected level is **protected**, under that level's own passphrase:
+`SaveBackup` takes one and writes through `SaveEnvelopeProtected`, `AutosaveService` reads it off
+`LevelProtectionService` inside its frozen window like everything else the write needs, and the file
+is `backup_level_<timestamp>.<format>.gpg`. It used to go through the plain path, so an author who
+put a password on a level got the content that password was for accumulating beside it in the clear,
+on a timer.
+
+Two more things had to move for that to be true, and both were already broken without it:
+
+- **`DeleteOtherLevelFormats` did not sweep the encrypted twins.** Restoring a backup over a
+  protected level left `level.json.gpg` beside the `level.json` just written, and the loader
+  consults the protected probe first — so the restore appeared to do nothing at all and went on
+  asking for a passphrase. It now names FILES rather than extensions, exactly as
+  `FileLoaderService.DeleteOtherFormats` does one layer up.
+- **`BackUpCurrentLevelFile` could not see a protected level's own file.** It probed
+  `FindDataFile` alone, and a protected level has no `level.json` — so the one operation here that
+  destroys the author's saved file skipped the safety copy that makes it undoable, silently.
+
+Restoring stays a byte copy, so an encrypted backup restores as `level.*.gpg` and a plain one as
+`level.*`; the level ends up protected or not according to the bytes, which is the only answer that
+cannot produce a file nobody can open. `Core.Tests`' `LevelBackupServiceTests` covers all four
+(the encrypted write, the listing and free-name probe, the restore, and the restore over a protected
+level).
+
 ### Still not done
 
-Everything in §9 stands. The defects found while reading this area and deliberately left alone:
-a protected level's backup is written **unencrypted**, and restoring one appears not to work at all
-(`DeleteOtherLevelFormats` leaves `level.json.gpg`, which `LoadEnvelopeProtected` prefers); the
-backup write is not atomic; `AutosaveService._changed` is cleared BEFORE the write and not restored
-if it fails; and rotation is still by count alone, which is ~345 MB per level at the defaults.
+Everything in §9 stands. The defects found while reading this area and still left alone: the backup
+write is not atomic; `AutosaveService._changed` is cleared BEFORE the write and not restored if it
+fails; and rotation is still by count alone, which is ~345 MB per level at the defaults.
