@@ -18,13 +18,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // Editor-side counterpart of Services.Menu.Views.LevelView - same player-options (life/speed/
     // checkpoints/auto-level) setup before starting gameplay, but bound to the "play-view" tab
     // inside LevelSettingsView instead of its own full screen (name/description/logo are already
-    // covered by the Metadata tab). Play saves the currently open level and hands off to the real
+    // covered by the Metadata tab). Play ASKS about unsaved edits and then hands off to the real
     // Game scope via ScopeManager, tagging LaunchSource.Editor so the pause/result menu knows to
     // offer "back to editor" (see EditorEntryPoint's resume check).
     public class EditorLevelView : View
     {
         private readonly GameData _gameData;
-        private readonly EditorService _editorService;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly ScopeManager _scopeManager;
 
         private readonly Button _play;
@@ -42,17 +42,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Button _seedRandomize;
         private readonly Button _seedClear;
 
-        public EditorLevelView(GameData gameData, EditorService editorService, ScopeManager scopeManager,
+        public EditorLevelView(GameData gameData, UnsavedChangesGuard unsavedChanges,
+            ScopeManager scopeManager,
             BusyGateService busy, ILocalizedText text, VisualElement root) : base(root)
         {
             _gameData = gameData;
-            _editorService = editorService;
+            _unsavedChanges = unsavedChanges;
             _scopeManager = scopeManager;
 
             _play = Root.Q<Button>("play");
 
-            // Play SAVES before it hands off to the Game scope, so it is a write button - and the one
-            // whose press must not be repeatable, since the second one would load the scope twice.
+            // Play may SAVE before it hands off to the Game scope, so it is a write button - and the
+            // one whose press must not be repeatable, since the second one would load the scope twice.
             _playBusy = new BusyButtonView(busy, _play);
 
             _lifeOptionsView = new PlayerLifeOptionsView(LevelPlayerInfo.Default.LifeCount, root.Q("life-options"));
@@ -113,9 +114,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void RandomizeSeed(ClickEvent e) => _seed.value = SettingsGroup.GenerateSeed();
         private void ClearSeed(ClickEvent e) => _seed.value = LevelRules.NullSeed;
 
+        // PLAY USED TO SAVE SILENTLY, which is the one place the author could lose a decision without
+        // being shown it: the level on disk was rewritten by pressing a button that says Play. It
+        // asks now - and asks with TWO answers, since the trip back from Game re-reads the level from
+        // disk and a Discard here would take the work at the return instead of at the press.
+        //
+        // Nothing saves after the guard on purpose: it returns true either because it saved, or
+        // because there was nothing to save, and the round trip needs the file to match memory in
+        // both of those cases and only those.
         private async void Play(ClickEvent e)
         {
-            await _editorService.Save();
+            if (!await _unsavedChanges.ConfirmPlayAsync(default)) return;
 
             // A negative seed is not a second "unset" - it is a typo, and clamping it to unset is
             // the only reading that cannot silently pin a run to a number nobody chose.

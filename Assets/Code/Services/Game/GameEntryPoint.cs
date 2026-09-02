@@ -8,6 +8,7 @@ using BH.Services.Root.Services;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
+using BH.Shared.Logging;
 using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
@@ -26,12 +27,14 @@ namespace BH.Services.Game
         private readonly LoadingScreenService _loading;
         private readonly BotService _bots;
         private readonly CheckpointService _checkpoints;
+        private readonly ScopeManager _scopes;
 
         private readonly CompositeDisposable _disposables = new();
 
         public GameEntryPoint(GameData gameData, PlayerService playerService,
             GameCycleService levelService, ViewManager viewManager, LevelLoaderService levelLoader,
-            LoadingScreenService loading, BotService bots, CheckpointService checkpoints)
+            LoadingScreenService loading, BotService bots, CheckpointService checkpoints,
+            ScopeManager scopes)
         {
             _gameData = gameData;
             _playerService = playerService;
@@ -41,6 +44,7 @@ namespace BH.Services.Game
             _loading = loading;
             _bots = bots;
             _checkpoints = checkpoints;
+            _scopes = scopes;
         }
 
         public async UniTask StartAsync(CancellationToken token = new())
@@ -55,6 +59,14 @@ namespace BH.Services.Game
 
             // TODO bug Android, crash after first render of player
 
+            // TWO TOKENS, LINKED, AND THEY MEAN DIFFERENT THINGS. VContainer's fires when this scope
+            // is destroyed, i.e. the app or the screen is going away and there is nobody left to show
+            // anything to. `ScopeManager.LoadToken` fires when the PLAYER pressed Cancel on the
+            // loading screen, which is a request to be somewhere else - and the somewhere is decided
+            // here, since this is the only thing that knows a level was being opened at all.
+            using var load = CancellationTokenSource.CreateLinkedTokenSource(token, _scopes.LoadToken);
+            var levelToken = load.Token;
+
             if (_gameData.IsEditorRoundTrip && _gameData.ValidLevel)
             {
                 // Editor -> Game round trip: level is already loaded (EditorService skipped
@@ -68,15 +80,19 @@ namespace BH.Services.Game
                 // used to surface as a NullReferenceException deep inside PathUtils instead.
                 _gameData.AssertMeta();
 
-                var (level, _) = await _levelLoader.LoadLevel(_gameData.MetaInfo, token);
-                _gameData.SetLevel(level);
+                var read = await _levelLoader.LoadLevel(_gameData.MetaInfo, levelToken)
+                    .SuppressCancellationThrow();
+                if (read.IsCanceled) { AbandonLoad(); return; }
+
+                _gameData.SetLevel(read.Result.Level);
 
                 // Resources and Building are reported by InitLevel itself, which is the only thing
                 // that can see the boundary between them - see PlayerService's header there.
-                await _playerService.InitLevel(token);
+                var built = await _playerService.InitLevel(levelToken).SuppressCancellationThrow();
+                if (built) { AbandonLoad(); return; }
             }
 
-            await PrepareBotAsync(token);
+            await PrepareBotAsync(levelToken);
 
             _viewManager.Show<GameView>();
 
@@ -141,6 +157,16 @@ namespace BH.Services.Game
             }
         }
 
+        // GOING BACK RATHER THAN FORWARD, and the teardown is left to `Dispose`: the swap this
+        // starts unloads this scope, which is the same path every other exit from the game screen
+        // takes. Nothing is half-shown in between, because the loading screen is still up - the next
+        // `BeginScreenLoad` closes this load's session and opens the menu's own.
+        private void AbandonLoad()
+        {
+            BHLogger.Log<GameEntryPoint>("Level load abandoned - returning to " + _scopes.BootKey);
+            _scopes.Load(_scopes.BootKey);
+        }
+
         public void Dispose()
         {
             if (_gameData.IsEditorRoundTrip)
@@ -150,7 +176,10 @@ namespace BH.Services.Game
             }
             else
             {
-                _playerService.DisposeLevel();
+                // A LOAD ABANDONED BEFORE THE BUILD never reached `LevelState`, and `RemoveLevel`
+                // over a level that was never added is not a no-op. `IsInitialized` is exactly the
+                // question "did AddLevel run", since ObserveInitialize is what sets it.
+                if (_playerService.IsInitialized) _playerService.DisposeLevel();
                 _gameData.ClearLevel();
             }
 

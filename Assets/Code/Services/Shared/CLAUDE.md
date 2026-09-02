@@ -263,6 +263,11 @@ gets its own instance:
   .Unloading`**, before the outgoing screen is torn down: that teardown is the slowest part of leaving
   a run, and opening after it (as this used to) both hid the wait and left it out of every number
   reported. It is not called on boot at all — there is nothing being left there.
+  **`BeginScreenLoad` also carries the CANCEL for a whole load**, and that follows from the nesting:
+  the stages inside a swap (`Reading`, `Resources`, `Building`) each open a nested session and none
+  brings an offer of its own, and a nested session that offers nothing leaves the outer one standing
+  (`SetCancel`'s header). So the button appears once, when the swap starts, and covers everything
+  until the incoming screen lowers the screen — one offer instead of one per stage.
 - **`UI/BusyButtonView.cs`** — the visible half of that single slot: disables a button and lays a
   turning spinner over it. It is only ever an affordance; nothing may rely on it to keep two saves
   from overlapping. The spinner element is created here rather than authored into nine `.uxml`s

@@ -321,9 +321,36 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   or a translator.
 - **Per-build CODE is gated by the symbols**, and a whole integration (a store SDK wrapper) belongs
   in its own assembly with `defineConstraints` rather than in `#if` blocks scattered across screens.
-- Editor commands: `Tools/Build/Assign Active Build Spec` (points the open scene at the active
-  target's spec, for Play mode) and `Tools/Build/Audit Build Specs` (duplicates, undefined platforms,
-  which spec the active target resolves to, which required symbols are missing).
+- **The profiles that set those symbols are GENERATED**, two per pair — `WIN_STEAM_Release`,
+  `WIN_STEAM_Debug` — by `Services.Editor`'s `BuildProfileGeneratorScriptable` (data) +
+  `BuildProfileGenerator` (logic) + its own inspector, the SO/static/CustomEditor split every
+  generator here takes. **Which pairs exist is read from the `BuildSpec` assets**, so a new pair is
+  created by adding a spec and there is no second list to keep in step. Unity hardcodes the output
+  folder (`Assets/Settings/Build Profiles/`) inside `CreateBuildProfile` and keys each profile's
+  remembered build output path on its asset path, so the profiles stay there and are never moved.
+  Re-running rewrites **only** the defines and the Development Build flag — a profile's own
+  compression, architecture or keystore survives. Two traps are paid for in code and pinned by
+  `Services.Shared.Tests`' `BuildProfileAuditTests`: the public `scriptingDefines` setter does
+  **not** set `m_HasScriptingDefines` (left at 0 the whole list is ignored, and the build compiles
+  with no `BH_BUILD_*` at all), and Development Build has no public API — it is
+  `m_PlatformBuildProfile.m_Development`, reached through the managed reference by `SerializedObject`.
+- **The variant is not a third data axis** — `BuildProfileVariant` lives in `Services.Editor` alone
+  and there is no fourth symbol, because `Debug.isDebugBuild` already answers it. Release defines
+  `BH_USE_BURST` and is not a development build; Debug is the inverse. See BUILD_CLIENT.md's "Build
+  variants".
+- **Which spec the Editor plays with is RESOLVED, not assigned.** `Services.Shared`'s
+  `BuildSpecResolver` holds a `#if UNITY_EDITOR` delegate that `Services.Editor`'s
+  `BuildSpecEditorResolver` installs on every domain load; it answers from the active build target
+  and the active profile's symbols, falling back to the Windows/Independent **pair** (never to a
+  direct asset reference). `RootScope.Configure` resolves it **once** and uses it twice — the DI
+  parameter *and* `BuildLevelSources`, which reads the spec directly and would otherwise keep
+  serving another build's level sources. It writes nothing: the scene on disk is untouched, which is
+  why `Tools/Build/Assign Active Build Spec` is gone — it had to be remembered, and its answer
+  travelled to every other machine as a scene diff.
+- Editor commands: `Tools/Build/Audit Build Specs` (duplicates, undefined platforms, which spec the
+  active target resolves to, which required symbols are missing, and which spec Play mode will
+  actually use). Generation has no menu item on purpose — it acts on the settings asset an author is
+  looking at.
 
 ## Rules
 
@@ -372,6 +399,20 @@ Anything that **changes** content or editor state needs the author's explicit pe
 
 **One standing exception: syncing localization.** Importing `Strings.csv` into the string table, exporting the table back out, and pulling/pushing the Google Sheet are all allowed **without asking**, `execute_code` included — the text itself was written in a file the author can read and review, and the sync only moves it between the three copies of it (see `Assets/Addressables/CLAUDE.md`, §4). Two things this exception does *not* cover: `removeMissingPulledKeys`/`removeMissingEntries: true`, which DELETE entries rather than move them, and pulling against a sheet that has not just been verified with `diff`. Report every sync run and what it moved, same as any other change.
 
+**A second standing exception: rebuilding the SDK's Roslyn assembly.** Analyzers and source
+generators are a **precompiled `.dll`** — editing a `.cs` under `Assets/Plugins/BulletHeroSDK/Roslyn/`
+changes NOTHING until that assembly is rebuilt, and Unity will go on running the previous one while
+every source file on disk says otherwise. So after any change there, run the build, without asking:
+`Tools/BH.SDK.Roslyn/Build Analyzer`, invoked over MCP with
+`EditorApplication.ExecuteMenuItem("Tools/BH.SDK.Roslyn/Build Analyzer")` through `execute_code`.
+It shells out to the `dotnet` Unity ships, copies the result to
+`Assets/Plugins/BulletHeroSDK/BH.SDK.Roslyn.dll`, applies the import settings, and triggers a full
+recompile — see that folder's `README.md`. The equivalent by hand is `dotnet build BH.SDK.Roslyn.csproj -c Release` plus the copy
+out of `bin~/`, which Unity cannot see. Report the run like any other change, and **verify it
+landed**: the console line naming the imported path is the proof, and a compile that did not move is
+the symptom of a stale analyzer. What this exception does NOT cover is any other menu item, entering
+Play mode, or arbitrary editor mutation.
+
 Never claim a result the MCP server didn't actually return — report what the tool reported, including failures. Absent MCP (server down, no Editor running), fall back to the author verifying by hand; don't append standing disclaimers about it to every message.
 
 ### 8. Every test carries its three attributes
@@ -396,7 +437,7 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 - **Core** (depends on Shared) — engine-agnostic domain models/services: `Models` (instances, states, groups, ids, URP material components), `Services` (`ResourceManager`, Addressable/File/Web loaders, registries for colliders/textures/shape meshes/fonts), `Extensions`, `Utils`. It also owns the one Editor-only assembly that lives inside a runtime layer, `Core/Editor` (`Core.Editor.asmdef`) — the shape-mesh baker.
 
 - **GamePlayer** (depends on Core, Shared) — the runtime level-playback/simulation engine. Heavily Unity Jobs + Burst + DOTS: `Jobs/` (`BuildInstancesJob`, `RenderShapeInstances*Job`, collision jobs, etc.), `Providers/` (`RenderInstancesSystem : ISystem` using `Unity.Entities`), `Models/` (frame/effect/audio data), `PostProcessing`.
-  - Burst compilation is gated behind the `BH_USE_BURST` scripting define, and the define is **switched off in `ProjectSettings` on purpose, by renaming it** (`BH_USE_BURST_`). The reason is DEBUGGING: Burst-compiled code is what the profiler and the debugger cannot step into, so the author works with it off. It is **not** the VFX bug that `BuildInstancesJob`'s own TODO used to blame — that was fixed long ago, and both that comment and this line said otherwise for a while. **A shipped build has Burst ON**, so anything measured with it off is measuring the debugging configuration, not the game: the bot's rasterizer costs 22 ms a tick managed and 0.6 ms Bursted, a factor of forty, and a budget argued from the wrong one of those two numbers is worthless. Gate new jobs on the define like every existing one; do not exempt a job because it happens to be slow without it.
+  - Burst compilation is gated behind the `BH_USE_BURST` scripting define, and the define is **absent from Player Settings on purpose** — so the Editor, Play mode and every test suite run Burst-off. The reason is DEBUGGING: Burst-compiled code is what the profiler and the debugger cannot step into, so the author works with it off. It is **not** the VFX bug that `BuildInstancesJob`'s own TODO used to blame — that was fixed long ago, and both that comment and this line said otherwise for a while. **A shipped build has Burst ON**, and that is now a fact about the build rather than a promise: the symbol is defined by the `*_Release` Build Profiles and by nothing else (see "Build specifications"). It used to be a `BH_USE_BURST_` rename in `ProjectSettings` that an author flipped by hand, which meant shipped builds went out with Burst off whenever the rename was forgotten — which was always. Anything measured with it off is measuring the debugging configuration, not the game: the bot's rasterizer costs 22 ms a tick managed and 0.6 ms Bursted, a factor of forty, and a budget argued from the wrong one of those two numbers is worthless. Gate new jobs on the define like every existing one; do not exempt a job because it happens to be slow without it.
 
 - **GameEditor** (depends on Core, Shared — NOT GamePlayer) — engine/UI-agnostic level-*editing* domain logic: an operation/command pattern (`LevelEditorOperation` and subclasses like `OpLevelCreateRectObject`) plus `OperationPool`/`OperationBuffer` implementing undo/redo, and `Composites`/`Values` (typed field wrappers).
 
@@ -588,6 +629,17 @@ the design record.
   units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
   player share these. None of that survives a number anyone can drag in an inspector. What stays on
   the asset is exactly the cosmetics — squish, eyes, eyelids, hands, shadows, effects, emotes.
+- **Dash spam is never immunity, and it takes TWO gates to say so.** `DashCooldown` (0.35) is measured
+  from the dash's LAUNCH and outlasts `DashInvulnerabilityTime` (0.20), so 0.15 s of every cycle -
+  three sevenths - is exposure no input can close. That window is worth nothing on its own: the
+  collision pass is a per-frame POINT SAMPLE (`GameAvatarService` sizes an i-framed avatar's collider
+  to **zero**, so the narrowphase never runs at all), and at the old 0.05 s window a phone at 15 fps
+  skipped it entirely on **43%** of dash cycles - below ~6 fps, on all of them. So
+  `AvatarMovement.ExposedSinceDash` makes the gap a COUNTED SAMPLE as well as a duration: a dash waits
+  until a frame has actually been observed while touchable. **Every consumer calls `Observe` once per
+  simulated frame** - `AvatarController.UpdateAvatar` (game, editor preview and menu arena at once)
+  and `WarmBake.StepReplay` - and forgetting it fails CLOSED, that avatar dashing once and never
+  again. A bot goes through the same `CanDash`. `docs/issues/MOVEMENT_HISTORY.md` §10 is the record.
 - **`BH.SDK.Avatars.AvatarMovement` is the mechanism**, a `readonly struct` owning the position, the
   dash and damage timers and both directions, with `Step` on it. It is a VALUE because the warm bot's
   repair pass rewinds by restoring one wholesale; the game just reassigns its copy each frame.
@@ -931,6 +983,16 @@ given up with it, is `docs/issues/PACKAGE_HISTORY.md` — read it before touchin
 
 Level format models, serialization, validation rules, and Roslyn source generators live in `Assets/Plugins/BulletHeroSDK` (namespace `BH.SDK.*`), a separate git submodule/repo (`vertoker/bullet-hero-sdk`) — see Rule 4. Check its own README/TODO before making structural changes, and prefer editing the submodule's repo directly over patching it in place here.
 
+**The Roslyn half is compiled separately and must be rebuilt by hand.** `Roslyn/` holds real,
+running analyzers and incremental generators (`BH.SDK.Roslyn`), and Unity loads them only as the
+built `.dll` sitting in the SDK root — the asmdef beside the sources (`BH.SDK.Roslyn.Sources`)
+exists so the IDE resolves them and is used by nothing else. Editing a source there and refreshing
+does **not** change what the compiler runs; `Tools/BH.SDK.Roslyn/Build Analyzer` does (Rule 7's
+second standing exception says to just run it). `Assets/Plugins/BulletHeroSDK/Roslyn/README.md` is
+the record: why the artifact lives in the SDK root (analyzer scope follows asmdef REFERENCES, not
+folders), why `Refs/` is installed rather than committed, and which Roslyn version the Editor binds
+against. The tooling itself ships with the SDK, in `UnityExtensions/Editor/`.
+
 ### Localization
 
 **Any task touching UI strings, localization keys, the string table, the localization CSV or the
@@ -963,7 +1025,7 @@ keys, resolved through `BH.Core.Services.LocalizationService`. That file explain
 - Structured project-owned test assemblies exist per-layer, all NUnit and all `defineConstraints: UNITY_INCLUDE_TESTS`: `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`), `Assets/Code/Services/Root/Tests` (`Services.Root.Tests.asmdef`). All of those are **EditMode**; `Assets/Code/Services/Game/Tests` (`Services.Game.Tests.asmdef`) is the one **PlayMode** assembly in the project — the bot corpus, see "Bots" above and that folder's own `README.md`. Copying an EditMode asmdef to make a PlayMode one silently loses `[UnityTest]`. `Services.Menu` is the only assembly with no test project — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`. **A `Tests/` folder without its own `.asmdef` compiles INTO the assembly above it**, which drags NUnit into a runtime assembly and breaks the build — so that ask blocks the file rather than merely delaying it.
 - **`Services.Shared.Tests` also carries the project-wide localization locks**, which is worth knowing before adding a reference to it: `LocalizationCoverageTests` reads files only, `LocalizationTableTests` opens the string table and calls `Services.Editor`'s own audits. That assembly is `includePlatforms: ["Editor"]` and references `Unity.Localization`/`Unity.Localization.Editor`/`Services.Editor` for exactly that — added through the AssemblyBuilder asset, never by hand. See `Assets/Code/Services/Shared/CLAUDE.md` and `Assets/Addressables/CLAUDE.md`.
 - `Assets/Code/Test/` contains ad-hoc manual/PlayMode test scripts (no asmdef, compiled into the default assembly) — not an automated suite.
-- Submodule plugins ship their own tests (`BulletHeroSDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
+- Submodule plugins ship their own tests (`BH.SDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
 - **Goal**: most of the codebase should end up covered by tests. Whenever a change or new solution can reasonably be tested, write the tests in the corresponding assembly.
 - **Location**: put new tests in that assembly's own `*/Tests/` directory (e.g. `Assets/Code/Core/Tests/`). If that directory (or a `*.Tests.asmdef` for it) doesn't exist yet, create the directory and test file anyway — don't skip writing the test over a missing folder/asmdef — but also ask the author to add the proper `*.Tests.asmdef`, since only the author creates assembly files (Rule 5).
 - **Coverage priority** (soft priority, not a hard gate — use judgment):
@@ -1019,7 +1081,7 @@ run_tests(mode: "EditMode",
 ```
 
 The assemblies to pick from: `Shared.Tests`, `Core.Tests`, `GamePlayer.Tests`, `GameEditor.Tests`,
-`Services.Shared.Tests`, `Services.GameEditor.Tests`, `Services.Root.Tests`, `BulletHeroSDK.Tests`.
+`Services.Shared.Tests`, `Services.GameEditor.Tests`, `Services.Root.Tests`, `BH.SDK.Tests`.
 **`Services.Game.Tests` is not on that list on purpose** — it is PlayMode, every case is `5_extreme`,
 and one run plays whole levels end to end. It is the bot corpus; run it deliberately, in a ParrelSync
 clone, and read `Assets/Code/Services/Game/Tests/README.md` first.

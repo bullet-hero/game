@@ -41,6 +41,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     {
         private readonly ViewManager _manager;
         private readonly EditorService _editor;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly GameData _gameData;
         private readonly FileSystemService _fileSystem;
         private readonly ILocalizedText _loc;
@@ -71,10 +72,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public LevelBackupsView(ViewManager manager, EditorService editor, GameData gameData,
             FileSystemService fileSystem, ILocalizedText loc, BusyGateService busy, ScreenPanel panel,
-            VisualElement root) : base(root)
+            UnsavedChangesGuard unsavedChanges, VisualElement root) : base(root)
         {
             _manager = manager;
             _editor = editor;
+            _unsavedChanges = unsavedChanges;
             _gameData = gameData;
             _fileSystem = fileSystem;
             _loc = loc;
@@ -228,6 +230,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             var backup = _pending;
             if (backup == null) return;
+
+            // TWO DIFFERENT LOSSES, hence two questions. The confirmation already up asks about the
+            // FILE being replaced; this one asks about the edits in memory, which the reload after a
+            // restore throws away and which the confirmation's own text could only warn about. Asked
+            // after it, so the author is not made to answer about unsaved work for a restore they
+            // then cancel.
+            if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
             await _editor.RestoreBackupAsync(backup, token);
 

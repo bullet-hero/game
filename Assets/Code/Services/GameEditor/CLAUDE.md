@@ -431,20 +431,49 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   save path was rewritten to avoid. It only waits for the slot, since a load or a delete is
   repointing the level underneath it.
 
-- `LevelDirtyService` + `UnsavedChangesGuard` + `ViewsUnmanaged/UnsavedChangesView` — the one gate in
-  front of every level SWAP. `LevelDirtyService` answers "are there edits the file on disk does not
-  have" off `OperationBuffer.BufferUpdated`, cleared by `EditorService.LevelOpened`/`LevelSaved` — the
-  same three signals `AutosaveService` uses, deliberately NOT the same flag: autosave clears its own
-  when it takes a SNAPSHOT, and a backup leaves the level exactly as unsaved as it was.
-  `UnsavedChangesGuard.ConfirmReplaceAsync` is what both the level browser (`EditorLevelsView`) and
-  the create-level screen (`EditorCreateLevelView`) call before they throw the open level away; the
-  modal has **three** answers and **Save means save and STOP** — an author reaching for it is saying
-  "not yet", and going on to open the other level anyway would take the second decision for them.
-  Discard is the red button (`btn-dangerous1`) and the only one that loses work. The modal is ONE view
-  over `unsaved-changes` in `EditorSettingsScreen.uxml` (both askers live inside that screen and in
-  this assembly, unlike `LevelPassphraseView`'s two copies), `AddChild`ed by `EditorSettingsView` for
-  the same reason every unmanaged view here is, and its four labels are filled through
-  `LocalizedBinder` rather than bound in the `.uxml` — hence `runtime-text` on all four.
+- `LevelDirtyService` + `UnsavedChangesGuard` + `ViewsUnmanaged/UnsavedChangesView` — **the one gate
+  in front of everything that can lose unsaved work**, which is seven operations rather than the two
+  it started as. `LevelDirtyService` answers "are there edits the file on disk does not have" off
+  `OperationBuffer.BufferUpdated`, cleared by `EditorService.LevelOpened`/`LevelSaved` — the same
+  three signals `AutosaveService` uses, deliberately NOT the same flag: autosave clears its own when
+  it takes a SNAPSHOT, and a backup leaves the level exactly as unsaved as it was.
+  - **The seven askers**: the level browser (`EditorLevelsView`, open and copy-and-open), the
+    create-level screen (`EditorCreateLevelView`), **Play** (`EditorLevelView`), **Quit to the menu**
+    (`EditorSettingsView` and `LevelSettingsView`), **restoring a backup** (`LevelBackupsView`), and
+    the Dangerous Zone's **copy-and-open**, **file-format** and **password** buttons
+    (`LevelDangerousView`). Five of those used to call `EditorService.Save()` on the author's behalf
+    and carry on, and two threw the edits away without a word — so which button was pressed decided
+    what became of the work. That is what the gate removes.
+  - **Save means save and CARRY ON** (`ConfirmReplaceAsync` returns `true` after saving). It used to
+    return `false` — "saved, now press it again" — which reads as deliberate for a level browser and
+    as a bug for Play and Quit, and five of the seven are Play and Quit's shape. Discard is the red
+    button (`btn-dangerous1`) and the only one that loses work.
+  - **Play is the one kind with TWO answers** (`ConfirmPlayAsync` → `UnsavedChangesKind.Play`), and
+    the reason is not in the modal: the trip back from Game re-reads the level FROM DISK, so a
+    Discard there would look like it worked and take the work at the RETURN. Discard is hidden, not
+    disabled, and the title and Save button say what is about to happen
+    (`editor_unsaved-changes_title-play`/`_save-play`).
+  - **The element lives at the top of `EditorRoot.uxml`, after all three screen instances**, and that
+    move is what made five of the seven possible at all: it used to sit inside
+    `EditorSettingsScreen.uxml`, so only the two screens hosted there could ask it — a modal declared
+    inside a sibling screen opens UNDERNEATH the screen covering it, the same trap `LevelBackupsView`
+    and `RawAddView` each record. `EditorRoot.uxml` therefore carries a `Style.uss` import of its own
+    now; it had none, and a class only resolves inside a subtree a sheet is attached to. `EditorView`
+    `AddChild`s the view, where `DangerousActionView` already is.
+  - Its labels are filled through `LocalizedBinder` rather than bound in the `.uxml` — hence
+    `runtime-text` on all four — and the title and Save button are **rebound per ask** (`Unbind` then
+    `BindText`), so the kind-specific pair follows a language change like the other two.
+  - Covered by `Tests/UnsavedChangesViewTests` (which answers are offered, what they are called, and
+    every path out that is not a button press). The guard itself is out of EditMode's reach for
+    `MultiSelectModeService`'s reason — it needs `EditorService`, i.e. the whole service graph.
+- **`EditorService.SaveInternal` is the only place `OperationBuffer.ResetDirty()` is called.** It used
+  to be `EditorView.OnSaveClicked` and nothing else, so a save started from Quit, Play, a format
+  change or the modal left `LevelDirtyService` saying clean while `OperationBuffer` still marked the
+  node. One writer, one answer, whoever started the save.
+- **The save button wears the dirty flag** (`EditorView`'s `save--dirty`, tinted `--color-warning` by
+  `EditorStyle.uss`). `LevelDirtyService.IsDirty` had existed since it was written with nothing
+  drawing it, so the modal was the first time an author heard there was anything to lose. Pushed from
+  `Changed` **and** read back on build, since the service outlives this view.
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab
   each is on + whether the two full-screen settings screens are up; also computes `PlayData`'s
   loop range (local-object loop vs. whole-level loop) every tick.

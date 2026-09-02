@@ -53,7 +53,7 @@ namespace BH.Services.Editor.Build
             var matching = BuildSpecCatalog.FindMatching(platform, channel);
             if (matching.Count == 1)
             {
-                ReportMissingSymbols(platform, channel, target);
+                ReportMissingSymbols(platform, channel, target, report);
                 return;
             }
 
@@ -114,15 +114,24 @@ namespace BH.Services.Editor.Build
                 if (new SerializedObject(behaviour).FindProperty(SpecFieldName) == null) continue;
                 return behaviour;
             }
+
             return null;
         }
 
-        // A missing symbol does not stop the build - the spec asset already decided the content, and
-        // the symbols matter to CODE, which simply compiles as the branch the missing symbol names.
-        // It is loud because that branch is the wrong one, and nothing else in the project can see
-        // it happen.
+        // A MISSING SYMBOL MEANS THE BUILD WAS MADE WITHOUT ITS PROFILE, and what that costs depends
+        // entirely on who the binary is for. The spec asset already decided the CONTENT; the symbols
+        // decide which branch the CODE compiles as, and a store build compiled as another store's
+        // branch is invisible until a reviewer or a player finds it.
+        //
+        // So it is warned about on a development build and REFUSED on any other. Building a
+        // development binary straight off a classic platform, with no profile active, is an ordinary
+        // thing to do while working - it is how a quick local run is made, and failing it would make
+        // the profiles mandatory for a case they were never for. Shipping one that way is not.
+        //
+        // Every profile the generator writes carries all three symbols, so the way out of the
+        // refusal is to pick a profile, not to weaken this.
         private static void ReportMissingSymbols(GamePlatform platform, GameDistributionChannel channel,
-            BuildTarget target)
+            BuildTarget target, BuildReport report)
         {
             var present = BuildSpecCatalog.Symbols(target);
             var missing = new StringBuilder();
@@ -133,9 +142,19 @@ namespace BH.Services.Editor.Build
 
             if (missing.Length == 0) return;
 
-            Debug.LogWarning(
+            var message =
                 $"[Build] {platform}/{channel} is missing the scripting symbols BUILD_CLIENT.md requires: " +
-                $"{missing}- code gated on them compiles as the wrong branch.");
+                $"{missing}- code gated on them compiles as the wrong branch. " +
+                $"Build with the '{BuildSpecCatalog.PlatformSymbolName(platform)}_" +
+                $"{BuildSpecCatalog.ChannelSymbolName(channel)}_Release' Build Profile.";
+
+            if ((report.summary.options & BuildOptions.Development) != 0)
+            {
+                Debug.LogWarning(message);
+                return;
+            }
+
+            throw new BuildFailedException(message);
         }
     }
 }

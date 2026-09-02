@@ -56,6 +56,10 @@ namespace BH.Services.Root.Services.Bots
         // and it is per-playback rather than per-route, so a restart may spend the same dash again.
         private int _dashedIndex = -1;
 
+        // The level frame the debounce above was last answered for. A rewind is the only thing that
+        // makes it move backwards, and it is the only thing that can tell one - see ConsumeDash.
+        private int _lastFrame = int.MinValue;
+
         public WarmBotDriver(GameData gameData, PlayData playData, PlayerService playerService,
             LevelPlayer player, LevelPlayerSettings playerSettings, WarmBotSettings settings,
             AvatarSettings avatarSettings)
@@ -104,6 +108,7 @@ namespace BH.Services.Root.Services.Bots
         public void Invalidate()
         {
             _dashedIndex = -1;
+            _lastFrame = int.MinValue;
         }
 
         #region Bake
@@ -117,6 +122,7 @@ namespace BH.Services.Root.Services.Bots
         {
             _route = null;
             _dashedIndex = -1;
+            _lastFrame = int.MinValue;
             Outcome = BotPrebakeOutcome.None;
 
             if (!_playerService.IsInitialized || !_gameData.LevelState.Initialized)
@@ -234,6 +240,18 @@ namespace BH.Services.Root.Services.Bots
         /// across, however many times this frame is asked about. </summary>
         private bool ConsumeDash(int frame)
         {
+            // A REWIND IS NOT A FRAME ALREADY ANSWERED, and nothing above this line can tell the two
+            // apart. CheckpointService rewinds a run that is still going through PlayerService
+            // .SeekFrame, which deliberately fires nothing - the route is still this level's, so
+            // Invalidate would be wrong - and the debounce is therefore the one piece of per-playback
+            // state that survives the jump. Left standing it swallows exactly the press that matters:
+            // the checkpoint lands before the waypoint the last dash was spent on, IndexOfFrame
+            // answers that same index on the way back through, the press is refused as a repeat, and
+            // the route walks into the hazard the dash existed to cross - on every retry, identically,
+            // which is what a player reads as the bot having given up. A backward playhead clears it.
+            if (frame < _lastFrame) _dashedIndex = -1;
+            _lastFrame = frame;
+
             if (!_route.IsDashing(frame)) return false;
 
             var index = _route.IndexOfFrame(frame);

@@ -34,12 +34,13 @@ namespace BH.Core.Services.Loaders
         {
             _settings = settings;
         }
+
         public void Dispose()
         {
-            
         }
 
-        public async UniTask<object> Load(string uri, ResourceType type, ResourceContext context, CancellationToken token)
+        public async UniTask<object> Load(string uri, ResourceType type, ResourceContext context,
+            CancellationToken token)
         {
             switch (type)
             {
@@ -81,7 +82,7 @@ namespace BH.Core.Services.Loaders
                         BHLogger.LogWarning<WebResourceLoader>($"Cannot load audio by uri {uri}");
                         return null;
                     }
-                    
+
                     using var request = ResourceUtils.CreateAudioClipRequest(uri, audioType);
                     request.timeout = Timeout;
                     try
@@ -97,12 +98,13 @@ namespace BH.Core.Services.Loaders
                         BHLogger.LogWarning<WebResourceLoader>($"Couldn't load data as audio: {e}");
                         return null;
                     }
-                    
+
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         BHLogger.LogWarning<WebResourceLoader>($"Can't load resource by url {uri} ({request.result})");
                         return null;
                     }
+
                     return DownloadHandlerAudioClip.GetContent(request);
                 }
                 case ResourceType.Font:
@@ -113,46 +115,61 @@ namespace BH.Core.Services.Loaders
                         BHLogger.LogWarning<WebResourceLoader>($"Cannot load font by uri {uri}");
                         return null;
                     }
-                    
+
                     var fontBytes = await WebRequestUtils.LoadBytes(uri, Timeout, token);
                     if (fontBytes == null) return null;
-                    
+
                     var fontAsset = UniTextFont.CreateFontAsset(fontBytes);
                     if (!fontAsset)
                     {
                         BHLogger.LogWarning<WebResourceLoader>($"Failed to create font asset from url {uri}");
                         return null;
                     }
+
                     return fontAsset;
                 }
                 default:
                     throw new ArgumentOutOfRangeException();
             }
         }
-        public void Unload(ResourceDescriptor descriptor) { }
 
+        public void Unload(ResourceDescriptor descriptor)
+        {
+        }
+
+        // THE CHEAP ANSWER IS ASKED FIRST, and the order used to be the other way round: every web
+        // audio resource paid a HEAD round trip before the request that actually fetches it, on a
+        // path where the extension almost always answers - a level names its own song, and `.ogg`
+        // and `.mp3` are what it names it. On a phone on mobile data that was a whole latency per
+        // track, spent to learn something the URI already said.
+        //
+        // The HEAD is KEPT rather than removed, because the case it covers is real: a URI with no
+        // extension at all, which a content server handing out ids produces. It is now the fallback
+        // it always should have been.
+
+        /// <summary> Resolves an audio URI's format, preferring its extension over a HEAD request.
+        /// </summary>
         private async UniTask<AudioType> GetAudioType(string uri, CancellationToken token)
         {
-            // 1. Get with mime type from HEAD
-            using var headRequest = UnityWebRequest.Head(uri);
-            await headRequest.SendWebRequest().ToUniTask(cancellationToken: token);
-
-            if (headRequest.result == UnityWebRequest.Result.Success)
-            {
-                var contentType = headRequest.GetResponseHeader("Content-Type"); 
-                var audioType = ResourceUtils.GetAudioTypeFromMimeType(contentType);
-                if (audioType != AudioType.UNKNOWN) return audioType;
-            }
-            
-            // 2. Get with file extension
+            // 1. Get with file extension - free, and right nearly every time
             var extension = Path.GetExtension(uri);
             if (!string.IsNullOrEmpty(extension))
             {
-                var audioType = ResourceUtils.GetAudioTypeFromFileExtension(extension);
-                if (audioType != AudioType.UNKNOWN) return audioType;
+                var byExtension = ResourceUtils.GetAudioTypeFromFileExtension(extension);
+                if (byExtension != AudioType.UNKNOWN) return byExtension;
             }
-            return AudioType.UNKNOWN;
+
+            // 2. Get with mime type from HEAD - one extra round trip, for a URI that named nothing
+            using var headRequest = UnityWebRequest.Head(uri);
+            headRequest.timeout = Timeout;
+            await headRequest.SendWebRequest().ToUniTask(cancellationToken: token);
+
+            if (headRequest.result != UnityWebRequest.Result.Success) return AudioType.UNKNOWN;
+
+            var contentType = headRequest.GetResponseHeader("Content-Type");
+            return ResourceUtils.GetAudioTypeFromMimeType(contentType);
         }
+
         private FontResourceType GetFontType(string uri)
         {
             // 1. Get with file extension
@@ -162,6 +179,7 @@ namespace BH.Core.Services.Loaders
                 var fontType = ResourceUtils.GetFontTypeFromFileExtension(extension);
                 if (fontType != FontResourceType.Undefined) return fontType;
             }
+
             return FontResourceType.Undefined;
         }
     }

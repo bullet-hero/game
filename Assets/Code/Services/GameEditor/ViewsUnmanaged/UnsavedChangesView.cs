@@ -11,36 +11,59 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     /// <summary> What the author chose when told the open level has unsaved edits. </summary>
     public enum UnsavedChangesAnswer
     {
-        /// <summary>Do nothing - neither save nor replace the level.</summary>
+        /// <summary>Do nothing - neither save nor carry on.</summary>
         Cancel,
 
-        /// <summary>Save the open level, and do NOT go on to open or create anything.</summary>
+        /// <summary>Save the open level, then carry on with what was asked.</summary>
         Save,
 
         /// <summary>Throw the edits away and go on.</summary>
         Discard,
     }
 
-    // THE ONLY QUESTION IN THE EDITOR THAT CAN LOSE WORK, so it is the only modal here with three
-    // answers rather than two. Save is NOT "save and then continue": it saves and stops, because an
-    // author who reaches for it is answering "I did not mean to leave this yet", and a flow that then
-    // opened another level anyway would have taken the second decision for them. The one press that
-    // does replace the level is the red one, and it says what it costs.
+    // WHICH ANSWERS AN OPERATION MAY OFFER IS THE OPERATION'S OWN PROPERTY, not the modal's, so it
+    // is named at the call site rather than inferred here. Only one distinction exists today and it
+    // is a real one: everything that replaces or leaves the level can honestly throw the edits away,
+    // while Play cannot, because the trip back from Game re-reads the level FROM DISK - a Discard
+    // there would look like it worked and take the work at the return instead.
+
+    /// <summary> Which question is being asked, hence which answers are on offer. </summary>
+    public enum UnsavedChangesKind
+    {
+        /// <summary>The level is about to be replaced or left. All three answers.</summary>
+        Replace,
+
+        /// <summary>The level is about to be played from the editor. Save or Cancel, no Discard.</summary>
+        Play,
+    }
+
+    // THE ONLY QUESTION IN THE EDITOR THAT CAN LOSE WORK, so it is the only modal here that offers
+    // three answers. SAVE MEANS SAVE AND CARRY ON - it used to save and STOP, on the reasoning that
+    // an author reaching for it is answering "not yet", and that reading does not survive contact
+    // with the operations that actually ask: Play and Quit are the commonest two, and there "saved,
+    // now press it again" is a second press for a decision already taken. Word, Visual Studio and
+    // Photoshop all answer the same way. The one press that loses work is still the red one, and it
+    // still says what it costs.
     //
     // It is ONE view over one element rather than one per screen, unlike the LevelPassphraseView it
-    // is otherwise shaped after: both askers - the level browser and the create-level screen - live
-    // inside `editor-settings-screen` and in this one assembly, so a second copy would be two modals
-    // that can disagree rather than two screens that cannot see each other.
+    // is otherwise shaped after - so the seven operations that can lose work cannot drift apart in
+    // what they ask. That is also why the element lives at the top of `EditorRoot.uxml` rather than
+    // inside a screen: five of those seven are reached from `editor-screen` and from
+    // `level-settings-screen`, and a modal declared inside a sibling screen opens UNDERNEATH the one
+    // covering it - the same trap `LevelBackupsView` and `RawAddView` both record.
     //
     // Every label is filled from here rather than bound in the `.uxml`, which is why they all carry
-    // `runtime-text`: the three answers have to read as one sentence with the title, and a binding
-    // would fix them one entry at a time in a file that cannot see the other three.
+    // `runtime-text`: the answers have to read as one sentence with the title, a binding would fix
+    // them one entry at a time in a file that cannot see the others, and the title and the Save
+    // button additionally change with the kind being asked.
 
     /// <summary> Asks whether the open level's unsaved edits may be lost. </summary>
     public class UnsavedChangesView : View
     {
         private const string TitleKey = "editor_unsaved-changes_title";
+        private const string TitlePlayKey = "editor_unsaved-changes_title-play";
         private const string SaveKey = "editor_unsaved-changes_save";
+        private const string SavePlayKey = "editor_unsaved-changes_save-play";
         private const string DiscardKey = "editor_unsaved-changes_discard";
         private const string CancelKey = "editor_unsaved-changes_cancel";
 
@@ -69,8 +92,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             base.InitializeImpl();
 
-            _binder.BindText(_title, TitleKey);
-            _binder.BindText(_save, SaveKey);
+            // Only the two labels that never change with the kind are bound here; the title and the
+            // Save button are rebound per ask, in Apply.
             _binder.BindText(_discard, DiscardKey);
             _binder.BindText(_cancel, CancelKey);
 
@@ -95,16 +118,38 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // A question already up is answered as a Cancel first: two overlapping asks would leave the
         // first one's awaiter parked forever, and a level browser can produce two clicks.
 
-        /// <summary> Shows the question and waits for one of the three answers. </summary>
-        public async UniTask<UnsavedChangesAnswer> AskAsync(CancellationToken token)
+        /// <summary> Shows the question and waits for one of the answers <paramref name="kind"/>
+        /// offers. </summary>
+        public async UniTask<UnsavedChangesAnswer> AskAsync(UnsavedChangesKind kind, CancellationToken token)
         {
             Answer(UnsavedChangesAnswer.Cancel);
+
+            Apply(kind);
 
             Show();
             _pending = new UniTaskCompletionSource<UnsavedChangesAnswer>();
 
             using (token.Register(() => Answer(UnsavedChangesAnswer.Cancel)))
                 return await _pending.Task;
+        }
+
+        // REBOUND RATHER THAN WRITTEN, so the two labels that change with the kind keep following the
+        // language exactly as the two that do not. `Unbind` is what LocalizedBinder's own header
+        // calls the case it exists for - an element whose key changes, rather than teardown.
+        //
+        // A hidden Discard is hidden rather than disabled: a greyed button is an answer the author is
+        // meant to reach for and cannot, and there is no such answer here - Play simply has two.
+        private void Apply(UnsavedChangesKind kind)
+        {
+            var play = kind == UnsavedChangesKind.Play;
+
+            _binder.Unbind(_title);
+            _binder.Unbind(_save);
+            _binder.BindText(_title, play ? TitlePlayKey : TitleKey);
+            _binder.BindText(_save, play ? SavePlayKey : SaveKey);
+
+            _discard.style.display = new StyleEnum<DisplayStyle>(
+                play ? DisplayStyle.None : DisplayStyle.Flex);
         }
 
         private void Answer(UnsavedChangesAnswer answer)

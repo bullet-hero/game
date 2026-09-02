@@ -16,6 +16,7 @@ using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 using BH.Shared.Logging;
+using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
 
 namespace BH.Core.Services
@@ -53,18 +54,20 @@ namespace BH.Core.Services
         // reproduce.
 
         private readonly GeneralSettings _generalSettings;
+        private readonly ILoadingProgress _progress;
         private SemaphoreSlim _loadSemaphore;
         private int _loadSemaphoreCapacity;
         private int _inFlight;
 
         public RegistryManager(ResourceManager resourceManager,
             GameResources gameResources, ResourceSettings resourceSettings,
-            GeneralSettings generalSettings)
+            GeneralSettings generalSettings, ILoadingProgress progress)
         {
             _resourceManager = resourceManager;
             _gameResources = gameResources;
             _resourceSettings = resourceSettings;
             _generalSettings = generalSettings;
+            _progress = progress;
 
             // A missing opaque material is survivable, so it degrades to the transparent one and
             // says so once, rather than throwing at composition time and taking the whole app with
@@ -178,9 +181,35 @@ namespace BH.Core.Services
             foreach (var shape in resources.CompositeShapes.Values)
                 ShapeMeshes.RegisterUserDefined(shape);
 
-            var textureTask = LoadTexturesAsync(resources.Textures, context, token);
-            var fontTask = LoadFontsAsync(resources.Fonts, context, token);
-            var audioTask = LoadAudiosAsync(resources.Audios, context, token);
+            // A FRACTION THAT IS HONEST BECAUSE THE DENOMINATOR IS KNOWN. Resources is the one
+            // stage besides the bake whose total is in hand before it starts - a level names every
+            // image, font and track it needs - so it can offer a number instead of a spinner. The
+            // three families are counted TOGETHER: they load in parallel and the player is waiting
+            // for all of them, so three separate bars would each finish early and mean nothing.
+            //
+            // Counted per RESOURCE rather than per byte. A 9 MB song and a 4 KB icon are one step
+            // each and the bar moves unevenly, which is the trade every loader of mixed content
+            // makes; weighting by size would need every length known before the first read.
+            //
+            // Reported only when there IS something to load - a level with no resources of its own
+            // must leave the screen exactly as it was rather than flashing 0% and vanishing.
+            var total = resources.Textures.Count + resources.Fonts.Count + resources.Audios.Count;
+            var done = 0;
+
+            Action step = null;
+            if (total > 0 && _progress != null)
+            {
+                // Continuations here resume on the player loop, so this needs no interlock.
+                step = () =>
+                {
+                    done++;
+                    _progress.ReportProgress((float)done / total);
+                };
+            }
+
+            var textureTask = LoadTexturesAsync(resources.Textures, context, step, token);
+            var fontTask = LoadFontsAsync(resources.Fonts, context, step, token);
+            var audioTask = LoadAudiosAsync(resources.Audios, context, step, token);
             await UniTask.WhenAll(textureTask, fontTask, audioTask);
         }
 
@@ -295,10 +324,14 @@ namespace BH.Core.Services
         }
 
         private async UniTask LoadTexturesAsync(Dictionary<TextureResourceId, TextureResource> textureResources,
-            ResourceContext context, CancellationToken token = new())
+            ResourceContext context, Action onLoaded, CancellationToken token = new())
         {
             var tasks = textureResources.Values.Select(async resource =>
-                (resource, resourceId: await LoadResourceAsync(resource, context, token)));
+            {
+                var resourceId = await LoadResourceAsync(resource, context, token);
+                onLoaded?.Invoke();
+                return (resource, resourceId);
+            });
             var results = await UniTask.WhenAll(tasks);
 
             foreach (var (textureResource, resourceId) in results)
@@ -314,10 +347,14 @@ namespace BH.Core.Services
         }
 
         private async UniTask LoadFontsAsync(Dictionary<FontResourceId, FontResource> fontResources,
-            ResourceContext context, CancellationToken token = new())
+            ResourceContext context, Action onLoaded, CancellationToken token = new())
         {
             var tasks = fontResources.Values.Select(async resource =>
-                (resource, resourceId: await LoadResourceAsync(resource, context, token)));
+            {
+                var resourceId = await LoadResourceAsync(resource, context, token);
+                onLoaded?.Invoke();
+                return (resource, resourceId);
+            });
             var results = await UniTask.WhenAll(tasks);
 
             foreach (var (fontResource, resourceId) in results)
@@ -330,10 +367,14 @@ namespace BH.Core.Services
         }
 
         private async UniTask LoadAudiosAsync(Dictionary<AudioResourceId, AudioResource> audioResources,
-            ResourceContext context, CancellationToken token = new())
+            ResourceContext context, Action onLoaded, CancellationToken token = new())
         {
             var tasks = audioResources.Values.Select(async resource =>
-                (resource, resourceId: await LoadResourceAsync(resource, context, token)));
+            {
+                var resourceId = await LoadResourceAsync(resource, context, token);
+                onLoaded?.Invoke();
+                return (resource, resourceId);
+            });
             var results = await UniTask.WhenAll(tasks);
 
             foreach (var (audioResource, resourceId) in results)

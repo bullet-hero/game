@@ -51,6 +51,7 @@ namespace BH.Core.Services
         // simply is not there.
         private readonly GeneralSettings _generalSettings;
 
+
         private int Timeout => _generalSettings == null
             ? DefaultTimeout
             : Mathf.Max(1, Mathf.RoundToInt(_generalSettings.ResourceWebTimeout));
@@ -456,6 +457,18 @@ namespace BH.Core.Services
         {
             var serializer = _serializationService.GetDataSerializer(format);
 
+            // WATCHING THIS READ WAS TRIED AND WITHDRAWN, and the note is here so it is not tried
+            // again the same way. A `ReadObserver` was handed to the SDK's serializer and a
+            // `JsonTextReader` subclass called it once per token, to make a 15-second parse
+            // cancellable and give it an honest percentage. Levels of a megabyte or more then
+            // deserialized to an EMPTY level - every collection default-constructed - while smaller
+            // ones were fine, so nothing in the test suite saw it: the SDK's own serialization
+            // tests call the serializer directly and never pass an observer.
+            //
+            // What it cost is worth stating: the empty level was written into the level cache,
+            // which made a broken parse survive restarts and look like the cache's fault. Anything
+            // that changes how a level is READ has to be locked by a test that compares the result
+            // against the same read WITHOUT the change - see docs/issues/LOADING_HISTORY.md §9.
             return await UniTask.RunOnThreadPool(() =>
             {
                 lock (SerializerGate)

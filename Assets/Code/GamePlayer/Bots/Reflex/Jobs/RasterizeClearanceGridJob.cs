@@ -34,7 +34,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
     // THE GATE IS A DEBUGGING SWITCH, AND THESE JOBS OBEY IT LIKE EVERY OTHER ONE. Exempting them was
     // tried and reverted: the number it produced was right and the shape was wrong. `BH_USE_BURST` is
-    // renamed out in ProjectSettings because Burst-compiled code is what a debugger cannot step into -
+    // absent from Player Settings because Burst-compiled code is what a debugger cannot step into -
     // NOT for the VFX bug that BuildInstancesJob's TODO blamed for years, which is fixed - so a job
     // that ignores the define is a job the author cannot step into on the day they need to.
     //

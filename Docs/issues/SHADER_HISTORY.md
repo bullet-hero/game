@@ -130,11 +130,14 @@ Absolute fps is not comparable - different scenes, theirs 3D. Only the shape of 
 
 ## The plan for the next session
 
-**Burst is deliberately off and is not on this list.** `BH_USE_BURST_` in `ProjectSettings.asset`
-carries a trailing underscore, so 25 files - the whole build chain plus
-`RenderShapeInstancesChunkJob` - run unburst-compiled. That is a known, chosen state (the VFX bug in
-`EffectMath.SetEffect`), and it is worth remembering that `VContainerUpdate` 4.32 ms and
-`PresentationSystemGroup` 3.67 ms are what it currently costs.
+**Burst is deliberately off in the Editor and is not on this list.** `BH_USE_BURST` is not defined
+in Player Settings, so 25 files - the whole build chain plus `RenderShapeInstancesChunkJob` - run
+unburst-compiled in the Editor and in Play mode. That is a known, chosen state, and it is worth
+remembering that `VContainerUpdate` 4.32 ms and `PresentationSystemGroup` 3.67 ms are what it
+currently costs. (Two corrections since this was written: the VFX bug in `EffectMath.SetEffect` that
+was once given as the reason is fixed, and the reason is debugging; and the symbol used to be a
+`BH_USE_BURST_` rename in `ProjectSettings.asset` that also left it off in SHIPPED builds - the
+`*_Release` Build Profiles define it now, so a shipped build really is Bursted.)
 
 In descending order of payoff per unit of work:
 

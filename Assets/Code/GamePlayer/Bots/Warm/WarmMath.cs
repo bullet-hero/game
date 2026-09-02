@@ -341,13 +341,21 @@ namespace BH.GamePlayer.Bots.Warm
                 ? 0
                 : (int)math.floor(invulnerabilityTime / slotSeconds);
 
+        // STRICTLY PAST THE COOLDOWN, WHICH IS WHY THIS IS floor + 1 RATHER THAN ceil. The two agree
+        // everywhere except where the cooldown divides the slot exactly, and there ceil lands ON it -
+        // which used to be enough and no longer is: a dash now also waits for a frame to have been
+        // SAMPLED while touchable since the last one (AvatarMovement.ExposedSinceDash), so the
+        // earliest legal dash is one verified frame past the cooldown rather than on it. A plan that
+        // asked for the exact boundary would have that dash swallowed by the verifier, and a route
+        // that assumed a dash it does not get walks into what it meant to cross. This pass may only
+        // ever under-claim.
+
         /// <summary> How many slots must pass before another dash is taken rather than swallowed.
-        /// Rounded UP - a route that assumed a dash it does not get walks into what it meant to
-        /// cross. </summary>
+        /// Rounded UP, and past an exact boundary rather than onto it. </summary>
         public static int CooldownSlots(float cooldown, float slotSeconds)
             => slotSeconds <= 0f
                 ? int.MaxValue
-                : (int)math.ceil(math.max(cooldown, 0f) / slotSeconds);
+                : (int)math.floor(math.max(cooldown, 0f) / slotSeconds) + 1;
 
         #endregion
 

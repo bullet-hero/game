@@ -28,8 +28,9 @@ using FrameUtils = BH.Shared.Utils.FrameUtils;
 namespace BH.GamePlayer.Jobs
 {
     // THE VFX BUG THIS USED TO BLAME IS FIXED, and the TODO saying otherwise outlived it by long
-    // enough to mislead: `BH_USE_BURST` is renamed out in ProjectSettings for DEBUGGING - compiled
-    // code is what a debugger cannot step into - and a shipped build has it ON.
+    // enough to mislead: `BH_USE_BURST` is absent from Player Settings for DEBUGGING - compiled
+    // code is what a debugger cannot step into - and a shipped build has it ON, defined by the
+    // `*_Release` Build Profile that produces it.
     //
     // Worth knowing before quoting any cost measured with it off, because the gap is not small: the
     // bot's rasterizer, on the same tick and the same work, costs 22 ms managed and 0.6 ms compiled.

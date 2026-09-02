@@ -2,50 +2,22 @@ using System.Collections.Generic;
 using System.Text;
 using BH.Services.Shared.Build;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace BH.Services.Editor.Build
 {
-    // The Editor's half of the spec system: what the BUILD does automatically
-    // (BuildSpecSceneProcessor), a human has to be able to do on purpose while working. Play mode
-    // runs whatever `RootScope` points at, so an author testing the Google Play build's link set
-    // needs one command to point it there - and one report answering "which spec does my current
-    // target even use", which is otherwise three questions spread across the profile, the player
-    // settings and the asset folder.
+    // The Editor's REPORT on the spec system. It used to carry a second command,
+    // `Assign Active Build Spec`, which wrote the matching spec into the open scene so Play mode
+    // would use it - and that was the wrong shape twice over: it had to be remembered, and its
+    // answer outlived the question, travelling to every other machine as a scene diff.
+    // `BuildSpecEditorResolver` answers it continuously now, from the active build target, and
+    // writes nothing. What is left here is the question a human still asks on purpose: "which spec
+    // does my current target even use, and are its symbols set" - otherwise three questions spread
+    // across the profile, the player settings and the asset folder.
 
-    /// <summary> Editor commands for the per-build spec assets. </summary>
+    /// <summary> Editor report on the per-build spec assets. </summary>
     public static class BuildSpecTools
     {
-        [MenuItem("Tools/Build/Assign Active Build Spec")]
-        public static void AssignActive()
-        {
-            var target = EditorUserBuildSettings.activeBuildTarget;
-            var platform = BuildSpecCatalog.ResolvePlatform(target);
-            var channel = BuildSpecCatalog.ResolveChannel(target);
-
-            var matching = BuildSpecCatalog.FindMatching(platform, channel);
-            if (matching.Count != 1)
-            {
-                Debug.LogError($"[Build] {matching.Count} BuildSpecs match {platform}/{channel} - exactly one must. " +
-                               $"Expected '{BuildSpecCatalog.SpecAssetName(platform, channel)}'.");
-                return;
-            }
-
-            var scene = EditorSceneManager.GetActiveScene();
-            var scope = BuildSpecSceneProcessor.FindScope(scene);
-            if (scope == null)
-            {
-                Debug.LogError($"[Build] The open scene ('{scene.name}') holds no RootScope to assign into.");
-                return;
-            }
-
-            BuildSpecSceneProcessor.Assign(scope, matching[0]);
-            EditorUtility.SetDirty(scope);
-            EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log($"[Build] {scene.name} now points at '{matching[0].name}' for {platform}/{channel}. Save the scene to keep it.");
-        }
-
         // Reports and never repairs, the same call every audit in this project makes: a duplicate
         // pair is two authors' intent and a missing one may be a build nobody makes yet.
         [MenuItem("Tools/Build/Audit Build Specs")]
@@ -65,6 +37,7 @@ namespace BH.Services.Editor.Build
                     list = new List<BuildSpec>();
                     byPair.Add(pair, list);
                 }
+
                 list.Add(spec);
 
                 body.AppendLine($"  {spec.name} - {pair}, {spec.CommunityLinks.Length} links, " +
@@ -92,6 +65,12 @@ namespace BH.Services.Editor.Build
             var present = BuildSpecCatalog.Symbols(target);
             foreach (var symbol in BuildSpecCatalog.ExpectedSymbols(platform, channel))
                 body.AppendLine($"  {symbol} - {(present.Contains(symbol) ? "set" : "MISSING")}");
+
+            // What Play mode will actually use, which is the question the deleted Assign command
+            // used to answer by writing into the scene. It can differ from the line above by
+            // falling back to the default pair, and that is exactly the case worth seeing.
+            var resolved = BuildSpecEditorResolver.Resolve();
+            body.AppendLine($"Play mode resolves to '{(resolved == null ? "none" : resolved.name)}'.");
 
             Debug.Log(body.ToString());
         }

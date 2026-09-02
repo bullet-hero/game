@@ -1,0 +1,172 @@
+using System.Collections.Generic;
+using BH.Services.Editor.Build;
+using BH.Services.Shared.Build;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Build.Profile;
+
+namespace BH.Services.Shared.Tests
+{
+    // These CALL the generator rather than restating its rules, the same shape LocalizationTableTests
+    // takes against the localization audits. A test that rebuilt the expected define list by hand
+    // would pass while the generator wrote something else, which is the one failure worth catching:
+    // the symbols are invisible until a store build ships with the wrong branch compiled in.
+    //
+    // They assert on the ASSETS ON DISK, not on what a fresh Generate would produce - the assets are
+    // what a build actually uses, and the whole point is to notice when someone edits one by hand or
+    // adds a spec without regenerating.
+    //
+    // A platform whose Editor module is not installed is skipped, because its profiles cannot exist
+    // on this machine. That is a real hole in the coverage and it is the honest one: the alternative
+    // is a suite that fails on every machine without every module installed.
+
+    /// <summary> The generated Build Profiles still match the spec assets they came from. </summary>
+    public class BuildProfileAuditTests
+    {
+        private BuildProfileGeneratorScriptable _settings;
+        private List<BuildSpec> _specs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var guids = AssetDatabase.FindAssets("t:" + nameof(BuildProfileGeneratorScriptable));
+            Assert.That(guids.Length, Is.EqualTo(1),
+                "Exactly one BuildProfileGeneratorScriptable must exist - it is what every profile is generated from.");
+
+            _settings = AssetDatabase.LoadAssetAtPath<BuildProfileGeneratorScriptable>(
+                AssetDatabase.GUIDToAssetPath(guids[0]));
+            _specs = BuildSpecCatalog.FindAll();
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void EveryPair_HasBothProfiles()
+        {
+            foreach (var spec in _specs)
+            foreach (var variant in Variants(spec))
+                Assert.That(Load(spec, variant), Is.Not.Null,
+                    $"'{Name(spec, variant)}' is missing - regenerate from {nameof(BuildProfileGeneratorScriptable)}.");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void EveryProfile_CarriesExactlyTheDefinesItsPairRequires()
+        {
+            foreach (var spec in _specs)
+            foreach (var variant in Variants(spec))
+            {
+                var profile = Load(spec, variant);
+                if (profile == null) continue; // EveryPair_HasBothProfiles reports this one.
+
+                var expected = BuildProfileGenerator.Defines(_settings, spec.Platform, spec.Channel, variant);
+                Assert.That(profile.scriptingDefines, Is.EquivalentTo(expected),
+                    $"'{Name(spec, variant)}' carries the wrong scripting defines.");
+            }
+        }
+
+        // Its own test, because it fails INVISIBLY: the defines are all present in the asset and the
+        // Build Profiles window shows them, but Unity ignores the list, so the build compiles with
+        // Player Settings' symbols alone and no BH_BUILD_* at all.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void EveryProfile_HasItsScriptingDefinesFlagSet()
+        {
+            foreach (var spec in _specs)
+            foreach (var variant in Variants(spec))
+            {
+                var profile = Load(spec, variant);
+                if (profile == null) continue;
+
+                var flag = new SerializedObject(profile).FindProperty("m_HasScriptingDefines");
+                Assert.That(flag, Is.Not.Null, $"'{Name(spec, variant)}' has no m_HasScriptingDefines.");
+                Assert.That(flag.boolValue, Is.True,
+                    $"'{Name(spec, variant)}' would have its scripting defines ignored.");
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void ReleaseShipsBurst_AndDebugDoesNot()
+        {
+            foreach (var spec in _specs)
+            {
+                if (!BuildProfileGenerator.IsPlatformAvailable(spec.Platform)) continue;
+
+                var release = Load(spec, BuildProfileVariant.Release);
+                var debug = Load(spec, BuildProfileVariant.Debug);
+                if (release == null || debug == null) continue;
+
+                Assert.That(release.scriptingDefines, Contains.Item(_settings.BurstDefine),
+                    $"'{release.name}' ships without Burst.");
+                Assert.That(debug.scriptingDefines, Does.Not.Contain(_settings.BurstDefine),
+                    $"'{debug.name}' has Burst on, which is what makes a job impossible to step into.");
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void OnlyDebugProfiles_AreDevelopmentBuilds()
+        {
+            foreach (var spec in _specs)
+            foreach (var variant in Variants(spec))
+            {
+                var profile = Load(spec, variant);
+                if (profile == null) continue;
+
+                var development = new SerializedObject(profile)
+                    .FindProperty("m_PlatformBuildProfile.m_Development");
+                Assert.That(development, Is.Not.Null,
+                    $"'{Name(spec, variant)}' has no platform settings object.");
+                Assert.That(development.boolValue, Is.EqualTo(variant == BuildProfileVariant.Debug),
+                    $"'{Name(spec, variant)}' has the wrong Development Build flag.");
+            }
+        }
+
+        // A stray is a profile nothing generates and nothing maintains, so its symbols drift out of
+        // date silently and it is exactly as buildable as the real ones.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void NoProfileIsClaimedByNoSpec()
+        {
+            var expected = new HashSet<string>();
+            foreach (var spec in _specs)
+            foreach (var variant in Variants(spec))
+                expected.Add(Name(spec, variant));
+
+            foreach (var profile in BuildProfile.GetAllBuildProfiles())
+            {
+                if (profile == null) continue;
+                Assert.That(expected, Contains.Item(profile.name),
+                    $"'{profile.name}' ({AssetDatabase.GetAssetPath(profile)}) belongs to no BuildSpec.");
+            }
+        }
+
+        private static IEnumerable<BuildProfileVariant> Variants(BuildSpec spec)
+        {
+            if (spec.Platform == GamePlatform.Undefined) yield break;
+            if (!BuildProfileGenerator.IsPlatformAvailable(spec.Platform)) yield break;
+
+            yield return BuildProfileVariant.Release;
+            yield return BuildProfileVariant.Debug;
+        }
+
+        private static string Name(BuildSpec spec, BuildProfileVariant variant)
+            => BuildProfileGenerator.ProfileName(spec.Platform, spec.Channel, variant);
+
+        private static BuildProfile Load(BuildSpec spec, BuildProfileVariant variant)
+            => AssetDatabase.LoadAssetAtPath<BuildProfile>(
+                BuildProfileGenerator.ProfileFolder + "/" + Name(spec, variant) + ".asset");
+    }
+}

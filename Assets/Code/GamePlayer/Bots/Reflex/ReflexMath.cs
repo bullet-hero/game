@@ -255,9 +255,15 @@ namespace BH.GamePlayer.Bots.Reflex
         // sampled at all. A bound this large is the grid saying it cannot answer the question, and the
         // answer to that is resolution, not timidity.
         //
-        // So it ships OFF (`ReflexBotSettings.SamplingMarginRadii` = 0) and stays as a lever for the day the
-        // grid is fine enough for it to mean something. At 64x36 over the same camera a cell is 1.67
-        // units and the honest bound is under three avatars; that is where this starts being useful.
+        // IT SHIPS ON, AT 12 RADII, WHICH THIS PARAGRAPH SAID IT DID NOT for long enough to be worth
+        // saying twice. `ReflexBotSettings.asset` carries `_samplingMarginRadii: 12`, and 12 avatar
+        // radii is 2.4 world units against a half-diagonal of 2.36 on weathergirl - so the cap is
+        // above the bound and the whole margin applies, which is the configuration the measurement
+        // above calls blindness. Docs/Bots/REFLEX_BOT.md lists it as shipped and names it as one half
+        // of the pair in "the conservatisms add up"; only this comment disagreed, and an asset
+        // outranks a comment. WHICH OF THE TWO IS RIGHT IS NOT SETTLED HERE: every number the
+        // measurement above rests on was taken while the lookahead ring was mis-indexed (see
+        // ReflexLookahead.RefreshSlotMaps), so it is a re-measurement rather than a value to restore.
 
         /// <summary> How far the sampled field can be wrong in world units - half a cell's diagonal,
         /// clamped to <paramref name="cap"/>. A cap of 0 disables it. </summary>

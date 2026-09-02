@@ -190,7 +190,7 @@ instead of `source.time`, and `isRealtime = false` lets the engine render ahead.
 **Rejected on maturity.** `GeneratorInstance.Process`, `.Update` and `.Configure` are already
 `[Obsolete]` in the release that introduced them ("use `RealtimeContext.Process` instead"), which is
 the same signal that kept DSPGraph out. Two project-specific facts weigh with it: `BH_USE_BURST` is
-deliberately renamed off in `ProjectSettings` for debugging, so the Burst advantage is absent in
+deliberately kept out of Player Settings for debugging, so the Burst advantage is absent in
 exactly the configuration the work happens in; and it is unverified whether an `AudioSource` driven
 by a generator still routes through `outputAudioMixerGroup`, which the 11 effects depend on
 absolutely.

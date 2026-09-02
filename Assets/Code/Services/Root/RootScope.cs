@@ -151,6 +151,17 @@ namespace BH.Services.Root
 
         protected override void Configure(IContainerBuilder builder)
         {
+            // RESOLVED ONCE AND USED TWICE, and the two uses are the reason it is a local. The spec
+            // reaches the game by two different roads - BuildSpecService, and the level source list
+            // built below - and only the first goes through a service. Resolving inside the service
+            // alone would leave the sources reading whichever spec the scene happened to carry, which
+            // is a divergence nothing on screen could explain.
+            //
+            // In a player this IS `_buildSpec`, rewritten on the temporary scene copy by
+            // BuildSpecSceneProcessor; in the Editor it is whichever spec the active build target
+            // selects. See BuildSpecResolver.
+            var buildSpec = BuildSpecResolver.Resolve(_buildSpec);
+
             // Registered first and eagerly (IInitializable) so its exception hooks are wired
             // before anything else in this container gets a chance to initialize/start and throw.
             builder.Register<ErrorReportService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
@@ -182,6 +193,10 @@ namespace BH.Services.Root
             builder.Register<BusyGateService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             builder.Register<FileLoaderService>(Lifetime.Singleton).AsSelf();
+
+            // `LevelCacheService` is deliberately NOT registered - it is dead code awaiting removal,
+            // see its own header and docs/issues/ROSLYN_PLAN.md. Registering it is the one line that
+            // would bring the whole level cache back to life, so it is called out rather than absent.
             builder.Register<LevelLoaderService>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeObjectIdPool>(Lifetime.Singleton).AsSelf();
             builder.Register<InframeEffectIdPool>(Lifetime.Singleton).AsSelf();
@@ -190,7 +205,7 @@ namespace BH.Services.Root
             builder.Register<RegistryManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<GameResourceMetaRegistry>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalizationService>(Lifetime.Singleton).AsSelf();
-            builder.Register<BuildSpecService>(Lifetime.Singleton).WithParameter(_buildSpec).AsSelf();
+            builder.Register<BuildSpecService>(Lifetime.Singleton).WithParameter(buildSpec).AsSelf();
 
             var gameData = new GameData();
 
@@ -254,7 +269,7 @@ namespace BH.Services.Root
             // costs nothing; the one source that needs the player's fetch timeout takes it from the
             // settings object this scope already holds.
             builder.RegisterInstance<IReadOnlyList<ILevelSource>>(
-                BuildLevelSources(gameData.Settings.General));
+                BuildLevelSources(gameData.Settings.General, buildSpec));
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
@@ -337,7 +352,7 @@ namespace BH.Services.Root
         // rather than dropped silently or thrown on: an unimplemented kind is a spec authored
         // ahead of the code, which is a legitimate state to be in during development, and a
         // build that refused to boot over it would be worse than one that lists fewer levels.
-        private List<ILevelSource> BuildLevelSources(GeneralSettings generalSettings)
+        private static List<ILevelSource> BuildLevelSources(GeneralSettings generalSettings, BuildSpec spec)
         {
             var sources = new List<ILevelSource> { LevelsExplorer.CreateLocalSource() };
 
@@ -347,9 +362,9 @@ namespace BH.Services.Root
             // catalogue rather than as a fault, and the browser hides the chips at one source.
             sources.Add(new StreamingAssetsLevelSource(generalSettings));
 
-            if (_buildSpec == null) return sources;
+            if (spec == null) return sources;
 
-            foreach (var asset in _buildSpec.LevelSources)
+            foreach (var asset in spec.LevelSources)
             {
                 if (asset == null) continue;
 
@@ -377,6 +392,7 @@ namespace BH.Services.Root
 
             return sources;
         }
+
         private static void ConfigureSharedUI(IContainerBuilder builder, VisualElement root)
         {
             // App-wide now that the panel is: the screen it answers for is state it is told about

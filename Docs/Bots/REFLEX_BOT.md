@@ -30,7 +30,10 @@ Assets/Code/Services/GameEditor/Services/ReflexDebugOverlayService.cs   (+ Refle
 ```
 
 Tests: `GamePlayer.Tests`' `ReflexMathTests`, `ReflexSteeringTests`, `ReflexRingKeyTests`,
-`ReflexProfileTests`, `ClearanceGridTests`, `RouteClearanceGridTests`.
+`ReflexProfileTests`, `ClearanceGridTests`, `RouteClearanceGridTests`, `ReflexRingRollTests`.
+The last one is the only one that drives the LOOKAHEAD rather than a job or a formula, and it asks
+the single question the ring exists to answer: a window that has rolled onto a frame sees exactly
+what a window freshly anchored on it sees.
 
 Nothing in the simulation core references any of it, and `LevelPlayer.Simulate` did not gain a line.
 That separability is a requirement: the editor simulates while paused, so a lookahead folded into
@@ -95,7 +98,7 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `ComfortRadii` | 9 | clearance that counts as "enough", in avatar radii — 3.6 world units, the field's saturation point |
 | `SamplingMarginRadii` | 12 | inflates the avatar by half a cell diagonal (3.94 units), so a cell centre's value is honest about the cell |
 | `ProbeDirections` | **0** | the exact narrowphase pass is OFF |
-| `AlarmRadius` | **0** | the "something is coming" check asks only the avatar's own cell |
+| `AlarmRadius` | 1 | the "something is coming" check asks the avatar's cell and the eight around it |
 | `MinReachCells` / `MinHoldCells` | **0** / **0** | no floor under the candidate filter or the hysteresis radius |
 | `ErodeCells` | 1 | a candidate is only comfortable if its neighbourhood is |
 | `SwitchMargin` | 0.1 | how much better a challenger must be before the target changes |
@@ -179,10 +182,36 @@ shape most of the rules below share.
   smoothing double as a brake.
 - **Anchors on the ring are exact.** The ring rolls by whole slots and a stride change invalidates
   it, which is what stops a window silently mixing two cadences.
+- **A slot's cell base, its camera map and its decay slack are answers about THIS tick, so the whole
+  table is rebuilt every tick** (`ReflexLookahead.RefreshSlotMaps`). All three move under a slot that
+  did not: rolling changes which physical grid a logical slot names, the head camera it is mapped
+  from moves every frame on any scroller, and a slot the ring rolled onto is nearer in time than it
+  was. Written once per slot as the slot was built — which is what it used to do — the ring is only
+  correct on the tick it filled, and the failure is invisible: the head slot comes off the live frame
+  and stays exact, so the bot goes on dodging what is on screen while its future is noise. That is
+  the most expensive bug this bot has had, and it is what §5's warning is about.
 
 ---
 
 ## 5. Verified negatives — do not re-open these without new evidence
+
+> **Every number in this section and in §7 was measured against a MIS-INDEXED RING, and none of them
+> stands until it is taken again.** `ReflexLookahead` wrote each slot's cell base, its affine map
+> into the head camera and its decay slack once, as the slot was BUILT — and once the ring is full,
+> the only slots it ever rewrites are the head and the tail. Every interior slot therefore kept the
+> base, the map and the slack of the tick it was created on, while `_head` rotated one place per
+> roll underneath it: the window read a rotating permutation of its own grids, through camera
+> transforms belonging to an earlier second, and only came back into phase once every `RingSlots`
+> rolls (about 1.5 s). Slot 0 was always right — it is re-rasterized from the LIVE frame every tick
+> — so the bot saw the present exactly and the future as noise, which is the shape of a bot that
+> dodges what is on screen and walks into what is not. Fixed in `ReflexLookahead.RefreshSlotMaps`,
+> which rebuilds the whole table every tick; `GamePlayer.Tests`' `ReflexRingRollTests` is what fails
+> if a slot ever keeps any of it again.
+>
+> **Read the three negatives below in that light** — each of them concludes that a change which
+> should have improved the horizon did nothing, which is exactly what a scrambled horizon produces,
+> and one of them says so in its own words ("nothing that responds like that is responding to the
+> parameter"). They are OPEN QUESTIONS again, not settled ones.
 
 - **A finer grid sees much more and prevents nothing. Refuted twice.** 32×18 → 64×36: cell size fell
   from 13.9 to ~7.0 avatar radii, ticks with negative clearance roughly halved on both levels, and a
@@ -244,6 +273,12 @@ shape most of the rules below share.
 ---
 
 ## 7. Where it stands
+
+> **These numbers pre-date the ring fix in §5 and are a BASELINE to beat, not a current result.**
+> They were produced by a bot whose window past slot 0 was a rotating permutation of its own grids.
+> The whole table has to be re-run before anything is concluded from a comparison against it, and
+> the verdict split below has to be re-read too: `NOWHERE TO GO` and `IT KNEW` are both read off the
+> collapsed field, which is the thing that was wrong.
 
 `BotCorpusTests`, shipped settings, Burst off:
 

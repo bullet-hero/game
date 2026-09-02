@@ -4679,3 +4679,6 @@ Comma-separated. Keep them short and general: a genre, a mood, a mechanic. A tag
 "level_resources_texture-report-alpha-dropped",27613922197495835,"","alpha dropped","","альфа снята",""
 "op_level_texture_resource_alpha",27613922197495836,"","Change Texture Alpha","","Смена альфы картинки",""
 "op_level_texture_resource_wrap",27613922197495837,"","Change Texture Wrapping","","Смена поведения за краями картинки",""
+"editor_unsaved-changes_title-play",27641805985013760,"","The open level has unsaved changes - playing it saves them first, because coming back to the editor re-reads the level from disk","","В открытом уровне есть несохранённые изменения - запуск сохранит их, потому что возврат в редактор перечитывает уровень с диска",""
+"editor_unsaved-changes_save-play",27641806026956800,"","Save and play","","Сохранить и играть",""
+"editor_level_load-cancelled",27647423802236928,"","Loading the level was cancelled - no level is open","","Загрузка уровня отменена - ни один уровень не открыт",""

@@ -50,6 +50,9 @@ namespace BH.Services.GameEditor.Views
     // off the same panel/tab state - see that class for the full rationale.
     public class EditorView : ViewParent, ITickable
     {
+        /// <summary> Marks <c>save</c> while there are unsaved edits. See EditorStyle.uss. </summary>
+        private const string SaveDirtyClass = "save--dirty";
+
         private readonly GameData _gameData;
         private readonly PlayerService _playerService;
         private readonly PlayData _playData;
@@ -72,6 +75,7 @@ namespace BH.Services.GameEditor.Views
         private readonly ContextMenuView _contextMenuView;
         private readonly InteropReportView _interopReportView;
         private readonly DangerousActionView _dangerousActionView;
+        private readonly LevelDirtyService _dirty;
         private readonly SelectionSummaryService _selectionSummary;
         private readonly PingSelectionService _pingSelection;
         private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
@@ -190,11 +194,13 @@ namespace BH.Services.GameEditor.Views
             PingSelectionService pingSelection,
             EditorCommandRegistry commands, SearchPaletteView searchPaletteView,
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
-            DangerousActionView dangerousActionView, BusyGateService busy,
+            DangerousActionView dangerousActionView, UnsavedChangesView unsavedChangesView,
+            LevelDirtyService dirty, BusyGateService busy,
             EditorReadOnlyService readOnly, VisualElement root) : base(root)
         {
             _interopReportView = interopReportView;
             _dangerousActionView = dangerousActionView;
+            _dirty = dirty;
             _commands = commands;
             _searchPaletteView = searchPaletteView;
             _deleteSelection = deleteSelection;
@@ -331,6 +337,12 @@ namespace BH.Services.GameEditor.Views
             AddChild(_interopReportView);
             AddChild(_dangerousActionView);
 
+            // Not held as a field - this view never opens it. `UnsavedChangesGuard` does, on behalf
+            // of seven operations spread across all three screens; the AddChild is only what runs
+            // its Initialize. It is adopted here rather than by `EditorSettingsView`, which used to
+            // own it, because its element moved up to `EditorRoot.uxml` to be reachable at all.
+            AddChild(unsavedChangesView);
+
             _disposables = new CompositeDisposable(32);
         }
 
@@ -345,6 +357,12 @@ namespace BH.Services.GameEditor.Views
             _undo.SubscribeCallback<ClickEvent>(OnUndoClicked).AddTo(_disposables);
             _redo.SubscribeCallback<ClickEvent>(OnRedoClicked).AddTo(_disposables);
             _save.SubscribeCallback<ClickEvent>(OnSaveClicked).AddTo(_disposables);
+
+            // PUSHED, AND ALSO READ BACK ON BUILD. The service is app-lived and this view is not, so
+            // a screen rebuilt while the level is dirty would otherwise come up saying it is clean
+            // until the next edit - the same reason LoadingScreenView reads its state back.
+            _dirty.Changed.Subscribe(ApplyDirty).AddTo(_disposables);
+            ApplyDirty(_dirty.IsDirty);
 
             _saveBusy.Register().AddTo(_disposables);
             _copy.SubscribeCallback<ClickEvent>(OnCopyClicked).AddTo(_disposables);
@@ -612,8 +630,10 @@ namespace BH.Services.GameEditor.Views
         private async void OnSaveClicked(ClickEvent evt)
         {
             await _editorService.Save();
-            _operationBuffer.ResetDirty();
         }
+
+        /// <summary> Marks the save button while the level carries edits the file does not. </summary>
+        private void ApplyDirty(bool dirty) => _save.EnableInClassList(SaveDirtyClass, dirty);
 
         private void OnCopyClicked(ClickEvent evt) => _clipboard.Copy();
         private void OnPasteClicked(ClickEvent evt) => _clipboard.Paste();

@@ -5,9 +5,15 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // "ARE THERE EDITS THE FILE ON DISK DOES NOT HAVE", answered in one place. Two screens ask it -
-    // the level browser and the create-level screen, both of which are about to throw the open level
-    // away - and the answer has to be the same on both, or one of them silently loses work.
+    // "ARE THERE EDITS THE FILE ON DISK DOES NOT HAVE", answered in one place. SEVEN operations ask
+    // it through `UnsavedChangesGuard` - opening a level, creating one, restoring a backup, copying
+    // the level and opening the copy, rewriting it in another format, setting a password, leaving for
+    // the menu, and playing it - and the answer has to be the same for all of them, or which button
+    // the author happened to press would decide whether their work survived.
+    //
+    // The eighth consumer is the toolbar's own save button, which wears the answer (`EditorView`'s
+    // `save--dirty`). That is the only thing here that is not a question about losing work: it is
+    // what stops the modal from being the first time the author hears there is anything to lose.
     //
     // The signal is `OperationBuffer.BufferUpdated`, cleared by `EditorService.LevelOpened` and
     // `LevelSaved`, which is exactly what `AutosaveService` already does with its own flag. The two

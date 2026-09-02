@@ -57,6 +57,66 @@ namespace BH.Core
         // of AddLevel is an edit-time rebuild that has no launch to speak of, hence the default.
         public void AddLevel(Level srcLevel, ref LevelState levelState, int seedOverride = LevelRules.NullSeed)
         {
+            var job = BeginAddLevel(srcLevel, ref levelState, seedOverride);
+            while (StepAddLevel(job, ref levelState, NoBudget))
+            {
+            }
+        }
+
+        // THE STEPPED FORM IS THE ONLY FORM, and `AddLevel` above is one call of it with the budget
+        // switched off - which is the whole reason this is safe to have. Two implementations of a
+        // build this size would be two things to keep in step, and the one that runs in the editor's
+        // rebuild path is not the one a player would exercise. With `NoBudget` the object sweep runs
+        // to the end on the first step, so the sequence of calls is exactly what it was before this
+        // existed; `Core.Tests`' `LevelBuildJobTests` pins that.
+        //
+        // WHY IT IS STEPPED AT ALL: `Building` is the one stage of a load that is synchronous main
+        // thread work, so for as long as it is one call there is nothing to cancel and nothing to
+        // report - and on a heavy level it is a visible freeze rather than a wait. Yielding between
+        // batches is the same shape `WarmBotDriver` uses for the bake and `OperationHistoryJumpService`
+        // uses for a history walk, for the same mechanical reason: `ref LevelState` cannot cross an
+        // `await`, so the driver lives where `GameData` does and calls back in once per frame.
+
+        /// <summary> A build in progress. Held by the driver between frames. </summary>
+        public sealed class LevelBuildJob
+        {
+            internal readonly Level Level;
+            internal readonly int Framerate;
+            internal readonly Dictionary<ObjectId, FrameSpan> ResolveCache;
+            internal readonly IEnumerator<RectObject> Objects;
+            internal readonly int Total;
+
+            internal int Built;
+            internal bool Finished;
+
+            internal LevelBuildJob(Level level, int framerate)
+            {
+                Level = level;
+                Framerate = framerate;
+                Total = level.Game.Objects.Count;
+
+                // One cache for the whole sweep: resolving a span walks up the parent chain, and
+                // every parent is reached before its own children this way, so the walk stays one
+                // pass overall however the dictionary happens to be ordered.
+                ResolveCache = new Dictionary<ObjectId, FrameSpan>(Total);
+                Objects = level.Game.Objects.Values.GetEnumerator();
+            }
+
+            /// <summary> How much of the object sweep is done, in [0, 1]. </summary>
+            public float Progress => Total <= 0 ? 1f : (float)Built / Total;
+        }
+
+        /// <summary> Budget meaning "run the whole sweep in one step". </summary>
+        public const double NoBudget = double.MaxValue;
+
+        // The prologue is not batched: every piece of it is one collection of level-global events or
+        // resources, none is the size an object sweep is, and splitting them would put a resume
+        // point in the middle of writes that describe one thing.
+
+        /// <summary> Adds everything but the objects, and returns the job that adds those. </summary>
+        public LevelBuildJob BeginAddLevel(Level srcLevel, ref LevelState levelState,
+            int seedOverride = LevelRules.NullSeed)
+        {
             var framerate = srcLevel.Settings.Framerate;
             var textureRegistry = _registryManager.Textures;
 
@@ -70,9 +130,45 @@ namespace BH.Core
             levelState.EffectInstances.AddUserDefined(srcLevel.Resources, textureRegistry, levelState.Curves,
                 framerate);
 
-            AddObjects(srcLevel, ref levelState, framerate);
-            AddAudio(srcLevel, ref levelState, framerate);
-            AddCompositeShapes(srcLevel, ref levelState.CompositeShapes);
+            return new LevelBuildJob(srcLevel, framerate);
+        }
+
+        // The budget is checked AFTER an object rather than before one, so every step makes progress
+        // however small the budget is - a step that could add nothing would spin the driver forever
+        // on a frame that is already over budget when it starts.
+
+        /// <summary> Adds objects until the budget runs out. False once the level is fully built -
+        /// the interval-tree rebuild, the audio and the composite shapes all happen on that last
+        /// call, in the order they always did. </summary>
+        public bool StepAddLevel(LevelBuildJob job, ref LevelState levelState, double budgetMs)
+        {
+            if (job == null || job.Finished) return false;
+
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+
+            while (job.Objects.MoveNext())
+            {
+                AddObject(job.Objects.Current, job.Level.Game, ref levelState, job.Framerate,
+                    job.ResolveCache);
+                job.Built++;
+
+                if (clock.Elapsed.TotalMilliseconds >= budgetMs) return true;
+            }
+
+            job.Finished = true;
+
+            // Placed PrefabObject instances are already fully materialized, permanent objects living
+            // directly in srcLevel.Game.Objects (see BH.Core.Services.PrefabMaterializer) - there is
+            // nothing prefab-specific left to resolve at load time.
+            //
+            // Rebuilt ONCE, after the whole sweep, exactly as it was: NativeQuickIntervalTree.Build
+            // is O(n log n) over everything it holds, so rebuilding per batch would pay that per
+            // batch instead of per level.
+            levelState.Ids.RebuildObjects();
+
+            AddAudio(job.Level, ref levelState, job.Framerate);
+            AddCompositeShapes(job.Level, ref levelState.CompositeShapes);
+            return false;
         }
 
         public void RemoveLevel(Level srcLevel, ref LevelState levelState)
@@ -293,22 +389,6 @@ namespace BH.Core
         }
 
         // Private
-
-        private void AddObjects(Level srcLevel, ref LevelState levelState, int framerate)
-        {
-            // Placed PrefabObject instances are already fully materialized, permanent objects
-            // living directly in srcLevel.Game.Objects (see BH.Core.Services.PrefabMaterializer) -
-            // there is nothing prefab-specific left to resolve at load time.
-            //
-            // One cache for the whole sweep: resolving a span walks up the parent chain, and every
-            // parent is reached before its own children this way, so the walk stays one pass overall
-            // however the dictionary happens to be ordered.
-            var resolveCache = new Dictionary<ObjectId, FrameSpan>(srcLevel.Game.Objects.Count);
-            foreach (var obj in srcLevel.Game.Objects.Values)
-                AddObject(obj, srcLevel.Game, ref levelState, framerate, resolveCache);
-
-            levelState.Ids.RebuildObjects();
-        }
 
         // Torn down off Instances rather than off Ids.Frame2Id: an object authored entirely outside
         // its parent plays on no frame and so never enters the interval tree, but it is still fully

@@ -290,6 +290,15 @@ stateless — the frame-to-waypoint division already lands on the point a frame 
 span into one press is the driver's job (`_dashedIndex`), because only the driver knows which frames it
 has already answered; a display running faster than the level asks about the same frame twice.
 
+**A REWIND CLEARS THAT DEBOUNCE, and nothing else in the driver can tell a rewind from a repeat.**
+`CheckpointService` moves the playhead of a run that is still going, through `PlayerService
+.SeekFrame`, which deliberately fires no `Invalidate` - the route is still this level's. Left
+standing, `_dashedIndex` then swallows exactly the press that matters: the checkpoint lands before
+the waypoint the last dash was spent on, `IndexOfFrame` answers that same index on the way back
+through, the press is refused as a repeat, and the route walks into the hazard the dash existed to
+cross - identically on every retry, which is what a player reads as the bot having given up. The
+driver keeps the last frame it answered and clears the debounce when the playhead moves backwards.
+
 **`false` only when there is no route at all** — cancelled, failed, or belonging to a different level.
 A frame with no instruction is `AvatarInput.None` with `true`, a deliberate stand-still: handing the
 avatar back on the frames it has nothing to say about reads as the player's controls flickering.
@@ -494,6 +503,38 @@ What that says, plainly: **the plan's own fidelity more than doubled and the ver
 by a factor of eight to agreeing with the run — and the number that matters did not move once.** The
 three hits sit between 42% and 50% of the level and survive every mechanism above, which makes them a
 property of the plan's resolution on a 178-unit camera rather than of any of the machinery.
+
+### What three seeds measured, and where the bake's time goes
+
+A full corpus run at all three seeds, **Burst OFF** like every figure above.
+
+- **`volcano@1234` reproduced the row above exactly** - plan 5, verified 4, 3 dashes, 3 windows /
+  3 hypotheses, 50 s. The bake is deterministic across sessions, so a number here is comparable to
+  one taken months apart.
+- **VERIFY IS THE COST CENTRE, AND IT SCALES WITH CONTENT RATHER THAN LENGTH.** Per frame it costs
+  **2.13-2.15 ms on volcano against 0.60-0.74 ms on weathergirl**, while sweep (**8.1-9.1 ms per
+  slot**) and plan (**2.9 ms per slot**) come out the same on both. Weathergirl is the LONGER level
+  - 15537 frames against 14193 - and verifies in a third of the time. Verify is **57-61% of
+  volcano's bake** against 28-33% of weathergirl's, because it is a narrowphase against however many
+  colliders are live rather than a walk over frames.
+- **The saving that follows is an early-out, and it carries one condition.** The slot grids are
+  still in memory while the replay runs, so a stretch whose clearance stands well clear of the
+  avatar's radius cannot be hit and need not be tested. What makes that a trap rather than a free
+  third of the bake: the grid is a swept MINIMUM over `SweepSubSamples` samples and does not see
+  what crosses a cell between two of them, so the margin has to cover what can move inside one slot
+  - otherwise the skip inherits exactly the blindness the sub-sampling exists to narrow.
+- **Repair costs nothing and is not worth optimising**: **18-24 ms** on every case, under **0.05%**
+  of a bake, 0-3 windows. `RepairWindowMs` and `MaxRepairPasses` never came near binding.
+- **`PreferredStride` never binds.** All nine cases report `(raised)` - stride 3 on smoke, 8 on both
+  large levels - so calibration or the memory cap wins every time and the authored floor has never
+  been the answer.
+- **`plan 0` does not imply `verified 0`.** `weathergirl@8675309` planned clean and verified **one**
+  hit, spending a repair window on it, so that level is clean on two seeds of three. The plan's own
+  optimism is not a measurement.
+
+**Question 3 below is what this strengthens**: at ONE grid and ONE stride, volcano planned **5 / 7 /
+6** hits across the three seeds against weathergirl's **0 / 0 / 0**. That is a property of the
+level, not of the seed.
 
 The honest next questions, in order:
 

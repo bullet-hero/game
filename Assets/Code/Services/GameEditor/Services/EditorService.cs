@@ -195,6 +195,46 @@ namespace BH.Services.GameEditor.Services
             _playerService.ForceUpdate();
         }
 
+        // A CANCEL WHERE ABANDONING IS SAFE, AND NOWHERE ELSE. Every entry point below already opens
+        // a loading session and already takes a `CancellationToken` nobody ever passed - so what was
+        // missing was a source to cancel and a way for the player to reach it. This pairs the two:
+        // the session carries the offer, and the token it hands back is what the work runs under.
+        //
+        // ONLY THE READING PATHS GET ONE. Opening a level and restoring a backup both END in a load,
+        // and a load abandoned half way leaves the editor with no level open - a state it already
+        // has, and starts in. Creating a level and deleting one WRITE FILES: stopping either in the
+        // middle leaves a folder that is neither the old thing nor the new one, which is worse than
+        // the wait it would save. `Save` is not here at all for its own reason - it deliberately
+        // raises no loading screen (see SaveInternal), so there is no surface to put a button on.
+        private CancellableStage BeginCancellable(LoadingStage stage, CancellationToken outer)
+        {
+            var cancellation = CancellationTokenSource.CreateLinkedTokenSource(outer);
+            return new CancellableStage(_loading.Begin(stage, cancellation.Cancel), cancellation);
+        }
+
+        /// <summary> A loading session plus the source its Cancel button fires. </summary>
+        private readonly struct CancellableStage : IDisposable
+        {
+            private readonly IDisposable _session;
+            private readonly CancellationTokenSource _cancellation;
+
+            /// <summary> What the work runs under. </summary>
+            public CancellationToken Token => _cancellation.Token;
+
+            public CancellableStage(IDisposable session, CancellationTokenSource cancellation)
+            {
+                _session = session;
+                _cancellation = cancellation;
+            }
+
+            // The session first, so the button is gone before the source it fires is.
+            public void Dispose()
+            {
+                _session.Dispose();
+                _cancellation.Dispose();
+            }
+        }
+
         // EVERY ENTRY POINT BELOW TAKES THE BUSY SLOT FIRST, and the gate has to be here rather than
         // only on the buttons that reach these: `ShortcutId.EditorSave` (Ctrl+S) and the command
         // palette both call straight through, and two concurrent `File.WriteAllBytesAsync` calls
@@ -208,9 +248,12 @@ namespace BH.Services.GameEditor.Services
 
             // Loading covers the whole editor rather than greying one button: the screen behind it is
             // about to be pointed at a different level, so nothing on it is answerable meanwhile.
-            using var session = _loading.Begin(LoadingStage.Reading);
+            using var session = BeginCancellable(LoadingStage.Reading, token);
 
-            await LoadLevelInternal(info, token);
+            // Abandoning this leaves no level open, which is exactly where the editor starts - so
+            // the cancel needs no unwinding, only the report that says what happened.
+            var cancelled = await LoadLevelInternal(info, session.Token).SuppressCancellationThrow();
+            if (cancelled) _logger.WarnKey("editor_level_load-cancelled");
         }
 
         // RESTORING IS A FILE OPERATION FOLLOWED BY AN ORDINARY LOAD, and the two have to happen
@@ -235,7 +278,7 @@ namespace BH.Services.GameEditor.Services
             if (!_playData.levelInitialized) return;
             _gameData.AssertMeta();
 
-            using var session = _loading.Begin(LoadingStage.Reading);
+            using var session = BeginCancellable(LoadingStage.Reading, token);
 
             var info = _gameData.MetaInfo;
             var maxFiles = _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles;
@@ -243,7 +286,7 @@ namespace BH.Services.GameEditor.Services
             try
             {
                 await _backups.RestoreBackup(backup, info.LevelDirectory, info.Meta.LevelId, maxFiles,
-                    DateTime.Now, token);
+                    DateTime.Now, session.Token);
             }
             // Nothing has been overwritten if this threw before the write, and the level in memory is
             // untouched either way - so the level stays open and the author is told, rather than the
@@ -443,6 +486,13 @@ namespace BH.Services.GameEditor.Services
             _levelLoader.ValidateLevelDirectory(levelDirectory);
             await _levelLoader.SaveMetaInfo(levelDirectory, meta, metaFormat, token);
             await _levelLoader.SaveLevelProtected(levelDirectory, snapshot, levelFormat, passphrase, token);
+
+            // RESET HERE RATHER THAN AT THE BUTTON, because six different presses reach a save and
+            // only one of them used to do this. `LevelDirtyService` clears on `LevelSaved` while
+            // `OperationBuffer` was cleared by `EditorView.OnSaveClicked` alone, so a save started
+            // from Quit, Play, a format change or the unsaved-changes modal left the two flags
+            // disagreeing - one saying the level is clean, the other still marking the node.
+            _operationBuffer.ResetDirty();
 
             _levelSaved.OnNext(Unit.Default);
             _logger.InfoKey("editor_level_saved");

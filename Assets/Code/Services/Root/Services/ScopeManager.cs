@@ -4,6 +4,7 @@ using System.Threading;
 using BH.Services.Root.Models;
 using BH.Services.Shared.Progress;
 using BH.Shared.Logging;
+using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
@@ -25,11 +26,44 @@ namespace BH.Services.Root.Services
         private readonly CancellationTokenSource _cts = new();
         private bool _swapping;
 
+        // ONE SOURCE PER LOAD, replaced rather than disposed. A load's token outlives `Swap` - the
+        // incoming screen's entry point links to it for the whole of Reading/Resources/Building - so
+        // disposing it here would race a linked child that is still being built. Dropping the field
+        // reference is enough: nothing holds a finished load's source once its entry point's own
+        // linked source has been disposed by the `using` that made it, and a CancellationTokenSource
+        // with no registrations left needs no Dispose to be collected.
+        private CancellationTokenSource _loadCts = new();
+        private CancellationToken _loadToken;
+
         private readonly Subject<string> _onLoad = new();
         private readonly Subject<string> _onUnloaded = new();
 
         public IObservable<string> OnLoad => _onLoad;
         public IObservable<string> OnUnloaded => _onUnloaded;
+
+        /// <summary> The key <see cref="Boot"/> opens, and where an abandoned load goes back to. </summary>
+        public string BootKey => _bootKey;
+
+        // WHAT CANCELLING MEANS IS THE CALLER'S, NOT THIS CLASS'S. This only cancels the token; where
+        // to go afterwards is decided by whoever was doing the work, because the answers genuinely
+        // differ - a game screen whose level never loaded has to leave, while the editor cancelling
+        // an import stays exactly where it is with the level it already had.
+
+        /// <summary> The token of the load currently in flight. Cancelled by <see cref="CancelLoad"/>
+        /// and by nothing else; a screen's own work should link to it. </summary>
+        public CancellationToken LoadToken => _loadToken;
+
+        /// <summary> Whether the load in flight has been abandoned by the player. </summary>
+        public bool LoadCancelled => _loadToken.IsCancellationRequested;
+
+        /// <summary> Abandons the load in flight. Idempotent. </summary>
+        public void CancelLoad()
+        {
+            if (_loadCts == null || _loadCts.IsCancellationRequested) return;
+
+            BHLogger.Log<ScopeManager>("Load cancelled by the player");
+            _loadCts.Cancel();
+        }
 
         public ScopeManager(ScopeManagerSettings settings, LifetimeScope rootScope, LoadingScreenService loading)
         {
@@ -40,6 +74,8 @@ namespace BH.Services.Root.Services
             _scopePrefabs = new Dictionary<string, LifetimeScope>(settings.Bindings.Length);
             foreach (var binding in settings.Bindings)
                 _scopePrefabs.Add(binding.Key, binding.Scope);
+
+            _loadToken = _loadCts.Token;
 
             Application.quitting += OnQuitting;
         }
@@ -81,6 +117,10 @@ namespace BH.Services.Root.Services
 
             _cts.Cancel();
             _cts.Dispose();
+
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            _loadCts = null;
 
             Unload();
 
@@ -134,8 +174,24 @@ namespace BH.Services.Root.Services
 
             try
             {
-                _loading.BeginScreenLoad();
+                // A fresh source per load, so a Cancel pressed on the previous one cannot arrive
+                // pre-cancelled here. The offer rides on the screen session because that is the one
+                // that spans the whole swap - see BeginScreenLoad's own header.
+                _loadCts = new CancellationTokenSource();
+                _loadToken = _loadCts.Token;
+
+                _loading.BeginScreenLoad(LoadingStage.Unloading, CancelLoad);
                 await UniTask.DelayFrame(FramesToPaintLoadingScreen, PlayerLoopTiming.Update, _cts.Token);
+
+                // CANCELLED BEFORE ANYTHING WAS TORN DOWN, which is the one case this class can
+                // answer by itself: the screen behind the indicator is still the live one, so
+                // staying on it costs nothing and loses nothing. Every later cancel lands inside the
+                // incoming screen's entry point, which is the only thing that knows what it started.
+                if (_loadCts.IsCancellationRequested)
+                {
+                    _loading.EndScreenLoad();
+                    return;
+                }
 
                 Unload();
                 Open(key);

@@ -61,8 +61,10 @@ with what is new:
   wants to say something about it (`PlayerSettings.Get/SetManagedCodeVariant` exists for build
   scripts).
 - Burst is a built-in module now — the package leaves `manifest.json` (it was only ever transitive
-  through Entities). `BH_USE_BURST` is untouched; it is still renamed to `BH_USE_BURST_` in
-  `ProjectSettings` on purpose, and shipped builds still compile with Burst on.
+  through Entities). `BH_USE_BURST` is untouched; it is deliberately absent from Player Settings, so
+  the Editor and Play mode stay unburst-compiled, and the `*_Release` Build Profiles are what define
+  it — check after the upgrade that the generated profiles still carry it (`Audit` on
+  `Assets/Settings/Build/BuildProfileGeneratorScriptable.asset`).
 - Run the cheap lane over every assembly, not just the touched ones — this is a compiler change:
   `run_tests(mode: "EditMode", category_names: ["1_very_easy", "2_easy", "3_normal"])` per assembly
   from the list in the root `CLAUDE.md`. Refresh Unity first and wait for the domain reload; a total

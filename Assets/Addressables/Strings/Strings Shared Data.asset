@@ -8687,6 +8687,18 @@ MonoBehaviour:
     m_Key: op_level_texture_resource_wrap
     m_Metadata:
       m_Items: []
+  - m_Id: 27641805985013760
+    m_Key: editor_unsaved-changes_title-play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27641806026956800
+    m_Key: editor_unsaved-changes_save-play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27647423802236928
+    m_Key: editor_level_load-cancelled
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

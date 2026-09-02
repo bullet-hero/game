@@ -14,7 +14,7 @@ answers per number, and nothing anywhere compared them. Measured out of the asse
 | field | field initializer | shipped in the asset |
 |---|---|---|
 | `dashTime` | 0.2 | **0.15** |
-| `dashCooldown` | 0.5 | **0.25** |
+| `dashCooldown` | 0.5 | **0.25** (0.35 since §10) |
 | `damageTime` | 0.3 | **0.2** |
 | `collisionScale` | 0.5 | **0.4** |
 | `knockoutSpeed` | 2 | **50** |
@@ -191,3 +191,86 @@ gone. The type held one field and nothing else, so deleting it removed rather mo
 **`BotCorpusTests` still restates the number**, and the comment there now says why that is deliberate
 rather than a leftover: a corpus run only means something against runs it can be compared with, so the
 test must fail when the constant moves rather than silently follow it.
+
+## 10. The vulnerability window between two dashes
+
+Reported as a suspicion — "if I can dash off cooldown, am I ever actually hittable?" — and it was
+half true, which is the worse half.
+
+**The intent was already in the constants.** `DashCooldown` is measured from the LAUNCH, not from
+the landing, so the gap between `DashInvulnerabilityTime` ending and the next dash being legal is the
+window in which a player who never stops dashing can be hit. In continuous time the mechanic worked:
+0.25 minus 0.20 is 0.05 s of exposure per cycle, and no input could close it.
+
+**What broke it is that the collision pass is a per-frame POINT SAMPLE.** `GameAvatarService` does
+not ignore an i-framed avatar's collisions, it sizes its collider to zero — `CircleCollisionData
+.IsValid` requires `Radius > 0`, so an invulnerable frame skips the whole `CollisionCircleShapeJob`
+dispatch. `PlayerService` is an `ITickable` on raw `Time.deltaTime`, with no fixed step anywhere in
+the avatar path. So the question is not "is the window open" but "did a frame land inside it", and a
+0.05 s window is under one frame below 20 fps.
+
+Simulated over 400k frames of perfect dash spam with a jittered frame time, at the old numbers:
+
+| fps | touchable samples per dash | dash cycles with NONE |
+|---|---|---|
+| 60 | 3.0 | 0% |
+| 30 | 1.5 | 0% |
+| 20 | 1.0 | 7.9% |
+| 15 | 0.57 | 42.7% |
+| 10 | 0.50 | 50.3% |
+| 6 | 0 | 100% |
+
+A phone dropping to 15 fps under a heavy level spent nearly half its dash cycles literally
+untouchable, and at 6 fps dash spam was permanent immunity. Nothing reported it, because a run that
+takes no damage looks exactly like a run played well.
+
+**Two changes, and they answer different halves.**
+
+`DashCooldown` moved **0.25 → 0.35**, widening the window to 0.15 s — three sevenths of every cycle,
+and wider than a frame at anything above ~7 fps. That is the balance answer, and it is the one a
+player feels: dashing constantly now costs a real share of exposure rather than a rounding error.
+
+`AvatarMovement.ExposedSinceDash` is the correctness answer, and it makes the gap a COUNTED SAMPLE
+rather than an elapsed duration: a dash is refused until the avatar has actually been observed while
+touchable at least once since the last one. `CanDash` is two gates now, and neither is redundant —
+the cooldown answers the balance, the flag answers the frame rate. Below the frame rate where the
+timed window fits between two frames, the dash simply comes back slower, which costs the player
+rather than paying them; that is the only direction this may fail in.
+
+**Every consumer calls `Observe` once per simulated frame, and the failure mode is fail-CLOSED** —
+an avatar whose consumer forgets dashes once and never again. There are two: `AvatarController
+.UpdateAvatar`, which covers the game, the editor preview and the menu arena at once, and `WarmBake
+.StepReplay`. Both call it immediately after `Step` and after the dash decision, so a launch frame is
+invulnerable when it is observed and cannot count as its own exposure — the same instant and the same
+window the collider is sized from a moment later.
+
+**Rejected: testing the frame INTERVAL instead of the instant.** Asking whether `[t - dt, t]` was
+fully covered by the i-frames would also restore the guarantee, in one line and with no new state.
+It was rejected because the launch frame's interval starts before the dash, so the frame a dash is
+taken on becomes hittable — which breaks crossing a solid obstacle by dashing through it, the thing
+the i-frames exist for. Fixed-stepping the avatar was rejected as the right answer to a different,
+much larger question.
+
+**What it cost the bots.** Neither reads `DashCooldown` directly; both go through `CanDash`, so the
+longer cooldown reaches them for free and the gate reaches them the moment `Observe` does. The one
+real edge was in the warm bot's PLANNER: `WarmMath.CooldownSlots` rounded up with `ceil`, which lands
+exactly ON the boundary when the cooldown divides the slot evenly — and the earliest legal dash is
+now one verified frame PAST the cooldown, so the plan would have asked for a dash the verifier
+swallows. It is `floor + 1` now, which differs from `ceil` in exactly that case. At the shipped
+settings (`_verifyStride` 1, `_preferredStride` 2) it changes nothing; it keeps the "this pass may
+only ever under-claim" promise true rather than nearly true.
+
+The reflex bot needs no change, but it does get **less dash to spend**: it has three reasons to dash
+(reach, escape, time) sharing one cooldown, and `WARM_BOT`'s own history records a corpus run where
+eleven of twenty-two dashes went on reach and the cooldown was still running when the thing that
+killed it arrived. `dashForReach` is already gated on nothing being due inside the horizon
+(`settledGround || Recovering`), which is why this is a note rather than a second change — but it is
+the first thing to look at if the corpus regresses.
+
+**Pinned by** `AvatarDashGateTests` (SDK), whose frame-rate sweep asserts the game rule directly:
+spam the dash at 240 down to 3 fps and every dash cycle must contain at least one touchable sample.
+`AvatarRulesTests` gained `TheCooldown_OutlastsTheIFrames` and
+`TheVulnerabilityWindow_IsWiderThanAFrame`, so the ordering can never be closed by a later edit.
+
+**The corpus has to be re-baselined.** `DashCooldown` is one of the frozen numbers §2 froze, and this
+is exactly the deliberate, whole-game change that paragraph describes — not a test to update.

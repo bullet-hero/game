@@ -33,6 +33,7 @@ namespace BH.Services.Editor.Build
                 var spec = AssetDatabase.LoadAssetAtPath<BuildSpec>(path);
                 if (spec != null) found.Add(spec);
             }
+
             return found;
         }
 
@@ -134,7 +135,13 @@ namespace BH.Services.Editor.Build
         public static string SpecAssetName(GamePlatform platform, GameDistributionChannel channel)
             => "Spec_" + PlatformSymbolName(platform) + "_" + ChannelSymbolName(channel);
 
-        private static string PlatformSymbolName(GamePlatform platform)
+        // PUBLIC because the profile generator names its own assets from the same two methods.
+        // BUILD_CLIENT.md spells one name per platform and one per channel, and every artifact that
+        // carries them - a symbol, a spec asset, a build profile - has to agree letter for letter;
+        // a second table anywhere would be a second answer to a question that has one.
+
+        /// <summary> The name BUILD_CLIENT.md gives this platform - `WIN`, `ANDROID`. </summary>
+        public static string PlatformSymbolName(GamePlatform platform)
         {
             switch (platform)
             {
@@ -147,7 +154,8 @@ namespace BH.Services.Editor.Build
             }
         }
 
-        private static string ChannelSymbolName(GameDistributionChannel channel)
+        /// <summary> The name BUILD_CLIENT.md gives this channel - `FREE`, `GOOGLEPLAY`. </summary>
+        public static string ChannelSymbolName(GameDistributionChannel channel)
         {
             switch (channel)
             {

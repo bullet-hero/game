@@ -33,6 +33,18 @@ freshly-loaded SDK `Level` and populates a `LevelState` with all of the above �
 touching level load/save or the runtime data model, it's the map of which SDK type feeds which
 `Core.Models.Groups.*` field.
 
+**The build is STEPPED, and `AddLevel` is one call of the stepped form with the budget switched
+off.** `BeginAddLevel` does the prologue (settings, the four event groups, the level's own themes,
+shapes and effects) and hands back a `LevelBuildJob`; `StepAddLevel(job, ref state, budgetMs)` adds
+objects until the budget runs out and returns false on the call that also rebuilds the interval
+tree and adds the audio and composite shapes. With `NoBudget` the sweep runs to the end on the first
+step, so `AddLevel` executes exactly the statements it always did — which is what makes having a
+stepped form safe: there is only ONE implementation, and the editor's rebuild path and a player's
+load both run it. `Services.Root`'s `PlayerService.BuildLevelAsync` is the frame-by-frame driver,
+and it lives there rather than here because `ref LevelState` cannot cross an `await`. `Building` is
+therefore cancellable and reports a fraction; **a cancelled build is FINISHED before it is undone**,
+since half a level in `LevelState` is not a state `RemoveLevel` can walk.
+
 ## Layer map (folders)
 
 - **(root)** — `GameResources` (ScriptableObject: fallback quad mesh, the **two** shape materials
@@ -571,6 +583,14 @@ authored `TextureKind`, spliced in per resource by `RegistryManager.LoadResource
 that read a level's own files resolve that pair through `Utils/TextureLoadPlanner` and execute the
 result through `Utils/TextureDecoder`. See the root CLAUDE.md, "Loading a level's images", for the
 split the planner implements and the three measured Unity facts the decoder is written against.
+
+**`LevelCacheService` is DEAD CODE and a deletion candidate** - it is not registered in `RootScope`,
+`LevelLoaderService` does not hook it, and no `cache/` directory is created at runtime. It was the
+host half of the SDK's level pool (`BH.SDK.Services.Cache`); it is kept in the tree only so the
+session that builds the `.blob` format can read it before deleting it. Same for
+`PathUtils.GetLevelCacheDirectoryInfo` and the SDK's `FileNames.CacheDirectory`. See
+`docs/issues/ROSLYN_PLAN.md` and `LOADING_HISTORY.md` §10. **Do not wire it back up to make
+something faster** - that is the format's job now.
 
 `FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
 uses one process-wide shared `CancellationTokenSource` so overlapping debounced saves collapse into

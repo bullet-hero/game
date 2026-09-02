@@ -311,3 +311,191 @@ The ceiling is still worth knowing: if the converter layer cost what the no-conv
 - A percentage or a progress bar — see decision 3.
 - **Autosave.** Done separately, the same day — `AUTOSAVE_HISTORY.md`. It reuses this record's
   snapshot (section 6) and, unlike everything here, deliberately does NOT take the busy slot.
+
+---
+
+## 9. Cancelling a load, and a bar that means something, 2026-09-02
+
+Before this, exactly one thing in the whole app could be abandoned — the warm bot's bake — and it
+worked only because the bake yields the frame back every 8 ms. A level load offered nothing: the
+player pressed Play on a 16 MB level and waited 19 s with a spinner, or killed the app.
+
+### The shape
+
+**Cancelling is a token; where to go afterwards belongs to whoever was working.** `ScopeManager` owns
+a `CancellationTokenSource` per load (`LoadToken`/`CancelLoad`), and `BeginScreenLoad` now takes the
+offer alongside the stage — the swap's session is the one that spans the whole load, and a nested
+session that brings no cancel of its own leaves the outer offer standing, so one button covers every
+stage without any of them opting in. What each stage does about it differs: `Resources` and
+`Building` honour the token promptly, `Reading` does not honour it at all (see below), so a Cancel
+pressed during a long parse takes effect when that parse finishes.
+
+Two answers to "and then what", because they genuinely differ:
+
+- **Cancelled before the teardown** (during the two frames the swap waits for the indicator to be
+  painted) — `ScopeManager` answers itself: the live screen is still there, so it stays on it.
+- **Cancelled inside the load** — `GameEntryPoint` answers: it goes back to the boot key. It is the
+  only thing that knows a level was being opened at all.
+
+### Reading was made interruptible, and it was WITHDRAWN the same day
+
+This is the part to read before trying it again, because the attempt looked correct, passed every
+test that was run, and shipped a broken game.
+
+**What was built.** A `ReadObserver` was handed to the SDK's `DeserializeEnvelope`, and a
+`JsonTextReader` subclass called it once per token so a 15-second parse could be cancelled and could
+report an honest percentage. `FileLoaderService` polled the observer from the main thread while the
+pool thread read - correct in itself, since `ILoadingProgress` ends at a `VisualElement`. Reads under
+1 MB kept the old path.
+
+**What it did.** Every level of a megabyte or more deserialized to an EMPTY level: the whole
+structure present, every collection default-constructed. volcano opened as nothing.
+
+**Why nothing caught it.** The SDK's serialization tests call the serializer directly and never pass
+an observer, so they exercised the untouched path. `CorpusLoadCostTests` reads the corpus files
+without going through `FileLoaderService` at all. The whole EditMode suite passed - 4494 tests -
+while the game could not open a real level.
+
+**Why it was worse than a normal bug.** The empty level was handed straight to the level pool (§10),
+which wrote it to disk. A broken parse then survived restarts and presented as the cache returning
+the wrong level, which is where the investigation started rather than where the fault was.
+
+**The rules it bought, and they are the point of this section:**
+
+- **Anything that changes how a level is READ is locked by a test comparing it against the same read
+  WITHOUT the change.** Not a round trip, not a self-consistency check - the two paths, same bytes,
+  `Level.Equals`. Every test that passed here was self-consistent.
+- **A test that does not go through the production call graph does not cover it.** `Core.Tests` reads
+  the corpus, but not the way the game does.
+- **Never subclass a third-party reader to observe it.** Whatever the mechanism turned out to be, the
+  parser is the one thing in this pipeline with no observable contract to hook, and the cost of being
+  wrong about it is a game that opens empty levels.
+
+`FileLoaderService.DeserializePayload` is byte-identical to what it was before; only a comment
+remains, pointing here. Reading is therefore still not cancellable and still shows no percentage -
+`Resources` and `Building` do, and those are real.
+
+`Resources` reports a fraction too, and that one is exact: a level names every image, font and track
+it needs, so the denominator is known before the stage starts. Counted per resource rather than per
+byte — a 9 MB song and a 4 KB icon are one step each.
+
+### Where cancel is deliberately NOT offered
+
+- **`Building`** (`LevelStateBuilder.AddLevel`) is still one synchronous main-thread call. Making it
+  steppable is worth doing — it also removes the freeze — but it is 0.60 s of volcano's 19 s, it
+  touches the most performance-sensitive file in `Core`, and the equivalence test that would make it
+  verifiable without playing a level does not exist yet. Left as the next step rather than done
+  blind; see §8's rule about this path.
+- **Creating a level and deleting one** (`EditorService`) write files. Stopping either half way
+  leaves a folder that is neither the old thing nor the new one, which is worse than the wait.
+- **`Save`** raises no loading screen at all (§6), so there is no surface to put a button on.
+
+The editor's two READING paths do get one (`EditorService.BeginCancellable`): an abandoned open or
+restore leaves no level open, which is a state the editor already has and starts in.
+
+### One round trip removed
+
+`WebResourceLoader.GetAudioType` asked the server for a `Content-Type` with a HEAD request *before*
+the request that actually fetches the audio, and only then looked at the extension. The order is
+flipped: the extension answers nearly every time (a level names its own song), and the HEAD stays as
+the fallback for a URI that names nothing. On mobile data that was one full latency per track.
+
+---
+
+## 10. The level pool, 2026-09-02 - BUILT, THEN DISCONNECTED THE SAME DAY
+
+**Status: dead code awaiting deletion.** Nothing constructs, registers or calls it. `RootScope` does
+not register `LevelCacheService`, `LevelLoaderService` hooks nothing, and no `cache/` directory is
+created at runtime. The files are left in the tree on purpose, marked as deletion candidates, for
+the session that builds the `.blob` format to read before removing them -
+`docs/issues/ROSLYN_PLAN.md` is that session's context.
+
+**Why it was disconnected rather than kept:** everything it does is what a fast FORMAT does, plus
+the cost of deciding when it is stale, an invalidation hook on every write path, and a second
+hand-written serializer for the object tree to keep in step with the real one. A format has none of
+those problems, because it cannot disagree with the file - it IS the file. The decision is the
+author's and the direction is §9's lesson applied one level up: fix the reader, not the symptom.
+
+The rest of this section describes what was built, and is worth reading because the `.blob` work
+faces the same questions.
+
+A parsed level is kept, so the second time it is opened costs a DECODE rather than a PARSE. It lives
+in the SDK (`Services/Cache/`) because a cache of a level is a fact about the format, and because
+the future server needs the same thing over the same abstraction.
+
+### Why a decode is a different order of work from a parse
+
+§7 puts 79% of the objects subtree in the converter layer, and the SDK's own `CLAUDE.md` names the
+real cost as Newtonsoft **binding members by reflection** - which both formats pay identically,
+which is why BSON measured only 5% faster. Nothing configured on a general serializer skips that.
+
+The number that says how much is available was already in this repository, in
+`AUTOSAVE_HISTORY.md` §4: **`Level.Copy()` - a hand-written deep clone of the same graph, no
+reflection anywhere - runs in 131 ms on a 13.8 MB level**, against 11-15 s to deserialize one. A
+codec is that shape of work. So the cache does not make parsing faster; it stops paying for it.
+
+### The shape
+
+- **`LevelCacheKey`** is what makes a payload answer for a source: its identity, its length, its
+  stamp, and the codec generation. Four parts because each catches a different way of being wrong -
+  and **nothing here is a hash of the content**, since hashing 16 MB to decide whether to skip
+  reading 16 MB gives most of the cost back.
+- **`LevelObjectCodec`** is the object tree, written out by hand: five object types, the keyframe
+  families, the polymorphic value variants and the id primitives. It is the same boilerplate the
+  model already accepts for `Copy`/`Update`/`Pull`/`Equals`, and the same code a source generator
+  would emit - so it composes with that work rather than competing with it.
+- **`LevelCacheCodec`** is the payload, and it is TWO HALVES on purpose. `Game.Objects` is 18.1 MB
+  of volcano's 18.5 MB and goes through the hand-written codec; everything else - settings,
+  resources, the four event aggregates, audio, hints - is a few hundred kilobytes and goes through
+  the REAL serializer as an ordinary BSON envelope. That is what keeps this maintainable: the small
+  half stays correct on its own whenever the model changes, with no per-type code to update. Prefab
+  templates carry objects too and take the fast half, or a prefab-heavy level would fall back onto
+  the slow one.
+- **`LevelCachePool`** is the service, and it is a POOL rather than a file cache: two tiers, memory
+  for this session and an `IContentStore` for the next. **Both hold BYTES, never a `Level`** - every
+  consumer of a level mutates it, so handing out one graph twice is the bug that surfaces a week
+  later as a level carrying somebody else's edits, and handing out `Copy()` instead would cost the
+  131 ms the decode itself costs.
+
+### It WAS wired at the service, never at the buttons
+
+`LevelLoaderService` owns every way a level is read, written or deleted, so the cache was hooked
+there - the same reasoning `BusyGateService` records for the busy slot. A save started by Ctrl+S, by
+the command palette, by Quit, by a format change, by a password change or by a generator all end in
+the same four methods, and so does every delete. `LevelBackupService.RestoreBackup` was the fifth
+write path and the only one that does not route through them, so it invalidated too.
+
+That wiring is REMOVED - both files are back to what they were, bar one comment in
+`LevelLoaderService` pointing here. The shape is recorded because it is the right shape for any
+gate of this kind, not because anything uses it now.
+
+### Two rules that are not negotiable
+
+- **A protected level is NEVER cached.** Its whole point is that its content is unreadable on disk
+  without the passphrase, and a payload holding the decrypted objects beside it would give that away
+  completely. `LevelCacheService.KeyOf` refuses a folder holding an encrypted twin, so there is no
+  setting and no code path.
+- **Every failure is a MISS.** A truncated payload, one from another codec generation, one naming a
+  prefab the level no longer has, a store that will not open - all of them mean the level is parsed
+  the ordinary way. `LevelCacheTests` asserts this on garbage, on random bytes and on every prefix
+  of a real payload, because a cache that can fail a load is worse than no cache.
+- **A payload is READ BACK AND COMPARED before it is kept.** `PutAsync` decodes what it just encoded
+  and asks `Level.Equals`; anything else is dropped from both tiers. This is what separates a cache
+  that can be ABSENT from one that can be WRONG, and the second kind outlives the session that
+  caused it. It costs one decode and one deep compare on the write path, which is the path that has
+  just spent seconds parsing the file - the cheapest moment in the feature to buy the guarantee.
+  It does NOT make the cache a check on the parse: §9's empty level was empty before it got here,
+  and a faithful cache of an empty level is exactly what this stored.
+
+### What is deliberately not done
+
+- **Nothing is written in the background.** The payload is encoded on the way out of the read that
+  produced it, while the loading screen is still up. A background write would need the level to stop
+  being mutated for as long as it ran, which is exactly what the editor does not promise.
+- **The store is never swept.** A stale payload is addressed by a length and a stamp nothing will
+  ask for again, so it is dead bytes rather than a wrong answer; `cache/levels/` is safe to delete
+  whole at any moment, which is the property that makes a sweep unnecessary rather than missing.
+- **`LevelState` is not cached, and cannot be.** It is a shared arena created once per session, with
+  game-defined content and the editor's own inframe objects living in it beside the level's - so
+  there is no slice of it that is "this level", and `AddLevel`/`RemoveLevel` are what put a level in
+  and take it out. Caching the MODEL is what leaves that machinery untouched.

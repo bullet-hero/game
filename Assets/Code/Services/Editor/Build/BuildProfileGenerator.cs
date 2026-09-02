@@ -1,0 +1,370 @@
+using System.Collections.Generic;
+using System.Text;
+using BH.Services.Shared.Build;
+using UnityEditor;
+using UnityEditor.Build.Profile;
+using UnityEngine;
+
+namespace BH.Services.Editor.Build
+{
+    // The producer half of the symbol system. BUILD_CLIENT.md has always said the three BH_BUILD_*
+    // symbols are "set by the Unity 6 Build Profile that produces the binary", and
+    // `BuildSpecCatalog.Symbols` has always read them back - but no profile existed, so every build
+    // compiled with none of them and `BuildSpecSceneProcessor` could only warn about it. This is
+    // what finally puts them there, and with them `BH_USE_BURST`, which had been renamed out of
+    // Player Settings by hand and therefore was absent from shipped builds too.
+    //
+    // TWO PROFILES PER PAIR, and the variant moves exactly two things - the Burst symbol and the
+    // Development Build flag. See BuildProfileVariant for why it is not a third data axis.
+    //
+    // THE PAIRS COME FROM THE SPEC ASSETS, not from a list of its own - see the settings asset's
+    // header.
+    //
+    // IT REUSES A PROFILE RATHER THAN RECREATING IT, and that is the whole of "safe to run twice".
+    // `CreateBuildProfile` goes through `AssetDatabase.GenerateUniqueAssetPath`, so a second run
+    // would leave `WIN_STEAM_Release 1.asset` beside the first; and deleting to make room would
+    // throw away every per-profile setting an author set by hand - compression, architecture, an
+    // Android keystore. Only the three fields this generator owns are ever written.
+
+    /// <summary> Writes one Build Profile per platform-channel pair per variant. </summary>
+    public static class BuildProfileGenerator
+    {
+        // NOT A SETTING, because it is not a choice. `BuildProfile.CreateBuildProfile` takes no path
+        // and hardcodes this folder; Unity also keys a profile's remembered build output path on its
+        // asset path, so moving one silently forgets where it builds to.
+
+        /// <summary> Where Unity puts every build profile, and the only place they may live. </summary>
+        public const string ProfileFolder = "Assets/Settings/Build Profiles";
+
+        // ADDRESSED BY GUID, never by `InstalledPlatformInfo.displayName` - Android's display name is
+        // "Android™", with a U+2122 in it, and a name is localized and re-spelled between versions
+        // while a platform id is not. A guid that is wrong or missing is caught two ways below: the
+        // module list must contain it, and the profile Unity builds from it must report the
+        // BuildTarget this table expects.
+        private static readonly Dictionary<GamePlatform, string> PlatformGuids = new()
+        {
+            { GamePlatform.Windows, "4e3c793746204150860bf175a9a41a05" },
+            { GamePlatform.Linux, "cb423bfea44b4d658edb8bc5d91a3024" },
+            { GamePlatform.Android, "b9b35072a6f44c2e863f17467ea3dc13" },
+            { GamePlatform.IOS, "ad48d16a66894befa4d8181998c3cb09" },
+
+            // MacOS is deliberately absent rather than guessed: the module is not installed on the
+            // machine this table was read from, so its id was never observed. Install the Mac module
+            // and take the id from the Audit report's module list, which prints exactly this.
+        };
+
+        /// <summary> The build target a profile for this platform must report, checked after Unity
+        /// creates it so a wrong id in the table cannot pass silently. </summary>
+        private static readonly Dictionary<GamePlatform, BuildTarget> PlatformTargets = new()
+        {
+            { GamePlatform.Windows, BuildTarget.StandaloneWindows64 },
+            { GamePlatform.Linux, BuildTarget.StandaloneLinux64 },
+            { GamePlatform.MacOS, BuildTarget.StandaloneOSX },
+            { GamePlatform.Android, BuildTarget.Android },
+            { GamePlatform.IOS, BuildTarget.iOS },
+        };
+
+        /// <summary> The asset name for one pair and variant - `WIN_STEAM_Release`. It is
+        /// `SpecAssetName` without the `Spec_` prefix (the folder already says what these are) plus
+        /// the variant, so a spec and its two profiles read as one row. </summary>
+        public static string ProfileName(GamePlatform platform, GameDistributionChannel channel,
+            BuildProfileVariant variant)
+            => BuildSpecCatalog.PlatformSymbolName(platform) + "_" +
+               BuildSpecCatalog.ChannelSymbolName(channel) + "_" + variant;
+
+        /// <summary> True when this Editor can produce profiles for the platform at all - it has a
+        /// recorded platform id and its module is installed. False is an ordinary state on a machine
+        /// that does not build that platform, not a fault. </summary>
+        public static bool IsPlatformAvailable(GamePlatform platform)
+            => TryPlatformGuid(platform, InstalledGuids(), out _, out _);
+
+        /// <summary> Every symbol one profile carries: the shared ones, the three BUILD_CLIENT.md
+        /// requires for the pair, and - Release only - the Burst symbol. </summary>
+        public static string[] Defines(BuildProfileGeneratorScriptable settings, GamePlatform platform,
+            GameDistributionChannel channel, BuildProfileVariant variant)
+        {
+            var defines = new List<string>();
+
+            if (settings.SharedDefines != null)
+                foreach (var define in settings.SharedDefines)
+                    if (!string.IsNullOrWhiteSpace(define))
+                        defines.Add(define.Trim());
+
+            defines.AddRange(BuildSpecCatalog.ExpectedSymbols(platform, channel));
+
+            if (variant == BuildProfileVariant.Release && !string.IsNullOrWhiteSpace(settings.BurstDefine))
+                defines.Add(settings.BurstDefine.Trim());
+
+            return defines.ToArray();
+        }
+
+        /// <summary> Creates or updates every profile the spec assets imply, and logs what it did. </summary>
+        public static void Generate(BuildProfileGeneratorScriptable settings)
+        {
+            if (settings == null)
+            {
+                Debug.LogError($"[{nameof(BuildProfileGenerator)}] No settings asset.");
+                return;
+            }
+
+            var installed = InstalledGuids();
+            var report = new StringBuilder();
+            report.AppendLine($"[{nameof(BuildProfileGenerator)}]");
+
+            var created = 0;
+            var updated = 0;
+            var skipped = 0;
+
+            foreach (var spec in BuildSpecCatalog.FindAll())
+            {
+                if (spec.Platform == GamePlatform.Undefined)
+                {
+                    report.AppendLine($"SKIPPED '{spec.name}' - it names no platform.");
+                    skipped += 2;
+                    continue;
+                }
+
+                if (!TryPlatformGuid(spec.Platform, installed, out var platformGuid, out var why))
+                {
+                    report.AppendLine($"SKIPPED {spec.Platform}/{spec.Channel} - {why}");
+                    skipped += 2;
+                    continue;
+                }
+
+                foreach (BuildProfileVariant variant in System.Enum.GetValues(typeof(BuildProfileVariant)))
+                {
+                    var wasCreated = Write(settings, spec.Platform, spec.Channel, variant, platformGuid, report);
+                    if (wasCreated == null) skipped++;
+                    else if (wasCreated.Value) created++;
+                    else updated++;
+                }
+            }
+
+            // Deliberately NOT inside StartAssetEditing/StopAssetEditing: CreateBuildProfile calls
+            // GenerateUniqueAssetPath and CreateAsset itself, and inside a batched block the
+            // uniqueness check can read a stale database - which is how duplicates appear.
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            report.AppendLine($"{created} created, {updated} updated, {skipped} skipped.");
+            Debug.Log(report.ToString());
+        }
+
+        // Returns true when the profile was created, false when an existing one was updated, and
+        // null when nothing was written - the same three outcomes the counters report.
+        private static bool? Write(BuildProfileGeneratorScriptable settings, GamePlatform platform,
+            GameDistributionChannel channel, BuildProfileVariant variant, GUID platformGuid, StringBuilder report)
+        {
+            var name = ProfileName(platform, channel, variant);
+            var path = ProfileFolder + "/" + name + ".asset";
+
+            var profile = AssetDatabase.LoadAssetAtPath<BuildProfile>(path);
+            var created = profile == null;
+
+            if (created)
+            {
+                // onProfileReady is left null on purpose: it fires when a platform's REQUIRED
+                // PACKAGES finish installing, not when the asset exists - CreateAsset already ran
+                // by the time this returns. None of the platforms here needs a package, and a
+                // closure passed there would not survive the domain reload an install causes.
+                profile = BuildProfile.CreateBuildProfile(platformGuid, name);
+
+                if (profile == null)
+                {
+                    report.AppendLine($"FAILED {name} - Unity created no profile for {platform}.");
+                    return null;
+                }
+            }
+
+            profile.scriptingDefines = Defines(settings, platform, channel, variant);
+
+            var serialized = new SerializedObject(profile);
+
+            // The public `scriptingDefines` setter writes the ARRAY and not this flag, and the only
+            // thing that reconciles the two runs in OnEnable - which, on a profile created a line
+            // ago, already ran before the array was there. Left alone it stays 0 on disk, and a
+            // profile whose defines are ignored builds a store binary with no BH_BUILD_* at all.
+            var hasDefines = serialized.FindProperty("m_HasScriptingDefines");
+            if (hasDefines == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_HasScriptingDefines; Unity's BuildProfile changed shape.");
+                return null;
+            }
+
+            hasDefines.boolValue = true;
+
+            // Reached THROUGH the managed reference holding this platform's settings object. A named
+            // profile carries its own (WindowsPlatformSettings and friends), so this flag is its
+            // own - `SharedPlatformSettings`, which fans one toggle across every classic platform,
+            // is a sibling class these never use.
+            var development = serialized.FindProperty("m_PlatformBuildProfile.m_Development");
+            if (development == null)
+            {
+                report.AppendLine($"FAILED {name} - no platform settings object to set Development Build on.");
+                return null;
+            }
+
+            development.boolValue = variant == BuildProfileVariant.Debug;
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(profile);
+
+            if (!VerifyTarget(profile, platform, name, report)) return null;
+
+            report.AppendLine($"  {(created ? "created" : "updated")} {name}");
+            return created;
+        }
+
+        // The second half of "never trust the guid table": the id decides the target, so a wrong id
+        // produces a profile that builds the wrong platform while looking right in every listing.
+        private static bool VerifyTarget(BuildProfile profile, GamePlatform platform, string name, StringBuilder report)
+        {
+            if (!PlatformTargets.TryGetValue(platform, out var expected)) return true;
+
+            var actual = (BuildTarget)new SerializedObject(profile).FindProperty("m_BuildTarget").intValue;
+            if (actual == expected) return true;
+
+            report.AppendLine($"WRONG TARGET {name} - reports {actual}, expected {expected}. " +
+                              "The platform id recorded for this platform is wrong.");
+            return false;
+        }
+
+        /// <summary> Reports what exists against what should, and repairs nothing - which of two
+        /// profiles claiming a name should move, or whether a stray one is deliberate, is the
+        /// author's call. </summary>
+        public static string Audit(BuildProfileGeneratorScriptable settings)
+        {
+            var body = new StringBuilder();
+            var installed = InstalledGuids();
+
+            body.AppendLine("Installed platform modules:");
+            foreach (var module in BuildProfile.GetInstalledPlatformModules())
+                body.AppendLine($"  {module.displayName} = {module.platformGuid}");
+
+            var expected = new HashSet<string>();
+            body.AppendLine();
+            body.AppendLine("Expected profiles:");
+
+            foreach (var spec in BuildSpecCatalog.FindAll())
+            {
+                if (spec.Platform == GamePlatform.Undefined)
+                {
+                    body.AppendLine($"  '{spec.name}' names no platform - no profiles expected.");
+                    continue;
+                }
+
+                if (!TryPlatformGuid(spec.Platform, installed, out _, out var why))
+                {
+                    body.AppendLine($"  {spec.Platform}/{spec.Channel} - SKIPPED, {why}");
+                    continue;
+                }
+
+                foreach (BuildProfileVariant variant in System.Enum.GetValues(typeof(BuildProfileVariant)))
+                {
+                    var name = ProfileName(spec.Platform, spec.Channel, variant);
+                    expected.Add(name);
+
+                    var profile = AssetDatabase.LoadAssetAtPath<BuildProfile>(ProfileFolder + "/" + name + ".asset");
+                    if (profile == null)
+                    {
+                        body.AppendLine($"  {name} - MISSING");
+                        continue;
+                    }
+
+                    body.AppendLine($"  {name} - {DefineDrift(settings, spec, variant, profile)}");
+                }
+            }
+
+            body.AppendLine();
+            body.AppendLine("Profiles claimed by no spec:");
+            var strays = 0;
+            foreach (var profile in BuildProfile.GetAllBuildProfiles())
+            {
+                if (profile == null || expected.Contains(profile.name)) continue;
+                body.AppendLine($"  {profile.name} ({AssetDatabase.GetAssetPath(profile)})");
+                strays++;
+            }
+
+            if (strays == 0) body.AppendLine("  none");
+
+            return body.ToString();
+        }
+
+        private static string DefineDrift(BuildProfileGeneratorScriptable settings, BuildSpec spec,
+            BuildProfileVariant variant, BuildProfile profile)
+        {
+            var wanted = Defines(settings, spec.Platform, spec.Channel, variant);
+            var present = new HashSet<string>(profile.scriptingDefines ?? System.Array.Empty<string>());
+
+            var missing = new StringBuilder();
+            foreach (var define in wanted)
+                if (!present.Contains(define))
+                    missing.Append(define).Append(' ');
+
+            var extra = new StringBuilder();
+            var wantedSet = new HashSet<string>(wanted);
+            foreach (var define in present)
+                if (!wantedSet.Contains(define))
+                    extra.Append(define).Append(' ');
+
+            var development = new SerializedObject(profile).FindProperty("m_PlatformBuildProfile.m_Development");
+            var wantsDevelopment = variant == BuildProfileVariant.Debug;
+            var developmentDrift = development != null && development.boolValue != wantsDevelopment
+                ? $" DEVELOPMENT is {development.boolValue}, expected {wantsDevelopment}."
+                : string.Empty;
+
+            var hasDefines = new SerializedObject(profile).FindProperty("m_HasScriptingDefines");
+            var flagDrift = hasDefines != null && !hasDefines.boolValue
+                ? " m_HasScriptingDefines is 0 - the defines below are ignored."
+                : string.Empty;
+
+            if (missing.Length == 0 && extra.Length == 0 && developmentDrift.Length == 0 && flagDrift.Length == 0)
+                return "ok";
+
+            var drift = new StringBuilder("DRIFT.");
+            if (missing.Length > 0) drift.Append(" missing: ").Append(missing);
+            if (extra.Length > 0) drift.Append(" extra: ").Append(extra);
+            drift.Append(developmentDrift).Append(flagDrift);
+            return drift.ToString();
+        }
+
+        private static HashSet<GUID> InstalledGuids()
+        {
+            var installed = new HashSet<GUID>();
+            foreach (var module in BuildProfile.GetInstalledPlatformModules())
+                installed.Add(module.platformGuid);
+            return installed;
+        }
+
+        // Both failures read the same from outside - no profile for this pair - so both say which
+        // one it was. An uninstalled module is an ordinary state on a machine that does not build
+        // that platform, not an error.
+        private static bool TryPlatformGuid(GamePlatform platform, HashSet<GUID> installed,
+            out GUID platformGuid, out string why)
+        {
+            platformGuid = default;
+
+            if (!PlatformGuids.TryGetValue(platform, out var text))
+            {
+                why = $"no platform id is recorded for {platform}. Install its module and take the " +
+                      "id from the module list above.";
+                return false;
+            }
+
+            if (!GUID.TryParse(text, out platformGuid))
+            {
+                why = $"the recorded platform id '{text}' is not a GUID.";
+                return false;
+            }
+
+            if (!installed.Contains(platformGuid))
+            {
+                why = $"the {platform} module is not installed in this Editor.";
+                return false;
+            }
+
+            why = null;
+            return true;
+        }
+    }
+}

@@ -39,7 +39,7 @@ namespace BH.GamePlayer.Bots.Warm.Jobs
     // design cannot afford. The repair pass spends the dash over a window small enough to pay for it.
 
     // THE GATE IS A DEBUGGING SWITCH, AND THIS JOB OBEYS IT LIKE EVERY OTHER ONE. `BH_USE_BURST` is
-    // renamed out in ProjectSettings because Burst-compiled code is what a debugger cannot step into.
+    // absent from Player Settings because Burst-compiled code is what a debugger cannot step into.
     // The difference is not small here: this job runs once per slot per bake, thousands of times, and
     // the whole 15-60 s budget is written against the compiled figure. A SHIPPED BUILD HAS BURST ON.
 #if BH_USE_BURST

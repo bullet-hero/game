@@ -34,6 +34,9 @@ namespace BH.Services.Root.Services
         private readonly ILoadingProgress _loading;
         private readonly IDisposable _capacityLimitSubscription;
 
+        /// <summary> True while <see cref="InitLevel"/> is assembling the level across frames. </summary>
+        private bool _building;
+
         public bool IsInitialized { get; private set; }
         public bool IsStarted { get; private set; }
         public bool AllowInput => IsInitialized && IsStarted && _data.playInframe;
@@ -125,15 +128,30 @@ namespace BH.Services.Root.Services
 
             _gameData.AssertAll();
 
+            // CANCELLING HERE MUST LEAVE `LevelState` UNTOUCHED, which is what makes the abandon path
+            // above this a one-liner: nothing has been added yet, so nothing has to be taken out, and
+            // `IsInitialized` stays false so no caller mistakes a half-load for a load. What DOES
+            // have to be undone is the images and audio that arrived before the press - the registry
+            // is app-wide and would otherwise carry a cancelled level's resources into the next one.
             _loading.Report(LoadingStage.Resources);
-            await _registryManager.LoadUserDefined(_gameData.Level.Resources, _gameData.ResourceContext, token);
+            try
+            {
+                await _registryManager.LoadUserDefined(_gameData.Level.Resources,
+                    _gameData.ResourceContext, token);
+            }
+            catch (OperationCanceledException)
+            {
+                _registryManager.UnloadUserDefined(_gameData.Level.Resources);
+                throw;
+            }
+
             _loading.Report(LoadingStage.Building);
 
             // Highest tier of seed resolution - the launch screen's own field, if the player filled
             // one in. PlayerInfo may be uninitialized here (a level opened straight into the editor
             // never went through a launch screen), which reads as 0 and defers to the level.
             var seedOverride = _gameData.PlayerInfo.Initialized ? _gameData.PlayerInfo.Seed : LevelRules.NullSeed;
-            _levelStateBuilder.AddLevel(_gameData.Level, ref _gameData.LevelState, seedOverride);
+            await BuildLevelAsync(seedOverride, token);
             _player.TextCharacterCache.UpdateCache(_gameData.Level.Hints);
 
             EnsureLevelCapacity();
@@ -145,6 +163,55 @@ namespace BH.Services.Root.Services
 
             ResetLoopRange();
         }
+
+        // ONE OBJECT AT A TIME, AND THE `ref` IS WHY THE LOOP IS HERE. `LevelStateBuilder.StepAddLevel`
+        // takes `ref LevelState`, and a `ref` local cannot live across an `await` - so the driver has
+        // to sit where the state itself does, calling back in once per frame. That is the same shape
+        // `OperationHistoryJumpService` records for a history walk, and the bake's for the same
+        // reason one layer up.
+        //
+        // A CANCELLED BUILD IS FINISHED BEFORE IT IS UNDONE. Half a level in `LevelState` is not a
+        // state anything here can tear down safely - `RemoveLevel` walks what was ADDED, and what was
+        // added would be missing its interval tree, its audio and its composite shapes. Running the
+        // rest with no budget costs at most what was left of a stage measured at 0.6 s on the
+        // heaviest level in the corpus, and buys an unwind that is the ordinary one rather than a
+        // second, half-tested path.
+
+        /// <summary> Builds the level into <see cref="GameData.LevelState"/> across frames. </summary>
+        private async UniTask BuildLevelAsync(int seedOverride, CancellationToken token)
+        {
+            var job = _levelStateBuilder.BeginAddLevel(_gameData.Level, ref _gameData.LevelState, seedOverride);
+
+            _building = true;
+            try
+            {
+                while (_levelStateBuilder.StepAddLevel(job, ref _gameData.LevelState, BuildBudgetMs))
+                {
+                    _loading.ReportProgress(job.Progress);
+
+                    token.ThrowIfCancellationRequested();
+                    await UniTask.Yield(PlayerLoopTiming.Update);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                while (_levelStateBuilder.StepAddLevel(job, ref _gameData.LevelState, LevelStateBuilder.NoBudget))
+                {
+                }
+
+                _levelStateBuilder.RemoveLevel(_gameData.Level, ref _gameData.LevelState);
+                _registryManager.UnloadUserDefined(_gameData.Level.Resources);
+                throw;
+            }
+            finally
+            {
+                _building = false;
+            }
+        }
+
+        // The bake's own slice, and for the same reason: long enough that the per-frame overhead is
+        // noise against it, short enough that the frame it runs in still draws.
+        private const double BuildBudgetMs = 8d;
 
         public void DisposeLevel()
         {
@@ -178,6 +245,14 @@ namespace BH.Services.Root.Services
             // The same window reopens after a domain reload in Play mode, which is why this is a
             // lifecycle check rather than a one-off ordering fix.
             if (!_data.initialized) return;
+
+            // NOTHING IS SIMULATED WHILE THE LEVEL IS BEING BUILT, and that guard is what made the
+            // build steppable at all. `Building` yields the frame back between batches so it can be
+            // cancelled and report a number, and both branches below call `Simulate` - over a
+            // `LevelState` holding half a level whose per-frame buffers have not been grown yet
+            // (EnsureLevelCapacity runs after the build). Not advancing the clock here is correct
+            // rather than incidental: the level is not being played, it is being assembled.
+            if (_building) return;
 
             ProcessTime();
 

@@ -55,6 +55,24 @@ namespace BH.Core.Utils
             return new DirectoryInfo(directoryPath);
         }
 
+        // A DELETION CANDIDATE, along with FileNames.CacheDirectory and everything under
+        // BH.SDK.Services.Cache - see docs/issues/ROSLYN_PLAN.md. Nothing calls this any more: the
+        // only caller was LevelCacheService, which is no longer registered, so no `cache/` folder is
+        // created at runtime.
+        //
+        // ONE FLAT FOLDER, not a folder per level, and that is what made it disposable: every
+        // payload named itself after a hash of its source plus that source's length and stamp (see
+        // the SDK's LevelCachePool), so nothing had to be walked to decide what was stale and
+        // deleting the whole directory was always safe.
+
+        /// <summary> Where parsed levels were kept so the next load did not have to parse them.
+        /// Unused - see the note above. </summary>
+        public static DirectoryInfo GetLevelCacheDirectoryInfo()
+        {
+            var path = GetPath(BasePathType.PersistentData, FileNames.CacheDirectory);
+            return new DirectoryInfo(Path.Combine(path, FileNames.LevelDirectory));
+        }
+
         // A SIBLING OF levels/ AND backups/, never a child of a level folder, and for the reason
         // backups already are: what is in here describes the PLAYER, and a level folder is a
         // portable document that gets zipped, shared and deleted. Progress that travelled with a

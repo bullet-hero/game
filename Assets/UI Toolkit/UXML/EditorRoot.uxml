@@ -3,8 +3,30 @@
     <ui:Template name="EditorSettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Editor/LevelSettingsScreen.uxml?fileID=9197481963319205126&amp;guid=c66162ec99762df44ba84eff64a58ced&amp;type=3#LevelSettingsScreen"/>
     <ui:Template name="LevelSettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Editor/EditorSettingsScreen.uxml?fileID=9197481963319205126&amp;guid=05ac6519d494fb4438d32c9cb203b1f5&amp;type=3#EditorSettingsScreen"/>
     <ui:Template name="StringLocalizedEditorViewTemplate" src="project://database/Assets/UI%20Toolkit/UXML/Values/StringLocalizedEditorView.uxml?fileID=9197481963319205126&amp;guid=48d5bde1db866b44ebab673d25156bff&amp;type=3#StringLocalizedEditorView"/>
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:Instance class="safe-area-bleed" template="EditorScreen" name="editor-screen" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     <ui:Instance class="safe-area-bleed" template="EditorSettingsScreen" name="level-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance class="safe-area-bleed" template="LevelSettingsScreen" name="editor-settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
     <ui:Instance class="safe-area-bleed" template="StringLocalizedEditorViewTemplate" name="string-localized-editor-container" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+    <!-- THE UNSAVED-CHANGES MODAL LIVES HERE, ABOVE ALL THREE SCREENS, and that placement is the
+         feature. It used to sit inside EditorSettingsScreen.uxml, so it could only ever be asked by
+         the two screens hosted there - while five of the seven operations that can lose work are
+         reached from editor-screen and level-settings-screen, which are sibling instances DRAWN OVER
+         it. A modal declared inside a sibling opens underneath the screen covering it; the same trap
+         LevelBackupsView and RawAddView each record about their own confirmations. Declared last,
+         it draws over every one of them. -->
+    <ui:VisualElement class="safe-area-bleed" name="unsaved-changes" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 30%; right: 20%; bottom: 30%; left: 20%;">
+            <ui:Label text="Unsaved changes" name="unsaved-changes-title" class="text1 runtime-text" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center; white-space: normal;"/>
+            <ui:VisualElement style="height: 30%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Save" name="unsaved-changes-save" class="btn1 runtime-text" style="font-size: 36px;"/>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Discard" name="unsaved-changes-discard" class="btn-dangerous1 runtime-text" style="font-size: 36px;"/>
+                <ui:VisualElement style="flex-grow: 1;"/>
+                <ui:Button text="Cancel" name="unsaved-changes-cancel" class="btn1 runtime-text" style="font-size: 36px;"/>
+                <ui:VisualElement style="flex-grow: 1;"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

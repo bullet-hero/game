@@ -29,7 +29,7 @@ namespace BH.Services.GameEditor.Views
     {
         private readonly KeybindingsService _keybindings;
         private readonly PlayData _playData;
-        private readonly EditorService _editorService;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly ScopeManager _scopeManager;
         private readonly FileSystemService _fileSystem;
         private readonly GameData _gameData;
@@ -53,14 +53,14 @@ namespace BH.Services.GameEditor.Views
         private readonly CompositeDisposable _disposables;
 
         public EditorSettingsView(EditorLevelsView levelsView, EditorCreateLevelView createLevelView,
-            UnsavedChangesView unsavedChangesView, CopyLevelView copyLevelView,
-            KeybindingsService keybindings, PlayData playData, EditorService editorService,
+            CopyLevelView copyLevelView, UnsavedChangesGuard unsavedChanges,
+            KeybindingsService keybindings, PlayData playData,
             ScopeManager scopeManager, FileSystemService fileSystem, GameData gameData,
             FileLoaderService fileLoader, BusyGateService busy, VisualElement root) : base(root)
         {
             _keybindings = keybindings;
             _playData = playData;
-            _editorService = editorService;
+            _unsavedChanges = unsavedChanges;
             _scopeManager = scopeManager;
             _fileSystem = fileSystem;
             _gameData = gameData;
@@ -72,15 +72,14 @@ namespace BH.Services.GameEditor.Views
             AddChild(_levelsView);
             AddChild(_createLevelView);
 
-            // Not held as a field - this screen never opens it. Both children do, through
-            // `UnsavedChangesGuard`; the AddChild is only what runs its Initialize, the same way
-            // every other unmanaged view here becomes live.
-            AddChild(unsavedChangesView);
+            // `UnsavedChangesView` used to be adopted here and no longer is: its element moved up to
+            // `EditorRoot.uxml` so every screen could ask it, and `EditorView` adopts it there - the
+            // same place `DangerousActionView` is adopted, and for the same reason.
 
-            // The same arrangement for the copy question the level browser asks about a level it may
-            // not open. Without this AddChild the view is constructed and registered but never
-            // Initialized - so its buttons carry their authored English and are wired to nothing,
-            // which is exactly how it failed.
+            // The copy question the level browser asks about a level it may not open stays here,
+            // since that browser is this screen's own child. Without this AddChild the view is
+            // constructed and registered but never Initialized - so its buttons carry their authored
+            // English and are wired to nothing, which is exactly how it failed.
             AddChild(copyLevelView);
 
             _close = Root.Q<Button>("close");
@@ -93,8 +92,8 @@ namespace BH.Services.GameEditor.Views
             mask.Set(0, true);
             _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
 
-            // Quit saves on the way out, so it is a write button like any other - and this screen is a
-            // sibling of the editor screen, which the editor's own blocking pass does not reach.
+            // Quit MAY save on the way out, so it is a write button like any other - and this screen
+            // is a sibling of the editor screen, which the editor's own blocking pass does not reach.
             _quitBusy = new BusyButtonView(busy, _quit);
 
             _disposables = new CompositeDisposable(8);
@@ -174,9 +173,14 @@ namespace BH.Services.GameEditor.Views
             Hide();
         }
 
+        // QUIT USED TO SAVE SILENTLY. Leaving for the menu is not a save, and an author who meant to
+        // walk away from an experiment had it written to disk for them; the same press with the
+        // opposite intent had no way to say so. It asks now, with all three answers - unlike Play,
+        // Discard here really does throw the edits away and nothing re-reads them later.
         private async void Quit(ClickEvent evt)
         {
-            await _editorService.Save();
+            if (!await _unsavedChanges.ConfirmReplaceAsync(default)) return;
+
             _scopeManager.Load("Menu");
         }
 

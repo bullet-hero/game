@@ -12461,6 +12461,19 @@ MonoBehaviour:
     m_Localized: Change Texture Wrapping
     m_Metadata:
       m_Items: []
+  - m_Id: 27641805985013760
+    m_Localized: The open level has unsaved changes - playing it saves them first,
+      because coming back to the editor re-reads the level from disk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27641806026956800
+    m_Localized: Save and play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27647423802236928
+    m_Localized: Loading the level was cancelled - no level is open
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

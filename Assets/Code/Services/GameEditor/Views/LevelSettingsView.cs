@@ -24,6 +24,7 @@ namespace BH.Services.GameEditor.Views
     public class LevelSettingsView : ViewParent
     {
         private readonly EditorService _editor;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly KeybindingsService _keybindings;
         private readonly ScopeManager _scopeManager;
         private readonly EditorReadOnlyService _readOnly;
@@ -92,11 +93,13 @@ namespace BH.Services.GameEditor.Views
             RawView rawView, RawAddView rawAddView, LevelDangerousView dangerousView,
             LevelBackupsView backupsView,
             GeneratorsView generatorsView,
-            EditorService editor, KeybindingsService keybindings, FileSystemService fileSystem,
+            EditorService editor, UnsavedChangesGuard unsavedChanges,
+            KeybindingsService keybindings, FileSystemService fileSystem,
             ScopeManager scopeManager, GameData gameData, BusyGateService busy,
             EditorReadOnlyService readOnly, VisualElement root) : base(root)
         {
             _editor = editor;
+            _unsavedChanges = unsavedChanges;
             _keybindings = keybindings;
             _scopeManager = scopeManager;
             _readOnly = readOnly;
@@ -283,9 +286,14 @@ namespace BH.Services.GameEditor.Views
             Hide();
         }
 
+        // QUIT USED TO SAVE SILENTLY. Leaving for the menu is not a save, and an author who meant to
+        // walk away from an experiment had it written to disk for them; the same press with the
+        // opposite intent had no way to say so. It asks now, with all three answers - unlike Play,
+        // Discard here really does throw the edits away and nothing re-reads them later.
         private async void Quit(ClickEvent evt)
         {
-            await _editor.Save();
+            if (!await _unsavedChanges.ConfirmReplaceAsync(default)) return;
+
             _scopeManager.Load("Menu");
         }
 

@@ -446,8 +446,22 @@ namespace BH.GamePlayer.Tests
         public void CooldownSlots_RoundsUp()
         {
             Assert.AreEqual(2, WarmMath.CooldownSlots(0.25f, 8f / 60f));
-            Assert.AreEqual(1, WarmMath.CooldownSlots(0.133f, 0.133f));
             Assert.AreEqual(int.MaxValue, WarmMath.CooldownSlots(0.25f, 0f));
+        }
+
+        // AN EXACT FIT COSTS A WHOLE EXTRA SLOT, and that is the answer changing rather than the
+        // rounding being sloppy. A dash is released by the cooldown AND by a frame having been
+        // sampled while touchable since the last one, so the earliest legal dash is one verified
+        // frame PAST the cooldown - a plan landing exactly on the boundary asks for a dash the
+        // verifier swallows.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void CooldownSlots_ClearsAnExactBoundaryRatherThanLandingOnIt()
+        {
+            Assert.AreEqual(2, WarmMath.CooldownSlots(0.133f, 0.133f));
+            Assert.AreEqual(3, WarmMath.CooldownSlots(0.4f, 0.2f));
         }
 
         #endregion

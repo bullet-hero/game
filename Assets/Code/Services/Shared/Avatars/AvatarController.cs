@@ -106,8 +106,8 @@ namespace BH.Services.Shared.Avatars
         public bool InInvulnerability => _movement.InInvulnerability(_gameData.PlayerTime.Time,
             AvatarRules.DashInvulnerabilityTime);
 
-        /// <summary> Whether a dash asked for right now would be taken rather than swallowed by the
-        /// cooldown. </summary>
+        /// <summary> Whether a dash asked for right now would be taken rather than swallowed - by
+        /// the cooldown, or by not having been touchable since the last one. </summary>
         public bool CanDash => _movement.CanDash(_gameData.PlayerTime.Time);
 
         /// <summary> How long a dash keeps the avatar untouchable, in seconds. 0 means never. </summary>
@@ -196,7 +196,7 @@ namespace BH.Services.Shared.Avatars
             // BHLogger.Log<AvatarService>($"Manual blink, time: {_blinkTime}");
         }
 
-        /// <summary> Starts a dash, unless the cooldown swallows it. </summary>
+        /// <summary> Starts a dash, unless <see cref="CanDash"/> swallows it. </summary>
         /// <returns> Whether the dash was actually taken - which is also when the i-frame window
         /// opened, so a caller reasoning about its own safety reads this rather than assuming. </returns>
         public bool Dash(float2 direction)
@@ -293,6 +293,22 @@ namespace BH.Services.Shared.Avatars
 
             _movement = _movement.Step(hasTarget, input.Target, direction, targetIdleAngle, speeds,
                 time.Time, time.DeltaTime, out var step);
+
+            // THE FRAME IS COUNTED HERE AND NOWHERE ELSE, and this one line is what makes the gap
+            // between the i-frames and the dash cooldown survive a low frame rate. The window exists
+            // in seconds either way; what it needs is a frame to be SAMPLED inside it, since the
+            // collision pass is a point sample that an invulnerable frame skips outright. See
+            // AvatarMovement.ExposedSinceDash for what was wrong before it.
+            //
+            // AFTER THE STEP AND AFTER Dash, WHICH IS THE ORDER THAT MAKES IT HONEST: DriveAvatar
+            // launches the dash before this method runs, so the launch frame is invulnerable when it
+            // is observed - exactly as the avatar service will find it a moment later when it sizes
+            // the collider off the same window at the same instant.
+            //
+            // Every screen that drives an avatar reaches this method (the game, the editor preview,
+            // and the menu arena through their own services), which is why the call is here rather
+            // than beside each caller collider sizing.
+            _movement = _movement.Observe(time.Time, AvatarRules.DashInvulnerabilityTime);
 
             // Measured against what this frame's scaling actually allows, so a level that halves the
             // player's speed does not make every step read as a crawl - the fraction is of what the

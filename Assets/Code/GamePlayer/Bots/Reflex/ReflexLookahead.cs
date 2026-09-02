@@ -47,6 +47,13 @@ namespace BH.GamePlayer.Bots.Reflex
 
         private NativeArray<int> _ring;
         private NativeArray<ReflexSlotMap> _slots;
+
+        // THE CAMERA EACH PHYSICAL SLOT WAS RASTERIZED IN, and it is indexed PHYSICALLY on purpose -
+        // that is the only index a roll does not move. A grid stays in the cell range it was written
+        // to; what changes is which logical slot points at it, so a camera kept per logical slot goes
+        // stale the moment the ring rotates. Managed rather than native: nothing but this class ever
+        // reads it, and no job does.
+        private readonly RectTransform2D[] _slotCameras;
         private NativeArray<float> _collapsed;
         private NativeArray<int> _firstHit;
 
@@ -111,6 +118,7 @@ namespace BH.GamePlayer.Bots.Reflex
 
             _ring = new NativeArray<int>(settings.RingCellCount, Allocator.Persistent);
             _slots = new NativeArray<ReflexSlotMap>(settings.RingSlots, Allocator.Persistent);
+            _slotCameras = new RectTransform2D[settings.RingSlots];
             _collapsed = new NativeArray<float>(settings.CellCount, Allocator.Persistent);
             _firstHit = new NativeArray<int>(settings.CellCount, Allocator.Persistent);
             _routeCost = new NativeArray<float>(settings.CellCount, Allocator.Persistent);
@@ -258,6 +266,10 @@ namespace BH.GamePlayer.Bots.Reflex
             ValidSlots = math.max(ValidSlots, 1);
 
             LastBuilds = BuildTail(ref state, tick);
+
+            // LAST, AND OVER THE WHOLE WINDOW - see RefreshSlotMaps for why a slot cannot keep the
+            // map it was written with.
+            RefreshSlotMaps();
             return LastBuilds;
         }
 
@@ -504,9 +516,13 @@ namespace BH.GamePlayer.Bots.Reflex
             return decision.Deflect(_deflected * speed);
         }
 
-        /// <summary> Is anything along this heading, within the probe's reach, occupied? Reads the
-        /// answers this tick's job already produced - the fan is rooted at the bot's intended heading,
-        /// so a held deflection is whichever fan index matches it. </summary>
+        // ANSWERED OFF THE GRID, NOT OFF THE PROBE, and this doc said the opposite for a while. A held
+        // deflection is not in general a fan index: the fan is rooted at the heading the bot chose
+        // THIS tick, and the whole reason a deflection is held is that the grid keeps choosing a
+        // different one - so the direction being re-checked is usually not one the job tested. The
+        // collapsed field is the answer that exists for any heading, and it is the pessimistic one.
+
+        /// <summary> Is anything along this heading, within the probe's reach, occupied? </summary>
         private bool IsHeadingBlocked(in ReflexFrameContext frame, float2 heading)
         {
             var reach = math.max(frame.WalkSpeed * _settings.ProbeSeconds, frame.AvatarRadius);
@@ -617,7 +633,7 @@ namespace BH.GamePlayer.Bots.Reflex
             // clear against the live camera rather than built, which also costs no Build.
             if (frame < FrameRules.MinFrame || frame >= tick.FrameDuration)
             {
-                FillSlotClear(slot, _headCamera, tick);
+                FillSlotClear(slot, _headCamera);
                 return;
             }
 
@@ -674,7 +690,7 @@ namespace BH.GamePlayer.Bots.Reflex
         {
             var slotBase = SlotBase(slot);
             ClearSlot(slotBase);
-            WriteSlotAhead(slot, camera, slotBase);
+            _slotCameras[Wrap(_head + slot)] = camera;
 
             if (!ReflexMath.IsUsableCamera(camera)) return;
 
@@ -713,11 +729,10 @@ namespace BH.GamePlayer.Bots.Reflex
             RasterScheduled = 0L;
         }
 
-        private void FillSlotClear(int slot, in RectTransform2D camera, in ReflexTickContext tick)
+        private void FillSlotClear(int slot, in RectTransform2D camera)
         {
-            var slotBase = SlotBase(slot);
-            ClearSlot(slotBase);
-            WriteSlotAhead(slot, camera, slotBase);
+            ClearSlot(SlotBase(slot));
+            _slotCameras[Wrap(_head + slot)] = camera;
         }
 
         private void ClearSlot(int slotBase)
@@ -728,18 +743,50 @@ namespace BH.GamePlayer.Bots.Reflex
             for (var i = slotBase; i < end; i++) _ring[i] = clear;
         }
 
-        private void WriteSlotAhead(int slot, in RectTransform2D camera, int slotBase)
+        // REBUILT WHOLE, EVERY TICK, AND NOT ONE ENTRY OF IT MAY BE CARRIED OVER. All three fields of
+        // a ReflexSlotMap are answers about a slot's relationship to THIS tick, and a roll or a
+        // camera move invalidates every one of them:
+        //
+        //   Base is the slot's physical cell range, and rolling changes which physical slot a logical
+        //   one names - Wrap(_head + slot) moves under every entry when _head does.
+        //   M/T map the LIVE head camera's uv into the slot's own, so they go stale the moment the
+        //   head camera moves, which on a panning level is every frame.
+        //   Slack is how far ahead the slot now sits, and a slot the ring rolled onto is nearer than
+        //   it was.
+        //
+        // Written per slot as the slot was BUILT, none of that held: only the head and the tail are
+        // rewritten in a full ring - the tail is the only slot BuildTail ever reaches once ValidSlots
+        // has caught up with RingSlots - so every interior entry kept the base, the map and the slack
+        // it was given during the cold fill. The window then read the same two grids over and over
+        // through transforms belonging to an earlier second, rotating one place per roll, and only
+        // came back into phase once every RingSlots rolls. The head slot is rasterized from the live
+        // frame, so what was on screen stayed right and only the FUTURE was scrambled - which is
+        // exactly the shape of a bot that dodges what it can see and walks into what it cannot.
+        // GamePlayer.Tests' ReflexRingRollTests is what fails if a slot goes back to keeping any of
+        // this. Cost is RingSlots affine compositions a tick, against a rasterizer that walks
+        // thousands of cells.
+
+        /// <summary> Re-resolves every live slot against the current head, camera and phase. </summary>
+        private void RefreshSlotMaps()
         {
-            var ahead = slot * _secondsPerSlot;
-            var slack = ReflexMath.SlotSlack(ahead, _settings.DecaySeconds, _settings.InfluenceRadius);
-
-            if (!ReflexMath.ComposeSlotMap(_headCamera, camera, out var m, out var t))
+            for (var slot = 0; slot < ValidSlots; slot++)
             {
-                m = float2x2.identity;
-                t = float2.zero;
-            }
+                var physical = Wrap(_head + slot);
+                var camera = _slotCameras[physical];
 
-            _slots[slot] = new ReflexSlotMap(slotBase, m, t, camera.FullSize, slack);
+                var ahead = slot * _secondsPerSlot;
+                var slack = ReflexMath.SlotSlack(ahead, _settings.DecaySeconds,
+                    _settings.InfluenceRadius);
+
+                if (!ReflexMath.ComposeSlotMap(_headCamera, camera, out var m, out var t))
+                {
+                    m = float2x2.identity;
+                    t = float2.zero;
+                }
+
+                _slots[slot] = new ReflexSlotMap(physical * _settings.CellCount, m, t,
+                    camera.FullSize, slack);
+            }
         }
 
         #endregion

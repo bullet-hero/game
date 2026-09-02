@@ -938,6 +938,18 @@ namespace BH.GamePlayer.Bots.Warm
             _replay = _replay.Step(here.ControlsEnabled, target, float2.zero, 0f,
                 _context.SpeedsAt(here), time, dt, out _);
 
+            // THE SECOND HALF OF THE COOLDOWN, AND LEAVING IT OUT WOULD STOP THE REPLAY DASHING AFTER
+            // ITS FIRST ONE. A dash is released by the cooldown AND by a frame having been sampled
+            // while touchable since the last one (AvatarMovement.ExposedSinceDash), which is what
+            // makes the gap between the i-frames and the cooldown survive a low frame rate. The game
+            // counts that frame inside AvatarController.UpdateAvatar, immediately after the same
+            // Step and with the same window, so this sits in the same place for the same reason.
+            //
+            // IT IS COUNTED PER VERIFIED FRAME, so a coarse VerifyStride counts fewer of them than
+            // the game will - the plan then believes the dash returns no sooner than it really does,
+            // which is the under-claiming direction this whole pass is required to fail in.
+            _replay = _replay.Observe(time, AvatarRules.DashInvulnerabilityTime);
+
             // A slot boundary is where a repair may rewind to, so the replay's own state is recorded
             // there and nowhere else - a checkpoint per frame would be the same array the backward
             // plan already refused to hold.

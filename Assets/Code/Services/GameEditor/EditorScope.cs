@@ -238,8 +238,8 @@ namespace BH.Services.GameEditor
 
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");
 
-            // Declared before the two screens that ask it, since sibling order in
-            // EditorSettingsScreen.uxml is draw order and this one opens over both of them.
+            // Its element is declared LAST in EditorRoot.uxml, above all three screen instances,
+            // since seven operations spread across them can ask it and sibling order is draw order.
             builder.RegisterViewUnmanaged<UnsavedChangesView>(root, "unsaved-changes");
             builder.RegisterViewUnmanaged<CopyLevelView>(root, "copy-level");
             builder.RegisterViewUnmanaged<EditorLevelsView>(root, "open-level-view");

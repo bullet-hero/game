@@ -201,3 +201,19 @@
     border-radius: var(--radius-panel);
     overflow: hidden;
 }
+
+/* THE ONLY PLACE THE EDITOR SAYS "there is work the file on disk does not have". `LevelDirtyService`
+   has answered that question since it was written and nothing drew the answer: the save icon looked
+   identical whether or not there was anything to save, so the unsaved-changes modal was the first
+   time an author ever heard about it - which is exactly the wrong moment.
+
+   A TINT RATHER THAN A BADGE, because a badge is an element: it needs a slot in a 50px icon button,
+   and it would have to be authored into the one `.uxml` and kept in sync with a class here. The
+   amber is `--color-warning`, the token that already means "attention, nothing is broken" - the same
+   thing being said about a level that has simply not been saved yet.
+
+   Two classes rather than one so it cannot tie with `.btn-icon1`'s own tint and lose on sheet order,
+   which is the trap `SearchStyle.uss`' `.browser--grid` records. */
+.btn-icon1.save--dirty {
+    -unity-background-image-tint-color: var(--color-warning);
+}

@@ -56,6 +56,12 @@ namespace BH.Core.Services
         // configuration a scope would supply, and every caller of this service wants the same one.
         private readonly ValidationFacade _validation = new();
 
+        // THE LEVEL CACHE USED TO BE WIRED HERE and deliberately is not any more - see
+        // `Core.Services.LevelCacheService`' own header and docs/issues/ROSLYN_PLAN.md. It hooked
+        // this class rather than its call sites because every read, write and delete of a level goes
+        // through these methods, which is the right shape for that kind of gate; the reason it is
+        // gone is that a fast FORMAT removes the need for a cache at all, not that the wiring was
+        // wrong. If anything ever needs re-wiring here, that is the shape to use.
         public LevelLoaderService(FileLoaderService fileLoader, ResourceManager resourceManager,
             ILoadingProgress progress, TexturesGraphicsSettings textureSettings = null)
         {

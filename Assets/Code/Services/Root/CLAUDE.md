@@ -396,6 +396,15 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   and the wait is cancelled on quit so nothing is built into a container that is going away.
   **`Boot` bypasses all of it** and calls `Open` directly: there is no outgoing screen, so there is
   nothing to cover and no reason to spend the frames.
+  **A load can now be ABANDONED** — `LoadToken`/`CancelLoad`/`LoadCancelled`, one
+  `CancellationTokenSource` per swap, offered to the player through
+  `LoadingScreenService.BeginScreenLoad(stage, cancel)`. Two things about it are decisions:
+  **cancelling only cancels the token**, because where to go afterwards genuinely differs per caller
+  (a game screen whose level never loaded has to leave; the editor abandoning an open stays where it
+  is) — the one case this class answers itself is a cancel arriving during the two painting frames,
+  where nothing has been torn down and staying on the live screen is free. And the source is
+  **replaced rather than disposed** per load: a load's token outlives `Swap`, since the incoming
+  entry point links to it for the whole of Reading/Resources/Building.
   **The active screen is still unloaded on `Application.quitting` as well as from `Dispose`, and both
   are correctness requirements rather than tidiness.** The visual tree belongs to that one
   `PanelRenderer` fed by the shared `PanelSettings`, and `OverlayUIPanelService.Dispose` clears the

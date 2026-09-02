@@ -213,3 +213,56 @@ long as the run lasts.
 `AutosaveService` and `LevelBackupsView` are not covered: one is `Time`-driven and `GameData`-bound,
 the other is a UI Toolkit view, the same reason `LevelRulesService` and `RawEditService` have none
 either.
+
+---
+
+## 11. The unsaved-changes gate, 2026-09-02
+
+The complaint that opened this was "autosave is not great", and what it turned out to be about was
+not the timer at all: **operations that destroy unsaved work were saving it silently and carrying
+on.** Autosave writes to `backups/` and nothing else, correctly (§1) — but five buttons wrote
+`level.*` on the author's behalf without saying so, and two threw the edits away without asking.
+
+### What each of the seven did
+
+| Operation | Was | Is |
+|---|---|---|
+| Play (`EditorLevelView`) | `await Save()`, silently | asks, **two answers** |
+| Quit to menu (`EditorSettingsView`) | `await Save()`, silently | asks, three answers |
+| Quit to menu (`LevelSettingsView`) | `await Save()`, silently | asks, three answers |
+| Level/metadata format (`LevelDangerousView`) | `SaveLevelAs`/`SaveMetaAs` wrote the unsaved model and left `IsDirty` **true** | asks first |
+| Set password (`LevelDangerousView`) | `SetProtection` wrote the level | asks first |
+| Restore a backup (`LevelBackupsView`) | edits lost silently; the confirm asks about the FILE | asks, after that confirm |
+| Copy and open (`LevelDangerousView`) | edits lost silently — no guard, unlike the same feature in `EditorLevelsView` | asks |
+
+### Three decisions
+
+- **Save now means save and CARRY ON.** It returned `false` — save and stop — which reads as
+  deliberate in a level browser ("I did not mean to leave this yet") and as a defect for Play and
+  Quit, which are five of the seven. Word, Visual Studio and Photoshop all answer the same way.
+- **Play offers no Discard**, and the reason is outside the modal: the trip back from Game re-reads
+  the level from disk, so discarding would look like it worked and take the work at the RETURN. Two
+  answers is the honest shape; the alternative was fixing the round trip, which is a bigger change
+  to the one path a preview run already survives.
+- **The modal moved to `EditorRoot.uxml`**, after all three screen instances. It lived inside
+  `EditorSettingsScreen.uxml`, so only the two screens hosted there could ever ask it — a modal
+  declared inside a sibling screen opens underneath the screen covering it (the trap
+  `LevelBackupsView` §8 and `RawAddView` both already record). That file carried no stylesheet, so it
+  gained a `Style.uss` import: a class resolves only inside a subtree a sheet is attached to.
+
+### Two things fixed on the way
+
+- **`OperationBuffer.ResetDirty()` moved into `EditorService.SaveInternal`.** It was called by
+  `EditorView.OnSaveClicked` alone, so a save started anywhere else left `LevelDirtyService` saying
+  clean while the operation graph still marked the node — two flags for one question, disagreeing.
+- **The save button now wears the dirty flag** (`save--dirty`, `--color-warning`). `IsDirty` had
+  existed since it was written with nothing drawing it, which is why the modal was the first time an
+  author ever heard there was something to lose.
+
+### Still not done
+
+Everything in §9 stands. The defects found while reading this area and deliberately left alone:
+a protected level's backup is written **unencrypted**, and restoring one appears not to work at all
+(`DeleteOtherLevelFormats` leaves `level.json.gpg`, which `LoadEnvelopeProtected` prefers); the
+backup write is not atomic; `AutosaveService._changed` is cleared BEFORE the write and not restored
+if it fails; and rotation is still by count alone, which is ~345 MB per level at the defaults.

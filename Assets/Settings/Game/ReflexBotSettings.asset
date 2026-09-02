@@ -35,7 +35,7 @@ MonoBehaviour:
   _probeSteps: 3
   _probeSeconds: 0.12
   _probeHoldTicks: 8
-  _alarmRadius: 0
+  _alarmRadius: 1
   _minReachCells: 0
   _erodeCells: 1
   _recoverySeconds: 1

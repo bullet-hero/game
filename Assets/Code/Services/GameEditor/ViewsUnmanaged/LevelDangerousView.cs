@@ -34,6 +34,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly ViewManager _manager;
         private readonly EditorService _editor;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly GameData _gameData;
         private readonly VisualElement _confirmWindow;
         private readonly Button _deleteLevelConfirm;
@@ -96,7 +97,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             ABFolderService afterBeatFolders, LevelPackageService packages, UserLogger userLogger,
             LevelBackupsView backups, InteropReportView interopReport, ScreenPanel panel,
             ILocalizedText loc, BusyGateService busy, LevelCopyService levelCopy,
-            LocalizationService localization, VisualElement root) : base(root)
+            LocalizationService localization, UnsavedChangesGuard unsavedChanges,
+            VisualElement root) : base(root)
         {
             _loc = loc;
             _levelCopy = levelCopy;
@@ -112,6 +114,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _manager = manager;
             _editor = editor;
+            _unsavedChanges = unsavedChanges;
             _gameData = gameData;
             _confirmWindow = panel.Root.Q<VisualElement>("delete-level-window");
             _deleteLevelConfirm = _confirmWindow.Q<Button>("delete-level-confirm");
@@ -341,6 +344,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!_gameData.ValidLevel) return;
 
+            // SetProtection WRITES THE LEVEL, so it commits whatever is unsaved along with the
+            // password - silently, before this asked. It is the level's own content being written,
+            // which is exactly the decision the author has to be the one to take.
+            if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
+
             await _editor.SetProtection(_protectPassword.value, token);
             RefreshProtection();
         }
@@ -389,6 +397,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!_gameData.ValidLevel) return;
             if (_busy.IsBusy) return;
+
+            // The same guard EditorLevelsView.OfferCopy puts in front of the builtin half of this
+            // feature. It was missing here alone, so the one copy path reached from the Dangerous
+            // Zone threw the open level's edits away without asking.
+            if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
             var copy = await _levelCopy.CopyAsync(_gameData.MetaInfo, _gameData.Level, token);
             if (!copy.IsValid()) return;
@@ -467,14 +480,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
         }
 
+        // BOTH FORMAT BUTTONS WRITE THE MODEL IN MEMORY, unsaved edits included, and neither used to
+        // say so or clear the dirty flag afterwards - so the file gained work the editor still
+        // reported as unsaved. Asking first makes the two agree whichever answer is given: Save
+        // writes and clears, Discard reloads nothing but is an answer the author gave.
         private async UniTask SaveLevelFormat(ClickEvent evt, CancellationToken token)
         {
+            if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
+
             await _editor.SaveLevelAs(SerializationModeUtils.FromIndex(_levelFormat.index), token);
             RefreshFormats();
         }
 
         private async UniTask SaveMetadataFormat(ClickEvent evt, CancellationToken token)
         {
+            if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
+
             await _editor.SaveMetaAs(SerializationModeUtils.FromIndex(_metadataFormat.index), token);
             RefreshFormats();
         }

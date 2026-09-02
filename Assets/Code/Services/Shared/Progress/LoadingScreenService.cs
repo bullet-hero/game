@@ -149,12 +149,24 @@ namespace BH.Services.Shared.Progress
 
         /// <summary> Opens the loading session that spans a screen swap. </summary>
         public void BeginScreenLoad(LoadingStage stage = LoadingStage.Unloading)
+            => BeginScreenLoad(stage, null);
+
+        // THE SWAP'S OFFER OUTLIVES EVERY STAGE INSIDE IT, which is what makes one Cancel cover a
+        // whole level load. The stages a load walks through - Reading, Resources, Building - each
+        // open a NESTED session and none of them brings a cancel of its own, and a nested session
+        // that offers nothing leaves the outer offer standing (see SetCancel's header). So the button
+        // appears once, when the swap starts, and stays until the incoming screen lowers the screen.
+
+        /// <summary> Opens the loading session that spans a screen swap, offering a way out of it.
+        /// </summary>
+        public void BeginScreenLoad(LoadingStage stage, Action cancel)
         {
             // A screen that never called `EndScreenLoad` (a scope with no entry point of its own) must
             // not leave the counter above zero forever - the next swap closes it.
             EndScreenLoad();
 
             _screenSession = Begin(stage);
+            if (cancel != null) SetCancel(cancel);
         }
 
         /// <summary> Closes it. Safe to call when none is open - a screen that starts instantly still
