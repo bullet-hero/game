@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using BH.Services.Shared.Build;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Profile;
 using UnityEngine;
 
@@ -47,10 +48,7 @@ namespace BH.Services.Editor.Build
             { GamePlatform.Linux, "cb423bfea44b4d658edb8bc5d91a3024" },
             { GamePlatform.Android, "b9b35072a6f44c2e863f17467ea3dc13" },
             { GamePlatform.IOS, "ad48d16a66894befa4d8181998c3cb09" },
-
-            // MacOS is deliberately absent rather than guessed: the module is not installed on the
-            // machine this table was read from, so its id was never observed. Install the Mac module
-            // and take the id from the Audit report's module list, which prints exactly this.
+            { GamePlatform.MacOS, "0d2129357eac403d8b359c2dcbf82502" },
         };
 
         /// <summary> The build target a profile for this platform must report, checked after Unity
@@ -206,6 +204,9 @@ namespace BH.Services.Editor.Build
 
             development.boolValue = variant == BuildProfileVariant.Debug;
 
+            if (platform == GamePlatform.MacOS && !WriteMacArchitecture(serialized, name, report))
+                return null;
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(profile);
 
@@ -213,6 +214,30 @@ namespace BH.Services.Editor.Build
 
             report.AppendLine($"  {(created ? "created" : "updated")} {name}");
             return created;
+        }
+
+        // APPLE SILICON ONLY, and the only field this generator writes that is neither a symbol nor
+        // the Development Build flag. Unity creates a macOS profile as a UNIVERSAL build, and 6.6
+        // deprecated Intel (x86_64) macOS for the Editor and standalone Players alike - so a profile
+        // left at its default ships a doubled binary whose second half is already scheduled for
+        // removal. Mac is a shipping target here, so that is a decision rather than a default, and
+        // it is made once here instead of in twelve inspectors.
+        //
+        // MACOS ALONE, deliberately: Windows profiles carry the same `m_Architecture` property, and
+        // which of x64/ARM64 a Windows build targets is the author's call, exactly like compression
+        // and the Android keystore. A missing property is a hard failure rather than a skip, since
+        // silently leaving a Universal build is the one outcome this exists to prevent.
+        private static bool WriteMacArchitecture(SerializedObject serialized, string name, StringBuilder report)
+        {
+            var architecture = serialized.FindProperty("m_PlatformBuildProfile.m_Architecture");
+            if (architecture == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_Architecture on the macOS platform settings.");
+                return false;
+            }
+
+            architecture.intValue = (int)OSArchitecture.ARM64;
+            return true;
         }
 
         // The second half of "never trust the guid table": the id decides the target, so a wrong id
@@ -318,13 +343,25 @@ namespace BH.Services.Editor.Build
                 ? " m_HasScriptingDefines is 0 - the defines below are ignored."
                 : string.Empty;
 
-            if (missing.Length == 0 && extra.Length == 0 && developmentDrift.Length == 0 && flagDrift.Length == 0)
+            // Reported for macOS alone, for the same reason `WriteMacArchitecture` writes it there
+            // alone. Without this an Intel or Universal macOS profile reads "ok" here, which is the
+            // one drift that costs a shipped binary rather than a compile.
+            var architectureDrift = string.Empty;
+            if (spec.Platform == GamePlatform.MacOS)
+            {
+                var architecture = new SerializedObject(profile).FindProperty("m_PlatformBuildProfile.m_Architecture");
+                if (architecture != null && architecture.intValue != (int)OSArchitecture.ARM64)
+                    architectureDrift = $" ARCHITECTURE is {(OSArchitecture)architecture.intValue}, expected {OSArchitecture.ARM64}.";
+            }
+
+            if (missing.Length == 0 && extra.Length == 0 && developmentDrift.Length == 0 &&
+                flagDrift.Length == 0 && architectureDrift.Length == 0)
                 return "ok";
 
             var drift = new StringBuilder("DRIFT.");
             if (missing.Length > 0) drift.Append(" missing: ").Append(missing);
             if (extra.Length > 0) drift.Append(" extra: ").Append(extra);
-            drift.Append(developmentDrift).Append(flagDrift);
+            drift.Append(developmentDrift).Append(flagDrift).Append(architectureDrift);
             return drift.ToString();
         }
 

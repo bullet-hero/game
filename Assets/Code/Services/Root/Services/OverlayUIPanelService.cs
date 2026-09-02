@@ -34,6 +34,15 @@ namespace BH.Services.Root.Services
     // `PanelRenderer` clips exactly as badly (and takes other elements down with it), with URP drawing it
     // or with the engine drawing it. The component's own bug is unrelated to how the panel is rendered.
     //
+    // WHAT OWNING THE TARGET COSTS, measured on Unity 6.6 so that nobody spends the evening again:
+    // USS `backdrop-filter` cannot work in this project. `UIR.BackdropFilterHelper.CaptureBackdrop`
+    // samples the PANEL'S OWN render target, which is this texture - the game is composited under it
+    // afterwards and is therefore never in it. It was tried on the only two surfaces a player looks
+    // through, the pause window over a running level and the level screen's hero panel over the menu
+    // arena, with the translucent grounds such a filter needs, and neither produced anything usable.
+    // Both were reverted; nothing in the UI carries one. `filter` is unaffected - it works on an
+    // element's own rendered content rather than on what is behind it.
+    //
     // Three things about the texture are requirements rather than choices:
     //
     // - It carries a DEPTH-STENCIL buffer, because the stencil is what UI Toolkit clips a ScrollView

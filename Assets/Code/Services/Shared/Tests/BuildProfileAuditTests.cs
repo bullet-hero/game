@@ -3,6 +3,7 @@ using BH.Services.Editor.Build;
 using BH.Services.Shared.Build;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Profile;
 
 namespace BH.Services.Shared.Tests
@@ -129,6 +130,34 @@ namespace BH.Services.Shared.Tests
                     $"'{Name(spec, variant)}' has no platform settings object.");
                 Assert.That(development.boolValue, Is.EqualTo(variant == BuildProfileVariant.Debug),
                     $"'{Name(spec, variant)}' has the wrong Development Build flag.");
+            }
+        }
+
+        // Mac is a shipping target and 6.6 deprecated Intel macOS, so a Universal profile is a
+        // binary half of which is already scheduled for removal. It fails invisibly: the profile
+        // builds, runs and reports nothing - the only symptom is a doubled download.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void MacProfiles_AreAppleSiliconOnly()
+        {
+            foreach (var spec in _specs)
+            {
+                if (spec.Platform != GamePlatform.MacOS) continue;
+
+                foreach (var variant in Variants(spec))
+                {
+                    var profile = Load(spec, variant);
+                    if (profile == null) continue;
+
+                    var architecture = new SerializedObject(profile)
+                        .FindProperty("m_PlatformBuildProfile.m_Architecture");
+                    Assert.That(architecture, Is.Not.Null,
+                        $"'{Name(spec, variant)}' has no m_Architecture.");
+                    Assert.That((OSArchitecture)architecture.intValue, Is.EqualTo(OSArchitecture.ARM64),
+                        $"'{Name(spec, variant)}' would ship a deprecated Intel slice.");
+                }
             }
         }
 

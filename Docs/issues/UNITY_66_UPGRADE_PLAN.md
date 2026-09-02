@@ -1,173 +1,172 @@
-# Unity 6.6 upgrade plan
+# Unity 6.6 upgrade
 
-Written 2026-09-02, against the project on **6000.5.3f1**. The author upgrades the Editor to
-**6000.6** by hand; everything below is what happens *after* that, in order. Sources: the 6.6
+The project is on **6000.6.0f1**. This file is the record of that move: what it cost, what turned
+out to be nothing, and what 6.6 offers that has not been taken yet. Sources: the 6.6
 [What's New](https://docs.unity3d.com/6000.6/Documentation/Manual/WhatsNewUnity66.html) and
-[Upgrade Guide](https://docs.unity3d.com/6000.6/Documentation/Manual/UpgradeGuideUnity66.html).
-6.6 is the current *supported* release (docs.unity3d.com/Manual resolves to 6000.6), so this is an
+[Upgrade Guide](https://docs.unity3d.com/6000.6/Documentation/Manual/UpgradeGuideUnity66.html). 6.6
+is the current *supported* release (docs.unity3d.com/Manual resolves to 6000.6), so this was an
 ordinary minor step inside Unity 6, not a major version jump.
 
-Everything marked **[verified]** was checked against this repository on 6.5 before the upgrade and
-needs no re-investigation — only a compile. Everything marked **[to check]** was not.
+## Packages
 
----
+Bumped with the Editor: `com.unity.entities`/`.graphics` 6.5.0 → **6.6.0**, `com.unity
+.render-pipelines.universal` 17.5.0 → **17.6.0**, `com.unity.visualeffectgraph` 17.5.0 → **17.6.0**,
+`com.unity.inputsystem` 1.19.0 → **1.20.0**, `com.unity.test-framework` 1.7.0 → **1.8.0**,
+`com.unity.project-auditor` 1.0.2 → **2.0.0**, `com.unity.2d.psdimporter` 14.0.3 → **15.0.0**,
+`com.unity.recorder` 5.1.6 → **5.1.7**, `com.unity.addressables` 2.9.1 → 2.11.2 → **4.0.1**.
 
-## Step 0 — the UI Toolkit / URP bug comes FIRST, before any feature work
+Burst and Collections are **built-in modules** now and left `manifest.json` (Burst was only ever
+transitive through Entities); `com.unity.serialization` dropped out with them and
+`com.unity.modules.tetgen` appeared. `BH_USE_BURST` is untouched — it is deliberately absent from
+Player Settings so the Editor and Play mode stay unburst-compiled, and the `*_Release` Build
+Profiles are what define it. Verified after the upgrade: all twelve Release profiles still carry it.
 
-**Assume it is not fixed.** The whole overlay architecture — `OverlayUIPanelService` owning a render
-texture, `OverlayUICompositeFeature` + `OverlayUIComposite.shader` compositing it at
-`AfterRendering`, the composite pass painting its own letterbox bars — exists because UI Toolkit's
-rendering breaks in the presence of URP post-processing (stencil clipping silently fails when drawn
-by `DrawScreenSpaceUIPass`; Bloom scales the whole panel into a corner by its `Downscale` factor when
-drawn by the engine). Nothing in the 6.6 release notes claims either half was addressed.
+`com.unity.localization` stayed at **1.5.12** because there is nothing else to move to — under 6.6
+its `latestCompatible` and `recommended` are both 1.5.12.
 
-So the first task after the upgrade is a REGRESSION check of what already ships, not an experiment
-with what is new:
+`UniversalRenderPipelineGlobalSettings.asset` was rewritten by 6.6 on first open (`m_AssetVersion`
+10 → 11): new resource entries, `m_StripUnusedPostProcessingVariants` renamed to
+`…VariantsAndResources`, `ScreenSpaceAmbientOcclusion*Resources` renamed, and — the one worth
+knowing about — `m_UIBackdropFilterCompositePS`, the engine half of `backdrop-filter`.
 
-1. Open Game and Editor screens with post-processing on. A `ScrollView` and an open dropdown must
-   clip correctly and be visible.
-2. Turn Bloom on. The UI must not shrink into a corner and must not shift with `Downscale`.
-3. Letterbox the screen (a level with a `ScreenAspect` narrower than the window). The HUD, Settings,
-   the loading screen and the error window must span the WHOLE screen; the bars outside the game
-   frame must be painted, not flickering with old frames (tile-based mobile GPUs are where that
-   shows).
-4. Only if all three pass: re-read `OverlayUIPanelService`'s and `OverlayUICompositeFeature`'s
-   headers and decide whether 6.6 changed anything worth recording there. Do not simplify the
-   architecture on the strength of a release note — that decision needs a measurement on a phone.
+## Addressables 4.0, and why content directories were declined
 
-**Do not touch `backdrop-filter` (below) until this step passes.** It is the same subsystem.
+4.0 ships the [content directory](https://docs.unity3d.com/6000.6/Documentation/Manual/content-directories.html)
+build system, and on paper this project is its ideal case: every group is local, there is no remote
+content (`m_BuildRemoteCatalog: 0`, both remote catalog paths empty), no content updates, and Unity's
+own guidance is "for new projects that don't need to serve content remotely, use the content
+directory system".
 
----
+**It was declined anyway, and the reason is the level format rather than the package.** A level is a
+folder of files a player can zip, send, unzip and play — that portability is the whole point of the
+open format, and a build system whose output is a hashed content directory is the opposite of it.
+The question only ever mattered for levels; for everything else there is nothing to migrate.
 
-## Step 1 — make it compile
+The measurement that says so: `Default Local Group` holds **0 entries**. The only Addressable assets
+in the project are 5 entries across four **read-only** Localization groups. `ResourceUriType
+.Addressable` exists in the SDK, but no game asset uses it — every level resource goes through
+`FileLoaderService`/`ResourceManager` and always did.
 
-- [verified] Removed UXML Factory/Traits: the project is already on `[UxmlElement]`/`[UxmlAttribute]`
-  (`Services/Shared/Elements/HintWindowButton.cs`, `HintTooltipButton.cs`), and
-  `Plugins/SimpleUITK/Elements/GridListView.cs` declares no factory. Expect no work.
-- [verified] `DefaultEventSystem.LegacyInputProcessor` / `UIToolkitInputConfiguration
-  .SetRuntimeInputBackend`: not referenced.
-- [verified] Legacy Rendering Debugger (`DebugState`, `DebugState<T>`, `DebugUIDrawer`) is now
-  `[Obsolete(..., true)]` — a compile error where used. Not referenced, URPGlitch included.
-- [verified] Deprecated managed components in Entities (class-based `IComponentData`, managed
-  `ISharedComponentData`, `AddComponentObject`, `SystemAPI.ManagedAPI`): none of it is used.
-- **`DEVELOPMENT_BUILD` and `UNITY_64` are deprecated — this is the one real code edit.**
-  `Assets/Code/Shared/Utils/DebugUtils.cs:13` branches on `DEVELOPMENT_BUILD`. The replacement is a
-  pair of separate meanings: `UNITY_ENABLE_CHECKS` (extra safety checks and assertions) and
-  `UNITY_INCLUDE_INSTRUMENTATION` (profiling and diagnostic logging) — the split is the point, since
-  profiling without diagnostics is now expressible. Both are always defined in the Editor;
-  `UNITY_ASSERTIONS` and `ENABLE_PROFILER` keep working during the transition, so the file's
-  `UNITY_ASSERTIONS` branches are safe for now. Then set **Player > Other Settings > Managed Code
-  Variant** per platform, and check whether `BuildSpecifications`' `#if` block or any build profile
-  wants to say something about it (`PlayerSettings.Get/SetManagedCodeVariant` exists for build
-  scripts).
-- Burst is a built-in module now — the package leaves `manifest.json` (it was only ever transitive
-  through Entities). `BH_USE_BURST` is untouched; it is deliberately absent from Player Settings, so
-  the Editor and Play mode stay unburst-compiled, and the `*_Release` Build Profiles are what define
-  it — check after the upgrade that the generated profiles still carry it (`Audit` on
-  `Assets/Settings/Build/BuildProfileGeneratorScriptable.asset`).
-- Run the cheap lane over every assembly, not just the touched ones — this is a compiler change:
-  `run_tests(mode: "EditMode", category_names: ["1_very_easy", "2_easy", "3_normal"])` per assembly
-  from the list in the root `CLAUDE.md`. Refresh Unity first and wait for the domain reload; a total
-  test count that did not move means a stale assembly, not a pass.
+So: bumped to 4.0.1, all five groups kept on `BundledAssetGroupSchema`, `Convert schema(s) to
+Content Directory` never run. Localization declares `com.unity.addressables >= 1.25.0` and 4.0.1
+satisfies it; `Services.Shared.Tests` passes whole (261/261), including `LocalizationCoverageTests`
+and `LocalizationTableTests`, which open the string table and call `Services.Editor`'s own audits.
+The rollback point, if this ever bites, is 2.11.2 in `manifest.json` + `packages-lock.json`.
 
-## Step 2 — settings and assets that 6.6 changes underneath the project
+## What the upgrade actually cost in code
 
-- [verified] Dynamic batching is removed. `ProjectSettings.asset:550,553` already has
-  `m_DynamicBatching: 0` — nothing to do.
-- [verified] Android minimum OpenGL ES is now 3.1 and `PlayerSettings.openGLRequireES31` is
-  deprecated. The project's Android graphics API list is **Vulkan only**
-  (`m_BuildTargetGraphicsAPIs`, `m_APIs: 15000000`, `m_Automatic: 0`), so this cannot bite. Do not
-  "fix" `openGLRequireES31: 0` in the YAML — it is a no-op property now.
-- [verified] Domain reload on entering Play mode is off by default in 6.6. The project already has
-  `m_EnterPlayModeOptionsEnabled: 1` / `m_EnterPlayModeOptions: 1`. Worth running Project Auditor's
-  new auto-statics analyzer (`UAL` warnings, Domain Reload issues page) anyway — it is a static-state
-  audit the project has never had, and `AutoStaticsCleanup`/`NoAutoStaticsCleanup` are the fix.
-- **[to check] Android Legacy and Round icons are removed** — only Adaptive icons survive, and an
-  upgraded project shows a warning and drops them from the build. Open **Player > Android > Icon**,
-  verify the Adaptive set, delete unused legacy/round assets. `m_BuildTargetIcons` in
-  `ProjectSettings.asset` was not read past the Standalone block before the upgrade.
-- **YAML word wrapping is now forced off and `Reduce Version Control Noise` is gone**
-  (`serializeInlineMappingsOnOneLine` is a no-op setter returning true). Expect diff noise in assets
-  that have nothing to do with the change being made. The clean fix is one
-  `AssetDatabase.ForceReserializeAssets` pass in its own commit — that is a bulk mutation of every
-  serialized asset in the repo, so it needs the author's explicit go-ahead (Rule 1) and must not be
-  bundled with anything else.
-- `Library/Artifacts` is `Library/DataStore` in new projects. Check `.gitignore` and any tooling that
-  names the old path.
-- [to check] Meshes are no longer made readable at build time for Particle System Shape modules,
-  Terrain detail meshes and Mesh Colliders — a build now FAILS instead. The project bakes shape
-  meshes itself and uses its own collision, so this should be nothing, but a first Android build is
-  the proof.
+**One `#if` branch.** `DEVELOPMENT_BUILD` and `UNITY_64` are deprecated. `UNITY_64` was used
+nowhere; `DEVELOPMENT_BUILD` had exactly one use, `Shared/Utils/DebugUtils.cs`, now
+`UNITY_INCLUDE_INSTRUMENTATION`. The replacement is a pair of separate meanings —
+`UNITY_ENABLE_CHECKS` (safety checks and assertions) and `UNITY_INCLUDE_INSTRUMENTATION` (profiling
+and diagnostic logging) — and the split is the point: profiling without diagnostics is now
+expressible. The file's `UNITY_ASSERTIONS` branch above already covers the first half, so only the
+second needed a name. Both are always defined in the Editor.
 
-## Step 3 — packages, in this order, one at a time
+**Managed Code Variant** (Player > Other Settings) is `Release` on Standalone, Android and iOS, and
+stays there. It is deliberately NOT a third axis on `BuildProfileVariant`: that type moves exactly
+two things, `BH_USE_BURST` and the Development Build flag, and `Debug.isDebugBuild` answers
+everything else.
 
-This is where the upgrade can actually be lost. Bump nothing during Steps 0-2.
+Nothing else compiled differently. Verified against this repository before the upgrade and confirmed
+by the build after it: the project was already on `[UxmlElement]`/`[UxmlAttribute]` with no UXML
+factories or traits anywhere (`Plugins/SimpleUITK/Elements/GridListView.cs` included);
+`DefaultEventSystem.LegacyInputProcessor` and `UIToolkitInputConfiguration.SetRuntimeInputBackend`
+are not referenced; the legacy Rendering Debugger types (`DebugState`, `DebugState<T>`,
+`DebugUIDrawer`), now `[Obsolete(…, true)]`, are not referenced, URPGlitch included; and none of the
+deprecated managed Entities components (class-based `IComponentData`, managed `ISharedComponentData`,
+`AddComponentObject`, `SystemAPI.ManagedAPI`) are used.
 
-1. `com.unity.entities` / `com.unity.entities.graphics` 6.5.0 → 6.6, `com.unity.render-pipelines
-   .universal` 17.5.0 → 17.6, `com.unity.visualeffectgraph` 17.5.0 → 17.6. Run the cheap lane plus
-   `GamePlayer.Tests` after each.
-2. `com.unity.inputsystem` 1.19.0 → 1.20. Then re-verify the four control devices by hand on the
-   Device Simulator and on a real phone — `ControlDeviceResolver`'s "switch on the first press" is
-   not covered by tests.
-3. **Addressables and Localization last, together, and treat this as the risk that can sink the
-   whole upgrade.** 6.6 ships Addressables **4.0** with the new content directory build system
-   (`BuildPipeline.BuildContentDirectory`, a **Content Directory** schema on groups, the Default
-   Build Script serving both). The project is on Addressables 2.9.1 and Localization 1.5.12, and
-   **the entire localization system rides on Addressables** — the string table is an Addressable
-   asset. Localization's compatibility with Addressables 4.0 was NOT verified when this plan was
-   written. Before bumping: read `Assets/Addressables/CLAUDE.md`, then bump, then run
-   `Services.Shared.Tests` whole (it carries `LocalizationCoverageTests` and `LocalizationTableTests`,
-   which open the string table and call `Services.Editor`'s audits). If it breaks, pin the old
-   versions and report — do not start converting groups to content directories as part of an Editor
-   upgrade.
-4. Non-Unity dependencies to smoke-test, since none of them are pinned to a Unity version:
-   `media.lightside.unitext` 3.1.0 (text rendering, private registry — has no public docs page),
-   `com.coplaydev.unity-mcp` (pinned to the `beta` branch of the vertoker fork on purpose — do not
-   move it to upstream main), VContainer, UniTask, UniRx, ParrelSync, NaughtyAttributes,
-   StandaloneFileBrowser.
-5. NuGet side (`Assets/packages.config`) is untouched by a Unity upgrade, but re-confirm the
-   zero-dependency target folders still resolve after a reimport: netstandard2.0 for BouncyCastle,
-   **netstandard2.1** for SharpZipLib (its netstandard2.0 group pulls `System.Memory` +
-   `System.Threading.Tasks.Extensions`, which redefines `ValueTask` and breaks the build with
-   `CS0433`).
+## Settings 6.6 changed underneath the project
 
-## Step 4 — verification before calling the upgrade done
+- **Dynamic batching removed** — `ProjectSettings.asset` already had `m_DynamicBatching: 0`.
+- **Android minimum OpenGL ES is 3.1** and `PlayerSettings.openGLRequireES31` is deprecated. The
+  Android graphics API list is **Vulkan only** (`m_APIs: 15000000`, `m_Automatic: 0`), so this cannot
+  bite. `openGLRequireES31: 0` in the YAML is a no-op property now — do not "fix" it.
+- **Android Legacy and Round icons are removed**, only Adaptive survives. **Nothing to do here, and
+  the reason is measured**: in `m_BuildTargetPlatformIcons`, every Android Legacy (`m_Kind: 0`) and
+  Round (`m_Kind: 1`) slot is `m_Textures: []`. The only Android icon that exists is Adaptive
+  (`m_Kind: 2`, 432×432, two layers). There are no assets to delete.
+- **`Library/Artifacts` is `Library/DataStore` in new projects.** Nothing to do either: `.gitignore`
+  ignores `/[Ll]ibrary/` whole, and no `.cs` names the old path.
+- **Domain reload on entering Play mode is off by default.** The project already had
+  `m_EnterPlayModeOptionsEnabled: 1` / `m_EnterPlayModeOptions: 1`. Project Auditor 2.0's new
+  auto-statics analyzer (`UAL` warnings, Domain Reload issues page) is a static-state audit the
+  project has never had and is still worth a pass; `AutoStaticsCleanup`/`NoAutoStaticsCleanup` are
+  the fix.
+- **YAML word wrapping is forced off and `Reduce Version Control Noise` is gone**
+  (`serializeInlineMappingsOnOneLine` is a no-op setter returning true;
+  `m_SerializeInlineMappingsOnOneLine: 1` is still sitting in `EditorSettings.asset` and means
+  nothing). Every asset Unity touches from now on gets a noisy diff. The clean fix is one
+  `AssetDatabase.ForceReserializeAssets` pass **in its own commit with nothing else in it** — a bulk
+  mutation of every serialized asset in the repo, so it needs the author's explicit go-ahead and is
+  run last, when everything else is green.
+- **Meshes are no longer made readable at build time** for Particle System Shape modules, Terrain
+  detail meshes and Mesh Colliders — a build now FAILS instead. The project bakes its own shape
+  meshes and uses its own collision, so this should be nothing; a first Android build is the proof.
 
-- Full EditMode suite at every difficulty, all project assemblies (not the `vertoker.*` packages).
-- The bot corpus (`Services.Game.Tests`, PlayMode, all `5_extreme`) in a **ParrelSync clone** with
-  the TestLevels junction in place — a corpus run cannot be aborted, and a missing junction passes
-  silently with `total: 0`. Its noise floor at three seeds is 1-3 hits: a count that moved is not a
-  defect that was seen.
-- One Android build, on device: menu (the Bot arena background), a level with post-processing, the
-  editor, Settings on a notched screen (safe area), letterbox bars, gamepad and touch input.
-- One Windows build, since Windows is the only target with three graphics APIs listed
-  (Vulkan / D3D12 / D3D11).
+## Build profiles: macOS exists now, and it is Apple silicon only
 
----
+The macOS Editor module is installed on the author's machine, which it was not when
+`BuildProfileGenerator`'s platform table was first written — so three specs (`Spec_MACOS_APPSTORE`,
+`Spec_MACOS_FREE`, `Spec_MACOS_STEAM`) were being skipped and six profiles did not exist. The
+platform id is `0d2129357eac403d8b359c2dcbf82502`, taken from `Audit`'s own module list, and the
+generator now writes all 24 profiles: **6 created, 18 updated, 0 skipped**, every one reporting `ok`
+with no strays.
 
-## Step 5 — what 6.6 actually offers, once the above is green
+**The macOS profiles are written `ARM64`, and that is a decision rather than a default.** Unity
+creates a macOS profile as a Universal build; 6.6 deprecates Intel (x86_64) macOS for the Editor and
+standalone Players alike, plus the x86_64 and Universal iOS/tvOS Simulator architectures. Apple
+silicon is unaffected. A Universal profile therefore ships a doubled binary whose second half is
+already scheduled for removal, so `BuildProfileGenerator.WriteMacArchitecture` pins it — for macOS
+alone, since which architecture a Windows build targets is the author's call exactly like
+compression and the Android keystore. `Audit` reports architecture drift, and
+`BuildProfileAuditTests.MacProfiles_AreAppleSiliconOnly` fails on it, because the failure is
+otherwise invisible: the profile builds, runs, and reports nothing but a doubled download.
 
-Ordered by value to this project. Each is a separate task; none of it is part of the upgrade.
+## `backdrop-filter` does not work here, and the reason is the overlay architecture
 
-### UI Toolkit — the real reason to be on 6.6
+Tried on the only two surfaces in the project a player looks THROUGH — the pause window
+(`.pause-window`) over a level still on screen, and the level screen's hero panel (`.level-hero`)
+over the menu arena. **Neither produced anything usable, so both were reverted.** Nothing in the UI
+carries a backdrop filter and nothing should; treat this as settled rather than as something to
+retry with different numbers.
 
-- **`backdrop-filter` in USS** (`blur`, `tint`, `grayscale`, `sepia`, `brightness`, `contrast`,
-  `saturate`, `hue-rotate`, `invert`, `opacity`; `tint` is UI Toolkit's own addition, the rest match
-  CSS). Frosted panels and dimmed overlays with no render texture and no custom shader.
-  **Gated on Step 0, and on one experiment beyond it:** the UI draws into its OWN render texture and
-  is composited over the finished frame, so a backdrop filter most likely sees only what is behind
-  the element *inside the UI panel* — i.e. transparency — and NOT the game. "Frosted glass over live
-  gameplay" is a hypothesis to test, not a feature to design around. If it does only see UI, it is
-  still worth having for modals over `bg1` plates.
+**The cause is structural, not a tuning mistake.**
+`UIR.BackdropFilterHelper.CaptureBackdrop(Texture source, …)` captures the **panel's own render
+target**, and this project owns that target: `OverlayUIPanelService` holds the texture and
+`OverlayUICompositeFeature` composites it over the finished frame at `AfterRendering`. The game is
+therefore never in the texture the filter samples, and what is left in it — the dim overlay, the
+plates — does not survive being blurred into anything worth a capture and a blur pass per frame.
+This is a real cost of owning the render target, and it is the first one that has actually been
+charged; the architecture is still correct, because the alternative it replaced was a UI that
+Bloom scaled into a corner.
+
+It was reached honestly: the styling was applied in full first, including the translucent ground a
+backdrop filter needs (a filter under an opaque background shows nothing at all, and `.bg1` is
+`rgb(26, 26, 26)` with no alpha). It still did not work.
+
+**What survives from the attempt, and is worth keeping:** `FilterFunctionType` in this build offers
+`tint`, `opacity`, `invert`, `grayscale`, `sepia`, `blur`, `contrast`, `hue-rotate` and
+`drop-shadow` — **there is no `brightness` and no `saturate`**, whatever the CSS properties of those
+names accept. And `filter` is a different property from `backdrop-filter`: it operates on the
+element's OWN rendered content rather than on what is behind it, so none of the above applies to it
+and `filter: drop-shadow(…)` is still on the list below.
+
+## What 6.6 offers that has not been taken
+
+Ordered by value to this project. Each is a separate task.
+
+### UI Toolkit
+
 - **`drop-shadow` on the `filter` property.** Follows the element hierarchy's rendered content
   including transparent regions and custom `border-radius`, so it composes with the corner radius
-  scale (`--radius-window`/`--radius-panel`/…) already in `Style.uss`. Cheapest visible win in the
-  whole release.
+  scale already in `Style.uss`. Cheapest visible win left in the release.
 - **Two new Profiler modules — `UI Toolkit` and `UI Toolkit Details`** — plus UI Toolkit data in the
   CPU Usage module's UI chart: layout and binding update time, events dispatched per panel, and
   **the reason for each rendering batch break**. This is the first direct instrument the editor
   screens have ever had; measure the Editor screen and the level browser with it before optimizing
-  anything by feel.
+  anything by feel. It is also how the two `backdrop-filter` surfaces above get costed on a phone.
 - **Programmable vertices in UI Shader Graph** + `VisualElement.AddMeshModifier` and custom vertex
   data on `MeshGenerationContext.DrawMesh`. The editor's Painter2D content (audio waveform, timeline
   clips, curve/gradient canvases, shape and theme previews) can move per-frame work to the GPU and
@@ -187,8 +186,7 @@ Ordered by value to this project. Each is a separate task; none of it is part of
 - **Set shader constant values per build profile** — a different constant per platform with no extra
   shader variant. Fits `BuildSpec` and the `BH_BUILD_*` symbol scheme; see
   `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md`.
-- **Project Auditor URP Settings Analyzer** — a new module, and both auditor packages are already
-  installed.
+- **Project Auditor URP Settings Analyzer** — a new module, and both auditor packages are installed.
 - **Build Analysis window** + `Build.BuildHistory` API, with reports under `Library/BuildHistory`.
   Useful with twelve platform-channel pairs.
 
@@ -235,8 +233,27 @@ Web/WebGPU (WebAssembly64, progressive asset loading, compatibility mode), QNX, 
 (Sprite Editor, Tilemap, 2D lights, GPU skinning shadows), Graph Toolkit, ambisonic audio, Shader
 Graph particle nodes for the Built-in Particle System.
 
-### One deprecation to keep on the radar
+## Still to verify by hand
 
-**Intel (x86_64) macOS support is deprecated** — Editor and standalone Players, plus the x86_64 and
-Universal iOS/tvOS Simulator architectures. Apple silicon is unaffected. Mac is a shipping target
-here, so the Mac build becomes Apple-silicon-only at some future release.
+The suite cannot answer any of these.
+
+1. **The UI Toolkit / URP regression check, and it comes before trusting anything visual.** The whole
+   overlay architecture — `OverlayUIPanelService` owning a render texture,
+   `OverlayUICompositeFeature` + `OverlayUIComposite.shader` compositing at `AfterRendering`, the
+   composite pass painting its own letterbox bars — exists because UI Toolkit's rendering breaks in
+   the presence of URP post-processing, and nothing in the 6.6 notes claims either half was
+   addressed. Open Game and Editor with post-processing on: a `ScrollView` and an open dropdown must
+   clip correctly and be visible. Turn Bloom on: the UI must not shrink into a corner or shift with
+   `Downscale`. Letterbox the screen: the HUD, Settings, the loading screen and the error window must
+   span the WHOLE screen, and the bars outside the game frame must be painted rather than flickering
+   with old frames (tile-based mobile GPUs are where that shows).
+2. **The two frosted surfaces**, and specifically what their backdrop captured — see above.
+3. **The bot corpus** (`Services.Game.Tests`, PlayMode, all `5_extreme`) in a ParrelSync clone with
+   the TestLevels junction in place; a corpus run cannot be aborted, and a missing junction passes
+   silently with `total: 0`. Its noise floor at three seeds is 1-3 hits: a count that moved is not a
+   defect that was seen.
+4. **One Android build, on device**: menu (the Bot arena background), a level with post-processing,
+   the editor, Settings on a notched screen, letterbox bars, gamepad and touch input. Plus the new UI
+   Toolkit profiler module on the pause frame, for what the blur costs.
+5. **One Windows build**, since Windows is the only target with three graphics APIs listed
+   (Vulkan / D3D12 / D3D11).
