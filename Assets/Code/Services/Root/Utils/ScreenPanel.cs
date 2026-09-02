@@ -26,6 +26,7 @@ namespace BH.Services.Root.Utils
         public VisualElement Root { get; private set; }
 
         private bool _built;
+        private int _version = int.MinValue;
 
         public ScreenPanel(PanelRenderer renderer)
         {
@@ -38,8 +39,16 @@ namespace BH.Services.Root.Utils
 
         // Reloads BEFORE the container is built are ordinary startup traffic (the tree is built once and
         // may be refreshed again as the asset's dirty flag is processed), so only a later one is reported.
-        private void OnUIReload(PanelRenderer renderer, VisualElement root)
+        //
+        // The VERSION is what separates a genuine rebuild from a redundant callback - the parameter
+        // exists for exactly that, per the overload it replaced - and the difference matters here:
+        // a reload carrying the version already captured left every view pointing at a tree that is
+        // still the live one, which is not the unrecoverable case the warning below describes.
+        private void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
         {
+            if (version == _version) return;
+            _version = version;
+
             Root = root;
 
             // Every screen, every modal and every pooled row this panel will ever hold is a

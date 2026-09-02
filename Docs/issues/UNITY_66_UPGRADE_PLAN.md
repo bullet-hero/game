@@ -7,6 +7,11 @@ out to be nothing, and what 6.6 offers that has not been taken yet. Sources: the
 is the current *supported* release (docs.unity3d.com/Manual resolves to 6000.6), so this was an
 ordinary minor step inside Unity 6, not a major version jump.
 
+**The UI Toolkit / URP regression check passed**: with post-processing and Bloom on, clipping,
+placement and the letterbox bars all behave exactly as they did on 6.5. The overlay architecture
+needed no change, and none of the five rejected alternatives in `OverlayUICompositeFeature`'s header
+became viable.
+
 ## Packages
 
 Bumped with the Editor: `com.unity.entities`/`.graphics` 6.5.0 → **6.6.0**, `com.unity
@@ -97,13 +102,46 @@ deprecated managed Entities components (class-based `IComponentData`, managed `I
 - **YAML word wrapping is forced off and `Reduce Version Control Noise` is gone**
   (`serializeInlineMappingsOnOneLine` is a no-op setter returning true;
   `m_SerializeInlineMappingsOnOneLine: 1` is still sitting in `EditorSettings.asset` and means
-  nothing). Every asset Unity touches from now on gets a noisy diff. The clean fix is one
-  `AssetDatabase.ForceReserializeAssets` pass **in its own commit with nothing else in it** — a bulk
-  mutation of every serialized asset in the repo, so it needs the author's explicit go-ahead and is
-  run last, when everything else is green.
+  nothing). Every asset Unity touches from now on gets a noisy diff, and the obvious fix — one
+  `AssetDatabase.ForceReserializeAssets` pass to absorb the churn at once — **must not be run on
+  6000.6.0f1. It corrupts data.** See below.
 - **Meshes are no longer made readable at build time** for Particle System Shape modules, Terrain
   detail meshes and Mesh Colliders — a build now FAILS instead. The project bakes its own shape
   meshes and uses its own collision, so this should be nothing; a first Android build is the proof.
+
+## `ForceReserializeAssets` corrupts embedded binary blobs on 6000.6.0f1
+
+It was run once, deliberately, on a clean tree, and it **damaged the project**. Reverted whole; do
+not repeat it on this Editor version.
+
+`AssetDatabase.ForceReserializeAssets()` finished in 25.5 s and rewrote 2127 files. Two tests caught
+it — `ShapePresetLibraryAssetTests.EveryEntry_HasGeometry` ("Square: no triangles") and
+`AnchoredColliderChildTests.AnchoredChild_RingCollider_HitsAPlayerStandingOnTheBand`, the second
+being downstream of the first. The cause is in the YAML writer, and it is visible in the diff:
+
+```
+-  m_IndexBuffer: ...0018001f002000
++  m_IndexBuffer: ...0018001f002000y     <- a stray character appended to the hex blob
+-  m_KeepVertices: 1        -  m_KeepIndices: 1
++  m_KeepVertices: 0        +  m_KeepIndices: 0
+```
+
+**1018 corrupted blob lines**, across the baked shape library
+(`Settings/PresetsShapes/ShapePresetLibraryScriptable.asset`), every font preset under
+`Art/Fonts/Presets/`, the UniText dictionaries and font assets, `Settings/Graphics/Renderer.asset`
+and `Renderer2D.asset`, and the test scenes. The mesh flags flipping to 0 is the half that makes
+`mesh.triangles` read empty, which is why the shape catalog lost its collision geometry.
+
+**What was NOT damaged, checked explicitly**, because a bulk rewrite of localization data is the
+failure this project has been bitten by before: `Strings_en.asset` and `Strings_ru.asset` held
+**2170 entries each before and after**, and the shape library kept all 17138 list items. The huge
+line-count deletions in those files are the word-unwrapping and nothing else. The three submodules
+(`BulletHeroSDK`, `UnityIntervalTree`, `UnityCollisionDetection2D`) contain **no** serialized assets
+at all, so only their `.meta` files were touched and the blast radius stayed in this repo.
+
+So the diff noise from the wrapping change is simply lived with, per-asset, as Unity touches things.
+Revisit only on a later 6.6 patch, and only by running the pass and then grepping the diff for
+`[0-9a-f]{32,}[g-z]` before believing it.
 
 ## Build profiles: macOS exists now, and it is Apple silicon only
 
@@ -237,23 +275,13 @@ Graph particle nodes for the Built-in Particle System.
 
 The suite cannot answer any of these.
 
-1. **The UI Toolkit / URP regression check, and it comes before trusting anything visual.** The whole
-   overlay architecture — `OverlayUIPanelService` owning a render texture,
-   `OverlayUICompositeFeature` + `OverlayUIComposite.shader` compositing at `AfterRendering`, the
-   composite pass painting its own letterbox bars — exists because UI Toolkit's rendering breaks in
-   the presence of URP post-processing, and nothing in the 6.6 notes claims either half was
-   addressed. Open Game and Editor with post-processing on: a `ScrollView` and an open dropdown must
-   clip correctly and be visible. Turn Bloom on: the UI must not shrink into a corner or shift with
-   `Downscale`. Letterbox the screen: the HUD, Settings, the loading screen and the error window must
-   span the WHOLE screen, and the bars outside the game frame must be painted rather than flickering
-   with old frames (tile-based mobile GPUs are where that shows).
-2. **The two frosted surfaces**, and specifically what their backdrop captured — see above.
-3. **The bot corpus** (`Services.Game.Tests`, PlayMode, all `5_extreme`) in a ParrelSync clone with
+1. **The bot corpus** (`Services.Game.Tests`, PlayMode, all `5_extreme`) in a ParrelSync clone with
    the TestLevels junction in place; a corpus run cannot be aborted, and a missing junction passes
    silently with `total: 0`. Its noise floor at three seeds is 1-3 hits: a count that moved is not a
    defect that was seen.
-4. **One Android build, on device**: menu (the Bot arena background), a level with post-processing,
-   the editor, Settings on a notched screen, letterbox bars, gamepad and touch input. Plus the new UI
-   Toolkit profiler module on the pause frame, for what the blur costs.
-5. **One Windows build**, since Windows is the only target with three graphics APIs listed
+2. **One Android build, on device**: menu (the Bot arena background), a level with post-processing,
+   the editor, Settings on a notched screen, letterbox bars, gamepad and touch input.
+3. **One Windows build**, since Windows is the only target with three graphics APIs listed
    (Vulkan / D3D12 / D3D11).
+4. **One macOS build**, build-only — the six macOS profiles are new and have never produced a
+   binary, so nothing has yet proved the platform id and the ARM64 setting survive an actual build.

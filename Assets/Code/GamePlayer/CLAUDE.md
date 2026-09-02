@@ -636,8 +636,10 @@ here. What matters inside *this* assembly:
   (a field plus its offset), `EffectProperties.SetElements`' `Add(dataIndex, offset, index)` row,
   `EffectMath.GetEffect*` (population **in every branch** — a shape branch that skips a field
   inherits whatever the previous shape left in it), the `Mask.Set` line beside it, `Core`'s
-  `EffectGameStatic` (shader id + `Index_*` + table row), and **both** `.vfx` assets, which are
-  matched by NAME rather than by index. Before adding one, check whether an existing generic slot
+  `EffectGameStatic` (shader id + `Index_*` + table row) plus `Core`'s `EffectDefaults` if the
+  property needs a non-scalar default (a job may read THAT type and never `EffectGameStatic`,
+  whose static constructor calls `Shader.PropertyToID` and is therefore Burst-poison — see `Core`'s
+  CLAUDE.md), and **both** `.vfx` assets, which are matched by NAME rather than by index. Before adding one, check whether an existing generic slot
   in the matching `*State` is free for the variant you are extending — `EffectShapeState`'s are
   shared on purpose (see `Core`'s CLAUDE.md), and reusing one costs no index at all, which also
   keeps `RandomTracks.Effect` stable for existing levels.

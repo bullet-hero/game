@@ -10,7 +10,7 @@ namespace BH.Core.Models.Instances
         public float SpawnRealTime;
         public bool UseSpawnRealTime;
 
-        public static EffectInstance Default = new()
+        public static readonly EffectInstance Default = new()
         {
             EffectId = EffectId.Null,
             UpdateMask = FixedBitArray64.ConstNone,

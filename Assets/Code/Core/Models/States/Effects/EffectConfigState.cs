@@ -16,7 +16,7 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("HasStopLocalTime")]
         public bool hasStopLocalTime;
 
-        public static EffectConfigState Default = new()
+        public static readonly EffectConfigState Default = new()
         {
             stopLocalTime = EffectRules.StopLocalFrame_Default,
             hasStopLocalTime = EffectRules.HasStopLocalFrame_Default,

@@ -23,7 +23,7 @@ namespace BH.Core.Tests
         {
             Assert.AreEqual(EffectRules.Shape.ConeHeight_Default,
                 EffectRules.Shape.CircleAspect_Default, 1e-6f);
-            Assert.AreEqual(EffectGameStatic.Shape_Height_Default,
+            Assert.AreEqual(EffectDefaults.Shape_Height_Default,
                 EffectRules.Shape.CircleAspect_Default, 1e-6f);
         }
 

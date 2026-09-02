@@ -184,7 +184,9 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
   asset — so it cannot claim one family while listed under another. Read through
   `Services/GameResourceMetaRegistry`, never off `GameResources` directly).
 - **Utils/** — static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-property/
-  mixer-parameter index tables, see "Files that punch above their size"), `CameraMath`,
+  mixer-parameter index tables, see "Files that punch above their size"), `EffectDefaults` (the
+  effect property default VALUES, split out of `EffectGameStatic` because Burst runs a type's
+  static constructor at compile time — see below), `CameraMath`,
   `ComponentUtils`, `CompositeShapeUtils`, `Easings`, `LayerMath` (see below), `RandomTracks`
   (see "Determinism"), `ShapeMeshUtils`/`ShapeShaderResolver` (see "Shapes: geometry and the two
   render paths"), `PathUtils`, `ResourceUtils`, `SerializationModeUtils`, `UIMath`,
@@ -834,6 +836,19 @@ separate channels by argument position — hence the deleted `Utils/NoiseUtils.c
   recursive resync, cycle check); read its own doc comment before extending.
 - `Utils/EffectGameStatic.cs` / `Utils/AudioGameStatic.cs` — the shader-property-ID / mixer-parameter
   index tables that `Models/States/Effects/*` and `Models/States/Audio/*` must stay in lockstep with.
+  **`EffectGameStatic` is main-thread only, and `Utils/EffectDefaults.cs` exists because of it**:
+  reading one static field runs the whole declaring type's static constructor, and Burst executes
+  that constructor at compile time — so the `Shader.PropertyToID` table failed EVERY job in
+  `GamePlayer` with `BC1091`, naming a member the job never touched (`EffectMath` reads the value
+  defaults from inside `BuildInstancesJob`). The `Index_*` constants stay put: a `const` is a
+  literal and triggers no constructor. Nothing job-reachable may be added to `EffectGameStatic`,
+  and nothing needing an engine handle may be added to `EffectDefaults`.
+- **A static field a job reads must be `readonly`** - Burst refuses a mutable one outright
+  (`BC1040`), and a `cctor` holding both kinds reports as mixing managed and unmanaged code
+  (`BC1360`) while naming a line that looks innocent. `EffectState.Default` read three
+  `*State.Default`s that had lost the keyword (`EffectConfigState`, `EffectCoreState`,
+  `EffectForcesState`); every `Default` here is a constant in practice, so the keyword costs
+  nothing and is what keeps it usable from a job.
 - `Extensions/EffectStateValuesExtensions.cs` / `Extensions/PostProcessingStateValuesExtensions.cs` —
   the reverse (`*State` → SDK) converters the in-game editor's Effect/PostProcessing inspectors read
   from; mirror-image of `LevelStateValuesExtensions`, same "keep every field in lockstep" caveat.

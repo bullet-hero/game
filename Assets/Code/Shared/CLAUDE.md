@@ -350,8 +350,11 @@ Static helper classes, one concern per file.
   per its own doc comment, the only curve-evaluation code in the project so far (first consumer:
   `Services.GameEditor`'s `CurveEditCanvas`). `WeightedMode`/`TangentMode` are ignored (treated as
   plain Free-tangent); references `ValueRules.MaxCurveKeys`.
-- **`ReflectionUtils`** — `AppDomain`-wide type/instance discovery (`GetImplementations<T>()`,
-  `GetUniqueInstances<T>()`). `AllTypes` is computed once, statically, at class-load — expensive, so
+- **`ReflectionUtils`** — process-wide type/instance discovery (`GetImplementations<T>()`,
+  `GetUniqueInstances<T>()`), over `UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()`
+  rather than `AppDomain.CurrentDomain.GetAssemblies()`: the latter can hand back assemblies Unity
+  has already unloaded (analyzer UAC0005), and the analyzer's other suggestion, `TypeCache`, is
+  UnityEditor-only while this runs in a build. `AllTypes` is computed once, statically, at class-load — expensive, so
   don't call this from a hot path or per-frame code; it's meant for one-time registry bootstrapping.
 - **`FactoryGo`** — `GameObject`/`Component` creation helpers in world-space (`CreateContainer`/
   `CreateComponent`) and local-space (`CreateLocalContainer`/`CreateLocalComponent`) flavors, both

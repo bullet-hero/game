@@ -43,7 +43,7 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("Render")]
         public bool render;
 
-        public static EffectCoreState Default = new()
+        public static readonly EffectCoreState Default = new()
         {
             lifetimeBounds = new Vector2State(new float2(
                 EffectRules.Core.LifetimeBounds_X_Default,

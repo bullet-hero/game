@@ -68,16 +68,11 @@ namespace BH.Services.Root.ViewsUnmanaged
             _body.focusable = true;
             _body.selection.isSelectable = true;
 
-            // The stock selection colour is an opaque-ish blue that swallows the text under it, and
-            // a selectable Label selects a word on the first click - so an ordinary tap on the body
-            // made a line unreadable. The tint is the project's own focus blue at a third of its
-            // strength, which marks the range without covering the glyphs.
-            _body.selection.selectionColor = SelectionTint;
+            // The selection TINT is not set here any more - `--unity-selection-color` in
+            // `HintStyle.uss` carries it, which is what the deprecated `selection.selectionColor`
+            // now points at. Nothing else about the selection moved: it is still turned on from
+            // code, because `isSelectable` has no USS property of its own.
         }
-
-        /// <summary> Selection highlight for the body, `--color-btn-background-focused` at a third
-        /// of its strength. Set from code because UI Toolkit exposes no USS property for it. </summary>
-        private static readonly Color SelectionTint = new Color32(55, 93, 138, 90);
 
         protected override void InitializeImpl()
         {
@@ -87,17 +82,20 @@ namespace BH.Services.Root.ViewsUnmanaged
             _body.SubscribeCallback<PointerUpLinkTagEvent>(OnLinkClicked).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _cancelDisposable?.Dispose();
             _disposables.Dispose();
         }
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancel(Hide);
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();

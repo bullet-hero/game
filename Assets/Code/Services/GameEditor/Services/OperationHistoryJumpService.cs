@@ -33,8 +33,11 @@ namespace BH.Services.GameEditor.Services
     {
         // Flip to true to trade watchability for wall clock: operations are applied until the budget
         // runs out and only the last of each frame's batch notifies, so a long jump costs one
-        // timeline rebuild per frame instead of one per operation.
-        private const bool UseFrameBudget = false;
+        // timeline rebuild per frame instead of one per operation. It is static readonly rather than
+        // const because a const makes the branch it is not taking UNREACHABLE, and the compiler then
+        // warns (CS0162) on the half of StepOnce that is currently switched off - a switch that has
+        // to be flipped to be read cannot also be the thing that breaks a clean build.
+        private static readonly bool UseFrameBudget = false;
         private const float FrameBudgetMs = 8f;
 
         private readonly LevelEditor _editor;

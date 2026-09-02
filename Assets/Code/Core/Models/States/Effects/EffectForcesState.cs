@@ -36,7 +36,7 @@ namespace BH.Core.Models.States
         [FormerlySerializedAs("StartAngularVelocityMax")]
         public FloatState startAngularVelocityMax;
 
-        public static EffectForcesState Default = new()
+        public static readonly EffectForcesState Default = new()
         {
             orbitalVelocity = new Vector3State(new float3(
                 EffectRules.Forces.OrbitalVelocity_X_Default,

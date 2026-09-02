@@ -156,9 +156,11 @@ split across two assemblies for one reason each:
 author's guide (`Services.GameEditor`'s `GuideCatalog`) 26 cross-referenced articles rather than 26
 dead ends. The open is deferred by one frame on purpose: the click arrives while the text element is
 still laid out around the link that produced it. Selection is on because a hint is reference text and
-has to be copyable, and the selection colour is set from code (`--color-btn-background-focused` at a
-third of its strength) - UI Toolkit exposes no USS property for it, and its stock blue swallows the
-text under it on the first click.
+has to be copyable, and the selection colour is `HintStyle.uss`' `--unity-selection-color`
+(`--color-btn-background-focused` at a third of its strength) - UI Toolkit's stock blue swallows the
+text under it on the first click. It used to be written from C# through
+`ITextSelection.selectionColor`, which is deprecated in favour of exactly that property; what stays
+in code is `isSelectable`, which has no USS property of its own.
 
 **Body text is written to `Assets/Addressables/TEXT-STYLE.md`**, which owns the five labelled
 paragraph kinds, the eight colours and the measured list of rich-text tags that actually work.

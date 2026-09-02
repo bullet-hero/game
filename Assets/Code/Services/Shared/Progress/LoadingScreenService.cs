@@ -31,8 +31,13 @@ namespace BH.Services.Shared.Progress
     /// <summary> Owns whether a loading screen is up and which stage it names. </summary>
     public class LoadingScreenService : ILoadingProgress, IDisposable
     {
+        // static readonly rather than const, and that is the whole reason: a const makes whichever
+        // branch it is not taking UNREACHABLE, so the compiler warns (CS0162) on the switch's own
+        // guard in every position but one - a switch that has to be flipped to be read cannot also
+        // be the thing that breaks a clean build.
+
         /// <summary> Print one line per finished load, naming what each stage took. </summary>
-        private const bool LogStageTimings = true;
+        private static readonly bool LogStageTimings = true;
 
         private static readonly LoadingStage[] LoggedStages =
         {

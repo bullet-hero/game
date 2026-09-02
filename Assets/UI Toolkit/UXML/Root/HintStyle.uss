@@ -52,6 +52,15 @@
     white-space: normal;
     flex-shrink: 0;
     font-size: 26px;
+
+    /* The stock selection colour is an opaque-ish blue that swallows the text under it, and a
+       selectable Label selects a word on the first click - so an ordinary tap on the body made a
+       line unreadable. This is `--color-btn-background-focused` at a third of its strength, which
+       marks the range without covering the glyphs; it is a literal because no rung of the palette
+       is that colour at that alpha and USS cannot scale a var's alpha. `--unity-selection-color`
+       is UI Toolkit's own custom property - it is what `ITextSelection.selectionColor` was
+       deprecated in favour of, so this is the only place the tint is written now. */
+    --unity-selection-color: rgba(55, 93, 138, 0.35);
 }
 
 /* THE BODY IS FOCUSABLE AND SELECTABLE, which is what makes a hint copyable - and it is the only
@@ -60,9 +69,8 @@
    shifts under the cursor reads as the text having been clicked into rather than as text. So all
    three states are pinned back to the resting appearance, the way `.btn1` pins each of its own.
 
-   The SELECTION tint itself cannot be written here - UI Toolkit exposes no USS property for it in
-   this version (`StylePropertyId` carries `Cursor` and nothing else of the kind), so it is set from
-   `HintWindowView`, and this block is what keeps everything around it still. */
+   The SELECTION tint is written in the rule above; what this block does is keep everything around
+   it still. */
 .hint-window-body:hover,
 .hint-window-body:focus,
 .hint-window-body:active,

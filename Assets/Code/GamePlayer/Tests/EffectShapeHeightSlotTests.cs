@@ -57,7 +57,7 @@ namespace BH.GamePlayer.Tests
         {
             var properties = Build(Circle(EffectRules.Shape.CircleAspect_Default));
 
-            Assert.AreEqual(EffectGameStatic.Shape_Height_Default, properties.Shape_Height, 1e-4f);
+            Assert.AreEqual(EffectDefaults.Shape_Height_Default, properties.Shape_Height, 1e-4f);
             Assert.IsFalse(properties.Mask.Get(EffectGameStatic.Index_ShapeHeight),
                 "an unsquashed circle has nothing to say about the slot");
         }
@@ -68,9 +68,9 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void GetEffect_AShapeWithoutHeight_WritesTheDefaultRatherThanTheLastValue()
         {
-            Assert.AreEqual(EffectGameStatic.Shape_Height_Default,
+            Assert.AreEqual(EffectDefaults.Shape_Height_Default,
                 Build(new EffectShapeRectangle()).Shape_Height, 1e-4f);
-            Assert.AreEqual(EffectGameStatic.Shape_Height_Default,
+            Assert.AreEqual(EffectDefaults.Shape_Height_Default,
                 Build(new EffectShapePoint()).Shape_Height, 1e-4f);
         }
 
