@@ -10,14 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 91a1fcd7b19e48f0a7c23ca983ddeff0, type: 3}
-  m_Name: BulletHeroSDK.UnityExtensions.Tests
+  m_Name: vertoker.CollisionDetection2D.Tests
   m_EditorClassIdentifier: AssemblyBuilder::AssemblyBuilder.AssemblyBuilder
-  _readonly: 0
+  _readonly: 1
   _inheritMode: 2
-  _publicParents:
-  - {fileID: 11400000, guid: ea90ae67560d1664fb4f1eb7fc69428c, type: 2}
-  - {fileID: 11400000, guid: 92e0700782bf0fd488d80ef404478b79, type: 2}
-  - {fileID: 11400000, guid: 7a68bc27febd005409c8a415750623d1, type: 2}
+  _publicParents: []
   _privateParents: []
   _definitions:
-  - {fileID: 5897886265953266890, guid: e4f43be9271b462e84e60a659efc1d0c, type: 3}
+  - {fileID: 5897886265953266890, guid: ba4aa9d2d101518458ada06c5b14b6e4, type: 3}
