@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Reflection;
 using BH.Core.Models.Scriptables;
+using BH.Core.Models.States;
 using NUnit.Framework;
 using UnityEditor;
 
@@ -58,6 +61,36 @@ namespace BH.Core.Tests
                 Assert.That(entry.Triangles.Count, Is.EqualTo(entry.Indices.Count / 3), name);
                 Assert.That(entry.Mesh, Is.Not.Null, $"{name}: no baked mesh");
             }
+        }
+
+        // WHAT THE ENTRY'S TRIANGLE CACHE MAY NEVER DO, pinned by poisoning it exactly the way Unity
+        // did: an EMPTY cache is not an answer. The entry is filled by the engine - the object
+        // exists holding its initializers' empty lists before _indices arrives - so a read landing
+        // in that window used to cache zero triangles and hand them out forever, leaving a preset
+        // that draws perfectly and cannot be hit.
+        //
+        // Reflection because there is no public seam and there should not be one: the cache is an
+        // implementation detail whose only contract is that it agrees with the indices. That is
+        // what this asserts, and it is machine-independent - EveryEntry_HasGeometry above catches
+        // the same defect only on a machine whose imported artifact already carries the poison.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AnEmptyTriangleCache_IsRebuiltRatherThanBelieved()
+        {
+            var field = typeof(ShapePresetEntry).GetField("_trianglesCache",
+                BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.That(field, Is.Not.Null, "the entry no longer caches its triangles under that name");
+
+            var entry = _library.Entries[0];
+            var expected = entry.Indices.Count / 3;
+            Assert.That(expected, Is.GreaterThan(0), "the first entry carries no indices to expand");
+
+            field.SetValue(entry, new List<TriangleShapeState>());
+
+            Assert.That(entry.Triangles.Count, Is.EqualTo(expected),
+                "an empty cache was handed back as the answer");
         }
 
         // The id map is what every reader goes through - a preview, a label, the registry. An entry

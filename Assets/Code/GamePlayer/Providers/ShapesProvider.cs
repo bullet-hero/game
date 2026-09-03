@@ -158,6 +158,35 @@ namespace BH.GamePlayer.Providers
             _entities.Dispose();
         }
 
+        // THE THIRD END OF THE BY-VALUE CACHE, and the one that was missing. Rebinding covers the
+        // handles this provider hands the system; unbinding covers the system outliving the state.
+        // Neither covers the job ALREADY IN FLIGHT: RenderShapeInstancesChunkJob is the only thing
+        // in this assembly that is scheduled and not Complete()d - PresentationSystemGroup owns its
+        // completion - and it holds ShapeMatrices/ShapeVisibles/MaterialIds/MeshIds by value. So a
+        // reallocation frees exactly the buffers a running job is reading.
+        //
+        // The free happens in LevelFrameState.Resize/EnsureCapacity, BEFORE this provider is called
+        // at all, so the sync cannot live in EnsureCapacity below - by then the memory is gone. It
+        // is LevelPlayer that must call this first, and both of its capacity paths do.
+        //
+        // WHY IT NEVER SHOWED UP IN THE EDITOR: ENABLE_UNITY_COLLECTIONS_CHECKS is on there, so the
+        // safety system either throws or forces the sync itself. A player has neither, and the first
+        // build to ship with BH_USE_BURST actually defined is where it turned into a hard crash.
+        // Dispose does not need this - it unbinds and then DestroyEntity, a structural change and
+        // therefore a sync point, all before LevelFrameState is disposed.
+
+        /// <summary> Finishes the presentation job before the buffers it reads are freed. Narrow on
+        /// purpose - only this system's dependency, not every tracked job in the world. </summary>
+        public void CompleteRenderJobs()
+        {
+            if (!_world.IsCreated) return;
+
+            var handle = _world.GetExistingSystem<RenderInstancesSystem>();
+            if (handle == SystemHandle.Null) return;
+
+            _world.Unmanaged.ResolveSystemStateRef(handle).Dependency.Complete();
+        }
+
         /// <summary> Closes the Init this provider opened. GetExisting rather than GetOrCreate: a
         /// world being torn down must not have a system created into it on the way out. </summary>
         private void Unbind()

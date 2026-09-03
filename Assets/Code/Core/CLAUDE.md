@@ -600,6 +600,12 @@ one write) and `LevelLoaderService` (meta/level file read+write, level directory
 one layer above `ResourceManager`/`FileLoaderService` and are what `Services.*` screens actually call
 for level open/save/delete — see their SDK-facing `Level`/`LevelMeta`/`LevelMetaInfo` return types.
 
+**`LevelLoaderService` validates on the EDITOR path and not the player's**, and the `LevelValidation`
+enum beside it is where that is said: `LoadLevel` defaults to `Skip`, `LoadLevelProtected` to
+`Report`. Validation is for authors - on volcano it is ~850 ms of a ~3 s open - and on the playback
+path its only consumer was twenty capped console lines that nothing acted on. Anything claiming it
+runs on every level read predates that enum.
+
 `LevelBackupService` is the third of that family and the odd one out: it writes the editor's
 autosaves to `backups/<level id>/backup_level_<timestamp>.<level's own format>`, **outside** the
 level's folder and outside `levels/` entirely. A backup carries the level alone (no metadata, no

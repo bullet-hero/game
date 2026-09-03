@@ -41,6 +41,13 @@
        error. Muted amber against --color-background1, so it separates from --color-foreground*
        without competing with --color-link beside it. */
     --color-warning: rgb(230, 180, 90);
+
+    /* The other half of that pair, and it only means anything beside it: --color-warning is
+       "this will cost you", this is "this does not work". They are used together wherever a
+       severity is shown - today the editor's Rules tab, which paints a finding's left edge by
+       RuleGroup - so the eye has to separate them at a glance without either shouting. Muted
+       coral rather than a pure red for the same reason the amber is muted. */
+    --color-error: rgb(226, 106, 100);
     
     --color-btn-background: rgb(37, 37, 38);
     --color-btn-background-hovered: rgb(58, 58, 58);

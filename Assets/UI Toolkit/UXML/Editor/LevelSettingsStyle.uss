@@ -85,3 +85,25 @@
 #bottom-container > .btn-dangerous1 {
     flex-shrink: 0;
 }
+
+/* A FINDING'S SEVERITY, ON ITS LEFT EDGE. RuleGroup has been on every row since the rules list
+   existed and painted nothing, because until eight rules were classified every finding was an
+   Error and there was nothing to tell apart. A border rather than a background: a row already
+   carries .container1's ground, and tinting that would fight the hover state and the selection. */
+.rule-row {
+    border-left-width: 3px;
+    border-left-color: var(--color-transparent);
+}
+
+.rule-row--error {
+    border-left-color: var(--color-error);
+}
+
+.rule-row--warning {
+    border-left-color: var(--color-warning);
+}
+
+/* Advice changes nothing about playback, so it is marked without being pointed at. */
+.rule-row--advice {
+    border-left-color: var(--color-foreground1);
+}

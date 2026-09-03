@@ -36,6 +36,14 @@ namespace BH.Core.Tests
         /// <summary> Deserialization passes per level; the fastest one is what is reported. </summary>
         private const int Passes = 3;
 
+        // ONE PASS FOR THE PATH NOBODY IS OPTIMISING. The min-of-several above is what keeps a
+        // reading of the CURRENT reader honest, and it is worth its cost there. The reflective
+        // reader is the frozen baseline that reading is compared against: it is six times slower,
+        // nothing is going to move it, and three passes of it were two thirds of this whole
+        // fixture's runtime. A ratio drawn against one reading of a number that does not move
+        // still says "six times" rather than "once".
+        private const int BaselinePasses = 1;
+
         private static DirectoryInfo CorpusRoot
         {
             get
@@ -170,12 +178,26 @@ namespace BH.Core.Tests
         private static void Compare(SerializationService serializer, string name, FileInfo file)
         {
             var json = File.ReadAllBytes(file.FullName);
-            var level = serializer.DeserializeEnvelope<Level>(json, SerializationType.Json);
 
             var blobSerializer = serializer.GetDataSerializer(SerializationType.Blob);
             var attribute = typeof(Level).GetCustomAttribute<DataVersionAttribute>();
 
             var watch = new Stopwatch();
+
+            // THE LEVEL IS THE LAST TIMED READ'S OWN RESULT, not a fourth deserialization of the
+            // same bytes standing beside three timed ones. The graph is identical either way and
+            // the pass that produced it is one of the three being reported, so the free reading is
+            // the one that was thrown away.
+            var jsonMs = double.MaxValue;
+            Level level = null;
+            for (var pass = 0; pass < Passes; pass++)
+            {
+                watch.Restart();
+                level = serializer.DeserializeEnvelope<Level>(json, SerializationType.Json);
+                watch.Stop();
+                jsonMs = Math.Min(jsonMs, watch.Elapsed.TotalMilliseconds);
+            }
+
             var writeMs = double.MaxValue;
             byte[] blob = null;
             for (var pass = 0; pass < Passes; pass++)
@@ -185,15 +207,6 @@ namespace BH.Core.Tests
                     new EnvelopeData(attribute.Version, level));
                 watch.Stop();
                 writeMs = Math.Min(writeMs, watch.Elapsed.TotalMilliseconds);
-            }
-
-            var jsonMs = double.MaxValue;
-            for (var pass = 0; pass < Passes; pass++)
-            {
-                watch.Restart();
-                serializer.DeserializeEnvelope<Level>(json, SerializationType.Json);
-                watch.Stop();
-                jsonMs = Math.Min(jsonMs, watch.Elapsed.TotalMilliseconds);
             }
 
             var blobMs = double.MaxValue;
@@ -265,7 +278,7 @@ namespace BH.Core.Tests
 
             var oldMs = double.MaxValue;
             Level oldLevel = null;
-            for (var pass = 0; pass < Passes; pass++)
+            for (var pass = 0; pass < BaselinePasses; pass++)
             {
                 watch.Restart();
                 oldLevel = reflective.DeserializeEnvelope<Level>(bytes, SerializationType.Json);
@@ -287,7 +300,7 @@ namespace BH.Core.Tests
             // available about a format: a level saved by this build is the file the last one wrote.
             var oldWriteMs = double.MaxValue;
             string oldText = null;
-            for (var pass = 0; pass < Passes; pass++)
+            for (var pass = 0; pass < BaselinePasses; pass++)
             {
                 watch.Restart();
                 oldText = reflective.SerializeData(oldLevel);

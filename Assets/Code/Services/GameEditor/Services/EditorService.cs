@@ -16,6 +16,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.SDK.Services;
 using BH.SDK.Utils;
+using BH.SDK.Validations;
 using BH.SDK.Serialization.Serializers;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
@@ -38,6 +39,7 @@ namespace BH.Services.GameEditor.Services
         private readonly OperationBuffer _operationBuffer;
         private readonly PlayerService _playerService;
         private readonly UserLogger _logger;
+        private readonly ValidationFacade _validation = new();
         private readonly EditorAvatarService _editorAvatar;
         private readonly LevelPlayer _levelPlayer;
         private readonly BusyGateService _busy;
@@ -383,6 +385,9 @@ namespace BH.Services.GameEditor.Services
             _playerService.DisposeLevel();
         }
 
+        /// <summary> The line an author sees when a save wrote a level validation is unhappy with. </summary>
+        private const string SaveFindingsKey = "editor_rules_save-findings";
+
         public async UniTask Save(CancellationToken token = new())
         {
             if (!_busy.TryEnter(out var slot)) return;
@@ -496,6 +501,52 @@ namespace BH.Services.GameEditor.Services
 
             _levelSaved.OnNext(Unit.Default);
             _logger.InfoKey("editor_level_saved");
+
+            await ReportFindings(snapshot, meta, token);
+        }
+
+        // VALIDATION ON AN EXPLICIT SAVE, AND NOWHERE ELSE ON THIS PATH. Until now nothing checked a
+        // level on its way to disk: an author could open a level the Rules tab would light up over,
+        // save it, ship it, and never be told. The tab is manual and nobody opens a tab to be told
+        // there is nothing to see.
+        //
+        // Four things about the shape of this:
+        //
+        // - IT VALIDATES THE SNAPSHOT, not the live level. The snapshot is exactly what was written,
+        //   and it is the one copy nothing can edit underneath the walk - which the live level
+        //   emphatically is not, since the author keeps editing through the write.
+        // - IT RUNS AFTER THE WRITE AND OFF THE MAIN THREAD. It costs ~850 ms on this project's
+        //   largest level; the save is already finished and the file already on disk, so the only
+        //   thing this delays is a line in the console.
+        // - AUTOSAVE AND BACKUP DO NOT DO THIS, deliberately. They exist to be cheap and to happen
+        //   without the author noticing, and a warning nobody asked for on a timer is noise -
+        //   AutosaveService takes its own snapshot and never reaches here.
+        // - LEVEL CREATION DOES, and that is worth having rather than an accident to gate off: the
+        //   only save this path runs that nobody pressed is the one committing a freshly created
+        //   level, and a created level is usually an IMPORTED one. An imported level arriving with
+        //   findings is exactly the case where nobody would otherwise look.
+        // - IT REPORTS AND NEVER REPAIRS. What to do about findings is the author's, exactly as
+        //   ValidationFacade's own header says - and a save is the worst possible moment to change
+        //   the thing being saved.
+        //
+        // Both roots, because the Rules tab analyses both: reporting a count here that disagreed
+        // with the count there would be worse than reporting nothing.
+        private async UniTask ReportFindings(Level snapshot, LevelMeta meta, CancellationToken token)
+        {
+            var report = await UniTask.RunOnThreadPool(() =>
+            {
+                var level = _validation.Validate(snapshot);
+                var metaReport = _validation.Validate(meta);
+                return (count: level.Count + metaReport.Count,
+                    errors: level.HasErrors || metaReport.HasErrors);
+            }, cancellationToken: token);
+
+            if (report.count == 0) return;
+
+            // Severity decides the line's own colour, which is only worth anything now that rules
+            // actually differ: 36 of them are Error, 8 Warning, 1 Advice.
+            if (report.errors) _logger.WarnKey(SaveFindingsKey, report.count);
+            else _logger.InfoKey(SaveFindingsKey, report.count);
         }
 
         // Converting an already-created level to another format is a FILE operation and nothing else:

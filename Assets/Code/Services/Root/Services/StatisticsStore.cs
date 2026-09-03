@@ -129,6 +129,22 @@ namespace BH.Services.Root.Services
             return stats;
         }
 
+        // THE IDS ARE COPIED BEFORE THE FIRST await, and that one line is the whole of a crash that
+        // had no visible symptom. This enumerated the caller's list while suspended inside a file
+        // read, and the level browser hands it the SAME List field on every scan-progress tick:
+        // clear, refill, fire and forget. So tick N+1 cleared the list tick N was still walking and
+        // MoveNext threw `Collection was modified` into a forgotten task - five levels scanned,
+        // four UnobservedTaskExceptions, nothing on screen.
+        //
+        // `IReadOnlyList<T>` is not a promise of stability. It says the callee may not WRITE the
+        // collection, which is a different thing entirely from nobody else writing it - and any
+        // method that both takes one and awaits has to decide which it meant. Copying says "the ids
+        // as they were when you asked", which is what a prefetch means anyway.
+        //
+        // INDEXING INSTEAD OF COPYING would also stop the exception, and is worse: a list cleared
+        // mid-loop would simply end the loop early, so the crash would become levels silently
+        // missing their progress badge. Loud beats quiet; a copy is neither.
+
         /// <summary> Reads several levels, skipping the ones already in memory. Used by a browser
         /// before it draws. </summary>
         public async UniTask PrefetchAsync(IReadOnlyList<LevelId> levelIds,
@@ -136,7 +152,8 @@ namespace BH.Services.Root.Services
         {
             if (levelIds == null) return;
 
-            foreach (var levelId in levelIds)
+            var ids = new List<LevelId>(levelIds);
+            foreach (var levelId in ids)
             {
                 token.ThrowIfCancellationRequested();
                 if (_levels.ContainsKey(levelId)) continue;

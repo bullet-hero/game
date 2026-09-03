@@ -62,7 +62,7 @@ Each dense per-type index space is clamped separately; an object that doesn't fi
 `Index2TextIndex` must check for `FrameIndex.Invalid` too.
 
 **`RenderInstancesSystem` caches `IdsFrameGroup`/`ShapeInstancesFrameGroup` by value** (the only
-place in the codebase that does), and that cache has **two** ends, both of them `ShapesProvider`'s:
+place in the codebase that does), and that cache has **four** ends, all of them `ShapesProvider`'s:
 
 - **Rebind on reallocation.** After any realloc the cached handles point at freed memory, so
   `ShapesProvider.EnsureCapacity` rebinds unconditionally whenever anything changed
@@ -78,7 +78,22 @@ place in the codebase that does), and that cache has **two** ends, both of them 
   frame state went first and every provider was then torn down against freed buffers. The by-value
   cache is only what made the general rule's violation visible.
 
-Keep all three if you add another by-value holder.
+- **Complete before the free.** The three above cover the HANDLES; none of them covers the job
+  already **in flight**. `RenderShapeInstancesChunkJob` is the only thing in this assembly that is
+  scheduled and never `.Complete()`d - `PresentationSystemGroup` owns its completion - and it holds
+  `ShapeMatrices`/`ShapeVisibles`/`MaterialIds`/`MeshIds` by value, so a reallocation frees exactly
+  what a running job is reading. The free happens inside `LevelFrameState.Resize`/`EnsureCapacity`,
+  *before* `ShapesProvider` is called at all, so the sync cannot live in `EnsureCapacity` - by then
+  the memory is gone. `ShapesProvider.CompleteRenderJobs` is the counterpart and **`LevelPlayer`
+  calls it first in both capacity paths**. It resolves only this system's `Dependency`, not every
+  tracked job in the world. `Dispose` does not need it: it unbinds, then `DestroyEntity` (a
+  structural change, therefore a sync point), all before `LevelFrameState` goes.
+  **It was invisible until Burst shipped.** The Editor has `ENABLE_UNITY_COLLECTIONS_CHECKS`, so the
+  safety system either threw or forced the sync itself; a player has neither, and the first build
+  ever to define `BH_USE_BURST` (see root CLAUDE.md - it used to be a hand-flipped rename that was
+  always forgotten) turned it into a hard crash on loading a level while another was playing.
+
+Keep all four if you add another by-value holder.
 
 ## The opaque/transparent split (read before touching anything that loops over shapes)
 

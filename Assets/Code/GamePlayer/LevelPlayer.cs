@@ -3,6 +3,7 @@ using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer.Models;
+using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Providers;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models;
@@ -113,6 +114,10 @@ namespace BH.GamePlayer
         /// <returns> True if anything was actually reallocated. </returns>
         public bool EnsureCapacity(FrameCapacities requested)
         {
+            // BEFORE THE BUFFERS MOVE. EnsureCapacity below frees and reallocates, and the render
+            // job may be reading exactly those arrays right now - see ShapesProvider.CompleteRenderJobs.
+            _shapesProvider.CompleteRenderJobs();
+
             var target = _playerSettings.Resolve(requested);
             var change = LevelFrameState.EnsureCapacity(target);
             if (!change.Any) return false;
@@ -129,6 +134,10 @@ namespace BH.GamePlayer
         public void ResetCapacity()
         {
             _limitReported = false;
+
+            // Same reason as EnsureCapacity: Resize frees before anything rebinds.
+            _shapesProvider.CompleteRenderJobs();
+
             var change = LevelFrameState.Resize(_playerSettings.Recommended);
             if (!change.Any) return;
 
@@ -276,7 +285,12 @@ namespace BH.GamePlayer
         {
             TextCharacterCache.ClearCache();
             _audioProvider.Clear();
+            _effectsProvider.ResetStepStats();
         }
+
+        /// <summary> Last frame's effect simulation demand against its budget - see EffectStepStats.
+        /// Surfaced by the stats overlay; nothing in playback reads it. </summary>
+        public EffectStepStats EffectStepStats => _effectsProvider.StepStats;
 
         // Force every transient per-frame provider (audio/effects/textures/texts) to its empty
         // state immediately, without tearing down TextCharacterCache or LevelState/registries (see

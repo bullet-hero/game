@@ -1004,6 +1004,18 @@ types opt out on purpose and say why in their own headers (`FrameSpan`, `Modific
 forgot `partial`, a base it does not also own are all errors naming the thing, because a member
 quietly missing from one of seven bodies is the defect it exists to end.
 
+**The rule walk is generated too, and it is the SECOND generator rather than a part of the first.**
+`BH.SDK.Roslyn`'s `ValidationGenerator` writes a `Validate` for every `[RuleContainer]` type - 200 of
+them - so `RuleAnalyzer` stops reading properties by reflection; `RuleWalk.Node` dispatches through
+`IValidatable` and falls back to the reflective walk for anything without one. Two facts to carry
+into any work on it, both measured rather than assumed: **validation runs on the EDITOR's load path
+only** (`Core`'s `LevelLoaderService` defaults `LoadLevel` to `LevelValidation.Skip` and
+`LoadLevelProtected` to `Report`), and the speedup is **1.9x, not the order of magnitude `.blob`
+bought** - three quarters of it came from hoisting `rule.IsValidType` off the per-node path rather
+than from generating anything. `[RuleContainer]` is INHERITED while `ForAttributeWithMetadataName`
+sees only DECLARED attributes, which is the one trap in the arrangement. See the SDK's own
+CLAUDE.md, "Rules & validation".
+
 **A level has two formats and `.blob` is the fast one.** `level.json` stays the readable, diffable,
 portable one and is what the project's longevity promise is about; `level.blob` is the same data
 through the generated codec, and the difference is measured on the real corpus rather than
@@ -1097,44 +1109,68 @@ Order matters for readability, not for NUnit: `[Test]`/`[TestCase]`/`[TestCaseSo
 | `Easy` | A handful of asserts over small managed objects or one small native collection. |
 | `Normal` | Native collections with an `Allocator`, `GameObject`/UI Toolkit elements, editor operations, loops over dozens of items. |
 | `Hard` | Defragment/growth paths, randomized or invariant-sweeping runs, disk IO, whole-model serialization or validation. |
-| `Extreme` | Stress runs over thousands of elements, or a full `Level` round trip. |
+| `Extreme` | Stress runs over thousands of elements, a full `Level` round trip, or anything a corpus drives. |
 
 Judge per test, not per file — a randomized stress case inside an otherwise `Easy` fixture is `Hard` on its own.
 
+**`Extreme` is also a MEASURED threshold, not only a shape: over five seconds is `Extreme`, whatever the test looks like.** The categories are this project's only mechanism for keeping a slow test out of a fast lane (see below), so the line has to be a number rather than a judgment — a test that crosses it gets promoted even when nothing about it reads as stressful, and a fixture whose cases sit either side of the line splits across two categories. Measure before promoting: `run_tests(include_details: true)` reports `durationSeconds` per test.
+
 The difficulty constants carry an ordinal prefix in their *string* value (`VeryEasy = "1_very_easy"` … `Extreme = "5_extreme"`) purely so the Test Runner's category dropdown lists them cheapest-first instead of alphabetically. Code always refers to them by member name (`Metadata.Category.Hard`), never by the literal — the prefix only matters where the raw string surfaces, i.e. a category filter.
 
-**Categories are the only mechanism used to mark heavy tests.** `[Explicit]`, `[Ignore]`, and `[ConditionalIgnore]` are deliberately not used — a test that never runs rots silently, whereas a categorized one stays in the default run and can still be filtered out on demand. Filtering: the Test Runner's category dropdown, `-testCategory "4_hard"` / `-testCategory "!5_extreme"` in batch mode, or `run_tests(category_names: [...])` over MCP (include-only — it has no exclude parameter).
+**Categories are the only mechanism used to mark heavy tests.** `[Explicit]`, `[Ignore]`, and `[ConditionalIgnore]` are deliberately not used — a test that never runs rots silently, whereas a categorized one stays in the suite and is merely filtered out of the narrower run modes. Filtering: the Test Runner's category dropdown, `-testCategory "4_hard"` / `-testCategory "!5_extreme"` in batch mode, or `run_tests(category_names: [...])` over MCP (include-only — it has no exclude parameter).
 
-### What to run by default
+### The four run modes
 
-Run the three cheap difficulties, in the assemblies your own change touches:
+**There are FOUR modes, and which one applies is decided by what the session is DOING** — not
+per task by judgment, and not by how risky the change feels. Picking by feel is how a session ends
+up either running the whole suite after every edit (and then, when that costs minutes, running
+nothing at all) or shipping a task having exercised one assembly.
+
+| Mode | Scope | Taken when |
+|---|---|---|
+| **Pinpoint** | only the tests this session itself wrote or edited | while writing code — every iteration |
+| **Pinpoint assemblies** | every test in the assemblies those tests live in, minus `5_extreme` | the final run of a task |
+| **Broad** | every project assembly, minus `5_extreme` | by necessity, on Claude's own call |
+| **Everything** | every assembly, every difficulty | ONLY with the author's explicit permission |
+
+**Pinpoint** is `test_names` and nothing else — a fixture name is usually the right granularity:
+
+```
+run_tests(mode: "EditMode", test_names: ["BH.Core.Tests.FrameSpanTests"])
+```
+
+**Pinpoint assemblies** is those tests' own assemblies at every difficulty but the last:
 
 ```
 run_tests(mode: "EditMode",
   assembly_names: ["Core.Tests", "..."],
-  category_names: ["1_very_easy", "2_easy", "3_normal"])
+  category_names: ["1_very_easy", "2_easy", "3_normal", "4_hard"])
 ```
 
-The assemblies to pick from: `Shared.Tests`, `Core.Tests`, `GamePlayer.Tests`, `GameEditor.Tests`,
-`Services.Shared.Tests`, `Services.GameEditor.Tests`, `Services.Root.Tests`, `BH.SDK.Tests`.
-**`Services.Game.Tests` is not on that list on purpose** — it is PlayMode, every case is `5_extreme`,
-and one run plays whole levels end to end. It is the bot corpus; run it deliberately, in a ParrelSync
-clone, and read `Assets/Code/Services/Game/Tests/README.md` first.
+`run_tests` has no exclude parameter, so "everything but extreme" is spelled by listing the other
+four categories. **`5_extreme` stays out even here — unless the session WROTE one**, in which case
+that test is pinpoint work and runs by `test_names` whatever its category says.
 
-That is seconds; the same assemblies at every difficulty is minutes, almost all of it in a handful
-of `Hard`/`Extreme` fixtures — the AfterBeat corpus, the serialization budgets, packaging and crypto
-round trips, and the file/backup services that hit the disk. Waiting on those on every iteration is
-what makes an agent stop running tests at all.
+**Broad** is the same category list over all eight project assemblies: `Shared.Tests`, `Core.Tests`,
+`GamePlayer.Tests`, `GameEditor.Tests`, `Services.Shared.Tests`, `Services.GameEditor.Tests`,
+`Services.Root.Tests`, `BH.SDK.Tests` — the ones whose `Self` category is `BH.`-prefixed, which is
+the same set expressed as a layer filter instead of an assembly one. Take it when a change
+plausibly reaches past the assemblies it was made in: a model, a rule, a shared service, an SDK
+contract. That call is Claude's and needs no permission, only a reason to state.
+
+**Everything** — every assembly at every difficulty, `Services.Game.Tests` included — is the
+author's to ask for. **That assembly is on no other mode's list on purpose**: it is PlayMode, every
+case is `5_extreme`, one run plays whole levels end to end, and it belongs in a ParrelSync clone
+with `Assets/Code/Services/Game/Tests/README.md` read first.
+
+**`5_extreme` on its own is Claude's to run without asking** — by necessity, never by routine. A
+change to SDK serialization, crypto, packaging or AfterBeat interop, or to `Core`'s
+file/envelope/backup services, is a change to exactly what those fixtures cover, and running them
+then is the whole point of their existing.
 
 The two filter kinds **AND** across each other and **OR** within one, and both are needed:
 `assembly_names` alone drags the heavy tests back in, `category_names` alone pulls the vendored
-packages in. Fixed overhead per run is a couple of seconds, so narrowing to one assembly is nearly
-free.
-
-**Run the heavy ones only when the change touches what they cover** — SDK serialization, crypto,
-packaging or AfterBeat interop, or `Core`'s file/envelope/backup services. Then run that fixture
-(`test_names`) or that assembly at `["4_hard", "5_extreme"]`, and run the full set once before
-reporting the task done. The cheap lane is the iteration loop, not the final word.
+packages in. Fixed overhead per run is a couple of seconds, so narrowing is nearly free.
 
 Everything under `vertoker.*` (`vertoker.UnityIntervalTree`, `vertoker.CollisionDetection2D`) stays
 out of every routine run: vendored packages with their own repos and release cycles, stable, and

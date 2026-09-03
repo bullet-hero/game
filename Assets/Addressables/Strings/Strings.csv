@@ -4677,3 +4677,4 @@ Comma-separated. Keep them short and general: a genre, a mood, a mechanic. A tag
 "editor_unsaved-changes_title-play",27641805985013760,"","The open level has unsaved changes - playing it saves them first, because coming back to the editor re-reads the level from disk","","В открытом уровне есть несохранённые изменения - запуск сохранит их, потому что возврат в редактор перечитывает уровень с диска",""
 "editor_unsaved-changes_save-play",27641806026956800,"","Save and play","","Сохранить и играть",""
 "editor_level_load-cancelled",27647423802236928,"","Loading the level was cancelled - no level is open","","Загрузка уровня отменена - ни один уровень не открыт",""
+"editor_rules_save-findings",28217008486080512,"","Rules: the level was saved with {0} finding(s)","","Правила: уровень сохранён, замечаний найдено: {0}",""

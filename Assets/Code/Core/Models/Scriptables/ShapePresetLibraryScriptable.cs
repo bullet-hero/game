@@ -52,15 +52,33 @@ namespace BH.Core.Models.Scriptables
 
         private List<TriangleShapeState> _trianglesCache;
 
+        // THE CACHE IS CHECKED AGAINST THE DATA IT CAME FROM, not merely against being null, and
+        // that is the difference between a cache and a wrong answer that never expires. This class
+        // is filled by UNITY: the object exists first, holding the empty lists its field
+        // initializers gave it, and _vertices/_indices arrive afterwards. One read landing in that
+        // window materialized zero triangles - and a null check calls zero triangles "already
+        // built", so every later read got them too, for the life of the loaded asset.
+        //
+        // Nothing failed where it happened. The shape still drew (rendering takes Mesh, a different
+        // half of the entry) and only its HITBOX was gone, since LevelStateBuilder builds a
+        // preset's collider out of exactly this - which is the silent-failure shape the fixture in
+        // Core/Tests exists to catch, and did.
+        //
+        // Comparing the COUNT is what makes an empty cache distinguishable from an unbuilt one. An
+        // "invalidate on write" hook cannot: the write nobody here controls is Unity's own, and
+        // SetGenerated - the one write this class does control - already clears it.
+
         /// <summary> The shape as flat triangles, in authored coordinates - the same ones the render
-        /// mesh is built from. Materialized once and cached. </summary>
+        /// mesh is built from. Materialized once and kept while it still matches the indices. </summary>
         public IReadOnlyList<TriangleShapeState> Triangles
         {
             get
             {
-                if (_trianglesCache != null) return _trianglesCache;
+                var expected = (_indices?.Count ?? 0) / 3;
+                if (_trianglesCache != null && _trianglesCache.Count == expected)
+                    return _trianglesCache;
 
-                _trianglesCache = new List<TriangleShapeState>(_indices.Count / 3);
+                _trianglesCache ??= new List<TriangleShapeState>(expected);
                 ShapeMeshUtils.ExpandTriangles(_vertices, _indices, _trianglesCache);
                 return _trianglesCache;
             }

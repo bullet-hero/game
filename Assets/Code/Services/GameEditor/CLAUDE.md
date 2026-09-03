@@ -398,6 +398,25 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   outgrowing the per-frame buffers is routine rather than an emergency) — same reset-on-Dispose shape
   as `EditorAudioMuteService`/`EditorPostProcessingService`. See `GamePlayer`'s CLAUDE.md
   "Frame capacities".
+  **A save also validates what it wrote**, and every clause of that is a decision: the SNAPSHOT
+  rather than the live level (the author keeps editing through the write), on the thread pool AFTER
+  the file is on disk (it costs ~850 ms on the largest level here, and by then nothing waits on it),
+  reported through `UserLogger` (`WarnKey` on errors, `InfoKey` otherwise - a distinction worth
+  anything only since eight rules stopped being Error) and NEVER repaired. Both roots, because the
+  Rules tab analyses both and two disagreeing counts would be worse than none. Autosave and backup
+  never reach it - they take their own snapshot - while level CREATION does, and that is the point
+  rather than an accident: a created level is usually an imported one, and findings in one are
+  exactly what nobody would otherwise look for.
+
+- `LevelRulesService` — the **Rules** tab: its own `RuleAnalyzer`/`RuleFixer`/`LevelGraphAnalyzer`
+  over a DRAFT copy, committed by `OpLevelFixRules`. Manual, never on an edit. Rows are built by
+  `Utils/RuleIssueFormatter` into `Models/RuleIssueEntry`, which SNAPSHOTS what a row said when it
+  was analyzed - the SDK's `RuleIssue` re-reads the live model on every `GetValue()`, which is
+  exactly wrong for a list the author is fixing one row at a time. A row is tinted by its
+  `RuleGroup` (`.rule-row--error` and friends, `LevelSettingsStyle.uss`), which only became visible
+  once the severities were real. **There is no severity filter, deliberately**: `FixOne(index)`
+  indexes the SERVICE's list, so filtering the view would desync the two and repair the wrong
+  finding - a real hazard traded for a cosmetic gain.
 - `LevelBackupsView` (`ViewsUnmanaged/`) — the backups browser, opened from the Dangerous Zone tab
   beside Delete level. Three things about it are decisions: the **list reads file NAMES only** (a
   level is seconds of deserialization, and the timestamp in the name is the question the author is

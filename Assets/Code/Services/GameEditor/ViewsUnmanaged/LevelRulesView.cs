@@ -5,6 +5,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.Services.GameEditor.Utils;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using SimpleUITK;
@@ -151,11 +152,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var builder = new StringBuilder();
             builder.Append(_issues.Count).Append(" issue(s):");
-            AppendCount(builder, errors, "error");
-            AppendCount(builder, warnings, "warning");
-            AppendCount(builder, advices, "advice");
+            AppendCount(builder, errors, RuleIssueFormatter.GetGroupName(RuleGroup.Error));
+            AppendCount(builder, warnings, RuleIssueFormatter.GetGroupName(RuleGroup.Warning));
+            AppendCount(builder, advices, RuleIssueFormatter.GetGroupName(RuleGroup.Advice));
             AppendCount(builder, graph, "graph");
             return builder.ToString();
+        }
+
+        /// <summary> Which severity class a row wears; None is unclassified and reads as advice
+        /// rather than as an alarm, since no rule may claim it (RuleSeverityTests). </summary>
+        private static string SeverityClass(RuleGroup group)
+        {
+            return group switch
+            {
+                RuleGroup.Error => SeverityError,
+                RuleGroup.Warning => SeverityWarning,
+                _ => SeverityAdvice,
+            };
         }
 
         private static void AppendCount(StringBuilder builder, int count, string name)
@@ -163,6 +176,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (count == 0) return;
             builder.Append(' ').Append(count).Append(' ').Append(name);
         }
+
+        private const string SeverityBase = "rule-row";
+        private const string SeverityError = "rule-row--error";
+        private const string SeverityWarning = "rule-row--warning";
+        private const string SeverityAdvice = "rule-row--advice";
 
         private sealed class IssueItemState
         {
@@ -172,6 +190,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private VisualElement MakeIssueItem()
         {
             var row = _editorSettings.Templates.RuleIssueItem.Instantiate();
+            row.Q<VisualElement>("container").AddToClassList(SeverityBase);
+
             var state = new IssueItemState();
             row.userData = state;
             row.Q<Button>("rule-fix").RegisterCallback<ClickEvent>(_ => state.OnFix?.Invoke());
@@ -181,6 +201,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void BindIssueItem(VisualElement element, int index)
         {
             var entry = _issues[index];
+
+            // The row is REUSED by the ListView, so every severity class has to come off before the
+            // one that belongs to this entry goes on - a virtualized row that scrolled past an error
+            // would otherwise keep wearing it.
+            var container = element.Q<VisualElement>("container");
+            container.RemoveFromClassList(SeverityError);
+            container.RemoveFromClassList(SeverityWarning);
+            container.RemoveFromClassList(SeverityAdvice);
+            container.AddToClassList(SeverityClass(entry.Group));
+
             element.Q<Label>("rule-key").text = _text.Get(entry.NameKey);
             element.Q<Label>("rule-path").text = $"{entry.Root}.{entry.Path}";
             element.Q<Label>("rule-value").text = entry.IsGraph ? entry.Message : "= " + entry.Value;
