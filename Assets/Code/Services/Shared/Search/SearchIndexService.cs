@@ -102,30 +102,34 @@ namespace BH.Services.Shared.Search
         {
             ApplyPendingPatches();
 
-            var reportedAny = false;
+            var anyDomain = false;
+            var rebuiltAny = false;
 
             foreach (var source in _sources.All)
             {
                 if (!domains.Accepts(source.Domain)) continue;
                 if (!_domains.TryGetValue(source.Domain, out var index)) continue;
 
-                if (!index.Dirty)
-                {
-                    // Already collected - it contributes to the very first report rather than to none.
-                    reportedAny = true;
-                    continue;
-                }
+                anyDomain = true;
+
+                // Already collected - it contributes to whichever report comes next rather than to
+                // one of its own, since a report re-reads every requested domain out of the index.
+                if (!index.Dirty) continue;
 
                 await RebuildAsync(source, index, token);
                 if (token.IsCancellationRequested) return;
 
-                reportedAny = true;
+                rebuiltAny = true;
                 onDomainReady?.Invoke();
             }
 
-            // Everything was already fresh, so no rebuild reported anything - the caller still needs
-            // one report, or a repeat query would leave the list showing the previous one's results.
-            if (reportedAny) onDomainReady?.Invoke();
+            // ONE REPORT PER DOMAIN THAT ACTUALLY LANDED, and this is the case where none did: every
+            // requested domain was already fresh, so nothing above reported, and the caller still
+            // needs one or a repeat query leaves the list showing the previous one's results. It used
+            // to fire unconditionally, which made the last rebuild's report and this one two
+            // identical redraws - free on a virtualised list, the whole 497-cell shape grid twice
+            // over in the picker.
+            if (anyDomain && !rebuiltAny) onDomainReady?.Invoke();
         }
 
         private async UniTask RebuildAsync(ISearchSource source, SearchDomainIndex index, CancellationToken token)

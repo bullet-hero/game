@@ -29,13 +29,13 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <!-- 75px, which is what every other modal window's close button in this project is.
-                 `btn-icon1` alone resolves to the shared image-width token (40px), the size for a
+            <!-- The size is the shared close cross class in Style.uss, carried in the class
+                 attribute below, and the number lives there rather than here. `btn-icon1` alone resolves to the shared image-width token (40px), the size for a
                  toolbar icon rather than for the corner of a window. The editor's auto-size tool
                  class this button used to carry is not carried over: that rule is scoped under
                  `#container` in EditorStyle.uss and this window was a SIBLING of `container`, so it
                  did nothing where it came from either. -->
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

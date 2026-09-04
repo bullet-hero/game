@@ -264,7 +264,9 @@
    (--size-image-width), so a bare `.editor-tool` would be tied with them and the winner would
    depend on which sheet loaded last - the trap `.btn-icon1.save--dirty` above already records.
    The cost is that these classes work on THIS screen alone; EditorSettingsScreen.uxml and
-   LevelSettingsScreen.uxml load their own stylesheets and carry their sizes inline. */
+   LevelSettingsScreen.uxml load their own stylesheets and carry their sizes inline - except their
+   close crosses, which take the project-wide `.btn-icon--close` from Style.uss. The nine crosses on
+   THIS screen keep `.editor-tool--auto`: they sit in a grid of tool buttons and follow the grid. */
 #container {
     --size-editor-tool: 75px;
     --size-timeline-ruler: 62px;
@@ -344,4 +346,111 @@
 #container #timeline-buttons .editor-tool--auto,
 #container #timeline-panel .editor-tool--auto {
     width: var(--size-editor-tool-strip);
+}
+
+/* ==================== The inspector's Resolved readout ====================
+
+   Rows are built in C# rather than authored, because which of them exist depends on the selected
+   ObjectType - so the numbers live here rather than as inline styles a reader cannot find. */
+
+.resolved-row {
+    flex-direction: row;
+    align-items: center;
+}
+/* BOTH LABELS SHRINK THEIR TEXT RATHER THAN OVERFLOW IT, and that is a fix rather than a
+   refinement: a UI Toolkit Label does not clip by default, so a caption wider than its own column
+   (Global Position in English, and most Russian captions) drew straight ON TOP of the value beside
+   it. The panel is docked and its width is the author's, so no column split survives every caption -
+   the text is what has to give. 30px is the project's one text size and stays the ceiling; 18px is
+   this panel's own floor and is a literal because no rung names it. The clip is the second line of
+   defence, for a caption that does not fit even at the floor. */
+.resolved-row > .resolved-caption,
+.resolved-row > .resolved-value {
+    -unity-text-auto-size: best-fit 18px var(--size-text-min);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.resolved-row > .resolved-caption {
+    width: var(--size-field-label-width);
+    flex-shrink: 0;
+}
+/* Right-aligned, so the numbers form a column of their own and what separates the two labels is a
+   gap that grows with the panel rather than whatever the caption happened to leave over. */
+.resolved-row > .resolved-value {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    -unity-text-align: middle-right;
+}
+/* THE COMPOSED BLOCK OPENS WITH A RULE. A summed layer, an inherited flag and a parent-composed
+   transform are a different KIND of answer from the tracks above them - nothing keyframes any of
+   them - and run together they read as one undifferentiated column of numbers. The line is the
+   whole grouping: no second header, which would cost a row for one word. */
+.resolved-row--group {
+    border-top-width: 1px;
+    border-top-color: var(--color-field-border);
+    padding-top: 6px;
+    margin-top: 6px;
+}
+
+/* FOUR STATES, AND THE MIDDLE TWO ARE WHY THIS IS NOT A CHECKBOX. "No key on this frame" is two
+   different facts - the track is empty (the value IS the default) or the frame is outside the
+   track's own keys (an authored value is being held) - and a tick box can only say one of them.
+   Mixed is the fifth and belongs to a selection, never to one object. */
+.resolved-key {
+    width: var(--size-checkmark);
+    height: var(--size-checkmark);
+    flex-shrink: 0;
+    border-radius: var(--radius-small);
+    border-width: 1px;
+    border-color: var(--color-transparent);
+    margin: 0 4px;
+    padding: 0;
+}
+.resolved-key--key {
+    background-color: var(--color-toggle-on-background);
+}
+.resolved-key--tween {
+    background-color: var(--color-warning);
+}
+.resolved-key--hold {
+    background-color: var(--color-toggle-off-background);
+}
+.resolved-key--default {
+    background-color: var(--color-transparent);
+    border-color: var(--color-toggle-off-border-background);
+}
+.resolved-key--mixed {
+    background-color: var(--color-toggle-on-background);
+    opacity: 0.45;
+}
+
+.resolved-note {
+    color: var(--color-foreground1);
+}
+
+/* The indicator's two neighbour arrows. Sized off the checkmark rung like the indicator between
+   them, so the three read as one control rather than as a button with decorations. */
+.resolved-arrow {
+    width: var(--size-checkmark);
+    height: var(--size-checkmark);
+    flex-shrink: 0;
+    padding: 0;
+    margin: 0;
+}
+
+/* THE LEVEL SCRUBBER - the one control in the transport strip that is not a button, and the one
+   thing in it that did not grow when the buttons did. It takes the strip's own button rung, so it
+   reads as part of that row instead of as a hairline drawn through it. `.slider-progressbar1` fills
+   its control with the bar (Style.uss), which is what makes this single height the bar's height.
+
+   `min-height` is reset because the shared class carries the 60px slider rung, and a minimum beats
+   a smaller height. The markup used to carry `.editor-tool-row--min` here as well - 75px of minimum
+   height inside a 60px strip, which the strip simply overflowed by 7 points at each end - and no
+   longer does. */
+#container #timeline-panel .slider-progressbar1 {
+    min-height: 0;
+    height: var(--size-editor-tool-strip);
+    align-self: center;
 }

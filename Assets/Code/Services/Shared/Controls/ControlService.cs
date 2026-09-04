@@ -208,6 +208,22 @@ namespace BH.Services.Shared.Controls
         public bool TryGetSample(ControlDevice device, out ControlSample sample)
             => _samples.TryGetValue(device, out sample);
 
+        // A sample carries a deflection, not a place on the screen - Direction mode has no cursor by
+        // construction (see ControlSample) - so where the stick is CENTRED cannot travel that way, and a
+        // dynamic origin is the one number the view cannot recompute: it is the finger's own down point,
+        // which only the driver tracks. Reached by casting the driver, exactly as RecalibrateGyro does.
+
+        /// <summary> Where the on-screen stick is centred right now, in screen fractions, while a finger
+        /// is holding it. Read by the on-screen controls, which draw the base there. </summary>
+        public bool TryGetTouchStickOrigin(out float2 originFraction)
+        {
+            originFraction = default;
+
+            return _drivers.TryGetValue(ControlDevice.Touchscreen, out var driver)
+                   && driver is TouchscreenDriver touchscreen
+                   && touchscreen.TryGetStickOrigin(out originFraction);
+        }
+
         /// <summary> Whether a device can be read right now - the runtime gate of the three. </summary>
         public bool IsPresent(ControlDevice device)
             => _drivers.TryGetValue(device, out var driver) && driver.IsPresent;

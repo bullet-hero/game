@@ -730,7 +730,7 @@
                         </Bindings>
                     </ui:Label>
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:Toggle style="flex-grow: 1;" label="Player On By Default" name="game-editor-player-active-default" value="true" class="toggle1">
+                        <ui:Toggle style="flex-grow: 1;" label="Player On By Default" name="game-editor-player-active-default" value="false" class="toggle1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686029)"/>
                             </Bindings>
@@ -790,6 +790,14 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686017)"/>
                         </Bindings>
                     </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Grid On By Default" name="game-editor-grid-active-default" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28641977074442240)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-active-default" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:FloatField style="flex-grow: 1;" label="Grid Size" value="1" name="game-editor-grid-size" tooltip="Side of one cell of the editor&apos;s viewport grid, in world units. A position drag snaps onto half of it, so both the crossings and the cell centres are reachable." class="field1">
                             <Bindings>
@@ -964,6 +972,14 @@
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909696)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909697)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Link Collider To Shape" name="game-editor-interface-link-collider" value="false" tooltip="While this is on, picking a shape in the inspector writes it as that object's collider too, so the hitbox follows the silhouette. Picking None never reaches the collider - a shape of None beside a real collider is how an invisible hitbox is authored" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28650135264157696)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28650135306100736)"/>
                             </Bindings>
                         </ui:Toggle>
                     </ui:VisualElement>

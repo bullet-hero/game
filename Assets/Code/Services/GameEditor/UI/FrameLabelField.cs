@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
@@ -18,6 +19,10 @@ namespace BH.Services.GameEditor.UI
         private readonly PlayerService _playerService;
         private readonly PointerScrubService _scrub;
         private bool _isDragging;
+
+        /// <summary> Sub-frame movement carried between the moves of one drag - see FrameScrubMath.
+        /// Reset per drag rather than per move, which is what makes it an accumulator. </summary>
+        private float _dragRemainder;
 
         public int value
         {
@@ -67,16 +72,26 @@ namespace BH.Services.GameEditor.UI
             _frameEdited.Dispose();
         }
 
+        // `startValue` is deliberately unread. Every other numeric field here derives its
+        // sensitivity from it (UIUtils.CalculateIntDragSensitivity), and that is exactly what made
+        // this field skip frames deeper into a level - FrameScrubMath's header has the numbers. The
+        // framerate is the only input now, and it is read per move so a level loaded under an open
+        // editor is picked up with nothing to push.
         public void ApplyInputDeviceDelta(Vector3 delta, DeltaSpeed speed, int startValue)
         {
-            double intDragSensitivity = UIUtils.CalculateIntDragSensitivity(startValue);
             var acceleration = UIUtils.Acceleration(speed == DeltaSpeed.Fast, speed == DeltaSpeed.Slow);
-            var num = value + (long)Math.Round(UIUtils.NiceDelta(delta, acceleration) * intDragSensitivity);
-            SetFrameDragging(UIUtils.ClampToInt(num));
+            var points = UIUtils.NiceDelta(delta, acceleration);
+            var framesPerPoint = FrameScrubMath.FramesPerPoint(_playerService.Framerate);
+
+            var frames = FrameScrubMath.Step(points, framesPerPoint, ref _dragRemainder);
+            if (frames == 0) return; // the whole of this move is still in the remainder
+
+            SetFrameDragging(UIUtils.ClampToInt((long)value + frames));
         }
 
         public void StartDragging()
         {
+            _dragRemainder = 0f;
             _isDragging = true;
         }
 

@@ -150,24 +150,34 @@
     min-height: 0;
 }
 
-/* Centred rather than left-packed: a wrapping grid whose last row is half empty reads as broken
-   when it is flush left, and the cells are large enough now that the ragged edge is obvious.
+/* THE GRID IS A LIST OF ROWS, and each row is one item of a virtualized ListView - so the wrapping
+   is done in C# (SearchPickerView resolves how many cells fit) rather than by `flex-wrap` on a
+   ScrollView's content container, which is what this was. The reason is the shape catalogue: 497
+   cells, each holding a Painter2D preview, all laid out and all drawing whether or not they are on
+   screen. A wrapping container cannot be virtualized at all - only a list of fixed rows can.
 
-   DESCENDANT, NOT CHILD. A ScrollView's content container is its GRANDchild - the viewport sits
-   between them - so `.search-grid > .unity-...__content-container` matches nothing at all, and the
-   whole rule silently did nothing: the container kept the theme's own column direction and the cells
-   came out one per row, which is exactly what a grid is not. Style.uss's own scroll-view rule is a
-   descendant selector for the same reason.
-
-   align-content: flex-start keeps the LINES packed at the top - without it a grid with fewer lines
-   than fit spreads them down the whole viewport. align-items stays at the default stretch, which is
-   what keeps a cell missing a row (the "None" option carries no origin badge) the same height as the
-   line it sits in rather than floating half a row tall. */
-.search-grid .unity-scroll-view__content-container {
+   Centred rather than left-packed: a grid whose last row is half empty reads as broken when it is
+   flush left, and the cells are large enough that the ragged edge is obvious. align-items stays at
+   the default stretch, which keeps a cell missing a row (the "None" option carries no origin badge)
+   the same height as the row it sits in rather than floating half a row tall. */
+.search-grid-row {
     flex-direction: row;
-    flex-wrap: wrap;
     justify-content: center;
-    align-content: flex-start;
+}
+
+/* THE ROW IS A CONTAINER, NOT A CHOICE, so it must not light up under the pointer - a whole line of
+   five shapes highlighting because one of them is hovered says the row is what gets picked. The cell
+   answers hover on its own (`.search-cell:hover`), and picking is a click on a cell.
+
+   It is the ListView's own item WRAPPER that paints it, not the row element inside it, so it cannot
+   be turned off in C# - `selectionType = None` stops selection and leaves hover exactly as it was.
+   Three states rather than one, because the default theme paints a background on each of them; the
+   `.search-grid` prefix lifts every rule above the theme's own two-class hover. The list layout is
+   deliberately not included: there a row IS one cell, so its highlight is the cell's. */
+.search-grid .unity-collection-view__item,
+.search-grid .unity-collection-view__item:hover,
+.search-grid .unity-collection-view__item--selected {
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .search-list {

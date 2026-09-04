@@ -8,7 +8,7 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6761431429120)"/>
             </Bindings>
         </ui:Label>
-        <ui:Button name="close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear" class="btn-icon1 pause-close"/>
+        <ui:Button name="close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear" class="btn-icon1 btn-icon--close pause-close"/>
         <ui:VisualElement name="buttons-container" class="pause-buttons">
             <ui:Button text="Continue" name="continue" class="btn1 pause-btn">
                 <Bindings>

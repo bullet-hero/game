@@ -11640,6 +11640,137 @@ MonoBehaviour:
     m_Localized: Bars & Beats
     m_Metadata:
       m_Items: []
+  - m_Id: 28641977074442240
+    m_Localized: Grid On By Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28641977284157440
+    m_Localized: Whether the viewport grid is already on when the editor opens. Only the starting state - switching the grid off while working never changes it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281568329728
+    m_Localized: Resolved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078464
+    m_Localized: Position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078465
+    m_Localized: Rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078466
+    m_Localized: Scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078467
+    m_Localized: Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078468
+    m_Localized: Anchor Min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078469
+    m_Localized: Anchor Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078470
+    m_Localized: Pivot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078471
+    m_Localized: Color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078472
+    m_Localized: UV
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078473
+    m_Localized: Font Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078474
+    m_Localized: Fillment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078475
+    m_Localized: Appearing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078476
+    m_Localized: Global Layer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078477
+    m_Localized: Active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078478
+    m_Localized: Global Position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078479
+    m_Localized: Global Rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078480
+    m_Localized: Global Scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078481
+    m_Localized: Global Size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078483
+    m_Localized: Nothing is simulated here - a prefab template plays no frames of its own
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078484
+    m_Localized: Keyframe state on this frame - click to select the key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078485
+    m_Localized: Previous keyframe of this track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078486
+    m_Localized: Next keyframe of this track
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078487
+    m_Localized: Resolved values
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078488
+    m_Localized: 'What the selected objects <b>are</b> on the current frame, rather than what was authored onto them. Every number is read out of the running simulation, so it can never disagree with what you see in the viewport
+
+
+      The square at the end of a row is that field''s keyframe state. Blue - a keyframe sits on this frame, and clicking the square selects it. Amber - the frame lies between two keys and the value is being interpolated. Grey - the track has keys but this frame is outside them, so the value is held. Hollow - the track is empty and the field takes the engine default
+
+
+      The arrows move the playhead to the previous or the next keyframe of that track. A UV row reads as two pairs - tiling first, then offset
+
+
+      Below the rule sit the composed answers - the summed layer, the inherited Active flag and the parent-composed transform. Nothing keyframes those, so they carry no indicator
+
+
+      <color=#B48CE0><b>Worth knowing:</b></color> an empty keyframe track is valid data rather than missing data - it means the object uses the default for that field
+
+
+      <color=#E86A5A><b>Caution:</b></color> inside Prefab Mode a template plays no frames of its own, so the values read as dashes. The keyframe indicators keep working there, since they read the level file rather than the simulation'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28650135264157696
+    m_Localized: Link Collider To Shape
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28650135306100736
+    m_Localized: While this is on, picking a shape in the inspector writes it as that object's collider too, so the hitbox follows the silhouette. Picking None never reaches the collider - a shape of None beside a real collider is how an invisible hitbox is authored
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

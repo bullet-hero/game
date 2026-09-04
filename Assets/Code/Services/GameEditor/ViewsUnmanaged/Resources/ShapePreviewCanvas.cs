@@ -54,11 +54,28 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             if (_triangles.Count == 0) return;
 
+            // A canvas generated before its layout has run measures every point against a 0x0 rect,
+            // which tessellates a full mesh that draws nothing - the case the constructor's own
+            // GeometryChangedEvent exists to repair. Refusing it here is what makes that repair the
+            // ONLY pass rather than the second of two: the picker binds 497 of these before Show(),
+            // so the wasted half was the whole grid's geometry built twice per opening.
+            var size = contentRect.size;
+            if (size.x <= 0f || size.y <= 0f) return;
+
             var painter = ctx.painter2D;
             painter.strokeColor = _settings.ShapeEditor.DimColor;
             painter.fillColor = _settings.ShapeEditor.PreviewFillColor;
             painter.lineWidth = 1f;
 
+            // ONE PATH PER TRIANGLE, and batching them into one is a REJECTED alternative rather
+            // than an optimization nobody tried: collecting every triangle as a subpath of a single
+            // path and issuing one Fill leaves the mesh half filled, with holes along the shared
+            // edges. It is not the fill rule - the catalogue's winding is uniform (0 of 497 presets
+            // mix it, measured off the preset asset) - it is that one tessellation of a mesh whose
+            // interior edges are traversed twice cancels and antialiases those seams against each
+            // other. The cost of drawing the whole catalogue at once is answered by drawing only
+            // what is on screen: the picker's grid is virtualized (SearchPickerView), so this runs
+            // for the tens of previews a viewport holds rather than for 497.
             for (var i = 0; i < _triangles.Count; i++)
             {
                 var (p1, p2, p3) = _triangles[i];

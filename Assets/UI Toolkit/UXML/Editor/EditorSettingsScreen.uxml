@@ -16,7 +16,13 @@
                 </Bindings>
             </ui:Label>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
-                <ui:Button text="Home" name="home" class="btn-check1">
+                <!-- HIDDEN, not deleted. The Home view was authored as a landing page and never
+                     filled - a title over an empty ScrollView - so it cost the first tab position
+                     and a click on the way to what an author actually opens the screen for. Open
+                     Level is the starting tab now (EditorSettingsView, which no longer registers
+                     this button at all). Both halves come back together: show this button again and
+                     re-add its Add(Root, "home", "home-view") line. -->
+                <ui:Button text="Home" name="home" class="btn-check1" style="display: none;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521089)"/>
                     </Bindings>

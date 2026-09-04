@@ -226,6 +226,18 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   label (`inspector-shape-shader-resolved`, "Auto → Opaque"/"Auto → Transparent") read straight off
   `LevelState.ShapeInstances.Shaders` — the same map the renderer consumes, never a re-derivation,
   since a label that disagrees with the pixels is the exact bug it exists to prevent.
+  The shape row leads with **one more toggle than it used to**, `inspector-shape-link`: while it is
+  on, picking a shape writes that same id into `ColliderId` as well, so a hitbox follows the
+  silhouette without a second trip through the collider picker. Four things about it are decisions:
+  it is a **mode, not a value** — `UserSettings.GameEditor.Interface.LinkColliderToShape`, per
+  device, so `ShapeObject` grew no field and the level file did not change; it is a **modifier of
+  one action** — only an explicit pick reaches it, and editing the collider on its own (either its
+  picker or the `inspector-collision` toggle) is untouched; it **never consults the collision
+  toggle**, so a collider that was Null is switched on; and **picking None never carries over**
+  (`Utils/ColliderAutoBind`, `Tests/ColliderAutoBindTests`), since a Null `ShapeId` beside a real
+  `ColliderId` IS how an invisible hitbox is authored. `OnShapePicked` is therefore the one picker
+  handler that builds its own `GroupBuilder` rather than going through `ExecuteForAll` — two
+  operation types, one undo step, because undoing half of it would leave a hitbox nobody authored.
   `InspectorPrefabView` is a placed `PrefabObject`'s leaf: an
   id-reference button to pick which `Prefab` template it points at, a read-only inner→materialized
   `ObjectId` list, the placement's own `Modifications` list — one row per per-instance override,
@@ -323,8 +335,8 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   hands the viewport — data only, no logic),
   **`EditorContextMenuItems`** (one row built out of a registered `EditorCommand` — the item type
   itself is `Services.Shared`'s now, and `EditorCommandRegistry` could not follow it down there),
-  `GridMath` (the viewport grid's virtualization + its half-cell snap step, pure,
-  `Tests/GridMathTests`),
+  `GridMath` (the viewport grid's virtualization, its decade resolution and its half-cell snap step,
+  pure, `Tests/GridMathTests`),
   `KeyTrackModificationPaths` (`KeyTrack` → the `Names.Xxx` `[JsonProperty]` path the matching
   `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
@@ -398,7 +410,10 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   back to the front),
   `GridMathTests` (the viewport grid's virtualization: the run stays inside the camera rect and IS
   the whole intersection, panning by whole cells changes which lines are drawn and never how many,
-  and a grid too fine to read reports itself as not drawable instead of returning half of one),
+  and a grid too fine to read reports itself as not drawable instead of returning half of one - plus
+  the decades: one decade of zoom moves the cell by exactly one, the fine level has faded to nothing
+  BEFORE the step under it changes, and the count the caller allocates excludes the lines a coarse
+  one already draws),
   `TimelineNavigationMathTests` (the arrow cones: what each of the four reaches, the shared
   diagonal, the lane height deciding which cone an item falls in, and the tie-breaks that keep one
   press from answering differently per call),
@@ -838,9 +853,12 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   viewport touch (see `EditorInputCameraView` above), emits `TouchOwnershipChanged` for `EditorView`'s
   on-screen notice, and drops the gizmo mode to `None` (gated by
   `GameEditorSettings.Player.ResetGizmos` — handles that cannot be grabbed are worse than no handles).
-  The toggle's starting state is `GameEditorSettings.Player.ActiveDefault`, seeded per platform into a
-  fresh settings file by `RootEntryPoint`/`InputPlatformRules.GetDefaultPlayerActive` (off on mobile)
-  and the author's own from then on. Claims are released on `Dispose`, same shape as the service's
+  The toggle's starting state is `GameEditorSettings.Player.ActiveDefault`, and it is **off on every
+  platform** — the editor opens to edit, and on touch the avatar takes the whole viewport the moment it
+  exists. It was seeded per platform into a fresh settings file once (desktop on, mobile off, by
+  `RootEntryPoint` off an `InputPlatformRules` answer); one behaviour everywhere beat a free preview on
+  a mouse, so both the seed and that rule are gone and the field is the author's own from the first
+  launch. Claims are released on `Dispose`, same shape as the service's
   existing `ClaimKeys`/`OverrideHoldButton` pair.
   **The bot is one bool on this screen, deliberately.** `GameEditorSettings.Player.BotControl` is a
   toggle, not a `BotKind` picker, and `EditorAvatarService` maps it to `BotKind.Reflex` — a bot
@@ -1251,24 +1269,51 @@ direction.
 ## The viewport grid (`GridModeService` + `GridOverlayService` + `Utils/GridMath`)
 
 Authoring aid, drawn in the viewport behind the level's own content: an infinite world-space grid
-whose cell is one world unit by default. Like the gizmos it is made of ordinary inframe render
-objects — nothing here is a Unity Editor gizmo — and like them it keeps drawing while playback is
-paused (`BaseInframeService`).
+whose cell is one world unit at the default zoom. Like the gizmos it is made of ordinary inframe
+render objects — nothing here is a Unity Editor gizmo — and like them it keeps drawing while
+playback is paused (`BaseInframeService`).
 
 - **The split between session and preference is the same one the gizmos already have.** Whether the
-  lines are on screen right now is the current VIEW (`Services/GridModeService`, session state, off
-  by default, toggled by `viewport-grid` in the input panel and by the `Toggle Viewport Grid`
-  command). How the grid LOOKS when it is up describes how the author works, so it is remembered:
+  lines are on screen right now is the current VIEW (`Services/GridModeService`, session state,
+  toggled by `viewport-grid` in the input panel and by the `Toggle Viewport Grid` command). How the
+  grid LOOKS when it is up, and where a session STARTS, describe how the author works, so those are
+  remembered: `GameEditorSettings.Grid.ActiveDefault` (default **true**),
   `GameEditorSettings.Grid.Size` (default `1`, floored at `ValueRules.MinGridSize`) and
-  `GameEditorSettings.Grid.Opacity` (default `0.25`, `[0,1]`) — both per-device `settings.json`,
-  both edited in Settings > Game Editor.
-- **Virtualization is the whole implementation** (`Utils/GridMath`, `Tests/GridMathTests`): the grid
-  is infinite and only its intersection with the camera rect exists as objects, so the line count
-  follows the SCREEN and panning across ten thousand cells allocates nothing after the first frame.
-  A line's world position is its index times the cell, never an accumulated sum. Past
-  `EditorSettings.World.GridMaxLinesPerAxis` the grid **switches itself off entirely** rather than being
-  thinned: at that zoom the cells are thinner than a pixel, where more lines is less information for
-  more overdraw. One axis failing drops both — half a grid reads as a bug, not as a limit.
+  `GameEditorSettings.Grid.Opacity` (default `0.25`, `[0,1]`) — all per-device `settings.json`, all
+  edited in Settings > Game Editor.
+- **`ActiveDefault` is read ONCE, in `GridModeService`'s constructor, and never polled** — which is
+  what makes it a starting state rather than a second switch: pushed live, changing it in Settings
+  with the editor open would reach over and undo whatever the author had just toggled. The preview
+  player's own `ActiveDefault` is the same shape (`EditorAvatarService` reaches `SetActive` once at
+  creation), and `EditorView` needed no change for either: it already builds the `viewport-grid`
+  button's checked state from `_gridMode.Enabled`.
+- **The CELL follows the zoom by whole DECADES, copying Unity's own scene grid**
+  (`GridMath.ResolveLevels`): every 10x of zoom divides or multiplies it by ten, anchored so that
+  `Grid.Size` is what the DEFAULT zoom shows — the same `CameraDragViewportSettings.DefaultSize`
+  every on-screen size in this screen is stated against, so a level authored on a half-unit grid
+  still opens on one. **Two neighbouring decades are drawn at once**, the coarse one whole and the
+  fine one fading in as the author zooms toward it, which is the whole reason the transition is
+  invisible: a single snapped step changes the entire viewport in one frame and reads as the grid
+  breaking rather than subdividing. The fade reaches zero **before** the decade boundary
+  (`FadeStart`/`FadeEnd`, 0.3 and 0.85 of a decade) — so nothing pops when the step finally moves,
+  AND the expensive level, ten lines per coarse one, is never drawn while too faint to read. That
+  second job is what bounds the object count: worst case is ~220 lines at the default cell size and
+  a 16:9 viewport, inside the `ResourceSettings.InframeCapacity` reserve shared with the gizmos, the
+  marching ants and the collider overlays.
+- **A fine line whose index is a multiple of ten is SKIPPED** — a coarse one already draws it, and
+  two lines in one place blend the colour twice, so every tenth line would read as brighter. The
+  skip is conditional on the coarse level actually being drawn, or it would punch a hole every ten
+  cells. What is left is exactly the Unity look: major lines whole, minor ones at the fade.
+- **Virtualization is the rest of the implementation** (`Utils/GridMath`, `Tests/GridMathTests`): the
+  grid is infinite and only its intersection with the camera rect exists as objects, so the line
+  count follows the SCREEN and panning across ten thousand cells allocates nothing after the first
+  frame. A line's world position is its index times the cell, never an accumulated sum. Past
+  `EditorSettings.World.GridMaxLinesPerAxis` a LEVEL switches itself off rather than being thinned,
+  and the two resolve **independently**: a viewport holding no coarse line at all is ordinary at a
+  large authored cell, and dropping a readable fine level with it would be a bug — only both failing
+  draws nothing. Within one level, one axis failing drops both — half a grid reads as a bug, not as
+  a limit. With the decades that cap is a guard rather than the working limit; the cell follows the
+  zoom, so the count stays in one order of magnitude however far the author travels.
 - **The HUE is never authored: it is the inverse of the camera background of the CURRENT FRAME**
   (`LevelFrameState.FrameBackground`, the same value `EditorCameraService` paints the camera with),
   so a level animating its background carries the grid with it instead of letting it disappear into
@@ -1286,7 +1331,12 @@ paused (`BaseInframeService`).
 - **Snapping: the magnet stays the switch, the grid only sets the STEP** — and the step is **half a
   cell** (`GridMath.SnapStep`). An author lines content up on the intersections and on the cell
   centres in equal measure, and a full-cell step makes whichever of the two the object did not start
-  on unreachable. Only `GizmosMode.Position` is affected; rotation/scale/anchor steps keep their
+  on unreachable. **The cell is the one the zoom resolved**, and which of the two decades it is is
+  `Levels.SnapCell`'s answer: the fine one while it still reads as a grid, the coarse one once it
+  has faded past `SnapVisibilityThreshold` (half) — snapping to lines the author cannot see is the
+  same defect as ignoring lines they can, the other way up. `GizmosInputService` resolves it through
+  the same pure `ResolveLevels` rather than reading `GridOverlayService`, so the two cannot disagree
+  and neither is a frame stale. Only `GizmosMode.Position` is affected; rotation/scale/anchor steps keep their
   `EditorSettings.GizmosSnapConfig` constants, which is also what applies to position with the grid
   switched off.
 

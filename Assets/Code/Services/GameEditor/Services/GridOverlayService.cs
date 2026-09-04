@@ -23,14 +23,26 @@ namespace BH.Services.GameEditor.Services
     /// gizmo handles, so it keeps drawing while playback is paused - and, like them, it is made of
     /// ordinary render objects rather than of anything Unity Editor gizmos could provide.
     ///
-    /// Three things about it are decisions rather than details:
+    /// Five things about it are decisions rather than details:
     ///
     /// The grid is INFINITE and only its intersection with the viewport exists as objects
     /// (Utils/GridMath). Line count therefore tracks the SCREEN, not the level: panning across ten
     /// thousand cells allocates nothing after the first frame, because every line's world position
     /// is recomputed from its index each tick and the object list only grows when the visible count
-    /// does. Past EditorSettings.World.GridMaxLinesPerAxis the grid switches itself off entirely instead of
-    /// being thinned - see GridMath's own header.
+    /// does. Past EditorSettings.World.GridMaxLinesPerAxis a level of the grid switches itself off
+    /// instead of being thinned - see GridMath's own header.
+    ///
+    /// The CELL follows the zoom by whole decades, and two of them are drawn at once - the coarse
+    /// level whole, the fine one at however far it has faded in (GridMath.ResolveLevels). So there
+    /// are four runs of objects here rather than two, and the two levels resolve INDEPENDENTLY
+    /// against the line cap: a viewport holding no coarse line at all is an ordinary state at a
+    /// large authored cell size, and dropping a perfectly readable fine level with it would be a
+    /// bug. Only both failing draws nothing.
+    ///
+    /// A fine line whose index is a multiple of ten sits exactly where a coarse one does, and is
+    /// SKIPPED - two lines in one place blend the colour twice, and that tenth line then reads as
+    /// brighter than the rest. The skip is conditional on the coarse level actually being drawn, or
+    /// the same reasoning would punch a hole every ten cells.
     ///
     /// The HUE is never authored: it is the inverse of the camera background the level is showing on
     /// the current frame (LevelFrameState.FrameBackground, the same value EditorCameraService paints
@@ -53,11 +65,14 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelStateBuilder _builder;
         private readonly Camera _camera;
 
-        // Lines of constant X and of constant Y, kept as two runs rather than one: the two axes
+        // Lines of constant X and of constant Y, kept as separate runs rather than one: the two axes
         // resolve their own counts, and a shared list would have to renumber the second half every
-        // time the first one changed length.
-        private readonly List<ObjectId> _vertical = new(64);
-        private readonly List<ObjectId> _horizontal = new(64);
+        // time the first one changed length. The two decades are kept apart for the same reason -
+        // each resolves its own count, and either one of them can be the only one drawn.
+        private readonly List<ObjectId> _coarseVertical = new(64);
+        private readonly List<ObjectId> _coarseHorizontal = new(64);
+        private readonly List<ObjectId> _fineVertical = new(64);
+        private readonly List<ObjectId> _fineHorizontal = new(64);
 
         public GridOverlayService(GridModeService gridMode, EditorSettings settings,
             CameraDragViewportSettings cameraSettings, InframeObjectIdPool idPool,
@@ -72,14 +87,28 @@ namespace BH.Services.GameEditor.Services
             _camera = camera;
         }
 
-        // Nothing is created up front: with the grid off (the default) it owns no objects at all,
-        // and with it on the first Update builds exactly the lines the viewport contains.
+        // Nothing is created up front: with the grid switched off it owns no objects at all, and
+        // with it on the first Update builds exactly the lines the viewport contains.
         protected override void Create(ref LevelState levelState) { }
 
-        protected override void Destroy(ref LevelState levelState)
+        protected override void Destroy(ref LevelState levelState) => ReleaseAll(ref levelState);
+
+        private void ReleaseAll(ref LevelState levelState)
         {
-            Release(_vertical, 0, ref levelState);
-            Release(_horizontal, 0, ref levelState);
+            ReleaseCoarse(ref levelState);
+            ReleaseFine(ref levelState);
+        }
+
+        private void ReleaseCoarse(ref LevelState levelState)
+        {
+            Release(_coarseVertical, 0, ref levelState);
+            Release(_coarseHorizontal, 0, ref levelState);
+        }
+
+        private void ReleaseFine(ref LevelState levelState)
+        {
+            Release(_fineVertical, 0, ref levelState);
+            Release(_fineHorizontal, 0, ref levelState);
         }
 
         protected override void Update(ref LevelState levelState, ref LevelFrameState levelFrameState)
@@ -91,44 +120,94 @@ namespace BH.Services.GameEditor.Services
 
             if (!_gridMode.Enabled)
             {
-                Release(_vertical, 0, ref levelState);
-                Release(_horizontal, 0, ref levelState);
+                ReleaseAll(ref levelState);
                 return;
             }
 
-            var cell = GameData.Settings.GameEditor.Grid.Size;
+            var levels = GridMath.ResolveLevels(GameData.Settings.GameEditor.Grid.Size,
+                _camera.orthographicSize, _cameraSettings.DefaultSize);
+            if (!levels.Drawable)
+            {
+                ReleaseAll(ref levelState);
+                return;
+            }
+
             var center = ((float3)(Vector3)_camera.transform.position).xy;
             var halfSize = new float2(_camera.orthographicSize * _camera.aspect, _camera.orthographicSize);
+            var maxLines = _settings.World.GridMaxLinesPerAxis;
 
-            if (!GridMath.TryResolve(center, halfSize, cell, _settings.World.GridMaxLinesPerAxis,
-                    out var firstIndex, out var count))
+            var drawCoarse = GridMath.TryResolve(center, halfSize, levels.CoarseCell, maxLines,
+                out var coarseFirst, out var coarseCount);
+            // Declared up front rather than through `out var` inside the condition: definite
+            // assignment does not travel through a bool variable, so the compiler cannot see that
+            // the two are only ever read under drawFine.
+            var fineFirst = int2.zero;
+            var fineCount = int2.zero;
+            var drawFine = levels.FineDrawn && GridMath.TryResolve(center, halfSize, levels.FineCell,
+                maxLines, out fineFirst, out fineCount);
+
+            if (!drawCoarse && !drawFine)
             {
-                Release(_vertical, 0, ref levelState);
-                Release(_horizontal, 0, ref levelState);
+                ReleaseAll(ref levelState);
                 return;
             }
 
             var color = ResolveColor(ref levelFrameState);
             var thickness = _settings.World.GridLineThickness * ComputeSizeMultiplier();
 
-            // A line spans the whole visible extent of the OTHER axis, grown by one cell so its ends
-            // are always off screen - a line that stopped exactly at the viewport edge would show
-            // its own cap the moment a rounding went the other way.
-            var min = center - halfSize - cell;
-            var max = center + halfSize + cell;
+            // A line spans the whole visible extent of the OTHER axis, grown by one COARSE cell so
+            // its ends are always off screen - a line that stopped exactly at the viewport edge
+            // would show its own cap the moment a rounding went the other way.
+            var min = center - halfSize - levels.CoarseCell;
+            var max = center + halfSize + levels.CoarseCell;
 
-            Resize(_vertical, count.x, ref levelState);
-            for (var i = 0; i < count.x; i++)
+            if (drawCoarse)
             {
-                var x = GridMath.LinePosition(firstIndex.x, i, cell);
-                SetLine(_vertical[i], new float2(x, min.y), new float2(x, max.y), thickness, color, ref levelState);
+                DrawRun(_coarseVertical, true, coarseFirst.x, coarseCount.x, false, levels.CoarseCell,
+                    min, max, thickness, color, ref levelState);
+                DrawRun(_coarseHorizontal, false, coarseFirst.y, coarseCount.y, false, levels.CoarseCell,
+                    min, max, thickness, color, ref levelState);
+            }
+            else
+            {
+                ReleaseCoarse(ref levelState);
             }
 
-            Resize(_horizontal, count.y, ref levelState);
-            for (var i = 0; i < count.y; i++)
+            if (!drawFine)
             {
-                var y = GridMath.LinePosition(firstIndex.y, i, cell);
-                SetLine(_horizontal[i], new float2(min.x, y), new float2(max.x, y), thickness, color, ref levelState);
+                ReleaseFine(ref levelState);
+                return;
+            }
+
+            var fineColor = new float4(color.xyz, color.w * levels.FineOpacity);
+
+            DrawRun(_fineVertical, true, fineFirst.x, fineCount.x, drawCoarse, levels.FineCell,
+                min, max, thickness, fineColor, ref levelState);
+            DrawRun(_fineHorizontal, false, fineFirst.y, fineCount.y, drawCoarse, levels.FineCell,
+                min, max, thickness, fineColor, ref levelState);
+        }
+
+        // One loop for all four runs: which axis a run belongs to only decides which coordinate its
+        // lines vary along, and dropping the ones a coarser level already draws is a skip inside it.
+        // Two near-identical loops would have to be kept in step by hand for no gain.
+
+        /// <summary> Writes one axis' run of one level, skipping the lines the coarse level already
+        /// draws when <paramref name="skipCoarse"/> says it is drawing them. </summary>
+        private void DrawRun(List<ObjectId> lines, bool vertical, int firstIndex, int count,
+            bool skipCoarse, float cell, float2 min, float2 max, float thickness, float4 color,
+            ref LevelState levelState)
+        {
+            Resize(lines, skipCoarse ? GridMath.MinorLineCount(firstIndex, count) : count, ref levelState);
+
+            var cursor = 0;
+            for (var i = 0; i < count; i++)
+            {
+                if (skipCoarse && GridMath.IsCoarseLine(firstIndex + i)) continue;
+
+                var position = GridMath.LinePosition(firstIndex, i, cell);
+                var pointA = vertical ? new float2(position, min.y) : new float2(min.x, position);
+                var pointB = vertical ? new float2(position, max.y) : new float2(max.x, position);
+                SetLine(lines[cursor++], pointA, pointB, thickness, color, ref levelState);
             }
         }
 

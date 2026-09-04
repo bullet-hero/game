@@ -51,17 +51,33 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly SearchFilterBar _filters = new();
         private readonly ShapeFacetBar _shapeFacets = new();
         private readonly VisualElement _fixedOptions;
-        private readonly ScrollView _grid;
+        private readonly ListView _grid;
         private readonly ListView _list;
         private readonly Label _empty;
         private readonly Button _create;
         private readonly Button _cancel;
         private readonly Button _close;
 
+        /// <summary>The row element the grid's cells sit in - see SearchStyle.uss.</summary>
+        public const string GridRowUssClassName = "search-grid-row";
+
+        // 186 = `.search-cell--grid`'s own 180px width plus the 3px margin `.search-cell` carries on
+        // both sides (SearchStyle.uss). It is written out here for the same reason that sheet writes
+        // out the preview's 158: the alternative is measuring a cell that does not exist yet. Move it
+        // with the width, never on its own.
+        private const float GridCellWidth = 186f;
+
+        // The grid's itemsSource: one entry per ROW, holding the index its first cell draws. A row is
+        // what a ListView can virtualize; a cell is not.
+        private readonly List<int> _gridRows = new();
+
         private readonly List<SearchService.Result> _results = new();
         private readonly List<SearchFixedOption> _options = new();
-        private readonly List<SearchCell> _gridCells = new();
         private readonly CompositeDisposable _disposables = new(8);
+
+        private int _gridColumns = 1;
+
+        private ScrollView _gridScroll;
 
         private SearchPickerRequest _request;
         private ISearchProvider _provider;
@@ -83,7 +99,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _chip = Root.Q<Label>("search-picker-chip");
             _filtersRow = Root.Q<VisualElement>("search-picker-filters");
             _fixedOptions = Root.Q<VisualElement>("search-picker-fixed");
-            _grid = Root.Q<ScrollView>("search-picker-grid");
+            _grid = Root.Q<ListView>("search-picker-grid");
             _list = Root.Q<ListView>("search-picker-list");
             _empty = Root.Q<Label>("search-picker-empty");
             _create = Root.Q<Button>("search-picker-create");
@@ -94,6 +110,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _list.bindItem = BindListCell;
             _list.itemsSource = _results;
             _list.selectionType = SelectionType.None;
+
+            _grid.makeItem = MakeGridRow;
+            _grid.bindItem = BindGridRow;
+            _grid.itemsSource = _gridRows;
+            _grid.selectionType = SelectionType.None;
+
+            // How many cells fit is a function of the width, and the width is unknown until the panel
+            // has been laid out - which first happens AFTER Open has already built the rows, since the
+            // modal is display:none until Show. So the rows are resolved again on every geometry
+            // change; RebuildGrid is a no-op for the column count it already has.
+            _grid.RegisterCallback<GeometryChangedEvent>(_ => OnGridResized());
 
             _filtersRow.Add(_filters);
             _filtersRow.Add(_shapeFacets);
@@ -120,6 +147,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             if (_provider.Layout == SearchCellLayout.List) _list.RefreshItems();
             else RebuildGrid();
+        }
+
+        // Fires on every layout of the grid, which includes the one that follows Show - so this is
+        // what turns the one-column answer Open resolved against a hidden panel into the real one.
+        private void OnGridResized()
+        {
+            if (!_open || _provider == null) return;
+            if (_provider.Layout == SearchCellLayout.List) return;
+            if (ResolveGridColumns() == _gridColumns) return;
+
+            RebuildGrid();
         }
 
         protected override void InitializeImpl()
@@ -150,6 +188,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _provider = null;
             _results.Clear();
             _options.Clear();
+
+            // The rows index into the two lists just cleared, so they go with them - a row surviving
+            // the close is one a stray RefreshItems would bind against results that no longer exist.
+            _gridRows.Clear();
+            _grid.RefreshItems();
+
             _search.SetValueWithoutNotify(string.Empty);
         }
 
@@ -179,6 +223,12 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
             CollectOptions();
             ApplyLayout(provider.Layout);
+
+            // "Nothing found" is an ANSWER, and there is none yet: a domain that has to be collected
+            // yields across frames, so the first Redraw can be a frame or two away and the label would
+            // flash in that gap. Redraw is the only thing that may raise it.
+            _empty.style.display = DisplayStyle.None;
+
             Refresh(string.Empty).Forget();
             Show();
         }
@@ -217,6 +267,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             {
                 if (domain != SearchDomain.None && mask.Accepts(domain)) return domain;
             }
+
             return SearchDomain.None;
         }
 
@@ -236,8 +287,20 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             if (_provider.Domain == SearchDomain.Shape)
                 query = query.WithShapeFacets(_shapeFacets.Filter);
 
-            await _searchService.QueryAsync(query, _results, Redraw);
-            Redraw();
+            // THE TRAILING REDRAW IS A FALLBACK, not a second pass. QueryAsync re-collects after the
+            // last domain reports, over the same index and the same query - so a partial that has
+            // already fired drew exactly what that re-collection produces, and drawing it again is
+            // the whole grid rebuilt for nothing. It costs nothing on a virtualised list and 497
+            // cells on the shape grid, which is where the picker's opening hitch was.
+            var drawn = false;
+
+            await _searchService.QueryAsync(query, _results, () =>
+            {
+                drawn = true;
+                Redraw();
+            });
+
+            if (!drawn) Redraw();
         }
 
         private void Redraw()
@@ -280,9 +343,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
 
         // The pinned row is the LIST layout's answer only. A ListView owns every child it draws and
         // builds them from its own itemsSource, so there is no way to hand it a row it did not
-        // virtualise - the options have to sit outside it. The grid has no such rule, and there they
-        // are the scroll view's first cells instead (see RebuildGrid): "None" belongs among the things
-        // it is an alternative to, not on a shelf above them where it reads as a second control.
+        // virtualise - the options have to sit outside it. The grid is a ListView too now, but it is
+        // virtualised by the ROW rather than by the cell, so its options simply lead the one index
+        // space its rows are cut out of (see RebuildGrid): "None" belongs among the things it is an
+        // alternative to, not on a shelf above them where it reads as a second control.
         private void RebuildFixedRow()
         {
             var pinned = _provider.Layout == SearchCellLayout.List;
@@ -307,42 +371,99 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             }
         }
 
-        // The grid pools its own cells rather than rebuilding them: a shape grid is five hundred
-        // entries and rebuilding it on every keystroke is five hundred element trees per character.
-        // ListView does the same thing for the list layout on its own.
+        // THE GRID IS VIRTUALIZED BY THE ROW, and the row exists only because a ListView cannot wrap.
+        // It used to be a ScrollView holding one cell per entry, all of them laid out and all of them
+        // drawing: the shape domain is 497 cells, each carrying a Painter2D preview, which is 6798
+        // triangles of Fill+Stroke generated for a viewport that holds about a dozen of them. Wrapping
+        // is therefore done here - how many cells fit is arithmetic on the viewport's width - and the
+        // ListView virtualizes the rows the ordinary way.
         //
-        // ONE index space, options first: a pooled cell is bound by its position, so the click handler
-        // registered once at creation has to resolve against whatever that position holds NOW. Which
-        // is also why nothing caches the option count - it changes with the opening, not with the pool.
+        // ONE index space, options first, exactly as before: a pooled cell is bound by its POSITION,
+        // so its click handler resolves `userData` at the moment of the click rather than closing over
+        // an index it was created with. Which is also why nothing caches the option count - it changes
+        // with the opening, not with the pool.
         private void RebuildGrid()
         {
             var total = _options.Count + _results.Count;
+            var columns = ResolveGridColumns();
 
-            while (_gridCells.Count < total)
+            // A changed column count changes what every pooled row holds, and a row builds its cells
+            // once - so this is the one case that has to go through Rebuild rather than RefreshItems.
+            var rebuild = columns != _gridColumns;
+            _gridColumns = columns;
+
+            _gridRows.Clear();
+
+            var rows = SearchGridLayout.Rows(total, columns);
+            for (var row = 0; row < rows; row++) _gridRows.Add(row * columns);
+
+            _grid.itemsSource = _gridRows;
+
+            if (rebuild) _grid.Rebuild();
+            else _grid.RefreshItems();
+        }
+
+        // Measured off the ListView's own viewport rather than off the ListView, so the vertical
+        // scrollbar is already subtracted and a row never overflows into a horizontal one. Before the
+        // first layout pass every width here is 0 or NaN and the answer is one column - the geometry
+        // callback below re-resolves it the moment the panel is shown.
+        private int ResolveGridColumns()
+        {
+            _gridScroll ??= _grid.Q<ScrollView>();
+
+            var width = _gridScroll?.contentViewport?.contentRect.width ?? float.NaN;
+            return SearchGridLayout.Columns(width, GridCellWidth);
+        }
+
+        private VisualElement MakeGridRow()
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList(GridRowUssClassName);
+
+            for (var i = 0; i < _gridColumns; i++)
             {
                 var cell = new SearchCell();
-                var index = _gridCells.Count;
-                cell.RegisterCallback<ClickEvent>(_ => PickAt(index));
-
-                _gridCells.Add(cell);
-                _grid.Add(cell);
+                cell.SetLayout(SearchCellLayout.Grid);
+                cell.RegisterCallback<ClickEvent>(OnGridCellClicked);
+                row.Add(cell);
             }
 
-            for (var i = 0; i < _gridCells.Count; i++)
+            return row;
+        }
+
+        private void BindGridRow(VisualElement element, int rowIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= _gridRows.Count) return;
+
+            var total = _options.Count + _results.Count;
+            var first = _gridRows[rowIndex];
+
+            for (var column = 0; column < element.childCount; column++)
             {
-                var cell = _gridCells[i];
-                if (i >= total)
+                if (element[column] is not SearchCell cell) continue;
+
+                var index = first + column;
+
+                // The last row is short, and its empty cells are HIDDEN rather than left blank: a
+                // blank cell is still a 180px box that pushes the real ones off centre.
+                if (index >= total)
                 {
                     cell.style.display = DisplayStyle.None;
+                    cell.userData = null;
                     continue;
                 }
 
                 cell.style.display = DisplayStyle.Flex;
-                cell.SetLayout(SearchCellLayout.Grid);
+                cell.userData = index;
 
-                if (i < _options.Count) BindOption(cell, _options[i]);
-                else Bind(cell, _results[i - _options.Count]);
+                if (index < _options.Count) BindOption(cell, _options[index]);
+                else Bind(cell, _results[index - _options.Count]);
             }
+        }
+
+        private void OnGridCellClicked(ClickEvent evt)
+        {
+            if (evt.currentTarget is SearchCell { userData: int index }) PickAt(index);
         }
 
         // No badge and no type: an option is not something anybody authored, so both lines would name

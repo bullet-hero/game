@@ -114,16 +114,6 @@ namespace BH.Core.Models.Controls
             _ => ControlMode.Direction,
         };
 
-        // Not a device setting, but the same kind of decision and deliberately kept beside them: the
-        // editor's preview player owns the viewport's TOUCHES for as long as it exists (see
-        // Services.GameEditor's ViewportPointerRoles), so whether it starts switched on is a statement
-        // about who the finger belongs to on this platform. A mouse loses nothing to the player, a
-        // finger loses the whole viewport - hence the split. It seeds a fresh settings file only;
-        // GameEditorSettings.Player.ActiveDefault is the author's own from then on.
-
-        /// <summary> Whether the editor's preview player starts switched on, on this platform. </summary>
-        public static bool GetDefaultPlayerActive(PlatformKind kind) => kind != PlatformKind.Mobile;
-
         /// <summary> Whether a device is active out of the box. Permitted but inactive is a real state:
         /// a desktop lists the pad's gyro so a player can turn it on, without a stray tilt taking over
         /// on a machine nobody meant to steer that way. </summary>

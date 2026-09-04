@@ -44,10 +44,10 @@ namespace BH.Services.GameEditor.Services
         public bool Active { get; private set; }
         public bool HasAvatar => _avatarId >= 0;
 
-        // A preference rather than a constant, because the answer differs by platform and the platform
-        // is not the one asking: a mouse loses nothing to a live preview player, a finger loses the
-        // whole viewport to it (see ViewportPointerRoles). InputPlatformRules.GetDefaultPlayerActive
-        // seeds the value into a fresh settings file; from then on it is the author's own.
+        // A preference rather than a constant, but one whose default is the same everywhere: OFF. The
+        // preview player owns the viewport's touches for as long as it exists (see ViewportPointerRoles),
+        // and a per-platform seed (desktop on, mobile off) meant the editor opened differently depending
+        // on where it was opened. From the first launch this is the author's own.
 
         /// <summary> Whether the preview player starts switched on. </summary>
         public bool ActiveDefault => GameData.Settings.GameEditor.Player.ActiveDefault;

@@ -28,6 +28,7 @@ using BH.SDK.Transforms;
 using BH.Shared.Utils;
 using UniRx;
 using Unity.Mathematics;
+using UnityEngine;
 using VContainer.Unity;
 using vertoker.CollisionDetection2D;
 
@@ -96,6 +97,8 @@ namespace BH.Services.GameEditor.Services
         private readonly OperationPool _operationPool;
         private readonly LevelEditor _levelEditor;
         private readonly EditorSettings _settings;
+        private readonly CameraDragViewportSettings _cameraSettings;
+        private readonly Camera _camera;
 
         private readonly CompositeDisposable _disposables = new();
         private ActiveDrag _activeDrag;
@@ -107,7 +110,7 @@ namespace BH.Services.GameEditor.Services
         public GizmosInputService(EditorInputCameraView inputCamera, GizmosModeService gizmosMode,
             GridModeService gridMode, GizmosOverlayService overlay, PlayData playData,
             GameData gameData, LevelPlayer player, OperationPool operationPool, LevelEditor levelEditor,
-            EditorSettings settings)
+            EditorSettings settings, CameraDragViewportSettings cameraSettings, Camera camera)
         {
             _inputCamera = inputCamera;
             _gizmosMode = gizmosMode;
@@ -119,6 +122,8 @@ namespace BH.Services.GameEditor.Services
             _operationPool = operationPool;
             _levelEditor = levelEditor;
             _settings = settings;
+            _cameraSettings = cameraSettings;
+            _camera = camera;
         }
 
         public void Initialize()
@@ -218,9 +223,20 @@ namespace BH.Services.GameEditor.Services
             // grid whose lines a drag ignored would be the more confusing of the two, so while it is
             // up the step is its own (half a cell - see GridMath.SnapStep), and the asset's tuned
             // constant is what applies when there is no grid to line up with.
-            var positionStep = _gridMode.Enabled
-                ? GridMath.SnapStep(_gameData.Settings.GameEditor.Grid.Size)
-                : snapConfig.positionStep;
+            //
+            // The cell is the one the ZOOM resolved, not the authored one, and it is resolved here
+            // rather than read off GridOverlayService: ResolveLevels is pure, so two callers of it
+            // cannot disagree, while a value published by whichever service ticked first can be a
+            // frame stale. Which of the two decades a drag lines up with is the struct's own answer
+            // (SnapCell) - the fine one while it still reads as a grid, the coarse one once it has
+            // faded past half, so nothing ever snaps to lines the author cannot see.
+            var positionStep = snapConfig.positionStep;
+            if (_gridMode.Enabled)
+            {
+                var levels = GridMath.ResolveLevels(_gameData.Settings.GameEditor.Grid.Size,
+                    _camera.orthographicSize, _cameraSettings.DefaultSize);
+                if (levels.Drawable) positionStep = GridMath.SnapStep(levels.SnapCell);
+            }
 
             switch (drag.Mode)
             {

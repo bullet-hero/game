@@ -18,6 +18,28 @@ namespace BH.Services.GameEditor.Utils
     /// </summary>
     public static class AngleUnits
     {
+        private const string DegreesSuffix = "deg";
+        private const string RadiansSuffix = "rad";
+
+        // The scalar pair below is for a READOUT rather than for a field: the inspector's Resolved
+        // foldout spells an already-resolved angle, which is a plain float off the frame's own
+        // RectTransform2D and never an IFloat. It lives here rather than beside that view for the
+        // reason this whole type exists - one place knows the display unit, and a second one would
+        // eventually disagree with it.
+
+        /// <summary> A resolved angle in radians, in whatever unit the inspector currently shows. </summary>
+        public static float ToDisplay(float radians, EditorInterfaceSettings settings)
+            => settings.RotationDisplayUnit == AngleDisplayUnit.Degrees ? radians * Mathf.Rad2Deg : radians;
+
+        /// <summary> What that unit is called, for a caption beside the number. </summary>
+        public static string UnitSuffix(EditorInterfaceSettings settings)
+            => settings.RotationDisplayUnit == AngleDisplayUnit.Degrees ? DegreesSuffix : RadiansSuffix;
+
+        /// <summary> The multiplier <see cref="ToDisplay(float, EditorInterfaceSettings)"/> applies -
+        /// for a caller converting many angles per frame without re-reading the setting each time. </summary>
+        public static float DisplayFactor(EditorInterfaceSettings settings)
+            => settings.RotationDisplayUnit == AngleDisplayUnit.Degrees ? Mathf.Rad2Deg : 1f;
+
         public static IFloat ToDisplay(IFloat radians, EditorInterfaceSettings settings)
             => settings.RotationDisplayUnit == AngleDisplayUnit.Degrees ? Scale(radians, Mathf.Rad2Deg) : radians;
         public static IFloat ToRadians(IFloat display, EditorInterfaceSettings settings)
@@ -30,8 +52,8 @@ namespace BH.Services.GameEditor.Utils
         /// <summary> ValueRules' rotation bound, in whatever unit the inspector currently shows. </summary>
         public static ValueRange DisplayRange(EditorInterfaceSettings settings) =>
             settings.RotationDisplayUnit == AngleDisplayUnit.Degrees
-                ? ValueRange.Of(ValueRules.MinRotation * Mathf.Rad2Deg, ValueRules.MaxRotation * Mathf.Rad2Deg, 0f, "deg")
-                : ValueRange.Of(ValueRules.MinRotation, ValueRules.MaxRotation, 0f, "rad");
+                ? ValueRange.Of(ValueRules.MinRotation * Mathf.Rad2Deg, ValueRules.MaxRotation * Mathf.Rad2Deg, 0f, DegreesSuffix)
+                : ValueRange.Of(ValueRules.MinRotation, ValueRules.MaxRotation, 0f, RadiansSuffix);
 
         private static IFloat Scale(IFloat value, float factor) => value switch
         {

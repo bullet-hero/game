@@ -11,7 +11,11 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged;
+using BH.Services.GameEditor.Services.Search;
+using BH.Services.Root.Models;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.GamePlayer;
 using SimpleUITK;
 using UniRx;
 using Unity.Collections;
@@ -43,6 +47,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly InspectorObjectEffectView _effectView;
         private readonly InspectorTextView _textView;
         private readonly InspectorPrefabView _prefabView;
+        private readonly InspectorResolvedView _resolvedView;
 
         private readonly VisualElement _scrollView;
         private readonly VisualElement _placeholder;
@@ -59,11 +64,12 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorView(GameData gameData, SelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, SearchPickerView picker,
-            PrefabModeService prefabModeService,
+            PrefabModeService prefabModeService, PlayData playData, PlayerService playerService,
+            LevelPlayer player, KeySelectionService keySelection, SearchNavigationService navigation,
             StringLocalizedEditorView stringLocalizedEditorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             FrameSpanContextService spanContext, ReferenceNameService names, LevelEffectsService effects,
-            ILocalizedText text, VisualElement root) : base(root)
+            ILocalizedText text, FileLoaderService fileLoader, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _selection = selection;
@@ -71,13 +77,16 @@ namespace BH.Services.GameEditor.Inspector
 
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker, prefabModeService, panels, spanContext, text, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
-                gameResources, picker, names, root);
+                gameResources, picker, names, fileLoader, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
                 registryManager, gameResources, picker, effects, panels, names, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, picker, names, root, text);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
                 picker, prefabModeService, selection, names, root);
+            _resolvedView = new InspectorResolvedView(editor, operationPool, editorSettings, gameData,
+                playData, playerService, player, keySelection, navigation, panels, prefabModeService,
+                text, root);
 
             _scrollView = root.Q<VisualElement>("inspector-scrollview");
             _placeholder = root.Q<VisualElement>("inspector-object-placeholder");
@@ -93,12 +102,14 @@ namespace BH.Services.GameEditor.Inspector
             _effectView.Initialize();
             _textView.Initialize();
             _prefabView.Initialize();
+            _resolvedView.Initialize();
 
             _rectView.AddTo(_disposables);
             _shapeView.AddTo(_disposables);
             _effectView.AddTo(_disposables);
             _textView.AddTo(_disposables);
             _prefabView.AddTo(_disposables);
+            _resolvedView.AddTo(_disposables);
 
             Rebind(); // a selection can already exist by the time this view initializes
         }
@@ -143,6 +154,7 @@ namespace BH.Services.GameEditor.Inspector
 
             // Every object gets the shared Rect fields; each type foldout gets only its own kind.
             _rectView.Bind(_all);
+            _resolvedView.Bind(_all);
             _shapeView.Bind(SelectionBuckets.Typed(_byType, ObjectType.ShapeObject, _shapes));
             _effectView.Bind(SelectionBuckets.Typed(_byType, ObjectType.EffectObject, _effects));
             _textView.Bind(SelectionBuckets.Typed(_byType, ObjectType.TextObject, _texts));
@@ -182,6 +194,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private void UnbindAll()
         {
+            _resolvedView.Unbind();
             _textView.Unbind();
             _effectView.Unbind();
             _shapeView.Unbind();

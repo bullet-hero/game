@@ -1,6 +1,8 @@
+using System.Threading;
 using BH.GameEditor.Composites.Fields;
 using BH.Core;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Operations.Objects;
@@ -18,7 +20,9 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
+using BH.Shared.Async;
 using BH.Shared.Extensions;
+using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -35,6 +39,7 @@ namespace BH.Services.GameEditor.Inspector
         // edited. The constant lived on ShapeSelectorView before that view was replaced.
         private const string ColliderTitle = "Select Collider";
 
+        private readonly FileLoaderService _fileLoader;
         private readonly SearchPickerView _picker;
         private readonly ReferenceNameService _names;
 
@@ -51,6 +56,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly DropdownField _shaderType;
         private readonly TextField _shaderResolved;
 
+        private readonly Button _shapeLink;
         private readonly Button _shapeId;
         private readonly ShapePreviewCanvas _shapePreview;
 
@@ -67,6 +73,11 @@ namespace BH.Services.GameEditor.Inspector
         // collider selector.
         private ShapeId _cachedColliderId = ShapeId.Null;
 
+        // The auto-bind mode is a PREFERENCE rather than anything about the bound object, so
+        // the write goes through the same DebounceSave + SettingsChanged pair every other
+        // settings edit takes instead of touching settings.json on each click.
+        private readonly AsyncRunner _settingsSaveRunner;
+
         private readonly OverrideToggle _textureIdOverride;
         private readonly OverrideToggle _shapeIdOverride;
         private readonly OverrideToggle _colliderIdOverride;
@@ -74,7 +85,7 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorShapeView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, RegistryManager registryManager, GameResources gameResources,
-            SearchPickerView picker, ReferenceNameService names,
+            SearchPickerView picker, ReferenceNameService names, FileLoaderService fileLoader,
             VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
@@ -82,6 +93,8 @@ namespace BH.Services.GameEditor.Inspector
             _gameResources = gameResources;
             _picker = picker;
             _names = names;
+            _fileLoader = fileLoader;
+            _settingsSaveRunner = new AsyncRunner(SaveSettings);
 
             _foldout = root.Q<Foldout>("inspector-shape-foldout");
 
@@ -91,6 +104,7 @@ namespace BH.Services.GameEditor.Inspector
             _shaderType = root.Q<DropdownField>("inspector-shape-shader");
             _shaderResolved = root.Q<TextField>("inspector-shape-shader-resolved");
 
+            _shapeLink = root.Q<Button>("inspector-shape-link");
             _shapeId = root.Q<Button>("inspector-shape-id");
             _shapePreview = new ShapePreviewCanvas(editorSettings);
             _shapePreview.style.width = Length.Percent(100);
@@ -121,20 +135,35 @@ namespace BH.Services.GameEditor.Inspector
             _cachedColliderId = Object.ColliderId.IsEnabled() ? Object.ColliderId : ShapeId.Null;
             RefreshFields();
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(BindDisposables);
+            _shapeLink.SubscribeCallback<ClickEvent>(OnShapeLinkClicked).AddTo(BindDisposables);
             _shapeId.SubscribeCallback<ClickEvent>(OnShapeIdClicked).AddTo(BindDisposables);
             _collisionActive.SubscribeCallback<ClickEvent>(OnCollisionActiveClicked).AddTo(BindDisposables);
             _collisionId.SubscribeCallback<ClickEvent>(OnCollisionIdClicked).AddTo(BindDisposables);
             _shaderType.SubscribeCallbackValue(OnShaderTypeChanged).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
+
+            // The same preference is editable from the Settings screen, and that one is a plain
+            // C# event rather than a Subject - so it is subscribed by hand and dropped here.
+            GameData.OnSettingsChanged += OnSettingsChanged;
         }
         protected override void UnbindImpl()
         {
+            GameData.OnSettingsChanged -= OnSettingsChanged;
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _settingsSaveRunner.Dispose();
         }
 
         private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
 
         private void RefreshFields()
         {
+            // Pushed before the guard below: the link toggle is a MODE, not a value of the
+            // bound objects, so it reads the same with one object bound, with ten, or with none.
+            RefreshLinkToggle();
+
             var objects = Objects;
             if (objects.Count == 0) return;
 
@@ -306,6 +335,30 @@ namespace BH.Services.GameEditor.Inspector
             });
         }
 
+        private bool LinkEnabled => GameData.Settings.GameEditor.Interface.LinkColliderToShape;
+
+        private void RefreshLinkToggle() => _shapeLink.SetCheckedPseudoState(LinkEnabled);
+
+        private void OnSettingsChanged(UserSettings settings) => RefreshLinkToggle();
+
+        // The toggle is repainted here rather than only from the save's own SettingsChanged, since
+        // that one lands a debounce later and a button that answers a click late reads as broken.
+        private void OnShapeLinkClicked(ClickEvent evt)
+        {
+            var settings = GameData.Settings.GameEditor.Interface;
+            settings.LinkColliderToShape = !settings.LinkColliderToShape;
+            RefreshLinkToggle();
+            _settingsSaveRunner.CallAsync();
+        }
+
+        private async UniTask SaveSettings(CancellationToken token)
+        {
+            await _fileLoader.DebounceSave(BasePathType.PersistentData, FileNames.SettingsFileName,
+                GameData.Settings, token: token);
+
+            GameData.SettingsChanged();
+        }
+
         // None is legal here too, and means something different from the collision row's None: this
         // object is not drawn at all. Paired with a real ColliderId that is exactly how an invisible
         // hitbox is authored, so the picker must offer it rather than force a silhouette.
@@ -320,14 +373,36 @@ namespace BH.Services.GameEditor.Inspector
                         !Object.ShapeId.IsEnabled(), "not drawn - an invisible hitbox"),
                 }));
         }
+        // The one picker handler that builds its own group rather than going through
+        // ExecuteForAll: with auto-bind on, a pick writes TWO kinds of operation, and the pair
+        // has to be one undo step - undoing half of it would leave a hitbox nobody authored.
+        // The mode reads the picked value and the preference and nothing else: the collision
+        // toggle beside this row is not consulted, so a collider that was Null is switched on.
         private void OnShapePicked(ShapeId shapeId)
         {
-            ExecuteForAll<OpLevelObjectShapeId>((operation, obj) =>
+            var bind = ColliderAutoBind.ShouldBind(LinkEnabled, shapeId);
+            if (bind) _cachedColliderId = shapeId; // or the collision toggle restores a stale id
+
+            var objects = Objects;
+            using var builder = Editor.BeginGroup(OperationPool, GameData);
+            for (var i = 0; i < objects.Count; i++)
             {
-                if (obj.ShapeId == shapeId) return false;
-                operation.Init(obj.ObjectId, shapeId);
-                return true;
-            });
+                var obj = objects[i];
+
+                // The "already this value" check stays per target, exactly as ExecuteForEach
+                // documents: hoisting it would suppress a legitimate "make them all this".
+                var shape = builder.Add<OpLevelObjectShapeId>();
+                if (obj.ShapeId == shapeId) builder.Discard(shape);
+                else shape.Init(obj.ObjectId, shapeId);
+
+                if (!bind) continue;
+
+                var collider = builder.Add<OpLevelObjectColliderId>();
+                if (obj.ColliderId == shapeId) builder.Discard(collider);
+                else collider.Init(obj.ObjectId, shapeId);
+            }
+
+            builder.Commit();
         }
 
         protected override void ShowImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);

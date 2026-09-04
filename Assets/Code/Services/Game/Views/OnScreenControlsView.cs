@@ -84,6 +84,14 @@ namespace BH.Services.Game.Views
             var touch = settings.Touchscreen;
             var rect = OnScreenLayout.GetRect(touch.JoystickAnchor, touch.JoystickSize, touch.Handedness, aspect);
 
+            // The base is drawn where the driver is MEASURING from, not where the anchor puts it: under
+            // "Joystick Follows Finger" the origin is the finger's own down point anywhere on that half
+            // of the screen, so a base left in the corner is a widget the player is not touching next to
+            // a stick they are. The anchored rect is what is drawn between gestures - the resting place
+            // the thumb is invited to, and what a static-origin stick reports anyway.
+            if (_controls.TryGetTouchStickOrigin(out var origin))
+                rect = OnScreenLayout.CenterOn(rect, origin);
+
             Place(_joystick, rect);
 
             // The knob shows the direction the driver actually resolved, dead zone and inversion included -

@@ -125,6 +125,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_RenderInframes;
         public readonly Toggle GameEditor_PreviewColliderOnSelect;
         public readonly Toggle GameEditor_PickInvisibleAABB;
+        public readonly Toggle GameEditor_GridActiveDefault;
         public readonly FloatField GameEditor_GridSize;
         public readonly Slider GameEditor_GridOpacity;
         public readonly DropdownField GameEditor_TimeFormat;
@@ -156,6 +157,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_Timeline_LoopLocal;
         public readonly FloatField GameEditor_Interface_DirtyFieldDelay;
         public readonly Toggle GameEditor_Interface_LogClamps;
+        public readonly Toggle GameEditor_Interface_LinkCollider;
 
         public readonly DropdownField GameEditor_Interface_RotationUnit;
         private readonly LocalizedEnumDropdown<AngleDisplayUnit> GameEditor_Interface_RotationUnit_Choices;
@@ -290,6 +292,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_RenderInframes = root.Q<Toggle>("game-editor-render-inframes");
             GameEditor_PreviewColliderOnSelect = root.Q<Toggle>("game-editor-preview-collider-on-select");
             GameEditor_PickInvisibleAABB = root.Q<Toggle>("game-editor-pick-invisible-aabb");
+            GameEditor_GridActiveDefault = root.Q<Toggle>("game-editor-grid-active-default");
             GameEditor_GridSize = root.Q<FloatField>("game-editor-grid-size");
             GameEditor_GridOpacity = root.Q<Slider>("game-editor-grid-opacity");
             GameEditor_TimeFormat = root.Q<DropdownField>("game-editor-timeline-time-format");
@@ -322,6 +325,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_Timeline_LoopLocal = root.Q<Toggle>("game-editor-timeline-loop-local");
             GameEditor_Interface_DirtyFieldDelay = root.Q<FloatField>("game-editor-interface-dirty-field-delay");
             GameEditor_Interface_LogClamps = root.Q<Toggle>("game-editor-interface-log-clamps");
+            GameEditor_Interface_LinkCollider = root.Q<Toggle>("game-editor-interface-link-collider");
 
             GameEditor_Interface_RotationUnit = root.Q<DropdownField>("game-editor-interface-rotation-unit");
             GameEditor_Interface_RotationUnit_Choices =
@@ -458,6 +462,8 @@ namespace BH.Services.Shared.Utils
                 .AddTo(_disposables);
             GameEditor_PickInvisibleAABB.SubscribeCallbackValue(GameEditor_PickInvisibleAABB_Changed)
                 .AddTo(_disposables);
+            GameEditor_GridActiveDefault.SubscribeCallbackValue(GameEditor_GridActiveDefault_Changed)
+                .AddTo(_disposables);
             GameEditor_GridSize.SubscribeCallbackValue(GameEditor_GridSize_Changed).AddTo(_disposables);
             GameEditor_GridOpacity.SubscribeCallbackValue(GameEditor_GridOpacity_Changed).AddTo(_disposables);
             GameEditor_TimeFormat_Choices.Register().AddTo(_disposables);
@@ -514,6 +520,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_Interface_DirtyFieldDelay.SubscribeCallbackValue(GameEditor_Interface_DirtyFieldDelay_Changed)
                 .AddTo(_disposables);
             GameEditor_Interface_LogClamps.SubscribeCallbackValue(GameEditor_Interface_LogClamps_Changed)
+                .AddTo(_disposables);
+            GameEditor_Interface_LinkCollider.SubscribeCallbackValue(GameEditor_Interface_LinkCollider_Changed)
                 .AddTo(_disposables);
 
             GameEditor_Interface_RotationUnit_Choices.Register().AddTo(_disposables);
@@ -983,6 +991,15 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        // Where a SESSION starts, not whether the grid is up right now - GridModeService reads this
+        // once when the editor is built and nothing pushes it afterwards, so this toggle never
+        // reaches over and changes what the author is currently looking at.
+        private void GameEditor_GridActiveDefault_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Grid.ActiveDefault = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         // A cell of zero or less is not a grid at all - it would divide the whole viewport by nothing
         // and ask the overlay for an unbounded line count, so the model never holds one (the SDK's
         // own RuleMinValue says the same thing about the stored value).
@@ -1166,6 +1183,14 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        // The inspector carries the same preference as a toggle button beside the shape row,
+        // and both write here - which is why the editor pushes SettingsChanged after saving.
+        private void GameEditor_Interface_LinkCollider_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Interface.LinkColliderToShape = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         // Read by INDEX through the wrapper, never by text - a translated "Degrees" would
         // otherwise fail to parse back into the enum.
         private void GameEditor_Interface_RotationUnit_Changed(AngleDisplayUnit value)
@@ -1267,6 +1292,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_RenderInframes.value = _gameData.Settings.GameEditor.Interface.RenderInframes;
             GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect;
             GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
+            GameEditor_GridActiveDefault.value = _gameData.Settings.GameEditor.Grid.ActiveDefault;
             GameEditor_GridSize.value = _gameData.Settings.GameEditor.Grid.Size;
             GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.Grid.Opacity;
             GameEditor_TimeFormat_Choices.SetValueWithoutNotify(
@@ -1303,6 +1329,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_Timeline_LoopLocal.value = _gameData.Settings.GameEditor.Timeline.LocalLoop;
             GameEditor_Interface_DirtyFieldDelay.value = _gameData.Settings.GameEditor.Interface.DirtyFieldDelay;
             GameEditor_Interface_LogClamps.value = _gameData.Settings.GameEditor.Interface.LogValueClamps;
+            GameEditor_Interface_LinkCollider.value = _gameData.Settings.GameEditor.Interface.LinkColliderToShape;
             GameEditor_Interface_RotationUnit_Choices.SetValueWithoutNotify(
                 _gameData.Settings.GameEditor.Interface.RotationDisplayUnit);
         }
@@ -1423,6 +1450,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Timeline.LocalLoop = GameEditor_Timeline_LoopLocal.value;
             _gameData.Settings.GameEditor.Interface.DirtyFieldDelay = GameEditor_Interface_DirtyFieldDelay.value;
             _gameData.Settings.GameEditor.Interface.LogValueClamps = GameEditor_Interface_LogClamps.value;
+            _gameData.Settings.GameEditor.Interface.LinkColliderToShape = GameEditor_Interface_LinkCollider.value;
             _gameData.Settings.GameEditor.Interface.RotationDisplayUnit =
                 GameEditor_Interface_RotationUnit_Choices.Value.Value;
         }

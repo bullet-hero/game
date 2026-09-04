@@ -55,7 +55,13 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         // and plain Triangle past three forms' worth of them. The four whole filled named shapes are
         // what an author places most, so they lead - the rest of the catalogue keeps its own order
         // behind them, untouched.
-        public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        // IT YIELDS, which no other resource provider does, and the reason is the size: the built-in
+        // catalogue is 497 entries, each of them decoded and given a composed display name, against
+        // the tens a level's own resources amount to. That is a domain big enough to be worth spending
+        // several frames on rather than one frame's worth of hitch, which is the line ISearchSource
+        // draws - and the chunk is the object domain's own setting, since it answers the same
+        // question. Nothing appears late because of it: a domain reports once, when it is complete.
+        public override async UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
             var presets = _gameResources.ShapePresets;
 
@@ -65,24 +71,33 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             var pinned = 0;
             var order = CountPinned(presets);
 
+            var chunk = _editorSettings.Search.IndexChunkSize;
+            var sinceYield = 0;
+
             if (presets != null)
             {
                 foreach (var entry in presets.Entries)
                 {
+                    if (token.IsCancellationRequested) return;
                     if (entry == null) continue;
 
                     var slot = IsPinned(entry.ShapeId) ? pinned++ : order++;
                     output.Add(Build(entry.ShapeId, slot, SearchOrigin.Game));
+
+                    if (++sinceYield < chunk) continue;
+
+                    sinceYield = 0;
+                    await UniTask.Yield(PlayerLoopTiming.Update, token);
                 }
             }
 
-            if (_gameData.ValidLevel)
-            {
-                foreach (var shape in _gameData.Level.Resources.CompositeShapes.Values)
-                    output.Add(Build(shape.ShapeId, order++, SearchOrigin.Level));
-            }
+            if (!_gameData.ValidLevel) return;
 
-            return Completed;
+            foreach (var shape in _gameData.Level.Resources.CompositeShapes.Values)
+            {
+                if (token.IsCancellationRequested) return;
+                output.Add(Build(shape.ShapeId, order++, SearchOrigin.Level));
+            }
         }
 
         private static int CountPinned(ShapePresetLibraryScriptable presets)

@@ -95,6 +95,14 @@
 
     --size-text-min: 30px;
     --size-image-width: 40px;
+    /* The close cross in the corner of a window - see .btn-icon--close. A rung of its own rather
+       than --size-image-width, which is a TOOLBAR icon (40px) and half of what a window corner
+       needs; the two were never the same number, they were the same token by accident.
+
+       It equals EditorStyle.uss' --size-editor-tool today and is deliberately NOT the same token:
+       the editor's nine panel crosses are tool buttons in a grid of tool buttons and follow that
+       grid, a modal's cross follows the other modals. Two rungs that agree, not one restated. */
+    --size-btn-close: 75px;
     --size-btngroup-min-height: 36px;
     --size-checkbox-min-height: 54px;
     --size-checkmark: 32px;
@@ -110,11 +118,6 @@
     /* Half the dragger, negated - what centres it against the theme's own `top: 50%`. Keep the three in
        step: radius is half the size, offset is minus half the size. */
     --size-slider-dragger-offset: -18px;
-    /* Only slider-progressbar1 reads these, and its only user is the editor toolbar's fixed-height
-       transport bar - left at their original size deliberately, a taller tracker there is a
-       different control, not a bigger one. */
-    --size-tracker-min-height: 24px;
-    --size-tracker-margin-top: -12px;
     --size-bg-min-height: 105px;
 
     --size-border-space: 25px;
@@ -507,6 +510,37 @@
 }
 
 /* ============================================================
+   The icon of an icon-only button
+   ============================================================ */
+
+/* A BUTTON IN THIS PROJECT DRAWS ITS PICTURE ONE OF TWO WAYS, AND ONLY ONE OF THEM IS THE BUTTON'S
+   OWN BOX. A `background-image` in the uxml is painted by the button itself, so every sizing rule
+   below (`background-size: 70%`) reaches it. `icon-image` - Unity 6's `Button.iconImage`, which is
+   the newer API and the direction the rest of these buttons will move in - parents a real element
+   CHILD into the button instead, and NOTHING that sizes a background says anything about it.
+
+   Nothing in this project ever gave that child a size, so the four buttons using `icon-image`
+   (the pause window's close, the quit window's close, the menu's quit, the HUD's pause) drew
+   whatever the built-in runtime theme gives `.unity-button__image`: one small fixed icon, exactly
+   the same handful of pixels inside a 56px close button and inside a 168px one. That is the
+   "the size got lost" this rule answers, and it could not be fixed at a call site - a size written
+   there lands on the BUTTON, which already had one.
+
+   `--with-icon-only` is Unity's own class for a button carrying an icon and no text, and it is the
+   right hook rather than a project class: a button with both draws its icon BESIDE its label and
+   must not fill. It also reaches `.hud-pause`, which carries no `.btn-icon1`.
+
+   FILLING, NOT A RATIO: each call site already states its own ratio as PADDING, and padding is the
+   one thing that insets a child while doing nothing at all to a background - so the child takes
+   what padding leaves and every authored ratio is preserved exactly (56px minus 2x14 = a 28px
+   cross; 168px minus 2x51 = a 66px one). The 70% below is the same bargain for the other family,
+   spelled the only way a background can be spelled. */
+.unity-button--with-icon-only > .unity-button__image {
+    width: 100%;
+    height: 100%;
+}
+
+/* ============================================================
    btn-icon
    ============================================================ */
 
@@ -560,6 +594,29 @@
     height: auto;
     aspect-ratio: 1;
     margin: 0 4px;
+}
+
+/* THE CLOSE CROSS IN THE CORNER OF A WINDOW - every one of them, at one size.
+
+   It was written out as `width: 75px; aspect-ratio: 1` inline at fifteen call sites, and a number
+   restated fifteen times is a number that drifts: two of them (the hint window, the localized-string
+   editor) had been left at 50px and two more (the pause window, the quit window) at 56px, so a
+   player met three different crosses depending on which window they closed. The class is what makes
+   "all of them" a thing that can be true.
+
+   WIDTH ONLY, height from `aspect-ratio` - the same bargain `.btn-icon--field` and the editor's
+   `.editor-tool--auto` already make, and here it is a requirement rather than a preference: every
+   one of these buttons is `position: absolute` against its window's own `top`/`right`, and a height
+   of its own would fight that.
+
+   It sits AFTER `.btn-icon1`, which it has to beat on the shared width token and ties with on
+   specificity. A sheet that loads later still wins, so a per-screen stylesheet must not restate a
+   width for one of these - `.pause-close` and `.quit-close` carry position and padding alone for
+   exactly that reason. */
+.btn-icon--close {
+    width: var(--size-btn-close);
+    height: auto;
+    aspect-ratio: 1;
 }
 
 /* ============================================================
@@ -1277,12 +1334,29 @@
 
 }
 
+/* THE BAR IS THE CONTROL. The tracker used to be a 24px strip floated inside whatever height the
+   slider had (`--size-tracker-min-height`, plus a negative margin equal to half of it, both now
+   gone), so the control and the thing an author actually sees could disagree about how tall this
+   is - and they did, the moment the editor's transport strip grew its buttons and the scrubber
+   between them stayed a hairline. Filling the control leaves ONE number to set, the control's own
+   height, and it is set where that number belongs: `EditorStyle.uss`, for the one screen with a
+   scrubber on it.
+
+   Absolute rather than a `height: 100%`: the drag container also holds the dragger, and this
+   control hides that (`width: 0; height: 0` below) - a percentage would resolve against a
+   container the theme is free to size from its children. Its own height is the slider's, measured,
+   so taking the tracker out of the flow cannot collapse it. */
 .slider-progressbar1 .unity-base-slider__tracker {
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-background1);
-    height: var(--size-tracker-min-height);
-    margin-top: var(--size-tracker-margin-top);
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: auto;
+    margin: 0;
     border-radius: var(--radius-small);
     overflow: hidden;
 }

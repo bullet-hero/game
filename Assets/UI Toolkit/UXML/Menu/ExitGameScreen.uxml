@@ -29,6 +29,6 @@
                 </Bindings>
             </ui:Button>
         </ui:VisualElement>
-        <ui:Button text="" name="close" class="btn-icon1 quit-close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear"/>
+        <ui:Button text="" name="close" class="btn-icon1 btn-icon--close quit-close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear"/>
     </ui:VisualElement>
 </ui:UXML>

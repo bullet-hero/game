@@ -5112,3 +5112,52 @@ More: <link=""guide_craft_color-themes""><color=#59A6FF>Colour and themes</color
 "enum_timeline-time-format_timecode",28617985026416642,"","Timecode","","Таймкод",""
 "enum_timeline-time-format_timecode-frames",28617985026416643,"","Timecode + Frames","","Таймкод + кадры",""
 "enum_timeline-time-format_bars-beats",28617985026416644,"","Bars & Beats","","Такты и доли",""
+"settings_game-editor_grid-active-default",28641977074442240,"","Grid On By Default","","Сетка включена по умолчанию",""
+"hint_settings_game-editor-grid-active-default",28641977284157440,"","Whether the viewport grid is already on when the editor opens. Only the starting state - switching the grid off while working never changes it","","Включена ли сетка вьюпорта сразу при открытии редактора. Это только стартовое состояние - выключение сетки во время работы его не меняет",""
+"editor_inspector-resolved_title",28642281568329728,"","Resolved","","Текущее",""
+"editor_inspector-resolved_position",28642281606078464,"","Position","","Позиция",""
+"editor_inspector-resolved_rotation",28642281606078465,"","Rotation","","Поворот",""
+"editor_inspector-resolved_scale",28642281606078466,"","Scale","","Масштаб",""
+"editor_inspector-resolved_size",28642281606078467,"","Size","","Размер",""
+"editor_inspector-resolved_anchor-min",28642281606078468,"","Anchor Min","","Якорь мин",""
+"editor_inspector-resolved_anchor-max",28642281606078469,"","Anchor Max","","Якорь макс",""
+"editor_inspector-resolved_pivot",28642281606078470,"","Pivot","","Опора",""
+"editor_inspector-resolved_color",28642281606078471,"","Color","","Цвет",""
+"editor_inspector-resolved_uv",28642281606078472,"","UV","","UV",""
+"editor_inspector-resolved_font-size",28642281606078473,"","Font Size","","Размер шрифта",""
+"editor_inspector-resolved_fillment",28642281606078474,"","Fillment","","Заполнение",""
+"editor_inspector-resolved_appearing",28642281606078475,"","Appearing","","Проявление",""
+"editor_inspector-resolved_global-layer",28642281606078476,"","Global Layer","","Глобальный слой",""
+"editor_inspector-resolved_active",28642281606078477,"","Active","","Активность",""
+"editor_inspector-resolved_global-position",28642281606078478,"","Global Position","","Глобальная позиция",""
+"editor_inspector-resolved_global-rotation",28642281606078479,"","Global Rotation","","Глобальный поворот",""
+"editor_inspector-resolved_global-scale",28642281606078480,"","Global Scale","","Глобальный масштаб",""
+"editor_inspector-resolved_global-size",28642281606078481,"","Global Size","","Глобальный размер",""
+"editor_inspector-resolved_no-simulation",28642281606078483,"","Nothing is simulated here - a prefab template plays no frames of its own","","Здесь нет симуляции - шаблон префаба не проигрывает собственные кадры",""
+"editor_inspector-resolved_indicator",28642281606078484,"","Keyframe state on this frame - click to select the key","","Состояние ключа на этом кадре - клик выделяет ключ",""
+"editor_inspector-resolved_prev",28642281606078485,"","Previous keyframe of this track","","Предыдущий ключ этого трека",""
+"editor_inspector-resolved_next",28642281606078486,"","Next keyframe of this track","","Следующий ключ этого трека",""
+"hint_editor_inspector-resolved_header",28642281606078487,"","Resolved values","","Текущие значения",""
+"hint_editor_inspector-resolved_body",28642281606078488,"","What the selected objects <b>are</b> on the current frame, rather than what was authored onto them. Every number is read out of the running simulation, so it can never disagree with what you see in the viewport
+
+The square at the end of a row is that field's keyframe state. Blue - a keyframe sits on this frame, and clicking the square selects it. Amber - the frame lies between two keys and the value is being interpolated. Grey - the track has keys but this frame is outside them, so the value is held. Hollow - the track is empty and the field takes the engine default
+
+The arrows move the playhead to the previous or the next keyframe of that track. A UV row reads as two pairs - tiling first, then offset
+
+Below the rule sit the composed answers - the summed layer, the inherited Active flag and the parent-composed transform. Nothing keyframes those, so they carry no indicator
+
+<color=#B48CE0><b>Worth knowing:</b></color> an empty keyframe track is valid data rather than missing data - it means the object uses the default for that field
+
+<color=#E86A5A><b>Caution:</b></color> inside Prefab Mode a template plays no frames of its own, so the values read as dashes. The keyframe indicators keep working there, since they read the level file rather than the simulation","","Чем выделенные объекты <b>являются</b> на текущем кадре, а не то, что вы в них записали. Каждое число читается из работающей симуляции, поэтому оно не может разойтись с тем, что вы видите во вьюпорте
+
+Квадрат в конце строки - состояние ключа этого поля. Синий - на этом кадре стоит ключ, клик по квадрату выделяет его. Янтарный - кадр лежит между двумя ключами и значение интерполируется. Серый - у трека есть ключи, но этот кадр вне их, значение удерживается. Пустой - трек пуст, поле берёт значение движка по умолчанию
+
+Стрелки переводят плейхед на предыдущий или следующий ключ этого трека. Строка UV читается как две пары - сначала тайлинг, затем смещение
+
+Под чертой идут составные ответы - суммарный слой, унаследованная активность и трансформ с учётом родителей. Их не задаёт ни один ключ, поэтому индикатора у них нет
+
+<color=#B48CE0><b>Интересно:</b></color> пустой трек ключей - это корректные данные, а не отсутствующие: он означает, что объект использует значение по умолчанию для этого поля
+
+<color=#E86A5A><b>Внимание:</b></color> внутри режима префаба шаблон не проигрывает собственные кадры, поэтому значения показаны прочерками. Индикаторы ключей там продолжают работать, так как читают файл уровня, а не симуляцию",""
+"settings_game-editor_interface-link-collider",28650135264157696,"","Link Collider To Shape","","Привязывать коллайдер к форме",""
+"settings_game-editor_interface-link-collider-tooltip",28650135306100736,"","While this is on, picking a shape in the inspector writes it as that object's collider too, so the hitbox follows the silhouette. Picking None never reaches the collider - a shape of None beside a real collider is how an invisible hitbox is authored","","Пока включено, выбор формы в инспекторе записывает её же и в коллайдер объекта, так что хитбокс повторяет силуэт. Выбор None коллайдер не трогает - форма None рядом с настоящим коллайдером это и есть способ задать невидимый хитбокс",""

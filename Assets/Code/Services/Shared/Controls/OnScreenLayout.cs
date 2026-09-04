@@ -67,6 +67,15 @@ namespace BH.Services.Shared.Controls
 
         public static float2 Center(Rect rect) => new(rect.center.x, rect.center.y);
 
+        // Deliberately NOT clamped back onto the screen: a dynamic-origin stick is centred on the
+        // finger's own down point, and a clamp here would move what is drawn away from what the driver
+        // measures against - the one disagreement this whole type exists to prevent. A base half off the
+        // bottom corner is what a thumb resting in the corner honestly looks like.
+
+        /// <summary>The same rect moved to sit centred on a point, in screen fractions.</summary>
+        public static Rect CenterOn(Rect rect, float2 center)
+            => new(center.x - rect.width * 0.5f, center.y - rect.height * 0.5f, rect.width, rect.height);
+
         /// <summary>Mirrors an anchor for a left-handed layout. Centre columns are unaffected.</summary>
         public static ScreenAnchor Mirror(ScreenAnchor anchor, Handedness handedness)
         {

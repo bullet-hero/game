@@ -32,6 +32,7 @@ namespace BH.Services.Shared.Controls.Drivers
     public class TouchscreenDriver : IControlDriver
     {
         private int _moveFingerId = -1;
+        private int _stickFingerId = -1;
         private float2 _stickOrigin;
         private bool _hasStickOrigin;
 
@@ -42,13 +43,28 @@ namespace BH.Services.Shared.Controls.Drivers
 
         public bool IsPresent => Touchscreen.current != null;
 
-        public void Dispose() { }
+        public void Dispose()
+        {
+        }
 
         public void Reset()
         {
             _moveFingerId = -1;
+            _stickFingerId = -1;
             _hasStickOrigin = false;
             _lastTapTime = 0f;
+        }
+
+        // Published rather than recomputed by the view, for the reason OnScreenControlsView's own header
+        // gives: a dynamic origin is the finger's down point, which only this driver sees, and a view
+        // that tracked the same gesture a second time would draw a stick centred somewhere the game is
+        // not measuring against.
+
+        /// <summary> Where the stick is centred right now, in screen fractions, while one is held. </summary>
+        public bool TryGetStickOrigin(out float2 originFraction)
+        {
+            originFraction = _stickOrigin;
+            return _hasStickOrigin;
         }
 
         public ControlSample Sample(in ControlContextData context)
@@ -116,21 +132,26 @@ namespace BH.Services.Shared.Controls.Drivers
                 return ControlSample.Idle(ControlMode.Direction, dash);
             }
 
+            // The origin is the finger's OWN down point, never wherever it happened to be on the first
+            // frame this driver sampled it: the two differ by however far the thumb travelled in
+            // between - a whole frame of a flick at 30 fps on a 120 Hz digitizer, and everything since
+            // the touch began if it started while another device was leading or before the driver was
+            // eligible. That difference does not decay; it is baked into the deflection for the whole
+            // gesture, so the stick reads as held over on the frame it is grabbed.
+            //
+            // Recomputed every frame rather than latched, since startScreenPosition does not move and a
+            // latch is one more thing that can outlive the finger that set it. The field exists to
+            // publish the answer to the view, not to remember it.
+            _stickOrigin = settings.JoystickDynamicOrigin
+                ? ControlInputMath.ScreenToFraction((float2)touch.startScreenPosition)
+                : OnScreenLayout.Center(stickRect);
+            _hasStickOrigin = true;
+
             var position = ControlInputMath.ScreenToFraction((float2)touch.screenPosition);
 
-            if (!_hasStickOrigin)
-            {
-                _stickOrigin = settings.JoystickDynamicOrigin ? position : OnScreenLayout.Center(stickRect);
-                _hasStickOrigin = true;
-            }
+            var direction = TouchStickMath.Deflection(position, _stickOrigin,
+                CameraMath.GetScreenRealSize(), settings.JoystickTravel);
 
-            // Travel is a pixel distance by design: a thumb moves the same physical distance whatever the
-            // screen's aspect is, so this one measurement stays in pixels rather than in fractions.
-            var screen = CameraMath.GetScreenRealSize();
-            var travelPixels = math.max(settings.JoystickTravel, math.EPSILON);
-            var offset = (position - _stickOrigin) * screen / travelPixels;
-
-            var direction = math.lengthsq(offset) > 1f ? math.normalize(offset) : offset;
             direction = CursorResolver.ApplyDeadZone(direction, settings.DeadZone);
             direction = CursorResolver.ApplyInvert(direction, settings.InvertX, settings.InvertY);
 
@@ -170,10 +191,25 @@ namespace BH.Services.Shared.Controls.Drivers
             return false;
         }
 
+        // The stick finger is remembered by id exactly as the move finger is, and here it is worth more
+        // than tidiness: a second finger landing on the same half of the screen would otherwise take the
+        // stick over mid-gesture while the origin stayed with the first one, deflecting the stick by the
+        // distance BETWEEN two thumbs. A dash tap is the commonest way to land one there.
         private bool TryGetStickTouch(IReadOnlyList<Touch> touches, Rect stickRect,
             TouchscreenControlsSettings settings, out Touch result)
         {
             result = default;
+
+            foreach (var touch in touches)
+            {
+                if (touch.finger == null) continue;
+                if (touch.finger.index != _stickFingerId) continue;
+                if (touch.phase is UnityEngine.InputSystem.TouchPhase.Ended
+                    or UnityEngine.InputSystem.TouchPhase.Canceled) break;
+
+                result = touch;
+                return true;
+            }
 
             foreach (var touch in touches)
             {
@@ -190,9 +226,12 @@ namespace BH.Services.Shared.Controls.Drivers
 
                 if (!accepted) continue;
 
+                _stickFingerId = touch.finger.index;
                 result = touch;
                 return true;
             }
+
+            _stickFingerId = -1;
             return false;
         }
 

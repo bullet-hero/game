@@ -255,7 +255,7 @@
                     <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
                     <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
                 </ui:VisualElement>
-                <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1 editor-tool-row--min" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
+                <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="flex-grow: 50; flex-shrink: 1; flex-basis: 0; min-height: 0;">
                 <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
@@ -625,6 +625,7 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263538655234)"/>
                             </Bindings>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                <ui:Button text="" name="inspector-shape-link" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
                                 <ui:Button text="Shape" name="inspector-shape-id" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263538655235)"/>
@@ -807,6 +808,13 @@
                                 </ui:Button>
                                 <ui:VisualElement name="inspector-prefab-modifications" style="flex-direction: column;"/>
                             </ui:Foldout>
+                        </ui:Foldout>
+                        <ui:Foldout text="Resolved" name="inspector-resolved-foldout" value="false" class="foldout1 runtime-text">
+                            <ui:VisualElement name="inspector-resolved-rows" style="flex-direction: column;"/>
+                            <ui:Label name="inspector-resolved-note" text="note" class="text2 inspector-fields runtime-text resolved-note" style="display: none; white-space: normal;"/>
+                            <ui:VisualElement name="inspector-resolved-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-resolved" class="hint-btn--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                     </ui:ScrollView>
                     <ui:Label text="Select any object" name="inspector-object-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;">
@@ -2047,7 +2055,7 @@
             <ui:VisualElement name="body" class="search-body">
                 <ui:Button text="Create New" name="search-picker-create" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 24px; display: none;"/>
                 <ui:VisualElement name="search-picker-fixed" class="search-fixed"/>
-                <ui:ScrollView name="search-picker-grid" class="scrollview1 search-grid"/>
+                <ui:ListView name="search-picker-grid" virtualization-method="DynamicHeight" class="scrollview1 search-grid"/>
                 <ui:ListView name="search-picker-list" virtualization-method="DynamicHeight" class="scrollview1 search-list"/>
                 <ui:Label text="Nothing found" name="search-picker-empty" class="text1 search-empty" style="display: none;">
                     <Bindings>

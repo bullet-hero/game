@@ -9467,6 +9467,122 @@ MonoBehaviour:
     m_Key: enum_timeline-time-format_bars-beats
     m_Metadata:
       m_Items: []
+  - m_Id: 28641977074442240
+    m_Key: settings_game-editor_grid-active-default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28641977284157440
+    m_Key: hint_settings_game-editor-grid-active-default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281568329728
+    m_Key: editor_inspector-resolved_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078464
+    m_Key: editor_inspector-resolved_position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078465
+    m_Key: editor_inspector-resolved_rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078466
+    m_Key: editor_inspector-resolved_scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078467
+    m_Key: editor_inspector-resolved_size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078468
+    m_Key: editor_inspector-resolved_anchor-min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078469
+    m_Key: editor_inspector-resolved_anchor-max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078470
+    m_Key: editor_inspector-resolved_pivot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078471
+    m_Key: editor_inspector-resolved_color
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078472
+    m_Key: editor_inspector-resolved_uv
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078473
+    m_Key: editor_inspector-resolved_font-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078474
+    m_Key: editor_inspector-resolved_fillment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078475
+    m_Key: editor_inspector-resolved_appearing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078476
+    m_Key: editor_inspector-resolved_global-layer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078477
+    m_Key: editor_inspector-resolved_active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078478
+    m_Key: editor_inspector-resolved_global-position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078479
+    m_Key: editor_inspector-resolved_global-rotation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078480
+    m_Key: editor_inspector-resolved_global-scale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078481
+    m_Key: editor_inspector-resolved_global-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078483
+    m_Key: editor_inspector-resolved_no-simulation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078484
+    m_Key: editor_inspector-resolved_indicator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078485
+    m_Key: editor_inspector-resolved_prev
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078486
+    m_Key: editor_inspector-resolved_next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078487
+    m_Key: hint_editor_inspector-resolved_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28642281606078488
+    m_Key: hint_editor_inspector-resolved_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28650135264157696
+    m_Key: settings_game-editor_interface-link-collider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28650135306100736
+    m_Key: settings_game-editor_interface-link-collider-tooltip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

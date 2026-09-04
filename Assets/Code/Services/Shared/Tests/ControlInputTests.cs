@@ -243,6 +243,101 @@ namespace BH.Services.Shared.Tests
             }
         }
 
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Layout_CenterOnMovesTheRectWithoutResizingIt()
+        {
+            var rect = OnScreenLayout.GetRect(ScreenAnchor.BottomLeft, 0.2f, Handedness.Right, 1.777f);
+            var moved = OnScreenLayout.CenterOn(rect, new float2(0.7f, 0.4f));
+
+            Assert.AreEqual(rect.width, moved.width, Tolerance);
+            Assert.AreEqual(rect.height, moved.height, Tolerance);
+            Assert.AreEqual(0.7f, OnScreenLayout.Center(moved).x, Tolerance);
+            Assert.AreEqual(0.4f, OnScreenLayout.Center(moved).y, Tolerance);
+        }
+
+        #endregion
+
+        #region The on-screen stick
+
+        // A dynamic origin is the finger's down point, so these are the numbers a thumb feels: the frame
+        // it lands the stick must read exactly zero, and the deflection must be the same for the same
+        // PIXEL travel whichever axis it is on - a stick that reached full deflection sooner sideways
+        // than upwards on a 16:9 phone is what measuring in fractions would produce.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Stick_OnItsOriginReadsZero()
+        {
+            var origin = new float2(0.2f, 0.3f);
+            var deflection = TouchStickMath.Deflection(origin, origin, Screen1080, 120f);
+
+            Assert.AreEqual(0f, math.length(deflection), Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Stick_HalfTheTravelIsHalfDeflected()
+        {
+            var origin = new float2(0.2f, 0.3f);
+            var position = origin + new float2(60f / Screen1080.x, 0f);
+
+            var deflection = TouchStickMath.Deflection(position, origin, Screen1080, 120f);
+
+            Assert.AreEqual(0.5f, deflection.x, Tolerance);
+            Assert.AreEqual(0f, deflection.y, Tolerance);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Stick_MeasuresPixelsRatherThanFractions()
+        {
+            var origin = new float2(0.5f, 0.5f);
+
+            var sideways = TouchStickMath.Deflection(origin + new float2(60f / Screen1080.x, 0f),
+                origin, Screen1080, 120f);
+            var upwards = TouchStickMath.Deflection(origin + new float2(0f, 60f / Screen1080.y),
+                origin, Screen1080, 120f);
+
+            Assert.AreEqual(math.abs(sideways.x), math.abs(upwards.y), Tolerance,
+                "the same physical thumb travel must deflect the stick equally on both axes");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Stick_BeyondItsTravelIsClampedToTheRim()
+        {
+            var origin = new float2(0.5f, 0.5f);
+            var position = origin + new float2(600f / Screen1080.x, 600f / Screen1080.y);
+
+            var deflection = TouchStickMath.Deflection(position, origin, Screen1080, 120f);
+
+            Assert.AreEqual(1f, math.length(deflection), Tolerance);
+            Assert.AreEqual(deflection.x, deflection.y, Tolerance, "clamping must not turn the stick");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Stick_ADegenerateTravelStillProducesAFiniteDeflection()
+        {
+            var deflection = TouchStickMath.Deflection(new float2(0.6f, 0.5f), new float2(0.5f, 0.5f),
+                Screen1080, 0f);
+
+            Assert.AreEqual(1f, math.length(deflection), Tolerance);
+        }
+
         #endregion
 
         #region AvatarInput

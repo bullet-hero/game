@@ -88,9 +88,10 @@ namespace BH.Services.GameEditor.Views
 
             _settingsSaveRunner = new AsyncRunner(SaveSettings);
 
-            var mask = new BitMask64(false, true);
-            mask.Set(0, true);
-            _buttonGroupWrapper = new ButtonMaskGroupWrapper(mask);
+            // Nothing starts open. Which tab does is decided by NAME after the group is built
+            // (InitializeImpl), never by a bit here - a bit is a registration index, and the index
+            // moved the moment the Home button stopped being registered.
+            _buttonGroupWrapper = new ButtonMaskGroupWrapper(new BitMask64(false, true));
 
             // Quit MAY save on the way out, so it is a write button like any other - and this screen
             // is a sibling of the editor screen, which the editor's own blocking pass does not reach.
@@ -110,12 +111,21 @@ namespace BH.Services.GameEditor.Views
 
             _settingsSaveRunner.AddTo(_disposables);
 
-            _buttonGroupWrapper.Add(Root, "home", "home-view");
+            // No `home` entry: that button is `display: none` in EditorSettingsScreen.uxml and its
+            // view was never filled, so registering it would wire a tab nothing can reach. The uxml
+            // carries the note on bringing both halves back.
             _buttonGroupWrapper.Add(Root, "open-level", _levelsView);
             _buttonGroupWrapper.Add(Root, "create-level", _createLevelView);
             _buttonGroupWrapper.Add(Root, "community", "community-view");
             _buttonGroupWrapper.Add(Root, "guidelines", "guidelines-view");
             _buttonGroupWrapper.AddTo(_disposables);
+
+            // The starting tab, opened here rather than seeded as a bit on the mask: `Open` addresses
+            // it by the name the uxml gives it, so reordering the four Adds above cannot silently
+            // change which one the editor opens on. It runs after every Add because the group has to
+            // hold the entry before it can be opened, and after `base.InitializeImpl` (top of this
+            // method) because opening it Shows a child view that must already be initialized.
+            _buttonGroupWrapper.Open(Root, "open-level");
         }
 
         protected override void DisposeImpl()

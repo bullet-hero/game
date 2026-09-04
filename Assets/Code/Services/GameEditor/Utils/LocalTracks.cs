@@ -97,6 +97,50 @@ namespace BH.Services.GameEditor.Utils
             };
         }
 
+        // The allocation-free twin of Get, for the per-frame readout. Get wraps a track in three
+        // delegates so a copy can carry the keyframe itself; a foldout asking "is there a key here"
+        // for every row of every selected object would pay that on every frame change, which is
+        // thousands of closures a second for three ints. Same switch, deliberately - a second table
+        // of "which list does this KeyTrack mean" is exactly what this file's header forbids.
+
+        /// <summary> Keyframe presence around one frame of one object track, with no allocation.
+        /// A track the concrete type does not carry reports an empty scan, same as an empty one -
+        /// neither carries a keyframe here, and no caller can act on the difference. </summary>
+        public static KeyPresenceMath.KeyScan Scan(RectObject obj, KeyTrack track, int localFrame)
+        {
+            if (obj == null) return default;
+
+            switch (track)
+            {
+                case KeyTrack.Position: return KeyPresenceMath.Scan(obj.Positions, localFrame);
+                case KeyTrack.Rotation: return KeyPresenceMath.Scan(obj.Rotations, localFrame);
+                case KeyTrack.Scale: return KeyPresenceMath.Scan(obj.Scales, localFrame);
+                case KeyTrack.Size: return KeyPresenceMath.Scan(obj.Sizes, localFrame);
+                case KeyTrack.AnchorMin: return KeyPresenceMath.Scan(obj.AnchorsMin, localFrame);
+                case KeyTrack.AnchorMax: return KeyPresenceMath.Scan(obj.AnchorsMax, localFrame);
+                case KeyTrack.Pivot: return KeyPresenceMath.Scan(obj.Pivots, localFrame);
+            }
+
+            return obj switch
+            {
+                ShapeObject shape => track switch
+                {
+                    KeyTrack.Color => KeyPresenceMath.Scan(shape.Colors, localFrame),
+                    KeyTrack.UV => KeyPresenceMath.Scan(shape.UVs, localFrame),
+                    _ => default,
+                },
+                TextObject text => track switch
+                {
+                    KeyTrack.Color => KeyPresenceMath.Scan(text.Colors, localFrame),
+                    KeyTrack.FontSize => KeyPresenceMath.Scan(text.FontSizes, localFrame),
+                    KeyTrack.Fillment => KeyPresenceMath.Scan(text.Fillments, localFrame),
+                    KeyTrack.Appearing => KeyPresenceMath.Scan(text.Appearings, localFrame),
+                    _ => default,
+                },
+                _ => default,
+            };
+        }
+
         /// <summary> One audio track by <see cref="KeyTrack"/> - Volume and StereoPan only. </summary>
         public static LocalTrack Get(LevelTrack levelTrack, KeyTrack track)
         {

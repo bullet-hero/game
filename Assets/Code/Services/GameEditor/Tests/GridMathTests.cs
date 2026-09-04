@@ -9,6 +9,10 @@ namespace BH.Services.GameEditor.Tests
     /// wrong sign or an off-by-one would hide: the run always starts INSIDE the camera rect, panning
     /// by a whole cell keeps the count identical, and a grid too fine to read reports itself as not
     /// drawable rather than returning a truncated half of one.
+    ///
+    /// The decade half is pinned separately below: what the author sees has to move by exactly one
+    /// decade per decade of zoom, and it has to do so without anything popping - which is a claim
+    /// about the fade reaching zero BEFORE the step under it changes, not about the step alone.
     /// </summary>
     [TestFixture]
     public class GridMathTests
@@ -139,6 +143,144 @@ namespace BH.Services.GameEditor.Tests
         {
             Assert.AreEqual(0.5f, GridMath.SnapStep(1f));
             Assert.AreEqual(0.25f, GridMath.SnapStep(0.5f));
+        }
+        // ==================== Decades ====================
+
+        // The authored cell is what the default zoom shows, at full strength: an author who set a
+        // half-unit grid sees a half-unit grid until they actually zoom somewhere else.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void AtTheDefaultZoom_TheFineLevelIsTheAuthoredCell()
+        {
+            var levels = GridMath.ResolveLevels(1f, 5f, 5f);
+
+            Assert.IsTrue(levels.Drawable);
+            Assert.AreEqual(1f, levels.FineCell, 1e-4f);
+            Assert.AreEqual(10f, levels.CoarseCell, 1e-3f);
+            Assert.AreEqual(1f, levels.FineOpacity, 1e-4f);
+        }
+
+        // The whole point of the file: every decade of zoom moves the cell by exactly one decade,
+        // in both directions, with the authored size as the anchor.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void EachDecadeOfZoom_MovesTheCellByADecade()
+        {
+            Assert.AreEqual(10f, GridMath.ResolveLevels(1f, 50f, 5f).FineCell, 1e-3f);
+            Assert.AreEqual(100f, GridMath.ResolveLevels(1f, 500f, 5f).FineCell, 1e-2f);
+            Assert.AreEqual(0.1f, GridMath.ResolveLevels(1f, 0.5f, 5f).FineCell, 1e-5f);
+            Assert.AreEqual(0.01f, GridMath.ResolveLevels(1f, 0.05f, 5f).FineCell, 1e-6f);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TheCoarseLevel_IsAlwaysTenFineCells()
+        {
+            for (var size = 0.05f; size < 400f; size *= 1.7f)
+            {
+                var levels = GridMath.ResolveLevels(0.75f, size, 5f);
+                Assert.AreEqual(levels.FineCell * 10f, levels.CoarseCell, levels.FineCell * 1e-3f);
+            }
+        }
+
+        // Nothing pops at a decade boundary: the fine level is already at zero opacity by the time
+        // the step under it changes, and the level that replaces it is the one that was coarse.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void CrossingADecadeBoundary_ChangesNothingVisible()
+        {
+            var before = GridMath.ResolveLevels(1f, 49.9f, 5f);
+            var after = GridMath.ResolveLevels(1f, 50.1f, 5f);
+
+            Assert.AreEqual(0f, before.FineOpacity, 1e-4f); // faded out before the step moved
+            Assert.AreEqual(before.CoarseCell, after.FineCell, 1e-3f);
+            Assert.AreEqual(1f, after.FineOpacity, 1e-4f);
+        }
+
+        // Fully visible for the first third of a decade, gone before the end of it, monotonic in
+        // between - the ramp is what keeps the line COUNT bounded as well as the fade smooth.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void TheFineLevel_FadesOutMonotonicallyWithinTheDecade()
+        {
+            var previous = 1f;
+            for (var t = 0f; t < 0.99f; t += 0.05f)
+            {
+                var levels = GridMath.ResolveLevels(1f, 5f * math.pow(10f, t), 5f);
+                Assert.LessOrEqual(levels.FineOpacity, previous + 1e-4f);
+                Assert.AreEqual(1f, levels.FineCell, 1e-3f); // the step itself never moved
+                previous = levels.FineOpacity;
+            }
+
+            Assert.AreEqual(1f, GridMath.ResolveLevels(1f, 5f * math.pow(10f, GridMath.FadeStart), 5f).FineOpacity, 1e-4f);
+            Assert.AreEqual(0f, GridMath.ResolveLevels(1f, 5f * math.pow(10f, GridMath.FadeEnd), 5f).FineOpacity, 1e-4f);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void DegenerateZoom_IsNotDrawable()
+        {
+            Assert.IsFalse(GridMath.ResolveLevels(0f, 5f, 5f).Drawable);
+            Assert.IsFalse(GridMath.ResolveLevels(1f, 0f, 5f).Drawable);
+            Assert.IsFalse(GridMath.ResolveLevels(1f, 5f, 0f).Drawable);
+            Assert.IsFalse(GridMath.ResolveLevels(-1f, 5f, 5f).Drawable);
+        }
+
+        // A drag lines up with the level the author can READ, which stops being the fine one halfway
+        // through its fade rather than when it finally disappears.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void SnapCell_FollowsWhicheverLevelReads()
+        {
+            var visible = GridMath.ResolveLevels(1f, 5f, 5f);
+            Assert.AreEqual(visible.FineCell, visible.SnapCell, 1e-4f);
+
+            var faded = GridMath.ResolveLevels(1f, 5f * math.pow(10f, 0.8f), 5f);
+            Assert.Less(faded.FineOpacity, GridMath.SnapVisibilityThreshold);
+            Assert.AreEqual(faded.CoarseCell, faded.SnapCell, 1e-3f);
+        }
+
+        // Every tenth fine line sits exactly where a coarse one does. Drawing both would blend the
+        // colour twice there, so the count the caller allocates excludes them.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void MinorLineCount_ExcludesTheLinesACoarseOneAlreadyDraws()
+        {
+            Assert.AreEqual(9, GridMath.MinorLineCount(0, 10)); // 0 is coarse
+            Assert.AreEqual(9, GridMath.MinorLineCount(1, 10)); // 10 is
+            Assert.AreEqual(0, GridMath.MinorLineCount(3, 0));
+            Assert.AreEqual(3, GridMath.MinorLineCount(1, 3)); // none of 1..3
+            Assert.AreEqual(18, GridMath.MinorLineCount(-10, 21)); // -10, 0 and 10 are coarse
+            Assert.AreEqual(10, GridMath.MinorLineCount(-25, 11)); // -20 alone
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void IsCoarseLine_ReadsNegativeIndicesTheSameWay()
+        {
+            Assert.IsTrue(GridMath.IsCoarseLine(0));
+            Assert.IsTrue(GridMath.IsCoarseLine(-10));
+            Assert.IsTrue(GridMath.IsCoarseLine(20));
+            Assert.IsFalse(GridMath.IsCoarseLine(-5));
+            Assert.IsFalse(GridMath.IsCoarseLine(9));
         }
     }
 }

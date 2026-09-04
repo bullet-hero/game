@@ -177,13 +177,19 @@
     white-space: normal;
 }
 
+/* NO WIDTH AND NO HEIGHT HERE: `.btn-icon--close` in Style.uss carries them for every close cross
+   in the project, and this sheet loads after it - a size restated here would beat the shared one on
+   rule order and put this window back out of step, which is what 56px was.
+
+   The PADDING is this sheet's own, and it is the second half of that size rather than a decoration:
+   this is one of the four `icon-image` buttons, whose picture is a child element filling what
+   padding leaves, so 75 - 2x11 = a 53px cross - the same glyph `background-size: 70%` draws on every
+   cross that supplies its picture as a background instead. */
 .pause-close {
     position: absolute;
     top: 8px;
     right: 8px;
-    width: 56px;
-    height: 56px;
-    padding: 14px;
+    padding: 11px;
     margin: 0;
 }
 
@@ -228,10 +234,21 @@
 /* `border-width: 0` because this Button wears NO button class - it is a bare glyph over the game,
    so it takes the built-in theme's own Button rule, and that rule draws a border. Clearing the
    background without clearing the border left exactly one visible line boxing the tap area. */
+/* THE WIDTH IS THE ONE LINE THAT HAS TO BE HERE, and it was missing: this is an `icon-image`
+   button, so with no width of its own it was sized by its icon CHILD, which the built-in runtime
+   theme draws at one small fixed size - a landscape pause button of a few pixels while portrait,
+   which does state a width, was fine.
+
+   It is deliberately NOT `.btn-icon--close`'s 75px, and does not carry that class: this is not a
+   window corner but a glyph lying over a running level at a quarter opacity, and the one thing it
+   must not do is cover the thing it is drawn on top of. 56px landscape, 72 portrait, which keeps
+   the bump the note above claims.
+   See `Style.uss`' "The icon of an icon-only button" for why the child is what was wrong. */
 .hud-pause {
     position: absolute;
     top: 5px;
     right: 5px;
+    width: 56px;
     aspect-ratio: 1;
     margin: 0;
     padding: 0;
@@ -240,9 +257,11 @@
     opacity: 0.25;
 }
 
+/* The padding this used to carry is gone rather than retuned: it was inset for an icon that had no
+   size, so it shrank nothing and only made portrait's glyph smaller than landscape's once the icon
+   started filling. Portrait is bigger in BOTH now, which is what the note above claims. */
 .portrait .hud-pause {
     width: 72px;
-    padding: 12px;
     opacity: 0.35;
 }
 
