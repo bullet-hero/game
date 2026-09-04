@@ -1,19 +1,23 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Utils
 {
     // WHY THIS EXISTS AT ALL: UI Toolkit already ships the whole drag-a-number mechanism, and the
     // fields already implement its interface - IValueField<T>, with ApplyInputDeviceDelta,
-    // StartDragging and StopDragging. What it does NOT ship is a way to drive that mechanism from a
-    // finger. FieldMouseDragger listens to MouseDownEvent/MouseMoveEvent/MouseUpEvent, and Unity's
-    // own manual is explicit that in a runtime panel "touch, pens, or other pointing devices generate
-    // other events, not mouse events" - so every numeric drag in this project was mouse-only, the
-    // editor's time and speed labels included.
+    // StartDragging and StopDragging. Nothing here reimplements dragging; it re-plugs that interface
+    // into pointer events, and the two type parameters (float, int) are the only reason a wrapper is
+    // needed rather than a cast: IValueField<float> and IValueField<int> share no non-generic base.
     //
-    // So nothing here reimplements dragging. It re-plugs the existing interface into pointer events,
-    // and the two type parameters (float, int) are the only reason a wrapper is needed rather than a
-    // cast: IValueField<float> and IValueField<int> share no non-generic base.
+    // WHAT IT IS FOR IS NARROW, and it used to be much wider. There is no "find the field this
+    // pointer landed on" here any more: `FieldMouseDragger` turned out to be pointer-driven on this
+    // Editor rather than mouse-driven as its name says, so every FloatField and IntegerField already
+    // drags from a finger on its own and resolving them here only dragged them twice - and the same
+    // walk, matching on IValueField<T>, swept in every Slider, whose bounded range this drag math is
+    // wrong for by orders of magnitude. TEXT_INPUT_HISTORY.md §9 and §9.1 are the record.
+    //
+    // What is left is the two readouts the project draws with a Label, which UI Toolkit cannot know
+    // are fields at all. They hand themselves in by registration; nothing is discovered.
     //
     // START VALUE IS CAPTURED ON START, not read per move, exactly as the mouse dragger does it: the
     // sensitivity of a drag is a function of where the value BEGAN, and recomputing it from the
@@ -32,25 +36,9 @@ namespace BH.Services.Root.Utils
         void Stop();
     }
 
-    /// <summary> Finds the value field a pointer landed on, and wraps it for dragging. </summary>
+    /// <summary> Wraps a registered value field so a pointer drag can move it. </summary>
     public static class ScrubTargets
     {
-        /// <summary> The scrub target for this element or its nearest ancestor field, or null when
-        /// the pointer did not land on a numeric field at all. </summary>
-        public static IScrubTarget Resolve(VisualElement element)
-        {
-            for (var e = element; e != null; e = e.parent)
-            {
-                switch (e)
-                {
-                    case IValueField<float> field: return new ValueFieldScrub<float>(field);
-                    case IValueField<int> field: return new ValueFieldScrub<int>(field);
-                }
-            }
-
-            return null;
-        }
-
         /// <summary> Wraps a value field that is not part of the visual tree as a field - the
         /// editor's time and speed labels, which are drawn by a Label and register themselves. </summary>
         public static IScrubTarget For<T>(IValueField<T> field) => new ValueFieldScrub<T>(field);

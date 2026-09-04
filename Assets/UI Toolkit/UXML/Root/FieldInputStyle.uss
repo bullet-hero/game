@@ -2,6 +2,22 @@
    .btn1 / .field1 / .bg1 from Style.uss, and what this file adds is only WHERE they sit. */
 
 /* ============================================================
+   the backdrop
+   ============================================================ */
+
+/* THE SCREEN BEHIND IS INERT, and it has to look it. This window takes every press until it is
+   answered - a press on the backdrop is a Cancel, not a press on whatever is under it - and it is
+   the one modal that shares the screen with the system keyboard, so the strip left visible between
+   the two is exactly the part that must not read as still usable.
+
+   It is the modal rung rather than `.bg-transparency`'s: that one is for a window read AGAINST what
+   it explains, and over a dark editor its 0.2 is invisible. Named in Style.uss rather than written
+   out here - a dim behind a modal is a role, not this screen's own number. */
+.field-input-backdrop {
+    background-color: var(--color-background-modal);
+}
+
+/* ============================================================
    the bar
    ============================================================ */
 

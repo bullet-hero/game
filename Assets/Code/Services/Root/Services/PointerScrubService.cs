@@ -31,6 +31,35 @@ namespace BH.Services.Root.Services
     // value, a vertical one belongs to the ScrollView the field sits in, and a press that never
     // moves opens the input window. The window is the whole of text entry on a phone: fields are
     // never focused in place, so the system keyboard cannot cover the field being edited.
+    //
+    // A STROKE MUST BE ABLE TO END BADLY, and getting that wrong is what made this service hijack
+    // the whole screen. The stroke state (the gesture, the target, the pointer id) used to be
+    // clearable by exactly one thing - a PointerUp or PointerCancel reaching the panel root with a
+    // matching id - while OnPointerDown refused to re-arm for as long as the gesture was not Idle.
+    // One lost up-event therefore latched the service PERMANENTLY: the target stayed whatever was
+    // dragged last, and since a phone reuses the first finger's pointer id for every later touch,
+    // every subsequent move anywhere on the screen went straight back into that target. With the
+    // editor's time counter as the target, that is the level being scrubbed by any touch at all,
+    // for the rest of the session - the service is app-wide, so even leaving the editor did not
+    // clear it. Three rules keep the state honest now, and none of them is a retry:
+    //
+    //   - A POINTER CANNOT GO DOWN TWICE WITHOUT COMING UP. A PointerDown carrying the id of a
+    //     stroke believed to be live is therefore proof that the previous stroke's end was lost, and
+    //     it re-arms rather than being dropped. A DIFFERENT id is still ignored - that is a genuine
+    //     second finger, and one stroke owns the gesture;
+    //   - NOTHING IS EVER CAPTURED. A capture was what the stroke used to hold, and it bought
+    //     nothing this service does not already have: every element it can reach is a DESCENDANT of
+    //     the root it listens on, so the whole stroke trickles through here whether or not anyone
+    //     holds the pointer - a capture taken by a ScrollView or by UI Toolkit's own field dragger
+    //     included - and exclusivity is `StopPropagation`, which stops the event above every one of
+    //     them. What it cost is a swallowed touch: a capture surviving a stroke retargets the NEXT
+    //     PointerDown at the capturing element, so that press never reaches the button or the
+    //     viewport it landed on, and the propagation path is fixed by the time this sees it -
+    //     releasing the capture here cannot give the press back. The first tap after a stroke whose
+    //     end was lost was therefore eaten, which reads exactly like a stray deselect;
+    //   - THE DRAG IS ENDED BY Reset AND BY NOTHING ELSE, on all four paths out (up, cancel, a
+    //     rejected axis, a zone unregistered under a live stroke), so no target is left believing a
+    //     drag is still in progress.
 
     /// <summary> Turns finger strokes on value fields into drags, and taps into the input window. </summary>
     public class PointerScrubService : IInitializable, IDisposable, IFieldInputOpener
@@ -61,7 +90,11 @@ namespace BH.Services.Root.Services
         private ScrubGesture _gesture;
         private int _pointerId = PointerId.invalidPointerId;
         private IScrubTarget _scrub;
-        private VisualElement _captured;
+
+        // Whether the target was told a drag STARTED. A stroke can end on any of four paths and the
+        // value has to be told on every one of them, or it goes on refusing to follow whatever else
+        // writes to it - the time counter stops following the playhead, most visibly.
+        private bool _dragging;
         private IReadOnlyList<IFieldInputTarget> _row = Array.Empty<IFieldInputTarget>();
         private int _rowIndex;
 
@@ -94,6 +127,8 @@ namespace BH.Services.Root.Services
                 _root.UnregisterCallback<PointerCancelEvent>(OnPointerCancel, TrickleDown.TrickleDown);
             }
 
+            Reset();
+
             _zones.Clear();
             _root = null;
         }
@@ -116,6 +151,11 @@ namespace BH.Services.Root.Services
             if (zone == null) return;
 
             _zones.Remove(zone);
+
+            // A zone goes away when its screen does, and a stroke still live on it is a stroke whose
+            // target is about to be disposed. This service outlives every screen, so nothing else
+            // would ever clear it.
+            if (_gesture.Phase != ScrubPhase.Idle) Reset();
         }
 
         // A FIELD IS ALSO REACHED WITHOUT A PRESS, and that is the hole this closes. A screen that
@@ -149,7 +189,24 @@ namespace BH.Services.Root.Services
             // Fully qualified: UnityEngine has a PointerType enum of its own, and this is the
             // UI Toolkit one - a set of string constants, which is what `pointerType` holds.
             if (evt.pointerType == UnityEngine.UIElements.PointerType.mouse) return;
-            if (_gesture.Phase != ScrubPhase.Idle) return;
+
+            // SUPPRESSING THE COMPATIBILITY MOUSE EVENTS WOULD BUY NOTHING HERE, and it is written
+            // down because the shape of this file invites it. `FieldMouseDragger` is mouse-driven in
+            // name only on this Editor: reflected against 6000.6 it registers UpdateValueOnPointerDown
+            // /Move/Up plus a KeyDown, i.e. POINTER events, so a finger already reaches every
+            // FloatField and IntegerField label dragger directly and no compatibility event is
+            // involved in any of it. `EventBase.PreventDefault` is also obsolete as of this version.
+            // See TEXT_INPUT_HISTORY.md §9 for what the real overlap is and what it costs.
+
+            // A pointer cannot go down twice without coming up, so a press carrying the id of the
+            // stroke we believe is live is that stroke's lost end - drop it and arm this one. Any
+            // OTHER id is a second finger, and one stroke owns the gesture. See the header.
+            if (_gesture.Phase != ScrubPhase.Idle)
+            {
+                if (evt.pointerId != _pointerId) return;
+                Reset();
+            }
+
             if (evt.target is not VisualElement target) return;
 
             // The bar's own field is the one field on screen that IS edited in place.
@@ -161,21 +218,33 @@ namespace BH.Services.Root.Services
                 return;
             }
 
-            var scrub = ScrubTargets.Resolve(target);
+            var field = FieldInputRow.FindField(target);
+            if (field == null) return;
+
             var row = FieldInputRow.Collect(target, out var index);
+            if (row.Count == 0) return;
 
-            if (scrub == null && row.Count == 0) return;
-
-            // A text field has nothing to drag, so the press is the whole gesture: consumed here, so
-            // the field never takes focus and the system keyboard never opens behind the layout.
-            if (scrub == null)
+            // A FIELD THAT DRAGS ITSELF KEEPS ITS DRAG, and there is exactly one reason this service
+            // ever offered to drag one: `FieldMouseDragger` was believed to be mouse-only, so a
+            // finger was believed to reach none of them. It is pointer-driven on this Editor - see
+            // TEXT_INPUT_HISTORY.md §9 - so every FloatField and IntegerField was being dragged twice
+            // over, once by its own dragger and once from here.
+            //
+            // So the by-type scrub entry is gone entirely, and with it the walk that also swept in
+            // every slider (§9.1). What is left here is the half UI Toolkit does NOT provide: the tap
+            // that opens the input window. The gesture is armed with no target, which makes it a
+            // watcher - a stroke that commits to an axis is the field's own drag and is dropped, a
+            // stroke that never moves is a tap.
+            if (field is IValueField<float> or IValueField<int>)
             {
-                _window.Open(row, index);
-                evt.StopImmediatePropagation();
+                Begin(evt, null, row, index);
                 return;
             }
 
-            Begin(evt, scrub, row, index);
+            // A text field has nothing to drag, so the press is the whole gesture: consumed here, so
+            // the field never takes focus and the system keyboard never opens behind the layout.
+            _window.Open(row, index);
+            evt.StopImmediatePropagation();
         }
 
         private void Begin(PointerDownEvent evt, IScrubTarget scrub, IReadOnlyList<IFieldInputTarget> row, int index)
@@ -197,8 +266,11 @@ namespace BH.Services.Root.Services
 
             switch (phase)
             {
+                // No target means this stroke was only ever being watched for a tap, and it has just
+                // stopped being one - the field's own dragger has it from here.
                 case ScrubPhase.Scrubbing:
-                    Drag(evt);
+                    if (_scrub == null) Reset();
+                    else Drag(evt);
                     break;
 
                 // The stroke belongs to a ScrollView. Dropped whole, and never re-armed for the rest
@@ -211,10 +283,11 @@ namespace BH.Services.Root.Services
 
         private void Drag(PointerMoveEvent evt)
         {
-            if (_captured == null && evt.target is VisualElement element)
+            // NOTHING IS CAPTURED, and that is the whole of it - see the header for why the capture
+            // this used to take was worth less than it cost.
+            if (!_dragging)
             {
-                _captured = element;
-                _captured.CapturePointer(_pointerId);
+                _dragging = true;
                 _scrub.Start();
             }
 
@@ -233,9 +306,9 @@ namespace BH.Services.Root.Services
             var scrubbed = _gesture.IsScrubbing;
             var tap = _gesture.End();
 
+            // The drag is ended by Reset, on this path and on every other one alike.
             if (scrubbed)
             {
-                _scrub?.Stop();
                 evt.StopPropagation();
             }
             else if (tap && _row.Count > 0)
@@ -259,11 +332,12 @@ namespace BH.Services.Root.Services
 
         private void Reset()
         {
-            if (_captured != null)
+            // Ended only if it was ever begun - StopDragging on a field that never started one
+            // re-reads its text and writes the value back.
+            if (_dragging)
             {
-                if (_captured.HasPointerCapture(_pointerId)) _captured.ReleasePointer(_pointerId);
                 _scrub?.Stop();
-                _captured = null;
+                _dragging = false;
             }
 
             _gesture.Cancel();

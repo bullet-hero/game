@@ -10,6 +10,15 @@
     --color-transparent: rgba(0, 0, 0, 0);
     --color-background-blackout: rgba(0, 0, 0, 0.2);
 
+    /* THE SECOND DIM, for a modal the screen behind is INERT under rather than merely covered by.
+       The rung above is deliberately weak - a hint window is read against the panel it explains, so
+       what is behind it has to stay legible. A window that takes every press until it is answered
+       is the opposite case, and 0.2 over a dark editor reads as no dim at all: nothing tells the
+       author the screen stopped responding. Two modals already carried this exact value as an
+       inline literal (DangerousAction.uxml, LevelDeleteWindow.uxml) - the value was a rung before
+       it had a name, and those two are the obvious next callers. */
+    --color-background-modal: rgba(0, 0, 0, 0.4);
+
     /* THE GROUND FOR TEXT LAID OVER LIVE CONTENT, which is a different job from --color-background*
        and cannot be done by them. Those three are opaque plates for a panel that OWNS its area; a
        caption over the menu arena or over a level cover has to stay readable while still showing

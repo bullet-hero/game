@@ -24,6 +24,9 @@ Every scrub in this project is built on `FieldMouseDragger`, which listens to
 So in a runtime panel a finger never reached any of them. It is not a bug in any of the three; it is
 the class they all share being mouse-only by definition.
 
+> **This premise does not hold on 6000.6** — `FieldMouseDragger` takes pointer events there and only
+> the name still says mouse. Read §9 before acting on anything in this section.
+
 ## 2. The other half: typing a value in
 
 Three separate complaints, all on a phone:
@@ -69,6 +72,9 @@ fields that construct one themselves. Two consequences worth stating:
 - Desktop behaviour is unchanged by construction rather than by testing.
 - No value can receive one delta twice, which is what a second manipulator listening to both pointer
   and mouse events would have produced on a mouse.
+
+The second point holds for the MOUSE and for nothing else: on a phone the value does take the delta
+twice, because the dragger it was meant to stay clear of is itself pointer-driven here — §9.
 
 ## 5. The gesture: the axis decides, and a tie goes to the scroll
 
@@ -119,7 +125,156 @@ live value makes a long drag accelerate into nonsense.
   live in the input window, where there is room for them.
 - **No keyboard-height inset.** The top anchor removes the question rather than answering it.
 
-## 8. Open
+## 8. The bug the first version shipped with: one lost up-event latched the whole screen
+
+Reported as "any tap on the screen scrubs the level". It appeared only after the time counter had
+been touched once, and once it appeared nothing cleared it — the service is app-wide, so leaving the
+editor did not either.
+
+**The stroke state could be cleared by exactly one thing.** `PointerScrubService` held the gesture,
+the target, the pointer id and the captured element, and every one of them was released only by a
+`PointerUpEvent` or `PointerCancelEvent` reaching the panel root with a matching pointer id. Meanwhile
+`OnPointerDown` refused to arm anything for as long as the gesture was not `Idle`. So a stroke that
+ended any *other* way left the service armed forever, on whatever it had been dragging last:
+
+- `OnPointerMove` went on feeding `_scrub.Apply(delta)` for every move carrying that pointer id, and
+  a phone reuses the first finger's id for every later touch — so every touch on the screen moved
+  that value;
+- `OnPointerDown` could never re-arm, so no other field was reachable again either.
+
+With the time counter as the last target, that is the whole level being scrubbed by any touch.
+
+**Two rules make the state impossible to latch**, and neither is a retry:
+
+- **A pointer cannot go down twice without coming up.** A `PointerDownEvent` carrying the id of a
+  stroke believed to be live is therefore proof that the previous stroke's end was lost: it re-arms
+  instead of being dropped. A *different* id is still ignored — that is a genuine second finger, and
+  one stroke owns the gesture.
+- **Nothing is ever captured.** This one took a second pass to get right, and it is worth reading in
+  full below.
+
+Plus: the drag is ended by `Reset` on all four paths out rather than by each caller (tracked by
+`_dragging`), and `UnregisterZone` drops a stroke still live on the zone being torn down.
+
+### 8.1 The capture was the wrong tool, and the first tap paid for it
+
+The first pass kept the capture and only moved it to the panel root, so that a pooled row rebuilt by
+the scrub itself could not carry the stroke out of the root's propagation path. That fixed the latch —
+and left a visible remainder: **the first tap after a stroke whose end was lost was swallowed**, which
+on the editor screen reads as a stray deselect.
+
+The mechanism is in UI Toolkit's dispatch, not in this code. While a capture exists, a pointer event
+is dispatched to the **capturing element** — `PointerDownEvent` included — so the next press was
+targeted at the panel root instead of the button or the viewport under the finger. The stale-press
+rule then released the capture and re-armed correctly, but the propagation path of *that* event was
+already fixed: nothing can hand the press back to where it landed. So the latch was cleared by the
+tap it ate.
+
+The capture is gone entirely now, and the point is that it never bought anything here:
+
+- **Delivery** — every element this service can reach is a descendant of the root it listens on, so
+  the whole stroke trickles through it whether or not anyone holds the pointer. A capture taken by a
+  `ScrollView`, or by UI Toolkit's own field dragger (§9), changes the event's target but keeps the
+  root in the path, and trickle-down reaches the root first either way.
+- **Exclusivity** — that is `StopPropagation` in `Drag`, which stops the move above every descendant,
+  and the same call on the up, which is what keeps a scrub from ending in a click. Neither needs a
+  capture.
+
+What is genuinely given up is hearing `PointerCaptureOutEvent` when another manipulator takes over
+mid-stroke. It costs nothing that has been observed: a stroke that belongs to a `ScrollView` is
+rejected by the axis rule (§5) before a scrub ever starts, and a pinch begins on the timeline, which
+carries no scrubbable field.
+
+**Not unit-tested, and the reason is structural**: `_mobile` is read from
+`UnityEngine.Device.Application` at construction, so in an EditMode test `Initialize` returns before
+registering anything, and the service needs a real `PanelRenderer` tree plus the input window besides.
+`ScrubGesture` — the half that is pure — was already covered and did not change.
+
+## 9. `FieldMouseDragger` is mouse-driven in NAME ONLY, and §1's premise is wrong on 6000.6
+
+Reflected against the Editor's own `UnityEngine.UIElementsModule` on **6000.6.0f1**,
+`FieldMouseDragger<T>` registers `UpdateValueOnPointerDown` / `UpdateValueOnPointerMove` /
+`UpdateValueOnPointerUp` and a `KeyDown`, through one `EventCallbackGroup` named
+`OnDragElementPointerAndKeyDown`. There is no `MouseDownEvent` anywhere in it. Unity migrated the
+class to pointer events and kept the name.
+
+So the sentence this whole feature was designed around — "in a runtime panel a finger never reached
+any of them" (§1) — **was true of an older Unity and is not true here.** What follows from that:
+
+- **A finger already drags every `FloatField` and `IntegerField` label** natively, with no help. The
+  only fields that genuinely could not be dragged are the two the project draws with a `Label` and
+  therefore had to drive itself, and the typing half (§2, §3) is unaffected either way.
+- **`PointerScrubService` is a SECOND pointer-driven dragger on the same fields.** A press on a
+  field's label (the dragger's own drag zone) is now seen by both, so the value takes the delta
+  twice and two things compete for the pointer capture. It is invisible on the two `Label` fields,
+  which skip constructing a dragger on a phone, and on a field's input area, which is outside the
+  drag zone.
+- **Compatibility mouse events are a dead end.** They are still generated (`PointerEventBase` keeps
+  `GetPooledCompatibilityMouseEvent`), but nothing consumes them: not the dragger, and not this
+  project, which listens to no mouse event but `WheelEvent`. Suppressing them with
+  `PointerDownEvent.PreventDefault()` would therefore change nothing observable — and that method is
+  **obsolete** as of this version ("Use StopPropagation and/or FocusController.IgnoreEvent"). It was
+  tried and reverted; `OnPointerDown` carries a note so it is not tried again.
+
+### 9.1 The same interface swept in every slider, and one of them is the playhead
+
+Reported as "pressing the dragger anywhere but the text sends the playhead near the end". The dragger
+is the editor's global time scroller — `EditorScreen.uxml`'s `timeline-progress`, a `ui:Slider` with
+`high-value="1"` spanning the rest of the transport strip, whose value `EditorView` multiplies by the
+level's duration to get `PlayData.timeLevel`.
+
+**`BaseSlider<T>` implements `IValueField<T>`** (reflected: `Slider` → `IValueField<float>`,
+`SliderInt` → `IValueField<int>`), because that is what lets a `BaseField`'s label dragger drive one.
+`ScrubTargets.Resolve` matched on that interface, so every slider in the game was a scrub target. Two
+things made that harmful rather than merely redundant:
+
+- **A slider is already steered by a finger, completely.** Its `dragElement` and its track both take
+  pointer events (`SetSliderValueFromDrag`, `SetSliderValueFromClick`), so the press was handled
+  twice and nothing was gained by the second handler.
+- **`ApplyInputDeviceDelta` moves an ABSOLUTE amount per point of travel**, sized for a field with no
+  range, and its sensitivity is *floored* rather than scaled to the field. Against a 0..1 slider that
+  is roughly the whole range per centimetre of finger — the playhead crossing the level from a press
+  meant to nudge it.
+
+`ScrubTargets.Resolve` now returns `null` on a `BaseSlider<float>`/`BaseSlider<int>` before the
+interface match, so the press belongs to the slider alone. Nothing is given up on the typing side
+either: a slider is not a field `FieldInputRow` collects, so it never had an input-window tap.
+
+### 9.2 The fix was subtraction, and it took the by-type entry with it
+
+`ScrubTargets.Resolve` is **gone**. It was the "by type" half of §6, and once `FieldMouseDragger`
+turned out to be pointer-driven there was nothing left for it to do that UI Toolkit was not already
+doing — while the same walk was the thing sweeping in every slider (§9.1). `ScrubTargets` now offers
+`For<T>` alone, for the two readouts drawn with a `Label`, which hand themselves in by registration.
+Nothing is discovered any more.
+
+**The subtraction does not stand on its own**, and the naive version of it is worse than the bug: with
+no scrub target, a press on a `FloatField` fell into the branch written for text fields and opened the
+input window **on the press**, killing the drag entirely. So `OnPointerDown` gained the distinction
+the by-type entry used to blur — a field that drags itself is armed as a **watcher**:
+
+- the gesture is begun with a **null target**, so a stroke that commits to an axis is the field's own
+  drag and is simply dropped (`OnPointerMove` resets instead of dragging, and never calls
+  `StopPropagation`, so every move reaches the dragger);
+- a stroke that never moves is a tap, and opens the input window on the up exactly as before.
+
+A `TextField` still has the press consumed at down time — it has nothing to drag, and letting the
+press through is what would focus it and raise the keyboard behind the layout.
+
+**What is given up, stated plainly:**
+
+- **Drag feel.** Inspector fields now move on Unity's sensitivity curve rather than the `UIUtils`
+  one §6 describes. The two `Label` readouts keep theirs, `FrameLabelField` included — which is the
+  one that mattered, since its curve is framerate-derived (`FrameScrubMath`) rather than
+  value-derived.
+- **The axis rule, on those fields.** `FieldMouseDragger` has no notion of an axis, so a stroke that
+  starts on a numeric field's label and travels downwards drags the value instead of scrolling the
+  panel. That is not a regression — the dragger was already doing it underneath this service — but it
+  is now the only behaviour, and §5's reasoning says it is the expensive way to be wrong. Fixing it
+  needs the press blocked at down time, and that is exactly the press a `ScrollView` needs in order
+  to scroll at all, so it is not a change this service can make alone.
+
+## 10. Open
 
 - **The 8 px threshold is the one number here that was not derived.** It has to be tuned on a real
   device, against a real inspector, inside a real `ScrollView`.
