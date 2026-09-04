@@ -71,6 +71,7 @@ namespace BH.Services.GameEditor.Utils
         Duplicate,
         ContextMenu,
         BeatTap,
+        BeatWindow,
         SearchContent,
         SearchCommands,
     }

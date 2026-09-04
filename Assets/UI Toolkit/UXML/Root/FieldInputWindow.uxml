@@ -6,24 +6,24 @@
          half of the display. Anchoring the card to the top is what puts it above the keyboard
          without having to ask the OS how tall the keyboard is - a number Android reports late and
          sometimes wrongly.
+
+         ONE ROW, and that is the second half of the same decision. Three stacked rows made the bar
+         tall enough to reach the keyboard it exists to type over on a short phone, and everything
+         in it is a control a thumb hits by itself - the title is the only thing that is not, and it
+         shrinks first. The panel is ~2100 points wide in landscape (1920 reference, match 0.5), so
+         the row has room for all nine.
          Captions are written from FieldInputWindowView through ILocalizedText, not bound here. -->
     <ui:VisualElement name="field-input-view" class="safe-area-bleed bg-transparency" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
         <ui:VisualElement name="field-input-window" class="background bg1 field-input-window">
-            <ui:VisualElement name="field-input-header" class="field-input-header">
-                <ui:Button text="" name="field-input-prev" class="btn1 field-input-nav"/>
-                <ui:Label text="" name="field-input-title" class="text1 field-input-title"/>
-                <ui:Button text="" name="field-input-next" class="btn1 field-input-nav"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="field-input-row" class="field-input-row">
-                <ui:Button text="" name="field-input-sign" class="btn1 field-input-side"/>
-                <ui:Button text="" name="field-input-step-down" class="btn1 field-input-side"/>
-                <ui:TextField name="field-input-value" class="field1 field-input-value"/>
-                <ui:Button text="" name="field-input-step-up" class="btn1 field-input-side"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="field-input-buttons" class="field-input-buttons">
-                <ui:Button text="" name="field-input-cancel" class="btn1 field-input-action"/>
-                <ui:Button text="" name="field-input-done" class="btn1 field-input-action"/>
-            </ui:VisualElement>
+            <ui:Button text="" name="field-input-prev" class="btn1 field-input-nav"/>
+            <ui:Button text="" name="field-input-next" class="btn1 field-input-nav"/>
+            <ui:Label text="" name="field-input-title" class="text1 field-input-title"/>
+            <ui:Button text="" name="field-input-sign" class="btn1 field-input-side"/>
+            <ui:Button text="" name="field-input-step-down" class="btn1 field-input-side"/>
+            <ui:TextField name="field-input-value" class="field1 field-input-value"/>
+            <ui:Button text="" name="field-input-step-up" class="btn1 field-input-side"/>
+            <ui:Button text="" name="field-input-cancel" class="btn1 field-input-action"/>
+            <ui:Button text="" name="field-input-done" class="btn1 field-input-action"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

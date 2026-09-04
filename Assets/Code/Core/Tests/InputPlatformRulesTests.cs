@@ -124,6 +124,22 @@ namespace BH.Core.Tests
             }
         }
 
+        // NOBODY GETS TILT STEERING THEY DID NOT ASK FOR - the same statement BotDefaultsTests makes
+        // about bots, and for the same reason: a device that reports a direction every frame takes the
+        // lead on recency from one a player only sometimes touches, so "permitted but inactive" is the
+        // only honest default for it. See GetDefaultActive's own header for the three properties that
+        // compound into it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void DefaultActive_NeverActivatesTheGyro()
+        {
+            foreach (var kind in AllPlatforms)
+                Assert.IsFalse(InputPlatformRules.GetDefaultActive(kind, ControlDevice.DeviceGyro),
+                    $"{kind} steers by tilt without being asked");
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

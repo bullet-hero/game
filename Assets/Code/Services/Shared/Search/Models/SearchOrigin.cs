@@ -29,6 +29,9 @@ namespace BH.Services.Shared.Search.Models
 
         /// <summary> Something authored in the open level, living in its own Resources dictionaries. </summary>
         Level,
+
+        /// <summary> Something in this device's own library, not in the level yet - picking it imports it. </summary>
+        Library,
     }
 
     /// <summary> Which origins a query accepts. </summary>
@@ -39,8 +42,9 @@ namespace BH.Services.Shared.Search.Models
 
         Game = 1 << 0,
         Level = 1 << 1,
+        Library = 1 << 2,
 
-        All = Game | Level,
+        All = Game | Level | Library,
     }
 
     public static class SearchOriginExtensions
@@ -50,6 +54,7 @@ namespace BH.Services.Shared.Search.Models
         {
             SearchOrigin.Game => SearchOriginMask.Game,
             SearchOrigin.Level => SearchOriginMask.Level,
+            SearchOrigin.Library => SearchOriginMask.Library,
             _ => SearchOriginMask.None,
         };
 
@@ -62,6 +67,7 @@ namespace BH.Services.Shared.Search.Models
         {
             SearchOrigin.Game => "Game",
             SearchOrigin.Level => "Level",
+            SearchOrigin.Library => "Library",
             _ => null,
         };
     }

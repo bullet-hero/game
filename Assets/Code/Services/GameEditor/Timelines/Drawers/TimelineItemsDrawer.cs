@@ -43,11 +43,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private BaseTimelineView _view;
         private VisualElement _layer;
+        private TimelineItemsMesh _mesh;
         private TimelineElementPool<ItemElement> _pool;
         private NativeList<int> _queryResults;
 
         private readonly Dictionary<int, ItemElement> _active = new(); // Id -> living element
         private readonly HashSet<int> _visible = new();
+        private readonly HashSet<int> _needElement = new(); // subset of _visible drawn as elements
         private readonly List<int> _releaseBuffer = new();
 
         // ids currently marked as selected, independent of whether they're in _active right now —
@@ -56,6 +58,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private float _lastFrameWidth = -1f;   // touch width/height only on scale change
         private int _lastSourceVersion = -1;   // reread texts/sizes only on data version change
+
+        // Content-space X of the viewport's left edge, as of the last Draw. Kept so a gesture
+        // preview can re-resolve a sliding label (see TimelineItemGeometry.ResolveLabelOffsetPx)
+        // without asking the view for its scroller: a drag never scrolls - panning is its own
+        // gesture on the ScrollView - so the value cannot go stale while one is running.
+        private float _viewportLeftPx;
 
         private readonly Subject<int> _itemClicked = new();
         private readonly Subject<(float frame, int lane)> _emptyAreaClicked = new();
@@ -143,6 +151,20 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// every clip in the level at pointer rate. </summary>
         public Action GestureStarted { get; set; }
 
+        // See TimelineItemsMesh' header for the whole reason. This particular number is the
+        // narrowest clip that is still worth an element: it is Config's own default edgeHandlePx,
+        // i.e. exactly the width at which a clip stops having a body to grab between its two trim
+        // handles - below it there is no gesture left to lose, and no hover worth showing.
+
+        /// <summary> Narrowest clip drawn as a real VisualElement rather than in the mesh. </summary>
+        private const float MinElementWidthPx = 8f;
+
+        /// <summary> Narrowest clip that still gets a label. Not a Config field: how many pixels a
+        /// glyph needs is not a per-timeline decision, and a new field on that serialized struct
+        /// reads back as 0 out of every existing asset - i.e. as "always show", which is the
+        /// behaviour being fixed. </summary>
+        private const float MinLabelWidthPx = 24f;
+
         private const float DragThresholdPx = 4f;
         private int _dragPointerId = -1;
         private bool _dragging;
@@ -186,6 +208,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public void Initialize(BaseTimelineView view)
         {
             _view = view;
+
+            // Registration order is z-order: the mesh holds everything small, so it belongs UNDER
+            // the elements, which are what the author is looking at and grabbing.
+            _mesh = new TimelineItemsMesh();
+            view.CreateContentLayer("timeline-items-mesh-layer").Add(_mesh);
             _layer = view.CreateContentLayer("timeline-items-layer");
             _pool = new TimelineElementPool<ItemElement>(CreateElement, _config.warmupCount);
             _queryResults = new NativeList<int>(256, Allocator.Persistent);
@@ -213,6 +240,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
 
             var startPad = _view.StartPadFrames;
+            _viewportLeftPx = context.ViewportPosition.x;
 
             // 1) pixel viewport -> viewport in tree units (frames / lanes) - REAL frame space,
             // since the spatial tree is keyed by real frames and knows nothing about StartPadFrames.
@@ -233,23 +261,28 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             for (var i = 0; i < _queryResults.Length; i++)
                 _visible.Add(_queryResults[i]);
 
-            // 3) what left the viewport -> to pool
-            _releaseBuffer.Clear();
-            foreach (var kv in _active)
-                if (!_visible.Contains(kv.Key))
-                    _releaseBuffer.Add(kv.Key);
-            foreach (var id in _releaseBuffer)
-            {
-                _active[id].Container.SetCheckedPseudoState(false); // a hidden/pooled element shouldn't keep showing :checked
-                _pool.Release(_active[id]);
-                _active.Remove(id);
-            }
+            // 3) draw everything visible: small clips into the mesh, the rest as real elements
+            _needElement.Clear();
+            _mesh.BeginFrame();
 
-            // 4) rent missing + positioning of all visible
             foreach (var id in _visible)
             {
                 if (!_source.TryGetItem(id, out var item)) continue; // Id exists in index but no data — skip
 
+                var isPointItem = IsPoint(id);
+                var itemWidthPx = TimelineItemGeometry.ResolveWidthPx(item.Width, frameWidth,
+                    isPointItem ? PointWidthPx : 0f);
+                var itemLeftPx = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
+                    startPad, itemWidthPx);
+                var itemTopPx = (item.Lane - _view.MinLane) * laneHeight;
+
+                if (!NeedsElement(id, isPointItem, itemWidthPx))
+                {
+                    _mesh.AddQuad(itemLeftPx, itemTopPx, itemWidthPx, laneHeight, _source.GetItemTint(id));
+                    continue;
+                }
+
+                _needElement.Add(id);
                 var isNew = !_active.TryGetValue(id, out var element);
                 if (isNew)
                 {
@@ -263,19 +296,25 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 }
                 element.CurrentId = id; // kept in sync every Draw so the drag handlers below always know their current id
 
-                var widthPx = ResolveWidthPx(id, item, frameWidth);
-
                 // Position — every Draw, cheap (transform, layout not touched). +startPad shifts
                 // from real frame space into content-local pixel space (see BaseTimelineView.StartPadFrames).
-                element.style.translate = new Translate(
-                    TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth, startPad, widthPx),
-                    (item.Lane - _view.MinLane) * laneHeight);
+                element.style.translate = new Translate(itemLeftPx, itemTopPx);
+
+                ApplyLabelOffset(element, isPointItem, itemLeftPx, itemWidthPx);
+                var showsLabel = ApplyLabelVisibility(element, isPointItem, itemWidthPx);
+                if (showsLabel && (isNew || sourceChanged || element.TextStale))
+                {
+                    var text = _source.GetItemText(id);
+                    if (element.Text.text != text) // don't trigger text regeneration without actual change
+                        element.Text.text = text;
+                    element.TextStale = false;
+                }
 
                 // width/height/text INVALIDATE layout — we touch only when there is a reason:
                 // new rental, zoom or data version change (geometry/text/bindings mutation)
                 if (isNew || scaleChanged || sourceChanged)
                 {
-                    element.style.width = widthPx;
+                    element.style.width = itemWidthPx;
                     element.style.height = laneHeight;
                 }
                 if (isNew || sourceChanged)
@@ -289,10 +328,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                             element.Container.AddToClassList(itemClass);
                         element.AppliedClass = itemClass;
                     }
-
-                    var text = _source.GetItemText(id);
-                    if (element.Text.text != text) // don't trigger text regeneration without actual change
-                        element.Text.text = text;
 
                     if (element.Content != null)
                         _onItemContentRefresh?.Invoke(element.Content, id);
@@ -313,6 +348,86 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                             : new StyleColor(StyleKeyword.Null);
                 }
             }
+
+            _mesh.EndFrame();
+
+            // 4) whatever no longer needs an element of its own -> back to the pool. It runs AFTER
+            // the draw pass rather than before it, because "does this id need an element" is no
+            // longer answerable from the viewport query alone: a clip that merely got too small is
+            // still visible, and its element still has to be given up.
+            _releaseBuffer.Clear();
+            foreach (var kv in _active)
+                if (!_needElement.Contains(kv.Key))
+                    _releaseBuffer.Add(kv.Key);
+            foreach (var id in _releaseBuffer)
+            {
+                _active[id].Container.SetCheckedPseudoState(false); // a hidden/pooled element shouldn't keep showing :checked
+                _pool.Release(_active[id]);
+                _active.Remove(id);
+            }
+        }
+
+        // A clip that cannot be read, hovered or grabbed does not need an element of its own - the
+        // mesh layer draws it for nothing. Everything the author can actually act on keeps one, so
+        // :hover, :checked, the label and every gesture are exactly what they were.
+
+        /// <summary> Is this item drawn as a real VisualElement rather than into the mesh. </summary>
+        private bool NeedsElement(int id, bool isPoint, float widthPx)
+        {
+            // A point marker is an ICON (TimelinePoint.uxml's background-image), and the mesh draws
+            // flat rectangles - so a keyframe lane is untouched by any of this.
+            if (isPoint) return true;
+
+            // An audio clip's waveform is painted into a real element's Content slot.
+            if (_onItemContentRefresh != null) return true;
+
+            // A selected clip is always an element: that is what lets the mesh have no notion of
+            // selection at all, and what keeps a drag preview writing to something that exists.
+            return _selectedIds.Contains(id) || widthPx >= MinElementWidthPx;
+        }
+
+        // Only written when it actually moved: on an ordinary timeline nearly every clip fits on
+        // screen and therefore sits at offset 0 forever, and Draw runs on every scroll step over
+        // every visible clip - so the compare is what keeps a pan from touching hundreds of inline
+        // styles per frame to write the number they already hold. NaN on a freshly rented element
+        // (see ItemElement.LabelOffsetPx) makes the first write unconditional, since a pooled
+        // element carries the previous id's offset.
+
+        /// <summary> Slides a clip's label to the left edge of whatever is visible of that clip. </summary>
+        private void ApplyLabelOffset(ItemElement element, bool isPoint, float leftPx, float widthPx)
+        {
+            // A point is pinned to a handful of pixels and its template carries no label at all
+            // (TimelinePoint.uxml) - there is nothing to slide, and sliding it would only jitter
+            // the fallback label by the marker's own width as it crosses the left edge.
+            var offset = isPoint
+                ? 0f
+                : TimelineItemGeometry.ResolveLabelOffsetPx(leftPx, widthPx, _viewportLeftPx);
+            if (element.LabelOffsetPx.Equals(offset)) return;
+
+            element.LabelOffsetPx = offset;
+            element.Text.style.translate = new Translate(offset, 0f);
+        }
+
+        // A clip narrower than a few glyphs cannot show its name whatever the font, and the label
+        // is not merely unreadable there - it is the single most expensive thing on the element.
+        // Hiding it takes the text mesh, the shaping and (through TextStale) the per-item string
+        // build out of exactly the case that produces thousands of clips at once: an author zoomed
+        // out far enough to survey a whole level. `display` invalidates layout, so the flag is
+        // written only when it actually flips.
+
+        /// <summary> Shows a clip's label only where there is room for one. Returns whether it is
+        /// shown, i.e. whether writing text to it is worth anything. </summary>
+        private bool ApplyLabelVisibility(ItemElement element, bool isPoint, float widthPx)
+        {
+            var shows = !isPoint && widthPx >= MinLabelWidthPx;
+            if (element.LabelShown == shows) return shows;
+
+            element.LabelShown = shows;
+            element.Text.style.display = shows ? DisplayStyle.Flex : DisplayStyle.None;
+            // Its text went unwritten for as long as it was hidden - and an id it stood for in the
+            // meantime may have changed - so the next Draw has to write it whatever the diff says.
+            if (shows) element.TextStale = true;
+            return shows;
         }
 
         /// <summary>
@@ -327,6 +442,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             if (selected) _selectedIds.Add(id);
             else _selectedIds.Remove(id);
+
+            // Selection decides whether an item is drawn as an element at all (see NeedsElement),
+            // so it needs a redraw even when nothing is rented for it right now. MarkDirty collapses
+            // into one scheduled pass, so selecting a thousand items still costs one.
+            _view.MarkDirty();
 
             if (!_active.TryGetValue(id, out var element)) return;
             element.Container.SetCheckedPseudoState(selected);
@@ -405,10 +525,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         private float ResolveWidthPx(int id, in TimelineItem item, float frameWidth)
-        {
-            var isPoint = PointWidthPx > 0f && (IsPointItem == null || IsPointItem(id));
-            return TimelineItemGeometry.ResolveWidthPx(item.Width, frameWidth, isPoint ? PointWidthPx : 0f);
-        }
+            => TimelineItemGeometry.ResolveWidthPx(item.Width, frameWidth, IsPoint(id) ? PointWidthPx : 0f);
+
+        private bool IsPoint(int id) => PointWidthPx > 0f && (IsPointItem == null || IsPointItem(id));
 
         /// <summary>
         /// Converts a content-pixel position (BaseTimelineView.TimelineClickEvent.ContentPosition
@@ -518,10 +637,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 if (!_active.TryGetValue(id, out var activeElement)) continue;
                 if (!_source.TryGetItem(id, out var item)) continue;
 
+                var baseWidthPx = ResolveWidthPx(id, item, frameWidth);
                 var baseX = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
-                    _view.StartPadFrames, ResolveWidthPx(id, item, frameWidth));
+                    _view.StartPadFrames, baseWidthPx);
                 var baseY = (item.Lane - _view.MinLane) * laneHeight;
                 activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
+                ApplyLabelOffset(activeElement, IsPoint(id), baseX + deltaX, baseWidthPx);
             }
         }
 
@@ -574,9 +695,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
             else widthFrames = math.max(1f, widthFrames + deltaFrame);
 
-            element.style.translate = new Translate((startFrame + _view.StartPadFrames) * frameWidth,
-                (item.Lane - _view.MinLane) * (_config.laneHeight));
-            element.style.width = widthFrames * frameWidth;
+            var leftPx = (startFrame + _view.StartPadFrames) * frameWidth;
+            var widthPx = widthFrames * frameWidth;
+
+            element.style.translate = new Translate(leftPx, (item.Lane - _view.MinLane) * (_config.laneHeight));
+            element.style.width = widthPx;
+            ApplyLabelOffset(element, false, leftPx, widthPx);
         }
 
         // Slip moves nothing the timeline draws - the span stays exactly where it is by definition,
@@ -765,6 +889,18 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// </summary>
             public readonly VisualElement Content;
 
+            // NaN rather than 0 so a rented element always writes once: the pool hands back
+            // whatever id it last stood for, offset included.
+
+            /// <summary> Last offset applied to Text by TimelineItemsDrawer.ApplyLabelOffset. </summary>
+            public float LabelOffsetPx = float.NaN;
+
+            /// <summary> Is Text displayed right now (TimelineItemsDrawer.ApplyLabelVisibility). </summary>
+            public bool LabelShown = true;
+            /// <summary> Text holds nothing, or something another id left there, and must be
+            /// rewritten on the next Draw that displays it. </summary>
+            public bool TextStale = true;
+
             public ItemElement(VisualTreeAsset template)
             {
                 // "timeline-item" carries the :hover USS rule — applied here regardless of
@@ -781,7 +917,6 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                 usageHints = UsageHints.DynamicTransform;
                 style.position = new StyleEnum<Position>(Position.Absolute);
-                style.overflow = Overflow.Hidden; // text/content doesn't overflow clip bounds
 
                 if (template != null)
                 {
@@ -789,6 +924,30 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     Text = this.Q<Label>("timeline-item-label");
                     Container = this.Q<VisualElement>("timeline-item-container");
                     Content = this.Q<VisualElement>("timeline-item-content");
+                }
+
+                // CLIPPING IS THE EXPENSIVE PART OF DRAWING A CLIP, and which of the two elements
+                // carries it decides how expensive. UI Toolkit picks a clipping method per element:
+                // an axis-aligned rect clips in the shader (batched with everything around it), a
+                // ROUNDED one needs a stencil mask, which is a push and a pop around that element's
+                // own content and therefore breaks the batch. This element used to have both
+                // `overflow: hidden` AND `.timeline-item`'s border-radius, so every clip on screen
+                // was its own mask - which is what a level whose objects are collapsed onto a
+                // handful of layers and frames (an AfterBeat import's own shape) pays thousands of
+                // times over, in a paused editor with nothing moving.
+                //
+                // So the two jobs are split: this element CLIPS and is square, its inner container
+                // ROUNDS and clips nothing. They have identical bounds, so nothing looks different -
+                // `timeline-item-clipper` (TimelineStyle.uss) is what takes the radius and the
+                // background off this one, leaving the container's own to show through.
+                //
+                // A point marker (TimelinePoint.uxml) has neither a label nor a content slot, so
+                // NOTHING it holds can overflow and it takes no clip at all - it keeps the radius
+                // and the plate its icon is drawn on.
+                if (Text != null || Content != null)
+                {
+                    style.overflow = Overflow.Hidden;
+                    AddToClassList("timeline-item-clipper");
                 }
 
                 // Covers both "no template at all" AND "template doesn't have a

@@ -26,7 +26,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override string PickerTitleKey => "editor_search-title_effect";
         public override string ActionLabelKey => "editor_search-action_open";
         public override SearchCellLayout Layout => SearchCellLayout.List;
-        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game | SearchOriginMask.Level;
 
         public EffectSearchProvider(GameData gameData, GameResources gameResources,
             SearchNavigationService navigation)

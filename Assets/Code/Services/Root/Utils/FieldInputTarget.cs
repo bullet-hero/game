@@ -26,6 +26,16 @@ namespace BH.Services.Root.Utils
         /// <summary> True when the field commits on Done alone, false when it follows every keystroke. </summary>
         bool Delayed { get; }
 
+        // A passphrase is the only masked field in the game today, and the window would otherwise
+        // show it in clear text on a bar pinned to the top of the screen - which is strictly worse
+        // than the in-place editing it replaces. It is its OWN answer rather than a FieldInputKind
+        // member because masking is not a keyboard choice: a password takes the ordinary letter
+        // keyboard, and folding the two together would make "which layout" and "hide the glyphs"
+        // one decision that cannot be made independently.
+
+        /// <summary> Whether the field hides what is typed into it. </summary>
+        bool Masked { get; }
+
         /// <summary> The field's current value, as text. </summary>
         string Read();
 
@@ -71,6 +81,7 @@ namespace BH.Services.Root.Utils
             public string Title => TitleOf(_field);
             public FieldInputKind Kind => FieldInputKind.Text;
             public bool Delayed => _field.textEdition.isDelayed;
+            public bool Masked => _field.isPasswordField;
 
             public string Read() => _field.value ?? string.Empty;
 
@@ -90,6 +101,7 @@ namespace BH.Services.Root.Utils
             public string Title => TitleOf(_field);
             public FieldInputKind Kind => FieldInputKind.Decimal;
             public bool Delayed => _field.textEdition.isDelayed;
+            public bool Masked => false;
 
             public string Read() => _field.value.ToString(CultureInfo.InvariantCulture);
 
@@ -111,6 +123,7 @@ namespace BH.Services.Root.Utils
             public string Title => TitleOf(_field);
             public FieldInputKind Kind => FieldInputKind.Integer;
             public bool Delayed => _field.textEdition.isDelayed;
+            public bool Masked => false;
 
             public string Read() => _field.value.ToString(CultureInfo.InvariantCulture);
 
@@ -139,6 +152,7 @@ namespace BH.Services.Root.Utils
             public string Title { get; }
             public FieldInputKind Kind { get; }
             public bool Delayed => true;
+            public bool Masked => false;
 
             public string Read() => System.Convert.ToString(_field.value, CultureInfo.InvariantCulture);
 

@@ -75,6 +75,10 @@ namespace BH.Services.GameEditor.Timelines
         public readonly Config ConfigData;
 
         private TimelineSegmentTree _timelineTree;
+
+        // Reused rather than allocated per rebuild: on the level timeline this holds one entry per
+        // object in the level, and a rebuild runs after every applied operation.
+        private readonly List<TimelineItem> _rebuildBuffer = new();
         public readonly CompositeDisposable Disposables;
 
         /// <summary> The editor's shared context menu - this timeline fills it, it doesn't own it. </summary>
@@ -1170,6 +1174,7 @@ namespace BH.Services.GameEditor.Timelines
             _snapCandidates.Clear();
             if (!_toolMode.SnapEnabled) return;
             CollectSnapFrames(_snapCandidates);
+            TimelineSnapMath.Seal(_snapCandidates); // TrySnap binary-searches it - see that file's header
         }
 
         /// <summary> Snaps one frame against the candidates collected for the running gesture.
@@ -1629,17 +1634,26 @@ namespace BH.Services.GameEditor.Timelines
         public void QueryTimeline(in TimelineViewport viewport, NativeList<int> results)
             => _timelineTree.Query(viewport, results);
 
-        /// <summary>
-        /// === (new, real-data integration) === Clears the whole spatial index. Used when
-        /// swapping in a fresh set of real data (e.g. after undo/redo or a new level load)
-        /// via a full rebuild rather than a diff — see LevelTimelineView.RebuildFromLevelState.
-        /// Disposes and recreates the tree instead of relying on a bulk-clear API that may or
-        /// may not exist on TimelineSegmentTree — adjust to a direct .Clear() call if it does.
-        /// </summary>
+        /// <summary> Empties the spatial index, keeping the memory it already holds. </summary>
         public void ClearTimeline()
         {
-            _timelineTree.Dispose();
-            _timelineTree = new TimelineSegmentTree(Allocator.Persistent);
+            _timelineTree.Clear();
+            MarkDirty();
+        }
+
+        // A rebuild is what every timeline here does after every applied operation, and every one
+        // of them already holds its own `_items` dictionary of exactly what belongs in the index -
+        // so the index is REPLACED FROM IT in one pass rather than filled an item at a time. See
+        // TimelineSegmentTree.Build for why one sorted insert per item was the wrong shape.
+
+        /// <summary> Replaces the whole spatial index with these items. </summary>
+        protected void RebuildTimeline(ICollection<TimelineItem> items)
+        {
+            _rebuildBuffer.Clear();
+            if (_rebuildBuffer.Capacity < items.Count) _rebuildBuffer.Capacity = items.Count;
+            foreach (var item in items) _rebuildBuffer.Add(item);
+
+            _timelineTree.Build(_rebuildBuffer); // sorts the buffer in place
             MarkDirty();
         }
 

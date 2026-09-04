@@ -33,7 +33,7 @@ namespace BH.Services.Root.Services
     // never focused in place, so the system keyboard cannot cover the field being edited.
 
     /// <summary> Turns finger strokes on value fields into drags, and taps into the input window. </summary>
-    public class PointerScrubService : IInitializable, IDisposable
+    public class PointerScrubService : IInitializable, IDisposable, IFieldInputOpener
     {
         private readonly ScreenPanel _panel;
         private readonly FieldInputWindowView _window;
@@ -41,6 +41,16 @@ namespace BH.Services.Root.Services
         // Resolved once, from Device.Application rather than Application, so the Device Simulator is
         // honoured - the same word ControlService turns on for the same reason.
         private readonly bool _mobile = UnityEngine.Device.Application.isMobilePlatform;
+
+        // ONE ANSWER TO "IS THIS A FINGER-ONLY DEVICE", read by whoever also installs a
+        // FieldMouseDragger. That dragger is not inert on a phone the way it looks: UI Toolkit sends
+        // COMPATIBILITY MOUSE EVENTS for the primary touch, so it starts a drag and takes the mouse
+        // capture from a finger - and the moment this service captures the pointer for a scrub, the
+        // compatibility MouseUp that would have ended it is never sent. The dragger is then stuck
+        // holding the capture with `dragging` still true, so every later touch anywhere on screen is
+        // routed into it and moves that value. The editor's time label is where it was found: any
+        // touch plus a sideways move scrubbed the level, from a frame it had remembered.
+        public bool IsMobile => _mobile;
 
         // The two value fields that are drawn by a Label instead of a BaseField, and therefore cannot
         // be found in the tree by type. They register themselves; nothing else is expected to.
@@ -106,6 +116,31 @@ namespace BH.Services.Root.Services
             if (zone == null) return;
 
             _zones.Remove(zone);
+        }
+
+        // A FIELD IS ALSO REACHED WITHOUT A PRESS, and that is the hole this closes. A screen that
+        // opens ready to be typed into focuses its own field in code - the search palette does, since
+        // the author pressed a button that MEANS "start typing" - and a focused field on a phone is
+        // exactly what the input window exists to prevent: the system keyboard opens over the layout
+        // and the field is edited in place, under it.
+        //
+        // The caller keeps the Focus() call for the false branch rather than this method having a
+        // desktop half: on a desktop a field IS edited in place, and moving that decision in here
+        // would make one line read as if the two platforms shared a behaviour.
+
+        /// <summary>
+        /// Opens the input window on a field nothing pressed. False on desktop, where the caller
+        /// should focus the field itself, and for an element that is not an editable field.
+        /// </summary>
+        public bool TryOpenFor(VisualElement field)
+        {
+            if (!_mobile || field == null) return false;
+
+            var row = FieldInputRow.Collect(field, out var index);
+            if (row.Count == 0) return false;
+
+            _window.Open(row, index);
+            return true;
         }
 
         private void OnPointerDown(PointerDownEvent evt)

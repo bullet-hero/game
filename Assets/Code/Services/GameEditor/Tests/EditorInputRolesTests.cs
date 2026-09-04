@@ -342,6 +342,7 @@ namespace BH.Services.GameEditor.Tests
         [TestCase(EditorShortcut.Duplicate)]
         [TestCase(EditorShortcut.ContextMenu)]
         [TestCase(EditorShortcut.BeatTap)]
+        [TestCase(EditorShortcut.BeatWindow)]
         [TestCase(EditorShortcut.SearchContent)]
         [TestCase(EditorShortcut.SearchCommands)]
         [Author(Metadata.Author.Vertoker)]

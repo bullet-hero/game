@@ -9,6 +9,7 @@ using BH.Services.Root;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Levels;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
@@ -68,7 +69,8 @@ namespace BH.Services.Menu.Views
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, LevelProtectionService protection,
             LocalizationService localization, ILocalizedText text, OrientationService orientation,
             StatisticsService statistics, ContextMenuView contextMenu, LevelDeleteView levelDelete,
-            LevelDeleteService levelDeleteService, VisualElement root)
+            LevelDeleteService levelDeleteService, IFieldInputOpener fieldInput,
+            VisualElement root)
             : base(root)
         {
             _statistics = statistics;
@@ -77,7 +79,7 @@ namespace BH.Services.Menu.Views
             _deleteLevelRunner = new AsyncRunner<LevelMetaInfo>(DeleteLevel);
             _localization = localization;
             _protection = protection;
-            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"));
+            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"), fieldInput);
             _gameData = gameData;
             _keybindings = keybindings;
             _levelsCache = levelsCache;

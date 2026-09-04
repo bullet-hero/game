@@ -30,6 +30,7 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorSearchCommands = "editor.search_commands";
 
         public const string EditorBeatTap = "editor.beat_tap";
+        public const string EditorBeatWindow = "editor.beat_window";
 
         /// <summary>Held, not pressed - the "and this one too" modifier.</summary>
         public const string EditorMultiSelect = "editor.multi_select";

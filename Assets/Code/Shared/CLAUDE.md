@@ -118,7 +118,22 @@ here too but have moved to `Primitives/` (see below).
   sorted-by-`StartX` sub-list per lane inside a `NativeFlattenedList`. `Query(viewport, results)`
   does a lane-range scan + binary search per lane; the same `BinarySearchFirstGreater` is reused by
   both `Add` (insertion point) and `Query` (cutoff) to keep insert/search order-invariants in sync.
-  Backs both `LevelTimelineView`/`LocalTimelineView` in `Services.GameEditor`.
+  Backs every timeline in `Services.GameEditor`. Three things about it are decisions rather than
+  defaults, all of them about a level with thousands of items on a handful of lanes (an AfterBeat
+  import's own shape), which is where the naive version of each shows:
+  - **`Build(items)` is how a rebuild fills it**, not `Add` per item. One `List.Sort` by lane then
+    start, then each lane is filled in order into a sub-list allocated at exactly its final size —
+    no tail shift per insert, and no capacity growth (which shifts every lane after it as well).
+    The list is sorted IN PLACE, so it is expected to be the caller's own scratch buffer.
+  - **`Clear()` keeps the memory.** It replaced a `Dispose` + `new` in `BaseTimelineView
+    .ClearTimeline`, which threw the whole index away and allocated it again for a level of the
+    same size, after every applied operation.
+  - **`Query` starts its scan at `xMin - LaneMaxWidth[lane]`**, not at index 0 — it used to walk
+    every item in the lane starting left of the viewport, i.e. the whole lane once the author had
+    scrolled to the end of a long level. `LaneMaxWidth` is only ever RAISED (a removal leaves it
+    alone rather than recomputing), so it can over-estimate and widen a scan, never under-estimate
+    and miss. The lower bound is `BinarySearchFirstAtLeast`, deliberately not the strict twin: an
+    item starting exactly on the bound still ends on `xMin`, which counts as inside.
 - **`TimelineElementPool<T>`** (`VisualElement` pool) — UI Toolkit-specific pool where "release" is
   `display:none` and "rent" is `display:flex`, never actual `Add`/`Remove` from the hierarchy (those
   are expensive layout/style operations in UI Toolkit) — the element is added to its parent exactly

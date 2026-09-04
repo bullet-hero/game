@@ -33,11 +33,13 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   their own — consumed by Views.
 - **InspectorBeat/** — `InspectorBeatView`, a SIXTH right-panel tab root (`inspector-beat-tab`),
   bound to `BeatSelectionService` rather than to any keyframe routing: a beat segment is not a
-  keyframe, it has a span and sits on no track. Exactly one segment is shown even when several are
-  selected — every field but the name is unique to one segment, so a multi-edit would collapse them
-  onto each other (`InspectorKeyView`'s frame field makes the same call). It holds the SECOND tapper:
-  the same `BeatTapService` history the left panel fills, applied to re-phase the selected segment
-  (`Bpm` + `Offset` in one undo step) instead of creating a new one.
+  keyframe, it has a span and sits on no track. **It is a READOUT AND A DOOR, not an editor** — one
+  `BriefInfoView` line plus an *Open Beat window* button. It used to hold every field a segment has
+  and a SECOND tapper over the shared `BeatTapService` history, and all of that moved into the Beat
+  window (see `ViewsUnmanaged/BeatWindowView` below). Two things kept the tab from going with them:
+  `EventsTimelineView` opens it on a pick, and without a tab that click reads as having merely
+  highlighted the clip (its own comment says so); and `BriefInfoFormatter.ForBeat` carries
+  `GraphRule.BeatSegmentsOverlap`, otherwise reachable only by reading the Rules tab.
 - **Views/** — top-level `ViewParent`/`View` screens registered via `RegisterView` (managed —
   visibility lifecycle owned by `ViewManager`/parent `AddChild`). `EditorView` is the main HUD;
   `EditorSettingsView`/`LevelSettingsView` are full-screen overlays (level browser, level
@@ -49,10 +51,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   git log, newest first, one column per branch, with a click walking the level to that node; rows
   are hand-built and virtualized by a stock `ListView`, and `HistoryGraphCell` paints ONE row's lanes
   so nothing off screen is drawn and no single `Painter2D` mesh approaches the 65535-vertex cap
-  `AudioWaveformElement`'s header records), `BeatPanelView` (the left
-  panel's third tab: tap a tempo in, commit the taps as one segment, create/clear segments, and a
-  list that selects and focuses one — it lives here rather than in the inspector because tapping
-  happens while nothing is selected yet, and must not be trapped behind a modal), `ClipboardView` (the
+  `AudioWaveformElement`'s header records), `BeatWindowView` (the
+  **Beat window** — see its own section below; it replaced `BeatPanelView`, the left panel's second
+  tab, whose header argued a tapper could not be a modal at all), `ClipboardView` (the
   clipboard's serialized-exchange modal: one status line per timeline buffer, plus Clear /
   **Serialize Copy** (serialize every buffer into `GUIUtility.systemCopyBuffer`) / **Deserialize
   Paste** (read it back into the buffers — and **stop there**: nothing is written into the level.
@@ -271,7 +272,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   dictionaries by three interfaces, not "one of 10 leaves" — see the InspectorKey/ note below.
 - **Timelines/** — `BaseTimelineView` (pan/zoom/scroll/click/pinch framework + a
   `TimelineSegmentTree` spatial index, the per-tab `timeline-buttons` row, the `timeline-time`
-  playhead readout, and the tool/snapping plumbing — see "Timeline tools" below) plus **five**
+  playhead readout, and the tool/snapping plumbing — see "Timeline tools" below) plus **six**
   concrete users (not two): `LevelTimelineView`
   (one clip per object, lane = `Layer`), `LocalTimelineView` (one point per keyframe of the selected
   object, lane = `KeyTrack`), `AudioTimelineView` (`LevelTrack` clips, draws waveforms),
@@ -282,6 +283,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   template's own `Objects`, bounded by the template's own authored `Prefab.FrameDuration` rather than
   any specific placement's own `Span`, with no shared selection or live-preview tie to
   the rest of the editor - see that type's own header comment).
+  **`BeatTimelineView` is the sixth, and the only one outside the bottom panel's `TabView`** - it is
+  the Beat window's own strip (two lanes: the level's audio as read-only waveform clips, its beat
+  segments as editable ones). It works there because `BaseTimelineView` resolves every element it
+  needs through `Root.Q`, i.e. inside its own subtree, and decides whether to draw from
+  `IsDisplayedInHierarchy` plus a parent-chain retry rather than from any tab's selected state -
+  which is exactly what a modal needs, a closed window being a hidden subtree. It carries **no**
+  `timeline-beat-snap` button: this strip's subject IS the beat grid, so snapping a segment to it
+  would be snapping it to itself.
 - **Timelines/Drawers/** — `ITimelineDrawer` implementations (grid lines, frame labels, lane
   labels, clip/point items, the playhead arrow, the level's markers), each independently
   pooled/virtualized. `MarkersDrawer` is the second one owning **two** layers (a line in the content
@@ -979,15 +988,30 @@ Four filter axes, and they are four because they answer four different questions
   `ObjectSearchProvider` and `AudioTrackSearchProvider` answer it; everything else leaves it `None`,
   and a NARROWED mask drops a `None` - outside the question, not the zeroth answer to it, the same
   rule `SpanFilter` applies to an entry with no span.
-- **`SearchOrigin`** - whose resource it is, `Game` or `Level`, two-state per chip like the kinds
-  (both on, narrow by switching one off; switching the last off turns both back on). Set by the
-  eight resource providers alone; a narrowed mask drops a `None` entry, the same rule as above. The
-  chips **and the badge** are offered only where `ISearchProvider.OfferedOrigins` holds both tiers -
-  `SearchFilterBar` hides a group of fewer than two chips, and `BaseSearchProvider.OriginBadge`
-  blanks the badge under the same condition, so "Level" never appears on every row of a domain that
-  has nothing else. A one-tier domain declares its real tier (`Prefab`/`Texture` → `Level`, `Ease` →
-  `Game`) rather than `None`: the day the game ships a texture of its own, that one line is the whole
-  change. Neither palette offers it - neither searches a resource.
+- **`SearchOrigin`** - whose resource it is: `Game`, `Level` or `Library`, two-state per chip like
+  the kinds (all on, narrow by switching one off; switching the last off turns them all back on).
+  Set by the eight resource providers alone; a narrowed mask drops a `None` entry, the same rule as
+  above. The chips **and the badge** are offered only where `ISearchProvider.OfferedOrigins` holds
+  MORE THAN ONE tier - `SearchFilterBar` hides a group of fewer than two chips, and
+  `BaseSearchProvider.OriginBadge` blanks the badge under the same condition, so "Level" never
+  appears on every row of a domain that has nothing else. That test counts BITS rather than
+  comparing against `SearchOriginMask.All`, which is the one thing the third tier broke: a domain
+  offering two of three tiers is exactly the prefab case. **A provider therefore names its tiers
+  explicitly** (`Game | Level`) - the five that used to declare `All` would otherwise have started
+  offering a Library chip that empties their list. A one-tier domain declares its real tier
+  (`Texture` → `Level`, `Ease` → `Game`) rather than `None`: the day the game ships a texture of its
+  own, that one line is the whole change. Neither palette offers it - neither searches a resource.
+- **`Library` is the one tier whose entries are not in the level, and picking one IMPORTS it.**
+  Only `SearchDomain.Prefab` offers it today (`PrefabSearchProvider` + `Services.Root`'s
+  `PrefabLibraryService`, read once per session through `EnsureFetched` and re-read when
+  `EditorSearchInvalidator` sees `EntriesUpdated`); the tier merge itself is
+  `Utils/PrefabSearchEntries`, kept out of the provider so it is testable with no disk behind it,
+  and an id present in both tiers yields ONE row, the level's. **A caller that offers this domain
+  must stage the import in the same undo step as its own edit** - `LevelPrefabsService
+  .TryStageFromLibrary` puts an `OpLevelAddPrefabResource` into an open `GroupBuilder` - or it
+  writes a `PrefabId` the level cannot resolve. The two callers are `InspectorPrefabView
+  .OnPrefabPicked` and `EditorView.PlacePrefab`; the other three device libraries (shapes, themes,
+  effects) still go through their own `*LibraryBrowserView` modal and offer no Library tier yet.
 - **`SearchTag`** - what state it is in, three-state per chip (off / require / exclude). `InFrame`
   and `Disabled` are resolved per query rather than indexed (`ISearchLiveTagSource`) - baking
   "is it in the frame being simulated" would invalidate the index on every tick of playback. Four
@@ -1121,8 +1145,10 @@ supports.
   `TimelineBeatMath`, the beat twin of `TimelineMarkerMath`), feeds `BeatGridDrawer`, and contributes
   the snap candidates — so what is DRAWN and what a drag CATCHES come out of one collection instead
   of two that have to be kept in agreement. The grid stays visible while the toggle is off; only the
-  pull goes away. The button is absent from the Prefab tab alone: a template's timeline is its own
-  time, unrelated to the level's music.
+  pull goes away. **Two surfaces carry no such button, for opposite reasons**: the Prefab tab,
+  because a template's timeline is its own time and unrelated to the level's music; and the Beat
+  window's strip, because its whole subject IS the beat grid, so snapping a segment to it would
+  be snapping it to itself. The toggle stays session state either way - only the button is absent.
 - **What each gesture commits**: an edge drag → the existing `OpLevelObjectSpan`/
   `OpLevelAudioTrackSpan`/`OpLevelBeatSpan` (so a drag and a typed number in the inspector are one
   edit); a slip → `OpLevelObjectSlip` (new), `OpLevelAudioTrackOffsetTime`, or — on a beat segment —
@@ -1136,6 +1162,125 @@ supports.
   `TimeArrowDrawer.CurrentFrameChanged`.** That channel is the user-edit one and stays silent for
   `SetFrameWithoutNotify`, which is the playback path — subscribing to it would freeze the number
   exactly while the level runs. `PrefabTimelineView` has no arrow at all and shows an em dash.
+
+## The Beat window (`ViewsUnmanaged/BeatWindowView` + `Timelines/BeatTimelineView`)
+
+The level's tempo map, authored in one place. `docs/issues/BEAT_HISTORY.md` is the design record;
+what follows is the shape that shipped.
+
+- **It replaced FOUR surfaces that never showed the whole of it**: a tapper and a segment list in
+  the left panel (`BeatPanelView`, deleted), the segment's fields plus a SECOND tapper in the right
+  inspector, the Beat lane on the Events timeline, and the snap toggles. The two tappers drew on
+  ONE shared `BeatTapService` history and were never on screen together, so which of them a given
+  moment allowed — and that they were the same taps at all — was discoverable from nowhere.
+- **FULL SCREEN, and that is what LIFTS a recorded constraint rather than ignoring it.** The left
+  panel's header argued a tapper could not be a modal: tapping means watching the playhead with
+  nothing selected, and the result must not be hidden behind a window that has to be dismissed
+  before it can be looked at. All of it is INSIDE the window now — the strip, the playhead, the
+  waveform, the grid, the segments and a live readout of the take in progress — so there is nothing
+  left behind it to look at.
+- **The level keeps playing while it is open**, and that is a requirement rather than a leniency:
+  taps taken on a stopped clock all land on one frame and describe no tempo at all
+  (`BeatTapMath.TryFit` returns false). The picture is covered, the sound is not, and rhythm work
+  needs the second one. The window carries its own transport for the same reason `GeneratorsView`
+  needs none — without one the author could start a pass and never stop or rewind it without
+  closing the thing they came for.
+- **ONE tapper, BOTH destinations, side by side** — *Create from taps* and *Apply to selected* —
+  with `Utils/BeatCommitPolicy` deciding which are live. Pure, so the rule the whole
+  "self-explanatory" claim rests on is testable without a level, a panel or a tap
+  (`Tests/BeatCommitPolicyTests`).
+- **The take is previewed BEFORE it is committed** (`Timelines/Utils/BeatTapPreviewSource`): a
+  readout of tempo, phase and mean error, plus a ghost grid on the strip. All four numbers were
+  already in `BeatTapFit` and none were ever shown, so the only way to learn what a take was worth
+  was to commit it, look, undo and tap again. The ghost is a SECOND `ITimelineBeatSource` rather
+  than a mode of `TimelineBeatBinding`, and that split is the point: the binding also answers what
+  a drag SNAPS to, and a provisional grid must never become a snap candidate. Its lines come from
+  `TimelineBeatMath` over a one-element segment list, so "the ghost is exactly what you will get"
+  is structural rather than a claim (`Tests/BeatTapPreviewSourceTests`).
+- **`T` fires only while the window is open** (`BeatTapService.IsCapturing`, set on show/hide). The
+  flag lives in the service rather than the subscription moving into the view, because the
+  focused-text-field guard needs the panel root and splitting the two would restate it in a view.
+- **The Events lane STAYS, and both surfaces drive the same `OpLevelBeat*` operations** — so an edit
+  made on either is one entry in history and the other is simply a different view of it. Nudging a
+  clip while looking at the camera keys it lines up with is what that lane is for. **No new
+  operation was added for any of this.**
+- **Entry points**: the `open-beat` toolbar button (a fourth row in the right-anchored group), the
+  `Open Beat Grid` command, and `shift+t` (`ShortcutId.EditorBeatWindow`, beside `t`'s tap). Before
+  this the feature had NO command-palette entry at all — `t` was the only way in that was not a tab.
+- **Read-only** (the history walk) drops the commit buttons through the same policy and greys the
+  field block; `LevelEditor.IsLocked` refuses the operations either way, but a field that accepts a
+  number and silently drops it is worse than one that will not take it.
+- **It sits OUTSIDE `#container`, and that costs it every rung until it is asked for.** The modals
+  are declared as siblings of `#container` so they draw over it, and `EditorStyle.uss` scopes
+  `.editor-tool`, `.editor-tool-row`, `.brief-status`, `.timeline-ruler-row`, the 58px strip rung
+  and the transport scrubber's height to `#container` — so the window's play button, its strip's
+  five tool buttons, its ruler row and its brief line all came up unsized, and its scrubber kept the
+  shared 60px slider minimum and swallowed the whole transport band. `#beat-view` is listed beside
+  `#container` on those rules for that reason; restating the numbers would be the literal Rule 6
+  forbids. **This is the same trap the close-cross note in that sheet records**, and it is the first
+  thing to check when anything in a new editor modal comes out the wrong size.
+- The strip's floor is ADDED UP rather than guessed — its own `#timeline-buttons` row (58) plus the
+  ruler (62) plus two lanes at `AudioLaneHeight` (64) plus the horizontal scroller. Under that it
+  clips a lane and grows a vertical scrollbar over two rows.
+- **Its layout is the one part of the window authored in `EditorStyle.uss` rather than inline**, and
+  only the five properties that flip are: an inline `style=` beats every USS rule, so a property a
+  `.portrait` block has to override cannot live on the element. In portrait the two columns become
+  two bands and all three button pairs stack — *Create from taps* beside *Apply to selected* clips
+  both at any width worth opening the window at, and a button whose label is cut cannot be told
+  from a disabled one. **Nobody sees that on a phone**: the editor scope is locked horizontal, so
+  what reaches those rules is a desktop window dragged narrower than it is tall.
+- `Timelines/Utils/AudioWaveformPainter` was lifted out of `AudioTimelineView` when the strip grew
+  an audio lane: two timelines now draw the same waveform for the same track, and that mapping is
+  the inverse of `BuildAudioJob`'s — a hand-copied second version would be a second thing to keep
+  in step with playback.
+
+## Drawing a lot of clips (`TimelineItemsMesh` + `TimelineItemsDrawer.NeedsElement`)
+
+A `VisualElement` per clip is a cost that grows with the LEVEL, and it is paid in a paused editor
+with nothing moving: style resolution, a layout entry, a clipping context and a draw range, per
+clip, per frame. A level whose objects are collapsed onto a handful of layers and frames — an
+AfterBeat import's own shape — puts thousands of them on screen at once, which is where that stops
+being affordable. **Two draw paths therefore share one drawer.**
+
+- **`NeedsElement` is the whole rule**, and it is written as four reasons rather than one number: a
+  POINT marker is an icon and the mesh draws flat rectangles; an AUDIO clip's waveform lives in a
+  real element's `Content` slot; a SELECTED clip is always an element (which is what lets the mesh
+  have no notion of selection at all, and keeps a drag preview writing to something that exists);
+  and everything else needs an element only from `MinElementWidthPx` (8px) up — the width at which
+  a clip stops having a body to grab between its two trim handles.
+- **`TimelineItemsMesh` draws the rest as one mesh**, `MeshGenerationContext.Allocate` in batches of
+  16 000 quads (the 65535-vertex cap `AudioWaveformElement`'s header already records). It gives up
+  rounded corners, borders, `:hover`, `:checked` and the label — none of which mean anything at three
+  pixels wide. Its fill is a custom USS property (`--item-fill`) rather than a literal, which is why
+  `EditorScreen.uxml` references `TimelineStyle.uss` as well as the two item templates do: the
+  element is built in code, so a sheet reaching it only through `CloneTree` would never apply.
+- **Hit testing did not change and did not have to** — it was always a point query against the
+  segment tree, never an element pick. So a mesh-drawn clip is still clickable, and clicking it
+  selects it, at which point the next `Draw` gives it a real element with its selection border. That
+  is also why `SetItemSelected` now marks the view dirty: selection decides which path an item takes.
+- **The release pass moved AFTER the draw pass** for the same reason: "does this id need an element"
+  is no longer answerable from the viewport query alone — a clip that merely got too small is still
+  visible and still has to give its element up.
+- **A label is a third threshold** (`MinLabelWidthPx`, 24px): under it the `Label` is
+  `display: none`, which takes the text mesh, the shaping AND the per-item string build
+  (`ITimelineItemsSource.GetItemText` allocates one) out of the case that produces thousands of clips
+  at once. `ItemElement.TextStale` is what makes a label that was hidden write its text again.
+- **A clip clips, its container rounds** — see `ItemElement`'s constructor. UI Toolkit clips a square
+  element in the shader and a ROUNDED one with a stencil mask; the two used to be the same element,
+  so every clip on screen was its own mask and broke the batch. `.timeline-item-clipper` takes the
+  radius and the plate off the clipping element; the container carries both at identical bounds.
+- **Snap candidates are COLLECTED then SEALED**, not inserted in order (`TimelineSnapMath`) — the
+  sorted insert was quadratic in the object count and was paid at the start of every drag.
+- **A rebuild REPLACES the spatial index in one call**, `BaseTimelineView.RebuildTimeline(items)`,
+  and every one of the five timelines hands it its own `_items` dictionary — which is what that
+  dictionary always held. It replaced `ClearTimeline()` (a `Dispose` + `new` of the whole native
+  index) plus one `AddTimelineItem` per item (a sorted insert, so a tail shift each, plus a shift of
+  every lane after one that outgrew its capacity). See `Shared`'s CLAUDE.md on `TimelineSegmentTree`
+  for `Build`/`Clear`/`LaneMaxWidth`. `AddTimelineItem`/`RemoveTimelineItem` stay for the one
+  incremental caller (`LevelTimelineView.UpdateTestItem`).
+- **Anything allocated per rebuild is a field instead**, since a rebuild runs after every applied
+  operation: `BaseTimelineView._rebuildBuffer` and `LevelTimelineView._spanResolveCache` both used
+  to be `new`'d with one entry per object in the level, per edit.
 
 ## What a ruler counts in (`TimelineTimeFormat`)
 
@@ -1640,6 +1785,22 @@ adding a generator means adding a class in the SDK and nothing at all here.
   Its `generators-view` element is declared in `EditorScreen.uxml` **before** every
   `*-selector-view`/`*-editor-view`: sibling order is draw order, and this is the one modal whose own
   form opens those pickers, so declared last it renders on top of whatever it just opened.
+  **It is FULL SCREEN**, like Level Settings and Editor Settings, rather than the inset card every
+  other modal here is — it holds a list, a form of a dozen fields and the context block at once, and
+  the card gave the form a third of the height. It still has no `.uxml` of its own; the whole screen
+  is that one element. Two consequences: the backdrop is fully covered, so `SubscribeBackdropClose`
+  is unreachable and Cancel/`close` are the ways out; and the safe-area margin is what keeps the
+  window off the physical edge, which is what still makes its rounded corners read.
+  **The context block is a `Foldout`** (`generators-context-foldout`) — seven controls that belong
+  to no generator, set once per run, and open they take the height the form needs. Its own `value`
+  is the whole memory: the markup is built with the screen, so a collapsed block survives Open/Hide
+  with no field on the view. **Its labels are cut with an ellipsis rather than wrapped**
+  (`EditorStyle.uss`' `#generators-view` block, which also carries the row margins the wrapping grid
+  needs and the exception that keeps the generator LIST wrapping) — a two-line caption in a
+  two-column grid makes its own row twice as tall as the one beside it. Each of those controls binds
+  its caption to its `tooltip` off the same table entry, so what is cut is one hover away.
+  The list's two section headers are `editor_generators_content`/`_modifiers`, resolved through
+  `_loc` like everything else here — they were English literals over translated rows.
 - `ViewsUnmanaged/EditorCreateLevelView.cs` — the same treatment for `Level` generators: preset
   buttons come from `GeneratorRegistry.OfKind(GeneratorKind.Level)`, parameters from the same
   auto-form. The two file-format dropdowns stay hand-written (they describe how the level is
@@ -1806,6 +1967,17 @@ on `BriefInfoFormatter` itself.
   `KeyTrackModificationPaths`), and revert through `OpLevelObjectRemoveModifications`/
   `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
   operation's own `ModificationPath` — never by UI code writing `placement.Modifications` directly.
+- **Placing a prefab and adding one are two different gestures, and both exist.** `Add Prefab`
+  (toolbar `+`, the timeline's own add menu, `cmd_editor_add-prefab`) creates an EMPTY placement and
+  leaves the template to the Inspector. `Place Prefab…` (`cmd_editor_place-prefab`, and the
+  viewport context menu's own row, which REPLACED `Create Prefab Here`) asks for the template first
+  and creates the placement already pointing at it - which is what a device-library prefab needs,
+  since its template is not in the level until the pick imports it. Picking **None** in that picker
+  produces exactly what Add Prefab produces, which is why replacing the viewport row lost nothing.
+  It is ONE undo step covering up to three writes (the resource, the placement, the materialized
+  subtree), and that is only possible because the seed lives on `OpLevelCreatePrefabObject` itself:
+  a placement's `ObjectId` is minted inside its own `Redo`, so `OpLevelObjectPrefabId` cannot be
+  `Init`ed for it beforehand and no `GroupBuilder` can compose the two.
 - **Creating an object is ONE toolbar button, not six.** `add-shape`/`add-effect`/`add-text`/
   `add-rect`/`add-prefab`/`add-audio` were six copies of the same Plus icon with a different corner
   glyph — six slots spent saying "create" once, plus a legend to learn. `add-object` opens the shared

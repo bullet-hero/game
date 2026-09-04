@@ -41,7 +41,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Theme;
         public override string PickerTitleKey => "editor_search-title_theme";
         public override string ActionLabelKey => "editor_search-action_open";
-        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game | SearchOriginMask.Level;
 
         public ThemeSearchProvider(GameData gameData, GameResources gameResources,
             SearchNavigationService navigation)

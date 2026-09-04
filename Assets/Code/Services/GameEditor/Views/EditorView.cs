@@ -33,6 +33,7 @@ using BH.Services.Shared.Controls;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using BH.Shared.Utils;
@@ -80,6 +81,8 @@ namespace BH.Services.GameEditor.Views
         private readonly LevelDirtyService _dirty;
         private readonly SelectionSummaryService _selectionSummary;
         private readonly PingSelectionService _pingSelection;
+        private readonly SearchPickerView _searchPicker;
+        private readonly LevelPrefabsService _prefabs;
         private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
         private readonly List<ContextMenuItem> _addMenuItems = new(8);
 
@@ -116,6 +119,7 @@ namespace BH.Services.GameEditor.Views
 
         private readonly Button _addObject;
         private readonly Button _openGenerators;
+        private readonly Button _openBeat;
         private readonly Button _prefabModeStatus;
         private readonly Button _multiSelectStatus;
 
@@ -160,6 +164,7 @@ namespace BH.Services.GameEditor.Views
         private readonly GridModeService _gridMode;
         private readonly ColliderViewModeService _colliderViewMode;
         private readonly GeneratorsView _generatorsView;
+        private readonly BeatWindowView _beatWindowView;
         private readonly LogView _logView;
 
         private readonly CompositeDisposable _disposables;
@@ -179,7 +184,8 @@ namespace BH.Services.GameEditor.Views
             PrefabTimelineView prefabTimelineView,
             InspectorView inspectorView, InspectorKeyView inspectorKeyView, InspectorEffectView inspectorEffectView,
             InspectorAudioView inspectorAudioView, InspectorPrefabModeView inspectorPrefabModeView,
-            InspectorBeatView inspectorBeatView, BeatPanelView beatPanelView,
+            InspectorBeatView inspectorBeatView,
+            BeatTimelineView beatTimelineView, BeatWindowView beatWindowView,
             SearchPickerView searchPickerView, ThemeRefSelectorView themeRefSelectorView,
             StringLocalizedEditorView stringLocalizedEditorView,
             CurveEditorView curveEditorView, GradientEditorView gradientEditorView,
@@ -192,6 +198,7 @@ namespace BH.Services.GameEditor.Views
             EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
             EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
             PrefabModeService prefabModeService, ControlService controls,
+            LevelPrefabsService prefabs,
             AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
             ClipboardService clipboard, ClipboardView clipboardView,
             ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
@@ -214,6 +221,8 @@ namespace BH.Services.GameEditor.Views
             _contextMenuView = contextMenuView;
             _selectionSummary = selectionSummary;
             _pingSelection = pingSelection;
+            _searchPicker = searchPickerView;
+            _prefabs = prefabs;
             _readOnly = readOnly;
             _controls = controls;
             _gameData = gameData;
@@ -241,6 +250,7 @@ namespace BH.Services.GameEditor.Views
             _gridMode = gridMode;
             _colliderViewMode = colliderViewMode;
             _generatorsView = generatorsView;
+            _beatWindowView = beatWindowView;
             _logView = logView;
 
             _settingsLevel = root.Q<Button>("level-settings");
@@ -273,6 +283,7 @@ namespace BH.Services.GameEditor.Views
 
             _addObject = root.Q<Button>("add-object");
             _openGenerators = root.Q<Button>("open-generators");
+            _openBeat = root.Q<Button>("open-beat");
             _consoleOpen = root.Q<Button>("console-open");
             _prefabModeStatus = root.Q<Button>("prefab-mode-status");
             _multiSelectStatus = root.Q<Button>("multi-select-status");
@@ -328,7 +339,11 @@ namespace BH.Services.GameEditor.Views
             AddChild(inspectorAudioView);
             AddChild(inspectorPrefabModeView);
             AddChild(inspectorBeatView);
-            AddChild(beatPanelView);
+            // The strip is a timeline like the five above; the window is a modal like the ones
+            // below. Both are AddChild-ed here, and nothing else may - an unmanaged view adopted
+            // twice runs InitializeImpl twice and registers every callback twice with it.
+            AddChild(beatTimelineView);
+            AddChild(beatWindowView);
 
             AddChild(searchPickerView);
             AddChild(themeRefSelectorView);
@@ -387,6 +402,7 @@ namespace BH.Services.GameEditor.Views
 
             _addObject.SubscribeCallback<ClickEvent>(OnAddObject).AddTo(_disposables);
             _openGenerators.SubscribeCallback<ClickEvent>(OnOpenGenerators).AddTo(_disposables);
+            _openBeat.SubscribeCallback<ClickEvent>(OnOpenBeat).AddTo(_disposables);
             _consoleOpen.SubscribeCallback<ClickEvent>(OnConsoleOpenClicked).AddTo(_disposables);
 
             RegisterCommands();
@@ -499,6 +515,8 @@ namespace BH.Services.GameEditor.Views
             _keybindings.On(ShortcutId.EditorSearchContent).Subscribe(_ => OnSearchContentPerformed())
                 .AddTo(_disposables);
             _keybindings.On(ShortcutId.EditorSearchCommands).Subscribe(_ => OnSearchCommandsPerformed())
+                .AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorBeatWindow).Subscribe(_ => OnBeatWindowPerformed())
                 .AddTo(_disposables);
 
             // Undo, Redo and Save had no binding at all until the shortcut catalog existed - the
@@ -734,6 +752,14 @@ namespace BH.Services.GameEditor.Views
             _searchPaletteView.Open(SearchPaletteMode.Commands);
         }
 
+        private void OnBeatWindowPerformed()
+        {
+            if (!EditorInputRoles.ResolveShortcut(EditorShortcut.BeatWindow,
+                    UIFocusUtils.IsEditingText(Root))) return;
+
+            _beatWindowView.Open();
+        }
+
         // Every argument-free action this screen offers, described once. The toolbar keeps its own
         // wiring - a button is a button - but the palette and the context menus read from here, so an
         // action's NAME, its availability and the key that runs it are stated in one place instead of
@@ -783,11 +809,16 @@ namespace BH.Services.GameEditor.Views
                 EditorCommandIds.Category.Create);
             _commands.Register(EditorCommandIds.AddPrefab, "Add Prefab", () => OnAddPrefab(null),
                 EditorCommandIds.Category.Create);
+            _commands.Register(EditorCommandIds.PlacePrefab, "Place Prefab…", () => PlacePrefab(null),
+                EditorCommandIds.Category.Create);
             _commands.Register(EditorCommandIds.AddAudio, "Add Audio Track", () => OnAddAudio(null),
                 EditorCommandIds.Category.Create);
 
             _commands.Register(EditorCommandIds.OpenGenerators, "Open Generators",
                 () => _generatorsView.Open(), EditorCommandIds.Category.Level);
+            _commands.Register(EditorCommandIds.OpenBeatWindow, "Open Beat Grid",
+                () => _beatWindowView.Open(), EditorCommandIds.Category.Level,
+                ShortcutId.EditorBeatWindow, () => _gameData.ValidLevel);
             _commands.Register(EditorCommandIds.OpenConsole, "Open Console",
                 () => _logView.Open(), EditorCommandIds.Category.View);
             _commands.Register(EditorCommandIds.OpenLevelSettings, "Open Level Settings",
@@ -1081,6 +1112,51 @@ namespace BH.Services.GameEditor.Views
             _editor.Execute(operation, _gameData);
         }
 
+        // THE OTHER HALF OF "Add Prefab", and the difference is which of the two decisions is made
+        // first. Add creates an empty placement and leaves the template to the Inspector; this asks
+        // for the template up front and creates the placement already pointing at it - which is what
+        // "place this prefab" means, and what a device-library prefab needs, since the picker's
+        // Library tier offers templates this level does not have yet.
+        //
+        // ONE UNDO STEP covers all three writes - importing the resource, creating the placement and
+        // materializing the template's objects. The first is staged into the group by
+        // LevelPrefabsService; the last two are one operation, because a placement's ObjectId is
+        // minted inside its own Redo and nothing can address it before that (see
+        // OpLevelCreatePrefabObject's header).
+        //
+        // A null world is the command-palette path: the object goes wherever an ordinary Add would
+        // put it. Picking None is a real answer and produces exactly what Add Prefab produces, which
+        // is why the viewport's own "Create Prefab Here" row could be replaced by this one.
+        private void PlacePrefab(float2? world)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            _searchPicker.Open(SearchPickerRequest.For(SearchDomain.Prefab,
+                SearchPayload.Of(PrefabId.Null),
+                payload => OnPlacePrefabPicked(world, payload.AsPrefabId())));
+        }
+
+        private void OnPlacePrefabPicked(float2? world, PrefabId prefabId)
+        {
+            if (!_gameData.ValidLevel) return;
+
+            using var builder = _editor.BeginGroup(_operationPool, _gameData, "op_game_create-prefab-object");
+
+            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var error))
+            {
+                _logger.Error(error);
+                return;
+            }
+
+            var create = builder.Add<OpLevelCreatePrefabObject>();
+            // The parent is forced null for a positioned create, exactly as CreateHere does: a
+            // parent's own transform would move the point the author pointed at.
+            if (world is { } position) create.Init(GetCreateFrame(), ObjectId.Null, position, prefabId);
+            else create.Init(GetCreateFrame(), GetSelectedParentId(), prefabId);
+
+            builder.Commit();
+        }
+
         // The playhead's frame in whichever coordinate system the active timeline authors in - see
         // EditorFrameUtils, which owns that distinction now that pasting needs the same answer.
         private int GetCreateFrame() => EditorFrameUtils.GetActiveFrame(_panels, _prefabModeService, _playData);
@@ -1105,8 +1181,8 @@ namespace BH.Services.GameEditor.Views
                 () => CreateHere<OpLevelCreateEffectObject>(world)));
             _viewportMenuItems.Add(ContextMenuItem.Of("Create Text Here",
                 () => CreateHere<OpLevelCreateTextObject>(world)));
-            _viewportMenuItems.Add(ContextMenuItem.Of("Create Prefab Here",
-                () => CreateHere<OpLevelCreatePrefabObject>(world)));
+            _viewportMenuItems.Add(ContextMenuItem.Of("Place Prefab Here…",
+                () => PlacePrefab(world)));
 
             // The same one control the toolbar carries, and it appears only when it would do
             // something - with nothing selected the row AND its separator are left out rather than
@@ -1143,6 +1219,7 @@ namespace BH.Services.GameEditor.Views
         // Content/Modifier generators only - a Level generator has no level to run against, so it
         // lives on the Create Level screen instead (see EditorCreateLevelView).
         private void OnOpenGenerators(ClickEvent evt) => _generatorsView.Open();
+        private void OnOpenBeat(ClickEvent evt) => _beatWindowView.Open();
 
         // Only unambiguous with exactly one object selected - with 0 or 2+ selected there's no
         // single "current" object to parent the new one under, so it's created top-level

@@ -42,11 +42,18 @@ namespace BH.Services.GameEditor.UI
             _right = right;
             _scrub = scrub;
 
-            _dragger = new FieldMouseDragger<float>(this);
-            _dragger.SetDragZone(_label);
+            // THE MOUSE HALF, AND ONLY WHERE THERE IS A MOUSE. It is not merely useless on a phone:
+            // UI Toolkit sends compatibility mouse events for the primary touch, so the dragger
+            // starts from a finger and then never receives the MouseUp that ends it - see
+            // PointerScrubService.IsMobile for the whole mechanism and what it cost.
+            if (!_scrub.IsMobile)
+            {
+                _dragger = new FieldMouseDragger<float>(this);
+                _dragger.SetDragZone(_label);
+            }
 
-            // The mouse half above stays as it was; this is the finger half, which no built-in
-            // covers - a runtime panel sends no mouse events for touch. See PointerScrubService.
+            // The finger half, which no built-in covers - a runtime panel's own drag machinery is
+            // mouse-only. See PointerScrubService.
             _scrub.RegisterZone(_label, this, title, FieldInputKind.Decimal);
         }
 

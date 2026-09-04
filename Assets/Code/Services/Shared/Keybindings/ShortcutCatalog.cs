@@ -121,6 +121,8 @@ namespace BH.Services.Shared.Keybindings
             // A bare key rather than a combination: it is pressed dozens of times in a row, in time
             // with the music, and a modifier would be held down through the whole run.
             Press(ShortcutId.EditorBeatTap, Category.Timeline, "Tap Tempo", "t"),
+            // Beside the tap it opens the surface for: t taps, shift+t is where tapping happens.
+            Press(ShortcutId.EditorBeatWindow, Category.Timeline, "Beat Grid Window", "shift+t"),
 
             Hold(ShortcutId.TimelinePanModifier, Category.Timeline, "Pan Modifier (wheel)", "ctrl"),
             Hold(ShortcutId.TimelineZoomModifier, Category.Timeline, "Zoom Modifier (wheel)", "shift"),

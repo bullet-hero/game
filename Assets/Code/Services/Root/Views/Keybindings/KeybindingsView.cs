@@ -82,6 +82,16 @@ namespace BH.Services.Root.Views.Keybindings
             BuildRows();
             _reset.SubscribeCallback<ClickEvent>(_ => ResetAll()).AddTo(_disposables);
 
+            // A PRESS ON THE OVERLAY CANCELS, and it is the only way out on a phone. Escape and
+            // Backspace both need a keyboard, and the whole point of this tab is that the device
+            // being configured may not have one - a capture started there could not be left at all,
+            // since the service reads Keyboard.current and there is none. A pointer is never a
+            // binding this can capture either way, so a press has nothing else it could mean here.
+            //
+            // PointerDown rather than Click: a click needs the press and the release on the same
+            // element, and the box under the finger is a Label the press may drift off.
+            _capture.SubscribeCallback<PointerDownEvent>(OnCapturePressed).AddTo(_disposables);
+
             Push();
         }
 
@@ -224,6 +234,14 @@ namespace BH.Services.Root.Views.Keybindings
             _capturing = null;
 
             if (_capture != null) _capture.style.display = DisplayStyle.None;
+        }
+
+        private void OnCapturePressed(PointerDownEvent evt)
+        {
+            if (_capturing == null) return;
+
+            EndCapture();
+            evt.StopPropagation();
         }
 
         private void OnCaptured(ShortcutBinding binding)

@@ -126,6 +126,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_PreviewColliderOnSelect;
         public readonly Toggle GameEditor_PickInvisibleAABB;
         public readonly Toggle GameEditor_GridActiveDefault;
+        public readonly Toggle GameEditor_EffectsActiveDefault;
         public readonly FloatField GameEditor_GridSize;
         public readonly Slider GameEditor_GridOpacity;
         public readonly DropdownField GameEditor_TimeFormat;
@@ -293,6 +294,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_PreviewColliderOnSelect = root.Q<Toggle>("game-editor-preview-collider-on-select");
             GameEditor_PickInvisibleAABB = root.Q<Toggle>("game-editor-pick-invisible-aabb");
             GameEditor_GridActiveDefault = root.Q<Toggle>("game-editor-grid-active-default");
+            GameEditor_EffectsActiveDefault = root.Q<Toggle>("game-editor-effects-active-default");
             GameEditor_GridSize = root.Q<FloatField>("game-editor-grid-size");
             GameEditor_GridOpacity = root.Q<Slider>("game-editor-grid-opacity");
             GameEditor_TimeFormat = root.Q<DropdownField>("game-editor-timeline-time-format");
@@ -463,6 +465,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_PickInvisibleAABB.SubscribeCallbackValue(GameEditor_PickInvisibleAABB_Changed)
                 .AddTo(_disposables);
             GameEditor_GridActiveDefault.SubscribeCallbackValue(GameEditor_GridActiveDefault_Changed)
+                .AddTo(_disposables);
+            GameEditor_EffectsActiveDefault.SubscribeCallbackValue(GameEditor_EffectsActiveDefault_Changed)
                 .AddTo(_disposables);
             GameEditor_GridSize.SubscribeCallbackValue(GameEditor_GridSize_Changed).AddTo(_disposables);
             GameEditor_GridOpacity.SubscribeCallbackValue(GameEditor_GridOpacity_Changed).AddTo(_disposables);
@@ -1000,6 +1004,15 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        // The same split again, and the same reason it is not polled: EditorPostProcessingService
+        // reads this once when the editor is built. A fresh settings file is seeded per platform on
+        // top of the model's own default - off on a phone, on everywhere else (RootEntryPoint).
+        private void GameEditor_EffectsActiveDefault_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.GameEditor.Effects.ActiveDefault = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         // A cell of zero or less is not a grid at all - it would divide the whole viewport by nothing
         // and ask the overlay for an unbounded line count, so the model never holds one (the SDK's
         // own RuleMinValue says the same thing about the stored value).
@@ -1293,6 +1306,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_PreviewColliderOnSelect.value = _gameData.Settings.GameEditor.Selection.PreviewColliderOnSelect;
             GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
             GameEditor_GridActiveDefault.value = _gameData.Settings.GameEditor.Grid.ActiveDefault;
+            GameEditor_EffectsActiveDefault.value = _gameData.Settings.GameEditor.Effects.ActiveDefault;
             GameEditor_GridSize.value = _gameData.Settings.GameEditor.Grid.Size;
             GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.Grid.Opacity;
             GameEditor_TimeFormat_Choices.SetValueWithoutNotify(

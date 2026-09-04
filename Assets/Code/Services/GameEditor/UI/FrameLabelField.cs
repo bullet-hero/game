@@ -51,12 +51,21 @@ namespace BH.Services.GameEditor.UI
             _playerService = playerService;
             _scrub = scrub;
 
-            var dragger = new FieldMouseDragger<int>(this);
-            dragger.SetDragZone(_label);
+            // THE MOUSE HALF, AND ONLY WHERE THERE IS A MOUSE. Installing it on a phone is not
+            // merely redundant: UI Toolkit sends compatibility mouse events for the primary touch,
+            // so the dragger starts a drag from a finger, takes the mouse capture - and then never
+            // receives the MouseUp that would end it, because this label's own scrub captures the
+            // POINTER and compatibility events stop with it. Left holding the capture with
+            // `dragging` still true, it swallowed every later touch on the screen and scrubbed the
+            // level from the frame it had remembered. See PointerScrubService.IsMobile.
+            if (!_scrub.IsMobile)
+            {
+                var dragger = new FieldMouseDragger<int>(this);
+                dragger.SetDragZone(_label);
+            }
 
-            // The line above is the MOUSE half and is untouched; this is the finger half. A runtime
-            // panel sends no mouse events for touch (Unity's own manual says so), so the dragger
-            // above has never worked on a phone - PointerScrubService is what does.
+            // The finger half. PointerScrubService is what makes this label draggable at all on a
+            // phone, and the input window is what a tap on it opens.
             _scrub.RegisterZone(_label, this, title, FieldInputKind.Integer);
         }
 

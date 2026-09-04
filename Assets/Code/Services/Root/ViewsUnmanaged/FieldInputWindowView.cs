@@ -24,6 +24,10 @@ namespace BH.Services.Root.ViewsUnmanaged
     //     the lower half - can never cover the field being typed into. Android reports its keyboard
     //     rect late and sometimes wrongly; this design never has to ask.
     //
+    // IT IS ONE ROW, and that follows from the last of those: it was three stacked rows, which on a
+    // short phone reached down into the keyboard it exists to type over. Everything in it but the
+    // title is a control sized for a thumb, so stacking bought height and nothing else.
+    //
     // COMMIT SEMANTICS ARE THE FIELD'S OWN, never chosen here: a field carrying isDelayed (almost
     // everything in the editor) is written on Done alone, and one without it is written on every
     // keystroke - which is what the command palette and the level search need, since the list under
@@ -154,6 +158,13 @@ namespace BH.Services.Root.ViewsUnmanaged
             IsOpen = false;
             _target = null;
             _targets = Array.Empty<IFieldInputTarget>();
+
+            // Emptied on the way out, for the reason LevelPassphraseView empties its own: what was
+            // typed has already been handed over, and one of the fields this bar edits is a
+            // passphrase. Without notifying, since nothing is being written back here.
+            _writing = true;
+            _value.SetValueWithoutNotify(string.Empty);
+            _writing = false;
         }
 
         /// <summary> Opens the bar on one field. <paramref name="targets"/> is the row it belongs to,
@@ -190,6 +201,11 @@ namespace BH.Services.Root.ViewsUnmanaged
             var edition = _value.textEdition;
             edition.keyboardType = FieldInputKeyboard.Resolve(target.Kind);
             edition.autoCorrection = false;
+
+            // Written on EVERY bind, never only when it is true: the window is one element reused by
+            // every field in the game, and a masked one left masked would hide the next field's
+            // value with no way to see it.
+            _value.isPasswordField = target.Masked;
 
             var numeric = FieldInputKeyboard.NeedsSignButton(target.Kind);
             _sign.style.display = numeric ? DisplayStyle.Flex : DisplayStyle.None;

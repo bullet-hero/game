@@ -33,7 +33,6 @@ using UniRx;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Pool;
-
 using Entry = BH.Services.GameEditor.ViewsUnmanaged.FrameHierarchyEntry;
 using ItemData = UnityEngine.UIElements.TreeViewItemData<BH.Services.GameEditor.ViewsUnmanaged.FrameHierarchyEntry>;
 using BH.Services.Shared.ViewsUnmanaged;
@@ -69,7 +68,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly List<LongPressGesture> _rowLongPresses = new();
         private readonly List<SecondaryPressGesture> _rowSecondaryPresses = new();
         private readonly List<ContextMenuItem> _rowMenuItems = new(6);
-        
+
         private readonly TreeView _treeView;
         private readonly List<ItemData> _treeSource;
         private readonly Dictionary<ObjectId, Bind> _childrenRegistry;
@@ -157,7 +156,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _nameCache = new Dictionary<ObjectId, NameCacheEntry>(instancesCapacity);
             _childrenPool = ObjectPoolFactory.CreateDefault(CreateList, GetList, null, null,
                 instancesCapacity, instancesCapacity);
-            
+
             _treeView.selectedIndicesChanged += OnSelectedIndexesChanged;
             _treeView.itemsChosen += OnItemsChosen;
             _treeView.bindItem = OnBindItem;
@@ -189,6 +188,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             /// rather than a part of it, so it is resolved on the first bind and kept. Null until
             /// then, and on a tree whose internals ever stop carrying that class. </summary>
             public Toggle Expand;
+
+            /// <summary> The TreeView's own row element (`unity-tree-view__item`), which holds the
+            /// arrow and this template. Resolved once and kept, like <see cref="Expand"/>; it is
+            /// what carries the nesting indent. </summary>
+            public VisualElement Item;
 
             public Row(Label name, Toggle active, Image logo)
             {
@@ -277,6 +281,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             operation.Init(objectId, active);
             _editor.Execute(operation, _gameData);
         }
+
         private void DeleteRow(ObjectId objectId)
         {
             _selection.Deselect(objectId);
@@ -306,24 +311,47 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _editor.Execute(operation, _gameData);
         }
 
-        // Unity's TreeView lays a LEAF's expand arrow out and merely turns it invisible
-        // (`visibility: hidden` with `display: flex`, measured against the running Editor), so every
-        // row of a flat hierarchy is pushed right by an arrow that is not there and reads as nested
-        // under something. This collapses it instead, which is what makes a root-level object sit
-        // flush against the panel edge.
+        /// <summary> One step of nesting, in panel points. It is the ARROW's width on purpose - see
+        /// <see cref="UpdateNesting"/> - so it has to stay equal to FrameHierarchyStyle.uss'
+        /// `--size-hierarchy-glyph`, which no stylesheet can hand to C#. </summary>
+        private const float IndentWidth = 40f;
+
+        // BOTH HALVES OF "HOW DEEP IS THIS ROW", and they are one method because they are one
+        // answer: the arrow says whether this row opens, the indent says what it hangs under, and
+        // setting either without the other is what produced a tree with no visible nesting at all.
         //
-        // The cost is stated rather than hidden: a leaf whose SIBLING can expand no longer lines its
-        // name up with that sibling's, since it no longer spends the arrow's width. That is the
-        // trade asked for - a hierarchy that looks flat when it is flat.
-        private void UpdateExpandToggle(Row row, VisualElement element, int index)
+        // THE INDENT IS OURS, and Unity's own is switched off in the sheet (see
+        // `.unity-tree-view__item-indents` there). The TreeView writes the width of its indent
+        // elements INLINE, from the `--unity-tree-view-indent` custom property, so a USS rule for
+        // them is silently outranked - which is exactly what happened: a `width: 20px` rule sat in
+        // the sheet doing nothing and a child row lined up flush with its parent.
+        //
+        // THE ARROW IS COLLAPSED FOR A LEAF, not merely made invisible: Unity lays it out with
+        // `visibility: hidden` and `display: flex` (measured against the running Editor), so every
+        // row of a FLAT hierarchy was pushed right by an arrow that is not there and read as nested
+        // under something. Collapsing it is what makes a root-level object sit flush against the
+        // panel edge - and it is also why the indent step is the arrow's own width rather than a
+        // smaller one: a leaf spends no arrow, so a child's icon lands exactly under its parent's
+        // icon, one arrow's width right of the parent's arrow. Anything narrower would put a nested
+        // leaf's icon to the LEFT of the icon of the thing it hangs under.
+        private void UpdateNesting(Row row, VisualElement element, int index)
         {
             // The template is a grandchild of the row: unity-tree-view__item > __item-content > this.
-            row.Expand ??= element.parent?.parent?.Q<Toggle>(className: BaseTreeView.itemToggleUssClassName);
-            if (row.Expand == null) return;
+            row.Item ??= element.parent?.parent;
+            if (row.Item == null) return;
 
-            var hasChildren = _treeView.viewController is BaseTreeViewController controller &&
-                              controller.HasChildrenByIndex(index);
-            row.Expand.style.display = hasChildren ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_treeView.viewController is not BaseTreeViewController controller) return;
+
+            row.Expand ??= row.Item.Q<Toggle>(className: BaseTreeView.itemToggleUssClassName);
+            if (row.Expand != null)
+                row.Expand.style.display = controller.HasChildrenByIndex(index)
+                    ? DisplayStyle.Flex
+                    : DisplayStyle.None;
+
+            // On the row rather than on the template, so the arrow moves with the name it belongs to
+            // and the selection highlight - which is painted on the collection view's own item, one
+            // level further out - still spans the whole panel.
+            row.Item.style.paddingLeft = controller.GetIndentationDepthByIndex(index) * IndentWidth;
         }
 
         private void OnBindItem(VisualElement element, int index)
@@ -331,7 +359,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var row = GetRow(element);
             var item = _treeView.GetItemDataForIndex<Entry>(index);
 
-            UpdateExpandToggle(row, element, index);
+            UpdateNesting(row, element, index);
 
             // Guarded rather than assigned blindly: an unchanged assignment is a no-op inside UI
             // Toolkit too, but text is the one property here whose change costs a re-shape, so the
@@ -375,6 +403,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (element.userData is Row row)
                 row.Id = ObjectId.Null;
         }
+
         private void OnSelectedIndexesChanged(IEnumerable<int> indexes) // one click, selection
         {
             if (_suppressSelectionSync) return;
@@ -400,7 +429,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 ResyncTreeSelection();
                 return;
             }
-            
+
             using var selectedIds = _selection.SelectedIds.ToNativeArray(Allocator.Temp);
             foreach (var id in selectedIds)
             {
@@ -414,12 +443,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     _selection.Select(id);
             }
         }
+
         private void OnItemsChosen(IEnumerable<object> objects) // double click
         {
             var entries = objects.Cast<Entry>().Select(e => e.Name);
             Debug.Log($"DoubleClick={string.Join(" | ", entries)}");
         }
-        
+
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
@@ -570,6 +600,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!e.shiftKey || e.ctrlKey) return;
             e.StopPropagation();
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -588,6 +619,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _disposables.Dispose();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -620,6 +652,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 StartHiddenRetry();
                 return;
             }
+
             if (!_childrenRegistry.TryGetValue(_pendingReveal, out var bind)) return;
 
             var index = _treeView.viewController.GetIndexForId(bind.Data.id);
@@ -645,6 +678,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _treeView.AddToSelectionById(bind.Data.id);
             _suppressSelectionSync = false;
         }
+
         private void OnRemove(ObjectId objectId)
         {
             if (_pendingReveal == objectId) _pendingReveal = ObjectId.Null; // deselected before it could be shown
@@ -689,6 +723,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _nameCache.Clear(); // a name is data too: an edit may have changed one without touching composition
             UpdateFrame(true);
         }
+
         private void UpdateFrame(bool frameChanged)
         {
             if (!_playData.levelInitialized) return;
@@ -714,7 +749,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _childrenPool.Release(kvp.Value.Children);
             _childrenRegistry.Clear();
             _treeSource.Clear();
-            
+
             UpdateFramePrePass();
             UpdateFramePass();
 
@@ -751,6 +786,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 if (_childrenRegistry.TryGetValue(objectId, out var bind))
                     _treeView.AddToSelectionById(bind.Data.id);
             }
+
             _suppressSelectionSync = false;
         }
 
@@ -759,11 +795,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (_hiddenRetry != null) return;
             _hiddenRetry = Root.schedule.Execute(CheckBecameVisible).Every(HiddenRetryIntervalMs);
         }
+
         private void StopHiddenRetry()
         {
             _hiddenRetry?.Pause();
             _hiddenRetry = null;
         }
+
         private void CheckBecameVisible()
         {
             if (!Root.IsDisplayedInHierarchy()) return;
@@ -824,10 +862,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 {
                     var objectId = frameIds[i];
                     hash = (hash ^ (uint)objectId.value) * prime;
-                    hash = (hash ^ (objectTypes.TryGetValue(objectId, out var objectType) ? (uint)objectType : Gone)) * prime;
-                    hash = (hash ^ (parentMap.TryGetValue(objectId, out var parentId) ? (uint)parentId.value : Gone)) * prime;
+                    hash = (hash ^ (objectTypes.TryGetValue(objectId, out var objectType) ? (uint)objectType : Gone)) *
+                           prime;
+                    hash = (hash ^ (parentMap.TryGetValue(objectId, out var parentId) ? (uint)parentId.value : Gone)) *
+                           prime;
                 }
             }
+
             return hash;
         }
 
@@ -846,10 +887,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 return cached.Name;
 
             var name = TryGetAuthoredName(objectId, out var authored)
-                ? authored : $"{type.ToString()} - {objectId}";
+                ? authored
+                : $"{type.ToString()} - {objectId}";
             _nameCache[objectId] = new NameCacheEntry(type, name);
             return name;
         }
+
         private bool TryGetAuthoredName(ObjectId objectId, out string name)
         {
             name = null;
@@ -877,13 +920,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 if (!objectTypes.TryGetValue(objectId, out var objectType)) continue;
                 var type = GetType(objectId, objectType);
                 if (!renderInframes && IsInframe(type)) continue;
-                
+
                 var entry = new Entry(type, objectId, GetName(objectId, type));
-                
+
                 var children = _childrenPool.Get();
                 var data = new ItemData(objectId.value, entry, children);
                 _childrenRegistry[objectId] = new Bind(data, children); // data for children pass
             }
+
             // additional for camera
             {
                 var children = _childrenPool.Get();
@@ -892,18 +936,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _childrenRegistry[ObjectId.Camera] = new Bind(cameraData, children); // data for pass
             }
         }
+
         private void UpdateFramePass()
         {
             var instanceCount = _player.LevelFrameState.FrameIds.InstanceCount;
             var frameIds = _player.LevelFrameState.FrameIds.Ids;
             var parentMap = _gameData.LevelState.Ids.Id2ParentId;
-            
+
             for (var i = FrameIndex.Reserved; i < instanceCount; i++)
             {
                 var objectId = frameIds[i];
                 if (!_childrenRegistry.TryGetValue(objectId, out var bind)) // prepass not include everything
                     continue;
-                
+
                 var parentId = parentMap[objectId];
                 if (_childrenRegistry.TryGetValue(parentId, out var bindParent)) // parent is optional
                     bindParent.Children.Add(bind.Data); // update data for parent children
@@ -931,6 +976,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 if (children.Count > 1) children.Sort(_rowOrder);
             }
         }
+
         private int CompareRows(ItemData left, ItemData right)
             => FrameHierarchyOrder.Compare(_gameData.LevelState.Instances.Layers, left.id, right.id);
 
@@ -951,6 +997,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 or FrameHierarchyType.EffectInframe
                 or FrameHierarchyType.TextInframe;
         }
+
         private struct Bind
         {
             public readonly ItemData Data;
@@ -962,6 +1009,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 Children = children;
             }
         }
+
         private readonly struct NameCacheEntry
         {
             public readonly FrameHierarchyType Type;
@@ -974,7 +1022,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
         }
     }
-    
+
     public enum FrameHierarchyType : byte
     {
         Object = 0,
@@ -994,7 +1042,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // BH.Core.Services.PrefabMaterializer) so there is no PrefabInframe counterpart.
         PrefabObject = 10,
     }
-    
+
     public readonly struct FrameHierarchyEntry
     {
         public readonly FrameHierarchyType Type;
@@ -1024,6 +1072,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
                 };
             }
+
             return type switch
             {
                 ObjectType.RectObject => FrameHierarchyType.Object,
@@ -1034,6 +1083,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }
+
         public static FrameHierarchyType ConvertObject(ObjectType type)
         {
             return type switch
@@ -1046,6 +1096,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }
+
         public static FrameHierarchyType ConvertInframe(ObjectType type)
         {
             return type switch
@@ -1058,17 +1109,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }
-        
+
         public static Entry CreateObject(ObjectId objectId, ObjectType objectType, string objectName)
         {
             var type = ConvertObject(objectType);
             return new Entry(type, objectId, objectName);
         }
+
         public static Entry CreateInframe(ObjectId objectId, ObjectType objectType, string objectName)
         {
             var type = ConvertInframe(objectType);
             return new Entry(type, objectId, objectName);
         }
+
         public static Entry CreateCamera(string cameraName)
         {
             return new Entry(FrameHierarchyType.Camera, ObjectId.Camera, cameraName);

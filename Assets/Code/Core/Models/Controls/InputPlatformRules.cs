@@ -44,7 +44,7 @@ namespace BH.Core.Models.Controls
             // Touchscreen stays permitted for Surface-class tablets; DeviceGyro does not, since a
             // desktop that reports a motion sensor is a laptop lid being closed, not an input device.
             PlatformKind.Desktop => ControlDeviceMask.KeyboardMouse | ControlDeviceMask.Touchscreen
-                                    | ControlDeviceMask.Gamepad,
+                                                                    | ControlDeviceMask.Gamepad,
 
             // KeyboardMouse stays permitted: an Android device with a mouse or a keyboard attached is
             // ordinary, and a phone without one simply reports the device as not present.
@@ -117,13 +117,29 @@ namespace BH.Core.Models.Controls
         /// <summary> Whether a device is active out of the box. Permitted but inactive is a real state:
         /// a desktop lists the pad's gyro so a player can turn it on, without a stray tilt taking over
         /// on a machine nobody meant to steer that way. </summary>
+        // THE GYRO IS OFF EVERYWHERE, INCLUDING ON THE PHONE THAT HAS ONE, and it is the one device
+        // whose default had to be reversed rather than tuned. Three of its properties compound into a
+        // device that takes over without being asked:
+        //
+        //   - it reports a DIRECTION every frame, so any tilt past its dead zone counts as real input
+        //     and ControlDeviceResolver hands it the lead on recency - and a phone held in two hands
+        //     is never still, so it wins that contest against a thumb that is only sometimes down;
+        //   - its neutral is captured on the first sample after a session reset (CalibrateOnStart),
+        //     i.e. at whatever moment a level started, which need not be the pose the player settled
+        //     into - after which a perfectly comfortable grip reads as a constant deflection;
+        //   - its default dash is GyroDashSource.AnyScreenTap, so while it leads, every tap anywhere
+        //     on the screen is a dash - including the taps meant for the editor's own viewport.
+        //
+        // The editor is where that is worst, since the preview avatar shares this exact stack and an
+        // author holding a phone tilts it constantly. Tilt steering is still a real control scheme
+        // and every one of these numbers is settable; what it is not is something to be opted OUT of.
         public static bool GetDefaultActive(PlatformKind kind, ControlDevice device)
         {
             if (!IsPermitted(kind, device)) return false;
 
             return device switch
             {
-                ControlDevice.DeviceGyro => kind == PlatformKind.Mobile,
+                ControlDevice.DeviceGyro => false,
                 _ => true,
             };
         }

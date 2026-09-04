@@ -16,10 +16,11 @@ namespace BH.Services.GameEditor.Services
     // on LevelInitialized for the reason ClipboardService clears its buffers - every frame number in
     // them is answered by the level that was open when they were taken.
     //
-    // The history is deliberately shared rather than owned by whichever UI collected it: the author
-    // taps in the left panel (where a new segment is committed) and may then want the same taps
-    // applied to a segment already on the timeline (the inspector's own tapper). One list, two
-    // consumers, no transfer.
+    // The history used to be shared between two tappers in two panels - the left panel committed a
+    // new segment, the inspector re-phased the selected one - and because they were never on screen
+    // together, that they drew on ONE list was invisible. There is one tapper now, in the Beat
+    // window, offering both destinations side by side; the list stays here rather than in that view
+    // because it is session state with a level lifetime, not window state.
 
     /// <summary> The tap-tempo history: frames the author tapped on, and what tempo they imply. </summary>
     public class BeatTapService : IDisposable
@@ -56,8 +57,18 @@ namespace BH.Services.GameEditor.Services
             keybindings.On(ShortcutId.EditorBeatTap).Subscribe(_ => OnTapKey()).AddTo(_disposables);
         }
 
+        // THE KEY ONLY FIRES WHILE THE BEAT WINDOW IS OPEN, and the flag lives here rather than the
+        // subscription living in that window: this is where the text-field guard belongs (it needs
+        // the panel root), and splitting the two would leave the guard restated in a view. Taps
+        // taken with nothing on screen to show them were the old panel's real defect - a count, a
+        // tempo and an undo the author could not see.
+
+        /// <summary> True while the Beat window is showing. Set by BeatWindowView on show/hide. </summary>
+        public bool IsCapturing { get; set; }
+
         private void OnTapKey()
         {
+            if (!IsCapturing) return;
             if (!EditorInputRoles.ResolveShortcut(EditorShortcut.BeatTap,
                     UIFocusUtils.IsEditingText(_panel.Root))) return;
             Tap();

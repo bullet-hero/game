@@ -274,7 +274,6 @@ namespace BH.Services.GameEditor.Timelines
                 var objectIdValue = obj.ObjectId.value;
                 var item = new TimelineItem(objectIdValue, obj.Span.StartFrame, duration, globalLayer);
                 _items[objectIdValue] = item;
-                AddTimelineItem(item);
                 BindItem(objectIdValue, obj.ObjectId);
             }
 
@@ -283,7 +282,8 @@ namespace BH.Services.GameEditor.Timelines
             // span or Layer of its own to draw at.
             var prefabDuration = math.max(prefab.FrameDuration, FrameRules.MinFrameDuration);
             _items[PlacementRowId] = new TimelineItem(PlacementRowId, 0, prefabDuration, 0);
-            AddTimelineItem(_items[PlacementRowId]);
+
+            RebuildTimeline(_items.Values);
             minLane = math.min(minLane, 0);
             maxLane = math.max(maxLane, 0);
 

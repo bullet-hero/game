@@ -41,7 +41,12 @@ namespace BH.Services.Shared.Search.Views
         public const string ExcludeUssClassName = "search-filter--exclude";
         public const string GroupUssClassName = "search-filter-group";
 
-        private enum State { Off, Require, Exclude }
+        private enum State
+        {
+            Off,
+            Require,
+            Exclude
+        }
 
         private readonly struct KindChip
         {

@@ -214,12 +214,14 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<InspectorAudioView>(root, "inspector-audio-tab");
             builder.RegisterViewUnmanaged<InspectorPrefabModeView>(root, "inspector-prefab-mode-tab");
             builder.RegisterViewUnmanaged<InspectorBeatView>(root, "inspector-beat-tab");
-            builder.RegisterViewUnmanaged<BeatPanelView>(root, "beat-tab");
             builder.RegisterViewUnmanaged<LevelTimelineView>(root, "timeline-level-tab");
             builder.RegisterViewUnmanaged<LocalTimelineView>(root, "timeline-local-tab");
             builder.RegisterViewUnmanaged<AudioTimelineView>(root, "timeline-audio-tab");
             builder.RegisterViewUnmanaged<EventsTimelineView>(root, "timeline-events-tab");
             builder.RegisterViewUnmanaged<PrefabTimelineView>(root, "timeline-prefab-tab");
+            // The sixth timeline, and the only one outside the bottom panel - it is the Beat
+            // window's own strip. Registered beside the others because it IS one of them.
+            builder.RegisterViewUnmanaged<BeatTimelineView>(root, "beat-strip");
             // One picker for nine domains - see SearchPickerView. ThemeRefSelectorView keeps its own
             // modal: it picks an INDEX into the theme active on one frame, its cells are colours with
             // no names, and there is nothing there to search.
@@ -230,6 +232,7 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<GradientEditorView>(root, "gradient-editor-view");
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
             builder.RegisterViewUnmanaged<GeneratorsView>(root, "generators-view");
+            builder.RegisterViewUnmanaged<BeatWindowView>(root, "beat-view");
             builder.RegisterViewUnmanaged<ClipboardView>(root, "clipboard-view");
             builder.RegisterViewUnmanaged<InteropReportView>(root, "interop-report-view");
 

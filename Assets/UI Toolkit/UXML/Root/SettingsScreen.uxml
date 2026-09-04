@@ -95,7 +95,7 @@
                         <ui:VisualElement class="keybindings-capture-box">
                             <ui:Label name="keybindings-capture-label" text="Press a key" class="text1 runtime-text">
                             </ui:Label>
-                            <ui:Label text="Escape cancels, Backspace unbinds" class="text1 keybindings-capture-hint">
+                            <ui:Label text="Tap or Escape cancels, Backspace unbinds" class="text1 keybindings-capture-hint">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264734031876)"/>
                                 </Bindings>
@@ -815,6 +815,19 @@
                             </Bindings>
                         </ui:Slider>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-opacity" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:Label text="Effects" class="header text1" style="-unity-font-style: bold;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28684054957121536)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Effects On By Default" name="game-editor-effects-active-default" value="true" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28683641210003456)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-effects-active-default" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:Label text="Selection" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>

@@ -271,7 +271,6 @@ namespace BH.Services.GameEditor.Timelines
                     var item = new TimelineItem(id, frame - PointWidthFrames * 0.5f, PointWidthFrames, lane);
                     var keyId = KeyId.Event((int)track, frame);
                     _items[id] = item;
-                    AddTimelineItem(item);
                     BindItem(id, keyId);
 
                     // Same ephemeral-id resync as LocalTimelineView.RebuildTracks - ids are
@@ -280,6 +279,10 @@ namespace BH.Services.GameEditor.Timelines
                     _itemsDrawer.SetItemSelected(id, _keySelection.IsSelected(keyId));
                 }
             }
+
+            // Both producers above (RebuildBeatItems and this loop) fill _items; the index is
+            // replaced from it once, here.
+            RebuildTimeline(_items.Values);
 
             unchecked { _dataVersion++; }
         }
@@ -303,7 +306,6 @@ namespace BH.Services.GameEditor.Timelines
                 var item = new TimelineItem(id, span.StartFrame, span.FrameDuration, _beatLane);
 
                 _items[id] = item;
-                AddTimelineItem(item);
 
                 // Ids are rebuilt from scratch on every pass, so a stale :checked from a previous
                 // numbering has to be resynced against the selection - same as the keyframe points.

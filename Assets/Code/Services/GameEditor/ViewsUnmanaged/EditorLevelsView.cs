@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             UnsavedChangesGuard unsavedChanges, ILocalizedText text, OrientationService orientation,
             CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
-            VisualElement root)
+            IFieldInputOpener fieldInput, VisualElement root)
             : base(root)
         {
             _levelDelete = levelDelete;
@@ -82,7 +82,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _localization = localization;
             _localizationForPrompt = localization;
             _protection = protection;
-            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"));
+            _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"), fieldInput);
             _gameData = gameData;
             _editorSettings = editorSettings;
             _manager = manager;

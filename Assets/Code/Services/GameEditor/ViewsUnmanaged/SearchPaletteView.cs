@@ -14,6 +14,7 @@ using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
+using BH.Services.Shared.UI;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -48,6 +49,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly SearchSourceRegistry _sources;
         private readonly SearchNavigationService _navigation;
         private readonly EditorSettings _editorSettings;
+        private readonly IFieldInputOpener _scrub;
 
         private readonly TextField _input;
         private readonly ListView _list;
@@ -70,7 +72,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public SearchPaletteView(SearchService searchService, SearchSourceRegistry sources,
             SearchNavigationService navigation, EditorSettings editorSettings, ILocalizedText text,
-            VisualElement root)
+            IFieldInputOpener scrub, VisualElement root)
             : base(root)
         {
             _text = text;
@@ -79,6 +81,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _sources = sources;
             _navigation = navigation;
             _editorSettings = editorSettings;
+            _scrub = scrub;
 
             _input = Root.Q<TextField>("search-palette-input");
             _list = Root.Q<ListView>("search-palette-list");
@@ -161,7 +164,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // Focus after Show: an element that is not displayed cannot take focus, so focusing first
             // silently does nothing and the author types into whatever had it before.
-            _input.Focus();
+            //
+            // ON A PHONE THE FOCUS IS THE BUG. A focused field raises the system keyboard over the
+            // layout and is then edited underneath it - which is precisely what the input window
+            // exists to replace, and what every field reached by a PRESS already avoids. This is the
+            // one field nothing presses: the author asked for a search, so the search opens ready to
+            // type. The window's own field is not delayed, so the list still filters per keystroke.
+            if (!_scrub.TryOpenFor(_input)) _input.Focus();
         }
 
         // Content is the only mode with kinds to narrow - a command is not level content and carries

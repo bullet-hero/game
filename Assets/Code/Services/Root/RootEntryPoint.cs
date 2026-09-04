@@ -60,6 +60,7 @@ namespace BH.Services.Root
             _gameData.RootEnabled = true;
             _scopeManager.Boot();
         }
+
         public void Dispose()
         {
             _disposables.Dispose();
@@ -76,12 +77,21 @@ namespace BH.Services.Root
         // player can start the game unable to move and unable to reach the menu that would fix it.
         private async UniTask LoadSettings()
         {
-            var settings = await _fileLoader.Load<UserSettings>(BasePathType.PersistentData, FileNames.SettingsFileName);
+            var settings =
+                await _fileLoader.Load<UserSettings>(BasePathType.PersistentData, FileNames.SettingsFileName);
             var platform = InputPlatformRules.Resolve(Application.isMobilePlatform);
 
             if (settings == null)
             {
                 settings = new UserSettings { Controls = InputPlatformRules.BuildDefaultControls(platform) };
+
+                // The second thing a fresh settings file is seeded per platform, and the only one
+                // that is not input. Post-processing is the most expensive thing the editor draws
+                // and a phone runs it inside a viewport a fraction of the screen, so the editor
+                // opens there with the preview off; a desktop keeps it. The MODEL's own default
+                // stays true, since that is what answers "what did this field mean before it
+                // existed" - see EditorEffectsSettings, which states why the two disagree.
+                settings.GameEditor.Effects.ActiveDefault = platform != PlatformKind.Mobile;
 
                 await _fileLoader.Save(BasePathType.PersistentData, FileNames.SettingsFileName, settings);
             }

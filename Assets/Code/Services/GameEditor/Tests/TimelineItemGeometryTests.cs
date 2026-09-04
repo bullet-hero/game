@@ -1,4 +1,4 @@
-using BH.Services.GameEditor.Timelines.Utils;
+﻿using BH.Services.GameEditor.Timelines.Utils;
 using NUnit.Framework;
 
 namespace BH.Services.GameEditor.Tests
@@ -94,6 +94,43 @@ namespace BH.Services.GameEditor.Tests
 
             Assert.IsFalse(TimelineItemGeometry.TryGetDistanceToCenter(99f, 100f, 16f, out _));
             Assert.IsFalse(TimelineItemGeometry.TryGetDistanceToCenter(117f, 100f, 16f, out _));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveLabelOffsetPx_ClipStartOnScreen_IsAnchoredToTheStart()
+        {
+            // The resting state of every clip that fits, and of every one scrolled past on the
+            // right: the label sits where it always did.
+            Assert.AreEqual(0f, TimelineItemGeometry.ResolveLabelOffsetPx(400f, 200f, 300f));
+            Assert.AreEqual(0f, TimelineItemGeometry.ResolveLabelOffsetPx(300f, 200f, 300f));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveLabelOffsetPx_ClipStartOffScreen_FollowsTheViewportEdge()
+        {
+            // A clip running from 100 to 900 with the viewport starting at 300: the label slides
+            // 200px in, i.e. onto the viewport's own left edge - the middle of the clip while the
+            // middle is what is visible, its end once only the end is.
+            Assert.AreEqual(200f, TimelineItemGeometry.ResolveLabelOffsetPx(100f, 800f, 300f));
+            Assert.AreEqual(750f, TimelineItemGeometry.ResolveLabelOffsetPx(100f, 800f, 850f));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveLabelOffsetPx_NeverLeavesTheClip()
+        {
+            // Overscan queries clips wholly to the left of the viewport; the label stops at the
+            // clip's own right edge rather than running on into the ones after it.
+            Assert.AreEqual(800f, TimelineItemGeometry.ResolveLabelOffsetPx(100f, 800f, 5000f));
+            Assert.AreEqual(0f, TimelineItemGeometry.ResolveLabelOffsetPx(100f, 0f, 5000f));
         }
 
         [Test]

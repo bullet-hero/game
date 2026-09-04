@@ -85,8 +85,16 @@
     -unity-background-image-tint-color: var(--color-foreground1);
 }
 
-/* One step of nesting. It reads against the collapsed arrow above rather than against the old
-   60px one, so it comes down with it. */
-#frame-hierarchy-tree .unity-tree-view__item-indent {
-    width: 20px;
+/* NESTING IS INDENTED FROM C#, AND UNITY'S OWN INDENT IS SWITCHED OFF HERE, because a rule for it
+   cannot win: the TreeView sizes these elements INLINE from its `--unity-tree-view-indent` custom
+   property, and an inline style outranks any selector. A `width: 20px` rule sat here doing exactly
+   nothing while a child row lined up flush with its parent and the tree read as a flat list.
+
+   What replaces it is FrameHierarchyView.UpdateNesting, which writes `padding-left` on the row
+   itself - one arrow's width per level of depth. Its own header carries why the step is the
+   arrow's width and not something smaller. Keep the two in step: the C# constant is that file's
+   IndentWidth, and it has to equal --size-hierarchy-glyph above, which no stylesheet can hand to
+   C# (the same by-hand pairing the row height already has with `fixed-item-height`). */
+#frame-hierarchy-tree .unity-tree-view__item-indents {
+    display: none;
 }

@@ -1,4 +1,4 @@
-.timeline-item {
+﻿.timeline-item {
     background-color: var(--color-background2);
     border-color: var(--color-background3);
     border-radius: var(--radius-small);
@@ -15,4 +15,39 @@
 }
 .timeline-point:checked {
     -unity-background-image-tint-color: var(--color-field-foreground);
+}
+
+/* The element that CLIPS a clip and the one that ROUNDS it are deliberately not the same element -
+   see TimelineItemsDrawer.ItemElement's constructor for the whole reason. In short: UI Toolkit
+   clips a square element in the shader and a rounded one with a stencil mask, and a mask per clip
+   is what a level with thousands of them on screen at once cannot afford. This takes the radius and
+   the plate off the clipping element; its inner "timeline-item-container" carries both, at exactly
+   the same bounds, so nothing reads differently. Two classes so it cannot tie with .timeline-item
+   above and lose on rule order. */
+.timeline-item.timeline-item-clipper {
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* A clip's own font size, rather than --size-text-min (30px), which does not fit a 24px lane.
+   It replaced "-unity-text-auto-size: best-fit", which re-ran text generation as a binary search
+   over sizes every time a clip's width changed - i.e. for every clip on screen on every zoom step.
+   A clip too narrow for a name is given no label at all (TimelineItemsDrawer.MinLabelWidthPx), so
+   what is left for the ellipsis is the middle case: a clip wide enough to start a name, not wide
+   enough to finish it. */
+.timeline-item-label {
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The layer that draws every clip too small to own a VisualElement (TimelineItemsMesh). It reads
+   the fill as a custom property rather than carrying a literal, so a mesh-drawn clip and a real one
+   are the same colour by construction - .timeline-item above is where that colour comes from.
+   This element is built in code, not cloned from a template, so this sheet only reaches it while it
+   is attached to the screen as well: EditorScreen.uxml references it for that reason, the same way
+   FrameHierarchyStyle.uss is attached to both a row template and the screen. */
+.timeline-items-mesh {
+    --item-fill: var(--color-background2);
 }

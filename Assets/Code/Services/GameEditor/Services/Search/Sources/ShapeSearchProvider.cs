@@ -32,7 +32,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         public override SearchDomain Domain => SearchDomain.Shape;
         public override string PickerTitleKey => "editor_search-title_shape";
         public override string ActionLabelKey => "editor_search-action_open";
-        public override SearchOriginMask OfferedOrigins => SearchOriginMask.All;
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Game | SearchOriginMask.Level;
 
         public ShapeSearchProvider(GameData gameData, GameResources gameResources,
             EditorSettings editorSettings, SearchNavigationService navigation)

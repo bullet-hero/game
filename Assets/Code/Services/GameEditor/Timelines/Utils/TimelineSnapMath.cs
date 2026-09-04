@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Timelines.Utils
@@ -8,19 +8,45 @@ namespace BH.Services.GameEditor.Timelines.Utils
     // "the magnet" would change with every zoom step. Same principle as the gizmo overlay keeping
     // constant on-screen handle size (GizmosOverlayService's sizeMultiplier).
 
+    // COLLECTING AND SEALING ARE TWO STEPS, and that is a performance requirement rather than a
+    // style: a level timeline contributes two candidates per clip, so a level near
+    // LevelRules.MaxObjects hands this hundreds of thousands of frames. Inserting each into its
+    // sorted position is a List<int>.Insert, i.e. a memmove of the whole tail - quadratic in the
+    // object count, paid at the START OF EVERY DRAG (BaseTimelineView.RebuildSnapCandidates, driven
+    // by TimelineItemsDrawer.GestureStarted), which is exactly where the author is least willing to
+    // wait. Appending and sorting once is O(N log N) for the same result.
+    //
+    // The cost of the split is that TrySnap's binary search now depends on a call the collector has
+    // to remember: an unsealed list is not sorted and the search silently answers the wrong
+    // neighbour. RebuildSnapCandidates is the ONE place that builds a candidate list, and it seals.
+
     /// <summary>
     /// Pure snapping math for timeline drags: pick the nearest candidate frame within a
-    /// screen-space radius. Candidate lists are kept sorted so the search is a binary one - a level
-    /// timeline collects two candidates per clip plus every marker.
+    /// screen-space radius. A candidate list is COLLECTED with <see cref="AddCandidate"/>, then
+    /// SEALED with <see cref="Seal"/> before <see cref="TrySnap"/> may read it.
     /// </summary>
     public static class TimelineSnapMath
     {
-        /// <summary> Sorted, de-duplicated insert. Keeps the list usable by <see cref="TrySnap"/>. </summary>
-        public static void AddCandidate(List<int> sorted, int frame)
+        /// <summary> Appends one candidate. Order and duplicates are <see cref="Seal"/>'s problem. </summary>
+        public static void AddCandidate(List<int> buffer, int frame) => buffer.Add(frame);
+
+        /// <summary> Sorts and de-duplicates a collected list in place, making it usable by
+        /// <see cref="TrySnap"/>. </summary>
+        public static void Seal(List<int> buffer)
         {
-            var index = sorted.BinarySearch(frame);
-            if (index >= 0) return; // already there
-            sorted.Insert(~index, frame);
+            if (buffer.Count < 2) return;
+
+            buffer.Sort();
+
+            // Compact in place rather than through Distinct().ToList() - this runs on every gesture
+            // start over a list the size of the level, and the allocation is the point being avoided.
+            var write = 1;
+            for (var read = 1; read < buffer.Count; read++)
+            {
+                if (buffer[read] == buffer[write - 1]) continue;
+                buffer[write++] = buffer[read];
+            }
+            buffer.RemoveRange(write, buffer.Count - write);
         }
 
         /// <summary>

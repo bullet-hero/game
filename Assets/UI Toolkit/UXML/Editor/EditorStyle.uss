@@ -265,16 +265,31 @@
    depend on which sheet loaded last - the trap `.btn-icon1.save--dirty` above already records.
    The cost is that these classes work on THIS screen alone; EditorSettingsScreen.uxml and
    LevelSettingsScreen.uxml load their own stylesheets and carry their sizes inline - except their
-   close crosses, which take the project-wide `.btn-icon--close` from Style.uss. The nine crosses on
-   THIS screen keep `.editor-tool--auto`: they sit in a grid of tool buttons and follow the grid. */
-#container {
+   close crosses, which take the project-wide `.btn-icon--close` from Style.uss.
+
+   AND SO DO THIS SCREEN'S NINE, which is a correction rather than a preference. They carried
+   `.editor-tool--auto` on the grounds that they sit in a grid of tool buttons - but the nine modals
+   they close (generators, console, clipboard, the pickers) are declared as SIBLINGS of `#container`,
+   not inside it, so the rule never reached them and every one of them fell back to `.btn-icon1`'s
+   40px: smaller than the `?` in the inspector beside them, and the smallest touch target on the
+   screen. `.btn-icon--close` is the rung a window's cross sits on everywhere else in the game, and
+   it is what these are. The same trap hit the `?` in the generators and console windows, which took
+   `.hint-btn--fill` (height 100% of a 30px caption row) and now take `.hint-btn--field`. */
+/* `#beat-view` is listed beside `#container` in this block and in the four rules below because it
+   is editor-screen furniture that happens to live OUTSIDE `#container` - the modals are declared as
+   its siblings so they draw over it, which is exactly the trap the close-cross note above records.
+   The Beat window carries a real timeline, a transport and a brief line, so it needs the same rungs;
+   restating their numbers here instead would be the literal Rule 6 forbids. */
+#container,
+#beat-view {
     --size-editor-tool: 75px;
     --size-timeline-ruler: 62px;
     --size-editor-tool-strip: 58px;
 }
 
 /* A square button: the toolbar, the transport, the timeline tools, the panel close buttons. */
-#container .editor-tool {
+#container .editor-tool,
+#beat-view .editor-tool {
     width: var(--size-editor-tool);
     height: var(--size-editor-tool);
 }
@@ -309,7 +324,8 @@
    text was 73px on two tabs, 58 on a third and 42 on the fourth. Every one of them is
    `.hint-btn--field` now - 54px, the same rung as the `?` on every Foldout header in the panel -
    and the row is as tall as what it holds. */
-#container .brief-status {
+#container .brief-status,
+#beat-view .brief-status {
     font-size: 24px;
     flex-shrink: 0;
 }
@@ -319,7 +335,8 @@
    own: nothing in it has to clear a finger, so the 75px that the tool rows take reads as wasted
    height above content the author is trying to see as much of as possible. It shipped at 50px and
    sits between that and the tool size now. */
-#container .timeline-ruler-row {
+#container .timeline-ruler-row,
+#beat-view .timeline-ruler-row {
     height: var(--size-timeline-ruler);
 }
 
@@ -339,7 +356,9 @@
 
    Two ids so it cannot tie with `#container .editor-tool` and be settled by rule order. */
 #container #timeline-buttons .editor-tool,
-#container #timeline-panel .editor-tool {
+#container #timeline-panel .editor-tool,
+#beat-view #timeline-buttons .editor-tool,
+#beat-view #beat-transport .editor-tool {
     width: var(--size-editor-tool-strip);
     height: var(--size-editor-tool-strip);
 }
@@ -449,8 +468,132 @@
    a smaller height. The markup used to carry `.editor-tool-row--min` here as well - 75px of minimum
    height inside a 60px strip, which the strip simply overflowed by 7 points at each end - and no
    longer does. */
-#container #timeline-panel .slider-progressbar1 {
+#container #timeline-panel .slider-progressbar1,
+#beat-view #beat-transport .slider-progressbar1 {
     min-height: 0;
     height: var(--size-editor-tool-strip);
     align-self: center;
+}
+
+/* ============================================================
+   generators
+   ============================================================ */
+
+/* A LABEL IN THIS WINDOW IS CUT SHORT, NEVER WRAPPED, and it is the one screen where that is the
+   right trade. Every field label here sits in the fixed `--size-field-label-width` column that
+   `.field1`/`.toggle1`/`.dropdown2` give it, and the shared rules let it wrap inside that column -
+   which is correct for a docked inspector, where a two-line caption costs a line nobody else
+   wanted. Here the labels are laid out as a WRAPPING TWO-COLUMN GRID, so a caption that takes two
+   lines makes its own row twice as tall as the one beside it and the block turns ragged: "Начальный
+   кадр" against "Слой" in the same row is the shape this fixes. What is cut is recoverable rather
+   than lost: every one of those controls binds its own caption to its `tooltip` as well, off the
+   same table entry, so the full text is one hover away.
+
+   The generated form's own captions (GeneratorFormBuilder) are NOT in this list and go on wrapping:
+   they sit above their editor across the whole panel, not in a label column, so a second line there
+   costs a line and hides nothing. */
+#generators-view .field1 .unity-base-text-field__label,
+#generators-view .toggle1 > .unity-toggle__label,
+#generators-view .dropdown2 .unity-base-popup-field__label,
+#generators-view #generators-title,
+#generators-view #generators-estimate {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* THE LIST IS THE ONE THING THAT STILL WRAPS, for the reason LevelSettingsStyle.uss' `.nav-column
+   Button` records: a generator's name is what the author is picking BY, so it is read rather than
+   recognised, and half of it is worse than two lines of it. */
+#generators-list Button {
+    white-space: normal;
+}
+
+/* The context block wraps two controls per row, and UI Toolkit's flex has no `gap` - so the
+   breathing room has to come off the children themselves. The right margin is what separates the
+   two columns; without it the pair meets in the middle with nothing between them. 45% + 45% plus
+   two 8px margins still leaves the row room to hold both, so the wrap point does not move. */
+#generators-context > * {
+    margin: 4px 8px 4px 0;
+}
+
+/* ============================================================
+   beat window
+   ============================================================ */
+
+/* THE WINDOW'S OWN LAYOUT LIVES HERE RATHER THAN INLINE, and that is not tidiness: an inline
+   `style=` in the uxml BEATS every USS rule, so a property the portrait block below has to override
+   cannot be authored on the element. Only the five that flip are here; everything else about the
+   window stays inline where it is read next to the markup it describes.
+
+   WHO SEES PORTRAIT HERE: on a phone nobody - the editor scope is locked horizontal (root
+   CLAUDE.md, "Screen orientation"), so `Screen.autorotate*` never lets it measure portrait. What
+   reaches these rules is a DESKTOP WINDOW dragged narrower than it is tall, which measures portrait
+   with nothing rotated at all. That is also why the numbers below buy width back rather than
+   growing touch targets: the scarce axis is horizontal and the pointer is a mouse. */
+/* THE FLOOR IS ADDED UP, not guessed: the strip stacks its own `#timeline-buttons` row (the 58px
+   strip rung), the 62px ruler and two lanes at `EditorSettings.Timeline.AudioLaneHeight` (64),
+   plus the horizontal scroller. Anything under that clips a lane and hands the author a vertical
+   scrollbar over two rows - which is what 180px did. The percentage is what it gets on a window
+   big enough to give it more. */
+#beat-view #beat-strip {
+    height: 30%;
+    min-height: 280px;
+}
+
+#beat-view #content {
+    flex-direction: row;
+}
+
+#beat-view #beat-list-column {
+    width: 30%;
+}
+
+/* The gap between the two columns. It is a LEFT gap while they sit side by side and a TOP gap once
+   they stack, which is the whole reason it is a rule and not a padding on the element. */
+#beat-view #beat-editor-scroll {
+    padding-left: 12px;
+}
+
+/* The three two-button rows - create/clear, commit/apply, undo/cancel - share one class so one rule
+   below stacks all of them. `.container1` sets no direction of its own, so this is what gives them
+   one. */
+#beat-view .beat-row {
+    flex-direction: row;
+}
+
+/* PORTRAIT: the two columns become two bands, and every button pair stacks.
+
+   The pairs are the part that actually forces it. "Create from taps" and "Apply to selected" are
+   long labels at 22px sharing a row at 45% each; the first width where the window is worth opening
+   at all already clips both, and a button whose text is cut cannot be told from a disabled one.
+   `.btn1` does not wrap, and wrapping is the wrong answer anyway - it doubles the row's height for
+   the same reason stacking does, and leaves the two buttons different heights.
+
+   The strip gives up SHARE rather than height: it reads along its own axis, and in a narrow window
+   there is less of that axis to read, not more - so 30% of a tall frame is height it cannot use
+   while the fields underneath are the ones running out of room. The FLOOR does not move with it,
+   because it is the sum of what the strip is built out of and that sum is the same in either
+   orientation. */
+.portrait #beat-view #content {
+    flex-direction: column;
+}
+
+.portrait #beat-view #beat-list-column {
+    width: auto;
+    height: 28%;
+}
+
+.portrait #beat-view #beat-editor-scroll {
+    padding-left: 0;
+    padding-top: 8px;
+}
+
+.portrait #beat-view .beat-row {
+    flex-direction: column;
+}
+
+.portrait #beat-view #beat-strip {
+    height: 24%;
+    min-height: 280px;
 }

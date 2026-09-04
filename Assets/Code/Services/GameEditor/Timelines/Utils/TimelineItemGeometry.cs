@@ -1,4 +1,4 @@
-using Unity.Mathematics;
+﻿using Unity.Mathematics;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
@@ -43,6 +43,26 @@ namespace BH.Services.GameEditor.Timelines.Utils
         {
             if (fixedWidthPx <= 0f || frameWidth < 1e-3f) return 0f;
             return fixedWidthPx * 0.5f / frameWidth;
+        }
+
+        // A clip wider than the viewport has its own start off screen, and the label anchored
+        // there goes with it - so a long object reads as an unnamed bar for as long as it is the
+        // thing being looked at. The label therefore slides along inside the clip to stay at the
+        // left edge of what is actually VISIBLE of it: the start of the object while the start is
+        // on screen (the anchor, and the resting state of every clip that fits), the viewport's own
+        // left edge while it is not. Nothing about the clip itself moves - only where its name is
+        // drawn inside it - and the offset is a translate on the label, never a width or a padding,
+        // so a scroll costs no layout pass on any of the clips it slides.
+
+        /// <summary>
+        /// How far into a clip its label has to slide to stay on screen, in content pixels.
+        /// Zero while the clip's own start is visible. Never past the clip's right edge.
+        /// </summary>
+        public static float ResolveLabelOffsetPx(float leftPx, float widthPx, float viewportLeftPx)
+        {
+            var offset = viewportLeftPx - leftPx;
+            if (offset <= 0f) return 0f;
+            return math.min(offset, math.max(0f, widthPx));
         }
 
         /// <summary> Does a content-pixel X fall inside a box, and how far is it from its centre. </summary>

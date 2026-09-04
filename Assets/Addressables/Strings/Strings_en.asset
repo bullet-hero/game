@@ -1776,7 +1776,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263458963460
-    m_Localized: Beat
+    m_Localized: Beat Grid
     m_Metadata:
       m_Items: []
   - m_Id: 24195263458963461
@@ -4198,7 +4198,7 @@ MonoBehaviour:
       m_Items:
       - rid: 8394835541296415184
   - m_Id: 24195264734031876
-    m_Localized: Escape cancels, Backspace unbinds
+    m_Localized: Tap or Escape cancels, Backspace unbinds
     m_Metadata:
       m_Items: []
   - m_Id: 24195264738226176
@@ -11771,6 +11771,80 @@ MonoBehaviour:
     m_Localized: While this is on, picking a shape in the inspector writes it as that object's collider too, so the hitbox follows the silhouette. Picking None never reaches the collider - a shape of None beside a real collider is how an invisible hitbox is authored
     m_Metadata:
       m_Items: []
+  - m_Id: 28668876102295552
+    m_Localized: Content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28668876219736064
+    m_Localized: Modifiers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28668876219736065
+    m_Localized: Base Parameters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28683641210003456
+    m_Localized: Effects On By Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28683641428107264
+    m_Localized: Whether the level's post-processing effects are previewed when the editor opens. Only the starting state - switching them off while working never changes it. A phone starts with them off, since post-processing is the most expensive thing the editor draws
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28684054957121536
+    m_Localized: Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535346208768
+    m_Localized: Beat grid - tap a tempo and place the grid on the music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535497203712
+    m_Localized: '{0} taps - {1:0.##} BPM - offset {2:0.##} - {3:0.#} frames off per tap'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28688535501398016
+    m_Localized: No taps yet - play the track and tap along
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398017
+    m_Localized: '{0} taps, no tempo yet - they all landed on one frame'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28688535501398018
+    m_Localized: Apply to selected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398019
+    m_Localized: Re-tempo the selected segment from these taps, instead of creating a new one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398020
+    m_Localized: Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398021
+    m_Localized: Beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398022
+    m_Localized: Open Beat window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28692995984318464
+    m_Localized: Open Beat Grid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28694403643072512
+    m_Localized: "Place Prefab\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28694403752124416
+    m_Localized: Library
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -11836,3 +11910,5 @@ MonoBehaviour:
         - id: 28613552267845639
         - id: 28613552267845641
         - id: 28613552267845642
+        - id: 28688535497203712
+        - id: 28688535501398017

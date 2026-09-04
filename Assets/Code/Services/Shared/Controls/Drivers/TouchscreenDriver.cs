@@ -53,6 +53,7 @@ namespace BH.Services.Shared.Controls.Drivers
             _stickFingerId = -1;
             _hasStickOrigin = false;
             _lastTapTime = 0f;
+            _lastTapPosition = default;
         }
 
         // Published rather than recomputed by the view, for the reason OnScreenControlsView's own header
@@ -256,23 +257,48 @@ namespace BH.Services.Shared.Controls.Drivers
             foreach (var touch in touches)
             {
                 if (touch.finger == null) continue;
-                if (touch.phase != UnityEngine.InputSystem.TouchPhase.Began) continue;
 
                 var position = ControlInputMath.ScreenToFraction((float2)touch.screenPosition);
 
-                if (settings.DashOnSecondFinger && touches.Count > 1 && touch.finger.index != _moveFingerId)
-                    dash = true;
+                if (touch.phase == UnityEngine.InputSystem.TouchPhase.Began)
+                {
+                    if (settings.DashOnSecondFinger && touches.Count > 1 && touch.finger.index != _moveFingerId)
+                        dash = true;
 
-                if (settings.DashOnDoubleTap && ConsumeDoubleTap(settings, position))
-                    dash = true;
+                    // The dash button is only drawn in Direction mode - the other two modes have the
+                    // whole screen free for gestures, so a button there would cover play area for
+                    // nothing.
+                    if (settings.Mode == TouchscreenControlMode.Direction && HitsDashButton(settings, position))
+                        dash = true;
 
-                // The dash button is only drawn in Direction mode - the other two modes have the whole
-                // screen free for gestures, so a button there would cover play area for nothing.
-                if (settings.Mode == TouchscreenControlMode.Direction && HitsDashButton(settings, position))
+                    continue;
+                }
+
+                if (settings.DashOnDoubleTap && IsTapRelease(settings, touch)
+                                             && ConsumeDoubleTap(settings, position))
                     dash = true;
             }
 
             return dash;
+        }
+
+        // A TAP IS A RELEASE, NEVER A PRESS, and that is the whole of the fix this shape carries. A
+        // tap used to be recorded and matched on TouchPhase.Began, which made every finger landing on
+        // the screen a candidate: the second stroke of "drag, lift, drag" begins near where the first
+        // one ended and within the double-tap window, so the moment a player reached for the avatar
+        // again they dashed instead - and the dash fired on the press, i.e. at the START of a gesture
+        // they had meant as movement. A release additionally KNOWS whether the finger moved, which a
+        // press cannot: the whole stroke is behind it.
+        private static bool IsTapRelease(TouchscreenControlsSettings settings, Touch touch)
+        {
+            if (touch.phase != UnityEngine.InputSystem.TouchPhase.Ended) return false;
+
+            var start = ControlInputMath.ScreenToFraction((float2)touch.startScreenPosition);
+            var end = ControlInputMath.ScreenToFraction((float2)touch.screenPosition);
+
+            // Measured against the finger's OWN start, not against the previous tap - the two
+            // thresholds answer different questions, and this one is "was this stroke a tap at all".
+            return math.length(end - start) <= settings.TapMaxTravel;
         }
 
         private bool ConsumeDoubleTap(TouchscreenControlsSettings settings, float2 position)

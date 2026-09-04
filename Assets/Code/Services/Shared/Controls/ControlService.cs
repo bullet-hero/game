@@ -16,7 +16,6 @@ using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
-
 using MouseButton = BH.SDK.Models.Enums.Controls.MouseButton;
 
 namespace BH.Services.Shared.Controls
@@ -73,6 +72,21 @@ namespace BH.Services.Shared.Controls
         private float2 _avatarPosition;
         private float _cursorRadius;
         private bool _hasCursor;
+
+        // WHETHER A CURSOR EXISTS AND WHERE IT WAS LEFT ARE TWO QUESTIONS. _hasCursor is the first:
+        // it goes false the moment nothing is steering with one - a Direction-mode device taking the
+        // lead, a damage window hiding it - and that is what the cursor is DRAWN off. This is the
+        // second, and it survives all of that: it is only ever cleared by a session reset, i.e. by a
+        // level start, a respawn or a settings change.
+        //
+        // Keeping them apart is what fixed relative touch steering on a phone. A phone ships with the
+        // gyro active beside the touchscreen (InputPlatformRules), and a gyro is a Direction device,
+        // so tilting the phone at all - which a thumb dragging across it does constantly - takes the
+        // lead for a frame, drops the cursor, and hands it back on the next press as a cursor being
+        // BORN. Under Common.CursorRecenter (on by default) that birth is on the avatar, so every
+        // new press restarted the drag from under the player instead of continuing from where the
+        // cursor stood.
+        private bool _cursorKnown;
         private ControlDevice? _cursorOwner;
         private CursorDamageGate _damageGate;
 
@@ -101,6 +115,7 @@ namespace BH.Services.Shared.Controls
         /// <summary> The in-world cursor's position, and whether there is one at all this frame. Read by
         /// InframeCursorService, which draws it. </summary>
         public bool HasCursor => _hasCursor && Time.frameCount - _steeredFrame <= 1;
+
         public float2 CursorTarget => _cursorTarget;
 
         public ControlService(GameData gameData, LevelPlayer player, Camera camera, PanelSettings panel)
@@ -270,6 +285,7 @@ namespace BH.Services.Shared.Controls
             _reportedFrame = -1;
             _steeredFrame = -1;
             _hasCursor = false;
+            _cursorKnown = false;
             _cursorOwner = null;
             _damageGate.Reset();
 
@@ -445,10 +461,15 @@ namespace BH.Services.Shared.Controls
         {
             if (_hasCursor && _cursorOwner == device) return _cursorTarget;
 
-            // A cursor that has just appeared - a fresh level, or a switch from a Direction-mode device -
-            // starts on the avatar rather than wherever the last one was left, unless the player asked
-            // otherwise. Anything else makes a mode switch teleport the avatar.
-            return settings.Common.CursorRecenter ? _avatarPosition : _cursorTarget;
+            // A cursor this session has never had is born on the avatar rather than at the world
+            // origin, which is where a float2 starts and is nowhere in particular. Common
+            // .CursorRecenter is what makes that a choice; nothing else in the service reads it.
+            if (!_cursorKnown) return settings.Common.CursorRecenter ? _avatarPosition : _cursorTarget;
+
+            // A cursor this session HAS had resumes where it was left, whatever took the lead in
+            // between - see _cursorKnown. Recentring here instead is what made every new press in
+            // relative touch mode restart the drag from under the avatar.
+            return _cursorTarget;
         }
 
         // An idle frame means the device was read and had nothing to say - a released hold button, a
@@ -471,6 +492,7 @@ namespace BH.Services.Shared.Controls
             {
                 _cursorTarget = _avatarPosition;
                 _hasCursor = true;
+                _cursorKnown = true;
                 _cursorOwner = device;
 
                 return AvatarInput.FromDirection(float2.zero, sample.DashPressed);
@@ -507,6 +529,7 @@ namespace BH.Services.Shared.Controls
             in ControlSample sample)
         {
             _cursorTarget = CollisionUtils.ClampCircleInRect(_avatarPosition, _cursorRadius, ClampRect);
+            _cursorKnown = true;
 
             if (stage == CursorDamageStage.Hidden)
             {
@@ -532,6 +555,7 @@ namespace BH.Services.Shared.Controls
             // ask for a position the thing chasing it is not allowed to occupy.
             _cursorTarget = CollisionUtils.ClampCircleInRect(target, _cursorRadius, ClampRect);
             _hasCursor = true;
+            _cursorKnown = true;
             _cursorOwner = device;
 
             return AvatarInput.FromTarget(_cursorTarget, dash);

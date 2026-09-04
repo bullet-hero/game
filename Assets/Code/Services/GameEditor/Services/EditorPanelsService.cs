@@ -18,10 +18,12 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
+    // One member since the Beat tab moved into its own window. The enum and the TabView around it
+    // are kept rather than collapsed: a one-tab TabView costs a header band and nothing else, and
+    // the left panel is where a second tab would go next.
     public enum LeftPanelTab
     {
         Hierarchy = 0,
-        Beat = 1
     }
 
     public enum RightPanelTab

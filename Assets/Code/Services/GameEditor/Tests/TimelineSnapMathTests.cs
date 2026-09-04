@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Services.GameEditor.Timelines.Utils;
 using NUnit.Framework;
 
@@ -14,10 +14,12 @@ namespace BH.Services.GameEditor.Tests
     {
         private const float ThresholdPx = 10f;
 
+        // Exactly what BaseTimelineView.RebuildSnapCandidates does: collect, then seal.
         private static List<int> Candidates(params int[] frames)
         {
             var list = new List<int>();
             for (var i = 0; i < frames.Length; i++) TimelineSnapMath.AddCandidate(list, frames[i]);
+            TimelineSnapMath.Seal(list);
             return list;
         }
 
@@ -25,11 +27,39 @@ namespace BH.Services.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void AddCandidate_KeepsListSortedAndDeduplicated()
+        public void Seal_SortsAndDeduplicates()
         {
             var list = Candidates(30, 10, 20, 10);
 
             Assert.AreEqual(new[] { 10, 20, 30 }, list.ToArray());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Seal_DegenerateCounts_AreLeftAlone()
+        {
+            var empty = new List<int>();
+            TimelineSnapMath.Seal(empty);
+            Assert.AreEqual(0, empty.Count);
+
+            var single = new List<int> { 7 };
+            TimelineSnapMath.Seal(single);
+            Assert.AreEqual(new[] { 7 }, single.ToArray());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Seal_EveryFrameEqual_CollapsesToOne()
+        {
+            // The AfterBeat import's own shape: hundreds of objects sharing one start frame. The
+            // compaction has to survive a run that reaches the end of the list.
+            var list = Candidates(5, 5, 5, 5, 5);
+
+            Assert.AreEqual(new[] { 5 }, list.ToArray());
         }
 
         [Test]

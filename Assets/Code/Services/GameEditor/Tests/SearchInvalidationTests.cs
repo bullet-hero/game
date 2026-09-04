@@ -109,6 +109,38 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(0, result.PatchedCount);
         }
 
+        // A seeded prefab placement writes a whole materialized subtree, so the one id it could name
+        // is not what changed - it has to rebuild, exactly like OpLevelObjectPrefabId above.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Resolve_SeededPrefabCreation_RebuildsInsteadOfPatching()
+        {
+            var operation = new OpLevelCreatePrefabObject();
+            operation.Init(0, ObjectId.Null, PrefabId.NewGuid());
+
+            var result = SearchInvalidation.Resolve(operation, _patched);
+
+            Assert.AreEqual(SearchDomainMask.Object, result.FullRebuild);
+            Assert.AreEqual(0, result.PatchedCount);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Resolve_UnseededPrefabCreation_StaysAnOrdinaryCreation()
+        {
+            var operation = new OpLevelCreatePrefabObject();
+            operation.Init(0, ObjectId.Null);
+
+            var result = SearchInvalidation.Resolve(operation, _patched);
+
+            Assert.IsFalse(operation.SeedsPlacement);
+            Assert.AreEqual(SearchDomainMask.Object, result.FullRebuild);
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

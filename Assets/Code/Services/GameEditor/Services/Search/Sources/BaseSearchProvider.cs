@@ -76,7 +76,9 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         /// <summary> The one genuinely per-domain part - what this entry looks like. </summary>
         protected virtual void BindPreview(SearchCell cell, in SearchEntry entry) => cell.Preview.SetEmpty();
 
-        public virtual void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current) { }
+        public virtual void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current)
+        {
+        }
 
         public abstract void Activate(in SearchEntry entry);
 

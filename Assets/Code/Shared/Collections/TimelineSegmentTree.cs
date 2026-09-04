@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine.Assertions;
 
@@ -66,6 +67,12 @@ namespace BH.Shared.Collections
 
         // Item Id → lane number (for O(1) removal lookup)
         internal NativeHashMap<int, int> IdToLane;
+
+        // Lane number → the widest item that lane holds. It is what lets Query start its scan
+        // somewhere other than index 0: nothing starting before (xMin - maxWidth) can reach xMin.
+        // It is only ever RAISED - a removal leaves it alone rather than recomputing the maximum -
+        // so it can over-estimate and widen a scan, never under-estimate and miss an item.
+        internal NativeHashMap<int, float> LaneMaxWidth;
         
         private readonly int _initialLaneCapacity;
 
@@ -84,6 +91,7 @@ namespace BH.Shared.Collections
             LaneToSublist = new NativeHashMap<int, int>(initialLanesCount, allocator);
             Lanes = new NativeHashSet<int>(initialLanesCount, allocator);
             IdToLane = new NativeHashMap<int, int>(estimatedItems, allocator);
+            LaneMaxWidth = new NativeHashMap<int, float>(initialLanesCount, allocator);
         }
         public void Dispose()
         {
@@ -91,6 +99,73 @@ namespace BH.Shared.Collections
             LaneToSublist.Dispose();
             Lanes.Dispose();
             IdToLane.Dispose();
+            LaneMaxWidth.Dispose();
+        }
+
+        // Emptying without giving the memory back: a full rebuild is what the editor does after
+        // every applied operation, and disposing the whole thing to allocate it again immediately
+        // was pure churn - the level that follows is the same size as the one before it.
+
+        /// <summary> Removes every item, keeping the capacity already allocated. </summary>
+        public void Clear()
+        {
+            Items.Clear();
+            LaneToSublist.Clear();
+            Lanes.Clear();
+            IdToLane.Clear();
+            LaneMaxWidth.Clear();
+        }
+
+        // ONE SORTED INSERT PER ITEM IS QUADRATIC, and a rebuild is the one place that shows it:
+        // inserting into a lane's sorted sublist shifts its tail, and outgrowing that sublist's
+        // capacity shifts every lane after it as well. A level whose objects share a handful of
+        // layers - an AfterBeat import's own shape - puts the whole level into a few lanes, so the
+        // shifts are over the whole level, once per object. Sorting the input instead is one
+        // List.Sort, after which each lane is filled in order into a sublist allocated at exactly
+        // its final size: no shift, no growth.
+
+        /// <summary>
+        /// Replaces the whole index in one pass. <paramref name="items"/> is SORTED IN PLACE
+        /// (by lane, then by start) - it is expected to be the caller's own scratch list.
+        /// Ids must be unique, the same contract <see cref="Add"/> carries.
+        /// </summary>
+        public void Build(List<TimelineItem> items)
+        {
+            Clear();
+            if (items == null || items.Count == 0) return;
+
+            items.Sort(CompareLaneThenStart);
+
+            var i = 0;
+            while (i < items.Count)
+            {
+                var lane = items[i].Lane;
+
+                var end = i;
+                while (end < items.Count && items[end].Lane == lane) end++;
+
+                Items.AddSubList(0, end - i, NativeArrayOptions.UninitializedMemory);
+                var sublistIdx = Items.SubListsCount - 1;
+                LaneToSublist.Add(lane, sublistIdx);
+                Lanes.Add(lane);
+
+                var maxWidth = 0f;
+                for (; i < end; i++)
+                {
+                    var item = items[i];
+                    Items.AddNoResize(sublistIdx, new ItemRef(item));
+                    IdToLane.Add(item.Id, lane); // throws on a duplicate id, exactly as Add does
+                    if (item.Width > maxWidth) maxWidth = item.Width;
+                }
+
+                LaneMaxWidth[lane] = maxWidth;
+            }
+        }
+
+        private static int CompareLaneThenStart(TimelineItem a, TimelineItem b)
+        {
+            var lane = a.Lane.CompareTo(b.Lane);
+            return lane != 0 ? lane : a.StartX.CompareTo(b.StartX);
         }
 
         /// <summary>
@@ -127,6 +202,9 @@ namespace BH.Shared.Collections
             Items.SetElement(sublistIdx, insertPos, newItem);   // write the inserted element
 
             IdToLane.Add(item.Id, item.Lane);
+
+            if (!LaneMaxWidth.TryGetValue(item.Lane, out var maxWidth) || item.Width > maxWidth)
+                LaneMaxWidth[item.Lane] = item.Width;
         }
 
         /// <summary>
@@ -169,6 +247,7 @@ namespace BH.Shared.Collections
                 Items.SetInvalid(sublistIdx);
                 LaneToSublist.Remove(lane);
                 Lanes.Remove(lane);
+                LaneMaxWidth.Remove(lane); // an emptied lane is the one case the maximum can be reset
             }
         }
 
@@ -186,26 +265,48 @@ namespace BH.Shared.Collections
             var yMin = viewport.StartY;
             var yMax = viewport.EndY - 1; // lanes fully inside (height=1)
 
+            // Ask for the lanes wanted, or walk the ones that exist - whichever is the shorter
+            // loop. A viewport asks for as many lanes as fit on screen (tens), while Lanes holds
+            // every lane the level uses, so walking the set and discarding most of it was the
+            // ordinary case rather than the exception.
+            if (yMax - yMin + 1 <= Lanes.Count)
+            {
+                for (var lane = yMin; lane <= yMax; lane++)
+                    QueryLane(lane, xMin, xMax, results);
+                return;
+            }
+
             using var enumerator = Lanes.GetEnumerator();
             while (enumerator.MoveNext())
             {
                 var lane = enumerator.Current;
                 if (lane < yMin || lane > yMax) continue;
 
-                var sublistIdx = LaneToSublist[lane];
-                if (!Items.IsValid(sublistIdx)) continue;
+                QueryLane(lane, xMin, xMax, results);
+            }
+        }
 
-                var slice = Items.GetSlice(sublistIdx);
-                if (slice.Length == 0) continue;
+        private void QueryLane(int lane, float xMin, float xMax, NativeList<int> results)
+        {
+            if (!LaneToSublist.TryGetValue(lane, out var sublistIdx)) return;
+            if (!Items.IsValid(sublistIdx)) return;
 
-                // Find first index with StartX > xMax
-                var endIdx = BinarySearchFirstGreater(slice, xMax);
-                // All elements [0, endIdx-1] have StartX <= xMax, check EndX >= xMin
-                for (var j = 0; j < endIdx; j++)
-                {
-                    if (slice[j].EndX >= xMin)
-                        results.Add(slice[j].Id);
-                }
+            var slice = Items.GetSlice(sublistIdx);
+            if (slice.Length == 0) return;
+
+            // The scan used to start at index 0, i.e. it walked every item in the lane that begins
+            // before the right edge of the viewport - the whole lane, once the author has scrolled
+            // to the end of a long level. Nothing starting before (xMin - the widest item this lane
+            // holds) can reach xMin, so that is where it starts instead. See LaneMaxWidth for why
+            // over-estimating it is safe and under-estimating it is impossible.
+            LaneMaxWidth.TryGetValue(lane, out var maxWidth);
+            var startIdx = BinarySearchFirstAtLeast(slice, xMin - maxWidth);
+            var endIdx = BinarySearchFirstGreater(slice, xMax);
+
+            for (var j = startIdx; j < endIdx; j++)
+            {
+                if (slice[j].EndX >= xMin)
+                    results.Add(slice[j].Id);
             }
         }
 
@@ -220,6 +321,24 @@ namespace BH.Shared.Collections
             {
                 var mid = (lo + hi) / 2;
                 if (slice[mid].StartX <= val)
+                    lo = mid + 1;
+                else
+                    hi = mid;
+            }
+            return lo;
+        }
+
+        // Returns the first index where StartX >= val (or slice.Length if none). The strict twin
+        // above cannot stand in for it: an item starting EXACTLY on the lower bound still ends on
+        // xMin and is therefore inside the viewport.
+        private static int BinarySearchFirstAtLeast(NativeSlice<ItemRef> slice, float val)
+        {
+            var lo = 0;
+            var hi = slice.Length;
+            while (lo < hi)
+            {
+                var mid = (lo + hi) / 2;
+                if (slice[mid].StartX < val)
                     lo = mid + 1;
                 else
                     hi = mid;

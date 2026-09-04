@@ -77,6 +77,10 @@ namespace BH.Services.GameEditor.Timelines
         // everything else in RebuildFromLevelState, consumed by GetItemTint.
         private readonly HashSet<ObjectId> _prefabTaggedIds = new();
 
+        // Reused rather than allocated per rebuild - it holds one entry per object in the level,
+        // and a rebuild runs after every applied operation (see RebuildFromLevelState).
+        private readonly Dictionary<ObjectId, FrameSpan> _spanResolveCache = new();
+
         // Level frames ARE this timeline's frames, so markers land here unconverted - see
         // LocalTimelineView for the case that isn't true.
         private readonly List<TimelineMarker> _markers = new();
@@ -215,14 +219,14 @@ namespace BH.Services.GameEditor.Timelines
             // FrameSpanView - the two legitimately disagree once a parent clips a child, and the
             // clip is the half that has to match the canvas. An object clipped away entirely gets no
             // clip at all, matching it being absent from the interval tree.
-            var resolveCache = new Dictionary<ObjectId, FrameSpan>(_gameData.Level.Game.Objects.Count);
+            _spanResolveCache.Clear();
             foreach (var pair in _gameData.Level.Game.Objects)
             {
                 var obj = pair.Value;
                 if (!obj.ObjectId.IsValid()) continue;
                 // user objects only — camera/local-player/inframes aren't written via AddDefault anyway
 
-                if (!FrameSpanFitMath.TryResolve(_gameData.Level.Game, obj.ObjectId, resolveCache,
+                if (!FrameSpanFitMath.TryResolve(_gameData.Level.Game, obj.ObjectId, _spanResolveCache,
                         out var played)) continue;
 
                 var duration = played.FrameDuration;
@@ -234,11 +238,12 @@ namespace BH.Services.GameEditor.Timelines
                 var objectIdValue = obj.ObjectId.value;
                 var item = new TimelineItem(objectIdValue, played.StartFrame, duration, globalLayer);
                 _items[objectIdValue] = item;
-                AddTimelineItem(item);
 
                 // objectId doubles as timelineId for real data — see field comments above
                 BindItem(objectIdValue, obj.ObjectId);
             }
+
+            RebuildTimeline(_items.Values);
 
             // Clamp to the level's actual Layer bounds (ValueRules.MinLayer/MaxLayer), expand
             // maxLane by one since SetLaneRange's upper bound is exclusive (last real lane is

@@ -42,22 +42,31 @@ namespace BH.Services.GameEditor.Services.Search
         private readonly SearchIndexService _index;
         private readonly LevelEditor _levelEditor;
         private readonly PlayerService _playerService;
+        private readonly PrefabLibraryService _prefabLibrary;
 
         private readonly List<ObjectId> _scratch = new();
-        private readonly CompositeDisposable _disposables = new(2);
+        private readonly CompositeDisposable _disposables = new(3);
 
         public EditorSearchInvalidator(SearchIndexService index, LevelEditor levelEditor,
-            PlayerService playerService)
+            PlayerService playerService, PrefabLibraryService prefabLibrary)
         {
             _index = index;
             _levelEditor = levelEditor;
             _playerService = playerService;
+            _prefabLibrary = prefabLibrary;
         }
 
         public void Initialize()
         {
             _levelEditor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
             _playerService.LevelInitialized.Subscribe(_ => _index.InvalidateAll()).AddTo(_disposables);
+
+            // The one source of staleness that is not an operation and not a level load: the prefab
+            // domain has a tier that lives on DISK outside the level (SearchOrigin.Library), so
+            // exporting a prefab to the library or deleting one from it changes what the picker must
+            // offer without anything being applied to the level at all.
+            _prefabLibrary.EntriesUpdated
+                .Subscribe(_ => _index.Invalidate(SearchDomainMask.Prefab)).AddTo(_disposables);
         }
 
         public void Dispose() => _disposables.Dispose();

@@ -98,8 +98,8 @@ More: <link=""guide_start_mental-model""><color=#59A6FF>How the editor thinks</c
 
 Подробнее: <link=""guide_start_mental-model""><color=#59A6FF>Как устроен редактор</color></link>",""
 "hint_editor_console",23596229546991618,"","Everything the editor has logged this session - level load reports, generator results, import warnings. <b>Clear</b> empties it. The gear filters which severities are shown","","Всё, что редактор записал за сессию: отчёты загрузки уровня, результаты генераторов, предупреждения импорта. <b>Clear</b> очищает список, шестерёнка фильтрует по важности",""
-"hint_editor_beat-panel_header",23596229546991619,"","Beat grid","","Сетка долей",""
-"hint_editor_beat-panel_body",23596229546991620,"","Authoring metadata, not a game mechanic - <b>nothing in playback reads it</b>. It exists so you can place content on the music and so generators can act on the beats you actually see
+"hint_editor_beat-window_header",23596229546991619,"","Beat grid","","Сетка долей",""
+"hint_editor_beat-window_body",23596229546991620,"","Authoring metadata, not a game mechanic - <b>nothing in playback reads it</b>. It exists so you can place content on the music and so generators can act on the beats you actually see
 
 The map is a list of <b>segments</b>, each a stretch of constant tempo (BPM, phase offset, beats per bar). Segments never overlap, and the gaps are the point: an intro with no percussion, a break, the tail after the song - a single tempo track could not express any of those
 
@@ -1006,7 +1006,7 @@ More: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 "editor_console_tab",24195263458963457,"","Console","","Консоль",""
 "editor_console_text",24195263458963458,"","Console","","Консоль",""
 "editor_beat_tab",24195263458963459,"","Beat","","Ритм",""
-"editor_beat_text",24195263458963460,"","Beat","","Ритм",""
+"editor_beat-window_title",24195263458963460,"","Beat Grid","","Сетка долей",""
 "editor_beat_tap",24195263458963461,"","TAP  (T)","","СДЕЛАТЬ РИТМ  (T)",""
 "editor_beat-tap_tooltip",24195263458963462,"","Tap along with the track (hotkey: T) - every tap is recorded at the playhead","","Отбивайте вместе с треком (горячая клавиша: T) - каждый удар записывается на плейхеде",""
 "editor_beat-tap_commit",24195263458963464,"","Create from taps","","Создать из ударов",""
@@ -1600,7 +1600,7 @@ More: <link=""guide_performance_budget""><color=#59A6FF>The level's budget</colo
 "settings_keybindings_label",24195264734031873,"","Keybindings","","Клавиши",""
 "settings_keybindings_reset",24195264734031874,"","Reset Keybindings","","Сбросить клавиши",""
 "settings_keybindings-capture_label",24195264734031875,"","Press a key for ""{0}""","","Нажмите клавишу для ""{0}""",""
-"settings_escape-cancels_backspace",24195264734031876,"","Escape cancels, Backspace unbinds","","Escape - отмена, Backspace - снять назначение",""
+"settings_escape-cancels_backspace",24195264734031876,"","Tap or Escape cancels, Backspace unbinds","","Касание или Escape - отмена, Backspace - снять назначение",""
 "settings_anti_aliasing",24195264738226176,"","Anti Aliasing","","Сглаживание",""
 "settings_graphics-antialiasing_type",24195264738226177,"","Type","","Тип",""
 "settings_graphics-antialiasing-type_tooltip",24195264738226178,"","How edges are smoothed. MSAA is the default and the one that fits this game's content - every shape is real geometry, so it resolves exactly what aliases without softening anything else. FXAA costs one full-screen pass no matter how much the level overdraws, which is the only reason to prefer it on a weak device. It blurs thin outlines","","Как сглаживаются края. MSAA - по умолчанию и подходит контенту этой игры: каждая фигура - настоящая геометрия, поэтому сглаживается ровно то, что действительно ступенчатое, и ничего больше не размывается. FXAA стоит одного полноэкранного прохода независимо от перерисовки - это единственная причина предпочесть его на слабом устройстве. Он замыливает тонкие контуры",""
@@ -5161,3 +5161,21 @@ Below the rule sit the composed answers - the summed layer, the inherited Active
 <color=#E86A5A><b>Внимание:</b></color> внутри режима префаба шаблон не проигрывает собственные кадры, поэтому значения показаны прочерками. Индикаторы ключей там продолжают работать, так как читают файл уровня, а не симуляцию",""
 "settings_game-editor_interface-link-collider",28650135264157696,"","Link Collider To Shape","","Привязывать коллайдер к форме",""
 "settings_game-editor_interface-link-collider-tooltip",28650135306100736,"","While this is on, picking a shape in the inspector writes it as that object's collider too, so the hitbox follows the silhouette. Picking None never reaches the collider - a shape of None beside a real collider is how an invisible hitbox is authored","","Пока включено, выбор формы в инспекторе записывает её же и в коллайдер объекта, так что хитбокс повторяет силуэт. Выбор None коллайдер не трогает - форма None рядом с настоящим коллайдером это и есть способ задать невидимый хитбокс",""
+"editor_generators_content",28668876102295552,"","Content","","Контент",""
+"editor_generators_modifiers",28668876219736064,"","Modifiers","","Модификаторы",""
+"editor_generators_base-parameters",28668876219736065,"","Base Parameters","","Базовые параметры",""
+"settings_game-editor_effects-active-default",28683641210003456,"","Effects On By Default","","Эффекты включены по умолчанию",""
+"hint_settings_game-editor-effects-active-default",28683641428107264,"","Whether the level's post-processing effects are previewed when the editor opens. Only the starting state - switching them off while working never changes it. A phone starts with them off, since post-processing is the most expensive thing the editor draws","","Показывать ли пост-обработку уровня сразу при открытии редактора. Это только стартовое состояние - выключение эффектов во время работы его не меняет. На телефоне они по умолчанию выключены: пост-обработка - самое дорогое, что рисует редактор",""
+"settings_game-editor_effects_title",28684054957121536,"","Effects","","Эффекты",""
+"editor_beat-window_open",28688535346208768,"","Beat grid - tap a tempo and place the grid on the music","","Сетка долей - отбейте темп и положите сетку на музыку",""
+"editor_beat-window_fit",28688535497203712,"","{0} taps - {1:0.##} BPM - offset {2:0.##} - {3:0.#} frames off per tap","","{0} ударов - {1:0.##} УВМ - смещение {2:0.##} - расхождение {3:0.#} кадра на удар",""
+"editor_beat-window_fit-none",28688535501398016,"","No taps yet - play the track and tap along","","Ударов пока нет - включите трек и отбивайте в такт",""
+"editor_beat-window_fit-no-tempo",28688535501398017,"","{0} taps, no tempo yet - they all landed on one frame","","{0} ударов, темпа пока нет - все попали в один кадр",""
+"editor_beat-window_retempo",28688535501398018,"","Apply to selected","","Применить к выбранному",""
+"editor_beat-window_retempo-tooltip",28688535501398019,"","Re-tempo the selected segment from these taps, instead of creating a new one","","Пересчитать темп выбранного сегмента по этим ударам, вместо создания нового",""
+"editor_beat-window_audio-lane",28688535501398020,"","Audio","","Аудио",""
+"editor_beat-window_beat-lane",28688535501398021,"","Beat","","Ритм",""
+"editor_inspector-beat_open",28688535501398022,"","Open Beat window","","Открыть окно ритма",""
+"cmd_editor_open-beat",28692995984318464,"","Open Beat Grid","","Открыть сетку долей",""
+"cmd_editor_place-prefab",28694403643072512,"","Place Prefab…","","Разместить префаб…",""
+"enum_search-origin_library",28694403752124416,"","Library","","Библиотека",""

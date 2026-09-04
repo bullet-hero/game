@@ -494,7 +494,6 @@ namespace BH.Services.GameEditor.Timelines
                     var item = new TimelineItem(id, frame - PointWidthFrames * 0.5f, PointWidthFrames, lane);
                     var keyId = IsAudioBound ? new KeyId(_boundAudioId, track, frame) : new KeyId(_boundObjectId, track, frame);
                     _items[id] = item;
-                    AddTimelineItem(item);
                     BindItem(id, keyId);
 
                     // Local ids are ephemeral - regenerated from scratch on every rebuild (any
@@ -510,6 +509,8 @@ namespace BH.Services.GameEditor.Timelines
                     _itemsDrawer.SetItemSelected(id, _keySelection.IsSelected(keyId));
                 }
             }
+
+            RebuildTimeline(_items.Values);
 
             unchecked { _dataVersion++; }
         }

@@ -323,8 +323,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _list.Clear();
             _listed.Clear();
 
-            AddSection(GeneratorKind.Content, "Content");
-            AddSection(GeneratorKind.Modifier, "Modifiers");
+            AddSection(GeneratorKind.Content, "editor_generators_content");
+            AddSection(GeneratorKind.Modifier, "editor_generators_modifiers");
 
             if (_listed.Count == 0)
             {
@@ -339,7 +339,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Select(FindListed(_currentKey) ?? _listed[0]);
         }
 
-        private void AddSection(GeneratorKind kind, string header)
+        // The two headers are the only text on this screen the table did not already own: everything
+        // else here is either bound from the uxml or resolved through GeneratorTextService off a
+        // generator's own key. They were literals, so the list read "Content"/"Modifiers" in every
+        // language while the rows under them were translated.
+        private void AddSection(GeneratorKind kind, string headerKey)
         {
             var any = false;
             foreach (var generator in GeneratorRegistry.OfKind(kind))
@@ -348,7 +352,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
                 if (!any)
                 {
-                    var headerLabel = new Label(header);
+                    var headerLabel = new Label(_loc.Get(headerKey));
                     headerLabel.AddToClassList("text1");
                     _list.Add(headerLabel);
                     any = true;

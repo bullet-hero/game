@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using UniRx;
@@ -24,6 +25,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
     /// <summary> Asks for a protected level's passphrase, and answers null when the author declines. </summary>
     public class LevelPassphraseView : IDisposable
     {
+        private readonly IFieldInputOpener _opener;
+
         private readonly VisualElement _root;
         private readonly Label _title;
         private readonly TextField _field;
@@ -34,8 +37,9 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
         private UniTaskCompletionSource<string> _pending;
 
-        public LevelPassphraseView(VisualElement root)
+        public LevelPassphraseView(VisualElement root, IFieldInputOpener opener)
         {
+            _opener = opener;
             _root = root;
             _title = root.Q<Label>("level-passphrase-title");
             _field = root.Q<TextField>("level-passphrase-field");
@@ -59,7 +63,13 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _field.value = string.Empty;
 
             _root.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-            _field.Focus();
+
+            // ON A PHONE THE WINDOW ASKS INSTEAD, and this prompt is the reason it had to learn to
+            // mask: a focused field raises the system keyboard over the layout, and this one sits in
+            // the middle of the screen, so what it is asking for ends up underneath the keys being
+            // pressed. The window is a bar pinned to the top and carries the field's own
+            // isPasswordField with it, so the passphrase is no more visible there than it is here.
+            if (_opener == null || !_opener.TryOpenFor(_field)) _field.Focus();
 
             _pending = new UniTaskCompletionSource<string>();
 

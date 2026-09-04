@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Services;
 using BH.GameEditor;
@@ -209,10 +209,11 @@ namespace BH.Services.GameEditor.Timelines
                 var audioIdValue = track.AudioId.value;
                 var item = new TimelineItem(audioIdValue, track.Span.StartFrame, duration, track.AudioLayer);
                 _items[audioIdValue] = item;
-                AddTimelineItem(item);
 
                 BindItem(audioIdValue, track.AudioId);
             }
+
+            RebuildTimeline(_items.Values);
 
             // Unlike LevelTimelineView's Layer (ValueRules range roughly [-1000, 1000], sparse -
             // only expand to fit real content), AudioLayer is a small FIXED range (AudioRules:
@@ -465,79 +466,23 @@ namespace BH.Services.GameEditor.Timelines
 
         // ==================== Waveform background (TimelineItemsDrawer's item-content refresh hook) ====================
 
-        /// <summary>
-        /// Fills in a clip's waveform, respecting LevelTrack.OffsetTime/Speed and the clip's own
-        /// length - the same mapping BuildAudioJob plays back: at frame f (relative to the track's
-        /// span start) the track has travelled OffsetTime + f/framerate * |Speed| seconds into the
-        /// clip from its own starting edge, which is the clip's start forwards and the clip's END
-        /// backwards. That's only valid while the resulting position sits inside [0, clip.length] -
-        /// a negative OffsetTime means playback doesn't reach that edge until some frames into the
-        /// track (silence before that, nothing drawn), and if the clip runs out before the track's
-        /// own span ends, nothing is drawn past that either. A reversed track therefore draws the
-        /// same range mirrored; Speed 0 freezes the playhead on one instant, which has no waveform.
-        /// Draws nothing (Clear) if the track has no resource, the resource's clip can't be found, or
-        /// the clip's samples can't be read (see AudioWaveformCache.TryGetPeaks).
-        /// </summary>
+        // The mapping itself moved to AudioWaveformPainter when the Beat window's strip grew an
+        // audio lane of its own - what stays here is only how THIS view finds the track behind an
+        // item, which is its own id binding.
+
+        /// <summary> Fills in a clip's waveform - see AudioWaveformPainter.Draw for the mapping and
+        /// for every case that draws nothing. </summary>
         private void DrawWaveform(VisualElement content, int id)
         {
-            var waveform = content.Q<AudioWaveformElement>();
-            if (waveform == null)
-            {
-                waveform = new AudioWaveformElement();
-                content.Add(waveform);
-            }
-
             if (_gameData.Level == null || !_bindings.TryGet(id, out var audioId))
             {
-                waveform.ClearWaveform();
+                AudioWaveformPainter.Clear(content);
                 return;
             }
 
-            var track = FindTrack(_gameData.Level, audioId);
-            if (track == null || !track.AudioResourceId.IsValid() ||
-                !_registryManager.Audios.TryGetClip(track.AudioResourceId, out var clip) ||
-                !_waveformCache.TryGetPeaks(clip, out var peaks))
-            {
-                waveform.ClearWaveform();
-                return;
-            }
-
-            var framerate = _gameData.Level.Settings.Framerate;
-            var trackFrames = (float)track.Span.FrameDuration;
-            var speed = track.Speed;
-            if (speed == 0f)
-            {
-                waveform.ClearWaveform();
-                return;
-            }
-
-            // Inverse of BuildAudioJob's mapping, and it is direction-agnostic: what advances with
-            // the track is the distance travelled from its own starting edge of the clip, which
-            // grows at |Speed| either way. Only which edge that is differs, and ToClipTime below is
-            // where that lands.
-            var framesPerClipSecond = framerate / math.abs(speed);
-            var frameAtClipStart = -track.OffsetTime * framesPerClipSecond;
-            var frameAtClipEnd = (clip.length - track.OffsetTime) * framesPerClipSecond;
-
-            var validStartFrame = math.max(0f, frameAtClipStart);
-            var validEndFrame = math.min(trackFrames, frameAtClipEnd);
-            if (validStartFrame >= validEndFrame)
-            {
-                waveform.ClearWaveform();
-                return;
-            }
-
-            var startFrac = validStartFrame / trackFrames;
-            var endFrac = validEndFrame / trackFrames;
-
-            // Descending for a reversed track - the waveform is drawn mirrored, which is what it
-            // actually sounds like (AudioWaveformElement orders its buckets for exactly this).
-            var startClipTime = ToClipTime(track.OffsetTime + validStartFrame / framerate * math.abs(speed));
-            var endClipTime = ToClipTime(track.OffsetTime + validEndFrame / framerate * math.abs(speed));
-
-            float ToClipTime(float travelled) => speed < 0f ? clip.length - travelled : travelled;
-
-            waveform.SetData(peaks, startFrac, endFrac, startClipTime, endClipTime, _settings.Timeline.AudioWaveformColor);
+            AudioWaveformPainter.Draw(content, FindTrack(_gameData.Level, audioId),
+                _gameData.Level.Settings.Framerate, _registryManager, _waveformCache,
+                _settings.Timeline.AudioWaveformColor);
         }
 
         // ==================== Time cursor <-> PlayData (same pattern as LevelTimelineView) ====================

@@ -497,6 +497,161 @@ namespace BH.Shared.Tests
 
         #endregion
 
+        #region Build / Clear / the query's lower bound
+
+        // By value, not by ref: `using var` cannot be passed by ref, and Query writes nothing to
+        // the tree - the copy shares the same native containers.
+        private static List<int> Query(TimelineSegmentTree tree, TimelineViewport viewport)
+        {
+            using var results = new NativeList<int>(16, Allocator.Temp);
+            tree.Query(viewport, results);
+
+            var ids = new List<int>(results.Length);
+            for (var i = 0; i < results.Length; i++) ids.Add(results[i]);
+            ids.Sort();
+            return ids;
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_UnsortedInput_IsIndexedTheSameAsAddWouldHave()
+        {
+            using var built = new TimelineSegmentTree(Allocator.Persistent);
+            using var added = new TimelineSegmentTree(Allocator.Persistent);
+
+            // Deliberately out of order in both axes - Build's whole job is to not care.
+            var items = new List<TimelineItem>
+            {
+                new(3, 50f, 10f, 1),
+                new(1, 10f, 5f, 0),
+                new(4, 0f, 100f, 1),
+                new(2, 30f, 5f, 0),
+            };
+            foreach (var item in items) added.Add(item);
+            built.Build(items);
+
+            var viewport = new TimelineViewport(0f, 0, 200f, 2);
+            Assert.AreEqual(Query(added, viewport), Query(built, viewport));
+            Assert.AreEqual(4, built.IdToLane.Count);
+            Assert.AreEqual(2, built.Lanes.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_ReplacesWhatWasThereBefore()
+        {
+            using var tree = new TimelineSegmentTree(Allocator.Persistent);
+            tree.Add(new TimelineItem(99, 0f, 5f, 0));
+
+            tree.Build(new List<TimelineItem> { new(1, 0f, 5f, 0) });
+
+            Assert.IsFalse(tree.IdToLane.ContainsKey(99));
+            Assert.AreEqual(new List<int> { 1 }, Query(tree, new TimelineViewport(0f, 0, 10f, 1)));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_EmptyInput_LeavesAnEmptyIndex()
+        {
+            using var tree = new TimelineSegmentTree(Allocator.Persistent);
+            tree.Add(new TimelineItem(1, 0f, 5f, 0));
+
+            tree.Build(new List<TimelineItem>());
+
+            Assert.AreEqual(0, tree.Lanes.Count);
+            Assert.AreEqual(0, tree.IdToLane.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Clear_EmptiesTheIndexAndLeavesItUsable()
+        {
+            using var tree = new TimelineSegmentTree(Allocator.Persistent);
+            tree.Add(new TimelineItem(1, 0f, 5f, 0));
+
+            tree.Clear();
+            Assert.AreEqual(0, tree.Lanes.Count);
+
+            tree.Add(new TimelineItem(1, 0f, 5f, 0)); // the same id again - nothing was left behind
+            Assert.AreEqual(new List<int> { 1 }, Query(tree, new TimelineViewport(0f, 0, 10f, 1)));
+        }
+
+        // The query now starts its scan at (xMin - the lane's widest item) instead of at index 0.
+        // These three are the cases where that could lose an item.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Query_LongItemStartingFarLeft_IsStillFound()
+        {
+            using var tree = new TimelineSegmentTree(Allocator.Persistent);
+            tree.Add(new TimelineItem(1, 0f, 1000f, 0));         // spans the whole lane
+            for (var i = 0; i < 50; i++)
+                tree.Add(new TimelineItem(100 + i, i * 2f, 1f, 0)); // short ones, all left of the viewport
+
+            Assert.AreEqual(new List<int> { 1 }, Query(tree, new TimelineViewport(500f, 0, 10f, 1)));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Query_ItemEndingExactlyOnTheLeftEdge_IsStillFound()
+        {
+            // The off-by-one the lower bound has to get right: this item starts exactly on
+            // (xMin - maxWidth) and ends exactly on xMin, which counts as inside.
+            using var tree = new TimelineSegmentTree(Allocator.Persistent);
+            tree.Add(new TimelineItem(1, 90f, 10f, 0));
+
+            Assert.AreEqual(new List<int> { 1 }, Query(tree, new TimelineViewport(100f, 0, 10f, 1)));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Query_AfterTheWidestItemWasRemoved_StillFindsEverything()
+        {
+            // LaneMaxWidth is deliberately not recomputed on removal, so it over-estimates here.
+            // Over-estimating only widens the scan; the result must be unchanged.
+            using var tree = new TimelineSegmentTree(Allocator.Persistent);
+            tree.Add(new TimelineItem(1, 0f, 1000f, 0));
+            tree.Add(new TimelineItem(2, 495f, 10f, 0));
+
+            tree.Remove(1);
+
+            Assert.AreEqual(new List<int> { 2 }, Query(tree, new TimelineViewport(500f, 0, 10f, 1)));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Query_MoreLanesAskedForThanExist_TakesTheOtherLoopAndAgrees()
+        {
+            // Query picks between walking the asked-for lane range and walking the live lane set.
+            // Both branches have to answer the same thing.
+            using var tree = new TimelineSegmentTree(Allocator.Persistent);
+            tree.Add(new TimelineItem(1, 0f, 5f, 3));
+
+            var narrow = Query(tree, new TimelineViewport(0f, 3, 10f, 1));   // 1 lane <= 1 live lane
+            var wide = Query(tree, new TimelineViewport(0f, 0, 10f, 100));   // 100 lanes > 1 live lane
+
+            Assert.AreEqual(new List<int> { 1 }, narrow);
+            Assert.AreEqual(new List<int> { 1 }, wide);
+        }
+
+        #endregion
+
         #region 5. Remove: повторный вызов, чередование с добавлением
 
         [Test]

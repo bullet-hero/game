@@ -84,6 +84,13 @@ namespace BH.Services.GameEditor.Utils
 
             if (operation is ICreateObjectOperation created)
             {
+                // A seeded prefab placement writes a whole materialized subtree into the scope, so
+                // the one id it can name is not what changed - the same reason OpLevelObjectPrefabId
+                // is in SubtreeWideTargeted below. An unseeded one creates exactly one object and
+                // stays a patch.
+                if (operation is OpLevelCreatePrefabObject { SeedsPlacement: true })
+                    return SearchDomainMask.Object;
+
                 // Null before the first Redo, and after an Undo it names an object that is gone -
                 // both are handled by the patch being a re-read rather than a write.
                 if (created.CreatedObjectId.IsValid())
@@ -91,6 +98,7 @@ namespace BH.Services.GameEditor.Utils
                     patchedIds?.Add(created.CreatedObjectId);
                     return SearchDomainMask.Object;
                 }
+
                 return SearchDomainMask.Object;
             }
 
@@ -105,6 +113,7 @@ namespace BH.Services.GameEditor.Utils
                     patchedIds?.Add(targeted.TargetObjectId);
                     return SearchDomainMask.Object;
                 }
+
                 return SearchDomainMask.Object;
             }
 

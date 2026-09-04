@@ -32,9 +32,11 @@ namespace BH.Services.GameEditor.Models.Search
         public const string AddEffect = "cmd_editor_add-effect";
         public const string AddText = "cmd_editor_add-text";
         public const string AddPrefab = "cmd_editor_add-prefab";
+        public const string PlacePrefab = "cmd_editor_place-prefab";
         public const string AddAudio = "cmd_editor_add-audio";
 
         public const string OpenGenerators = "cmd_editor_open-generators";
+        public const string OpenBeatWindow = "cmd_editor_open-beat";
         public const string OpenLevelSettings = "cmd_editor_open-level-settings";
         public const string OpenEditorSettings = "cmd_editor_open-editor-settings";
         public const string OpenSettings = "cmd_editor_open-settings";

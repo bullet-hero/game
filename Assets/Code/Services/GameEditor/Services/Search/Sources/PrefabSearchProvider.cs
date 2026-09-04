@@ -1,56 +1,59 @@
 using System.Collections.Generic;
 using System.Threading;
 using BH.SDK.Models.Primitives;
+using BH.Services.GameEditor.Utils;
+using BH.Services.Root.Services;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 using BH.Services.Shared.Search.Models;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
-    // Prefabs have no game-defined tier at all - "prefabs are always per-level authored data" - so
-    // every entry here is user-defined and the origin split collapses to one section. That is a
-    // property of the domain, not a gap to fill later.
+    // Prefabs have no game-defined tier - "prefabs are always per-level authored data" - so the two
+    // tiers here are not the Game/Level pair every other resource domain has: they are the open
+    // level's own templates and this DEVICE's library, which is the only cross-level sharing
+    // mechanism a prefab has. This provider's header used to state that the origin split collapsed
+    // to one section; the library is the second one, and picking an entry from it IMPORTS that
+    // template into the level (see SearchOrigin.Library and LevelPrefabsService.TryStageFromLibrary).
+    // A caller that offers this domain without staging that import writes a dangling PrefabId.
+    //
+    // The library is read through EnsureFetched rather than Fetch: the index rebuilds whenever the
+    // prefab domain is invalidated, and re-scanning the folder each time would put a directory walk
+    // and a deserialize per file behind an ordinary edit. What keeps it fresh instead is
+    // EditorSearchInvalidator, which invalidates this domain on PrefabLibraryService.EntriesUpdated.
     //
     // "None" is UNCONDITIONAL, and that is why this provider contributes it rather than the caller:
     // PrefabSelectorView built a None cell as the first item of its grid regardless of who opened it,
     // because a placement pointing at no template is ordinary authored data (OpLevelObjectPrefabId
     // handles null -> X, X -> Y and X -> null as three real cases).
 
-    /// <summary> The level's own prefab templates. </summary>
+    /// <summary> The level's own prefab templates, plus the device library's. </summary>
     public class PrefabSearchProvider : BaseSearchProvider
     {
-        private const string Unnamed = "(unnamed)";
-
         private readonly GameData _gameData;
         private readonly SearchNavigationService _navigation;
+        private readonly PrefabLibraryService _library;
 
         public override SearchDomain Domain => SearchDomain.Prefab;
         public override string PickerTitleKey => "editor_search-title_prefab";
         public override string ActionLabelKey => "editor_search-action_open";
-        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Level;
+        public override SearchOriginMask OfferedOrigins => SearchOriginMask.Level | SearchOriginMask.Library;
 
-        public PrefabSearchProvider(GameData gameData, SearchNavigationService navigation)
+        public PrefabSearchProvider(GameData gameData, SearchNavigationService navigation,
+            PrefabLibraryService library)
         {
             _gameData = gameData;
             _navigation = navigation;
+            _library = library;
         }
 
-        public override UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
+        public override async UniTask CollectAsync(List<SearchEntry> output, CancellationToken token)
         {
-            if (!_gameData.ValidLevel) return Completed;
+            if (!_gameData.ValidLevel) return;
 
-            // One tier only - prefabs have no game-defined presets - but the counter still goes in, so
-            // an unnamed template keeps its place instead of moving as its neighbours are renamed.
-            var order = 0;
+            await _library.EnsureFetched(token);
 
-            foreach (var prefab in _gameData.Level.Resources.Prefabs.Values)
-            {
-                output.Add(SearchEntry.Of(Domain, SearchPayload.Of(prefab.PrefabId),
-                    string.IsNullOrEmpty(prefab.Name) ? Unnamed : prefab.Name,
-                    $"{prefab.Objects.Count} objects", order: order++, origin: SearchOrigin.Level));
-            }
-
-            return Completed;
+            PrefabSearchEntries.Collect(_gameData.Level.Resources.Prefabs, _library.Prefabs, output);
         }
 
         public override void CollectFixedOptions(List<SearchFixedOption> output, SearchPayload current)

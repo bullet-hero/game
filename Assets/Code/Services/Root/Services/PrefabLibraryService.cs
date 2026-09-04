@@ -33,10 +33,20 @@ namespace BH.Services.Root.Services
         private readonly Subject<Unit> _entriesUpdated = new();
         public IObservable<Unit> EntriesUpdated => _entriesUpdated;
 
+        // Set only where Fetch RAN TO ITS END: a cancelled read leaves the dictionary holding
+        // whichever files it got through, and calling that "fetched" would serve a truncated library
+        // for the rest of the session with nothing to say so.
+        private bool _fetched;
+
         public PrefabLibraryService(FileLoaderService fileLoader)
         {
             _fileLoader = fileLoader;
         }
+
+        /// <summary> Reads the library once per session, for a caller that needs its contents rather
+        /// than a refresh - the search index, which cannot scan the disk on every rebuild. </summary>
+        public UniTask EnsureFetched(CancellationToken token = default)
+            => _fetched ? UniTask.CompletedTask : Fetch(token);
 
         public async UniTask Fetch(CancellationToken token = default)
         {
@@ -48,6 +58,7 @@ namespace BH.Services.Root.Services
             if (!directory.Exists)
             {
                 directory.Create();
+                _fetched = true;
                 return;
             }
 
@@ -64,9 +75,11 @@ namespace BH.Services.Root.Services
                 }
                 catch (FormatException)
                 {
-                    BHLogger.LogWarning($"Skipping non-guid prefab library file: {file.Name}", null, nameof(PrefabLibraryService));
+                    BHLogger.LogWarning($"Skipping non-guid prefab library file: {file.Name}", null,
+                        nameof(PrefabLibraryService));
                     continue;
                 }
+
                 if (_byId.ContainsKey(prefabId)) continue;
 
                 var (prefab, _) = await _fileLoader.LoadEnvelope<Prefab>(directory, baseFileName, token);
@@ -76,6 +89,8 @@ namespace BH.Services.Root.Services
                 _list.Add(prefab);
                 _entriesUpdated.OnNext(Unit.Default);
             }
+
+            _fetched = true;
         }
 
         /// <summary> Writes a prefab to the device library. Throws if a file for this PrefabId already exists - no silent overwrite. </summary>

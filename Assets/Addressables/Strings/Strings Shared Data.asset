@@ -348,11 +348,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991619
-    m_Key: hint_editor_beat-panel_header
+    m_Key: hint_editor_beat-window_header
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991620
-    m_Key: hint_editor_beat-panel_body
+    m_Key: hint_editor_beat-window_body
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991621
@@ -1244,7 +1244,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263458963460
-    m_Key: editor_beat_text
+    m_Key: editor_beat-window_title
     m_Metadata:
       m_Items: []
   - m_Id: 24195263458963461
@@ -9581,6 +9581,78 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 28650135306100736
     m_Key: settings_game-editor_interface-link-collider-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28668876102295552
+    m_Key: editor_generators_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28668876219736064
+    m_Key: editor_generators_modifiers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28668876219736065
+    m_Key: editor_generators_base-parameters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28683641210003456
+    m_Key: settings_game-editor_effects-active-default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28683641428107264
+    m_Key: hint_settings_game-editor-effects-active-default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28684054957121536
+    m_Key: settings_game-editor_effects_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535346208768
+    m_Key: editor_beat-window_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535497203712
+    m_Key: editor_beat-window_fit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398016
+    m_Key: editor_beat-window_fit-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398017
+    m_Key: editor_beat-window_fit-no-tempo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398018
+    m_Key: editor_beat-window_retempo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398019
+    m_Key: editor_beat-window_retempo-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398020
+    m_Key: editor_beat-window_audio-lane
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398021
+    m_Key: editor_beat-window_beat-lane
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28688535501398022
+    m_Key: editor_inspector-beat_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28692995984318464
+    m_Key: cmd_editor_open-beat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28694403643072512
+    m_Key: cmd_editor_place-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28694403752124416
+    m_Key: enum_search-origin_library
     m_Metadata:
       m_Items: []
   m_Metadata:

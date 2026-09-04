@@ -12,6 +12,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
+using BH.Services.Root.Services;
 using UniRx;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
@@ -33,6 +34,8 @@ namespace BH.Services.GameEditor.Inspector
         private readonly PrefabModeService _prefabModeService;
         private readonly SelectionService _selection;
         private readonly ReferenceNameService _names;
+        private readonly LevelPrefabsService _prefabs;
+        private readonly UserLogger _logger;
 
         private readonly Foldout _foldout;
         private readonly Button _prefabId;
@@ -44,10 +47,13 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SearchPickerView picker, PrefabModeService prefabModeService,
-            SelectionService selection, ReferenceNameService names, VisualElement root)
+            SelectionService selection, ReferenceNameService names,
+            LevelPrefabsService prefabs, UserLogger logger, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _picker = picker;
+            _prefabs = prefabs;
+            _logger = logger;
             _prefabModeService = prefabModeService;
             _selection = selection;
             _names = names;
@@ -219,15 +225,51 @@ namespace BH.Services.GameEditor.Inspector
             Editor.Execute(operation, GameData);
         }
 
+        // TWO SHAPES, and which one runs is decided by whether the level can already reference the
+        // template. The ordinary one is unchanged. The other is the picker's Library tier
+        // (SearchOrigin.Library): those entries are in this DEVICE's prefab library and not in the
+        // level, so choosing one has to import the resource as well - in the same undo step, since
+        // the author made one decision. It is spelled out here rather than folded into ExecuteForAll
+        // because that helper owns its whole group and every operation in it is the same type; this
+        // is InspectorShapeView.OnShapePicked's shape, for the same reason.
         private void OnPrefabPicked(PrefabId prefabId)
         {
-            ExecuteForAll<OpLevelObjectPrefabId>((operation, obj) =>
+            if (IsAlreadyInLevel(prefabId))
             {
-                if (obj.PrefabId == prefabId) return false;
-                operation.Init(obj.ObjectId, prefabId);
-                return true;
-            });
+                ExecuteForAll<OpLevelObjectPrefabId>((operation, obj) =>
+                {
+                    if (obj.PrefabId == prefabId) return false;
+                    operation.Init(obj.ObjectId, prefabId);
+                    return true;
+                });
+                return;
+            }
+
+            using var builder = Editor.BeginGroup(OperationPool, GameData);
+
+            if (!_prefabs.TryStageFromLibrary(prefabId, builder, out var error))
+            {
+                _logger.Error(error);
+                return;
+            }
+
+            var targets = Objects;
+            for (var i = 0; i < targets.Count; i++)
+            {
+                var obj = targets[i];
+                if (obj.PrefabId == prefabId) continue;
+
+                builder.Add<OpLevelObjectPrefabId>().Init(obj.ObjectId, prefabId);
+            }
+
+            builder.Commit();
         }
+
+        // PrefabId.Null takes this branch too, and has to: it is a placement referencing no template,
+        // which is ordinary authored data and nothing to import.
+        private bool IsAlreadyInLevel(PrefabId prefabId)
+            => !prefabId.IsEnabled()
+               || GameData.ValidLevel && GameData.Level.Resources.Prefabs.ContainsKey(prefabId);
 
         protected override void ShowImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
         protected override void HideImpl() => _foldout.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);

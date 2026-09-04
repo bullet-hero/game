@@ -7,53 +7,52 @@
 
 /* ANCHORED TO THE TOP, and that is the design rather than a preference. The editor is locked to
    landscape, where a phone's soft keyboard covers roughly the lower half of the display; a centred
-   modal would be half-buried by the very keyboard it exists to accept input from. Held to a share
-   of the height so a tall phone does not stretch it, and centred horizontally so the two thumbs
-   holding a landscape phone both reach it. */
+   modal would be half-buried by the very keyboard it exists to accept input from.
+
+   ONE ROW: navigation, title, the numeric keys, the field and the two commit buttons, in that
+   order. It was three stacked rows, which on a short phone put the bar's own bottom edge into the
+   keyboard's top edge - and every one of the nine is a control sized for a thumb, so stacking them
+   bought nothing but height. Full width rather than the 900px card it was, since a row of nine
+   needs the room and a bar pinned to an edge does not read as a card anyway. */
 .field-input-window {
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    align-self: center;
-    max-width: 900px;
-    padding: 12px;
-}
-
-.field-input-header {
     flex-direction: row;
     align-items: center;
-    margin-bottom: 8px;
+    padding: 8px 12px;
 }
 
-/* The field's own caption. It takes the middle of the header so the two navigation buttons sit at
-   the ends, which is what makes X -> Y -> Z reachable without closing the bar. */
+/* The field's own caption, and the ONLY thing in the row that is not a hit target - so it is the
+   only thing that gives up width. It never wraps: a second line would make the whole bar taller,
+   which is exactly what this layout exists to avoid. */
 .field-input-title {
-    flex-grow: 1;
+    flex-grow: 0;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 30%;
+    margin-right: 8px;
     font-size: 30px;
-    -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
 }
 
 .field-input-nav {
     width: 64px;
-    min-height: var(--size-field-min-height);
+    min-height: 72px;
     flex-shrink: 0;
     font-size: 34px;
 }
 
-/* ============================================================
-   the value row
-   ============================================================ */
-
-.field-input-row {
-    flex-direction: row;
-    align-items: center;
-}
-
 /* Big, because it is the one thing on screen the author is looking at while typing, and because a
-   thumb has to place a caret in it. */
+   thumb has to place a caret in it. It is what takes the width the rest of the row leaves. */
 .field-input-value {
     flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
     min-height: 72px;
     font-size: 36px;
     margin-left: 6px;
@@ -73,15 +72,10 @@
    commit
    ============================================================ */
 
-.field-input-buttons {
-    flex-direction: row;
-    justify-content: flex-end;
-    margin-top: 8px;
-}
-
 .field-input-action {
-    min-width: 180px;
-    min-height: var(--size-field-min-height);
+    min-width: 150px;
+    min-height: 72px;
+    flex-shrink: 0;
     margin-left: 8px;
     font-size: 30px;
 }

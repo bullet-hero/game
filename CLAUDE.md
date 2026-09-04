@@ -582,12 +582,23 @@ music, and so generators can act on the same beats the author sees.
   inspector — which works because segments cannot overlap. The cost is the one the level-global
   keyframe tracks already pay (`KeyId` is track + frame): an edit that moves a segment changes its
   identity, so whoever held it re-selects at the new start.
-- Editor surface: a **Beat lane** on the Events timeline (the only items there carrying a span, hence
-  the only ones Trim/Blade act on), a **grid** drawn behind Level/Audio/Local/Events content, its own
-  **snap toggle** separate from the ordinary magnet (that one lines content up with other content,
-  this one with the music; no subdivision setting — a drag catches the grid the author can see), and
-  a **tap-tempo** panel with a `T` hotkey. `gen_beat_flash`'s beat input now
-  comes from this map, with markers as the fallback.
+- **Editor surface: ONE WINDOW plus one lane.** The whole authoring loop — tap a tempo, see what it
+  implies, commit it, correct the segment it produced — lives in the full-screen **Beat window**
+  (`Services.GameEditor`'s `BeatWindowView`, opened from the toolbar, the command palette or
+  `shift+t`), which carries its own time strip: the level's audio as a waveform, the segments as
+  clips, the grid over both, a playhead and a transport. It exists because the feature used to be
+  spread over four surfaces with **two tappers** over one shared history that were never on screen
+  together. It is full screen and the level keeps playing behind it — taps taken on a stopped clock
+  all land on one frame and describe no tempo at all, so a window that paused would break the
+  gesture it exists for. `docs/issues/BEAT_HISTORY.md` is the record.
+- What stays outside it: the **Beat lane** on the Events timeline (the only items there carrying a
+  span, hence the only ones Trim/Blade act on — both surfaces drive the same `OpLevelBeat*`
+  operations, so an edit on either is one entry in history), a **grid** drawn behind
+  Level/Audio/Local/Events content, its own **snap toggle** separate from the ordinary magnet (that
+  one lines content up with other content, this one with the music; no subdivision setting — a drag
+  catches the grid the author can see), and a one-line readout in the inspector's Beat tab, which is
+  what a click on a beat clip has to produce. `gen_beat_flash`'s beat input comes from this map,
+  with markers as the fallback.
 
 ### Simulation pipeline
 
@@ -959,6 +970,14 @@ template object's that field is this value instead", keyed by the *template-inne
 `GameEditor`'s `ModificationRecorder` (+ each operation's opt-in `ModificationPath`) is what records
 one whenever a direct edit lands on a materialized child outside Prefab Mode. Editing the *template*
 (inside Prefab Mode) records nothing — that's a template change, not an override.
+
+A placement is created either empty (`Add Prefab`, the author picks the template afterwards in the
+Inspector) or already pointing at a template (**Place Prefab**, in the viewport's context menu and the
+command palette). The second is what makes the **device-wide prefab library** usable in one gesture:
+the prefab picker offers it as its own tier (`SearchOrigin.Library`), and choosing an entry from it
+imports the resource, creates the placement and materializes the template as ONE undo step - see
+`Services.GameEditor`'s CLAUDE.md under "Search". The library remains the only cross-level sharing
+mechanism a prefab has, since prefabs have no game-defined preset tier.
 
 The in-game editor exposes this as **Prefab Mode**: `Services.GameEditor`'s `PrefabModeService`
 repoints `GameData.ActiveObjectScope`/`ActivePrefabId` at a template — reached either through a
