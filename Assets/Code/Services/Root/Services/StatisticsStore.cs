@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.Core.Utils;
+using BH.SDK.Models;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Statistics;
 using BH.SDK.Models.Values;
+using BH.SDK.Serialization.Serializers;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 
@@ -233,6 +236,111 @@ namespace BH.Services.Root.Services
             }
 
             _dirtyLevels.Clear();
+        }
+
+        // WHAT THE FOLDER HOLDS, which is the answer this file's own header promised and nothing
+        // implemented: one file per level makes "which levels have ever been played" a directory
+        // listing rather than a document to parse. It is what a cleanup needs, and it deliberately
+        // reads NAMES only - a file whose stem is not a Guid belongs to something else and is left
+        // exactly where it is, which is also what protects statistics.json from every caller here.
+
+        /// <summary> Every level that has a statistics file on disk. Empty when the folder is absent,
+        /// which is what a device that has played nothing looks like. </summary>
+        public static IReadOnlyList<LevelId> ListStoredLevels()
+        {
+            var result = new List<LevelId>();
+            var directory = PathUtils.GetStatisticsDirectoryInfo();
+            if (!directory.Exists) return result;
+
+            foreach (var file in directory.GetFiles("*" + SerializationType.Json.ToFileExtension()))
+            {
+                if (string.Equals(file.Name, FileNames.StatisticsFileName,
+                        StringComparison.OrdinalIgnoreCase)) continue;
+
+                if (Guid.TryParse(Path.GetFileNameWithoutExtension(file.Name), out var guid))
+                    result.Add(new LevelId(guid));
+            }
+
+            return result;
+        }
+
+        // DROPPING THE CACHE IS NOT TIDINESS, it is the whole of the operation. The file is one of
+        // two copies: _levels holds the other, TryGet answers a browser badge out of it, and
+        // FlushAsync writes it straight back over the file that was just removed. Deleting only the
+        // file leaves a level that still shows progress and grows its file again thirty seconds
+        // later, which looks exactly like the delete having silently failed.
+
+        /// <summary> Removes one level's statistics, from disk and from memory. False when there was
+        /// no file - the level had never been played. </summary>
+        public async UniTask<bool> DeleteLevelAsync(LevelId levelId)
+        {
+            _levels.Remove(levelId);
+            _dirtyLevels.Remove(levelId);
+
+            var file = PathUtils.GetLevelStatisticsFile(levelId);
+            if (!file.Exists) return false;
+
+            return await UniTask.RunOnThreadPool(() => TryDeleteFile(file));
+        }
+
+        /// <summary> Removes several levels' statistics. Returns how many files actually went. </summary>
+        public async UniTask<int> DeleteLevelsAsync(IReadOnlyList<LevelId> levelIds)
+        {
+            if (levelIds == null) return 0;
+
+            var deleted = 0;
+            for (var i = 0; i < levelIds.Count; i++)
+            {
+                if (await DeleteLevelAsync(levelIds[i])) deleted++;
+            }
+
+            return deleted;
+        }
+
+        // Global is RESET, never reassigned, and that is the same rule LoadAsync records: everything
+        // downstream holds references to its group instances, so a new GameStatistics would leave the
+        // Profile screen and every collector pointing at the old one for the rest of the session.
+
+        /// <summary> Removes every statistics file, per level and device-wide, and empties the memory
+        /// that mirrors them. Returns how many files went. </summary>
+        public async UniTask<int> ClearAllAsync()
+        {
+            _levels.Clear();
+            _dirtyLevels.Clear();
+            _dirtyGlobal = false;
+            Global.Reset();
+
+            var directory = PathUtils.GetStatisticsDirectoryInfo();
+            if (!directory.Exists) return 0;
+
+            return await UniTask.RunOnThreadPool(() =>
+            {
+                var deleted = 0;
+                foreach (var file in directory.GetFiles())
+                {
+                    if (TryDeleteFile(file)) deleted++;
+                }
+
+                return deleted;
+            });
+        }
+
+        // Best-effort with a log, exactly like LevelBackupService's own pruning: a file held open by
+        // something else must not take a whole cleanup down with it, and the count reported to the
+        // author is then honest about what actually went.
+        private static bool TryDeleteFile(FileInfo file)
+        {
+            try
+            {
+                file.Delete();
+                return true;
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogError<StatisticsStore>(
+                    $"Could not delete the statistics file {file.Name}: {exception.Message}");
+                return false;
+            }
         }
     }
 }

@@ -1,7 +1,9 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
+using BH.Core.Models;
 using BH.Core.Models.Levels;
 using BH.Core.Utils;
+using BH.Services.Shared.Levels;
 using Cysharp.Threading.Tasks;
 
 namespace BH.Services.Root.Services
@@ -60,6 +62,15 @@ namespace BH.Services.Root.Services
                 return null;
             }
         }
+
+        // Answered HERE because this is the one type that holds both halves of it - the source list
+        // and, through the cache, which source each level was attributed to. The rule itself is
+        // Services.Shared's LevelWritability, so the browser's two hosts and this service cannot
+        // disagree about which levels may be edited and which may be deleted.
+
+        /// <summary> Whether this level may be written to - edited in place, or deleted. </summary>
+        public bool IsWritable(LevelMetaInfo info)
+            => LevelWritability.Resolve(info.LevelDirectory != null, _levelsCache.SourceOf(info), _sources);
 
         public async UniTask Fetch(CancellationToken token = new())
         {

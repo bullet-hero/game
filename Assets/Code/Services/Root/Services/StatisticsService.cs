@@ -338,6 +338,47 @@ namespace BH.Services.Root.Services
         /// <summary> Writes whatever is dirty, immediately, on this thread. </summary>
         public void FlushBlocking() => _store.FlushBlocking();
 
+        #endregion
+
+        #region Removing
+
+        // THE ANNOUNCEMENT IS WHY THESE ARE HERE and not called straight on the store: a badge is
+        // drawn from memory, so whoever is showing one has to be told the answer changed. The store
+        // owns the files and the cache; this owns who finds out.
+
+        /// <summary> Removes one level's statistics. False when it had none. </summary>
+        public async UniTask<bool> DeleteLevelAsync(LevelId levelId)
+        {
+            var deleted = await _store.DeleteLevelAsync(levelId);
+            _badgeUpdated.OnNext(levelId);
+            return deleted;
+        }
+
+        /// <summary> Removes several levels' statistics. Returns how many files went. </summary>
+        public async UniTask<int> DeleteLevelsAsync(IReadOnlyList<LevelId> levelIds)
+        {
+            if (levelIds == null) return 0;
+
+            var deleted = await _store.DeleteLevelsAsync(levelIds);
+            foreach (var levelId in levelIds) _badgeUpdated.OnNext(levelId);
+            return deleted;
+        }
+
+        // Every id that HAD a file is announced, not only the ones still listed: a browser drawing a
+        // badge for a level whose file has just gone would otherwise keep drawing it until something
+        // else happened to refresh it.
+
+        /// <summary> Removes every statistics file, per level and device-wide. Returns how many
+        /// files went. </summary>
+        public async UniTask<int> ClearAllAsync()
+        {
+            var known = StatisticsStore.ListStoredLevels();
+            var deleted = await _store.ClearAllAsync();
+
+            for (var i = 0; i < known.Count; i++) _badgeUpdated.OnNext(known[i]);
+            return deleted;
+        }
+
         private void OnQuitting()
         {
             _quitting = true;

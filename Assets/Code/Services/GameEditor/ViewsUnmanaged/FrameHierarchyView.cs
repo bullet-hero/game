@@ -36,6 +36,8 @@ using UnityEngine.Pool;
 
 using Entry = BH.Services.GameEditor.ViewsUnmanaged.FrameHierarchyEntry;
 using ItemData = UnityEngine.UIElements.TreeViewItemData<BH.Services.GameEditor.ViewsUnmanaged.FrameHierarchyEntry>;
+using BH.Services.Shared.ViewsUnmanaged;
+using BH.Services.Shared.Elements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
@@ -252,7 +254,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // TreeView selected it on pointer-down, before this menu existed.
             if (_selectionSummary.HasSelection)
             {
-                _rowMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.SelectionSummary));
+                _rowMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.SelectionSummary));
                 _rowMenuItems.Add(ContextMenuItem.Separator());
             }
 

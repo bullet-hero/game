@@ -42,6 +42,7 @@ using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using VContainer.Unity;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.Views
 {
@@ -968,13 +969,13 @@ namespace BH.Services.GameEditor.Views
             if (!_gameData.ValidLevel) return;
 
             _addMenuItems.Clear();
-            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddRect));
-            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddShape));
-            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddEffect));
-            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddText));
-            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddPrefab));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab));
             _addMenuItems.Add(ContextMenuItem.Separator());
-            _addMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.AddAudio));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddAudio));
 
             // Anchored under the button rather than at the press, so it drops like a dropdown and
             // opens in the same place wherever inside the button the author happened to click. The
@@ -1057,7 +1058,7 @@ namespace BH.Services.GameEditor.Views
             if (_selectionSummary.HasSelection)
             {
                 _viewportMenuItems.Add(ContextMenuItem.Separator());
-                _viewportMenuItems.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.SelectionSummary));
+                _viewportMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.SelectionSummary));
             }
 
             _contextMenuView.Open(anchor, _viewportMenuItems);

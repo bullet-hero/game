@@ -1,0 +1,41 @@
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml - see ContextMenu.uxml for why. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+
+    <!-- `cancel` and `close` are deliberately generic names, and they work because DangerousActionView
+         resolves them with Root.Q inside THIS subtree alone. Keep them inside the window; hoisting this
+         view's Root any higher would let those queries find somebody else's button. -->
+    <ui:VisualElement name="dangerous-action-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 30%; right: 25%; bottom: 30%; left: 25%;">
+            <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
+                <ui:Label text="Dangerous Action" name="dangerous-action-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264130052097)"/>
+                    </Bindings>
+                </ui:Label>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; justify-content: center; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
+                <ui:Label text="" name="dangerous-action-message" class="text1" style="flex-shrink: 1; font-size: 26px; white-space: normal; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264138440704)"/>
+                    </Bindings>
+                </ui:Button>
+                <ui:Button text="I Understand, Continue" name="dangerous-action-confirm" class="btn-dangerous1" style="flex-shrink: 0; font-size: 30px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264142635008)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+            <!-- 75px, which is what every other modal window's close button in this project is.
+                 `btn-icon1` alone resolves to the shared image-width token (40px), the size for a
+                 toolbar icon rather than for the corner of a window. The editor's auto-size tool
+                 class this button used to carry is not carried over: that rule is scoped under
+                 `#container` in EditorStyle.uss and this window was a SIBLING of `container`, so it
+                 did nothing where it came from either. -->
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

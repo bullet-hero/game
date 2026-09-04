@@ -19,6 +19,8 @@ using UnityEngine.UIElements;
 using BH.Services.Shared.Elements;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
+using BH.Services.Shared.UI;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.Timelines
 {

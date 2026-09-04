@@ -27,6 +27,8 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Services.Shared.UI;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.Timelines
 {
@@ -523,7 +525,7 @@ namespace BH.Services.GameEditor.Timelines
             if (_selectionSummary.HasSelection)
             {
                 items.Add(ContextMenuItem.Separator());
-                items.Add(ContextMenuItem.OfCommand(_commands, EditorCommandIds.SelectionSummary));
+                items.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.SelectionSummary));
             }
         }
 

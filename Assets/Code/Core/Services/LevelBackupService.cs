@@ -265,6 +265,89 @@ namespace BH.Core.Services
             return format.ToFileExtension() + (encrypted ? FileNames.EncryptedExtension : string.Empty);
         }
 
+        // WHICH LEVELS HAVE COPIES KEPT FOR THEM. Backups live outside the level folder so they
+        // survive it being zipped, shared and deleted - and the price of that is that they survive
+        // the level being deleted too, with nothing to sweep them up. This is what a cleanup lists.
+        //
+        // A subfolder whose name is not a Guid belongs to something else and is left alone: the
+        // backups root is a place an author drops things, the same assumption DataSuffixOf already
+        // makes one level down.
+
+        /// <summary> Every level that has a backups folder. Empty when the root does not exist. </summary>
+        public static IReadOnlyList<LevelId> ListBackedUpLevels()
+        {
+            var result = new List<LevelId>();
+            var root = PathUtils.GetBackupsDirectoryInfo();
+            if (!root.Exists) return result;
+
+            foreach (var directory in root.GetDirectories())
+            {
+                if (Guid.TryParse(directory.Name, out var guid)) result.Add(new LevelId(guid));
+            }
+
+            return result;
+        }
+
+        // Best-effort with a log, exactly like Prune below and for the same reason: one folder that
+        // will not go must not take the rest of a cleanup with it, and the count handed back is then
+        // honest about what actually happened.
+
+        /// <summary> Removes one level's backups folder whole. False when there was none. </summary>
+        public static async UniTask<bool> DeleteBackups(LevelId levelId)
+        {
+            var directory = PathUtils.GetBackupsDirectoryInfo(levelId);
+            if (!directory.Exists) return false;
+
+            return await UniTask.RunOnThreadPool(() => TryDeleteDirectory(directory));
+        }
+
+        /// <summary> Removes several levels' backups. Returns how many folders actually went. </summary>
+        public static async UniTask<int> DeleteBackups(IReadOnlyList<LevelId> levelIds)
+        {
+            if (levelIds == null) return 0;
+
+            var deleted = 0;
+            for (var i = 0; i < levelIds.Count; i++)
+            {
+                if (await DeleteBackups(levelIds[i])) deleted++;
+            }
+
+            return deleted;
+        }
+
+        /// <summary> Removes every level's backups. Returns how many folders went. </summary>
+        public static async UniTask<int> ClearAllBackups()
+        {
+            var root = PathUtils.GetBackupsDirectoryInfo();
+            if (!root.Exists) return 0;
+
+            return await UniTask.RunOnThreadPool(() =>
+            {
+                var deleted = 0;
+                foreach (var directory in root.GetDirectories())
+                {
+                    if (TryDeleteDirectory(directory)) deleted++;
+                }
+
+                return deleted;
+            });
+        }
+
+        private static bool TryDeleteDirectory(DirectoryInfo directory)
+        {
+            try
+            {
+                directory.Delete(recursive: true);
+                return true;
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogError($"Can't remove backups folder {directory.FullName} ({e})", null,
+                    nameof(LevelBackupService));
+                return false;
+            }
+        }
+
         // Rotation is best-effort by design: a copy that will not delete (open elsewhere, read-only,
         // a locked network share) is reported and left alone rather than being allowed to fail the
         // backup that has already been written successfully.

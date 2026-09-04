@@ -28,6 +28,7 @@ using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Progress;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Localization;
 using SimpleUITK;
 using UnityEngine;
@@ -277,6 +278,14 @@ namespace BH.Services.Root
             builder.RegisterInstance<IReadOnlyList<ILevelSource>>(
                 BuildLevelSources(gameData.Settings.General, buildSpec));
             builder.Register<LevelsExplorer>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // App-wide for the browser's reason: it is ONE view with two hosts, in two assemblies
+            // that cannot see each other, and both of them delete levels the same way. The cleanup
+            // service is beside it because it answers the other half of the same fact - statistics
+            // and backups outlive the level folder on purpose, so something has to sweep them.
+            builder.Register<LevelDeleteService>(Lifetime.Singleton).AsSelf();
+            builder.Register<LevelCacheCleanupService>(Lifetime.Singleton).AsSelf();
+
             builder.Register<ThemeLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<EffectLibraryService>(Lifetime.Singleton).AsSelf();
             builder.Register<ShapeLibraryService>(Lifetime.Singleton).AsSelf();
@@ -427,6 +436,9 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<KeybindingsView>(root, "keybindings-panel");
             builder.RegisterViewUnmanaged<ProfileView>(root, "profile-panel");
 
+            // The Other tab's storage rows, adopted by SettingsView exactly as the two above are.
+            builder.RegisterViewUnmanaged<CacheCleanupView>(root, "cache-cleanup-panel");
+
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
 
@@ -438,6 +450,21 @@ namespace BH.Services.Root
             // panel root, which every screen and every modal is a descendant of.
             builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
             builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
+
+            // BOTH MOVED UP FROM THE EDITOR, and the level browser is why: it is one view hosted by
+            // two screens, and the editor's copy of it lives in EditorSettingsScreen.uxml, which is
+            // drawn OVER the EditorScreen.uxml these two used to be declared in - so a menu or a
+            // confirmation opened from a level card rendered underneath the panel that asked for it.
+            // Registered here they are also reachable from the menu, which cannot see Services.GameEditor
+            // at all. Both implement IInitializable rather than being adopted by a ViewParent; nothing
+            // may AddChild them as well (see ContextMenuView's own header).
+            builder.RegisterViewUnmanaged<DangerousActionView>(root, "dangerous-action-view");
+            builder.RegisterViewUnmanaged<ContextMenuView>(root, "context-menu-view");
+
+            // The one delete window in the game. It replaced a hand-rolled one declared inside
+            // LevelSettingsScreen.uxml, which meant the level currently open was deleted by a
+            // different question - and a different set of consequences - than every other level.
+            builder.RegisterViewUnmanaged<LevelDeleteView>(root, "level-delete-view");
             builder.RegisterViewUnmanaged<HintWindowView>(root, "hint-window-view");
             builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
             builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

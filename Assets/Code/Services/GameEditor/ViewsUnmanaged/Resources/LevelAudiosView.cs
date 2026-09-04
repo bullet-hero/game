@@ -11,6 +11,7 @@ using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
@@ -39,9 +40,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelAudiosView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings, RegistryManager registryManager,
             EditorAudioService editorAudio, ResourceMetaEditorView metaEditor,
-            LevelEditor levelEditor, OperationPool operationPool, VisualElement root)
+            LevelEditor levelEditor, OperationPool operationPool, BusyGateService busy,
+            VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool,
+                metaEditor, levelEditor, operationPool, busy,
                 "resources-audios-list", "resources-audios-uri-type", "resources-audios-uri",
                 "resources-audios-browse", "resources-audios-add", root)
         {

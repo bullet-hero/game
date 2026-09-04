@@ -4,6 +4,8 @@ using BH.Services.GameEditor.Services;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.UI;
+using BH.Services.GameEditor.Utils;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -139,7 +141,7 @@ namespace BH.Services.GameEditor.Tests
             registry.Register(Id, "Thing", () => { }, shortcutId: ShortcutId.EditorCopy,
                 canExecute: () => available);
 
-            var disabled = ContextMenuItem.OfCommand(registry, Id);
+            var disabled = EditorContextMenuItems.OfCommand(registry, Id);
             Assert.AreEqual("Thing", disabled.Label);
             Assert.IsFalse(disabled.Enabled);
 
@@ -151,7 +153,7 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsEmpty(disabled.Shortcut);
 
             available = true;
-            var enabled = ContextMenuItem.OfCommand(registry, Id);
+            var enabled = EditorContextMenuItems.OfCommand(registry, Id);
             Assert.IsTrue(enabled.Enabled, "a menu is rebuilt per opening, so it re-reads the state");
         }
 
@@ -163,7 +165,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.Easy)]
         public void OfCommand_UnknownId_YieldsADisabledRowNamingIt()
         {
-            var item = ContextMenuItem.OfCommand(new EditorCommandRegistry(), "cmd_test_missing");
+            var item = EditorContextMenuItems.OfCommand(new EditorCommandRegistry(), "cmd_test_missing");
 
             Assert.IsFalse(item.Enabled);
             Assert.IsTrue(item.Label.Contains("cmd_test_missing"));

@@ -13,6 +13,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -36,6 +37,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected readonly GameData GameData;
         protected readonly LevelResourcesService ResourcesService;
         private readonly FileSystemService _fileSystem;
+        private readonly BusyGateService _busy;
         private readonly EditorSettings _editorSettings;
         private readonly ResourceMetaEditorView _metaEditor;
         private readonly LevelEditor _levelEditor;
@@ -59,12 +61,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected BaseLevelResourceView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings,
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
+            BusyGateService busy,
             string listName, string uriTypeName, string uriName, string browseName, string addName,
             VisualElement root) : base(root)
         {
             GameData = gameData;
             ResourcesService = resourcesService;
             _fileSystem = fileSystem;
+            _busy = busy;
             _editorSettings = editorSettings;
             _metaEditor = metaEditor;
             _levelEditor = levelEditor;
@@ -220,8 +224,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             UnbindPreview(element, (ItemState)element.userData);
         }
+
+        // A REIMPORT IS A WRITE INTO THE REGISTRY, so it takes the single busy slot like every
+        // other one. It is the only resource action that never did: the row button fired
+        // `ReimportImpl(...).Forget()` with nothing in front of it, and two presses ran
+        // RemoveUserTexture/AddUserTexture twice over the same id - the second Remove landing on an
+        // entry the first had already taken out, and both Adds registering a BatchMaterialID under
+        // it, which is exactly the desync ReimportTexture's own comment exists to prevent.
         private async UniTask ReimportImpl(TId resourceId)
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             await Reimport(resourceId);
             Refresh();
         }

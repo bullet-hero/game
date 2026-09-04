@@ -10,6 +10,7 @@ using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -33,6 +34,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly PrefabLibraryBrowserView _libraryBrowser;
         private readonly EditorSettings _editorSettings;
         private readonly UserLogger _logger;
+        private readonly BusyGateService _busy;
 
         private readonly ABFolderService _afterBeatFolders;
         private readonly InteropReportView _interopReport;
@@ -71,8 +73,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             IObjectResolver resolver,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
             UserLogger logger, ABFolderService afterBeatFolders,
-            InteropReportView interopReport, VisualElement root) : base(root)
+            InteropReportView interopReport, BusyGateService busy, VisualElement root) : base(root)
         {
+            _busy = busy;
             _afterBeatFolders = afterBeatFolders;
             _interopReport = interopReport;
             _gameData = gameData;
@@ -290,8 +293,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             return builder.ToString();
         }
 
+        // ONE EXPORT AT A TIME. The library service refuses to overwrite by testing for the
+        // file BEFORE writing it, so two presses both pass that test while the first write is
+        // still in flight - two concurrent writes to one path, and the entry added to the
+        // library list twice. The row button is pooled and rebound, so the busy slot is the
+        // whole guard here; there is no fixed button to grey.
         private async void ExportPrefab(PrefabId prefabId)
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             try
             {
                 await _prefabsService.ExportToLibrary(prefabId);

@@ -211,6 +211,14 @@ gets its own instance:
   a `Mathf.Max` against the resolved cutout, never a term added to it, which is the whole of the PC
   story. What the insets are then written to is always a MARGIN, never a padding — see root
   CLAUDE.md, "Safe area".
+- **`Elements/` also holds the two PRESS gestures** — `LongPressGesture` (hold) and
+  `SecondaryPressGesture` (right click), moved down from `Services.GameEditor` when the level
+  browser needed the same pair its hierarchy already had. Neither decides who OWNS a press: that is
+  still the editor's `EditorInputRoles` table, and what crosses down here is only "one happened".
+  `LongPressGesture`'s header carries the rule that makes a hold work on touch at all — `PointerLeave`
+  is never a cancel, since an ancestor taking pointer capture makes a perfectly still finger produce
+  one. It also does NOT consume the press, so a surface that must not act twice swallows the click
+  itself (see `LevelBrowserView`).
 - **`Elements/`** — the project's UXML custom controls, and currently only the hint system's:
   `HintTooltipButton`/`HintWindowButton` (`[UxmlElement]`, one `key` attribute carrying the FULL
   localization key), `IHintButton`/`HintKind`, the bubbling `HintRequestEvent` they raise, and
@@ -222,6 +230,27 @@ gets its own instance:
   deliberately not a cancel, here it IS the cancel; there `PointerDown` arms, here it cancels), and
   touch refuses to arm at all since a finger has no hover. Read `Services.Root`'s CLAUDE.md,
   "Hints", for the whole design.
+- **`UI/ContextMenuItem.cs` + `UI/ContextMenuAnchor.cs` and `ViewsUnmanaged/ContextMenuView.cs`** —
+  the game's ONE context menu, moved down from `Services.GameEditor` when the level browser needed
+  one. Its element lives in `Root.uxml`'s `overlay-host`, which is the only place above every screen
+  AND above the modals a screen draws over itself — the editor's copy was declared in
+  `EditorScreen.uxml` and therefore rendered UNDER `EditorSettingsScreen.uxml`, where its own
+  browser lives. `ContextMenuItem.Destructive` is a ROLE, not a colour: the view writes
+  `btn1`/`btn-dangerous1` per opening, because a pooled button outlives the row that set it.
+  Building a row out of an `EditorCommand` stayed behind as `Services.GameEditor`'s
+  `EditorContextMenuItems` — the registry cannot follow the item type down here.
+- **`ViewsUnmanaged/DangerousActionView.cs`** — the generic "are you sure", moved down with it and
+  for the same reason: from `EditorScreen.uxml` it was unreachable from the two settings screens
+  drawn over that one, which is why `LevelBackupsView` and the Raw tab each grew a confirm of their
+  own. **`ViewsUnmanaged/LevelDeleteView.cs`** is the one that is NOT generic — deleting a level
+  comes back with three facts (confirmed, take the statistics, take the backups), so it takes
+  `CopyLevelView`'s `AskAsync` shape instead. It is the only delete window in the game: both
+  browsers and the editor's Dangerous Zone open it.
+- **Both of those, and every other root-registered unmanaged view, implement `IInitializable`.**
+  `RegisterViewUnmanaged` does not register a view AS a `View`, so `RootViewsService` never sees it
+  and nothing runs `InitializeImpl` — the view opens with every button inert. Nothing may ALSO
+  `AddChild` one: `InitializeManaged` skips the guard `Initialize` keeps, so the callbacks would be
+  registered twice.
 - **`Utils/AnchoredPopupLayoutMath.cs`** — where a popup of a known size may sit so all of it stays
   on screen; it FLIPS at an edge rather than sliding, so no item lands under the cursor that opened
   it. Pure `float2` math, covered by `Tests/AnchoredPopupLayoutMathTests`. It used to be
@@ -253,6 +282,20 @@ gets its own instance:
   twice, they did not ask for a second save. The gate has to sit in the SERVICE and not only on the
   buttons: a disabled button says nothing to `ShortcutId.EditorSave` or to the command palette. It
   also ticks every spinner from one angle, so no two can drift apart on screen.
+  **EVERY write takes the slot, not only the six that go through `EditorService`** — and that was
+  the hole, in exactly the paths a VIEW does its own file IO from: `LevelDangerousView`'s package
+  export, `BaseLevelResourceView`'s resource reimport, the four `Level*View` exports into the device
+  library and `LevelMetadataView`'s logo pair all wrote while the gate stood open. A `BusyButtonView`
+  over such a path greys nothing at all, since the flag it follows IS the slot.
+  **`BH.Shared.Async`'s `AsyncRunner` is not a second gate and must not be read as one.** Its
+  `CallAsync` CANCELS the run in flight and starts another — the right shape for the debounced
+  refresh it was written for, the wrong one for a write, where a second press abandons a file
+  half-written and the cancelled body runs to its end anyway (nothing links the token to the awaits
+  inside it). A button wired to a runner therefore checks `IsBusy` in FRONT of it as well, since the
+  runner cancels before the body's own `TryEnter` ever gets to refuse. `Shared.Tests`'
+  `AsyncRunnerTests` pins those semantics; `BusyGateServiceTests` pins the composition every fixed
+  write button now has — slot taken synchronously before the first await, second press dropped
+  whole, the run in flight neither cancelled nor doubled.
 - **`Progress/LoadingScreenService.cs`** — app-wide on purpose, and that IS the mechanism: a level
   load spans a screen swap, with the outgoing screen's whole container disposed in the middle of it,
   so no view can hold the state across it. Every `LoadingScreenView` reads it back on build, which is
@@ -395,6 +438,31 @@ were near-identical copies before, down to both having a `search` field whose ha
   wants beside the field - the menu moves its own Back button into it, so the two share one line
   instead of Back owning a row. Back stays authored in the SCREEN's markup, because it belongs to
   the screen: the editor's copy of the browser has no Back at all.
+- **A card carries a CONTEXT MENU, opened by a hold or by a right click**, and both gestures are
+  registered once per POOLED cell in `EnsureCells` beside the click - a cell is rebound on every
+  keystroke, so anything added per bind piles up on it for the session. The rows are built by
+  `Levels/LevelCardMenuItems`, a static over plain values, because UI Toolkit dispatches nothing
+  outside a live panel and what this decides is which row deletes files
+  (`Tests/LevelCardMenuItemsTests`).
+- **The hold has to SWALLOW the click that follows it.** `LongPressGesture` deliberately does not
+  consume the press - in the hierarchy that is the point - so without the guard a hold would open
+  the menu *and* open the level behind it. A fresh pointer-down clears the mark, which is what keeps
+  a hold that wandered off the card from eating an unrelated click later. The click handler also
+  takes button 0 only, since the secondary press has a gesture of its own.
+- **The menu belongs to the PANEL, not to this view.** It is `Services.Shared`'s `ContextMenuView`
+  in the panel's `overlay-host`, so it survives a screen swap - hence `CloseMenu()`, which every
+  host calls when it hides, and the `Hide()` in `Dispose`.
+- **Which level may be deleted is the HOST's answer** (`SetDeletePolicy`), because it is not the
+  same question in the two of them: the menu asks only `LevelsExplorer.IsWritable`, the editor also
+  refuses the level it currently has open - that one is deleted through `EditorService.Delete`,
+  which disposes it. Absent, nothing is deletable. `DeleteRequested` is the browser's whole part in
+  it; confirming and carrying it out is the host's, exactly as opening a row is.
+- **`Levels/LevelWritability`** is the rule behind that first half, lifted out of the editor's own
+  browser host once the menu's browser needed the same answer (`Tests/LevelWritabilityTests`).
+  **`Levels/LevelCacheOrphans`** is the other pure piece: which kept files belong to levels no
+  source lists any more, and it REFUSES on an empty known set - a scan comes back empty for reasons
+  that are not "this device owns no levels", and treated as an answer that deletes the whole
+  history of the device (`Tests/LevelCacheOrphansTests`).
 
 ## Statistics (the pure half)
 

@@ -5,7 +5,6 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
-using BH.Shared.Extensions;
 using BH.Shared.Logging;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
@@ -75,13 +74,15 @@ namespace BH.Services.GameEditor.Services
         private readonly LevelSettingsView _levelSettingsView;
         private readonly EditorSettingsView _editorSettingsView;
 
+        private readonly VisualElement _container;
         private readonly VisualElement _mainPanel;
         private readonly VisualElement _topPanel;
         private readonly VisualElement _containerPanel;
+        private readonly VisualElement _timelinePanel;
 
-        private Panel _leftPanel;
-        private Panel _rightPanel;
-        private Panel _bottomPanel;
+        private readonly Panel _leftPanel;
+        private readonly Panel _rightPanel;
+        private readonly Panel _bottomPanel;
 
         private readonly TabView _leftTabView;
         private readonly TabView _rightTabView;
@@ -151,13 +152,15 @@ namespace BH.Services.GameEditor.Services
             _levelSettingsView = levelSettingsView;
             _editorSettingsView = editorSettingsView;
 
+            _container = root.Q<VisualElement>("container");
             _mainPanel = root.Q<VisualElement>("main-panel");
             _topPanel = root.Q<VisualElement>("top-panel");
             _containerPanel = root.Q<VisualElement>("container-panel");
-            _leftPanel = new Panel(root, "left-panel", "left-panel-open", "left-panel-open", "left-panel-close");
-            _rightPanel = new Panel(root, "right-panel", "right-panel-open", "right-panel-open", "right-panel-close");
-            _bottomPanel = new Panel(root, "bottom-panel", "bottom-panel-open", "bottom-panel-open",
-                "bottom-panel-close");
+            _timelinePanel = root.Q<VisualElement>("timeline-panel");
+
+            _leftPanel = new Panel(root, "left-panel", "left-panel-handle", PanelEdge.Left);
+            _rightPanel = new Panel(root, "right-panel", "right-panel-handle", PanelEdge.Right);
+            _bottomPanel = new Panel(root, "bottom-panel", "bottom-panel-handle", PanelEdge.Bottom);
 
             _leftTabView = root.Q<TabView>("left-panel-tabview");
             _rightTabView = root.Q<TabView>("right-panel-tabview");
@@ -178,16 +181,13 @@ namespace BH.Services.GameEditor.Services
 
         public void Initialize()
         {
-            _leftPanel.OpenButton.SubscribeCallback<ClickEvent>(OpenLeft).AddTo(_disposables);
-            _leftPanel.CloseButton.SubscribeCallback<ClickEvent>(CloseLeft).AddTo(_disposables);
-            _rightPanel.OpenButton.SubscribeCallback<ClickEvent>(OpenRight).AddTo(_disposables);
-            _rightPanel.CloseButton.SubscribeCallback<ClickEvent>(CloseRight).AddTo(_disposables);
-            _bottomPanel.OpenButton.SubscribeCallback<ClickEvent>(OpenBottom).AddTo(_disposables);
-            _bottomPanel.CloseButton.SubscribeCallback<ClickEvent>(CloseBottom).AddTo(_disposables);
+            BindHandle(_leftPanel);
+            BindHandle(_rightPanel);
+            BindHandle(_bottomPanel);
 
-            _leftPanel.SetClose();
-            _rightPanel.SetClose();
-            _bottomPanel.SetClose();
+            _leftPanel.Close();
+            _rightPanel.Close();
+            _bottomPanel.Close();
             UpdatePanelSizes();
             PanelsMinimized.Value = true; // the editor opens with everything closed - say so
 
@@ -195,14 +195,30 @@ namespace BH.Services.GameEditor.Services
             _objectSelection.OnRemove.Subscribe(id => _knownSelectedObjects.Remove(id)).AddTo(_disposables);
             _keySelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Keyframe)).AddTo(_disposables);
             _audioSelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Audio)).AddTo(_disposables);
-            return;
+        }
 
-            void OpenLeft(ClickEvent _) => SetLeftPanelOpen(true);
-            void CloseLeft(ClickEvent _) => SetLeftPanelOpen(false);
-            void OpenRight(ClickEvent _) => SetRightPanelOpen(true);
-            void CloseRight(ClickEvent _) => SetRightPanelOpen(false);
-            void OpenBottom(ClickEvent _) => SetBottomPanelOpen(true);
-            void CloseBottom(ClickEvent _) => SetBottomPanelOpen(false);
+        // A click toggles WITH the animation while everything else in this service opens a panel
+        // instantly, and the split is deliberate: the animation exists to show the author what
+        // their own gesture did to the panel, and a panel that appears because a keyframe was
+        // selected has no gesture behind it to narrate.
+        private void BindHandle(Panel panel)
+        {
+            if (panel.Handle == null) return;
+
+            // The Button's own manipulator is REMOVED, and that is what makes a swipe possible at
+            // all: `Clickable` captures the pointer on its own, so the handle's second capture made
+            // UI Toolkit announce the first one as lost - a `PointerCaptureOutEvent` arriving one
+            // event after the press, which the gesture correctly read as "someone took this from
+            // me" and ended. Every move after it was ignored, so a handle could be clicked and
+            // never dragged. It costs nothing visually: `.btn1` styles `:hover` and `:focus`, both
+            // of which the element answers by itself, and no `:active`.
+            panel.Handle.clickable = null;
+
+            panel.Gesture = new PanelSwipeHandle(panel.Handle, panel.Edge != PanelEdge.Bottom,
+                onClick: () => SetPanelOpen(panel, !panel.IsOpen, animated: true),
+                onPress: () => BeginDrag(panel),
+                onDrag: travel => Drag(panel, travel),
+                onRelease: () => EndDrag(panel));
         }
 
         private void OnObjectSelectionAdd(ObjectId objectId)
@@ -214,6 +230,9 @@ namespace BH.Services.GameEditor.Services
 
         public void Dispose()
         {
+            _leftPanel.Dispose();
+            _rightPanel.Dispose();
+            _bottomPanel.Dispose();
             _disposables.Dispose();
             LeftPanelOpen.Dispose();
             RightPanelOpen.Dispose();
@@ -228,6 +247,11 @@ namespace BH.Services.GameEditor.Services
 
         public void Tick()
         {
+            // Unscaled, and it is the level clock that makes that worth saying: the editor
+            // simulates while paused and plays at whatever speed the transport is set to, and a
+            // panel sliding shut is neither of those things.
+            AnimatePanels(UnityEngine.Time.unscaledDeltaTime);
+
             LeftPanelOpen.Value = _leftPanel.IsOpen;
             RightPanelOpen.Value = _rightPanel.IsOpen;
             BottomPanelOpen.Value = _bottomPanel.IsOpen;
@@ -246,15 +270,68 @@ namespace BH.Services.GameEditor.Services
 
         // ==================== Panels ====================
 
-        public void SetLeftPanelOpen(bool open) => SetPanelOpen(ref _leftPanel, open);
-        public void SetRightPanelOpen(bool open) => SetPanelOpen(ref _rightPanel, open);
-        public void SetBottomPanelOpen(bool open) => SetPanelOpen(ref _bottomPanel, open);
+        public void SetLeftPanelOpen(bool open) => SetPanelOpen(_leftPanel, open);
+        public void SetRightPanelOpen(bool open) => SetPanelOpen(_rightPanel, open);
+        public void SetBottomPanelOpen(bool open) => SetPanelOpen(_bottomPanel, open);
 
-        private void SetPanelOpen(ref Panel panel, bool open)
+        /// <summary> A panel's drag range, as the settings asset authors it. </summary>
+        private PanelRange RangeOf(Panel panel) => panel.Edge switch
         {
-            if (open) panel.SetOpen();
-            else panel.SetClose();
+            PanelEdge.Left => _editorSettings.Panels.Left,
+            PanelEdge.Right => _editorSettings.Panels.Right,
+            _ => _editorSettings.Panels.Bottom
+        };
+
+        private void SetPanelOpen(Panel panel, bool open, bool animated = false)
+        {
+            panel.State.SetOpen(open, RangeOf(panel), animated);
             UpdatePanelSizes();
+        }
+
+        private void AnimatePanels(float deltaSeconds)
+        {
+            var moved = _leftPanel.State.Step(deltaSeconds);
+            moved |= _rightPanel.State.Step(deltaSeconds);
+            moved |= _bottomPanel.State.Step(deltaSeconds);
+            if (moved) UpdatePanelSizes();
+        }
+
+        // ==================== Swipe ====================
+
+        // Every transition lives on PanelSwipeState; what is left here is the wiring plus the one
+        // thing that state cannot answer - what a pixel of travel is worth on this screen.
+
+        private static void BeginDrag(Panel panel)
+        {
+            panel.State.Press();
+        }
+
+        private void Drag(Panel panel, float travelPixels)
+        {
+            panel.State.Drag(travelPixels, FramePixels(panel.Edge), panel.Edge, RangeOf(panel));
+            UpdatePanelSizes();
+        }
+
+        private void EndDrag(Panel panel)
+        {
+            panel.State.Release(RangeOf(panel));
+            UpdatePanelSizes();
+        }
+
+        // What one pixel of travel is worth, per edge. The horizontal panels are exactly their
+        // percent of the frame's width (PanelLayoutMath's left-panel rescale cancels out, and it
+        // clamps only once left + right pass 100, which the authored maxima cannot reach). The
+        // bottom one is not: the fixed timeline strip comes off the height before either vertical
+        // share resolves, so a percent of the WHOLE height would make the panel lag the finger by
+        // the strip's share of the drag.
+        private float FramePixels(PanelEdge edge)
+        {
+            if (_container == null) return 0f;
+            if (edge != PanelEdge.Bottom) return _container.resolvedStyle.width;
+
+            var strip = _timelinePanel?.resolvedStyle.height ?? 0f;
+            if (float.IsNaN(strip)) strip = 0f;
+            return _container.resolvedStyle.height - strip;
         }
 
         // ==================== Minimize all ====================
@@ -296,16 +373,15 @@ namespace BH.Services.GameEditor.Services
 
         // ==================== Tabs ====================
 
-        public void SetLeftPanelTab(LeftPanelTab tab) => SetTab(_leftTabView, ref _leftPanel, (int)tab);
-        public void SetRightPanelTab(RightPanelTab tab) => SetTab(_rightTabView, ref _rightPanel, (int)tab);
-        public void SetBottomPanelTab(BottomPanelTab tab) => SetTab(_bottomTabView, ref _bottomPanel, (int)tab);
+        public void SetLeftPanelTab(LeftPanelTab tab) => SetTab(_leftTabView, _leftPanel, (int)tab);
+        public void SetRightPanelTab(RightPanelTab tab) => SetTab(_rightTabView, _rightPanel, (int)tab);
+        public void SetBottomPanelTab(BottomPanelTab tab) => SetTab(_bottomTabView, _bottomPanel, (int)tab);
 
-        private void SetTab(TabView tabView, ref Panel panel, int index)
+        private void SetTab(TabView tabView, Panel panel, int index)
         {
             tabView.selectedTabIndex = index;
             if (panel.IsOpen) return;
-            panel.SetOpen();
-            UpdatePanelSizes();
+            SetPanelOpen(panel, true);
         }
 
         // A tab whose content is a placeholder is worse than no tab: it costs a click to find out
@@ -371,18 +447,27 @@ namespace BH.Services.GameEditor.Services
         // why a percentage cannot be used at this nesting depth.
         private void UpdatePanelSizes()
         {
-            var layout = PanelLayoutMath.Resolve(
-                _leftPanel.IsOpen ? _editorSettings.Panels.LeftWidthPercent : 0f,
-                _rightPanel.IsOpen ? _editorSettings.Panels.RightWidthPercent : 0f,
-                _bottomPanel.IsOpen ? _editorSettings.Panels.BottomHeightPercent : 0f);
+            var layout = PanelLayoutMath.Resolve(_leftPanel.Percent, _rightPanel.Percent, _bottomPanel.Percent);
 
-            if (_leftPanel.OnOpenPanel != null) _leftPanel.OnOpenPanel.style.flexGrow = layout.LeftWidth;
-            if (_rightPanel.OnOpenPanel != null) _rightPanel.OnOpenPanel.style.flexGrow = layout.RightWidth;
-            if (_bottomPanel.OnOpenPanel != null) _bottomPanel.OnOpenPanel.style.flexGrow = layout.BottomHeight;
+            if (_leftPanel.Element != null) _leftPanel.Element.style.flexGrow = layout.LeftWidth;
+            if (_rightPanel.Element != null) _rightPanel.Element.style.flexGrow = layout.RightWidth;
+            if (_bottomPanel.Element != null) _bottomPanel.Element.style.flexGrow = layout.BottomHeight;
 
             _mainPanel.style.flexGrow = layout.MainWidth;
             _topPanel.style.flexGrow = layout.TopHeight;
             _containerPanel.style.flexGrow = layout.ContainerWidth;
+
+            // The left handle is the only one whose position has to be WRITTEN. The other two sit
+            // on a box boundary that layout already moves for them - the right handle at the right
+            // edge of top-panel, which is where the right panel begins, and the bottom one inside
+            // the timeline strip, which rides on top of the bottom panel. The left panel's edge is
+            // interior to top-panel, so it takes the share PanelLayoutMath just resolved.
+            if (_leftPanel.Handle != null)
+                _leftPanel.Handle.style.left = Length.Percent(layout.LeftWidth);
+
+            _leftPanel.ApplyChrome(_editorSettings.Panels.Left);
+            _rightPanel.ApplyChrome(_editorSettings.Panels.Right);
+            _bottomPanel.ApplyChrome(_editorSettings.Panels.Bottom);
         }
 
         // ==================== Loop range ====================
@@ -462,41 +547,58 @@ namespace BH.Services.GameEditor.Services
             return _gameData.Level.Audio.Tracks.TryGetValue(audioId, out track);
         }
 
-        private struct Panel
+        // ONE handle per panel, and it is the panel's whole chrome. The two buttons it replaced - a
+        // floating arrow while closed, an X inside the panel while open - were swapped by `display`,
+        // which is exactly what made a swipe impossible: the element a gesture holds on to may not
+        // stop existing halfway through it. This one is always present, rides the panel's own edge
+        // and says how open the panel is by how far its arrow has turned.
+        //
+        // A CLASS rather than a struct, because a panel is now a small state machine (a current
+        // width, a width it is travelling to, a width it remembers, a drag in progress) that four
+        // callbacks mutate from outside. Every call site used to pass it by `ref` for the same
+        // reason, and one that forgot would have written into a copy.
+        private sealed class Panel : IDisposable
         {
-            [CanBeNull] public VisualElement OnOpenPanel;
-            [CanBeNull] public VisualElement OnClosePanel;
-            [CanBeNull] public Button CloseButton;
-            [CanBeNull] public Button OpenButton;
-            public bool IsOpen;
+            [CanBeNull] public readonly VisualElement Element;
+            [CanBeNull] public readonly Button Handle;
+            public readonly PanelEdge Edge;
 
-            public Panel(VisualElement root, string onOpenPanelName, string onClosePanelName, string openButtonName,
-                string closeButtonName)
+            /// <summary> The width and the gesture acting on it - every transition lives there. </summary>
+            public PanelSwipeState State;
+
+            [CanBeNull] public PanelSwipeHandle Gesture;
+
+            public float Percent => State.Percent;
+            public bool IsOpen => State.IsOpen;
+
+            public Panel(VisualElement root, string panelName, string handleName, PanelEdge edge)
             {
-                OnOpenPanel = root.Q<VisualElement>(onOpenPanelName);
-                OnClosePanel = root.Q<VisualElement>(onClosePanelName);
-                OpenButton = root.Q<Button>(openButtonName);
-                CloseButton = root.Q<Button>(closeButtonName);
-                IsOpen = false;
+                Element = root.Q<VisualElement>(panelName);
+                Handle = root.Q<Button>(handleName);
+                Edge = edge;
             }
 
-            public void SetOpen()
+            /// <summary> Hides a panel at zero width, and turns the handle's arrow to match. </summary>
+            public void ApplyChrome(PanelRange range)
             {
-                if (OnOpenPanel != null) OnOpenPanel.style.display = DisplayStyle.Flex;
-                if (OnClosePanel != null) OnClosePanel.style.display = DisplayStyle.None;
-                if (OpenButton != null) OpenButton.style.display = DisplayStyle.None;
-                if (CloseButton != null) CloseButton.style.display = DisplayStyle.Flex;
-                IsOpen = true;
+                // A zero-width panel is DISPLAYED AWAY rather than left at flex-grow 0, which is
+                // what keeps every "am I visible" poll in this screen answering as it did: a
+                // collapsed flex child is still laid out, and half the editor's per-frame work is
+                // skipped by asking whether an ancestor is displayed.
+                if (Element != null)
+                    Element.style.display = IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
+
+                if (Handle != null)
+                    Handle.style.rotate = new Rotate(Angle.Degrees(PanelSwipeMath.Rotation(Percent, range.Min)));
             }
 
-            public void SetClose()
+            public void Close()
             {
-                if (OnOpenPanel != null) OnOpenPanel.style.display = DisplayStyle.None;
-                if (OnClosePanel != null) OnClosePanel.style.display = DisplayStyle.Flex;
-                if (OpenButton != null) OpenButton.style.display = DisplayStyle.Flex;
-                if (CloseButton != null) CloseButton.style.display = DisplayStyle.None;
-                IsOpen = false;
+                State.Reset();
+                ApplyChrome(default);
             }
+
+            public void Dispose() => Gesture?.Dispose();
         }
     }
 }

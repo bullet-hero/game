@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using BH.Services.GameEditor.Models;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -7,8 +7,9 @@ using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
+using VContainer.Unity;
 
-namespace BH.Services.GameEditor.ViewsUnmanaged
+namespace BH.Services.Shared.ViewsUnmanaged
 {
     // The editor's one context menu. Every surface that has one - the viewport, the timelines, and
     // whatever comes next - fills this rather than building its own, which is the difference between a
@@ -26,7 +27,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // editor running underneath an open menu makes that a correctness rule rather than a nicety.
 
     /// <summary> The editor's shared context menu: a vertical list of actions, opened at a press. </summary>
-    public class ContextMenuView : View
+    // IInitializable is load-bearing, not decoration, and it is what replaced the AddChild EditorView
+    // used to make: RegisterViewUnmanaged does not register a view AS a View, so RootViewsService
+    // never sees it, and an unmanaged view nobody adopts never runs InitializeImpl. Implementing it
+    // makes VContainer call View.Initialize() - the signatures match - which is the only thing that
+    // wires the backdrop and the geometry pass. HintWindowView and StatsOverlayView use the same
+    // trick, and nothing may ALSO adopt this view: InitializeManaged skips the guard Initialize keeps.
+    public class ContextMenuView : View, IInitializable
     {
         private readonly VisualElement _menu;
 
@@ -65,6 +72,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // at the press and is corrected on the first geometry pass that follows.
             _menu.RegisterCallback<GeometryChangedEvent>(OnMenuGeometryChanged);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -72,6 +80,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _itemDisposables.Dispose();
             _disposables.Dispose();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -151,6 +160,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 element.text = string.IsNullOrEmpty(item.Shortcut)
                     ? item.Label
                     : $"{item.Label}    {item.Shortcut}";
+
+                // WRITTEN PER OPENING, never once at creation: the same pooled Button carries a
+                // different row every time the menu is filled, so a class added when it was rented
+                // would leave the previous row's colour on whatever lands there next - a red Delete
+                // one opening, a red Open the next.
+                element.EnableInClassList("btn1", !item.Destructive);
+                element.EnableInClassList("btn-dangerous1", item.Destructive);
+
                 element.SetEnabled(item.Enabled);
                 element.style.display = DisplayStyle.Flex;
                 element.BringToFront();
@@ -170,8 +187,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (index < _buttons.Count) return _buttons[index];
 
+            // No ground class here - Rebuild writes `btn1`/`btn-dangerous1` per opening, since a
+            // pooled button outlives the row that set its colour.
             var button = new Button();
-            button.AddToClassList("btn1");
             _menu.Add(button);
             _buttons.Add(button);
             return button;

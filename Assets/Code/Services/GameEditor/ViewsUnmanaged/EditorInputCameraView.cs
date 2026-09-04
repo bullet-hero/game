@@ -20,6 +20,8 @@ using UnityEngine.UIElements;
 
 using PointerIdStatic = UnityEngine.UIElements.PointerId;
 using PointerTypeStatic = UnityEngine.UIElements.PointerType;
+using BH.Services.Shared.UI;
+using BH.Services.Shared.Elements;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {

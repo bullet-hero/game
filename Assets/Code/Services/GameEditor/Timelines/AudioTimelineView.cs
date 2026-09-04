@@ -23,6 +23,7 @@ using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.Timelines
 {

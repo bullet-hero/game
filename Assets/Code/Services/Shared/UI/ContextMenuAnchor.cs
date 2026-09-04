@@ -1,6 +1,6 @@
 using Unity.Mathematics;
 
-namespace BH.Services.GameEditor.Models
+namespace BH.Services.Shared.UI
 {
     // Where a context menu was opened, in both of the spaces that answer matters in. It is a SNAPSHOT
     // taken once, when the menu opens, and nothing recomputes it afterwards - that is the whole point

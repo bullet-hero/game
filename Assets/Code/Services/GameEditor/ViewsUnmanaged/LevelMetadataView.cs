@@ -14,6 +14,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -57,6 +58,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly Dictionary<ContentDescriptor, Toggle> _descriptorToggles = new();
 
         private readonly LevelLogoService _logoService;
+        private readonly BusyGateService _busy;
         private readonly Image _logoPreview;
         private readonly Label _logoStatus;
         private readonly Button _logoBrowse;
@@ -68,7 +70,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public LevelMetadataView(GameData gameData, LevelEditor levelEditor, OperationPool operationPool,
             StringLocalizedEditorView localizedEditor, EditorSettings editorSettings,
-            LevelLogoService logoService, ILocalizedText text, VisualElement root) : base(root)
+            LevelLogoService logoService, ILocalizedText text, BusyGateService busy,
+            VisualElement root) : base(root)
         {
             _text = text;
             _gameData = gameData;
@@ -76,6 +79,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _operationPool = operationPool;
             _localizedEditor = localizedEditor;
             _logoService = logoService;
+            _busy = busy;
 
             _levelName = new StringValueView(root.Q<VisualElement>("metadata-level-name-value"), _text);
             _levelDescription = new StringValueView(root.Q<VisualElement>("metadata-level-description-value"), _text);
@@ -247,15 +251,25 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                         : _text.Get("editor_metadata-logo_missing", uri);
         }
 
+        // BOTH WRITE THE LEVEL FOLDER, so both take the single busy slot. Neither may carry a
+        // BusyButtonView instead: Refresh already writes `_logoRemove.SetEnabled` off whether there
+        // is a logo at all, and a second writer of the same flag is the trap BusyButtonView's own
+        // header records - the two would overwrite each other in both directions.
         private async void OnLogoBrowseClicked(ClickEvent evt)
         {
             var path = _logoService.PickFile();
             if (string.IsNullOrEmpty(path)) return;
 
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             await _logoService.SetFromFile(path);
         }
         private async void OnLogoRemoveClicked(ClickEvent evt)
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             await _logoService.Clear();
         }
 

@@ -2,13 +2,18 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor.Utils
+namespace BH.Services.Shared.Elements
 {
     // A click of the secondary (right) button on one element - the FAST way to "open the context menu
     // here". LongPressGesture is the other way in, and it is no longer the touch-only one: a hold now
-    // opens the same menu on every pointer (EditorInputRoles.ResolveHold), so on a mouse the two are
-    // alternatives rather than one per device. Register per element, not per bind; the callbacks are
-    // permanent.
+    // opens the same menu on every pointer, so on a mouse the two are alternatives rather than one per
+    // device. Register per element, not per bind; the callbacks are permanent.
+    //
+    // WHO OWNS THE PRESS is still the editor's own question, answered by its EditorInputRoles table;
+    // this gesture only reports that one happened, which is what let it move down here beside
+    // LongHoverGesture when the level browser needed the same pair. The button number is a private
+    // const rather than a read of that table: the table lives above this assembly now, and a pointer
+    // button number is a fact about the engine rather than a rule about the editor.
     //
     // Right-click detection deliberately does NOT use ContextClickEvent (the MouseEventBase family):
     // that event is unreliable and inconsistent across runtime UI Toolkit panels. PointerDownEvent/
@@ -25,6 +30,9 @@ namespace BH.Services.GameEditor.Utils
     /// </summary>
     public sealed class SecondaryPressGesture : IDisposable
     {
+        /// <summary>The engine's own number for the right pointer button.</summary>
+        private const int RightButton = 1;
+
         private readonly VisualElement _target;
         private readonly Action<PointerUpEvent> _onSecondaryPress;
         private readonly float _moveThreshold;
@@ -51,7 +59,7 @@ namespace BH.Services.GameEditor.Utils
 
         private void OnPointerDown(PointerDownEvent evt)
         {
-            if (evt.button != EditorInputRoles.RightButton) return;
+            if (evt.button != RightButton) return;
             if (_pointerId != -1) return; // already tracking one, and every mouse button shares an id
 
             _pointerId = evt.pointerId;

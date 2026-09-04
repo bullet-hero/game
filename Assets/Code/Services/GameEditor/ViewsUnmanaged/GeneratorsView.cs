@@ -19,6 +19,7 @@ using UniRx;
 using Unity.Collections;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Elements;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {

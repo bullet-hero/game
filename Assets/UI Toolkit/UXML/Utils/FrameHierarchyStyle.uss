@@ -12,7 +12,7 @@
 
 .hierarchy-active-toggle.toggle1 {
     min-height: 0;
-    width: 51px;
+    width: 77px;
     flex-shrink: 0;
     flex-grow: 0;
     align-self: center;
@@ -28,8 +28,8 @@
 }
 
 .hierarchy-active-toggle.toggle1 > .unity-toggle__input > .unity-toggle__checkmark {
-    width: 33px;
-    height: 33px;
+    width: 50px;
+    height: 50px;
     margin: 0;
 }
 
@@ -46,15 +46,15 @@
 }
 
 #frame-hierarchy-tree .unity-tree-view__item-toggle {
-    width: 40px;
-    height: 40px;
+    width: 60px;
+    height: 60px;
     align-self: center;
     flex-shrink: 0;
 }
 
 #frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input > .unity-toggle__checkmark {
-    width: 40px;
-    height: 40px;
+    width: 60px;
+    height: 60px;
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     -unity-background-image-tint-color: var(--color-foreground1);

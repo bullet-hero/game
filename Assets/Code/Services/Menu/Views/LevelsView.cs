@@ -37,7 +37,9 @@ namespace BH.Services.Menu.Views
         private readonly KeybindingsService _keybindings;
         private readonly LevelsCache _levelsCache;
         private readonly LevelProtectionService _protection;
+
         private readonly LevelPassphraseView _passphrase;
+
         // Taken from the explorer rather than injected: the same type resolves to an EMPTY list in a
         // child scope - see LevelsExplorer.Sources for why - and a filter row built from that list
         // simply never appeared.
@@ -54,15 +56,25 @@ namespace BH.Services.Menu.Views
         private readonly StatisticsService _statistics;
         private readonly List<LevelId> _prefetchIds = new();
 
+        // The delete pair: the window that asks, and the service that carries it out. Both are
+        // app-wide, so the editor's browser deletes a level through exactly the same two.
+        private readonly LevelDeleteView _levelDelete;
+        private readonly LevelDeleteService _levelDeleteService;
+        private readonly AsyncRunner<LevelMetaInfo> _deleteLevelRunner;
+
         private readonly CompositeDisposable _disposables;
 
         public LevelsView(GameData gameData, KeybindingsService keybindings,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, LevelProtectionService protection,
             LocalizationService localization, ILocalizedText text, OrientationService orientation,
-            StatisticsService statistics, VisualElement root)
+            StatisticsService statistics, ContextMenuView contextMenu, LevelDeleteView levelDelete,
+            LevelDeleteService levelDeleteService, VisualElement root)
             : base(root)
         {
             _statistics = statistics;
+            _levelDelete = levelDelete;
+            _levelDeleteService = levelDeleteService;
+            _deleteLevelRunner = new AsyncRunner<LevelMetaInfo>(DeleteLevel);
             _localization = localization;
             _protection = protection;
             _passphrase = new LevelPassphraseView(root.Q<VisualElement>("level-passphrase"));
@@ -77,7 +89,12 @@ namespace BH.Services.Menu.Views
 
             _back = Root.Q<Button>("back");
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
-            _browser = new LevelBrowserView(root.Q("level-browser"), text, localization);
+            // The hold's two numbers come from the GameEditor group, which is where they were first
+            // authored and where the author can already find them - one gesture, one tuning, rather
+            // than a second pair that has to be kept in step with it.
+            var selection = gameData.Settings.GameEditor.Selection;
+            _browser = new LevelBrowserView(root.Q("level-browser"), text, localization,
+                contextMenu, selection.LongPressDelay, selection.LongPressMoveThreshold);
 
             // THE MENU HANDS THE BROWSER ITS PROGRESS AND THE EDITOR DOES NOT. Same view, same
             // markup; the editor lists levels to open them for editing, where a percentage is noise
@@ -107,6 +124,13 @@ namespace BH.Services.Menu.Views
             _browser.RefreshRequested += RefreshBrowser;
             _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
 
+            // WRITABILITY IS THE WHOLE RULE HERE, unlike in the editor, which additionally refuses
+            // the level it currently has open. A shipped level has no folder to remove and a
+            // workshop one may not be touched; both come back false from the one shared resolver.
+            _browser.SetDeletePolicy(_levelsExplorer.IsWritable);
+            _browser.DeleteRequested.Subscribe(info => _deleteLevelRunner.CallAsync(info))
+                .AddTo(_disposables);
+
             // A resize across the breakpoint changes which layout reads better, and the browser only
             // uses this to pick a DEFAULT - a player who toggled it keeps their choice until the next
             // time the frame's shape changes.
@@ -120,6 +144,7 @@ namespace BH.Services.Menu.Views
 
             _levelsExplorerFetchRunner.AddTo(_disposables);
             _loadLevelRunner.AddTo(_disposables);
+            _deleteLevelRunner.AddTo(_disposables);
         }
 
         protected override void DisposeImpl()
@@ -153,6 +178,10 @@ namespace BH.Services.Menu.Views
 
             _cancelDisposable?.Dispose();
             _levelsExplorerFetchRunner.Cancel();
+
+            // The card menu lives in the panel's overlay-host and would otherwise stay open over
+            // whichever screen comes next.
+            _browser.CloseMenu();
 
             _loadingImageView.Hide();
             _levelsCache.Clear(_gameData.MetaInfo);
@@ -206,6 +235,22 @@ namespace BH.Services.Menu.Views
 
             _gameData.SetMeta(info);
             Manager.Show<LevelView>();
+        }
+
+        // NO PASSPHRASE IS ASKED FOR, and that is deliberate rather than an omission: deleting a
+        // level removes the folder, and being able to read what is inside it is not what decides
+        // whether its owner may throw it away. Asking would also mean a protected level nobody has
+        // the password to could never be removed at all.
+        private async UniTask DeleteLevel(LevelMetaInfo info, CancellationToken token)
+        {
+            if (!info.IsValid()) return;
+
+            var name = _localization.Resolve(info.Meta.LevelName);
+            var answer = await _levelDelete.AskAsync(name, token);
+            if (!answer.Confirmed) return;
+
+            await _levelDeleteService.DeleteAsync(info, answer.DeleteStatistics,
+                answer.DeleteBackups, token);
         }
 
         private void Close() => Manager.Back();

@@ -132,7 +132,7 @@
         </ui:VisualElement>
         <ui:VisualElement name="container" style="flex-grow: 1;">
             <ui:VisualElement name="play-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Play" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378699)"/>
@@ -242,7 +242,7 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="core-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Core" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264339767300)"/>
@@ -378,7 +378,7 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="metadata-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Metadata" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264343961614)"/>
@@ -573,7 +573,7 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="textures-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Textures" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738819)"/>
@@ -581,7 +581,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-textures" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-textures-list" fixed-item-height="60" virtualization-method="DynamicHeight" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-textures-list" fixed-item-height="90" virtualization-method="DynamicHeight" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-textures-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-textures-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
@@ -602,7 +602,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="fonts-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Fonts" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933120)"/>
@@ -610,7 +610,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_resources-fonts" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-fonts-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-fonts-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-fonts-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-fonts-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
@@ -631,7 +631,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="audios-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Audios" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933124)"/>
@@ -639,7 +639,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintTooltipButton key="hint_level_resources-audios" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-audios-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-audios-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-audios-uri-type" class="dropdown1" style="width: 160px;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-audios-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
@@ -660,7 +660,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="shapes-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Shapes" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264369127426)"/>
@@ -668,7 +668,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-shapes" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-shapes-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-shapes-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
                     <ui:Button text="Create" name="resources-shapes-add" class="btn1" style="flex-grow: 1;">
                         <Bindings>
@@ -683,7 +683,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="themes-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Themes" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264373321730)"/>
@@ -691,7 +691,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-themes" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-themes-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-themes-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
                     <ui:Button text="Create" name="resources-themes-add" class="btn1" style="flex-grow: 1;">
                         <Bindings>
@@ -716,7 +716,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="effects-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Effects" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264377516033)"/>
@@ -724,7 +724,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-effects" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-effects-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-effects-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; margin-top: 4px;">
                     <ui:Button text="Create" name="resources-effects-add" class="btn1" style="flex-grow: 1;">
                         <Bindings>
@@ -739,7 +739,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="prefabs-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Prefabs" class="text1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264377516036)"/>
@@ -747,7 +747,7 @@
                     </ui:Label>
                     <BH.Services.Shared.Elements.HintWindowButton key="hint_level_resources-prefabs" class="hint-btn--fill"/>
                 </ui:VisualElement>
-                <ui:ListView name="resources-prefabs-list" fixed-item-height="60" class="scrollview1" style="flex-grow: 1;"/>
+                <ui:ListView name="resources-prefabs-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                     <ui:TextField placeholder-text="New prefab name..." name="resources-prefabs-name" class="searchfield1" style="flex-grow: 1; margin-right: 4px;">
                         <Bindings>
@@ -777,7 +777,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="history-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="History" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24706310514663424)"/>
@@ -796,7 +796,7 @@
                 <ui:ListView name="history-list" fixed-item-height="44" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="rules-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Rules" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710340)"/>
@@ -834,7 +834,7 @@
                 <ui:ListView name="rules-fixes-list" fixed-item-height="48" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="fontcache-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Font Cache" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264390098946)"/>
@@ -854,7 +854,7 @@
                 <ui:ListView name="fontcache-list" virtualization-method="DynamicHeight" fixed-item-height="60" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="raw-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Raw" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264398487552)"/>
@@ -889,7 +889,7 @@
                 <ui:ListView name="raw-list" fixed-item-height="56" selection-type="Single" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="dangerous-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                     <ui:Label text="Dangerous Zone" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264402681857)"/>
@@ -1012,40 +1012,6 @@
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement class="safe-area-bleed" name="delete-level-window" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 25%; bottom: 25%; left: 25%;">
-            <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
-                <ui:Label text="Delete level window" class="text1" style="flex-shrink: 1; flex-grow: 1; font-size: 48px; -unity-text-align: middle-center;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264411070465)"/>
-                    </Bindings>
-                </ui:Label>
-            </ui:VisualElement>
-            <ui:VisualElement name="content" style="flex-grow: 1;">
-                <ui:Label text="Are you want to delete this opened level?" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 28px; -unity-text-align: middle-center;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264411070466)"/>
-                    </Bindings>
-                </ui:Label>
-            </ui:VisualElement>
-            <ui:VisualElement name="buttons" style="height: 25%; flex-direction: row; justify-content: center; align-self: auto; align-content: center; align-items: center;">
-                <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button name="delete-level-confirm" text="Confirm" class="btn1" style="font-size: 36px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264411070467)"/>
-                    </Bindings>
-                </ui:Button>
-                <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Cancel" name="delete-level-cancel" class="btn1" style="font-size: 36px;">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2453537288192)"/>
-                    </Bindings>
-                </ui:Button>
-                <ui:VisualElement style="flex-grow: 1;"/>
-            </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="font-size: 30px; position: absolute; -unity-text-align: middle-center; top: 5px; left: auto; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
-        </ui:VisualElement>
-    </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="shape-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 5%; bottom: 5%; left: 5%;">
             <ui:VisualElement name="top" style="height: 8%; flex-direction: row;">
@@ -1137,7 +1103,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="theme-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1185,7 +1151,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="effect-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1273,12 +1239,12 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264465596417)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:VisualElement name="effect-core-shape-preview" class="img1" style="aspect-ratio: 1; width: 50px; height: auto;"/>
+                            <ui:VisualElement name="effect-core-shape-preview" class="img1" style="aspect-ratio: 1; width: 75px; height: auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                             <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;">
                             </ui:Button>
-                            <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                            <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 75px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="effect-core-actions" class="foldout-actions">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_core" class="hint-btn--field"/>
@@ -1432,7 +1398,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="theme-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1458,7 +1424,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="effect-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1484,7 +1450,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="shape-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1510,7 +1476,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="prefab-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1536,7 +1502,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="resource-meta-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1720,7 +1686,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="raw-add-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1775,7 +1741,7 @@
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="backups-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1822,7 +1788,7 @@
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="backups-confirm-window" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1852,7 +1818,7 @@
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="backups-confirm-close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 50px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="backups-confirm-close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

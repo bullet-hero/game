@@ -11,6 +11,7 @@ using BH.Services.Root.Utils;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
@@ -36,9 +37,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly EditorService _editor;
         private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly GameData _gameData;
-        private readonly VisualElement _confirmWindow;
-        private readonly Button _deleteLevelConfirm;
-        private readonly Button _deleteLevelCancel;
+
+        // THE ONE DELETE WINDOW IN THE GAME, shared with both level browsers. This panel used to
+        // declare its own inside LevelSettingsScreen.uxml, which meant the level currently open was
+        // deleted by a different question - and without the two toggles - than every other level.
+        private readonly LevelDeleteView _levelDelete;
+        private readonly StatisticsService _statistics;
 
         private readonly DropdownField _levelFormat;
         private readonly DropdownField _metadataFormat;
@@ -95,11 +99,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         public LevelDangerousView(ViewManager manager, EditorService editor, GameData gameData,
             ABFolderService afterBeatFolders, LevelPackageService packages, UserLogger userLogger,
-            LevelBackupsView backups, InteropReportView interopReport, ScreenPanel panel,
+            LevelBackupsView backups, InteropReportView interopReport,
             ILocalizedText loc, BusyGateService busy, LevelCopyService levelCopy,
             LocalizationService localization, UnsavedChangesGuard unsavedChanges,
+            LevelDeleteView levelDelete, StatisticsService statistics,
             VisualElement root) : base(root)
         {
+            _levelDelete = levelDelete;
+            _statistics = statistics;
             _loc = loc;
             _levelCopy = levelCopy;
             _localization = localization;
@@ -116,9 +123,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _editor = editor;
             _unsavedChanges = unsavedChanges;
             _gameData = gameData;
-            _confirmWindow = panel.Root.Q<VisualElement>("delete-level-window");
-            _deleteLevelConfirm = _confirmWindow.Q<Button>("delete-level-confirm");
-            _deleteLevelCancel = _confirmWindow.Q<Button>("delete-level-cancel");
 
             _levelFormat = root.Q<DropdownField>("level-format");
             _metadataFormat = root.Q<DropdownField>("metadata-format");
@@ -151,8 +155,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _deleteLevelRunner = new AsyncRunner<ClickEvent>(DeleteLevel);
             _levelFormatRunner = new AsyncRunner<ClickEvent>(SaveLevelFormat);
             _metadataFormatRunner = new AsyncRunner<ClickEvent>(SaveMetadataFormat);
-            _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _deleteBusy = new BusyButtonView(busy, _deleteLevelConfirm);
+            _deleteBusy = new BusyButtonView(busy, _deleteLevelOpen);
             _levelFormatBusy = new BusyButtonView(busy, _levelFormatSave);
             _metadataFormatBusy = new BusyButtonView(busy, _metadataFormatSave);
 
@@ -180,15 +183,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _deleteLevelOpen.SubscribeCallback<ClickEvent>(DeleteLevelOpen).AddTo(_disposables);
+            _deleteLevelOpen.SubscribeCallback<ClickEvent>(_deleteLevelRunner.CallAsync).AddTo(_disposables);
             _backupsOpen.SubscribeCallback<ClickEvent>(BackupsOpen).AddTo(_disposables);
-            _deleteLevelConfirm.SubscribeCallback<ClickEvent>(_deleteLevelRunner.CallAsync).AddTo(_disposables);
-            _deleteLevelCancel.SubscribeCallback<ClickEvent>(DeleteLevelCancel).AddTo(_disposables);
-            _confirmWindow.SubscribeBackdropClose(CloseConfirm).AddTo(_disposables);
             _levelFormatSave.SubscribeCallback<ClickEvent>(_levelFormatRunner.CallAsync).AddTo(_disposables);
             _metadataFormatSave.SubscribeCallback<ClickEvent>(_metadataFormatRunner.CallAsync).AddTo(_disposables);
             _afterBeatExport.SubscribeCallback<ClickEvent>(ExportToAfterBeat).AddTo(_disposables);
-            _packageExport.SubscribeCallback<ClickEvent>(_packageExportRunner.CallAsync).AddTo(_disposables);
+            _packageExport.SubscribeCallback<ClickEvent>(OnPackageExportClicked).AddTo(_disposables);
             _packageMode.SubscribeCallbackValue<string>(_ => RefreshPassphraseRow()).AddTo(_disposables);
             _protectApply.SubscribeCallback<ClickEvent>(_protectRunner.CallAsync).AddTo(_disposables);
             _copyRun.SubscribeCallback<ClickEvent>(_copyRunner.CallAsync).AddTo(_disposables);
@@ -286,6 +286,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private const string PackageExportName = "Level export";
 
+        // CHECKED IN FRONT OF THE RUNNER as well as inside it, and the two answer different halves.
+        // `AsyncRunner.CallAsync` cancels the run in flight BEFORE it invokes the body, so a gate
+        // that only sits inside the body would let a second press abandon an export that is already
+        // writing and then refuse to replace it - strictly worse than refusing the press outright.
+        // The button's own BusyButtonView greys it the moment the slot is taken, so this is the
+        // second lock rather than the first; it costs one comparison and does not depend on the
+        // panel being in the state that greys it.
+        private void OnPackageExportClicked(ClickEvent evt)
+        {
+            if (_busy.IsBusy) return;
+            _packageExportRunner.CallAsync(evt);
+        }
+
         // Writes the level out as a package - a folder or one .tar.gz, either of them optionally
         // behind a passphrase. It belongs beside the Afterbeat export for the same reason that one
         // is here: it touches FILES rather than content, and writes them outside the game's folders.
@@ -306,6 +319,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _userLogger.WarnKey("editor_package_needs-passphrase");
                 return;
             }
+
+            // TAKEN, NOT ONLY CHECKED, exactly as the Afterbeat export below does. This was the one
+            // write path on the panel that never entered the gate, so its own BusyButtonView never
+            // greyed it and a second press reached `AsyncRunner`, which answers by CANCELLING the
+            // first - mid-WriteArchiveAsync, with the destination already truncated by
+            // FileMode.Create, leaving a package that looks finished and is not.
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
 
             var outcome = await _packages.ExportAsync(_gameData.Level, _gameData.MetaInfo, mode,
                 passphrase?.ToCharArray(), token);
@@ -463,22 +484,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _disposables.Dispose();
         }
 
-        private void DeleteLevelOpen(ClickEvent evt)
-        {
-            _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-        }
-
-        private void DeleteLevelCancel(ClickEvent evt) => CloseConfirm();
-
         // The browser is a MODAL of this screen rather than a tab of it, and is opened from here
         // because restoring belongs where deleting does: it is the other operation that replaces
         // the level's own file with something else.
         private void BackupsOpen(ClickEvent evt) => _backups.Open();
-
-        private void CloseConfirm()
-        {
-            _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-        }
 
         // BOTH FORMAT BUTTONS WRITE THE MODEL IN MEMORY, unsaved edits included, and neither used to
         // say so or clear the dirty flag afterwards - so the file gained work the editor still
@@ -500,13 +509,32 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshFormats();
         }
 
+        // THE ID IS TAKEN BEFORE THE DELETE, because EditorService.Delete disposes the level and
+        // clears the meta it was read from - the statistics and backups this level owns could not be
+        // named afterwards. Both go AFTER the folder, so a process that dies midway leaves orphans
+        // the Settings cleanup sweeps rather than a level that plays and has lost its history.
+        //
+        // The busy slot is checked in front of the runner and TAKEN inside EditorService.Delete:
+        // AsyncRunner.CallAsync cancels the run in flight before invoking the body, so a gate only
+        // inside the body would let a second press abandon a delete already under way.
         private async UniTask DeleteLevel(ClickEvent evt, CancellationToken token)
         {
+            if (_gameData.MetaInfo.IsNotValid()) return;
+            if (_busy.IsBusy) return;
+
+            var levelId = _gameData.MetaInfo.Meta.LevelId;
+            var name = _localization.Resolve(_gameData.MetaInfo.Meta.LevelName);
+
+            var answer = await _levelDelete.AskAsync(name, token);
+            if (!answer.Confirmed) return;
+
             await _editor.Delete();
-            _confirmWindow.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+
+            if (answer.DeleteStatistics) await _statistics.DeleteLevelAsync(levelId);
+            if (answer.DeleteBackups) await LevelBackupService.DeleteBackups(levelId);
+
             _manager.Hide<LevelSettingsView>();
             _manager.Show<EditorSettingsView>();
-            BHLogger.Log("Delete Level");
         }
     }
 }

@@ -9267,6 +9267,94 @@ MonoBehaviour:
     m_Key: editor_search-picker_create-effect
     m_Metadata:
       m_Items: []
+  - m_Id: 28583756573958144
+    m_Key: root_level-browser_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095488
+    m_Key: root_level-browser_delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095489
+    m_Key: root_level-delete_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095490
+    m_Key: root_level-delete_message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095491
+    m_Key: root_level-delete_statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095492
+    m_Key: root_level-delete_backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095493
+    m_Key: root_level-delete_confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095494
+    m_Key: root_level-delete_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095495
+    m_Key: settings_other_cache-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095496
+    m_Key: settings_other_cache-clean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095497
+    m_Key: settings_other_cache-delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095498
+    m_Key: settings_other_cache-orphan-statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095499
+    m_Key: settings_other_cache-orphan-backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095500
+    m_Key: settings_other_cache-all-statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095501
+    m_Key: settings_other_cache-all-backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095502
+    m_Key: settings_other_cache-confirm-orphan-statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095503
+    m_Key: settings_other_cache-confirm-orphan-backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095504
+    m_Key: settings_other_cache-confirm-all-statistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095505
+    m_Key: settings_other_cache-confirm-all-backups
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095506
+    m_Key: settings_other_cache-result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095507
+    m_Key: settings_other_cache-nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28583756620095508
+    m_Key: settings_other_cache-refused
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

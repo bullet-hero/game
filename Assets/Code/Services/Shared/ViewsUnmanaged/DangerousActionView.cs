@@ -3,8 +3,9 @@ using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using VContainer.Unity;
 
-namespace BH.Services.GameEditor.ViewsUnmanaged
+namespace BH.Services.Shared.ViewsUnmanaged
 {
     // Same Open(payload, callback) / confirm-once / cancel-does-nothing shape as the contextual
     // pickers (see Inspector/Contextual), just with a sentence instead of a grid: the caller decides
@@ -17,7 +18,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // reaches further than the author was looking.
 
     /// <summary> Modal "are you sure" for an action that destroys or rewrites existing content. </summary>
-    public class DangerousActionView : View
+    // IInitializable rather than an AddChild, for ContextMenuView's reason: it lives in the panel's
+    // overlay-host now and belongs to no screen, so nothing adopts it and InitializeImpl would never
+    // run - which leaves every button here inert, close included.
+    public class DangerousActionView : View, IInitializable
     {
         private readonly Label _message;
         private readonly Button _confirm;
@@ -43,11 +47,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _close.SubscribeCallback<ClickEvent>(OnCancelClicked).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();

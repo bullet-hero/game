@@ -1004,6 +1004,34 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74651455188992)"/>
                         </Bindings>
                     </ui:Button>
+                    <!-- STATISTICS AND BACKUPS OUTLIVE THE LEVEL THEY BELONG TO, on purpose: both
+                         live outside the level folder so they survive it being zipped, shared and
+                         deleted. This is what collects what is left behind. Every label here is
+                         filled from C# (CacheCleanupView) and therefore carries `runtime-text` -
+                         two of them name a count, so none can be a static binding. -->
+                    <ui:VisualElement name="cache-cleanup-panel" style="margin-top: 12px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px;">
+                        <ui:VisualElement class="border-horizontal1">
+                            <ui:VisualElement class="border-line-horizontal2"/>
+                        </ui:VisualElement>
+                        <ui:Label text="Storage" name="cache-cleanup-title" class="text1 runtime-text" style="margin-top: 8px; margin-bottom: 4px;"/>
+                        <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
+                            <ui:Label text="Statistics of levels that no longer exist" name="cache-orphan-statistics-label" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
+                            <ui:Button text="Clean" name="cache-clear-orphan-statistics" class="btn1 runtime-text" style="width: 25%;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
+                            <ui:Label text="Backups of levels that no longer exist" name="cache-orphan-backups-label" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
+                            <ui:Button text="Clean" name="cache-clear-orphan-backups" class="btn1 runtime-text" style="width: 25%;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
+                            <ui:Label text="All statistics" name="cache-all-statistics-label" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
+                            <ui:Button text="Delete" name="cache-clear-all-statistics" class="btn-dangerous1 runtime-text" style="width: 25%;"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
+                            <ui:Label text="All backups" name="cache-all-backups-label" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
+                            <ui:Button text="Delete" name="cache-clear-all-backups" class="btn-dangerous1 runtime-text" style="width: 25%;"/>
+                        </ui:VisualElement>
+                        <ui:Label text="" name="cache-cleanup-result" class="text1 runtime-text" style="margin-top: 8px; white-space: normal; opacity: 0.75;"/>
+                    </ui:VisualElement>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(81597491048448)"/>

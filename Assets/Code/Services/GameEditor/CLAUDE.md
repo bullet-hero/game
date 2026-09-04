@@ -1,4 +1,4 @@
-﻿# CLAUDE.md — Assets/Code/Services/GameEditor
+# CLAUDE.md — Assets/Code/Services/GameEditor
 
 This file is scoped to `Services.GameEditor` (asmdef), the VContainer scope + UI Toolkit screens
 for the **in-game level editor** (not a Unity Editor extension — see root CLAUDE.md's "In-game
@@ -65,7 +65,10 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   ordinary case and reports rather than throws. Like every unmanaged view here it only works once
   `EditorView` has `AddChild`ed it: that is what runs `InitializeImpl`, and without it the modal
   opens with every one of its buttons inert, close included), `LevelDangerousView`
-  ("dangerous actions" panel: level delete, plus the level's own **on-disk file format** — one
+  ("dangerous actions" panel: level delete - which opens `Services.Shared`'s `LevelDeleteView`, the
+  one delete window in the game, so the level currently OPEN is deleted by the same question and the
+  same two toggles as any level in a browser (its hand-rolled `delete-level-window` is gone) - plus
+  the level's own **on-disk file format** — one
   dropdown + Save per file, `EditorService.SaveLevelAs`/`SaveMetaAs`. They live here because
   rewriting a level in another format DELETES the file the old one left behind
   (`FileLoaderService.SaveEnvelope`), and they touch the files only: no reload, no resimulation, no
@@ -317,8 +320,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   boundary), `GizmosMath`/`GizmosShapeFactory` (see "Viewport gizmos" below),
   **`EditorInputRoles`** (the editor's ONE input-ownership table — see its own section below;
   covered by `Tests/EditorInputRolesTests`), `ViewportPointerRoles` (the three-flag result that table
-  hands the viewport — data only, no logic), `LongPressGesture`/`SecondaryPressGesture` (the touch and
-  desktop halves of "open the context menu here"),
+  hands the viewport — data only, no logic),
+  **`EditorContextMenuItems`** (one row built out of a registered `EditorCommand` — the item type
+  itself is `Services.Shared`'s now, and `EditorCommandRegistry` could not follow it down there),
   `GridMath` (the viewport grid's virtualization + its half-cell snap step, pure,
   `Tests/GridMathTests`),
   `KeyTrackModificationPaths` (`KeyTrack` → the `Names.Xxx` `[JsonProperty]` path the matching
@@ -563,6 +567,68 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   left panel's rescale and, more importantly, why a percentage cannot be used here (two flex levels
   deep it stops resolving, `bottom-panel` falls back to its content height, and the timelines
   silently draw nothing while their tab headers, buttons and scrollbars all still look fine).
+  **A panel is a WIDTH now, not a bool**, and one handle per panel is its whole chrome. There used
+  to be two buttons each — a floating arrow while closed, an X inside the panel while open, swapped
+  by `display` — and that is exactly what made a swipe impossible: the element a gesture holds on to
+  may not stop existing halfway through it. `left-panel-handle`/`right-panel-handle`/
+  `bottom-panel-handle` are always present, and four things about them are decisions:
+  - **They ride the panel's own edge, and three of them get there differently.** The right handle
+    sits at `right: 0` of `top-panel`, which IS where the right panel begins, and the bottom one
+    lives in the fixed `timeline-panel` strip, which rides on top of the bottom panel — both track
+    the boundary by LAYOUT, with nothing written per frame. Only the left panel's edge is interior
+    to `top-panel`, so that one takes `PanelLayoutMath`'s own resolved share as a percentage. The
+    two horizontal handles live in `panel-handles`, an inset overlay declared as `top-panel`'s LAST
+    child: UI Toolkit has no z-index, so painting over `container-panel` is hierarchy order or
+    nothing.
+  - **A drag is clamped into `[0, Max]` and a release decides**, both in `Utils/PanelSwipeMath`
+    (pure, `Tests/PanelSwipeMathTests`). **A panel may REST closed or anywhere in [Min, Max], and
+    nowhere else**, and **Min IS the panel's ordinary width** — each of the three is the narrowest
+    its own layout survives, so anything under it breaks that panel's content rather than making it
+    smaller. All nine numbers are authored in `EditorSettings.asset`, Min DUPLICATING the width on
+    purpose so an author sees and moves them together; the `flex-grow` values in `EditorScreen.uxml`
+    are a reference for whoever opens that file and never the real ones. Duplication is what
+    `ShippedRanges_*` exist for — they read the ASSET rather than a fresh instance, since its numbers
+    are not the code defaults (the right panel is 40 there against a default of 25), and drift
+    between the two is the one failure this leaves: a Min under the width parks a panel narrower
+    than its layout survives, a Max under it leaves no legal open width at all. `PanelsGroup` orders
+    them on read as a last resort, degrading either case to "no headroom" — which is what the left
+    panel is anyway, its width being what the rest of the editor was laid out against.
+  - **What lies under Min is therefore the band between closed and open**, not a narrower panel: a
+    swipe crosses it freely and may not be left in it, so a release there settles on whichever end
+    is NEARER (ties open). One gesture still shuts a panel, and one that got most of the way opens
+    it fully instead of collapsing. Above Min the width the author let go at is what stays, and it
+    is session state — never written back to the asset.
+  - **The arrow's angle is measured against MIN** — not against Max. The panel has two stable
+    states, so the arrow has two stable angles: 0° closed, 180° at Min and at every width past it,
+    sweeping between them only across that band. A partial angle therefore means a gesture is in
+    progress and nothing else; measured against anything wider, a panel resting at Min sat
+    half-turned and read as "partly open", which is not a state it has.
+  - **A click animates, everything else does not.** `SetPanelOpen` from a keybinding, from Minimize
+    All or from a tab auto-opening its panel is instant — the animation narrates the author's own
+    gesture, and a panel appearing because a keyframe was selected has no gesture behind it.
+  - **The transitions are a type of their own** (`Utils/PanelSwipeState`, `Tests/PanelSwipeStateTests`)
+    because this is where the feature has already gone wrong once and none of it is reachable from
+    EditMode inside a service that needs a `VisualElement` to construct. Two traps live there, both
+    pinned by tests: **`Dragging` is raised by MOVEMENT, never by the press** (only a swipe is ever
+    released, so a flag raised on the press stays up for good after a click — and `Step` refuses to
+    animate a panel the finger is holding, so the click set a target nothing walked toward), and
+    **the handle OWNS THE POINTER, which is why `BindHandle` removes the Button's `Clickable`**
+    (`Utils/PanelSwipeHandle`). Sharing it with that manipulator broke this twice: it captures on
+    pointer-down, so the handle's own second capture made UI Toolkit announce the first as lost — a
+    `PointerCaptureOutEvent` one event after the press, correctly read as "someone took this from
+    me", after which every move was ignored and a handle could be clicked but never dragged — and it
+    releases on pointer-up BEFORE a callback registered after it is reached, so the capture-out
+    arrived while the gesture was still being decided. `.btn1` styles `:hover` and `:focus`, both of
+    which the element answers by itself, and no `:active`, so removing the manipulator costs nothing.
+  - **The handle's own transitions are turned off** (`EditorStyle.uss`' `#container .panel-handle`).
+    `.btn1` sets a `transition-duration` and no `transition-property`, which means ALL of them, so
+    the handle's `left` and its `rotate` each eased over 0.15s while the panel they describe moved
+    that same frame: the handle trailed the panel edge on a click and lagged the finger on a swipe.
+    Naming the three colour properties keeps the hover fade. Both are ANIMATED ALREADY, by the
+    service, and a second easing on top of an animation is not a slower animation but a wrong one.
+  - **A swiped width lives as long as `EditorScope` does** — it is state on this service and nothing
+    writes it to disk, so it survives closing and reopening a panel, Minimize All, and loading
+    another level, and it is gone when the editor screen is.
 - `SelectionSummaryService` — the one selection control every surface shows: its label
   (`Select (N)` / `No Selection`), its checked state and its action. See "Input ownership and the
   context menu" below; nothing else may format that label or decide what pressing it does.
@@ -1295,13 +1361,18 @@ adding any gesture to this screen.
     takes the secondary button and the hold is then the only way into that surface's menu.
     `HoldRole.MultiSelect` is kept in the enum with no branch returning it, as the record of what a
     hold used to do.
-- `ViewsUnmanaged/ContextMenuView` — the one menu, hosted by `context-menu-view` declared **last** in
-  `EditorScreen.uxml` (over every modal - a menu is opened ON something). It used to live inside
-  `BaseTimelineView`, which is exactly why it could never leave the bottom panel: an absolutely-
-  positioned element is still clipped by its own panel. Items (`Models/ContextMenuItem`) are rebuilt
-  per opening and the elements pooled; a disabled item is shown rather than dropped, since which
-  actions exist on a surface is part of learning it.
-- **`Models/ContextMenuAnchor` is a snapshot, and that is a correctness rule.** It carries the press
+- **`ContextMenuView` IS NOT IN THIS ASSEMBLY ANY MORE** — it is `Services.Shared`'s, hosted by
+  `context-menu-view` in `Root.uxml`'s `overlay-host`, and the editor resolves the very same
+  instance out of the root scope. It moved when the level browser needed a menu, and the move was
+  forced rather than tidy: declared in `EditorScreen.uxml` it rendered UNDER
+  `EditorSettingsScreen.uxml`, which is where the editor's own browser lives - the same trap
+  `LevelBackupsView` and `RawAddView` each record. `DangerousActionView` moved with it and for the
+  same reason. **Nothing here may `AddChild` either of them**: they initialize themselves through
+  `IInitializable`, and `EditorView` adopting one as well would run `InitializeImpl` twice.
+  Everything else about them is unchanged - items rebuilt per opening, elements pooled, a disabled
+  item shown rather than dropped - plus one addition: `ContextMenuItem.Destructive` draws a row as
+  the red one, which the level browser's Delete uses.
+- **`ContextMenuAnchor` is a snapshot, and that is a correctness rule.** It carries the press
   in panel space (where to draw) and in the opening surface's own space (what to act on), captured
   once at the press. The editor keeps running under an open menu - the level plays, so the camera
   moves; a timeline scrolls - so resolving "here" when the item is finally clicked would create the
@@ -1599,6 +1670,19 @@ adding a generator means adding a class in the SDK and nothing at all here.
   the palette and the shortcuts already run — so nothing here can name an action differently from the
   rest of the editor. Audio sits behind a separator: it is the one row that adds a TRACK rather than
   an object.
+- **EVERY write in this assembly takes the busy slot, whether or not it goes through
+  `EditorService`.** The service's own entry points always did; what did not were the paths a view
+  does its own file IO from — `LevelDangerousView`'s package export, `BaseLevelResourceView`'s
+  reimport, the four `Level*View` exports into the device library, and `LevelMetadataView`'s logo
+  pair. Each was a double-click away from two concurrent writes to one path, and the library exports
+  additionally passed their own "does this file exist yet" check twice, filing the entry in the
+  library list two times over. A row button inside a `ListView` is pooled and rebound, so for those
+  the slot is the WHOLE guard — there is no fixed button for a `BusyButtonView` to grey.
+- **A button wired to an `AsyncRunner` checks `IsBusy` in front of it too.** `CallAsync` cancels the
+  run in flight BEFORE it invokes the body, so a gate sitting only inside the body lets a second
+  press abandon a write already running and then refuse to replace it — strictly worse than refusing
+  the press outright, and for the package export it left a `.tar.gz` truncated by the `FileMode
+  .Create` that had already opened it. `LevelDangerousView.OnPackageExportClicked` is the shape.
 - **A write that greys a button gets its availability THROUGH `BusyButtonView`, never beside it.**
   That wrapper takes an optional `available` predicate and exposes `Refresh()` for when the answer
   changes (`LevelDangerousView`'s two exports, `EditorCreateLevelView`'s Create). A screen calling

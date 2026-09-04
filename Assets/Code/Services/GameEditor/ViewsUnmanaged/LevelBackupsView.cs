@@ -16,6 +16,7 @@ using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {

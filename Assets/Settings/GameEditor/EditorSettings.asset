@@ -18,8 +18,14 @@ MonoBehaviour:
     _indexChunkSize: 2048
   _panels:
     _leftWidthPercent: 25
+    _leftMinPercent: 25
+    _leftMaxPercent: 25
     _rightWidthPercent: 40
+    _rightMinPercent: 40
+    _rightMaxPercent: 50
     _bottomHeightPercent: 35
+    _bottomMinPercent: 35
+    _bottomMaxPercent: 70
   _templates:
     _levelPreview: {fileID: 9197481963319205126, guid: 0f1424347d3342c42bcc882dfb589ea4, type: 3}
     _consoleMessage: {fileID: 9197481963319205126, guid: cf636d686ecc839418013d473965a1a6, type: 3}

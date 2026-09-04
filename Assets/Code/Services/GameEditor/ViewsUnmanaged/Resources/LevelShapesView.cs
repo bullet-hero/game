@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -30,6 +31,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly ShapeLibraryBrowserView _libraryBrowser;
         private readonly EditorSettings _editorSettings;
         private readonly UserLogger _logger;
+        private readonly BusyGateService _busy;
 
         private readonly ListView _list;
         private readonly Button _add;
@@ -44,8 +46,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public LevelShapesView(GameData gameData, LevelShapesService shapesService,
             ShapeEditorView editor, ShapeLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, VisualElement root) : base(root)
+            UserLogger logger, BusyGateService busy, VisualElement root) : base(root)
         {
+            _busy = busy;
             _gameData = gameData;
             _shapesService = shapesService;
             _editor = editor;
@@ -135,8 +138,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private void OnAddClicked(ClickEvent evt) => _editor.OpenNew(Refresh);
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
+        // ONE EXPORT AT A TIME. The library service refuses to overwrite by testing for the
+        // file BEFORE writing it, so two presses both pass that test while the first write is
+        // still in flight - two concurrent writes to one path, and the entry added to the
+        // library list twice. The row button is pooled and rebound, so the busy slot is the
+        // whole guard here; there is no fixed button to grey.
         private async void ExportShape(ShapeId shapeId)
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             try
             {
                 await _shapesService.ExportToLibrary(shapeId);

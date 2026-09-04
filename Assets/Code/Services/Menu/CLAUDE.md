@@ -41,7 +41,13 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   having a `search` field whose handler was a `Debug.Log`. Neither had ever filtered anything.
   What is left here is Back, the passphrase prompt, the spinner, and the one line that says what
   choosing a row MEANS here (open `LevelView`); the editor's host says "open it for editing"
-  instead, and that is the whole difference between them. Still backed by
+  instead, and that is the whole difference between them - plus, now, what DELETING one means.
+  A card's context menu (a hold, or a right click) offers Open and a red Delete; this host answers
+  `SetDeletePolicy` with `LevelsExplorer.IsWritable` alone, where the editor's also refuses the
+  level it currently has open. `DeleteRequested` is confirmed through `LevelDeleteView` - the same
+  window the editor's Dangerous Zone opens, two toggles and all - and carried out by
+  `LevelDeleteService`. No passphrase is asked for: being able to read what is inside a level is
+  not what decides whether its owner may throw it away. Still backed by
   `LevelsCache`/`LevelsExplorer` (`Services.Root.Services`), which own the fetch. Implements
   `ITickable` only to drive `LoadingImageView.Tick()` while visible.
 - **`Views/LevelView.cs`** — level details/play-setup screen (logo, name, description, seed with its

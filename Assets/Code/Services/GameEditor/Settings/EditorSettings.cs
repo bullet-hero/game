@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using BH.Services.Shared.Search;
 using BH.GameEditor;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
+using BH.Services.GameEditor.Utils;
 using BH.Shared;
 using Unity.Mathematics;
 using UnityEngine;
@@ -68,21 +69,71 @@ namespace BH.Services.GameEditor.Settings
             public int IndexChunkSize => _indexChunkSize > 0 ? _indexChunkSize : DefaultIndexChunkSize;
         }
 
-        /// <summary> How much of the screen each docked panel takes when it is open. </summary>
+        /// <summary> How much of the screen each docked panel takes, and how far its handle drags. </summary>
         [Serializable]
         public class PanelsGroup
         {
             // A project constant, not a preference, and that is a decision rather than an oversight:
             // typing a percentage into a settings screen is a worse answer than dragging a splitter,
             // so these belong to whichever feature grows one. See EDITOR_SETTINGS_HISTORY.md.
+            //
+            // The swipe handles are that feature, and what they made of these numbers is a FLOOR
+            // rather than a fixed width: a panel opens at its authored width, a swipe may widen it
+            // up to Max, and nothing may leave it narrower. The dragged width lives for the session
+            // only - it is never written back here, since these are authored numbers and a settings
+            // asset is not a place to record what a hand did.
+            //
+            // A panel may REST closed or anywhere in [Min, Max], and nowhere else. MIN IS THE
+            // PANEL'S ORDINARY WIDTH: each of these three is the narrowest its own layout survives,
+            // and under it a panel breaks its content rather than getting smaller. So Min DUPLICATES
+            // the width on purpose - both numbers are authored here, where an author can see and
+            // move them together, rather than one of them being implied by the other in code. The
+            // `flex-grow` values in EditorScreen.uxml are a reference for whoever opens that file,
+            // never the real ones: these are.
+            //
+            // What lies under Min is therefore not a narrower panel but the band between closed and
+            // open, which a swipe crosses freely and cannot be left in: a release inside it goes to
+            // whichever end is nearer, so one gesture still shuts a panel and one that got most of
+            // the way opens it fully. It is also exactly the stretch the handle's arrow turns
+            // through (PanelSwipeMath.Rotation), which is what makes a half-turned arrow mean "a
+            // gesture is happening" and nothing else.
+            //
+            // The left panel is the one with no headroom, deliberately: its width is what the rest
+            // of the editor was laid out against, so its Max equals its Min and it is only ever
+            // opened or closed.
             [SerializeField] private float _leftWidthPercent = 25f;
             public float LeftWidthPercent => _leftWidthPercent;
+
+            [SerializeField] private float _leftMinPercent = 25f;
+            [SerializeField] private float _leftMaxPercent = 25f;
 
             [SerializeField] private float _rightWidthPercent = 25f;
             public float RightWidthPercent => _rightWidthPercent;
 
+            [SerializeField] private float _rightMinPercent = 25f;
+            [SerializeField] private float _rightMaxPercent = 50f;
+
             [SerializeField] private float _bottomHeightPercent = 50f;
             public float BottomHeightPercent => _bottomHeightPercent;
+
+            [SerializeField] private float _bottomMinPercent = 50f;
+            [SerializeField] private float _bottomMaxPercent = 70f;
+
+            /// <summary> Narrowest resting width / authored width / drag ceiling of the left panel. </summary>
+            public PanelRange Left => Resolve(_leftMinPercent, _leftWidthPercent, _leftMaxPercent);
+
+            /// <summary> Narrowest resting width / authored width / drag ceiling of the right panel. </summary>
+            public PanelRange Right => Resolve(_rightMinPercent, _rightWidthPercent, _rightMaxPercent);
+
+            /// <summary> Narrowest resting height / authored height / drag ceiling of the bottom panel. </summary>
+            public PanelRange Bottom => Resolve(_bottomMinPercent, _bottomHeightPercent, _bottomMaxPercent);
+
+            // Duplicated numbers can be edited apart, so the reading of them is ordered rather than
+            // trusting: a Max under the width would leave no legal open width at all and a Min over
+            // it would open the panel somewhere its own release forbids, and both degrade to "no
+            // headroom" instead - the answer the left panel gives on purpose anyway.
+            private static PanelRange Resolve(float min, float width, float max)
+                => new(math.min(min, width), width, math.max(max, width));
         }
 
         /// <summary> Every `.uxml` a view instantiates rows or sub-editors from. </summary>

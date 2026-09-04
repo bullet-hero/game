@@ -12,6 +12,7 @@ using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -71,9 +72,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelTexturesView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings, RegistryManager registryManager,
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
-            ILocalizedText text, VisualElement root)
+            BusyGateService busy, ILocalizedText text, VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool,
+                metaEditor, levelEditor, operationPool, busy,
                 "resources-textures-list", "resources-textures-uri-type", "resources-textures-uri",
                 "resources-textures-browse", "resources-textures-add", root)
         {

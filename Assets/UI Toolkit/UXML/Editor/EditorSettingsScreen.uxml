@@ -74,7 +74,7 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="open-level-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
-                <ui:VisualElement class="hint-row" style="height: 50px;">
+                <ui:VisualElement class="hint-row" style="height: 75px;">
                     <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor-settings_open-level" class="hint-btn--fill"/>
                 </ui:VisualElement>
                 <!-- THE SAME BROWSER THE MENU SHOWS, instanced from one template. What used to be
@@ -118,7 +118,7 @@
                     <ui:VisualElement name="create-level-presets" style="flex-grow: 1;"/>
                 </ui:VisualElement>
                 <ui:ScrollView name="parameters" class="scrollview1" style="flex-grow: 1;">
-                    <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
+                    <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
                         <ui:Label text="Parameters" class="text1" style="flex-grow: 1;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264234909700)"/>

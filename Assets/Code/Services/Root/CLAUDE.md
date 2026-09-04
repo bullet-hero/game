@@ -450,7 +450,34 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
     `OnDestroy`, and an awaited write started there never resumes — the editor tears the domain down
     and a build exits the process. It is the only moment a synchronous write is both possible and
     necessary, which is what `FileLoaderService.SaveBlocking` exists for.
+- `Services/LevelDeleteService.cs` — deleting a level the player is NOT editing, which is a
+  different operation from `EditorService.Delete`: there is no open level to dispose, only a row, a
+  folder and whatever the player ticked to take with it. Busy slot, `LoadingStage.Deleting`, the
+  folder FIRST (a process that dies midway then leaves orphans the Settings cleanup sweeps, rather
+  than a level that plays and has silently lost its history), then the optional statistics and
+  backups, then `LevelsCache.Clear()` **plus** `LevelsExplorer.Fetch` - `Fetch` only ADDS, so the
+  row for a level that is gone would otherwise stay listed.
+- `Services/LevelCacheCleanupService.cs` + `ViewsUnmanaged/CacheCleanupView.cs` — the four buttons
+  on **Settings > Other**. Statistics and backups live outside the level folder on purpose, so they
+  outlive it and nothing ever collected what was left behind. **The plan is resolved BEFORE the
+  confirmation and applied after it**: the question names a count, and counting again on confirm
+  would name a different moment. An orphan sweep rescans every source and REFUSES on an empty
+  result (`Services.Shared`'s `LevelCacheOrphans`) - an empty scan means "the folder is not there
+  yet" or "the walk was cancelled" at least as often as it means "this device owns no levels", and
+  treated as an answer it deletes the whole history of the device. All four ask through
+  `DangerousActionView`, the orphan sweeps included.
+- **`StatisticsStore` and `LevelBackupService` gained the deletion half they never had**:
+  `ListStoredLevels`/`ListBackedUpLevels` (a directory listing, which is what "one file per level"
+  was for), `DeleteLevelAsync`/`DeleteBackups` and `ClearAllAsync`/`ClearAllBackups`. Dropping the
+  in-memory cache is not tidiness there but the operation itself - `_levels` holds the second copy,
+  `TryGetBadge` answers a browser out of it, and `FlushAsync` would write it straight back over the
+  file that was just removed. `StatisticsService` wraps them only to announce `BadgeUpdated`, and
+  `Global` is `Reset()`, never reassigned, for the reason `LoadAsync` already records.
 - `Services/LevelsCache.cs` / `Services/LevelsExplorer.cs` — level browser data source pair.
+  `LevelsExplorer.IsWritable(info)` is the one answer to "may this level be written to" - edited in
+  place, or deleted - and it lives here because this is the type holding both halves of it: the
+  source list, and (through the cache) which source each level came from. The rule itself is
+  `Services.Shared`'s `LevelWritability`.
   `LevelsExplorer.Fetch` walks every registered `ILevelSource` and calls `LevelsCache.RegisterLoad`
   per entry - a folder for the player's own levels, an address for the ones the game ships.
   `LevelsCache` keys on the level's RESOLVED BASE (a folder's full path, or the URI a builtin level

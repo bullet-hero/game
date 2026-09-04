@@ -1,0 +1,18 @@
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml, because Root.uxml imports no sheet at all -
+         every one of its children is an Instance that brings its own. A class only resolves inside a
+         subtree a sheet is attached to, so without this line `btn1`, `btn-dangerous1`, `bg1`,
+         `background`, `border-horizontal1` and `border-line-horizontal2` all silently do nothing. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+
+    <!-- safe-area-ignore, not bleed: this is a COORDINATE SURFACE. The menu is placed from a panel
+         position captured at the press, so an inset applied here would move every menu away from the
+         thing it was opened on. Same call hint-tooltip-container makes.
+
+         The backdrop itself must stay pickable - ContextMenuView dismisses on a PointerDownEvent whose
+         target IS this element - so it is the Instance in Root.uxml that carries picking-mode="Ignore",
+         not this. While the menu is closed the whole element is display:none and picks nothing. -->
+    <ui:VisualElement name="context-menu-view" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+        <ui:VisualElement name="context-menu" class="background bg1" style="position: absolute; top: 0; left: 0; min-width: 260px; padding-top: 4px; padding-bottom: 4px;"/>
+    </ui:VisualElement>
+</ui:UXML>

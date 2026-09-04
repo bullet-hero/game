@@ -9,6 +9,7 @@ using BH.Services.Root.Services;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
 using BH.Services.Root.Views.Statistics;
+using BH.Services.Root.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared.Localization;
 using BH.Services.Shared.Controls;
@@ -58,6 +59,7 @@ namespace BH.Services.Root.Views
         private readonly ControlsDeviceView _controlsDevice;
         private readonly KeybindingsView _keybindingsView;
         private readonly ProfileView _profileView;
+        private readonly CacheCleanupView _cacheCleanupView;
 
         private readonly AsyncRunner _anyChangedRunner;
 
@@ -68,7 +70,8 @@ namespace BH.Services.Root.Views
             ControlsActiveView controlsActive, ControlsCommonView controlsCommon,
             ControlsPriorityView controlsPriority, ControlsUnsupportedView controlsUnsupported,
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
-            ProfileView profileView, ILocalizedText loc, VisualElement root) : base(root)
+            ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
+            VisualElement root) : base(root)
         {
             _loc = loc;
             _keybindings = keybindings;
@@ -91,6 +94,7 @@ namespace BH.Services.Root.Views
             _controlsDevice = controlsDevice;
             _keybindingsView = keybindingsView;
             _profileView = profileView;
+            _cacheCleanupView = cacheCleanupView;
 
             AddChild(controlsActive);
             AddChild(controlsCommon);
@@ -99,6 +103,10 @@ namespace BH.Services.Root.Views
             AddChild(controlsDevice);
             AddChild(keybindingsView);
             AddChild(profileView);
+
+            // The Other tab's storage rows. Adopted here for the reason every unmanaged view here is:
+            // nothing else runs its InitializeImpl, and without it its four buttons are inert.
+            AddChild(cacheCleanupView);
 
             _anyChangedRunner = new AsyncRunner(OnAnyChanged);
 

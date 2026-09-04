@@ -57,16 +57,26 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly CopyLevelView _copyLevel;
         private readonly LevelCopyService _levelCopy;
 
+        // The delete pair, both app-wide: the menu's own browser deletes a level through exactly
+        // these two, so one question and one set of consequences serve both screens.
+        private readonly LevelDeleteView _levelDelete;
+        private readonly LevelDeleteService _levelDeleteService;
+        private readonly AsyncRunner<LevelMetaInfo> _deleteLevelRunner;
+
         private readonly CompositeDisposable _disposables;
 
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
             LevelsExplorer levelsExplorer, LevelsCache levelsCache, EditorService editorService,
             LevelProtectionService protection, LocalizationService localization, BusyGateService busy,
             UnsavedChangesGuard unsavedChanges, ILocalizedText text, OrientationService orientation,
-            CopyLevelView copyLevel, LevelCopyService levelCopy,
+            CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
+            LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
             VisualElement root)
             : base(root)
         {
+            _levelDelete = levelDelete;
+            _levelDeleteService = levelDeleteService;
+            _deleteLevelRunner = new AsyncRunner<LevelMetaInfo>(DeleteLevel);
             _busy = busy;
             _unsavedChanges = unsavedChanges;
             _localization = localization;
@@ -88,7 +98,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _levelCopy = levelCopy;
 
             _loadingImageView = new LoadingImageView(root.Q("loading-image"));
-            _browser = new LevelBrowserView(root.Q("level-browser"), text, localization);
+
+            // The hold's two numbers are the editor's own, which is where they were authored and
+            // where the author can already find them - one gesture, one tuning.
+            var selection = gameData.Settings.GameEditor.Selection;
+            _browser = new LevelBrowserView(root.Q("level-browser"), text, localization,
+                contextMenu, selection.LongPressDelay, selection.LongPressMoveThreshold);
 
             _disposables = new CompositeDisposable(6);
         }
@@ -113,7 +128,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // asking about unsaved work first would put two modals back to back in front of somebody
             // who may well answer Cancel to the first one. The copy path asks the guard itself, once
             // it knows the answer was Copy-and-open.
-            if (!IsWritable(info)) { await OfferCopy(info, token); return; }
+            if (!_levelsExplorer.IsWritable(info)) { await OfferCopy(info, token); return; }
 
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
@@ -130,32 +145,6 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (_editorService.LastLoadResult != ProtectedLoadResult.Ok) return;
 
             _manager.Hide<EditorSettingsView>();
-        }
-
-        // TWO QUESTIONS, and the order matters. `ILevelSource.IsWritable` is the general answer -
-        // asking it rather than testing for "is this builtin" is what makes a workshop folder behave
-        // correctly on the day one appears, with no second branch - but it depends on the level
-        // being ATTRIBUTED to a source, which is scan state and can be absent. The folder is the
-        // fact that cannot be absent, so it is checked first.
-        //
-        // A level that has a folder and no resolvable source is treated as writable, which is what a
-        // local level is.
-        private bool IsWritable(LevelMetaInfo info)
-        {
-            // THE STRUCTURAL HALF FIRST. A level with no folder cannot be written to whatever any
-            // source says, and unlike the attribution below it cannot go missing - everything under
-            // EditorService reaches for LevelDirectory. The source lookup is what additionally
-            // covers a workshop level, which does have a folder and still may not be edited.
-            if (info.LevelDirectory == null) return false;
-
-            var sourceId = _levelsCache.SourceOf(info);
-            if (sourceId == null) return true;
-
-            foreach (var source in _levelsExplorer.Sources)
-                if (source.Id == sourceId)
-                    return source.IsWritable;
-
-            return true;
         }
 
         // NOTHING IS WRITTEN UNTIL THE ANSWER IS IN, and for Copy-and-open not until the unsaved
@@ -200,6 +189,39 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             await _levelsExplorerFetchRunner.CallTaskAsync();
         }
 
+        // THE OPEN LEVEL IS EXCLUDED, and that is a different code path rather than caution:
+        // deleting the level this editor is holding means disposing it and pointing every panel at
+        // nothing, which is what Level Settings > Dangerous Zone > Delete Level does through
+        // EditorService. Doing it from the browser instead would leave the editor holding a level
+        // whose folder is gone. The row stays visible and greyed - which actions exist on a surface
+        // is part of learning it.
+        private bool CanDelete(LevelMetaInfo info)
+        {
+            if (!_levelsExplorer.IsWritable(info)) return false;
+            if (!_gameData.MetaInfo.IsValid() || !info.IsValid()) return true;
+
+            return !_gameData.MetaInfo.Meta.LevelId.Equals(info.Meta.LevelId);
+        }
+
+        // THE UNSAVED-CHANGES GUARD IS DELIBERATELY NOT ASKED: it protects the level currently open,
+        // and CanDelete has already refused that one, so nothing here can lose an edit in progress.
+        //
+        // No passphrase is asked for either. Deleting a level removes its folder, and being able to
+        // read what is inside it is not what decides whether its owner may throw it away - asking
+        // would mean a protected level whose password is lost could never be removed at all.
+        private async UniTask DeleteLevel(LevelMetaInfo info, CancellationToken token)
+        {
+            if (!info.IsValid()) return;
+            if (_busy.IsBusy) return;
+
+            var name = _localizationForPrompt.Resolve(info.Meta.LevelName);
+            var answer = await _levelDelete.AskAsync(name, token);
+            if (!answer.Confirmed) return;
+
+            await _levelDeleteService.DeleteAsync(info, answer.DeleteStatistics,
+                answer.DeleteBackups, token);
+        }
+
         private async UniTask<bool> EnsurePassphrase(LevelMetaInfo info, CancellationToken token)
         {
             if (!info.LevelProtected) return true;
@@ -238,6 +260,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
             _orientation.PortraitChanged.Subscribe(_browser.SetPortrait).AddTo(_disposables);
 
+            _browser.SetDeletePolicy(CanDelete);
+            _browser.DeleteRequested.Subscribe(info => _deleteLevelRunner.CallAsync(info))
+                .AddTo(_disposables);
+
             // The browser has no button to grey out - a level is opened by choosing a ROW - so the
             // whole browser is what follows the busy slot. `EditorService.LoadLevelAsync` already
             // refuses while something else is writing, but a refusal the author cannot see reads as
@@ -249,6 +275,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _levelsExplorerFetchRunner.AddTo(_disposables);
             _loadLevelRunner.AddTo(_disposables);
+            _deleteLevelRunner.AddTo(_disposables);
         }
 
         protected override void DisposeImpl()
@@ -278,6 +305,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         protected override void HideImpl()
         {
             base.HideImpl();
+
+            // The card menu lives in the panel's overlay-host and survives this screen, so it has to
+            // be told to go.
+            _browser.CloseMenu();
+
             _loadingImageView.Hide();
             _levelsExplorerFetchRunner.Cancel();
             _levelsCache.Clear(_gameData.MetaInfo);

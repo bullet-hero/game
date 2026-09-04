@@ -1,0 +1,30 @@
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml - see ContextMenu.uxml for why. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+
+    <!-- Every label here is filled from C# and therefore carries `runtime-text`: the title names the
+         level, and the two toggles say how many files each would take, so neither can be a static
+         binding. See Assets/Addressables/CLAUDE.md, section 11. -->
+    <ui:VisualElement name="level-delete-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 22%; bottom: 25%; left: 22%;">
+            <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
+                <ui:Label text="Delete level" name="level-delete-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; justify-content: center; padding-top: 4px; padding-right: 16px; padding-bottom: 4px; padding-left: 16px;">
+                <ui:Label text="" name="level-delete-message" class="text1 runtime-text" style="flex-shrink: 1; font-size: 26px; white-space: normal; -unity-text-align: middle-center; margin-bottom: 12px;"/>
+                <!-- BOTH OFF BY DEFAULT, and reset on every Hide. Statistics and backups live outside
+                     the level folder precisely so they outlive it; taking them as well is a second
+                     decision, and a modal that remembered the last answer would make it silently. -->
+                <ui:Toggle label="Delete statistics" name="level-delete-statistics" value="false" class="toggle1 runtime-text"/>
+                <ui:Toggle label="Delete backups" name="level-delete-backups" value="false" class="toggle1 runtime-text"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="level-delete-cancel" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px;"/>
+                <ui:Button text="Delete" name="level-delete-confirm" class="btn-dangerous1 runtime-text" style="flex-shrink: 0; font-size: 30px;"/>
+            </ui:VisualElement>
+            <!-- 75px, the size every other modal window's close button here uses - `btn-icon1`
+                 alone is 40px, which is a toolbar icon. -->
+            <ui:Button text="" name="close" class="btn-icon1" style="position: absolute; top: 5px; right: 5px; width: 75px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

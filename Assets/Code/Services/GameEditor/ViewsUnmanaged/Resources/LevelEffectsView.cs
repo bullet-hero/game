@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Progress;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -29,6 +30,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly EffectEditorView _editor;
         private readonly EffectLibraryBrowserView _libraryBrowser;
         private readonly UserLogger _logger;
+        private readonly BusyGateService _busy;
 
         private readonly ListView _list;
         private readonly Button _add;
@@ -45,8 +47,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public LevelEffectsView(GameData gameData, LevelEditor levelEditor, LevelEffectsService effectsService,
             EffectEditorView editor, EffectLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, VisualElement root) : base(root)
+            UserLogger logger, BusyGateService busy, VisualElement root) : base(root)
         {
+            _busy = busy;
             _gameData = gameData;
             _levelEditor = levelEditor;
             _effectsService = effectsService;
@@ -146,8 +149,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         }
         private void OnImportClicked(ClickEvent evt) => _libraryBrowser.Open(Refresh);
 
+        // ONE EXPORT AT A TIME. The library service refuses to overwrite by testing for the
+        // file BEFORE writing it, so two presses both pass that test while the first write is
+        // still in flight - two concurrent writes to one path, and the entry added to the
+        // library list twice. The row button is pooled and rebound, so the busy slot is the
+        // whole guard here; there is no fixed button to grey.
         private async void ExportEffect(EffectId effectId)
         {
+            if (!_busy.TryEnter(out var slot)) return;
+            using var _ = slot;
+
             try
             {
                 await _effectsService.ExportToLibrary(effectId);

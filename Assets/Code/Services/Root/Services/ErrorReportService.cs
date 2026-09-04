@@ -96,13 +96,32 @@ namespace BH.Services.Root.Services
             Report(ErrorSource.UnobservedTaskException, exception.Message, exception.StackTrace);
         }
 
+        // REPORTING IS ITSELF CAPABLE OF RAISING THE EXCEPTION IT REPORTS, and without this guard that
+        // is an unbounded loop rather than one extra line: `_userLogger.Fatal` reaches every log
+        // surface, a surface writing into a UI tree whose resources are already released throws, and
+        // that throw comes straight back here through `Application.logMessageReceived`. On the way out
+        // of play mode it turned a handful of teardown errors into tens of them (`NotificationView`
+        // being the surface, see its own header). The window covers the PUBLICATION only - `RecordLog`
+        // still records every line, so a report raised later still carries what happened during one.
+        private bool _reporting;
+
         private void Report(ErrorSource source, string message, string stackTrace)
         {
-            var time = DateTime.UtcNow;
-            var fullText = BuildReportText(source, message, stackTrace, time);
+            if (_reporting) return;
+            _reporting = true;
 
-            _userLogger.Fatal(message);
-            _onError.OnNext(new ErrorReport(source, message, stackTrace, time, fullText));
+            try
+            {
+                var time = DateTime.UtcNow;
+                var fullText = BuildReportText(source, message, stackTrace, time);
+
+                _userLogger.Fatal(message);
+                _onError.OnNext(new ErrorReport(source, message, stackTrace, time, fullText));
+            }
+            finally
+            {
+                _reporting = false;
+            }
         }
 
         private readonly StringBuilder _builder = new(4096);

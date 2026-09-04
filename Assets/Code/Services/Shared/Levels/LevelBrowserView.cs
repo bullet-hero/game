@@ -9,11 +9,16 @@ using BH.SDK.Models.Enums.Meta;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
 using BH.Services.Shared.Search.Views;
+using BH.Services.Shared.Elements;
+using BH.Services.Shared.UI;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Services.Shared.Statistics;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using BH.Shared.Logging;
 using UniRx;
+using Unity.Mathematics;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Levels
@@ -84,6 +89,27 @@ namespace BH.Services.Shared.Levels
         private readonly Dictionary<string, Button> _sourceButtons = new();
         private readonly Dictionary<string, Button> _tagButtons = new();
         private readonly Subject<LevelMetaInfo> _chosen = new();
+        private readonly Subject<LevelMetaInfo> _deleteRequested = new();
+
+        private readonly List<IDisposable> _cellGestures = new();
+        private readonly List<ContextMenuItem> _menuItems = new(2);
+
+        private readonly ContextMenuView _menu;
+        private readonly float _longPressDelay;
+        private readonly float _longPressMoveThreshold;
+
+        // A HOLD DOES NOT CONSUME THE PRESS - LongPressGesture's own header says so, and in the
+        // hierarchy that is the point. Here it is not: the click that follows would open the very
+        // level whose menu just appeared. So the hold marks the next click as spent, and a fresh
+        // pointer-down clears the mark, which is what keeps a hold that wandered off the card from
+        // swallowing somebody else's click later.
+        private bool _swallowNextClick;
+
+        // Answered by the HOST, because what makes a level deletable is not the same question in the
+        // two of them: the menu asks only whether the level is writable, the editor also refuses the
+        // level it currently has open. Absent means nothing is deletable, which is the safe default
+        // for a host that forgot to say.
+        private Func<LevelMetaInfo, bool> _canDelete;
 
         private SearchCellLayout _layout = SearchCellLayout.List;
         private string _query = string.Empty;
@@ -100,8 +126,13 @@ namespace BH.Services.Shared.Levels
         // as a flag somebody has to remember to set.
         private ILevelProgressSource _progress;
 
-        public LevelBrowserView(VisualElement root, ILocalizedText text, LocalizationService localization)
+        public LevelBrowserView(VisualElement root, ILocalizedText text, LocalizationService localization,
+            ContextMenuView menu, float longPressDelay, float longPressMoveThreshold)
         {
+            _menu = menu;
+            _longPressDelay = longPressDelay;
+            _longPressMoveThreshold = longPressMoveThreshold;
+
             // THE ELEMENT THAT CARRIES `browser`, NOT THE ONE HANDED IN. Both hosts instance the
             // template with `<ui:Instance>`, so what a host resolves by name is the TemplateContainer
             // and the browser proper is its child. Writing `browser--grid` onto the container left
@@ -119,6 +150,10 @@ namespace BH.Services.Shared.Levels
             _empty = root.Q<Label>("browser-empty");
             _tagChips = root.Q<VisualElement>("browser-tags");
             LeadingSlot = root.Q<VisualElement>("browser-leading");
+
+            // On the results container rather than per cell, and in the capture phase, so it runs
+            // before the hold on the cell underneath arms itself.
+            _grid?.RegisterCallback<PointerDownEvent>(OnCellPointerDown, TrickleDown.TrickleDown);
         }
 
         /// <summary> An empty cell at the head of the search row, for whatever the HOST wants to sit
@@ -130,13 +165,37 @@ namespace BH.Services.Shared.Levels
         /// <summary> Raised when a row is chosen. What that means is the host's decision. </summary>
         public IObservable<LevelMetaInfo> Chosen => _chosen;
 
+        /// <summary> Raised when the card's menu asked for this level to be deleted. Confirming it
+        /// and carrying it out is the host's, exactly as opening a row is. </summary>
+        public IObservable<LevelMetaInfo> DeleteRequested => _deleteRequested;
+
+        /// <summary> Whether a given level offers Delete as an action rather than as a greyed row.
+        /// Without one, nothing is deletable. </summary>
+        public void SetDeletePolicy(Func<LevelMetaInfo, bool> canDelete) => _canDelete = canDelete;
+
+        // The menu belongs to the PANEL, not to this view, so it outlives the screen that opened it -
+        // which is exactly what makes this necessary: leaving one standing would drop a menu of level
+        // actions over whatever comes next. Every host calls it when it hides.
+
+        /// <summary> Closes the card menu if one is open. </summary>
+        public void CloseMenu() => _menu?.Hide();
+
         /// <summary> The layout the results are drawn in. </summary>
         public SearchCellLayout Layout => _layout;
 
         public void Dispose()
         {
+            // The gestures hold callbacks on elements this view built, so they go with it. The menu
+            // does not: it belongs to the panel and outlives every screen - which is also why it is
+            // closed here rather than left standing over whatever comes next.
+            foreach (var gesture in _cellGestures) gesture.Dispose();
+            _cellGestures.Clear();
+            _menu?.Hide();
+
             _chosen.OnCompleted();
             _chosen.Dispose();
+            _deleteRequested.OnCompleted();
+            _deleteRequested.Dispose();
         }
 
         /// <summary> Wires the controls. Call once, from the host's own Initialize. </summary>
@@ -313,10 +372,70 @@ namespace BH.Services.Shared.Levels
                 // name rather than scattered down the row - see SearchCell.PinFactsToTitle.
                 cell.PinFactsToTitle(true);
 
-                cell.RegisterCallback<ClickEvent>(_ => Choose(index));
+                cell.RegisterCallback<ClickEvent>(e => OnCellClicked(index, e));
+
+                // ONE PAIR PER POOLED CELL, registered here and never per bind - a cell is rebound on
+                // every keystroke, and gestures added per bind would pile up on it for the session.
+                // Both open the same menu, which is the rule the editor already settled on: a hold
+                // works on every pointer, and a right click is the fast way in on a desktop.
+                if (_menu != null)
+                {
+                    _cellGestures.Add(new LongPressGesture(cell, _longPressDelay,
+                        _longPressMoveThreshold, position => OnCellHeld(index, position)));
+
+                    _cellGestures.Add(new SecondaryPressGesture(cell, _longPressMoveThreshold,
+                        e => OpenCellMenu(index, e.position)));
+                }
+
                 _cells.Add(cell);
                 _grid.Add(cell);
             }
+        }
+
+        // A fresh press clears whatever a previous hold left marked: a hold whose finger wandered off
+        // the card produces no click at all, and the mark would otherwise be spent by the next
+        // unrelated one.
+        private void OnCellPointerDown(PointerDownEvent e) => _swallowNextClick = false;
+
+        private void OnCellHeld(int index, Vector2 position)
+        {
+            _swallowNextClick = true;
+            OpenCellMenu(index, position);
+        }
+
+        private void OnCellClicked(int index, ClickEvent e)
+        {
+            if (_swallowNextClick)
+            {
+                _swallowNextClick = false;
+                return;
+            }
+
+            // Left button only. The secondary press has its own gesture, and a right click that also
+            // opened the level would race the menu it just asked for.
+            if (e.button != 0) return;
+
+            Choose(index);
+        }
+
+        // THE LEVEL IS SNAPSHOTTED HERE, not read again when a row is pressed. `_results` is rebuilt
+        // and re-sorted on every Refresh, and LevelsCache fires EntriesUpdated once per level while a
+        // folder is being scanned - so the list can reorder several times while a menu sits open. An
+        // index resolved late would act on whatever had moved into that slot.
+        private void OpenCellMenu(int index, Vector2 panelPosition)
+        {
+            if (_menu == null) return;
+            if (index < 0 || index >= _results.Count) return;
+
+            var info = _results[index];
+            var canDelete = _canDelete != null && _canDelete(info);
+
+            LevelCardMenuItems.Build(_menuItems, _text, canDelete,
+                () => _chosen.OnNext(info),
+                () => _deleteRequested.OnNext(info));
+
+            var anchor = new float2(panelPosition.x, panelPosition.y);
+            _menu.Open(new ContextMenuAnchor(anchor, anchor), _menuItems);
         }
 
         private void Choose(int index)

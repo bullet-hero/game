@@ -42,13 +42,34 @@
 
 /* The header strip of every panel TabView on this screen. Sized here rather than left to the tab
    label's own text height because things now LIVE in that strip: the bottom panel parks the
-   timeline's 50px tool buttons there (EditorScreen.uxml's timeline-buttons, absolute against its
-   own Tab), and the left/right panels park their close buttons there. All three take the same
-   number on purpose - a strip taller in one panel than in the others reads as a misalignment
-   rather than as a feature. It cannot live in Style.uss: the number is this screen's, not every
-   screen's. */
+   timeline's tool buttons there (EditorScreen.uxml's timeline-buttons, absolute against its
+   own Tab). All three panels take the same number on purpose - a strip taller in one panel than
+   in the others reads as a misalignment rather than as a feature. It cannot live in Style.uss:
+   the number is this screen's, not every screen's.
+
+   The left/right panels used to park their close buttons here too, and no longer have one: a
+   panel is closed by its swipe handle, which rides the panel's own edge rather than sitting in
+   this strip (EditorPanelsService).
+
+   IT KEEPS ITS SHIPPED HEIGHT while the rest of the editor grew, and that is a deliberate trade
+   rather than an oversight. A strip shorter than the buttons parked in it clips them silently, so
+   the two numbers move together - the strip was tried at 90 and at 78 (a 75px button plus its
+   margins, the floor) and read as too tall at both, because a panel header eats the content of
+   every panel at once. The buttons parked here are the ones that pay for it instead: see
+   --size-editor-tool-strip below. */
 .tabview1 .unity-tab__header {
     min-height: 60px;
+}
+
+/* The three panel swipe handles (EditorPanelsService). `.btn1` sets a transition-duration and no
+   transition-property, which in UI Toolkit means ALL of them - so the handle's `left` and its
+   `rotate` each eased over 0.15s while the panel they describe moved that same frame. The handle
+   visibly trailed the panel edge on a click and lagged the finger on a swipe, which is exactly the
+   thing this feature is for. Naming the three colour properties keeps the hover fade and makes
+   everything geometric instant; the position and the angle are ANIMATED ALREADY, by the service,
+   and a second easing on top of an animation is not a slower animation but a wrong one. */
+#container .panel-handle {
+    transition-property: color, background-color, border-color;
 }
 
 .unity-tab-view__content-container {
@@ -216,4 +237,97 @@
    which is the trap `SearchStyle.uss`' `.browser--grid` records. */
 .btn-icon1.save--dirty {
     -unity-background-image-tint-color: var(--color-warning);
+}
+
+/* ============================================================
+   editor tool sizing
+   ============================================================ */
+
+/* THE SIZE OF EVERY SQUARE TOOL BUTTON IN THE EDITOR, IN ONE PLACE. It used to be a literal
+   `width: 50px; height: 50px` inline on roughly a hundred elements of EditorScreen.uxml, which
+   meant the editor was the one screen in the project that no stylesheet could reach: a token in
+   Style.uss moved every field, dropdown and checkbox in the game and left the toolbars exactly
+   where they were. The buttons were then ~3 mm across on a phone, against the ~9 mm a finger
+   actually needs.
+
+   The number is this screen's, not every screen's, so it cannot live in Style.uss - and it is
+   deliberately NOT one of the --size-* rungs there for the same reason.
+
+   IT IS DECLARED ON #container RATHER THAN ON :root. EditorScreen.uxml has no single root element
+   (`input-camera` and `container` are siblings), and `:root` in a stylesheet attached to a subtree
+   matches the PANEL's root, which this sheet does not reach. `#container` is the one node every
+   panel of the editor lives under, and custom properties inherit, so one declaration covers the
+   whole screen.
+
+   THE RULES ARE ANCHORED ON #container TOO, and that is what settles specificity outright rather
+   than by sheet order: `.btn-icon1`, `.img1` and `.hint-btn` all set a width of their own
+   (--size-image-width), so a bare `.editor-tool` would be tied with them and the winner would
+   depend on which sheet loaded last - the trap `.btn-icon1.save--dirty` above already records.
+   The cost is that these classes work on THIS screen alone; EditorSettingsScreen.uxml and
+   LevelSettingsScreen.uxml load their own stylesheets and carry their sizes inline. */
+#container {
+    --size-editor-tool: 75px;
+    --size-timeline-ruler: 62px;
+    --size-editor-tool-strip: 58px;
+}
+
+/* A square button: the toolbar, the transport, the timeline tools, the panel close buttons. */
+#container .editor-tool {
+    width: var(--size-editor-tool);
+    height: var(--size-editor-tool);
+}
+
+/* The same size, taken from the WIDTH alone - for a button that is already square by
+   `aspect-ratio` (every `.hint-btn`, and the absolutely-positioned clear buttons, which must not
+   have a height of their own to fight their own `top`/`right`). */
+#container .editor-tool--auto {
+    width: var(--size-editor-tool);
+    aspect-ratio: 1;
+    height: auto;
+}
+
+/* A ROW that holds those buttons, not a button. Same number, because the row exists to be exactly
+   as tall as what it carries. */
+#container .editor-tool-row {
+    height: var(--size-editor-tool);
+}
+
+/* A row whose content may be taller than one button - a wrapped label, a text button that grew
+   with its font. It may exceed the tool size; it may never fall below it. */
+#container .editor-tool-row--min {
+    min-height: var(--size-editor-tool);
+}
+
+/* The strip across the top of every timeline body - the current-frame readout and the horizontal
+   frame ruler beside it. It carries NO buttons, which is the whole reason it gets a size of its
+   own: nothing in it has to clear a finger, so the 75px that the tool rows take reads as wasted
+   height above content the author is trying to see as much of as possible. It shipped at 50px and
+   sits between that and the tool size now. */
+#container .timeline-ruler-row {
+    height: var(--size-timeline-ruler);
+}
+
+/* THE ONE EXCEPTION TO --size-editor-tool, and it is bought rather than free: 58px is a smaller
+   finger target than the 75px every other tool button now has.
+
+   The two strips it covers are HORIZONTAL BANDS ACROSS A PANEL - the tab header every panel
+   carries and the transport bar - so their height is subtracted from the content of the panel
+   itself, on every panel, at once. That is the one place where a bigger button costs the author
+   something on every other screenful, which is why these two keep the height the editor shipped
+   with (60px) and the buttons in them are sized to fit: 58 plus the 1px margin each carries.
+
+   IT IS A RULE, NOT A CLASS IN THE MARKUP. Which buttons these are is decided entirely by WHERE
+   they sit, and both containers are already named - so `#timeline-buttons` (one per timeline tab,
+   the name repeats and an id selector matches every one of them) and `#timeline-panel` say it
+   without a modifier having to be authored onto ~37 elements and kept correct as they move.
+
+   Two ids so it cannot tie with `#container .editor-tool` and be settled by rule order. */
+#container #timeline-buttons .editor-tool,
+#container #timeline-panel .editor-tool {
+    width: var(--size-editor-tool-strip);
+    height: var(--size-editor-tool-strip);
+}
+#container #timeline-buttons .editor-tool--auto,
+#container #timeline-panel .editor-tool--auto {
+    width: var(--size-editor-tool-strip);
 }

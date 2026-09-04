@@ -30,6 +30,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
 using BH.Services.Shared.Search;
+using BH.Services.Shared.ViewsUnmanaged;
 
 namespace BH.Services.GameEditor
 {
@@ -197,9 +198,6 @@ namespace BH.Services.GameEditor
             var inputPanelElement = root.Q<VisualElement>("input-panel");
 
             builder.RegisterView<EditorView>(root, "editor-screen");
-            // Registered before everything that fills it: the viewport and every timeline take it,
-            // and it takes nothing but its own element, so it can never close a dependency cycle.
-            builder.RegisterViewUnmanaged<ContextMenuView>(root, "context-menu-view");
             builder.RegisterViewUnmanaged<LogView>(root, "console-view");
             // Registered by hand rather than through RegisterViewUnmanaged: it takes TWO
             // VisualElements, and that helper's WithParameter(element) binds by TYPE, which the second
@@ -233,7 +231,6 @@ namespace BH.Services.GameEditor
             builder.RegisterViewUnmanaged<StringLocalizedEditorView>(root, "string-localized-editor-container");
             builder.RegisterViewUnmanaged<GeneratorsView>(root, "generators-view");
             builder.RegisterViewUnmanaged<ClipboardView>(root, "clipboard-view");
-            builder.RegisterViewUnmanaged<DangerousActionView>(root, "dangerous-action-view");
             builder.RegisterViewUnmanaged<InteropReportView>(root, "interop-report-view");
 
             builder.RegisterView<EditorSettingsView>(root, "editor-settings-screen");

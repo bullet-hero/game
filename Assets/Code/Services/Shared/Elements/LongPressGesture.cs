@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace BH.Services.GameEditor.Utils
+namespace BH.Services.Shared.Elements
 {
     // The touch counterpart of Ctrl-clicking: hold an item still for a moment and the editor
     // enters multi-select mode with that item added. Built on the same scheduler trick as the only
