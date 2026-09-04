@@ -7,10 +7,34 @@ out to be nothing, and what 6.6 offers that has not been taken yet. Sources: the
 is the current *supported* release (docs.unity3d.com/Manual resolves to 6000.6), so this was an
 ordinary minor step inside Unity 6, not a major version jump.
 
+**THE UPGRADE IS CLOSED**, on an Android build running on device: it loads fast, holds its target
+framerate, and the two defects the first build surfaced are both fixed (below). What was never run
+is listed at the end - the close is a decision that the remaining checks are not worth blocking on,
+not a claim that they passed.
+
 **The UI Toolkit / URP regression check passed**: with post-processing and Bloom on, clipping,
 placement and the letterbox bars all behave exactly as they did on 6.5. The overlay architecture
 needed no change, and none of the five rejected alternatives in `OverlayUICompositeFeature`'s header
 became viable.
+
+## What the first device build found
+
+Two defects, neither of them a 6.6 regression - both were latent and this was simply the first build
+ever to ship with `BH_USE_BURST` actually defined (it used to be a hand-flipped rename in
+`ProjectSettings` that was always forgotten, so every previous release went out Burst-off).
+
+1. **A crash loading a level while another was playing.** `PlayerService.DisposeLevel` calls
+   `LevelPlayer.ResetCapacity`, whose first line frees the frame-state buffers - while
+   `RenderShapeInstancesChunkJob`, the one job in the project that is scheduled and never
+   `.Complete()`d, may still be reading them by value. Nothing anywhere called
+   `CompleteAllTrackedJobs`. In the Editor `ENABLE_UNITY_COLLECTIONS_CHECKS` either threw or forced
+   the sync; a player has neither. Fixed by `ShapesProvider.CompleteRenderJobs` (this system's
+   `Dependency` only), called first in both of `LevelPlayer`'s capacity paths. See `GamePlayer`'s
+   CLAUDE.md - the by-value cache now has four ends, not three.
+2. **Effects saturating the GPU.** Fixed by lowering the two VFX graphs' `capacity` from 32 768 to
+   1024, with `EffectRules.Core.ParticleCount_Max` moved to match. The whole diagnosis, the counter
+   capture behind it, and the reason a line in `EFFECTS_HISTORY.md` §5 nearly vetoed the fix are in
+   that file's §5a.
 
 ## Packages
 
@@ -127,7 +151,7 @@ being downstream of the first. The cause is in the YAML writer, and it is visibl
 ```
 
 **1018 corrupted blob lines**, across the baked shape library
-(`Settings/PresetsShapes/ShapePresetLibraryScriptable.asset`), every font preset under
+(`Settings/Root/ShapePresetLibraryScriptable.asset`), every font preset under
 `Art/Fonts/Presets/`, the UniText dictionaries and font assets, `Settings/Graphics/Renderer.asset`
 and `Renderer2D.asset`, and the test scenes. The mesh flags flipping to 0 is the half that makes
 `mesh.triangles` read empty, which is why the shape catalog lost its collision geometry.
@@ -308,17 +332,16 @@ Web/WebGPU (WebAssembly64, progressive asset loading, compatibility mode), QNX, 
 (Sprite Editor, Tilemap, 2D lights, GPU skinning shadows), Graph Toolkit, ambisonic audio, Shader
 Graph particle nodes for the Built-in Particle System.
 
-## Still to verify by hand
+## Never run, and knowingly so
 
-The suite cannot answer any of these.
+The upgrade was closed without these. They are not known-good; they are unmeasured, and each one
+says what it would have covered.
 
 1. **The bot corpus** (`Services.Game.Tests`, PlayMode, all `5_extreme`) in a ParrelSync clone with
    the TestLevels junction in place; a corpus run cannot be aborted, and a missing junction passes
    silently with `total: 0`. Its noise floor at three seeds is 1-3 hits: a count that moved is not a
    defect that was seen.
-2. **One Android build, on device**: menu (the Bot arena background), a level with post-processing,
-   the editor, Settings on a notched screen, letterbox bars, gamepad and touch input.
-3. **One Windows build**, since Windows is the only target with three graphics APIs listed
+2. **One Windows build**, since Windows is the only target with three graphics APIs listed
    (Vulkan / D3D12 / D3D11).
-4. **One macOS build**, build-only — the six macOS profiles are new and have never produced a
+3. **One macOS build**, build-only — the six macOS profiles are new and have never produced a
    binary, so nothing has yet proved the platform id and the ARM64 setting survive an actual build.

@@ -236,7 +236,7 @@ namespace BH.Core
         }
 
         public void AddInframeText(ObjectId objectId, ObjectId parentObjectId, bool visible, TextInstance textInstance,
-            RectTransform2D transform, string text, float4 color, FloatKeyState fontSize, ref LevelState levelState)
+            RectTransform2D transform, string text, float4 color, FontSizeKeyState fontSize, ref LevelState levelState)
         {
             levelState.Ids.AddInframe(objectId, parentObjectId);
             levelState.Instances.AddInframe(objectId, ObjectType.TextObject, visible, transform);

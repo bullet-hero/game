@@ -12,7 +12,9 @@ using BH.SDK.Models.Enums.Effects;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Elements;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
@@ -89,6 +91,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly VisualElement _speedRow;
         private readonly FloatValueView _speedView;
 
+        // The four slots whose MEANING moves with the shape type, so their hints move with it too -
+        // see UpdateLabels, which is the one place all of label, hint and default are decided.
+        private readonly HintTooltipButton _value1Hint;
+        private readonly HintTooltipButton _value2Hint;
+        private readonly HintTooltipButton _heightHint;
+        private readonly HintTooltipButton _vector1Hint;
         private readonly CompositeDisposable _disposables = new(16);
 
         // Cache of the currently-edited slot values - reconstructed into an EffectShapeState
@@ -131,20 +139,38 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
-            _foldout.Add(_typeDropdown);
+
+            // A spacer rather than a reset: putting the type back to its default DISCARDS the whole
+            // sub-object (a circle's radius, a line's ends), which is the GROUP reset's job and
+            // reads as a different action from the field resets beside it. The spread type below
+            // takes the same treatment for the same reason.
+            InspectorRowActions.Wrap(_typeDropdown, _foldout,
+                "hint_editor_inspector-effect_shape-type", null, _disposables);
 
             var value1Row = CreateFloatRow("Radius", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _value1Row = value1Row.row; _value1Label = value1Row.label; _value1View = value1Row.view;
+            _value1Hint = InspectorRowActions.AttachTo(_value1Row,
+                "hint_editor_inspector-effect_shape-circle-radius", ResetValue1, _disposables);
             var value2Row = CreateFloatRow("Thickness", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _value2Row = value2Row.row; _value2Label = value2Row.label; _value2View = value2Row.view;
+            _value2Hint = InspectorRowActions.AttachTo(_value2Row,
+                "hint_editor_inspector-effect_shape-circle-thickness", ResetValue2, _disposables);
             var arcRow = CreateFloatRow("Arc", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _arcRow = arcRow.row; _arcView = arcRow.view;
+            InspectorRowActions.AttachTo(_arcRow,
+                "hint_editor_inspector-effect_shape-arc", ResetArc, _disposables);
             var heightRow = CreateFloatRow("Height", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _heightRow = heightRow.row; _heightLabel = heightRow.label; _heightView = heightRow.view;
+            _heightHint = InspectorRowActions.AttachTo(_heightRow,
+                "hint_editor_inspector-effect_shape-cone-height", ResetHeight, _disposables);
             var vector1Row = CreateVector2Row("Size", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _vector1Row = vector1Row.row; _vector1Label = vector1Row.label; _vector1View = vector1Row.view;
+            _vector1Hint = InspectorRowActions.AttachTo(_vector1Row,
+                "hint_editor_inspector-effect_shape-box-size", ResetVector1, _disposables);
             var vector2Row = CreateVector2Row("End", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _vector2Row = vector2Row.row; _vector2View = vector2Row.view;
+            InspectorRowActions.AttachTo(_vector2Row,
+                "hint_editor_inspector-effect_shape-line-end", ResetVector2, _disposables);
 
             _spreadPanel = new VisualElement { style = { flexGrow = 1 } };
             _foldout.Add(_spreadPanel);
@@ -157,11 +183,24 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             binder.BindLabel(_spreadTypeDropdown, "field_common_spread-type");
             _spreadTypeDropdown.AddToClassList("dropdown1");
             _spreadTypeDropdown.StretchWidth();
-            _spreadPanel.Add(_spreadTypeDropdown);
+            InspectorRowActions.Wrap(_spreadTypeDropdown, _spreadPanel,
+                "hint_editor_inspector-effect_shape-spread-type", null, _disposables);
             var spreadRow = CreateFloatRow("Spread", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _spreadPanel, _loc);
             _spreadRow = spreadRow.row; _spreadView = spreadRow.view;
+            InspectorRowActions.AttachTo(_spreadRow,
+                "hint_editor_inspector-effect_shape-spread", ResetSpread, _disposables);
             var speedRow = CreateFloatRow("Speed", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _spreadPanel, _loc);
             _speedRow = speedRow.row; _speedView = speedRow.view;
+            InspectorRowActions.AttachTo(_speedRow,
+                "hint_editor_inspector-effect_shape-spread-speed", ResetSpreadSpeed, _disposables);
+
+            // The group's `?` is authored in BOTH screens' markup and needs no wiring - a
+            // HintWindowButton raises its own bubbling event. Only the reset beside it is resolved,
+            // and tolerantly: a screen that forgot the row leaves the group working without it.
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, "effect-shape-actions");
+            var groupReset = actions?.Q<Button>("effect-shape-reset");
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
 
             _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
@@ -312,6 +351,36 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 _ => "Height",
             };
             _vector1Label.text = _currentType == EffectShapeType.Rectangle ? "Size" : "Start";
+
+            // Four of these rows are REUSED slots - value1 is a circle's radius, a cone's top
+            // radius or a torus' minor radius - so the `?` beside them has to say which one it
+            // currently is. Repointing the key here keeps the label and the hint from ever
+            // describing two different fields, and ResetXxx reads the same switch for the default.
+            SetHintKey(_value1Hint, _currentType switch
+            {
+                EffectShapeType.Circle => "hint_editor_inspector-effect_shape-circle-radius",
+                EffectShapeType.Cone => "hint_editor_inspector-effect_shape-cone-top-radius",
+                EffectShapeType.Torus => "hint_editor_inspector-effect_shape-torus-radius-minor",
+                _ => "hint_editor_inspector-effect_shape-circle-radius",
+            });
+            SetHintKey(_value2Hint, _currentType switch
+            {
+                EffectShapeType.Circle => "hint_editor_inspector-effect_shape-circle-thickness",
+                EffectShapeType.Cone => "hint_editor_inspector-effect_shape-cone-base-radius",
+                EffectShapeType.Torus => "hint_editor_inspector-effect_shape-torus-radius-major",
+                _ => "hint_editor_inspector-effect_shape-circle-thickness",
+            });
+            SetHintKey(_heightHint, _currentType == EffectShapeType.Circle
+                ? "hint_editor_inspector-effect_shape-circle-aspect"
+                : "hint_editor_inspector-effect_shape-cone-height");
+            SetHintKey(_vector1Hint, _currentType == EffectShapeType.Rectangle
+                ? "hint_editor_inspector-effect_shape-box-size"
+                : "hint_editor_inspector-effect_shape-line-start");
+        }
+
+        private static void SetHintKey(HintTooltipButton hint, string key)
+        {
+            if (hint != null) hint.HintKey = key;
         }
         private void UpdateVisibility()
         {
@@ -365,6 +434,134 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             ExecuteOrApply<OpLevelObjectEffectShape>((operation, effectId) => operation.Init(effectId, state.ToIEffectShape()));
         }
+
+        // Every reset writes into the cached slot and re-commits the WHOLE group, because that is
+        // the only granularity this family has - OpLevelObjectEffectShape carries an IEffectShape,
+        // not a field of one. So a field reset and the group reset differ in how much they change,
+        // never in how they get there, and both are one undo step by construction.
+        //
+        // Four of the defaults switch on the current type for the reason UpdateLabels does: the
+        // slot is one row and three different fields.
+
+        private void ResetValue1()
+        {
+            if (!IsBind) return;
+            _value1 = DefaultValue1();
+            _value1View.Bind(_value1);
+            Commit();
+        }
+        private void ResetValue2()
+        {
+            if (!IsBind) return;
+            _value2 = DefaultValue2();
+            _value2View.Bind(_value2);
+            Commit();
+        }
+        private void ResetArc()
+        {
+            if (!IsBind) return;
+            _arc = DefaultArc();
+            _arcView.Bind(_arc);
+            Commit();
+        }
+        private void ResetHeight()
+        {
+            if (!IsBind) return;
+            _height = DefaultHeight();
+            _heightView.Bind(_height);
+            Commit();
+        }
+        private void ResetVector1()
+        {
+            if (!IsBind) return;
+            _vector1 = DefaultVector1();
+            _vector1View.Bind(_vector1);
+            Commit();
+        }
+        private void ResetVector2()
+        {
+            if (!IsBind) return;
+            _vector2 = DefaultVector2();
+            _vector2View.Bind(_vector2);
+            Commit();
+        }
+        private void ResetSpread()
+        {
+            if (!IsBind) return;
+            _spreadSpread = DefaultSpread();
+            _spreadView.Bind(_spreadSpread);
+            Commit();
+        }
+        private void ResetSpreadSpeed()
+        {
+            if (!IsBind) return;
+            _spreadSpeed = DefaultSpreadSpeed();
+            _speedView.Bind(_spreadSpeed);
+            Commit();
+        }
+
+        // Both types go back too, which is what makes this the group's reset rather than "all of
+        // its fields": EffectRules.Shape.Type_Default and ShapeSpread.Type_Default are as much a
+        // part of what the SDK ships as any number below them. They are written FIRST, since four
+        // of the defaults below are asked in terms of them.
+        private void ResetGroup()
+        {
+            if (!IsBind) return;
+
+            _currentType = (EffectShapeType)EffectRules.Shape.Type_Default;
+            _currentSpreadType = (EffectShapeSpreadType)EffectRules.ShapeSpread.Type_Default;
+
+            _value1 = DefaultValue1();
+            _value2 = DefaultValue2();
+            _arc = DefaultArc();
+            _height = DefaultHeight();
+            _vector1 = DefaultVector1();
+            _vector2 = DefaultVector2();
+            _spreadSpread = DefaultSpread();
+            _spreadSpeed = DefaultSpreadSpeed();
+
+            _typeChoices.SetValueWithoutNotify(_currentType);
+            _spreadChoicesField.SetValueWithoutNotify(_currentSpreadType);
+            _value1View.Bind(_value1);
+            _value2View.Bind(_value2);
+            _arcView.Bind(_arc);
+            _heightView.Bind(_height);
+            _vector1View.Bind(_vector1);
+            _vector2View.Bind(_vector2);
+            _spreadView.Bind(_spreadSpread);
+            _speedView.Bind(_spreadSpeed);
+            UpdateLabels();
+            UpdateVisibility();
+
+            Commit();
+        }
+
+        // A fresh instance per call rather than a shared static: these are polymorphic Values and
+        // the model keeps whichever instance it is handed, so one shared object would put the same
+        // reference into every preset the reset reaches.
+        private IFloat DefaultValue1() => new FloatValue(_currentType switch
+        {
+            EffectShapeType.Cone => EffectRules.Shape.ConeTopRadius_Default,
+            EffectShapeType.Torus => EffectRules.Shape.TorusRadiusMinor_Default,
+            _ => EffectRules.Shape.CircleRadius_Default,
+        });
+        private IFloat DefaultValue2() => new FloatValue(_currentType switch
+        {
+            EffectShapeType.Cone => EffectRules.Shape.ConeBaseRadius_Default,
+            EffectShapeType.Torus => EffectRules.Shape.TorusRadiusMajor_Default,
+            _ => EffectRules.Shape.CircleThickness_Default,
+        });
+        private static IFloat DefaultArc() => new FloatValue(EffectRules.Shape.Arc_Default);
+        private IFloat DefaultHeight() => new FloatValue(_currentType == EffectShapeType.Circle
+            ? EffectRules.Shape.CircleAspect_Default
+            : EffectRules.Shape.ConeHeight_Default);
+        private IVector2 DefaultVector1() => _currentType == EffectShapeType.Rectangle
+            ? new Vector2Value(EffectRules.Shape.BoxSize_X_Default, EffectRules.Shape.BoxSize_Y_Default)
+            : new Vector2Value(EffectRules.Shape.LineStart_X_Default, EffectRules.Shape.LineStart_Y_Default);
+        private static IVector2 DefaultVector2() =>
+            new Vector2Value(EffectRules.Shape.LineEnd_X_Default, EffectRules.Shape.LineEnd_Y_Default);
+        private static IFloat DefaultSpread() => new FloatValue(EffectRules.ShapeSpread.Spread_Default);
+        private static IFloat DefaultSpreadSpeed() => new FloatValue(EffectRules.ShapeSpread.Speed_Default);
 
         // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
         // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every

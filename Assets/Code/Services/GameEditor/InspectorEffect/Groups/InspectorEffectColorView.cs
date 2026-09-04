@@ -14,6 +14,7 @@ using BH.SDK.Models.Enums.Effects;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.Settings;
@@ -104,7 +105,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
-            _foldout.Add(_typeDropdown);
+
+            // A spacer rather than a reset: putting the type back to its default DISCARDS the whole
+            // sub-object (a gradient's stops, a random pair), which is the GROUP reset's job and
+            // reads as a different action from the field resets beside it.
+            InspectorRowActions.Wrap(_typeDropdown, _foldout,
+                "hint_editor_inspector-effect_color-type", null, _disposables);
 
             _gradientRow = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
             _gradientRow.AddToClassList("inspector-fields");
@@ -115,13 +121,29 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _gradientRow.Add(_gradientSummary);
             _gradientRow.Add(gradientEdit);
             _foldout.Add(_gradientRow);
+            InspectorRowActions.AttachTo(_gradientRow,
+                "hint_editor_inspector-effect_color-gradient", ResetGradient, _disposables);
 
             var colorARow = CreateColorRow("Color", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
             _colorARow = colorARow.row; _colorALabel = colorARow.label; _colorAView = colorARow.view;
+            InspectorRowActions.AttachTo(_colorARow,
+                "hint_editor_inspector-effect_color-a", ResetColorA, _disposables);
             var colorBRow = CreateColorRow("Color B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, themeRefPicker, _loc);
             _colorBRow = colorBRow.row; _colorBView = colorBRow.view;
+            InspectorRowActions.AttachTo(_colorBRow,
+                "hint_editor_inspector-effect_color-b", ResetColorB, _disposables);
             var speedRangeRow = CreateVector2Row("Speed Range", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
+            InspectorRowActions.AttachTo(_speedRangeRow,
+                "hint_editor_inspector-effect_color-speed-range", ResetSpeedRange, _disposables);
+
+            // The group's `?` is authored in BOTH screens' markup and needs no wiring - a
+            // HintWindowButton raises its own bubbling event. Only the reset beside it is resolved,
+            // and tolerantly: a screen that forgot the row leaves the group working without it.
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, "effect-color-actions");
+            var groupReset = actions?.Q<Button>("effect-color-reset");
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
 
             _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
@@ -274,6 +296,80 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             ExecuteOrApply<OpLevelObjectEffectColor>((operation, effectId) => operation.Init(effectId, state.ToIEffectColor(_gradient)));
         }
+
+        // Every reset writes into the cached slot and re-commits the WHOLE group, because that is
+        // the only granularity this family has - OpLevelObjectEffectColor carries an IEffectColor,
+        // not a field of one. So a field reset and the group reset differ in how much they change,
+        // never in how they get there, and both are one undo step by construction.
+        //
+        // Unlike Scale, no slot here is shared between types: the speed window has a row of its own
+        // and the two colours mean the same thing under every type that shows them, so no default
+        // depends on _currentType.
+
+        private void ResetGradient()
+        {
+            if (!IsBind) return;
+            _gradient = EffectRules.GetGradient_Default();
+            RefreshGradientSummary();
+            Commit();
+        }
+        private void ResetColorA()
+        {
+            if (!IsBind) return;
+            _color4A = DefaultColorA();
+            _colorAView.Bind(_color4A);
+            Commit();
+        }
+        private void ResetColorB()
+        {
+            if (!IsBind) return;
+            _color4B = DefaultColorB();
+            _colorBView.Bind(_color4B);
+            Commit();
+        }
+        private void ResetSpeedRange()
+        {
+            if (!IsBind) return;
+            _speedRange = DefaultSpeedRange();
+            _speedRangeView.Bind(_speedRange);
+            Commit();
+        }
+
+        // The type goes back too, which is what makes this the group's reset rather than "all of
+        // its fields": EffectRules.Color.Type_Default is as much a part of what the SDK ships as
+        // any number below it.
+        private void ResetGroup()
+        {
+            if (!IsBind) return;
+
+            _currentType = (EffectColorType)EffectRules.Color.Type_Default;
+            _gradient = EffectRules.GetGradient_Default();
+            _color4A = DefaultColorA();
+            _color4B = DefaultColorB();
+            _speedRange = DefaultSpeedRange();
+
+            _typeChoices.SetValueWithoutNotify(_currentType);
+            _colorAView.Bind(_color4A);
+            _colorBView.Bind(_color4B);
+            _speedRangeView.Bind(_speedRange);
+            RefreshGradientSummary();
+            UpdateLabels();
+            UpdateVisibility();
+
+            Commit();
+        }
+
+        // A fresh instance per call rather than a shared static: these are polymorphic Values and
+        // the model keeps whichever instance it is handed, so one shared object would put the same
+        // reference into every preset the reset reaches.
+        private static IColor4 DefaultColorA() => new Color4Value(
+            EffectRules.Color.A_R_Default, EffectRules.Color.A_G_Default,
+            EffectRules.Color.A_B_Default, EffectRules.Color.A_A_Default);
+        private static IColor4 DefaultColorB() => new Color4Value(
+            EffectRules.Color.B_R_Default, EffectRules.Color.B_G_Default,
+            EffectRules.Color.B_B_Default, EffectRules.Color.B_A_Default);
+        private static IVector2 DefaultSpeedRange() =>
+            new Vector2Value(EffectRules.Color.BySpeedRange_X_Default, EffectRules.Color.BySpeedRange_Y_Default);
 
         // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
         // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every

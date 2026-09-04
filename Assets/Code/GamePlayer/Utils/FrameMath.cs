@@ -511,7 +511,63 @@ namespace BH.GamePlayer.Utils
             var t = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
             return math.lerp(startValue, endValue, t);
         }
-        
+
+        // A text's font size, which is the one track whose KEY CLASS is polymorphic: a key either
+        // names a size or names a band to fit the text into. Two decisions are worth stating here.
+        //
+        // WHICH MODE A FRAME BETWEEN TWO KEYS IS IN FOLLOWS THE LATER KEY, exactly as
+        // GetGlobalTextEffect resolves a fill direction below. A mode is not a number and cannot be
+        // interpolated, so one of the pair has to win outright, and taking the later one makes a key
+        // the point its own setting starts applying from.
+        //
+        // BOTH EDGES ARE ALWAYS LERPED, with no branch on the pair's modes at all. That works
+        // because FontSizeKeyState stores a plain key as a degenerate band (min == max == its value),
+        // so a plain key crossing into an auto one widens a band from zero rather than jumping, and
+        // an auto key crossing into a plain one collapses to its own ceiling - which is the size it
+        // was already being drawn at whenever the text fitted.
+
+        /// <summary> The font-size band this frame, floor in x and ceiling in y; <paramref name="auto"/>
+        /// says whether the renderer fits the text into it or just draws at the ceiling. </summary>
+        public static float2 GetGlobalFontSize<TInstance>(int frame, float time, ref TInstance instance,
+            ref NativeSlice<FontSizeKeyState> slice, in RandomSource src, int track, float fallbackValue,
+            out bool auto)
+            where TInstance : unmanaged, IInstanceState
+        {
+            if (slice.Length == 0)
+            {
+                auto = false;
+                return new float2(fallbackValue, fallbackValue);
+            }
+
+            var localFrame = FrameUtils.ToLocalFrame(frame, instance.GetStartFrame());
+            LevelPlayerMath.FindBoundIndexes(ref slice, localFrame, out var lowestIndex, out var highestIndex);
+
+            if (lowestIndex == highestIndex) // 1 element case
+            {
+                var state = slice[lowestIndex];
+                var stateFrame = FrameUtils.ToGlobalFrame(state.frame, instance.GetStartFrame());
+                auto = state.IsAuto();
+                return state.GetFontSizeBand(src.Key(track, stateFrame));
+            }
+
+            // 2 elements case
+            var startState = slice[lowestIndex];
+            var endState = slice[highestIndex];
+            auto = endState.IsAuto();
+
+            var startStateFrame = FrameUtils.ToGlobalFrame(startState.frame, instance.GetStartFrame());
+            var startBand = startState.GetFontSizeBand(src.Key(track, startStateFrame));
+
+            // case if elements stay at same frame, lerp for them doesn't work, use start value
+            if (startState.frame == endState.frame) return startBand;
+
+            var endStateFrame = FrameUtils.ToGlobalFrame(endState.frame, instance.GetStartFrame());
+            var endBand = endState.GetFontSizeBand(src.Key(track, endStateFrame));
+
+            var lerpT = GetLerpT(time, instance.GetStartTime(), startState.time, endState.time, endState.ease);
+            return math.lerp(startBand, endBand, lerpT);
+        }
+
         // The per-character text effects (FillmentKey/AppearingKey). Two things make this its own
         // resolver rather than a GetGlobalFloat overload:
         //

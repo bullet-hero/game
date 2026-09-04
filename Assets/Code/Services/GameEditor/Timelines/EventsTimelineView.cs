@@ -604,6 +604,8 @@ namespace BH.Services.GameEditor.Timelines
         // Neither a keyframe nor a beat segment carries a menu of its own - see
         // BaseTimelineView.OpenContextMenu. Both are drag targets, and the segments additionally take
         // Trim and Blade, so a press competing for them competes with the gesture.
+        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
 

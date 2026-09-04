@@ -1,6 +1,7 @@
 ﻿using System;
 using BH.SDK.Rules;
 using BH.Services.Root.Services;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
 using BH.Shared.Utils;
 using UniRx;
@@ -14,6 +15,7 @@ namespace BH.Services.GameEditor.UI
     {
         private readonly Label _label;
         private readonly PlayerService _playerService;
+        private readonly PointerScrubService _scrub;
         private bool _isDragging;
 
         public int value
@@ -21,7 +23,7 @@ namespace BH.Services.GameEditor.UI
             get => Frame.Value;
             set => Frame.Value = FrameUtils.ClampFrame(value);
         }
-        
+
         public readonly ReactiveProperty<int> Frame = new(FrameRules.MinFrame);
 
         private readonly Subject<int> _frameEdited = new();
@@ -36,19 +38,29 @@ namespace BH.Services.GameEditor.UI
         /// playhead. Subscribe to this, not to Frame, to drive playback. </summary>
         public IObservable<int> FrameEdited => _frameEdited;
 
-        public FrameLabelField(Label label, PlayerService playerService)
+        public FrameLabelField(Label label, PlayerService playerService, PointerScrubService scrub, string title)
         {
             _label = label;
             _playerService = playerService;
+            _scrub = scrub;
+
             var dragger = new FieldMouseDragger<int>(this);
             dragger.SetDragZone(_label);
+
+            // The line above is the MOUSE half and is untouched; this is the finger half. A runtime
+            // panel sends no mouse events for touch (Unity's own manual says so), so the dragger
+            // above has never worked on a phone - PointerScrubService is what does.
+            _scrub.RegisterZone(_label, this, title, FieldInputKind.Integer);
         }
+
         public void Initialize()
         {
             _label.EnableInClassList(BaseField<int>.labelDraggerVariantUssClassName, true);
         }
+
         public void Dispose()
         {
+            _scrub.UnregisterZone(_label);
             _label.EnableInClassList(BaseField<int>.labelDraggerVariantUssClassName, false);
             _frameEdited.Dispose();
         }
@@ -60,10 +72,12 @@ namespace BH.Services.GameEditor.UI
             var num = value + (long)Math.Round(UIUtils.NiceDelta(delta, acceleration) * intDragSensitivity);
             SetFrameDragging(UIUtils.ClampToInt(num));
         }
+
         public void StartDragging()
         {
             _isDragging = true;
         }
+
         public void StopDragging()
         {
             _isDragging = false;
@@ -75,12 +89,14 @@ namespace BH.Services.GameEditor.UI
             if (_isDragging) return;
             Apply(frame);
         }
+
         private void SetFrameDragging(int frame)
         {
             if (!_isDragging) return;
             Apply(frame);
             _frameEdited.OnNext(value);
         }
+
         private void Apply(int frame)
         {
             value = frame;

@@ -100,7 +100,11 @@ These were each a genuine defect that the investigation surfaced. They are liste
 
 - **Swappy / frame pacing, Graphics Jobs.** Disabling them removed the *crash* but not the hang.
 - **`#if DEBUG` avatar re-apply** (`EditorAvatarService`). A release build behaved identically.
-- **Particle capacity.** 32768 → 512 changed nothing.
+- **Particle capacity.** 32768 → 512 changed nothing. **Ruled out AGAINST THE HANG, and only that**
+  — it did not stop the driver dying, because what killed it was the `alive` wiring above. It says
+  nothing about steady-state GPU cost, which nothing here was measuring, and on 2026-09-03 lowering
+  capacity is what **fixed** a saturated-GPU problem on the same subsystem (§5a). The bullet stands;
+  its scope is the point.
 - **Number of `Simulate` dispatches.** Collapsing a whole frame into one dispatch killed the device
   exactly the same as the real ~45.
 - **Manual stepping vs. Unity's own clock.** Lifting `pause` and letting the native update drive the
@@ -115,6 +119,40 @@ These were each a genuine defect that the investigation surfaced. They are liste
 
 One run on an intermediate rung came out clean where an identical rerun failed, so **single clean
 runs prove nothing here** — repeat 3-4 times before concluding.
+
+## 5a. 2026-09-03 — a different failure on the same subsystem
+
+Not a crash this time: the game runs, and a heavy weathergirl scene simply pins the GPU. Recorded
+here because it reuses section 5's list and one line of it was nearly read as a refutation.
+
+**Measured** (Snapdragon realtime capture, 63 477 samples): GPU utilization **99.96%**, `% Shaders
+Busy` **94.19%**, and the shader time splits **86.86% compute** against 5.88% fragment and 7.27%
+vertex. Bandwidth idle (`GPU % Bus Busy` 6.63%, `% Stalled on System Memory` 0.28%), overdraw ~2x,
+and the CPU side almost absent (`PostLateUpdate.VFXUpdate` 1.04 ms, simulation 3.72 ms) while the
+main thread sat 102 ms in `Gfx.WaitForPresentOnGfxThread`. So: neither fill, nor draw, nor CPU.
+
+**The author's observation is what located it**: the load is identical WHILE PAUSED. `Construct`
+sets `effect.pause = true`, so pause stops the update pass — but not the automatic bounds pass
+(`boundsMode: 2`) nor the sort (`needsOwnSort: 1`), both of which run per frame per instance over
+capacity. With `m_CullingFlags: 0` (`CullNone`, "always recompute bounds and simulate") nothing was
+ever skipped, visible or not. The graph editor had raised exactly that warning and it had been
+silenced — `m_UIIgnoredErrors` still carries `CullingFlagAlwaysSimulate`.
+
+**Changed**: `m_CullingFlags` 0 → 3 (`CullDefault`) and `capacity` 32 768 → 1024 in both graphs,
+`EffectRules.Core.ParticleCount_Max` 32 768 → 1024 to match. Corpus never came close to either
+ceiling (weathergirl's heaviest effect asks 500, volcano's 130, the default is 10).
+
+**Status: CONFIRMED on device — capacity is what fixed it.** The lag is gone. Credit it to
+`capacity`, which is the number the author verified; culling shipped in the same build and its own
+contribution was never separated out, so treat that one as still unmeasured rather than as proven
+alongside.
+
+**The lesson is about section 5, not about effects.** "Particle capacity — 32 768 → 512 changed
+nothing" was true, and it still is, and it very nearly stopped the change that worked. A hypothesis
+is only ever ruled out against the FAILURE IT WAS TESTED ON: capacity did not stop a driver being
+killed by the `alive` wiring, and that says nothing whatever about steady-state throughput. When a
+line in this section is about to veto a change, check what section 1 of the investigation that wrote
+it was actually describing.
 
 ## 6. Method that actually worked (rebuild it if this recurs)
 

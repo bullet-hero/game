@@ -36,57 +36,47 @@ namespace BH.GamePlayer.Jobs
     // bot's rasterizer, on the same tick and the same work, costs 22 ms managed and 0.6 ms compiled.
 
 #if BH_USE_BURST
-    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast, OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
+    [Unity.Burst.BurstCompile(Unity.Burst.FloatPrecision.Low, Unity.Burst.FloatMode.Fast,
+        OptimizeFor = Unity.Burst.OptimizeFor.Performance)]
 #endif
     public struct BuildInstancesJob : IJobParallelFor
     {
         [ReadOnly] public FrameData FrameData;
         [ReadOnly] public NativeReference<ThemeMatrix> FrameTheme;
-        
+
         [ReadOnly] public uint Seed;
         [ReadOnly] public NativeHashMap<ObjectId, ObjectId> Id2ParentId;
         [ReadOnly] public RectInstancesGroup RectInstancesGroup;
         [ReadOnly] public ShapeInstancesGroup ShapeInstances;
         [ReadOnly] public EffectInstancesGroup EffectInstances;
         [ReadOnly] public TextInstancesGroup TextInstances;
-        
+
         public NativeArray<ObjectType> FrameObjectTypes;
         public NativeArray<bool> LocalActiveMasks;
         public NativeArray<RectTransform2D> LocalTransforms;
-        
-        [NativeDisableParallelForRestriction]
-        public NativeArray<ShapeId> ColliderIds;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<int> MaterialIds;
-        [NativeDisableParallelForRestriction] public NativeArray<int> MeshIds;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<float4> ShapeUVs;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<float4x4> ShapeColorMatrices;
-        
-        [NativeDisableParallelForRestriction]
-        public NativeArray<EffectControlData> EffectData;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<FixedBitArray64> EffectUpdateMasks;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<EffectProperties> EffectProperties;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<bool> EffectRenders;
 
-        [NativeDisableParallelForRestriction]
-        public NativeArray<ObjectId> TextObjectIds;
-        [NativeDisableParallelForRestriction]
-        public NativeArray<TextFrameData> FrameTextData;
-        
-        [NativeDisableParallelForRestriction]
-        public NativeArray<int> ParentFrameIndexes;
-        
+        [NativeDisableParallelForRestriction] public NativeArray<ShapeId> ColliderIds;
+        [NativeDisableParallelForRestriction] public NativeArray<int> MaterialIds;
+        [NativeDisableParallelForRestriction] public NativeArray<int> MeshIds;
+        [NativeDisableParallelForRestriction] public NativeArray<float4> ShapeUVs;
+        [NativeDisableParallelForRestriction] public NativeArray<float4x4> ShapeColorMatrices;
+
+        [NativeDisableParallelForRestriction] public NativeArray<EffectControlData> EffectData;
+        [NativeDisableParallelForRestriction] public NativeArray<FixedBitArray64> EffectUpdateMasks;
+        [NativeDisableParallelForRestriction] public NativeArray<EffectProperties> EffectProperties;
+        [NativeDisableParallelForRestriction] public NativeArray<bool> EffectRenders;
+
+        [NativeDisableParallelForRestriction] public NativeArray<ObjectId> TextObjectIds;
+        [NativeDisableParallelForRestriction] public NativeArray<TextFrameData> FrameTextData;
+
+        [NativeDisableParallelForRestriction] public NativeArray<int> ParentFrameIndexes;
+
         [ReadOnly] public NativeArray<ObjectId> Ids;
         [ReadOnly] public NativeHashMap<ObjectId, int> Id2Index;
         [ReadOnly] public NativeArray<int> Index2ShapeIndex;
         [ReadOnly] public NativeArray<int> Index2EffectIndex;
         [ReadOnly] public NativeArray<int> Index2TextIndex;
-        
+
         public void Execute(int index)
         {
             // update parent
@@ -97,12 +87,13 @@ namespace BH.GamePlayer.Jobs
                 ParentFrameIndexes[index] = FrameIndex.Invalid;
                 return;
             }
+
             var pid = Id2ParentId[id];
-            
+
             // Object may can disappears and his children must be protected from that case. Best way - filter it 
             var parentIndex = Id2Index.TryGetValue(pid, out var pidIndex) ? pidIndex : FrameIndex.Invalid;
             ParentFrameIndexes[index] = parentIndex;
-            
+
             // core
             var instance = RectInstancesGroup.Instances[id];
             var objectType = RectInstancesGroup.ObjectTypes[id];
@@ -142,13 +133,13 @@ namespace BH.GamePlayer.Jobs
                 ref instance, ref pivotSlice, src, RandomTracks.Object_Pivot, defaults.pivot);
 
             var transform = new RectTransform2D(position, layer, rotation, size, scale, anchorMin, anchorMax, pivot);
-            
+
             FrameObjectTypes[index] = objectType;
             LocalTransforms[index] = transform;
             LocalActiveMasks[index] = visible;
-            
+
             ref var themeThemeRef = ref FrameTheme.GetUnsafeReadOnlyRef();
-            
+
             switch (objectType)
             {
                 case ObjectType.ShapeObject:
@@ -181,9 +172,10 @@ namespace BH.GamePlayer.Jobs
 
                     ShapeUVs[shapeIndex] = FrameMath.GetGlobalUV(FrameData.Frame,
                         FrameData.Time, ref instance, ref uvSlice, src, RandomTracks.Object_ShapeUV, defaultUV);
-                    
+
                     ShapeColorMatrices[shapeIndex] = FrameMath.GetGlobalColor4X4(FrameData.Frame,
-                        FrameData.Time, ref instance, ref clrSlice, src, RandomTracks.Object_ShapeColor, ref themeThemeRef, defaults.color4x4);
+                        FrameData.Time, ref instance, ref clrSlice, src, RandomTracks.Object_ShapeColor,
+                        ref themeThemeRef, defaults.color4x4);
                     break;
                 }
                 case ObjectType.EffectObject:
@@ -220,7 +212,7 @@ namespace BH.GamePlayer.Jobs
                     EffectProperties[effectIndex] = properties;
                     EffectRenders[effectIndex] = properties.Core_Render;
                     EffectUpdateMasks[effectIndex] = effectInstance.UpdateMask;
-                    
+
                     break;
                 }
                 case ObjectType.TextObject:
@@ -237,8 +229,9 @@ namespace BH.GamePlayer.Jobs
 
                     var color = FrameMath.GetGlobalColor4(FrameData.Frame, FrameData.Time, ref instance,
                         ref clrSlice, src, RandomTracks.Object_TextColor, ref themeThemeRef, defaults.color);
-                    var fontSize = FrameMath.GetGlobalFloat(FrameData.Frame, FrameData.Time, ref instance,
-                        ref fontSizeSlice, src, RandomTracks.Object_TextFontSize, TextRules.FontSize_Fallback);
+                    var fontSize = FrameMath.GetGlobalFontSize(FrameData.Frame, FrameData.Time, ref instance,
+                        ref fontSizeSlice, src, RandomTracks.Object_TextFontSize, TextRules.FontSize_Fallback,
+                        out var autoFontSize);
 
                     // An empty track resolves to the fallback, and both fallbacks mean "effect off"
                     // (fully written, nothing hidden) - which is what keeps every text authored
@@ -254,8 +247,11 @@ namespace BH.GamePlayer.Jobs
                     var frameData = new TextFrameData
                     {
                         Color = color,
-                        FontSize = fontSize,
                         FontResourceId = textInstance.FontResourceId,
+
+                        AutoSize = autoFontSize,
+                        FontSizeMin = fontSize.x,
+                        FontSizeMax = fontSize.y,
 
                         WordWrap = textInstance.WordWrap,
                         HorizontalAlignment = textInstance.HorizontalAlignment,
@@ -267,7 +263,7 @@ namespace BH.GamePlayer.Jobs
                         AppearingMode = (TextAppearingMode)appearingMode,
                         Random = src,
                     };
-                    
+
                     FrameTextData[textIndex] = frameData;
 
                     // Only the owner, never the string: the text is managed and lives in Core's

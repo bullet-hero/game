@@ -163,6 +163,28 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   group). `InspectorEffectColorView` swaps visible fields by `EffectColorType` dropdown, opens the
   shared modal `GradientEditorView` for gradient types, and is reused by `EffectEditorView`
   (`ViewsUnmanaged/Resources/`) in a "draft" mode via an extra `EffectData draft` param to `Bind`.
+  **Every field carries a `?` and a reset, and every group carries the same pair in its header**
+  (`Utils/InspectorRowActions`, shared with the audio inspector). Three things about it are decisions:
+  - **A reset goes through the group's OWN commit path**, never through `LevelEditor` directly - so
+    draft mode, the per-`EffectId` fan-out and the undo entry are whatever a typed edit already had.
+    The two bespoke operations are the exceptions and say so where they are: `StopLocalFrame` needs
+    `Level.Settings.Framerate` and `TextureResourceId` carries the UV, so neither has an `ApplyTo`
+    and each repeats its own two branches.
+  - **What a group reset costs in undo steps is ONE**, whichever half of the tab it is in. The four
+    polymorphic groups get it free (`OpLevelObjectEffectShape`/`Angle`/`Scale`/`Color` carry the
+    whole value), and `Config`/`Core`/`Forces` buy it with `Utils/GroupBuilder` over their per-field
+    operations. It puts the **type** back too, which is what makes it the group's reset rather than
+    "all of its fields" - and that discards the sub-object, a curve's keys and a random pair with it.
+  - **A reused slot's default and hint follow `_currentType`, decided in `UpdateLabels`** - Shape's
+    first row is a circle's radius, a cone's top radius or a torus' minor radius, and Scale's A row
+    is a size or a speed window. Label, hint key and default are written in that one place so they
+    cannot describe three different fields; `InspectorRowActions.AttachTo` hands the `?` back for
+    exactly this.
+  **The whole tab's markup exists TWICE** - `EditorScreen.uxml`'s `inspector-effect-tab` and
+  `LevelSettingsScreen.uxml`'s `effect-editor-view` - with identical element names, because
+  `EffectEditorView` hands the same seven classes its own root. Anything authored for one is
+  authored for both, the seven `effect-<group>-actions` rows included, and the window hint key is
+  deliberately the same string in both files: one group, one article.
 - **InspectorAudio/** — same shape as `InspectorEffect/`, for `AudioEffects` on a `LevelTrack`:
   `InspectorAudioView` (tab root, `inspector-audio-tab`) + `InspectorAudioEffectGroupView` (generic
   per-effect-type row) + `InspectorAudio/Groups/*` (11 files: Chorus/Compressor/Distortion/Echo/
@@ -174,6 +196,24 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   multiply at playback (see the SDK's `LevelTrack.Volume`). Plus one button that is not a field edit:
   `inspector-audio-span-fit` runs `OpLevelAudioTrackSpanFit` with the clip's length and nothing else,
   and is disabled without a resolvable clip or at `Speed == 0` (a frozen track has no length to fit).
+  **Every row here carries a `?` and a reset, and which of the two hint kinds it is decides where
+  its key is WRITTEN.** A field's is a `HintTooltipButton` built in C#, so its key is a whole
+  literal in the `FieldSpec` beside the field's own min/max/default - `LocalizationKeyAudit` scans
+  source for whole literals, and a key composed out of pieces is invisible to it. An effect's is a
+  `HintWindowButton` and is authored in `EditorScreen.uxml` instead, because a window resolves
+  `_header`/`_body` and never the bare key, and only the UXML scan knows to ask for the pair. **That
+  row is authored in the content and REPARENTED onto the Foldout itself**
+  (`MoveActionsIntoHeader` + `EditorStyle.uss`' `.foldout-actions`), which is the only way to get it
+  into the header: a uxml child of `<ui:Foldout>` lands in the CONTENT, and a button placed inside
+  the header `Toggle` is fired by that Toggle and would fold the effect instead of opening the hint
+  (`HintTooltipButton`'s own header states the rule). Laid over the right end of the 54px header
+  band it costs no row, so the fields below keep their full width - and being a sibling of the
+  content, both buttons stay reachable while the effect is collapsed. A field's reset writes
+  `AudioRules.<Effect>.<Field>_Default`; the effect's writes `new TValue()`, which necessarily
+  switches the effect OFF, since `MixLevel_Default` IS `MixLevel_Disabled`.
+  `Tests/InspectorAudioSpecsTests` is what keeps each declared default equal to what the SDK
+  constructor builds - the arrays are `public static` for exactly that, the views themselves being
+  out of EditMode's reach.
 - **Inspector/** — right-panel "Object" tab: `InspectorView` routes to one/more
   `BaseInspectorObjectView<TObject>` leaves by `ObjectType` (every object type binds
   `InspectorRectView` as its base fields; Shape/Effect/Text/**Prefab** objects additionally bind
@@ -292,6 +332,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   `AlignmentPresetsView` shows — it lives here rather than beside that view because only this
   assembly can reach `ShapePreviewCanvas`, and drawing the real shape is what removed the last
   reference to the deleted preset atlas),
+  **`InspectorRowActions`** (the `?`+reset pair every inspector field row ends with, and the
+  `MoveActionsIntoHeader` trick a group's own pair needs - a uxml child of a `<ui:Foldout>` lands in
+  its CONTENT, and a button inside the header `Toggle` is fired by that Toggle, so the row is
+  authored in the content and reparented onto the Foldout, where `Style.uss`' `.foldout-actions`
+  lays it over the right end of the 54px header band. Three entry points because the two inspectors
+  build rows in opposite ways - `Wrap` makes a row, `AttachTo` extends one that exists, `WrapField`
+  wraps one already placed by markup, moving the `inspector-fields` gutter onto the new row so the
+  panel keeps one gutter rather than two),
   `EditorExtensions` (`LevelEditor.Execute/Undo/Redo` overloads taking `GameData` directly, and the
   entry point that pins `TargetScope`/`TargetCounter` on an operation before its first `Execute` —
   see `GameEditor`'s CLAUDE.md "Prefab Mode / `TargetScope`" section), `KeyOperationTypes` (`KeyTrack`
@@ -552,11 +600,17 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   reaches is `EditorInputRoles.ResolveDeleteTargets`' answer (keyframes outrank the objects owning
   them); this service only executes it, one `TryDeleteXxx` per returned flag.
 - `ClipboardService` — Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
-  **Routed by the ACTIVE TIMELINE, not by a Delete-style priority chain**, and that is the whole
-  design: Delete acts on "whatever is selected", which has one obvious most-specific answer, while a
-  paste has to land *somewhere* and the only honest answer is the timeline the author is looking at.
-  Five tabs, five independent buffers — copying clips can never be pasted over keyframes, because
-  the two never resolve to the same domain (the routing itself is
+  **A PASTE is routed by the ACTIVE TIMELINE, a COPY by the SELECTION**, and the asymmetry is the
+  design rather than an oversight: a paste has to land *somewhere* and the only honest answer is the
+  timeline the author is looking at, while a copy has a source, so it takes a Delete-style
+  most-specific answer (`EditorInputRoles.ResolveCopyDomain` — the active tab wins whenever it has
+  something of its own, and the chain answers only when it does not; Prefab Mode takes level objects
+  out of that chain entirely, since `SelectionService` is a no-op there and whatever it still holds
+  is the selection from before the template was opened). Reading the tab for BOTH is what made
+  `Ctrl+C` on an object selected while the Local tab was open copy nothing at all. `Ctrl+D` resolves
+  the same way, since its source is the selection too.
+  Five tabs, five independent buffers — copied clips can never be pasted over keyframes, because a
+  paste never leaves its own domain (the paste routing itself is
   `EditorInputRoles.ResolveClipboardDomain`; `Utils/ClipboardDomainPolicy` keeps everything about
   what a buffer HOLDS, and is extracted for the same reason the table is: `KeybindingsService`
   resolves its `InputAction`s at field-init, so the service itself is out of reach in EditMode). All five buffers live in ONE
@@ -1225,7 +1279,7 @@ adding any gesture to this screen.
 - `Utils/EditorInputRoles` — the table. Three regions: **Pointer** (`ResolveViewportRoles`,
   `ResolveSecondaryPress`, `ResolveHold`, `ResolveSelectionClick`, plus the button constants and
   `AvatarSteeringButton`), **Keyboard** (`EditorClaimedKeys`, `ResolveShortcut`) and **Action
-  priority** (`ResolveDeleteTargets`, `ResolveClipboardDomain`). Nothing in its signatures is a
+  priority** (`ResolveDeleteTargets`, `ResolveClipboardDomain`, `ResolveCopyDomain`). Nothing in its signatures is a
   `VisualElement` or an `InputAction`: the live sensors stay where they are (`UIFocusUtils` reads the
   focused element, `EditorAvatarService` knows whether the avatar exists) and hand their answer over
   as a `bool`, which is the only reason any of it is testable in EditMode.

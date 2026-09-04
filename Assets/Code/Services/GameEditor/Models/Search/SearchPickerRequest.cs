@@ -32,21 +32,43 @@ namespace BH.Services.GameEditor.Models.Search
 
         public readonly Action<SearchPayload> OnPicked;
 
+        // A picker that can also MAKE one. It is a delegate rather than a fixed option carrying a
+        // sentinel payload, because a fixed option is an ANSWER to the picker's question and this is
+        // not one - and because SearchFixedOption's own header refuses to hold a callback, for the
+        // reason that survives here: OnCreate creates and returns a payload, it does not pick. The
+        // picking is still the picker's, through the same single Pick that hides first and invokes
+        // the caller once. Offered by the CALLER, like every other option, since only the caller
+        // knows whether the field it is filling may mint a new resource.
+
+        /// <summary>Creates a new value and returns it to be picked. Null offers no such button.</summary>
+        public readonly Func<SearchPayload> OnCreate;
+
+        /// <summary>Label of the create button. Required whenever <see cref="OnCreate"/> is set.</summary>
+        public readonly string CreateLabelKey;
+
         public SearchPickerRequest(SearchQuery query, SearchPayload current,
             Action<SearchPayload> onPicked, string titleKey = null,
-            IReadOnlyList<SearchFixedOption> extraOptions = null)
+            IReadOnlyList<SearchFixedOption> extraOptions = null,
+            Func<SearchPayload> onCreate = null, string createLabelKey = null)
         {
             Query = query;
             Current = current;
             OnPicked = onPicked;
             TitleKey = titleKey;
             ExtraOptions = extraOptions;
+            OnCreate = onCreate;
+            CreateLabelKey = createLabelKey;
         }
+
+        /// <summary>Whether this opening offers a "create a new one" button.</summary>
+        public bool CanCreate => OnCreate != null && !string.IsNullOrEmpty(CreateLabelKey);
 
         /// <summary> The common case - one locked domain, a current value, a callback. </summary>
         public static SearchPickerRequest For(SearchDomain domain, SearchPayload current,
             Action<SearchPayload> onPicked, string titleKey = null,
-            IReadOnlyList<SearchFixedOption> extraOptions = null)
-            => new(SearchQuery.Locked(domain), current, onPicked, titleKey, extraOptions);
+            IReadOnlyList<SearchFixedOption> extraOptions = null,
+            Func<SearchPayload> onCreate = null, string createLabelKey = null)
+            => new(SearchQuery.Locked(domain), current, onPicked, titleKey, extraOptions,
+                onCreate, createLabelKey);
     }
 }

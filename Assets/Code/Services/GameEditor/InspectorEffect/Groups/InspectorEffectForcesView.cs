@@ -5,10 +5,14 @@ using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.GameEditor;
 using BH.SDK.Models.Data;
+using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
+using BH.Shared.Extensions;
 using System.Collections.Generic;
 using System;
 using UniRx;
@@ -33,6 +37,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
         private readonly Foldout _foldout;
         private readonly List<IDisposable> _disposables = new(16);
+        private readonly List<Action<GroupBuilder>> _resetAppliers = new();
 
         private readonly FloatValueView _startGravityMin;
         private readonly FloatValueView _startGravityMax;
@@ -66,41 +71,117 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             _foldout = root.Q<Foldout>("effect-forces-foldout");
 
-            _startGravityMin = CreateFloat(root, "effect-forces-start-gravity-min", settings, typeof(OpLevelObjectEffectStartGravityMin));
-            _startGravityMax = CreateFloat(root, "effect-forces-start-gravity-max", settings, typeof(OpLevelObjectEffectStartGravityMax));
-            _startVelocityMin = CreateVector2(root, "effect-forces-start-velocity-min", settings, typeof(OpLevelObjectEffectStartVelocityMin));
-            _startVelocityMax = CreateVector2(root, "effect-forces-start-velocity-max", settings, typeof(OpLevelObjectEffectStartVelocityMax));
-            _startAngularVelocityMin = CreateFloat(root, "effect-forces-start-angular-velocity-min", settings, typeof(OpLevelObjectEffectStartAngularVelocityMin));
-            _startAngularVelocityMax = CreateFloat(root, "effect-forces-start-angular-velocity-max", settings, typeof(OpLevelObjectEffectStartAngularVelocityMax));
-            _linearVelocity = CreateVector2(root, "effect-forces-linear-velocity", settings, typeof(OpLevelObjectEffectLinearVelocity));
-            _linearForce = CreateVector2(root, "effect-forces-linear-force", settings, typeof(OpLevelObjectEffectLinearForce));
-            _orbitalVelocity = CreateVector3(root, "effect-forces-orbital-velocity", settings, typeof(OpLevelObjectEffectOrbitalVelocity));
-            _orbitalCenterOffset = CreateVector3(root, "effect-forces-orbital-center-offset", settings, typeof(OpLevelObjectEffectOrbitalCenterOffset));
-            _velocitySpeed = CreateFloat(root, "effect-forces-velocity-speed", settings, typeof(OpLevelObjectEffectVelocitySpeed));
+            _startGravityMin = CreateFloat(root, "effect-forces-start-gravity-min", settings, typeof(OpLevelObjectEffectStartGravityMin),
+                "hint_editor_inspector-effect_forces-start-gravity-min", () => new FloatValue(EffectRules.Forces.StartGravityMin_Default));
+            _startGravityMax = CreateFloat(root, "effect-forces-start-gravity-max", settings, typeof(OpLevelObjectEffectStartGravityMax),
+                "hint_editor_inspector-effect_forces-start-gravity-max", () => new FloatValue(EffectRules.Forces.StartGravityMax_Default));
+            _startVelocityMin = CreateVector2(root, "effect-forces-start-velocity-min", settings, typeof(OpLevelObjectEffectStartVelocityMin),
+                "hint_editor_inspector-effect_forces-start-velocity-min",
+                () => new Vector2Value(EffectRules.Forces.StartVelocityMin_X_Default, EffectRules.Forces.StartVelocityMin_Y_Default));
+            _startVelocityMax = CreateVector2(root, "effect-forces-start-velocity-max", settings, typeof(OpLevelObjectEffectStartVelocityMax),
+                "hint_editor_inspector-effect_forces-start-velocity-max",
+                () => new Vector2Value(EffectRules.Forces.StartVelocityMax_X_Default, EffectRules.Forces.StartVelocityMax_Y_Default));
+            _startAngularVelocityMin = CreateFloat(root, "effect-forces-start-angular-velocity-min", settings, typeof(OpLevelObjectEffectStartAngularVelocityMin),
+                "hint_editor_inspector-effect_forces-start-angular-velocity-min", () => new FloatValue(EffectRules.Forces.StartAngularVelocityMin_Default));
+            _startAngularVelocityMax = CreateFloat(root, "effect-forces-start-angular-velocity-max", settings, typeof(OpLevelObjectEffectStartAngularVelocityMax),
+                "hint_editor_inspector-effect_forces-start-angular-velocity-max", () => new FloatValue(EffectRules.Forces.StartAngularVelocityMax_Default));
+            _linearVelocity = CreateVector2(root, "effect-forces-linear-velocity", settings, typeof(OpLevelObjectEffectLinearVelocity),
+                "hint_editor_inspector-effect_forces-linear-velocity",
+                () => new Vector2Value(EffectRules.Forces.LinearVelocity_X_Default, EffectRules.Forces.LinearVelocity_Y_Default));
+            _linearForce = CreateVector2(root, "effect-forces-linear-force", settings, typeof(OpLevelObjectEffectLinearForce),
+                "hint_editor_inspector-effect_forces-linear-force",
+                () => new Vector2Value(EffectRules.Forces.LinearForce_X_Default, EffectRules.Forces.LinearForce_Y_Default));
+            _orbitalVelocity = CreateVector3(root, "effect-forces-orbital-velocity", settings, typeof(OpLevelObjectEffectOrbitalVelocity),
+                "hint_editor_inspector-effect_forces-orbital-velocity",
+                () => new Vector3Value(EffectRules.Forces.OrbitalVelocity_X_Default, EffectRules.Forces.OrbitalVelocity_Y_Default, EffectRules.Forces.OrbitalVelocity_Z_Default));
+            _orbitalCenterOffset = CreateVector3(root, "effect-forces-orbital-center-offset", settings, typeof(OpLevelObjectEffectOrbitalCenterOffset),
+                "hint_editor_inspector-effect_forces-orbital-center-offset",
+                () => new Vector3Value(EffectRules.Forces.OrbitalCenterOffset_X_Default, EffectRules.Forces.OrbitalCenterOffset_Y_Default, EffectRules.Forces.OrbitalCenterOffset_Z_Default));
+            _velocitySpeed = CreateFloat(root, "effect-forces-velocity-speed", settings, typeof(OpLevelObjectEffectVelocitySpeed),
+                "hint_editor_inspector-effect_forces-velocity-speed", () => new FloatValue(EffectRules.Forces.VelocitySpeed_Default));
+
+            // The group's `?` is authored in BOTH screens' markup and needs no wiring - a
+            // HintWindowButton raises its own bubbling event. Only the reset beside it is resolved,
+            // and tolerantly: a screen that forgot the row leaves the group working without it.
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, "effect-forces-actions");
+            var groupReset = actions?.Q<Button>("effect-forces-reset");
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
 
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private FloatValueView CreateFloat(VisualElement root, string containerName, EditorSettings settings, Type operationType)
+        // Every field is declared once, with its operation, its hint and its default beside each
+        // other - the same shape the audio inspector's FieldSpec has, spelled as arguments because
+        // here the three value kinds are three different generic types.
+        //
+        // The default arrives as a FACTORY rather than as a value: these are polymorphic Values and
+        // the model keeps whichever instance it is handed, so one shared object would put the same
+        // reference into every preset the reset reaches.
+        //
+        // The hint key is a whole literal at the call site and never composed out of containerName,
+        // even though it would be one line: LocalizationKeyAudit scans source for whole literals, so
+        // a composed key can go missing from the string table with nothing failing.
+
+        private FloatValueView CreateFloat(VisualElement root, string containerName, EditorSettings settings,
+            Type operationType, string hintKey, Func<IFloat> defaultValue)
         {
             var view = new FloatValueView(settings.Templates.FloatValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _text, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
             root.Q<VisualElement>(containerName).Add(view);
             _disposables.Add(view.ValueChanged.Subscribe(value => Execute(operationType, value)));
+            InspectorRowActions.WrapField(view, hintKey, () => ResetField(operationType, defaultValue()), _disposables);
+            _resetAppliers.Add(group => Apply(group, operationType, defaultValue()));
             return view;
         }
-        private Vector2ValueView CreateVector2(VisualElement root, string containerName, EditorSettings settings, Type operationType)
+        private Vector2ValueView CreateVector2(VisualElement root, string containerName, EditorSettings settings,
+            Type operationType, string hintKey, Func<IVector2> defaultValue)
         {
             var view = new Vector2ValueView(settings.Templates.Vector2ValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _text, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
             root.Q<VisualElement>(containerName).Add(view);
             _disposables.Add(view.ValueChanged.Subscribe(value => Execute(operationType, value)));
+            InspectorRowActions.WrapField(view, hintKey, () => ResetField(operationType, defaultValue()), _disposables);
+            _resetAppliers.Add(group => Apply(group, operationType, defaultValue()));
             return view;
         }
-        private Vector3ValueView CreateVector3(VisualElement root, string containerName, EditorSettings settings, Type operationType)
+        private Vector3ValueView CreateVector3(VisualElement root, string containerName, EditorSettings settings,
+            Type operationType, string hintKey, Func<IVector3> defaultValue)
         {
             var view = new Vector3ValueView(settings.Templates.Vector3ValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _text, ValueRange.Unbounded, "Effect.Forces") { style = { flexGrow = 1 } };
             root.Q<VisualElement>(containerName).Add(view);
             _disposables.Add(view.ValueChanged.Subscribe(value => Execute(operationType, value)));
+            InspectorRowActions.WrapField(view, hintKey, () => ResetField(operationType, defaultValue()), _disposables);
+            _resetAppliers.Add(group => Apply(group, operationType, defaultValue()));
             return view;
+        }
+
+        private void ResetField<TValue>(Type operationType, TValue value)
+        {
+            if (!IsBind) return;
+            Execute(operationType, value);
+            Refresh();
+        }
+
+        // Eleven fields as ONE undo step. A group reset is one decision, and eleven steps would make
+        // undoing it eleven presses the author was never told about. The appliers were collected as
+        // the rows were built, so this cannot fall out of step with what the panel shows.
+        private void ResetGroup()
+        {
+            if (!IsBind) return;
+
+            if (_draft != null)
+            {
+                for (var i = 0; i < _resetAppliers.Count; i++) _resetAppliers[i](null);
+                Refresh();
+                return;
+            }
+
+            using (var group = _editor.BeginGroup(_operationPool, _gameData))
+            {
+                for (var i = 0; i < _resetAppliers.Count; i++) _resetAppliers[i](group);
+                group.Commit();
+            }
+
+            Refresh();
         }
 
         // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
@@ -123,12 +204,30 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 return;
             }
 
-            // Rented by Type, not by generic parameter: OperationPool keys its pools on the CONCRETE
-            // type, and LevelEditorOperation itself has none - asking for one would throw at runtime.
             using var group = _editor.BeginGroup(_operationPool, _gameData);
+            Apply(group, operationType, value);
+            group.Commit();
+        }
+
+        // The one write, factored out so a single-field edit and a whole-group reset put the SAME
+        // operations into the buffer - the only difference being which builder they land in. A null
+        // builder means draft mode, where nothing is executed at all.
+        //
+        // Rented by Type, not by generic parameter: OperationPool keys its pools on the CONCRETE
+        // type, and LevelEditorOperation itself has none - asking for one would throw at runtime.
+        private void Apply<TValue>(GroupBuilder group, Type operationType, TValue value)
+        {
+            if (group == null)
+            {
+                var operation = (EditEffectResourceOperation<TValue>)_operationPool.Get(operationType);
+                operation.Init(_effectId, value);
+                operation.ApplyTo(_draft);
+                _operationPool.Release(operation);
+                return;
+            }
+
             for (var i = 0; i < _effectIds.Count; i++)
                 ((EditEffectResourceOperation<TValue>)group.Add(operationType)).Init(_effectIds[i], value);
-            group.Commit();
         }
 
         private bool TryGetEffectData(out EffectData effectData)

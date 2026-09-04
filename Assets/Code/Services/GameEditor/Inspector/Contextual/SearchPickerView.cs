@@ -54,6 +54,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly ScrollView _grid;
         private readonly ListView _list;
         private readonly Label _empty;
+        private readonly Button _create;
         private readonly Button _cancel;
         private readonly Button _close;
 
@@ -85,6 +86,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _grid = Root.Q<ScrollView>("search-picker-grid");
             _list = Root.Q<ListView>("search-picker-list");
             _empty = Root.Q<Label>("search-picker-empty");
+            _create = Root.Q<Button>("search-picker-create");
             _cancel = Root.Q<Button>("cancel");
             _close = Root.Q<Button>("close");
 
@@ -124,6 +126,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             base.InitializeImpl();
             _search.SubscribeCallbackValue(OnSearchChanged).AddTo(_disposables);
+            _create.SubscribeCallback<ClickEvent>(_ => CreateAndPick()).AddTo(_disposables);
             _cancel.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(_ => Hide()).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
@@ -166,6 +169,11 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _title.text = _text.Get(request.TitleKey ?? provider.PickerTitleKey);
             _chip.text = _text.Get(provider.PickerTitleKey);
             _search.SetValueWithoutNotify(string.Empty);
+
+            // Per opening, like every other part of this modal: the shape field and the collider
+            // field open the same picker one after the other, and only one of them may mint.
+            _create.style.display = request.CanCreate ? DisplayStyle.Flex : DisplayStyle.None;
+            if (request.CanCreate) _create.text = _text.Get(request.CreateLabelKey);
 
             ConfigureFilters(domain);
 
@@ -415,6 +423,19 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             var callback = _request.OnPicked;
             Hide();
             callback?.Invoke(payload);
+        }
+
+        // Creating is the CALLER's - only it knows which service mints the thing and under what
+        // name - and picking stays this view's, so the new value leaves through the same Pick every
+        // other choice does. That is what keeps the ordering Pick documents: hide first, then invoke
+        // once, even though the callback here commits on top of an operation that has just run.
+        //
+        // The index the results came from is already stale by then and deliberately not refreshed:
+        // the modal is closing, and the newly created id is the one thing the author was after.
+        private void CreateAndPick()
+        {
+            if (!_open || !_request.CanCreate) return;
+            Pick(_request.OnCreate());
         }
     }
 }

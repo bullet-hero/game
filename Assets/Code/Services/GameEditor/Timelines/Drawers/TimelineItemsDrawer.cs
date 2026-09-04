@@ -667,6 +667,30 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _view.MarkDirty(); // snaps the cosmetic live-preview translate back to the authoritative grid position
         }
 
+        // A second finger turns whatever this gesture was into a pinch-zoom, and a pinch commits
+        // nothing - not a move, not a trim, not a cut, not even a reselection. Called by the owning
+        // view the moment the second pointer lands (BaseTimelineView.TrackPinchDown), which is
+        // usually BEFORE the drag has crossed its threshold: that is exactly the state that used to
+        // end as a click, because "did not move" is what a click is.
+
+        /// <summary> Abandons the gesture in progress without committing anything. </summary>
+        public void CancelGesture()
+        {
+            if (_dragPointerId == -1) return;
+
+            if (_active.TryGetValue(_dragItemId, out var element))
+            {
+                if (element.Container.HasPointerCapture(_dragPointerId))
+                    element.Container.ReleasePointer(_dragPointerId);
+                ClearGesturePreview(element);
+            }
+
+            _dragPointerId = -1;
+            _dragging = false;
+            EndGesture();
+            _view.MarkDirty(); // snaps every live preview translate back to the authoritative grid
+        }
+
         private void EndGesture()
         {
             _dragEdge = TimelineItemEdge.None;

@@ -339,8 +339,13 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   created by adding a spec and there is no second list to keep in step. Unity hardcodes the output
   folder (`Assets/Settings/Build Profiles/`) inside `CreateBuildProfile` and keys each profile's
   remembered build output path on its asset path, so the profiles stay there and are never moved.
-  Re-running rewrites **only** the defines and the Development Build flag — a profile's own
-  compression, architecture or keystore survives. Two traps are paid for in code and pinned by
+  Re-running rewrites **only** the closed list of fields the generator owns — the defines, the
+  Development Build flag, Autoconnect Profiler, Android's Profileable Shell and Debug Symbol level,
+  and macOS' architecture — so a profile's own compression, output path or keystore survives. The
+  symbol level is a SIZE decision rather than a debugging one: Unity packs `il2cpp.usym` into the
+  APK as `lib/<abi>/libil2cpp.usym.so`, measured at 25.7 MB of a 124.9 MB release build, for a file
+  only Unity Cloud Diagnostics reads — and that service is off here. Release therefore ships none
+  and Debug keeps them. Two traps are paid for in code and pinned by
   `Services.Shared.Tests`' `BuildProfileAuditTests`: the public `scriptingDefines` setter does
   **not** set `m_HasScriptingDefines` (left at 0 the whole list is ignored, and the build compiles
   with no `BH_BUILD_*` at all), and Development Build has no public API — it is

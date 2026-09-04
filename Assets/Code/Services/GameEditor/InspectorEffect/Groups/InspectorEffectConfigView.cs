@@ -71,6 +71,19 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _hasStopFrame.SubscribeCallbackValue(OnHasStopFrameChanged).AddTo(_disposables);
             _stopFrame.SubscribeCallbackValue(_stopFrameRunner.CallAsync).AddTo(_disposables);
 
+            // The group's `?` is authored in BOTH screens' markup and needs no wiring - a
+            // HintWindowButton raises its own bubbling event. Only the reset beside it is resolved,
+            // and tolerantly: a screen that forgot the row leaves the group working without it.
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, "effect-config-actions");
+            var groupReset = actions?.Q<Button>("effect-config-reset");
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
+
+            InspectorRowActions.WrapField(_hasStopFrame,
+                "hint_editor_inspector-effect_config-has-stop-frame", ResetHasStopFrame, _disposables);
+            InspectorRowActions.WrapField(_stopFrame,
+                "hint_editor_inspector-effect_config-stop-frame", ResetStopFrame, _disposables);
+
             _foldout.style.display = DisplayStyle.None;
         }
 
@@ -154,6 +167,79 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             operation.Init(_effectId, value);
             _editor.Execute(operation, _gameData);
             return UniTask.CompletedTask;
+        }
+
+        /// <summary> Puts the stop-frame switch back to what the SDK ships. </summary>
+        private void ResetHasStopFrame()
+        {
+            if (!IsBind) return;
+            ExecuteOrApply<OpLevelObjectEffectHasStopLocalFrame>(
+                (operation, effectId) => operation.Init(effectId, EffectRules.HasStopLocalFrame_Default));
+            Refresh();
+        }
+
+        // Not routed through ExecuteOrApply, and it cannot be: OpLevelObjectEffectStopLocalFrame is
+        // the bespoke one (it needs Level.Settings.Framerate to convert frame->time) and carries no
+        // ApplyTo, so draft mode writes the field itself - exactly what OnStopFrameChanged already
+        // does for a typed edit.
+
+        /// <summary> Puts the stop frame back to what the SDK ships. </summary>
+        private void ResetStopFrame()
+        {
+            if (!IsBind || !TryGetEffectData(out var effectData)) return;
+
+            if (_draft != null) effectData.StopLocalFrame = EffectRules.StopLocalFrame_Default;
+            else ExecuteStopFrame(null, EffectRules.StopLocalFrame_Default);
+            Refresh();
+        }
+
+        // Both fields as ONE undo step. A group reset is one decision, and two steps would make
+        // undoing it a thing the author has to do twice without being told so.
+
+        /// <summary> Puts the whole group back to what the SDK ships. </summary>
+        private void ResetGroup()
+        {
+            if (!IsBind || !TryGetEffectData(out var effectData)) return;
+
+            if (_draft != null)
+            {
+                var operation = _operationPool.Get<OpLevelObjectEffectHasStopLocalFrame>();
+                operation.Init(_effectId, EffectRules.HasStopLocalFrame_Default);
+                operation.ApplyTo(_draft);
+                _operationPool.Release(operation);
+                effectData.StopLocalFrame = EffectRules.StopLocalFrame_Default;
+                Refresh();
+                return;
+            }
+
+            using (var group = _editor.BeginGroup(_operationPool, _gameData))
+            {
+                for (var i = 0; i < _effectIds.Count; i++)
+                    group.Add<OpLevelObjectEffectHasStopLocalFrame>()
+                        .Init(_effectIds[i], EffectRules.HasStopLocalFrame_Default);
+                ExecuteStopFrame(group, EffectRules.StopLocalFrame_Default);
+                group.Commit();
+            }
+
+            Refresh();
+        }
+
+        // One place that knows how the bespoke stop-frame operation is run, so the field reset and
+        // the group reset cannot disagree about it. A null builder means "on its own".
+        private void ExecuteStopFrame(GroupBuilder group, int value)
+        {
+            for (var i = 0; i < _effectIds.Count; i++)
+            {
+                if (group != null)
+                {
+                    group.Add<OpLevelObjectEffectStopLocalFrame>().Init(_effectIds[i], value);
+                    continue;
+                }
+
+                var operation = _operationPool.Get<OpLevelObjectEffectStopLocalFrame>();
+                operation.Init(_effectIds[i], value);
+                _editor.Execute(operation, _gameData);
+            }
         }
 
         // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not

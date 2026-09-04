@@ -18,7 +18,7 @@ namespace BH.Core.Tests
     public class ShapePresetLibraryAssetTests
     {
         private const string AssetPath =
-            "Assets/Settings/PresetsShapes/ShapePresetLibraryScriptable.asset";
+            "Assets/Settings/Root/ShapePresetLibraryScriptable.asset";
 
         private ShapePresetLibraryScriptable _library;
 

@@ -153,8 +153,8 @@ namespace BH.Services.Shared.Avatars
         public void Add(AvatarInitData initData, LevelStateBuilder stateBuilder, TimeData timeData, ref LevelState levelState)
         {
             var textInstance = new TextInstance(FontResourceId.Default);
-            var textFontSize = new FloatKeyState(50f);
-            var eyesTextFontSize = new FloatKeyState(20f);
+            var textFontSize = new FontSizeKeyState(50f);
+            var eyesTextFontSize = new FontSizeKeyState(20f);
             
             stateBuilder.AddInframe(ObjectId, ObjectId.Null, true,
                 initData.objectTransform, ref levelState);

@@ -57,10 +57,6 @@ namespace BH.GamePlayer.Providers
         /// one frame before Simulate starts compressing every segment of it. </summary>
         private int _frameStepBudget;
 
-        private int _lastRequestedSteps;
-        private int _peakRequestedSteps;
-        private int _activeSteppedCount;
-
         public EffectsProvider(GraphicsSettings graphicsSettings, GameResources gameResources,
             TextureRegistry textureRegistry, ShapeMeshRegistry shapeMeshRegistry,
             FrameCapacities capacities)
@@ -97,10 +93,6 @@ namespace BH.GamePlayer.Providers
         /// <summary> Matches the VFX pool to the frame state's current effect capacity. This is the
         /// most expensive pool to grow (one real VFX GameObject per slot), which is exactly why the
         /// effect capacity is tracked separately from the instance one. </summary>
-        /// <summary> Last frame's simulation demand against the budget - see EffectStepStats. </summary>
-        public EffectStepStats StepStats =>
-            new(_lastRequestedSteps, _frameStepBudget, _peakRequestedSteps, _activeSteppedCount);
-
         public void EnsureCapacity(FrameCapacities capacities)
         {
             var maxCount = capacities.Effects;
@@ -221,21 +213,7 @@ namespace BH.GamePlayer.Providers
         // Force every currently-active VFX instance disabled/reset immediately - see
         // LevelPlayer.ClearFrame. The next Apply() re-enables/reconfigures whatever the current
         // frame actually needs, same as a normal count decrease.
-        public void Clear()
-        {
-            SetEffectsActive(0);
-            ResetStepStats();
-        }
-
-        /// <summary> Forgets the measured demand. The peak answers "did the budget ever bind in THIS
-        /// level", so it must not carry across one - a heavy level would otherwise leave its number
-        /// standing over every lighter one after it. </summary>
-        public void ResetStepStats()
-        {
-            _lastRequestedSteps = 0;
-            _peakRequestedSteps = 0;
-            _activeSteppedCount = 0;
-        }
+        public void Clear() => SetEffectsActive(0);
 
         // Steps
 
@@ -395,19 +373,11 @@ namespace BH.GamePlayer.Providers
         private void Simulate()
         {
             var totalSteps = 0;
-            var active = 0;
             for (var effectIndex = 0; effectIndex < _currentCount; effectIndex++)
             {
                 if (!_enabled[effectIndex]) continue; // a hidden slot simulates nothing
                 totalSteps += _commandBuffers[effectIndex].TotalSteps;
-                active++;
             }
-
-            // Recorded rather than derived later: the sum is already here, and after Playback the
-            // per-buffer step counts have been consumed. See EffectStepStats for why Peak is kept.
-            _lastRequestedSteps = totalSteps;
-            _activeSteppedCount = active;
-            if (totalSteps > _peakRequestedSteps) _peakRequestedSteps = totalSteps;
 
             var compression = EffectCommandBuffer.GetCompression(totalSteps, _frameStepBudget);
 

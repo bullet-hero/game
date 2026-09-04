@@ -442,6 +442,13 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
             builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
+            // The phone's text and number input, app-wide for HintRouter's reason: one
+            // registration on the panel root reaches every field on every screen, the ones
+            // declared in .uxml and the ones built at runtime alike. On desktop it does
+            // nothing - it ignores the mouse pointer, so FieldMouseDragger keeps every drag.
+            builder.RegisterViewUnmanaged<FieldInputWindowView>(root, "field-input-view");
+            builder.Register<PointerScrubService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
             builder.Register<RootViewsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         }
     }

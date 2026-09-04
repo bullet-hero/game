@@ -181,6 +181,36 @@ namespace BH.Services.Shared.Tests
             }
         }
 
+        // The one drift here costs 25.7 MB of a 124.9 MB download, and it is invisible from every
+        // side: the profile builds, the APK installs, and the symbols it ships are read by a service
+        // this project has switched off. Android only, since no other platform's settings object
+        // carries the field.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void OnlyAndroidDebugProfiles_ShipDebugSymbols()
+        {
+            foreach (var spec in _specs)
+            {
+                if (spec.Platform != GamePlatform.Android) continue;
+
+                foreach (var variant in Variants(spec))
+                {
+                    var profile = Load(spec, variant);
+                    if (profile == null) continue;
+
+                    var level = new SerializedObject(profile)
+                        .FindProperty("m_PlatformBuildProfile.m_DebugSymbolLevel");
+                    Assert.That(level, Is.Not.Null, $"'{Name(spec, variant)}' has no m_DebugSymbolLevel.");
+                    Assert.That(level.intValue,
+                        Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolLevel(variant)),
+                        $"'{Name(spec, variant)}' has the wrong Debug Symbol level - a Release profile " +
+                        "packs il2cpp.usym into the APK.");
+                }
+            }
+        }
+
         // Mac is a shipping target and 6.6 deprecated Intel macOS, so a Universal profile is a
         // binary half of which is already scheduled for removal. It fails invisibly: the profile
         // builds, runs and reports nothing - the only symptom is a doubled download.

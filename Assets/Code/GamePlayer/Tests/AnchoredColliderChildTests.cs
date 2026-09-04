@@ -27,7 +27,7 @@ namespace BH.GamePlayer.Tests
     public class AnchoredColliderChildTests
     {
         private const string AssetPath =
-            "Assets/Settings/PresetsShapes/ShapePresetLibraryScriptable.asset";
+            "Assets/Settings/Root/ShapePresetLibraryScriptable.asset";
 
         // The ring's outer edge sits at half the size; T8 is an eighth of the size thick, so the
         // band spans [0.375, 0.5] of the size in radius.

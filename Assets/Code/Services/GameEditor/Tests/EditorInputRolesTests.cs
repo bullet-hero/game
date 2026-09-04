@@ -278,6 +278,60 @@ namespace BH.Services.GameEditor.Tests
 
         #endregion
 
+        #region Release
+
+        private static bool Release(bool selects = true, bool claimed = false, bool longPress = false,
+            bool pinched = false, bool moved = false)
+            => EditorInputRoles.ResolveReleaseSelects(selects, claimed, longPress, pinched, moved);
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveReleaseSelects_PlainTap_Selects()
+            => Assert.IsTrue(Release());
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveReleaseSelects_NoSelectRole_DoesNot()
+            => Assert.IsFalse(Release(selects: false));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveReleaseSelects_GizmoClaimed_DoesNot()
+            => Assert.IsFalse(Release(claimed: true));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveReleaseSelects_ContextMenuOpened_DoesNot()
+            => Assert.IsFalse(Release(longPress: true));
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveReleaseSelects_Dragged_DoesNot()
+            => Assert.IsFalse(Release(moved: true));
+
+        // The regression this table is here for: a pinch ends one finger at a time, and the second
+        // release arrives with NO travel at all, because lifting the first one restarted the survivor's
+        // gesture where it stood. Every other input says "ordinary tap" - only the pinch flag does not.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveReleaseSelects_PinchedButMotionless_DoesNot()
+            => Assert.IsFalse(Release(pinched: true, moved: false));
+
+        #endregion
+
         #region Shortcuts
 
         [TestCase(EditorShortcut.Delete)]
@@ -395,6 +449,103 @@ namespace BH.Services.GameEditor.Tests
         public void ResolveClipboardDomain_MapsEveryTabToItsOwnDomain(BottomPanelTab tab, ClipboardDomain expected)
         {
             Assert.AreEqual(expected, EditorInputRoles.ResolveClipboardDomain(tab));
+        }
+
+        private static ClipboardDomain Copy(ClipboardDomain active, bool hasLocalKeys = false,
+            bool hasEventKeys = false, bool prefabMode = false, bool hasPrefabHighlight = false,
+            bool hasObjects = false, bool hasAudioTracks = false)
+            => EditorInputRoles.ResolveCopyDomain(active, hasLocalKeys, hasEventKeys, prefabMode,
+                hasPrefabHighlight, hasObjects, hasAudioTracks);
+
+        // The bug this fallback exists for: an object selected while the Local tab is open used to
+        // copy nothing at all, because the domain was read off the tab alone.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_ObjectSelectedOnAnotherTab_CopiesTheObjects()
+        {
+            Assert.AreEqual(ClipboardDomain.Objects,
+                Copy(ClipboardDomain.LocalKeys, hasObjects: true));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_ActiveTabHasSomething_OutranksEveryFallback()
+        {
+            Assert.AreEqual(ClipboardDomain.LocalKeys,
+                Copy(ClipboardDomain.LocalKeys, hasLocalKeys: true, hasObjects: true,
+                    hasAudioTracks: true));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_Keyframes_OutrankObjectsAndTracks()
+        {
+            Assert.AreEqual(ClipboardDomain.LocalKeys,
+                Copy(ClipboardDomain.Objects, hasLocalKeys: true, hasAudioTracks: true));
+            Assert.AreEqual(ClipboardDomain.EventKeys,
+                Copy(ClipboardDomain.Objects, hasEventKeys: true, hasAudioTracks: true));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_ObjectsOutrankAudioTracks()
+        {
+            Assert.AreEqual(ClipboardDomain.Objects,
+                Copy(ClipboardDomain.EventKeys, hasObjects: true, hasAudioTracks: true));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_AudioTracksAlone_AreReachable()
+        {
+            Assert.AreEqual(ClipboardDomain.AudioTracks,
+                Copy(ClipboardDomain.LocalKeys, hasAudioTracks: true));
+        }
+
+        // SelectionService is a no-op inside Prefab Mode, so whatever it still holds is the level
+        // selection from BEFORE the template was opened - copying that from a prefab timeline would
+        // pull objects the author cannot even see into the buffer.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_PrefabMode_NeverFallsBackToLevelObjects()
+        {
+            Assert.AreEqual(ClipboardDomain.PrefabObjects,
+                Copy(ClipboardDomain.LocalKeys, prefabMode: true, hasPrefabHighlight: true,
+                    hasObjects: true));
+            Assert.AreEqual(ClipboardDomain.None,
+                Copy(ClipboardDomain.Objects, prefabMode: true, hasObjects: true));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_PrefabHighlightWithoutPrefabMode_IsIgnored()
+        {
+            Assert.AreEqual(ClipboardDomain.None,
+                Copy(ClipboardDomain.LocalKeys, hasPrefabHighlight: true));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveCopyDomain_NothingSelected_IsNone()
+        {
+            Assert.AreEqual(ClipboardDomain.None, Copy(ClipboardDomain.Objects));
+            Assert.AreEqual(ClipboardDomain.None, Copy(ClipboardDomain.None));
         }
 
         #endregion

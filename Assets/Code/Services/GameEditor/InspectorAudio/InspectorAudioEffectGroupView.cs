@@ -35,6 +35,11 @@ namespace BH.Services.GameEditor.InspectorAudio
     /// toggle is the explicit UI for that - off always commits MixLevel_Disabled regardless of
     /// where the slider sits, on commits the slider's own value (see OnFieldChanged).
     ///
+    /// Every row carries a trailing `?` and a reset, and the group's own pair is authored in
+    /// EditorScreen.uxml and moved into the Foldout's header - both through `Utils`'
+    /// InspectorRowActions, which is also what the effect inspector uses, so the two panels'
+    /// icon columns cannot drift apart.
+    ///
     /// Same "one op per group, not per sub-field" granularity EffectObject's Shape/Angle/Scale/
     /// Color groups use. Field edits mutate a private working copy (_current, obtained via
     /// ICopyable.Copy() so it's never the same reference the model/operation cache holds - see
@@ -44,23 +49,56 @@ namespace BH.Services.GameEditor.InspectorAudio
         where TOp : AudioTrackFieldOperation<TValue>
         where TValue : AudioEffect, ICopyable<TValue>, new()
     {
+        // A row's trailing pair is a per-FIELD affordance, so the hint key belongs to the field's
+        // own declaration rather than to a table beside it. Every key is spelled out in full and
+        // never composed from the group's name, and that is a requirement rather than a
+        // preference: LocalizationKeyAudit scans C# for whole key LITERALS, so a key assembled out
+        // of pieces is invisible to it and could be missing from the string table forever with
+        // nothing failing. The 11 EFFECT keys go the other way and are authored in
+        // EditorScreen.uxml, because those are WINDOW hints - a window resolves `_header`/`_body`
+        // and never the bare key, and only the UXML scan knows to ask for the pair (see
+        // LocalizationKeyAudit.CollectWindowHintKeys).
+
+        /// <summary> One float field of an effect: what it is called, what it may hold, what it
+        /// falls back to, and the hint that explains it. </summary>
         public readonly struct FieldSpec
         {
             public readonly string Label;
             public readonly float Min;
             public readonly float Max;
+
+            /// <summary> What the row's reset writes - the SDK's own value for this field. </summary>
+            public readonly float Default;
+
+            /// <summary> The FULL `hint_` key of this field's tooltip. Never a tail something prefixes. </summary>
+            public readonly string HintKey;
+
             public readonly Func<TValue, float> Get;
             public readonly Action<TValue, float> Set;
 
-            public FieldSpec(string label, float min, float max, Func<TValue, float> get, Action<TValue, float> set)
+            public FieldSpec(string label, float min, float max, float defaultValue, string hintKey,
+                Func<TValue, float> get, Action<TValue, float> set)
             {
                 Label = label;
                 Min = min;
                 Max = max;
+                Default = defaultValue;
+                HintKey = hintKey;
                 Get = get;
                 Set = set;
             }
         }
+
+        // One key each across all 11 groups: the toggle and the wet fader mean exactly the same
+        // thing in every effect, and 11 entries saying so would be 11 chances to say it
+        // differently. Sharing a key between buttons of the SAME kind is legal and already done -
+        // hint_menu_level-bot stands in two files.
+        private const string EnabledHintKey = "hint_editor_inspector-audio_enabled";
+        private const string MixLevelHintKey = "hint_editor_inspector-audio_mix-level";
+
+        private const string FoldoutNameSuffix = "-foldout";
+        private const string ResetNameSuffix = "-reset";
+        private const string ActionsNameSuffix = "-actions";
 
         // Placeholder until this hooks into the real localization system - keep both strings here
         // (not inlined into the interpolation below) so they're the single spot to swap for a
@@ -83,6 +121,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly CompositeDisposable _disposables = new(16);
 
         private TValue _current = new();
+
         // The representative track - what every READ shows. _audioIds is what edits fan out over.
         private AudioId _audioId = AudioId.Null;
         private readonly List<AudioId> _audioIds = new();
@@ -102,17 +141,32 @@ namespace BH.Services.GameEditor.InspectorAudio
             _foldout = root.Q<Foldout>(foldoutName);
             SetFoldoutText(false);
 
+            // The group's own `?` and reset are authored as one row in EditorScreen.uxml and MOVED
+            // into the foldout's header - see InspectorRowActions. Both names are derived rather
+            // than passed down: they are one row per foldout, and two more constructor arguments
+            // spelling "-actions" and "-reset" eleven times say nothing.
+            var stem = foldoutName.Substring(0, foldoutName.Length - FoldoutNameSuffix.Length);
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, stem + ActionsNameSuffix);
+
+            // The `?` needs no wiring at all - HintWindowButton raises its own bubbling event.
+            var groupReset = actions?.Q<Button>(stem + ResetNameSuffix);
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
+
             _enabledToggle = CreateToggle(settings.Templates.AudioEffectToggle, "Enabled", _foldout);
             _enabledToggle.SubscribeCallbackValue<bool>(OnEnabledToggled).AddTo(_disposables);
 
             _mixLevelSlider = CreateSlider(settings.Templates.AudioEffectSlider, "Mix Level",
-                AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled, _foldout);
+                AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled, _foldout,
+                MixLevelHintKey, ResetMixLevel);
             _mixLevelSlider.SubscribeCallbackValue<float>(_ => OnFieldChanged()).AddTo(_disposables);
 
             _fields = new Slider[specs.Length];
             for (var i = 0; i < specs.Length; i++)
             {
-                var slider = CreateSlider(settings.Templates.AudioEffectSlider, specs[i].Label, specs[i].Min, specs[i].Max, _foldout);
+                var index = i;
+                var slider = CreateSlider(settings.Templates.AudioEffectSlider, specs[i].Label,
+                    specs[i].Min, specs[i].Max, _foldout, specs[i].HintKey, () => ResetField(index));
                 slider.SubscribeCallbackValue<float>(_ => OnFieldChanged()).AddTo(_disposables);
                 _fields[i] = slider;
             }
@@ -120,7 +174,8 @@ namespace BH.Services.GameEditor.InspectorAudio
             _foldout.style.display = DisplayStyle.None;
         }
 
-        private static Slider CreateSlider(VisualTreeAsset template, string label, float min, float max, VisualElement parent)
+        private Slider CreateSlider(VisualTreeAsset template, string label, float min, float max,
+            VisualElement parent, string hintKey, Action onReset)
         {
             var container = new VisualElement { style = { flexGrow = 1 } };
             if (template != null) template.CloneTree(container);
@@ -128,16 +183,17 @@ namespace BH.Services.GameEditor.InspectorAudio
             slider.label = $"{label} [{min:0.##}..{max:0.##}]";
             slider.lowValue = min;
             slider.highValue = max;
-            parent.Add(container);
+            InspectorRowActions.Wrap(container, parent, hintKey, onReset, _disposables);
             return slider;
         }
-        private static Toggle CreateToggle(VisualTreeAsset template, string label, VisualElement parent)
+
+        private Toggle CreateToggle(VisualTreeAsset template, string label, VisualElement parent)
         {
             var container = new VisualElement { style = { flexGrow = 1 } };
             if (template != null) template.CloneTree(container);
             var toggle = container.Q<Toggle>("value");
             toggle.label = label;
-            parent.Add(container);
+            InspectorRowActions.Wrap(container, parent, EnabledHintKey, null, _disposables);
             return toggle;
         }
 
@@ -151,23 +207,32 @@ namespace BH.Services.GameEditor.InspectorAudio
             _foldout.style.display = IsBind ? DisplayStyle.Flex : DisplayStyle.None;
             if (IsBind) Refresh(track);
         }
+
         public void Refresh(LevelTrack track)
         {
             if (!IsBind) return;
 
             _current = CopyValue(_getGroup(track.Effects));
+            PushToControls(_current);
+        }
 
-            var enabled = AudioRules.IsActiveMixLevel(_current.MixLevel);
+        // Split out of Refresh so a reset can show what it just committed without a LevelTrack to
+        // read it back from - the group reset's source is the SDK's own constructor, not the model.
+        private void PushToControls(TValue value)
+        {
+            var enabled = AudioRules.IsActiveMixLevel(value.MixLevel);
             _enabledToggle.SetValueWithoutNotify(enabled);
-            _mixLevelSlider.SetValueWithoutNotify(_current.MixLevel);
+            _mixLevelSlider.SetValueWithoutNotify(value.MixLevel);
             _mixLevelSlider.SetEnabled(enabled);
             SetFoldoutText(enabled);
 
             for (var i = 0; i < _specs.Length; i++)
-                _fields[i].SetValueWithoutNotify(_specs[i].Get(_current));
+                _fields[i].SetValueWithoutNotify(_specs[i].Get(value));
         }
+
         private void SetFoldoutText(bool enabled) =>
             _foldout.text = $"{_title} ({(enabled ? EnabledOnLabel : EnabledOffLabel)})";
+
         public void Unbind()
         {
             if (!IsBind) return;
@@ -193,6 +258,42 @@ namespace BH.Services.GameEditor.InspectorAudio
             OnFieldChanged();
         }
 
+        /// <summary> Puts one field back to what the SDK's own constructor would give it. </summary>
+        private void ResetField(int index)
+        {
+            if (!IsBind) return;
+            _fields[index].SetValueWithoutNotify(_specs[index].Default);
+            OnFieldChanged();
+        }
+
+        // The toggle is written FIRST and the slider second, because OnFieldChanged reads the
+        // toggle to decide what MixLevel commits as - writing the slider alone would leave a still
+        // ticked toggle pushing the default straight back up to MixLevel_Enabled.
+
+        /// <summary> Puts the wet level back to the SDK default, which is the disabled floor. </summary>
+        private void ResetMixLevel()
+        {
+            if (!IsBind) return;
+            _enabledToggle.SetValueWithoutNotify(AudioRules.IsActiveMixLevel(AudioRules.MixLevel_Default));
+            _mixLevelSlider.SetValueWithoutNotify(AudioRules.MixLevel_Default);
+            OnFieldChanged();
+        }
+
+        // Goes around OnFieldChanged on purpose: that one ASSEMBLES the value out of the controls,
+        // and here the value comes from the SDK's constructor and the controls are what has to
+        // follow it. Note this necessarily turns the effect OFF - MixLevel_Default IS
+        // MixLevel_Disabled, and "back to the SDK default" is exactly what the button promises.
+
+        /// <summary> Puts the whole effect back to what `new TValue()` builds. </summary>
+        private void ResetGroup()
+        {
+            if (!IsBind) return;
+
+            _current = new TValue();
+            PushToControls(_current);
+            Commit();
+        }
+
         private void OnFieldChanged()
         {
             if (!IsBind) return;
@@ -215,12 +316,16 @@ namespace BH.Services.GameEditor.InspectorAudio
                 _fields[i].SetValueWithoutNotify(clamped);
             }
 
-            // One operation per bound track, as a single undo step - and a FRESH copy of the value
-            // per track, because AudioEffect is a reference type and one shared instance would put
-            // the same object into several tracks.
+            SetFoldoutText(AudioRules.IsActiveMixLevel(_current.MixLevel));
+            Commit();
+        }
+
+        // One operation per bound track, as a single undo step - and a FRESH copy of the value
+        // per track, because AudioEffect is a reference type and one shared instance would put
+        // the same object into several tracks.
+        private void Commit() =>
             _editor.ExecuteForEach<TOp, AudioId>(_operationPool, _gameData, _audioIds,
                 (operation, audioId) => operation.Init(audioId, CopyValue(_current)));
-        }
 
         // AudioEffect (the class constraint) declares its OWN non-virtual Copy() (via
         // ICopyable<AudioEffect>), which every AudioXxx leaf then hides with `new AudioXxx Copy()`

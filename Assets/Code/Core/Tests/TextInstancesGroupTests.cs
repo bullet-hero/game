@@ -46,7 +46,7 @@ namespace BH.Core.Tests
             try
             {
                 group.AddInframe(Inframe, new TextInstance(FontResourceId.Default),
-                    "hi", defaults.color, new FloatKeyState(10f), texts);
+                    "hi", defaults.color, new FontSizeKeyState(10f), texts);
 
                 AssertEverySliceResolves(group, Inframe);
             }
@@ -69,7 +69,7 @@ namespace BH.Core.Tests
             try
             {
                 group.AddInframe(Inframe, new TextInstance(FontResourceId.Default),
-                    "hi", defaults.color, new FloatKeyState(10f), texts);
+                    "hi", defaults.color, new FontSizeKeyState(10f), texts);
 
                 Assert.AreEqual(0, group.FillmentStates.GetSlice(Inframe).Length);
                 Assert.AreEqual(0, group.AppearingStates.GetSlice(Inframe).Length);

@@ -89,7 +89,8 @@ namespace BH.Services.GameEditor.InspectorKey
 
         private IVisualElementScheduledItem _pendingRebind;
 
-        public InspectorKeyView(GameData gameData, GameResources gameResources, KeySelectionService keySelection, LevelEditor editor,
+        public InspectorKeyView(GameData gameData, GameResources gameResources, KeySelectionService keySelection,
+            LevelEditor editor,
             OperationPool operationPool, SearchPickerView picker,
             ThemeRefSelectorView themeRefSelector, LocalTimelineView localTimeline, EventsTimelineView eventsTimeline,
             EditorSettings settings, ILocalizedText loc, LocalizedBinder binder,
@@ -130,70 +131,185 @@ namespace BH.Services.GameEditor.InspectorKey
             // The button only had a click handler to OPEN the picker - nothing ever showed which
             // Ease is currently assigned. Same EasePreviewCanvas the picker's own grid cells use
             // (see EaseSearchProvider's own preview binding), sized to fill the button.
-            _easePreview = new EasePreviewCanvas(settings) { style = { width = Length.Percent(100), height = Length.Percent(100) } };
+            _easePreview = new EasePreviewCanvas(settings)
+                { style = { width = Length.Percent(100), height = Length.Percent(100) } };
             _ease.Add(_easePreview);
 
-            _frameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _frameChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnFrameChanged,
+                gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _trackViews = new Dictionary<KeyTrack, IInspectorKeyTrackView>
             {
-                { KeyTrack.Position, new InspectorKeyPositionView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.Rotation, new InspectorKeyRotationView(root, settings, editor, operationPool, gameData, loc) },
+                {
+                    KeyTrack.Position,
+                    new InspectorKeyPositionView(root, settings, editor, operationPool, gameData, loc)
+                },
+                {
+                    KeyTrack.Rotation,
+                    new InspectorKeyRotationView(root, settings, editor, operationPool, gameData, loc)
+                },
                 { KeyTrack.Scale, new InspectorKeyScaleView(root, settings, editor, operationPool, gameData, loc) },
                 { KeyTrack.Size, new InspectorKeySizeView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.AnchorMin, new InspectorKeyAnchorMinView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.AnchorMax, new InspectorKeyAnchorMaxView(root, settings, editor, operationPool, gameData, loc) },
+                {
+                    KeyTrack.AnchorMin,
+                    new InspectorKeyAnchorMinView(root, settings, editor, operationPool, gameData, loc)
+                },
+                {
+                    KeyTrack.AnchorMax,
+                    new InspectorKeyAnchorMaxView(root, settings, editor, operationPool, gameData, loc)
+                },
                 { KeyTrack.Pivot, new InspectorKeyPivotView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.Color, new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector, loc) },
+                {
+                    KeyTrack.Color,
+                    new InspectorKeyColorView(root, settings, editor, operationPool, gameData, themeRefSelector, loc)
+                },
                 { KeyTrack.UV, new InspectorKeyUVView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.FontSize, new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData, loc) },
+                {
+                    KeyTrack.FontSize,
+                    new InspectorKeyFontSizeView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
                 { KeyTrack.Fillment, new InspectorKeyFillmentView(root, editor, operationPool, gameData) },
                 { KeyTrack.Appearing, new InspectorKeyAppearingView(root, editor, operationPool, gameData) },
             };
             _audioTrackViews = new Dictionary<KeyTrack, IInspectorAudioKeyTrackView>
             {
                 { KeyTrack.Volume, new InspectorKeyVolumeView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.StereoPan, new InspectorKeyStereoPanView(root, settings, editor, operationPool, gameData, loc) },
+                {
+                    KeyTrack.StereoPan,
+                    new InspectorKeyStereoPanView(root, settings, editor, operationPool, gameData, loc)
+                },
             };
             _eventTrackViews = new Dictionary<KeyTrack, IInspectorEventKeyTrackView>
             {
-                { KeyTrack.CameraPosition, new InspectorEventKeyCameraPositionView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.CameraRotation, new InspectorEventKeyCameraRotationView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.CameraZoom, new InspectorEventKeyCameraZoomView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.CameraPivot, new InspectorEventKeyCameraPivotView(root, settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.CameraShake, new InspectorEventKeyCameraShakeView(root, settings, editor, operationPool, gameData, loc, binder) },
+                {
+                    KeyTrack.CameraPosition,
+                    new InspectorEventKeyCameraPositionView(root, settings, editor, operationPool, gameData, loc)
+                },
+                {
+                    KeyTrack.CameraRotation,
+                    new InspectorEventKeyCameraRotationView(root, settings, editor, operationPool, gameData, loc)
+                },
+                {
+                    KeyTrack.CameraZoom,
+                    new InspectorEventKeyCameraZoomView(root, settings, editor, operationPool, gameData, loc)
+                },
+                {
+                    KeyTrack.CameraPivot,
+                    new InspectorEventKeyCameraPivotView(root, settings, editor, operationPool, gameData, loc)
+                },
+                {
+                    KeyTrack.CameraShake,
+                    new InspectorEventKeyCameraShakeView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
 
-                { KeyTrack.Marker, new InspectorEventKeyMarkerView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.Checkpoint, new InspectorEventKeyCheckpointView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder) },
-                { KeyTrack.ScreenLimit, new InspectorEventKeyScreenLimitView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.Background, new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData, themeRefSelector, loc) },
-                { KeyTrack.Theme, new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources, picker) },
+                {
+                    KeyTrack.Marker,
+                    new InspectorEventKeyMarkerView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.Checkpoint,
+                    new InspectorEventKeyCheckpointView(root, settings, editor, operationPool, gameData,
+                        themeRefSelector, loc, binder)
+                },
+                {
+                    KeyTrack.ScreenLimit,
+                    new InspectorEventKeyScreenLimitView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.Background,
+                    new InspectorEventKeyBackgroundView(root, settings, editor, operationPool, gameData,
+                        themeRefSelector, loc)
+                },
+                {
+                    KeyTrack.Theme,
+                    new InspectorEventKeyThemeView(root, settings, editor, operationPool, gameData, gameResources,
+                        picker)
+                },
 
-                { KeyTrack.Bloom, new InspectorEventKeyBloomView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder) },
-                { KeyTrack.Chromatic, new InspectorEventKeyChromaticView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.Vignette, new InspectorEventKeyVignetteView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder) },
-                { KeyTrack.Lens, new InspectorEventKeyLensView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.Grain, new InspectorEventKeyGrainView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.MotionBlur, new InspectorEventKeyMotionBlurView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.ColorCurves, new InspectorEventKeyColorCurvesView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.LiftGammaGain, new InspectorEventKeyLiftGammaGainView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder) },
-                { KeyTrack.ShadowsMidtonesHighlights, new InspectorEventKeyShadowsMidtonesHighlightsView(root, settings, editor, operationPool, gameData, themeRefSelector, loc, binder) },
-                { KeyTrack.WhiteBalance, new InspectorEventKeyWhiteBalanceView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.AnalogGlitch, new InspectorEventKeyAnalogGlitchView(root, settings, editor, operationPool, gameData, loc, binder) },
-                { KeyTrack.DigitalGlitch, new InspectorEventKeyDigitalGlitchView(root, settings, editor, operationPool, gameData, loc, binder) },
+                {
+                    KeyTrack.Bloom,
+                    new InspectorEventKeyBloomView(root, settings, editor, operationPool, gameData, themeRefSelector,
+                        loc, binder)
+                },
+                {
+                    KeyTrack.Chromatic,
+                    new InspectorEventKeyChromaticView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.Vignette,
+                    new InspectorEventKeyVignetteView(root, settings, editor, operationPool, gameData, themeRefSelector,
+                        loc, binder)
+                },
+                {
+                    KeyTrack.Lens,
+                    new InspectorEventKeyLensView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.Grain,
+                    new InspectorEventKeyGrainView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.MotionBlur,
+                    new InspectorEventKeyMotionBlurView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.ColorCurves,
+                    new InspectorEventKeyColorCurvesView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.LiftGammaGain,
+                    new InspectorEventKeyLiftGammaGainView(root, settings, editor, operationPool, gameData,
+                        themeRefSelector, loc, binder)
+                },
+                {
+                    KeyTrack.ShadowsMidtonesHighlights,
+                    new InspectorEventKeyShadowsMidtonesHighlightsView(root, settings, editor, operationPool, gameData,
+                        themeRefSelector, loc, binder)
+                },
+                {
+                    KeyTrack.WhiteBalance,
+                    new InspectorEventKeyWhiteBalanceView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.AnalogGlitch,
+                    new InspectorEventKeyAnalogGlitchView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
+                {
+                    KeyTrack.DigitalGlitch,
+                    new InspectorEventKeyDigitalGlitchView(root, settings, editor, operationPool, gameData, loc, binder)
+                },
 
-                { KeyTrack.PlayerVisible, new InspectorEventKeyBoolTrackView(root, "keyframe-playervisible-foldout", "Visible",
-                    level => level.Game.PlayerEvents.Visibles, typeof(OpPlayerKeyVisibleValue), editor, operationPool, gameData) },
-                { KeyTrack.PlayerControl, new InspectorEventKeyBoolTrackView(root, "keyframe-playercontrol-foldout", "Control",
-                    level => level.Game.PlayerEvents.Controls, typeof(OpPlayerKeyControlValue), editor, operationPool, gameData) },
-                { KeyTrack.PlayerCollision, new InspectorEventKeyBoolTrackView(root, "keyframe-playercollision-foldout", "Collision",
-                    level => level.Game.PlayerEvents.Collisions, typeof(OpPlayerKeyCollisionValue), editor, operationPool, gameData) },
-                { KeyTrack.PlayerSize, new InspectorEventKeyPlayerFloatTrackView(root, "keyframe-playersize-foldout", "Player.Size",
-                    ValueRules.MinPlayerSize, level => level.Game.PlayerEvents.Sizes, typeof(OpPlayerKeySizeValue),
-                    settings, editor, operationPool, gameData, loc) },
-                { KeyTrack.PlayerSpeed, new InspectorEventKeyPlayerFloatTrackView(root, "keyframe-playerspeed-foldout", "Player.Speed",
-                    ValueRules.MinPlayerSpeed, level => level.Game.PlayerEvents.Speeds, typeof(OpPlayerKeySpeedValue),
-                    settings, editor, operationPool, gameData, loc) },
+                {
+                    KeyTrack.PlayerVisible, new InspectorEventKeyBoolTrackView(root, "keyframe-playervisible-foldout",
+                        "Visible",
+                        level => level.Game.PlayerEvents.Visibles, typeof(OpPlayerKeyVisibleValue), editor,
+                        operationPool, gameData)
+                },
+                {
+                    KeyTrack.PlayerControl, new InspectorEventKeyBoolTrackView(root, "keyframe-playercontrol-foldout",
+                        "Control",
+                        level => level.Game.PlayerEvents.Controls, typeof(OpPlayerKeyControlValue), editor,
+                        operationPool, gameData)
+                },
+                {
+                    KeyTrack.PlayerCollision, new InspectorEventKeyBoolTrackView(root,
+                        "keyframe-playercollision-foldout", "Collision",
+                        level => level.Game.PlayerEvents.Collisions, typeof(OpPlayerKeyCollisionValue), editor,
+                        operationPool, gameData)
+                },
+                {
+                    KeyTrack.PlayerSize, new InspectorEventKeyPlayerFloatTrackView(root, "keyframe-playersize-foldout",
+                        "Player.Size",
+                        ValueRules.MinPlayerSize, level => level.Game.PlayerEvents.Sizes, typeof(OpPlayerKeySizeValue),
+                        settings, editor, operationPool, gameData, loc)
+                },
+                {
+                    KeyTrack.PlayerSpeed, new InspectorEventKeyPlayerFloatTrackView(root,
+                        "keyframe-playerspeed-foldout", "Player.Speed",
+                        ValueRules.MinPlayerSpeed, level => level.Game.PlayerEvents.Speeds,
+                        typeof(OpPlayerKeySpeedValue),
+                        settings, editor, operationPool, gameData, loc)
+                },
             };
         }
 
@@ -215,6 +331,7 @@ namespace BH.Services.GameEditor.InspectorKey
 
             Rebind(); // a selection can already exist by the time this view initializes
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -243,7 +360,8 @@ namespace BH.Services.GameEditor.InspectorKey
 
             _selectedKeys.Clear();
             if (_gameData.Level != null)
-                foreach (var key in _keySelection.SelectedKeys) _selectedKeys.Add(key);
+                foreach (var key in _keySelection.SelectedKeys)
+                    _selectedKeys.Add(key);
 
             KeySelectionGrouping.Split(_selectedKeys, _objectKeysByTrack, _audioKeysByTrack, _eventFramesByTrack);
             BindTracks();
@@ -271,6 +389,7 @@ namespace BH.Services.GameEditor.InspectorKey
                     if (!_gameData.ActiveObjectScope.Objects.TryGetValue(keys[i].AsObjectId, out var obj)) continue;
                     _objectTargets.Add(new ObjectKeyTarget(obj, keys[i].Frame));
                 }
+
                 pair.Value.Bind(_objectTargets);
             }
 
@@ -289,6 +408,7 @@ namespace BH.Services.GameEditor.InspectorKey
                     if (track == null) continue;
                     _audioTargets.Add(new AudioKeyTarget(keys[i].AsAudioId, track, keys[i].Frame));
                 }
+
                 pair.Value.Bind(_audioTargets);
             }
 
@@ -299,6 +419,7 @@ namespace BH.Services.GameEditor.InspectorKey
                     pair.Value.Unbind();
                     continue;
                 }
+
                 pair.Value.Bind(frames);
             }
 
@@ -352,10 +473,11 @@ namespace BH.Services.GameEditor.InspectorKey
             }
 
             var tracks = KeySelectionGrouping.CountNonEmpty(_objectKeysByTrack)
-                + KeySelectionGrouping.CountNonEmpty(_audioKeysByTrack)
-                + KeySelectionGrouping.CountNonEmpty(_eventFramesByTrack);
+                         + KeySelectionGrouping.CountNonEmpty(_audioKeysByTrack)
+                         + KeySelectionGrouping.CountNonEmpty(_eventFramesByTrack);
             _briefInfo.text = $"{_selectedKeys.Count} keyframes on {tracks} track(s)";
         }
+
         private string DescribeKey(KeyId key)
         {
             if (key.IsEventKey)
@@ -382,7 +504,8 @@ namespace BH.Services.GameEditor.InspectorKey
             }
 
             return _gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)
-                ? obj.Span.ToGlobalFrame(key.Frame) : key.Frame;
+                ? obj.Span.ToGlobalFrame(key.Frame)
+                : key.Frame;
         }
 
         // Editing the frame MOVES a keyframe, and Frame is unique per track
@@ -402,7 +525,11 @@ namespace BH.Services.GameEditor.InspectorKey
             var frames = _selectedKeys;
             var agrees = true;
             for (var i = 1; i < frames.Count; i++)
-                if (frames[i].Frame != frames[0].Frame) { agrees = false; break; }
+                if (frames[i].Frame != frames[0].Frame)
+                {
+                    agrees = false;
+                    break;
+                }
 
             MixedValueUI.Write(_frameField, !agrees, frames[0].Frame);
             // A global frame is one key's absolute position, and several keys on several tracks do
@@ -421,7 +548,12 @@ namespace BH.Services.GameEditor.InspectorKey
             {
                 hasEase = true;
                 var ease = view.Ease;
-                if (ease == null) { mixed = true; continue; }
+                if (ease == null)
+                {
+                    mixed = true;
+                    continue;
+                }
+
                 if (common == null) common = ease;
                 else if (common.Value != ease.Value) mixed = true;
             }
@@ -443,18 +575,21 @@ namespace BH.Services.GameEditor.InspectorKey
 
         // Every currently bound track that has an Ease at all, as one sequence - the Ease button is
         // cross-track by design, so both reading it and writing it iterate the same set.
-        private IEnumerable<(EaseType? Ease, IInspectorKeyTrackView Object, IInspectorAudioKeyTrackView Audio, IInspectorEventKeyTrackView Event)> BoundEaseViews()
+        private IEnumerable<(EaseType? Ease, IInspectorKeyTrackView Object, IInspectorAudioKeyTrackView Audio,
+            IInspectorEventKeyTrackView Event)> BoundEaseViews()
         {
             foreach (var pair in _trackViews)
             {
                 if (!_objectKeysByTrack.TryGetValue(pair.Key, out var keys) || keys.Count == 0) continue;
                 yield return (pair.Value.CurrentEase, pair.Value, null, null);
             }
+
             foreach (var pair in _audioTrackViews)
             {
                 if (!_audioKeysByTrack.TryGetValue(pair.Key, out var keys) || keys.Count == 0) continue;
                 yield return (pair.Value.CurrentEase, null, pair.Value, null);
             }
+
             foreach (var pair in _eventTrackViews)
             {
                 if (!pair.Value.HasEase) continue;
@@ -521,6 +656,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 _easePreview.SetPoints(preset.Points);
                 return;
             }
+
             _easePreview.SetPoints(System.Array.Empty<Vector2>()); // no matching preset asset assigned yet
         }
 
@@ -551,7 +687,8 @@ namespace BH.Services.GameEditor.InspectorKey
                     return UniTask.CompletedTask;
                 }
 
-                var eventOperation = (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
+                var eventOperation =
+                    (ILevelKeyframeOperation)_operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
                 eventOperation.InitMove(key.Frame, newEventFrame);
                 _editor.Execute((LevelEditorOperation)eventOperation, _gameData);
 
@@ -578,7 +715,9 @@ namespace BH.Services.GameEditor.InspectorKey
                     return UniTask.CompletedTask;
                 }
 
-                var audioOperation = (IAudioKeyframeOperation)_operationPool.Get(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                var audioOperation =
+                    (IAudioKeyframeOperation)_operationPool.Get(
+                        AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
                 audioOperation.InitMove(key.AsAudioId, key.Frame, newAudioFrame);
                 _editor.Execute((LevelEditorOperation)audioOperation, _gameData);
 
@@ -603,7 +742,9 @@ namespace BH.Services.GameEditor.InspectorKey
                 return UniTask.CompletedTask;
             }
 
-            var operation = (IKeyframeOperation)_operationPool.Get(KeyOperationTypes.GetStructural((KeyTrack)key.Track, boundObject));
+            var operation =
+                (IKeyframeOperation)_operationPool.Get(
+                    KeyOperationTypes.GetStructural((KeyTrack)key.Track, boundObject));
             operation.InitMove(key.AsObjectId, key.Frame, newFrame);
             _editor.Execute((LevelEditorOperation)operation, _gameData);
 
@@ -636,23 +777,29 @@ namespace BH.Services.GameEditor.InspectorKey
                 {
                     if (key.IsEventKey)
                     {
-                        var eventOperation = (ILevelKeyframeOperation)group.Add(LevelKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                        var eventOperation =
+                            (ILevelKeyframeOperation)group.Add(
+                                LevelKeyOperationTypes.GetStructural((KeyTrack)key.Track));
                         eventOperation.InitRemove(key.Frame);
                         continue;
                     }
 
                     if (key.IsAudioKey)
                     {
-                        var audioOperation = (IAudioKeyframeOperation)group.Add(AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
+                        var audioOperation =
+                            (IAudioKeyframeOperation)group.Add(
+                                AudioKeyOperationTypes.GetStructural((KeyTrack)key.Track));
                         audioOperation.InitRemove(key.AsAudioId, key.Frame);
                         continue;
                     }
 
                     if (!_gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var obj)) continue;
 
-                    var operation = (IKeyframeOperation)group.Add(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));
+                    var operation =
+                        (IKeyframeOperation)group.Add(KeyOperationTypes.GetStructural((KeyTrack)key.Track, obj));
                     operation.InitRemove(key.AsObjectId, key.Frame);
                 }
+
                 group.Commit();
             }
 
@@ -671,15 +818,25 @@ namespace BH.Services.GameEditor.InspectorKey
             EaseType? common = null;
             foreach (var view in BoundEaseViews())
             {
-                if (view.Ease == null) { common = null; break; }
+                if (view.Ease == null)
+                {
+                    common = null;
+                    break;
+                }
+
                 if (common == null) common = view.Ease;
-                else if (common.Value != view.Ease.Value) { common = null; break; }
+                else if (common.Value != view.Ease.Value)
+                {
+                    common = null;
+                    break;
+                }
             }
 
             _picker.Open(SearchPickerRequest.For(SearchDomain.Ease,
                 SearchPayload.FromInt((int)(common ?? EaseType.Linear)),
                 payload => ApplyEase((EaseType)payload.Int)));
         }
+
         private void ApplyEase(EaseType ease)
         {
             using var group = _editor.BeginGroup(_operationPool, _gameData);
@@ -689,6 +846,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 view.Audio?.AddSetEase(group, ease);
                 view.Event?.AddSetEase(group, ease);
             }
+
             group.Commit();
         }
     }

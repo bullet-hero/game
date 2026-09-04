@@ -1227,6 +1227,10 @@
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264457207808)"/>
                             </Bindings>
                         </ui:IntegerField>
+                        <ui:VisualElement name="effect-config-actions" class="foldout-actions">
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_config" class="hint-btn--field"/>
+                            <ui:Button name="effect-config-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Core" name="effect-core-foldout" value="true" class="foldout1">
                         <Bindings>
@@ -1275,6 +1279,10 @@
                             <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;">
                             </ui:Button>
                             <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="effect-core-actions" class="foldout-actions">
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_core" class="hint-btn--field"/>
+                            <ui:Button name="effect-core-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Forces" name="effect-forces-foldout" value="false" class="foldout1">
@@ -1369,26 +1377,46 @@
                             </ui:Label>
                             <ui:VisualElement name="effect-forces-velocity-speed" style="flex-grow: 1;"/>
                         </ui:VisualElement>
+                        <ui:VisualElement name="effect-forces-actions" class="foldout-actions">
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_forces" class="hint-btn--field"/>
+                            <ui:Button name="effect-forces-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Shape" name="effect-shape-foldout" value="false" class="foldout1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264482373633)"/>
                         </Bindings>
+                        <ui:VisualElement name="effect-shape-actions" class="foldout-actions">
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_shape" class="hint-btn--field"/>
+                            <ui:Button name="effect-shape-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Angle" name="effect-angle-foldout" value="false" class="foldout1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264482373634)"/>
                         </Bindings>
+                        <ui:VisualElement name="effect-angle-actions" class="foldout-actions">
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_angle" class="hint-btn--field"/>
+                            <ui:Button name="effect-angle-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Scale" name="effect-scale-foldout" value="false" class="foldout1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264482373635)"/>
                         </Bindings>
+                        <ui:VisualElement name="effect-scale-actions" class="foldout-actions">
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_scale" class="hint-btn--field"/>
+                            <ui:Button name="effect-scale-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                     <ui:Foldout text="Color" name="effect-color-foldout" value="false" class="foldout1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264482373636)"/>
                         </Bindings>
+                        <ui:VisualElement name="effect-color-actions" class="foldout-actions">
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_color" class="hint-btn--field"/>
+                            <ui:Button name="effect-color-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                        </ui:VisualElement>
                     </ui:Foldout>
                 </ui:ScrollView>
             </ui:VisualElement>

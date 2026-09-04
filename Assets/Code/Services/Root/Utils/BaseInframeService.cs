@@ -39,9 +39,21 @@ namespace BH.Services.Root.Utils
             Destroy(ref GameData.LevelState);
         }
 
+        // The same teardown-order gate Dispose carries, on the read path as well. Play-mode exit
+        // destroys every LifetimeScope's GameObject in an order Unity does not define, so RootScope
+        // can dispose LevelPlayer while this child-scope service is still being ticked by
+        // VContainer's PlayerLoopRunner - and _disposed is about THIS service, saying nothing about
+        // the state it reads. Both halves are checked because two different objects own them:
+        // LevelState belongs to GameData, LevelFrameState to LevelPlayer, and either can go first.
+        // Without it an overlay reads a deallocated NativeArray on every frame between the two
+        // teardowns, which surfaces as an ObjectDisposedException storm rather than as anything
+        // naming the order that caused it.
+
         public virtual void Tick()
         {
             if (_disposed) return;
+            if (!GameData.LevelState.Initialized) return;
+            if (!Player.LevelFrameState.Initialized) return;
 
             Update(ref GameData.LevelState, ref Player.LevelFrameState);
         }

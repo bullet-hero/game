@@ -8691,6 +8691,582 @@ MonoBehaviour:
     m_Key: editor_rules_save-findings
     m_Metadata:
       m_Items: []
+  - m_Id: 28507212673441792
+    m_Key: field_common_auto-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28507212837019648
+    m_Key: field_common_min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28507212837019649
+    m_Key: field_common_max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727927787520
+    m_Key: hint_editor_inspector-audio_enabled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924864
+    m_Key: hint_editor_inspector-audio_mix-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924865
+    m_Key: hint_editor_inspector-audio_lowpass_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924866
+    m_Key: hint_editor_inspector-audio_lowpass_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924867
+    m_Key: hint_editor_inspector-audio_highpass_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924868
+    m_Key: hint_editor_inspector-audio_highpass_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924869
+    m_Key: hint_editor_inspector-audio_echo_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924870
+    m_Key: hint_editor_inspector-audio_echo_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924871
+    m_Key: hint_editor_inspector-audio_reverb_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924872
+    m_Key: hint_editor_inspector-audio_reverb_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924873
+    m_Key: hint_editor_inspector-audio_chorus_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924874
+    m_Key: hint_editor_inspector-audio_chorus_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924875
+    m_Key: hint_editor_inspector-audio_pitch-shifter_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924876
+    m_Key: hint_editor_inspector-audio_pitch-shifter_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924877
+    m_Key: hint_editor_inspector-audio_distortion_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924878
+    m_Key: hint_editor_inspector-audio_distortion_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924879
+    m_Key: hint_editor_inspector-audio_flange_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924880
+    m_Key: hint_editor_inspector-audio_flange_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727973924881
+    m_Key: hint_editor_inspector-audio_compressor_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119168
+    m_Key: hint_editor_inspector-audio_compressor_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119169
+    m_Key: hint_editor_inspector-audio_normalize_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119170
+    m_Key: hint_editor_inspector-audio_normalize_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119171
+    m_Key: hint_editor_inspector-audio_param-eq_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119172
+    m_Key: hint_editor_inspector-audio_param-eq_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119173
+    m_Key: hint_editor_inspector-audio_lowpass-cutoff-freq
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119174
+    m_Key: hint_editor_inspector-audio_highpass-cutoff-freq
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119175
+    m_Key: hint_editor_inspector-audio_echo-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119176
+    m_Key: hint_editor_inspector-audio_echo-decay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119177
+    m_Key: hint_editor_inspector-audio_echo-max-channels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119178
+    m_Key: hint_editor_inspector-audio_echo-dry-mix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119179
+    m_Key: hint_editor_inspector-audio_echo-wet-mix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119180
+    m_Key: hint_editor_inspector-audio_reverb-dry-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119181
+    m_Key: hint_editor_inspector-audio_reverb-room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119182
+    m_Key: hint_editor_inspector-audio_reverb-room-hf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119183
+    m_Key: hint_editor_inspector-audio_reverb-room-lf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119184
+    m_Key: hint_editor_inspector-audio_reverb-decay-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119185
+    m_Key: hint_editor_inspector-audio_reverb-decay-hf-ratio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119186
+    m_Key: hint_editor_inspector-audio_reverb-reflections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119187
+    m_Key: hint_editor_inspector-audio_reverb-reflect-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119188
+    m_Key: hint_editor_inspector-audio_reverb-reverb
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119189
+    m_Key: hint_editor_inspector-audio_reverb-reverb-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119190
+    m_Key: hint_editor_inspector-audio_reverb-diffusion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119191
+    m_Key: hint_editor_inspector-audio_reverb-density
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119192
+    m_Key: hint_editor_inspector-audio_reverb-hf-reference
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119193
+    m_Key: hint_editor_inspector-audio_reverb-lf-reference
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119194
+    m_Key: hint_editor_inspector-audio_chorus-dry-mix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119195
+    m_Key: hint_editor_inspector-audio_chorus-wet-mix-tap-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119196
+    m_Key: hint_editor_inspector-audio_chorus-wet-mix-tap-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119197
+    m_Key: hint_editor_inspector-audio_chorus-wet-mix-tap-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119198
+    m_Key: hint_editor_inspector-audio_chorus-delay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119199
+    m_Key: hint_editor_inspector-audio_chorus-rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119200
+    m_Key: hint_editor_inspector-audio_chorus-depth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119201
+    m_Key: hint_editor_inspector-audio_chorus-feedback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119202
+    m_Key: hint_editor_inspector-audio_pitch-shifter-pitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119203
+    m_Key: hint_editor_inspector-audio_pitch-shifter-fft-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119204
+    m_Key: hint_editor_inspector-audio_pitch-shifter-overlap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119205
+    m_Key: hint_editor_inspector-audio_pitch-shifter-max-channels
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119206
+    m_Key: hint_editor_inspector-audio_distortion-level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119207
+    m_Key: hint_editor_inspector-audio_flange-dry-mix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119208
+    m_Key: hint_editor_inspector-audio_flange-wet-mix
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119209
+    m_Key: hint_editor_inspector-audio_flange-depth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119210
+    m_Key: hint_editor_inspector-audio_flange-rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119211
+    m_Key: hint_editor_inspector-audio_compressor-threshold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119212
+    m_Key: hint_editor_inspector-audio_compressor-attack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119213
+    m_Key: hint_editor_inspector-audio_compressor-release
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119214
+    m_Key: hint_editor_inspector-audio_compressor-make-up-gain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119215
+    m_Key: hint_editor_inspector-audio_normalize-fade-in-time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119216
+    m_Key: hint_editor_inspector-audio_normalize-lowest-volume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119217
+    m_Key: hint_editor_inspector-audio_normalize-maximum-amp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119218
+    m_Key: hint_editor_inspector-audio_param-eq-center-freq
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119219
+    m_Key: hint_editor_inspector-audio_param-eq-octave-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28517727978119220
+    m_Key: hint_editor_inspector-audio_param-eq-frequency-gain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369942827008
+    m_Key: hint_editor_inspector-effect_config_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352960
+    m_Key: hint_editor_inspector-effect_config_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352961
+    m_Key: hint_editor_inspector-effect_config-has-stop-frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352962
+    m_Key: hint_editor_inspector-effect_config-stop-frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352963
+    m_Key: hint_editor_inspector-effect_core_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352964
+    m_Key: hint_editor_inspector-effect_core_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352965
+    m_Key: hint_editor_inspector-effect_core-render
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352966
+    m_Key: hint_editor_inspector-effect_core-loop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352967
+    m_Key: hint_editor_inspector-effect_core-particle-count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352968
+    m_Key: hint_editor_inspector-effect_core-lifetime-bounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352969
+    m_Key: hint_editor_inspector-effect_core-particle-pivot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352970
+    m_Key: hint_editor_inspector-effect_core-shape-id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352971
+    m_Key: hint_editor_inspector-effect_core-texture-id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352972
+    m_Key: hint_editor_inspector-effect_forces_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352973
+    m_Key: hint_editor_inspector-effect_forces_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352974
+    m_Key: hint_editor_inspector-effect_forces-start-gravity-min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352975
+    m_Key: hint_editor_inspector-effect_forces-start-gravity-max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352976
+    m_Key: hint_editor_inspector-effect_forces-start-velocity-min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352977
+    m_Key: hint_editor_inspector-effect_forces-start-velocity-max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352978
+    m_Key: hint_editor_inspector-effect_forces-start-angular-velocity-min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352979
+    m_Key: hint_editor_inspector-effect_forces-start-angular-velocity-max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352980
+    m_Key: hint_editor_inspector-effect_forces-linear-velocity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352981
+    m_Key: hint_editor_inspector-effect_forces-linear-force
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352982
+    m_Key: hint_editor_inspector-effect_forces-orbital-velocity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352983
+    m_Key: hint_editor_inspector-effect_forces-orbital-center-offset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352984
+    m_Key: hint_editor_inspector-effect_forces-velocity-speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352985
+    m_Key: hint_editor_inspector-effect_shape_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352986
+    m_Key: hint_editor_inspector-effect_shape_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352987
+    m_Key: hint_editor_inspector-effect_shape-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352988
+    m_Key: hint_editor_inspector-effect_shape-circle-radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352989
+    m_Key: hint_editor_inspector-effect_shape-circle-thickness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352990
+    m_Key: hint_editor_inspector-effect_shape-circle-aspect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352991
+    m_Key: hint_editor_inspector-effect_shape-cone-top-radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352992
+    m_Key: hint_editor_inspector-effect_shape-cone-base-radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352993
+    m_Key: hint_editor_inspector-effect_shape-cone-height
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352994
+    m_Key: hint_editor_inspector-effect_shape-torus-radius-minor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352995
+    m_Key: hint_editor_inspector-effect_shape-torus-radius-major
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352996
+    m_Key: hint_editor_inspector-effect_shape-arc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352997
+    m_Key: hint_editor_inspector-effect_shape-box-size
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352998
+    m_Key: hint_editor_inspector-effect_shape-line-start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997352999
+    m_Key: hint_editor_inspector-effect_shape-line-end
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353000
+    m_Key: hint_editor_inspector-effect_shape-spread-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353001
+    m_Key: hint_editor_inspector-effect_shape-spread
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353002
+    m_Key: hint_editor_inspector-effect_shape-spread-speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353003
+    m_Key: hint_editor_inspector-effect_angle_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353004
+    m_Key: hint_editor_inspector-effect_angle_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353005
+    m_Key: hint_editor_inspector-effect_angle-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353006
+    m_Key: hint_editor_inspector-effect_angle-curve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353007
+    m_Key: hint_editor_inspector-effect_angle-speed-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353008
+    m_Key: hint_editor_inspector-effect_angle-a
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353009
+    m_Key: hint_editor_inspector-effect_angle-b
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353010
+    m_Key: hint_editor_inspector-effect_scale_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353011
+    m_Key: hint_editor_inspector-effect_scale_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353012
+    m_Key: hint_editor_inspector-effect_scale-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353013
+    m_Key: hint_editor_inspector-effect_scale-curve-x
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353014
+    m_Key: hint_editor_inspector-effect_scale-curve-y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353015
+    m_Key: hint_editor_inspector-effect_scale-a
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353016
+    m_Key: hint_editor_inspector-effect_scale-b
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353017
+    m_Key: hint_editor_inspector-effect_scale-speed-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353018
+    m_Key: hint_editor_inspector-effect_color_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353019
+    m_Key: hint_editor_inspector-effect_color_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353020
+    m_Key: hint_editor_inspector-effect_color-type
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353021
+    m_Key: hint_editor_inspector-effect_color-gradient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353022
+    m_Key: hint_editor_inspector-effect_color-a
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353023
+    m_Key: hint_editor_inspector-effect_color-b
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28533369997353024
+    m_Key: hint_editor_inspector-effect_color-speed-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28537412824064000
+    m_Key: root_field-input_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28537412853424128
+    m_Key: root_field-input_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28548068201717760
+    m_Key: editor_search-picker_create-effect
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

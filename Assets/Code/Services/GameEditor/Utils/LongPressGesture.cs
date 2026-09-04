@@ -40,6 +40,7 @@ namespace BH.Services.GameEditor.Utils
 
         private IVisualElementScheduledItem _pending;
         private bool _armed;
+        private int _pointerId = -1;
         private Vector2 _downPosition;
 
         // The press position is handed to the callback because a hold opens a context menu now, and
@@ -72,9 +73,20 @@ namespace BH.Services.GameEditor.Utils
             _target.UnregisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
         }
 
+        // A second finger is a multi-touch gesture, never a hold, and until it was tracked by id this
+        // gesture had no way to tell: the second press re-armed the timer and moved the anchor onto
+        // ITSELF, so a menu could open at a finger the author never held still. Cancelling instead of
+        // re-arming is the same call the viewport makes on its second pointer.
         private void OnPointerDown(PointerDownEvent evt)
         {
+            if (_armed)
+            {
+                Cancel();
+                return;
+            }
+
             _armed = true;
+            _pointerId = evt.pointerId;
             _downPosition = evt.position;
 
             // ONE scheduled item for the element's whole life, re-armed rather than replaced: a
@@ -86,7 +98,7 @@ namespace BH.Services.GameEditor.Utils
         }
         private void OnPointerMove(PointerMoveEvent evt)
         {
-            if (!_armed) return;
+            if (!_armed || evt.pointerId != _pointerId) return;
             if ((((Vector2)evt.position) - _downPosition).sqrMagnitude < _moveThreshold * _moveThreshold) return;
             Cancel();
         }
@@ -103,6 +115,7 @@ namespace BH.Services.GameEditor.Utils
         private void Cancel()
         {
             _armed = false;
+            _pointerId = -1;
             _pending?.Pause();
         }
     }

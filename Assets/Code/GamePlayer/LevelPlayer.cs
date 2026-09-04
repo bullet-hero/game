@@ -3,7 +3,6 @@ using BH.Core;
 using BH.Core.Models;
 using BH.Core.Services;
 using BH.GamePlayer.Models;
-using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Providers;
 using BH.GamePlayer.Utils;
 using BH.SDK.Models;
@@ -285,12 +284,7 @@ namespace BH.GamePlayer
         {
             TextCharacterCache.ClearCache();
             _audioProvider.Clear();
-            _effectsProvider.ResetStepStats();
         }
-
-        /// <summary> Last frame's effect simulation demand against its budget - see EffectStepStats.
-        /// Surfaced by the stats overlay; nothing in playback reads it. </summary>
-        public EffectStepStats EffectStepStats => _effectsProvider.StepStats;
 
         // Force every transient per-frame provider (audio/effects/textures/texts) to its empty
         // state immediately, without tearing down TextCharacterCache or LevelState/registries (see

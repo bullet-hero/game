@@ -2,7 +2,6 @@ using System;
 using System.Text;
 using BH.Core.Utils;
 using BH.GamePlayer;
-using BH.GamePlayer.Models.Effects;
 using BH.SDK.Models;
 using BH.SDK.Utils;
 using BH.Services.Shared;
@@ -183,11 +182,6 @@ namespace BH.Services.Root.ViewsUnmanaged
             _builder.Append('\n');
             AppendFamily("Audio tracks", ids.AudioTrackCount, ids.RequiredAudioTrackCount, capacities.Tracks);
 
-            // NOT a family line: the three numbers above are slots, these are GPU dispatches, and
-            // conflating them would read as a seventh capacity. It answers one question the capacity
-            // lines cannot - whether FrameStepBudget is cutting anything, i.e. whether lowering it
-            // would change what the GPU does at all.
-            AppendEffectSteps(_levelPlayer.EffectStepStats);
             _objects.text = _builder.ToString();
         }
 
@@ -223,19 +217,6 @@ namespace BH.Services.Root.ViewsUnmanaged
             _builder.Append("\nUnity ").Append(Megabytes(Profiler.GetTotalAllocatedMemoryLong()));
             _builder.Append(" / ").Append(Megabytes(Profiler.GetTotalReservedMemoryLong())).Append(" MB");
             _memory.text = _builder.ToString();
-        }
-
-        // Peak rather than an average, because the demand spikes: a slot re-entering the frame
-        // replays its graph from empty, so the frames that matter are rare and an average hides them.
-        private void AppendEffectSteps(EffectStepStats steps)
-        {
-            _builder.Append("\nEffect steps ").Append(steps.Requested)
-                .Append(" / ").Append(steps.Budget)
-                .Append("   peak ").Append(steps.Peak)
-                .Append("   active ").Append(steps.Active);
-
-            if (steps.IsBinding) _builder.Append("   COMPRESSING");
-            else if (steps.EverBound) _builder.Append("   compressed earlier");
         }
 
         private void AppendFamily(string name, int used, int required, int capacity)

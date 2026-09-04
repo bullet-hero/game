@@ -27,8 +27,9 @@ namespace BH.Services.Editor.Build
     // throw away every per-profile setting an author set by hand - compression, an Android
     // keystore, the output path. Only the fields this generator OWNS are ever written, and the list
     // is closed: the scripting defines and their `m_HasScriptingDefines` flag, Development Build,
-    // Autoconnect Profiler, Android's Profileable Shell, and macOS' architecture. Everything the
-    // generator writes, `Audit` reports drift on; a field in one list and not the other is a bug.
+    // Autoconnect Profiler, Android's Profileable Shell, Android's Debug Symbol level, and macOS'
+    // architecture. Everything the generator writes, `Audit` reports drift on; a field in one list
+    // and not the other is a bug.
 
     /// <summary> Writes one Build Profile per platform-channel pair per variant. </summary>
     public static class BuildProfileGenerator
@@ -210,6 +211,9 @@ namespace BH.Services.Editor.Build
             if (!WriteProfiling(serialized, platform, variant, name, report))
                 return null;
 
+            if (platform == GamePlatform.Android && !WriteDebugSymbols(serialized, variant, name, report))
+                return null;
+
             if (platform == GamePlatform.MacOS && !WriteMacArchitecture(serialized, name, report))
                 return null;
 
@@ -265,6 +269,52 @@ namespace BH.Services.Editor.Build
             profileableShell.boolValue = variant == BuildProfileVariant.Release;
             return true;
         }
+
+        // THE SYMBOLS SHIP INSIDE THE APK, which is why this is a size decision and not a debugging
+        // one. Unity emits `il2cpp.usym` whenever the level is not None and packs it as
+        // `lib/<abi>/libil2cpp.usym.so` - measured at 25.7 MB of a 124.9 MB release APK, a fifth of
+        // the download, for a file only Unity Cloud Diagnostics reads. That service is off here
+        // (`UnityConnectSettings.asset`), and the upload it would feed fails on every build for want
+        // of a token, so a Release profile carrying symbols pays the whole cost for nothing.
+        //
+        // DEBUG KEEPS THEM at Full: that build is not downloaded by anyone, and a native crash in an
+        // IL2CPP build is unreadable without them.
+        //
+        // The LEVEL is what this owns; the FORMAT is left alone, since it only decides how symbols
+        // are packaged and means nothing once none are produced. `m_DebugSymbolFormat` is therefore
+        // deliberately absent from `Audit` as well.
+        //
+        // ANDROID ALONE, and required rather than skipped when absent - the same reasoning
+        // `m_ProfileableShell` carries above.
+        private static bool WriteDebugSymbols(SerializedObject serialized, BuildProfileVariant variant,
+            string name, StringBuilder report)
+        {
+            var level = serialized.FindProperty("m_PlatformBuildProfile.m_DebugSymbolLevel");
+            if (level == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_DebugSymbolLevel on the Android platform settings.");
+                return false;
+            }
+
+            level.intValue = WantedDebugSymbolLevel(variant);
+            return true;
+        }
+
+        // `Unity.Android.Types.DebugSymbolLevel` lives in a module assembly this one does not
+        // reference - every field here is reached by name through SerializedObject for exactly that
+        // reason - so its members are restated as ints, and `BuildProfileAuditTests` pins them.
+        //
+        // THEY ARE BIT FLAGS, not ordinals, and ZERO IS NOT A MEMBER: `None` is 1, `SymbolTable` 2,
+        // `Full` 4, and the sibling `DebugSymbolFormat` ships as 5 - `Zip | LegacyExtensions` -
+        // which is how the shape is knowable at all, since neither enum carries `[Flags]`. Writing 0
+        // to mean "off" therefore writes a value the enum cannot name.
+
+        /// <summary> Android's `DebugSymbolLevel` as an int: None for Release, Full for Debug. </summary>
+        public static int WantedDebugSymbolLevel(BuildProfileVariant variant)
+            => variant == BuildProfileVariant.Debug ? DebugSymbolLevelFull : DebugSymbolLevelNone;
+
+        private const int DebugSymbolLevelNone = 1;
+        private const int DebugSymbolLevelFull = 4;
 
         // APPLE SILICON ONLY. Unity creates a macOS profile as a UNIVERSAL build, and 6.6
         // deprecated Intel (x86_64) macOS for the Editor and standalone Players alike - so a profile
@@ -403,12 +453,19 @@ namespace BH.Services.Editor.Build
                 : string.Empty;
 
             var shellDrift = string.Empty;
+            var symbolsDrift = string.Empty;
             if (spec.Platform == GamePlatform.Android)
             {
                 var shell = so.FindProperty("m_PlatformBuildProfile.m_ProfileableShell");
                 var wantsShell = variant == BuildProfileVariant.Release;
                 if (shell != null && shell.boolValue != wantsShell)
                     shellDrift = $" PROFILEABLE SHELL is {shell.boolValue}, expected {wantsShell}.";
+
+                var symbols = so.FindProperty("m_PlatformBuildProfile.m_DebugSymbolLevel");
+                var wantsSymbols = WantedDebugSymbolLevel(variant);
+                if (symbols != null && symbols.intValue != wantsSymbols)
+                    symbolsDrift = $" DEBUG SYMBOL LEVEL is {symbols.intValue}, expected {wantsSymbols} " +
+                                   "(a Release profile ships them inside the APK).";
             }
 
             // Reported for macOS alone, for the same reason `WriteMacArchitecture` writes it there
@@ -419,19 +476,20 @@ namespace BH.Services.Editor.Build
             {
                 var architecture = new SerializedObject(profile).FindProperty("m_PlatformBuildProfile.m_Architecture");
                 if (architecture != null && architecture.intValue != (int)OSArchitecture.ARM64)
-                    architectureDrift = $" ARCHITECTURE is {(OSArchitecture)architecture.intValue}, expected {OSArchitecture.ARM64}.";
+                    architectureDrift =
+                        $" ARCHITECTURE is {(OSArchitecture)architecture.intValue}, expected {OSArchitecture.ARM64}.";
             }
 
             if (missing.Length == 0 && extra.Length == 0 && developmentDrift.Length == 0 &&
                 flagDrift.Length == 0 && architectureDrift.Length == 0 &&
-                connectDrift.Length == 0 && shellDrift.Length == 0)
+                connectDrift.Length == 0 && shellDrift.Length == 0 && symbolsDrift.Length == 0)
                 return "ok";
 
             var drift = new StringBuilder("DRIFT.");
             if (missing.Length > 0) drift.Append(" missing: ").Append(missing);
             if (extra.Length > 0) drift.Append(" extra: ").Append(extra);
             drift.Append(developmentDrift).Append(flagDrift).Append(architectureDrift)
-                 .Append(connectDrift).Append(shellDrift);
+                .Append(connectDrift).Append(shellDrift).Append(symbolsDrift);
             return drift.ToString();
         }
 

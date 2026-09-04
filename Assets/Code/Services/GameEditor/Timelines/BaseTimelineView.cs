@@ -123,6 +123,18 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void InitializeImpl()
         {
+            // The pinch is tracked in TRICKLE-DOWN, one phase above everything the timeline draws
+            // inside itself, and that is what makes it work over content at all: a clip's own drag
+            // calls StopPropagation on pointer-down (TimelineItemsDrawer.OnItemPointerDown), so a
+            // finger resting on a clip never reached a bubble-phase handler here - a two-finger zoom
+            // that started over a clip simply never began, and the drag it did start ended as a click.
+            // Panning stays on the bubble phase, where that same StopPropagation is exactly what keeps
+            // a clip drag from also panning the view underneath it.
+            _view.SubscribeCallback<PointerDownEvent>(TrackPinchDown, TrickleDown.TrickleDown).AddTo(Disposables);
+            _view.SubscribeCallback<PointerMoveEvent>(TrackPinchMove, TrickleDown.TrickleDown).AddTo(Disposables);
+            _view.SubscribeCallback<PointerUpEvent>(TrackPinchUp, TrickleDown.TrickleDown).AddTo(Disposables);
+            _view.SubscribeCallback<PointerCaptureOutEvent>(TrackPinchCaptureOut).AddTo(Disposables);
+
             _view.SubscribeCallback<PointerDownEvent>(View_OnDownEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerMoveEvent>(View_OnMoveEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerUpEvent>(View_OnUpEvent).AddTo(Disposables);
@@ -215,25 +227,19 @@ namespace BH.Services.GameEditor.Timelines
 
         #region PointerEvents
         
-        // === (fix #5) === пинч отслеживается независимо от однопальцевого драга: второй
-        // одновременный указатель переводит жест в режим зума и отменяет обычный пан.
+        // Пинч отслеживается независимо от однопальцевого драга (в фазе TrickleDown, см. подписки):
+        // второй одновременный указатель переводит жест в режим зума и отменяет обычный пан.
         private void View_OnDownEvent(PointerDownEvent e)
         {
-            TrackPinchDown(e);
             if (_pinchPointers.Count >= 2) return; // палец #2 — это уже пинч, обычный драг не начинаем
             OnDown(e, TimelineArea.Main);
         }
         private void View_OnMoveEvent(PointerMoveEvent e)
         {
-            TrackPinchMove(e);
             if (_pinchPointers.Count >= 2) return; // пинч владеет жестом — подавляем пан на это движение
             OnMove(e, TimelineArea.Main);
         }
-        private void View_OnUpEvent(PointerUpEvent e)
-        {
-            TrackPinchUp(e);
-            OnUp(e, TimelineArea.Main);
-        }
+        private void View_OnUpEvent(PointerUpEvent e) => OnUp(e, TimelineArea.Main);
         
         private void ViewHorizontal_OnDownEvent(PointerDownEvent e) => OnDown(e, TimelineArea.Horizontal);
         private void ViewHorizontal_OnMoveEvent(PointerMoveEvent e) => OnMove(e, TimelineArea.Horizontal);
@@ -271,7 +277,18 @@ namespace BH.Services.GameEditor.Timelines
             }
         }
 
+        // A gesture belongs to ONE pointer, and the area alone could not say so: a second finger
+        // tapping the same scroll view ended the first one's gesture on ITS release, comparing ITS
+        // position against the first finger's start - which on the horizontal ruler (where no pinch
+        // is tracked at all) raised a scrub-click the author never made, and left the finger that was
+        // actually scrubbing dead for the rest of the press.
         private TimelineArea _activeArea = TimelineArea.None;
+        private int _activePointerId = -1;
+
+        /// <summary>A second pointer joined this gesture at some point, so it was a pinch and its
+        /// release selects nothing - true even after that second pointer has already left.</summary>
+        private bool _gesturePinched;
+
         private float2 _startPosition;
         private float2 _startScrollerValues;
 
@@ -280,6 +297,8 @@ namespace BH.Services.GameEditor.Timelines
             if (e.button != 0) return; // left button only - right button is the context menu, see ContextClickEvent handling below
             if (_activeArea != TimelineArea.None) return;
             _activeArea = area;
+            _activePointerId = e.pointerId;
+            _gesturePinched = false;
 
             _startPosition = e.localPosition.ToFloat2();
             _startScrollerValues = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
@@ -292,6 +311,7 @@ namespace BH.Services.GameEditor.Timelines
         private void OnMove(PointerMoveEvent e, TimelineArea area)
         {
             if (_activeArea == TimelineArea.None || _activeArea != area) return;
+            if (e.pointerId != _activePointerId) return;
 
             var position = e.localPosition.ToFloat2();
             
@@ -315,11 +335,16 @@ namespace BH.Services.GameEditor.Timelines
             if (target.HasPointerCapture(e.pointerId))
                 target.ReleasePointer(e.pointerId);
 
-            if (_activeArea != area) return;
+            if (_activeArea != area || e.pointerId != _activePointerId) return;
             _activeArea = TimelineArea.None;
+            _activePointerId = -1;
 
+            // A pinch is never a click, and the finger left behind is the case this is for: it keeps
+            // panning from where it stands once the other one leaves (see TrackPinchUp), so by its own
+            // release it has "not moved" and every other test here reads it as an ordinary tap.
             var position = e.localPosition.ToFloat2();
-            var click = BHMath.Approximately(position, _startPosition);
+            var click = !_gesturePinched && BHMath.Approximately(position, _startPosition);
+            _gesturePinched = false;
             if (click) RaiseClicked(area, position);
         }
 
@@ -400,8 +425,15 @@ namespace BH.Services.GameEditor.Timelines
         #region Pinch to zoom (mobile)
 
         private readonly Dictionary<int, float2> _pinchPointers = new(2);
+        private readonly List<int> _pinchCaptureBuffer = new(2);
         private float _pinchStartDistance;
         private float _pinchStartScale;
+
+        /// <summary> Abandons whatever a finger had already grabbed inside this timeline - a clip
+        /// drag, a trim, a pending blade cut - because a second finger turned the gesture into a
+        /// pinch, and a pinch commits nothing. Overridden by every timeline owning an items drawer.
+        /// </summary>
+        protected virtual void CancelPointerGestures() { }
 
         // Panel space, not e.localPosition: the two fingers land on whatever content element is
         // under each of them, so two localPositions are measured against two different origins -
@@ -411,12 +443,50 @@ namespace BH.Services.GameEditor.Timelines
         {
             _pinchPointers[e.pointerId] = new float2(e.position.x, e.position.y);
 
-            if (_pinchPointers.Count == 2)
+            // A third finger zooms nothing, but it is captured all the same: an uncaptured entry that
+            // never reports its release is what wedges this dictionary, and one wedged entry is enough
+            // to suppress every later pan and tap.
+            if (_pinchPointers.Count > 2)
             {
-                // второй палец лёг на экран — прерываем обычный однопальцевый пан, если он уже шёл
-                _activeArea = TimelineArea.None;
-                _pinchStartDistance = math.max(GetPinchDistance(), 1e-3f);
-                _pinchStartScale = _scale;
+                CapturePinchPointers();
+                e.StopPropagation();
+                return;
+            }
+            if (_pinchPointers.Count != 2) return;
+
+            // второй палец лёг на экран — прерываем обычный однопальцевый пан, если он уже шёл
+            _activeArea = TimelineArea.None;
+            _activePointerId = -1;
+            _gesturePinched = true;
+
+            // ...and everything a finger had already grabbed INSIDE the view. A pinch commits
+            // nothing: without this, a zoom begun with one finger resting on a clip reselected that
+            // clip when the finger left - or, in Blade mode, CUT it - because the drag never moved
+            // and therefore still read as a click.
+            CancelPointerGestures();
+
+            // Both fingers are captured, and that is what keeps the pinch from getting stuck: an
+            // uncaptured finger lifted outside the timeline sends its up to whatever is under it
+            // instead, this dictionary keeps that entry forever, and from then on every single-finger
+            // pan and tap is suppressed by a pinch that is not happening.
+            CapturePinchPointers();
+
+            _pinchStartDistance = math.max(GetPinchDistance(), 1e-3f);
+            _pinchStartScale = _scale;
+
+            // The finger that starts a pinch must not also start a drag under it - this runs in
+            // TrickleDown, so stopping here is what keeps it off the clip it happened to land on.
+            e.StopPropagation();
+        }
+
+        private void CapturePinchPointers()
+        {
+            _pinchCaptureBuffer.Clear();
+            foreach (var pointerId in _pinchPointers.Keys) _pinchCaptureBuffer.Add(pointerId);
+
+            foreach (var pointerId in _pinchCaptureBuffer)
+            {
+                if (!_view.HasPointerCapture(pointerId)) _view.CapturePointer(pointerId);
             }
         }
         private void TrackPinchMove(PointerMoveEvent e)
@@ -433,7 +503,46 @@ namespace BH.Services.GameEditor.Timelines
         }
         private void TrackPinchUp(PointerUpEvent e)
         {
-            _pinchPointers.Remove(e.pointerId);
+            if (!_pinchPointers.Remove(e.pointerId)) return;
+            if (_view.HasPointerCapture(e.pointerId)) _view.ReleasePointer(e.pointerId);
+
+            // Dropping from three fingers to two leaves a pair whose distance has nothing to do with
+            // the one the zoom was based on - rebased here, or the scale jumps by that ratio.
+            if (_pinchPointers.Count == 2)
+            {
+                _pinchStartDistance = math.max(GetPinchDistance(), 1e-3f);
+                _pinchStartScale = _scale;
+                return;
+            }
+
+            // The survivor of a two-finger zoom goes on panning from wherever it now stands, rather
+            // than doing nothing until it is lifted too - the same handover the viewport does
+            // (EditorInputCameraView's UpdateStart). _gesturePinched is what keeps its own release
+            // from then reading as a tap, since restarting here zeroes the travel a click is measured
+            // by. Only the main area pans this way; the two scrollbars track no pinch at all.
+            if (_pinchPointers.Count != 1) return;
+
+            using var enumerator = _pinchPointers.GetEnumerator();
+            enumerator.MoveNext();
+            var survivor = enumerator.Current;
+
+            _activeArea = TimelineArea.Main;
+            _activePointerId = survivor.Key;
+            _gesturePinched = true;
+            _startPosition = _view.WorldToLocal(survivor.Value).ToFloat2();
+            _startScrollerValues = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
+        }
+
+        // A capture taken away is the one way a tracked finger can stop reporting: no up event is
+        // coming for it, so the entry has to go now or it wedges every later gesture shut.
+        private void TrackPinchCaptureOut(PointerCaptureOutEvent e)
+        {
+            if (!_pinchPointers.Remove(e.pointerId)) return;
+            if (_activePointerId == e.pointerId)
+            {
+                _activeArea = TimelineArea.None;
+                _activePointerId = -1;
+            }
         }
 
         private float GetPinchDistance()

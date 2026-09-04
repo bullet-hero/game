@@ -8,6 +8,7 @@ using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
 using System.Collections.Generic;
 using UniRx;
+using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services.Search
 {
@@ -27,10 +28,20 @@ namespace BH.Services.GameEditor.Services.Search
     // every id, span and resource reference the index holds is answered by the level that was open
     // when it was collected.
 
+    // IT IS AN ENTRY POINT, AND HAS TO BE. Nothing injects this - it is a pure subscriber, which is
+    // the whole of what it does - and a VContainer singleton is built the first time somebody
+    // resolves it. Registered as an IDisposable alone it was therefore never CONSTRUCTED at all:
+    // the index collected once per session and every edit after that went unseen, so a resource
+    // created after a picker had been opened once could not be found in it. IInitializable is what
+    // makes the container build it (the shape ClipboardService already uses), and the subscriptions
+    // moved into Initialize so the interface is not a lie told to get it instantiated.
+
     /// <summary> Keeps <see cref="SearchIndexService"/> current against the level being edited. </summary>
-    public class EditorSearchInvalidator : IDisposable
+    public class EditorSearchInvalidator : IInitializable, IDisposable
     {
         private readonly SearchIndexService _index;
+        private readonly LevelEditor _levelEditor;
+        private readonly PlayerService _playerService;
 
         private readonly List<ObjectId> _scratch = new();
         private readonly CompositeDisposable _disposables = new(2);
@@ -39,9 +50,14 @@ namespace BH.Services.GameEditor.Services.Search
             PlayerService playerService)
         {
             _index = index;
+            _levelEditor = levelEditor;
+            _playerService = playerService;
+        }
 
-            levelEditor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
-            playerService.LevelInitialized.Subscribe(_ => _index.InvalidateAll()).AddTo(_disposables);
+        public void Initialize()
+        {
+            _levelEditor.AnyApplied.Subscribe(OnOperationApplied).AddTo(_disposables);
+            _playerService.LevelInitialized.Subscribe(_ => _index.InvalidateAll()).AddTo(_disposables);
         }
 
         public void Dispose() => _disposables.Dispose();

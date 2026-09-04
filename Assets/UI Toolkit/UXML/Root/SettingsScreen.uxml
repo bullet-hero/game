@@ -677,7 +677,7 @@
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-min-size" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
-                        <ui:FloatField style="flex-grow: 1;" label="Camera Max Size" value="100" name="game-editor-camera-max-size" class="field1">
+                        <ui:FloatField style="flex-grow: 1;" label="Camera Max Size" value="1000" name="game-editor-camera-max-size" class="field1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74585495564288)"/>
                             </Bindings>

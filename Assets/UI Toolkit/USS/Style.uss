@@ -537,6 +537,31 @@
     -unity-background-image-tint-color: var(--color-btn-background-focused);
 }
 
+/* The `restore what the SDK ships` glyph, and the size that lets it stand beside a `?`.
+
+   The picture lives in the CLASS for the reason written over .hint-btn--window: one rule is one
+   place to change it, and a reset button is always the same picture. It is Restart.psd because
+   `timeline-reset` already means `put this back` with it - a second drawing for the same verb is
+   how an icon set stops being learnable.
+
+   The one existing per-row reset in this project (KeybindingsView.BuildRow) draws a text glyph on
+   a .btn1 instead. That is not the shape here: this button's neighbour in the row is an icon, and
+   a glyph beside it reads as a different class of control. */
+.btn-icon--reset {
+    background-image: url("project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&guid=68c8365577bc3104db7d0d21d634e811&type=3#Restart");
+}
+
+/* Sized like .hint-btn--field rather than like .btn-icon1, which sizes itself by
+   --size-image-width (40px). The two sit next to each other at the end of a field row, and the
+   pair has to read as one block - so this takes the field's own height, exactly as the hint
+   button does, and lets aspect-ratio supply the other dimension. */
+.btn-icon--field {
+    width: var(--size-field-min-height);
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0 4px;
+}
+
 /* ============================================================
    btn-hint
    ============================================================ */
@@ -616,6 +641,28 @@
     flex-direction: row;
     justify-content: flex-end;
     flex-shrink: 0;
+}
+
+/* A Foldout's own `?` and reset, laid over the RIGHT END OF ITS HEADER rather than given a row of
+   their own. The header is a 54px band (`.foldout1 > .unity-foldout__toggle`, --size-checkbox-min
+   -height) whose text occupies the left, so two 54px buttons cost nothing: the content below keeps
+   its full width and its first field is still the first thing in the panel.
+
+   Absolute, and a SIBLING of the header Toggle rather than a child of it - which is why
+   `Utils/InspectorRowActions.MoveActionsIntoHeader` reparents this element out of the Foldout's
+   content at build time. A `<ui:Foldout>`'s uxml children land in its CONTENT (so it cannot be
+   authored in the header at all), while a button placed INSIDE the header Toggle is fired by that
+   Toggle's own click handling and would fold the group instead of opening the hint. Being a sibling
+   of the content also keeps both buttons reachable while the group is collapsed.
+
+   It sits in the SHARED sheet rather than in a screen's own because two screens author it - the
+   editor's inspector tabs and Level Settings' effect editor, which does not reference
+   `EditorStyle.uss` at all. */
+.foldout-actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    flex-direction: row;
 }
 
 .hint-btn--tooltip {

@@ -5,6 +5,7 @@
     <ui:Template name="HintWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintWindow.uxml"/>
     <ui:Template name="HintTooltip" src="project://database/Assets/UI%20Toolkit/UXML/Root/HintTooltip.uxml"/>
     <ui:Template name="LoadingScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/LoadingScreen.uxml"/>
+    <ui:Template name="FieldInputWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/FieldInputWindow.uxml"/>
     <ui:VisualElement name="screen-host" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
     </ui:VisualElement>
     <ui:VisualElement name="overlay-host" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
@@ -13,6 +14,7 @@
         <ui:Instance template="HintTooltip" name="hint-tooltip-container" picking-mode="Ignore" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance class="safe-area-bleed" template="LoadingScreen" name="loading-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <ui:Instance class="safe-area-bleed" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+        <ui:Instance template="FieldInputWindow" name="field-input-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="StatsOverlay" name="stats-overlay" picking-mode="Ignore" style="position: absolute; display: none;"/>
     </ui:VisualElement>
 </ui:UXML>

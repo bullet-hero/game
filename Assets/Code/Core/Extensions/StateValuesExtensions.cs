@@ -68,6 +68,13 @@ namespace BH.Core.Extensions
         }
 
         public static float GetFloat<T>(this T state, in RandomKey key)
+            where T : unmanaged, IFloatState => state.GetFloat(key, ChannelX);
+
+        // The channel is a parameter here and nowhere else in this file, because a font-size key is
+        // the one place TWO independent IFloats hang off ONE keyframe. The same channel is the same
+        // hash, so a randomized floor and a randomized ceiling reading ChannelX would move in
+        // lockstep - the band would keep its width and never actually be a range.
+        private static float GetFloat<T>(this T state, in RandomKey key, int channel)
             where T : unmanaged, IFloatState
         {
             switch (state.GetStateType())
@@ -81,7 +88,7 @@ namespace BH.Core.Extensions
                     var value = state.GetValue();
                     var value2 = state.GetValue2();
 
-                    var rect = math.lerp(value, value2, key.Next(ChannelX));
+                    var rect = math.lerp(value, value2, key.Next(channel));
                     return rect;
                 }
                 case FloatType.RandomMinMaxStep:
@@ -90,14 +97,19 @@ namespace BH.Core.Extensions
                     var value2 = state.GetValue2();
                     var step = state.GetAdditional();
 
-                    var rect = math.lerp(value, value2, key.Next(ChannelX));
+                    var rect = math.lerp(value, value2, key.Next(channel));
                     rect = BHMath.ClampStep(rect, value, value2, step);
                     return rect;
                 }
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        
+
+        /// <summary> Resolves one font-size key's band, floor in x and ceiling in y. A plain key
+        /// stores both edges equal, so it comes back as a zero-width band. </summary>
+        public static float2 GetFontSizeBand(this FontSizeKeyState state, in RandomKey key)
+            => new(state.min.GetFloat(key, ChannelX), state.max.GetFloat(key, ChannelY));
+
         public static float2 GetFloat2<T>(this T state, in RandomKey key)
             where T : unmanaged, IVector2State
         {
@@ -155,7 +167,7 @@ namespace BH.Core.Extensions
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        
+
         public static float3 GetFloat3<T>(this T state, in RandomKey key)
             where T : unmanaged, IVector3State
         {
@@ -211,7 +223,7 @@ namespace BH.Core.Extensions
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        
+
         public static float4 GetFloat4<T>(this T state, in RandomKey key)
             where T : unmanaged, IVector4State
         {
@@ -269,7 +281,7 @@ namespace BH.Core.Extensions
                 default: throw new ArgumentOutOfRangeException();
             }
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float4 GetColor3Impl(ColorType type, float3 value1, float3 value2, int additional,
             in RandomKey key, ref ThemeMatrix themeMatrix, int channelOffset)
@@ -294,6 +306,7 @@ namespace BH.Core.Extensions
                 default: throw new ArgumentOutOfRangeException();
             }
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static float4 GetColor4Impl(ColorType type, float4 value1, float4 value2, int additional,
             in RandomKey key, ref ThemeMatrix themeMatrix, int channelOffset)
@@ -326,6 +339,7 @@ namespace BH.Core.Extensions
             return GetColor3Impl(state.GetStateType(), state.GetValue(), state.GetValue2(),
                 state.GetAdditional(), key, ref themeMatrix, 0);
         }
+
         public static float4 GetColor4<T>(this T state, in RandomKey key, ref ThemeMatrix themeMatrix)
             where T : unmanaged, IColor4State
         {
@@ -368,7 +382,7 @@ namespace BH.Core.Extensions
             var yt = key.NextM11(ChannelY);
             return state.intensity * new float2(xt, yt);
         }
-        
+
         public static bool IsActive<T>(this T state)
             where T : unmanaged, IAudioState
         {

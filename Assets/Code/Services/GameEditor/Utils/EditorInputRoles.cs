@@ -209,6 +209,23 @@ namespace BH.Services.GameEditor.Utils
         public static SelectionClickAction ResolveSelectionClick(bool additive)
             => additive ? SelectionClickAction.Toggle : SelectionClickAction.Replace;
 
+        // A pinch is not a click, and the finger still down when the other one leaves is the case this
+        // exists for: the viewport restarts the gesture from where that finger stands, which zeroes the
+        // travel the click tolerance measures, so its release reads as a tap on whatever it happens to
+        // be resting on - a selection the author never made, at the end of every zoom. Neither the
+        // tolerance nor a drag flag can answer it, since the finger genuinely has not moved since the
+        // pinch ended; only the gesture's own history can, which is why it is a fifth input rather than
+        // something derived from the other four.
+
+        /// <summary> Whether releasing a pointer still selects. Every argument is a fact about that one
+        /// gesture: <paramref name="selects"/> is the role it was given, <paramref name="claimed"/> a
+        /// gizmo drag that took it over, <paramref name="longPressFired"/> a context menu already opened
+        /// through it, <paramref name="pinched"/> a second pointer that joined it at any point, and
+        /// <paramref name="movedBeyondClick"/> travel past the click tolerance. </summary>
+        public static bool ResolveReleaseSelects(bool selects, bool claimed, bool longPressFired,
+            bool pinched, bool movedBeyondClick)
+            => selects && !claimed && !longPressFired && !pinched && !movedBeyondClick;
+
         #endregion
 
         #region Keyboard
@@ -284,11 +301,15 @@ namespace BH.Services.GameEditor.Utils
             return targets;
         }
 
-        // Copy/paste is routed by the ACTIVE TIMELINE rather than by a priority chain, and the two
-        // shortcuts differ in why: Delete acts on a selection, which has a most-specific answer, while
-        // a paste has to land somewhere and the only honest answer to where is the timeline the author
-        // is looking at. That also gives every timeline its own buffer for free - copied clips can
-        // never be pasted over keyframes, because the two never resolve to the same domain.
+        // PASTE is routed by the ACTIVE TIMELINE, COPY by the SELECTION, and the asymmetry is the
+        // point rather than an inconsistency: a paste has to land somewhere and the only honest
+        // answer to where is the timeline the author is looking at, while a copy has a source and
+        // therefore a most-specific answer, exactly as Delete does. Reading the tab for both meant
+        // Ctrl+C on an object selected while the Local tab was open copied NOTHING - the domain
+        // resolved to LocalKeys, which held no selection, and the object never reached a buffer.
+        //
+        // Every timeline still keeps its own buffer, so copied clips can never be pasted over
+        // keyframes: the fallback picks which buffer is FILLED, never which one a paste reads.
         //
         // Only the routing lives here. What a buffer HOLDS - its content flags, its count, the label
         // the modal draws - stays in ClipboardDomainPolicy, which is about the buffer rather than
@@ -304,6 +325,43 @@ namespace BH.Services.GameEditor.Utils
             BottomPanelTab.Prefab => ClipboardDomain.PrefabObjects,
             _ => ClipboardDomain.None,
         };
+
+        // The active tab wins whenever it has something of its own, which is what keeps the ordinary
+        // case - author looking at the timeline they are copying from - exactly as it was; the chain
+        // below only answers when it does not. Its order is Delete's own reasoning: a keyframe is a
+        // narrower edit than the object owning it, and level objects come last because they are the
+        // broadest thing a Ctrl+C can mean.
+        //
+        // PREFAB MODE TAKES LEVEL OBJECTS OUT OF THE CHAIN ENTIRELY. SelectionService is a no-op
+        // while it is active, so anything it still holds is the level selection from before the
+        // template was opened - a fallback onto it would copy objects the author cannot see.
+
+        /// <summary> Which domain one Copy press fills, given the active tab and every selection.
+        /// <see cref="ClipboardDomain.None"/> means nothing anywhere is copyable. </summary>
+        public static ClipboardDomain ResolveCopyDomain(ClipboardDomain active, bool hasLocalKeys,
+            bool hasEventKeys, bool prefabMode, bool hasPrefabHighlight, bool hasObjects,
+            bool hasAudioTracks)
+        {
+            bool CanCopyFrom(ClipboardDomain domain) => domain switch
+            {
+                ClipboardDomain.LocalKeys => hasLocalKeys,
+                ClipboardDomain.EventKeys => hasEventKeys,
+                ClipboardDomain.PrefabObjects => prefabMode && hasPrefabHighlight,
+                ClipboardDomain.Objects => hasObjects && !prefabMode,
+                ClipboardDomain.AudioTracks => hasAudioTracks,
+                _ => false,
+            };
+
+            if (CanCopyFrom(active)) return active;
+
+            if (CanCopyFrom(ClipboardDomain.LocalKeys)) return ClipboardDomain.LocalKeys;
+            if (CanCopyFrom(ClipboardDomain.EventKeys)) return ClipboardDomain.EventKeys;
+            if (CanCopyFrom(ClipboardDomain.PrefabObjects)) return ClipboardDomain.PrefabObjects;
+            if (CanCopyFrom(ClipboardDomain.Objects)) return ClipboardDomain.Objects;
+            if (CanCopyFrom(ClipboardDomain.AudioTracks)) return ClipboardDomain.AudioTracks;
+
+            return ClipboardDomain.None;
+        }
 
         #endregion
     }

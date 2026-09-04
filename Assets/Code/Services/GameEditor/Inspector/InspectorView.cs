@@ -62,7 +62,7 @@ namespace BH.Services.GameEditor.Inspector
             PrefabModeService prefabModeService,
             StringLocalizedEditorView stringLocalizedEditorView,
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
-            FrameSpanContextService spanContext, ReferenceNameService names,
+            FrameSpanContextService spanContext, ReferenceNameService names, LevelEffectsService effects,
             ILocalizedText text, VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -73,7 +73,7 @@ namespace BH.Services.GameEditor.Inspector
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, picker, names, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
-                registryManager, gameResources, picker, panels, names, root);
+                registryManager, gameResources, picker, effects, panels, names, root);
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, picker, names, root, text);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,

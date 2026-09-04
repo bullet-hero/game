@@ -363,6 +363,8 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
         }
 
+        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
         private void OnTimelineItemClicked(int id)

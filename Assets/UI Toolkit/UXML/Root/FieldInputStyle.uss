@@ -1,0 +1,87 @@
+/* Geometry of the on-phone field input bar. Nothing here is shared - every control it draws is a
+   .btn1 / .field1 / .bg1 from Style.uss, and what this file adds is only WHERE they sit. */
+
+/* ============================================================
+   the bar
+   ============================================================ */
+
+/* ANCHORED TO THE TOP, and that is the design rather than a preference. The editor is locked to
+   landscape, where a phone's soft keyboard covers roughly the lower half of the display; a centred
+   modal would be half-buried by the very keyboard it exists to accept input from. Held to a share
+   of the height so a tall phone does not stretch it, and centred horizontally so the two thumbs
+   holding a landscape phone both reach it. */
+.field-input-window {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    align-self: center;
+    max-width: 900px;
+    padding: 12px;
+}
+
+.field-input-header {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+/* The field's own caption. It takes the middle of the header so the two navigation buttons sit at
+   the ends, which is what makes X -> Y -> Z reachable without closing the bar. */
+.field-input-title {
+    flex-grow: 1;
+    font-size: 30px;
+    -unity-text-align: middle-center;
+}
+
+.field-input-nav {
+    width: 64px;
+    min-height: var(--size-field-min-height);
+    flex-shrink: 0;
+    font-size: 34px;
+}
+
+/* ============================================================
+   the value row
+   ============================================================ */
+
+.field-input-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Big, because it is the one thing on screen the author is looking at while typing, and because a
+   thumb has to place a caret in it. */
+.field-input-value {
+    flex-grow: 1;
+    min-height: 72px;
+    font-size: 36px;
+    margin-left: 6px;
+    margin-right: 6px;
+}
+
+/* The sign and step keys. `+/-` is functional, not decorative: Android's NumberPad and DecimalPad
+   ship no minus key at all, so this is the only way to enter a negative value on a phone. */
+.field-input-side {
+    width: 84px;
+    min-height: 72px;
+    flex-shrink: 0;
+    font-size: 34px;
+}
+
+/* ============================================================
+   commit
+   ============================================================ */
+
+.field-input-buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.field-input-action {
+    min-width: 180px;
+    min-height: var(--size-field-min-height);
+    margin-left: 8px;
+    font-size: 30px;
+}

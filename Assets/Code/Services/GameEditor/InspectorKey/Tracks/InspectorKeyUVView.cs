@@ -69,10 +69,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _offset.style.flexGrow = 1;
             _tillingLabel = new Label(loc.Get("field_common_tilling"));
             binder.BindText(_tillingLabel, "field_common_tilling");
+            _tillingLabel.AddToClassList("text1");
             _foldout.Add(_tillingLabel);
             _foldout.Add(_tilling);
             _offsetLabel = new Label(loc.Get("field_common_offset"));
             binder.BindText(_offsetLabel, "field_common_offset");
+            _offsetLabel.AddToClassList("text1");
             _foldout.Add(_offsetLabel);
             _foldout.Add(_offset);
 

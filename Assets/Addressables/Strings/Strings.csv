@@ -4678,3 +4678,387 @@ Comma-separated. Keep them short and general: a genre, a mood, a mechanic. A tag
 "editor_unsaved-changes_save-play",27641806026956800,"","Save and play","","Сохранить и играть",""
 "editor_level_load-cancelled",27647423802236928,"","Loading the level was cancelled - no level is open","","Загрузка уровня отменена - ни один уровень не открыт",""
 "editor_rules_save-findings",28217008486080512,"","Rules: the level was saved with {0} finding(s)","","Правила: уровень сохранён, замечаний найдено: {0}",""
+"field_common_auto-size",28507212673441792,"","Auto Size","","Авторазмер",""
+"field_common_min",28507212837019648,"","Min","","Минимум",""
+"field_common_max",28507212837019649,"","Max","","Максимум",""
+"hint_editor_inspector-audio_enabled",28517727927787520,"","Whether this effect is in the chain. There is no flag of its own - ticking it lifts Mix Level off the -80 dB floor, unticking puts it back and keeps the level you had set","","Стоит ли этот эффект в цепочке. Отдельного флага нет - галочка поднимает Mix Level с пола в -80 dB, а снятие возвращает его туда, сохраняя выставленный уровень",""
+"hint_editor_inspector-audio_mix-level",28517727973924864,"","Level in dB at which the processed signal is mixed back in. At -80 the effect is silent, and that is how ""off"" is stored - there is no separate switch in the file","","Уровень в dB, с которым обработанный сигнал подмешивается обратно. На -80 эффект молчит - именно так в файле хранится состояние ""выключен"", отдельного переключателя нет",""
+"hint_editor_inspector-audio_lowpass_header",28517727973924865,"","Lowpass","","Lowpass - фильтр низких частот",""
+"hint_editor_inspector-audio_lowpass_body",28517727973924866,"","Passes the low end and cuts everything above <color=#D4B483>Cutoff Freq</color> - the underwater, behind-a-wall sound. Bring the cutoff down and the track loses its air first, then its clarity, then everything but the bass. At the top of the range the filter is effectively transparent, so a track that never touches it sounds exactly as the file does
+
+<color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot sweep over time - blade the track where you want the change and set the two halves apart
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Пропускает низ и срезает всё выше <color=#D4B483>Cutoff Freq</color> - звук из-под воды или из-за стены. Опускайте частоту среза, и трек теряет сначала воздух, потом разборчивость, а в конце всё, кроме баса. На верхнем краю диапазона фильтр практически прозрачен, поэтому трек, которого не касались, звучит ровно так же, как файл
+
+<color=#5EC8C8><b>Подсказка:</b></color> цепочка эффектов принадлежит <b>треку</b> и не анимируется ключами, поэтому плавно проехать во времени она не может - разрежьте трек там, где нужна смена, и настройте половины по-разному
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_highpass_header",28517727973924867,"","Highpass","","Highpass - фильтр высоких частот",""
+"hint_editor_inspector-audio_highpass_body",28517727973924868,"","The mirror image of Lowpass: passes the highs and cuts everything below <color=#D4B483>Cutoff Freq</color>. Raise the cutoff and the track thins out into a tiny speaker or a phone call, which is why it is the usual way to make a section sound small before it opens up
+
+<color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot sweep over time - blade the track where you want the change and set the two halves apart
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Зеркало Lowpass: пропускает верх и срезает всё ниже <color=#D4B483>Cutoff Freq</color>. Поднимайте частоту среза, и трек истончается до крошечного динамика или телефонного разговора - поэтому им обычно и делают маленькое звучание перед тем, как всё раскроется
+
+<color=#5EC8C8><b>Подсказка:</b></color> цепочка эффектов принадлежит <b>треку</b> и не анимируется ключами, поэтому плавно проехать во времени она не может - разрежьте трек там, где нужна смена, и настройте половины по-разному
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_echo_header",28517727973924869,"","Echo","","Echo - эхо",""
+"hint_editor_inspector-audio_echo_body",28517727973924870,"","Repeats the signal at a fixed interval, each repeat quieter than the last. Rhythmic and countable, which is what separates it from <link=""hint_editor_inspector-audio_reverb""><color=#59A6FF>Reverb</color></link>'s diffuse tail - you hear individual copies, not a room
+
+<color=#D4B483>Delay</color> is the distance between copies in milliseconds and <color=#D4B483>Decay</color> is how much of each one feeds the next. Set the delay from the song's tempo and the echoes land on the beat instead of blurring it
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Повторяет сигнал через равные промежутки, каждый повтор тише предыдущего. Ритмичное и считаемое эхо - этим оно и отличается от размытого хвоста <link=""hint_editor_inspector-audio_reverb""><color=#59A6FF>Reverb</color></link>: вы слышите отдельные копии, а не помещение
+
+<color=#D4B483>Delay</color> - расстояние между копиями в миллисекундах, <color=#D4B483>Decay</color> - какая доля каждой уходит в следующую. Возьмите задержку из темпа песни, и эхо будет попадать в долю, а не смазывать её
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_reverb_header",28517727973924871,"","Reverb","","Reverb - реверберация",""
+"hint_editor_inspector-audio_reverb_body",28517727973924872,"","Puts the track in a space: a burst of early reflections off the nearby walls, then a tail that decays away. It is the largest effect here because its fields describe a room rather than a repeat, which is what <link=""hint_editor_inspector-audio_echo""><color=#59A6FF>Echo</color></link> does
+
+Three fields carry most of the sound. <color=#D4B483>Decay Time</color> is how big the room is, <color=#D4B483>Room</color> is how much of it you hear, and <color=#D4B483>Room HF</color> cut low reads as soft, absorbent walls. The rest are shaping dials you reach for once those three are right
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Помещает трек в пространство: сначала пачка ранних отражений от ближних стен, затем затухающий хвост. Это самый большой эффект здесь, потому что его поля описывают комнату, а не повтор - повтором занимается <link=""hint_editor_inspector-audio_echo""><color=#59A6FF>Echo</color></link>
+
+Основной звук держат три поля. <color=#D4B483>Decay Time</color> - насколько велика комната, <color=#D4B483>Room</color> - насколько она слышна, а срезанный <color=#D4B483>Room HF</color> читается как мягкие поглощающие стены. Остальное - доводка, к которой переходят, когда эти три уже стоят верно
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_chorus_header",28517727973924873,"","Chorus","","Chorus - хорус",""
+"hint_editor_inspector-audio_chorus_body",28517727973924874,"","Lays three slightly delayed, pitch-wobbled copies over the signal so one source sounds like several. The result is width and thickness rather than a repeat - the delays are too short to be heard as separate events
+
+Three taps is what separates it from <link=""hint_editor_inspector-audio_flange""><color=#59A6FF>Flange</color></link>, which sweeps a single copy. <color=#D4B483>Rate</color> is the speed of the wobble and <color=#D4B483>Depth</color> its size. Push <color=#D4B483>Feedback</color> up and the sound walks into flanger territory
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Накладывает поверх сигнала три слегка задержанные копии с плавающей высотой тона, и один источник начинает звучать как несколько. Получается ширина и плотность, а не повтор - задержки слишком коротки, чтобы слышаться отдельными событиями
+
+Именно три копии отличают его от <link=""hint_editor_inspector-audio_flange""><color=#59A6FF>Flange</color></link>, где качается одна. <color=#D4B483>Rate</color> - скорость колебания, <color=#D4B483>Depth</color> - его размах. Поднимите <color=#D4B483>Feedback</color>, и звук уйдёт в сторону флэнжера
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_pitch-shifter_header",28517727973924875,"","Pitch Shifter","","Pitch Shifter - сдвиг высоты тона",""
+"hint_editor_inspector-audio_pitch-shifter_body",28517727973924876,"","Transposes the track without changing its speed. That is the whole point of it here: a level's timing is locked to the song, so the track cannot simply be resampled the way the track's own <color=#D4B483>Speed</color> field does it
+
+<color=#D4B483>Pitch</color> is a multiplier - 1 leaves it alone, 2 is an octave up. <color=#D4B483>FFT Size</color> and <color=#D4B483>Overlap</color> trade quality against cost, and a large shift will sound processed whatever you set them to
+
+<color=#5EC8C8><b>Tip:</b></color> the effect chain belongs to the <b>track</b> and is not keyframed, so it cannot glide over time - blade the track where you want the change and set the two halves apart
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Транспонирует трек, не меняя его скорость. В этом и весь смысл: тайминг уровня привязан к песне, поэтому трек нельзя просто пересэмплировать, как это делает собственное поле <color=#D4B483>Speed</color> трека
+
+<color=#D4B483>Pitch</color> - множитель: 1 ничего не меняет, 2 поднимает на октаву. <color=#D4B483>FFT Size</color> и <color=#D4B483>Overlap</color> обменивают качество на стоимость, и при большом сдвиге звук всё равно будет слышаться обработанным
+
+<color=#5EC8C8><b>Подсказка:</b></color> цепочка эффектов принадлежит <b>треку</b> и не анимируется ключами, поэтому плавно проехать во времени она не может - разрежьте трек там, где нужна смена, и настройте половины по-разному
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_distortion_header",28517727973924877,"","Distortion","","Distortion - перегруз",""
+"hint_editor_inspector-audio_distortion_body",28517727973924878,"","Clips the waveform, which fills the sound with harmonics it did not have - gritty, overdriven, aggressive. The simplest effect here: one dial, <color=#D4B483>Level</color>, for how hard the clipping bites
+
+It also flattens dynamics as a side effect, so a heavily distorted track stops having quiet moments. That is useful when a section is meant to feel relentless and destructive when it is not
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Ограничивает форму волны, и звук наполняется гармониками, которых в нём не было - грязно, перегружено, зло. Самый простой эффект здесь: одна ручка <color=#D4B483>Level</color>, насколько сильно кусает ограничение
+
+Побочно он сглаживает динамику, поэтому у сильно перегруженного трека пропадают тихие места. Там, где секция должна звучать безостановочно, это полезно. Там, где не должна, - разрушительно
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_flange_header",28517727973924879,"","Flange","","Flange - флэнжер",""
+"hint_editor_inspector-audio_flange_body",28517727973924880,"","Mixes the signal with a very short, sweeping delay of itself. The two cancel each other at frequencies that move as the delay sweeps, and that moving notch is the jet-engine whoosh you hear - the effect is the cancellation, not the copy
+
+Same family as <link=""hint_editor_inspector-audio_chorus""><color=#59A6FF>Chorus</color></link>, but one modulated copy at a shorter delay, which is why it reads as a sweep rather than as width. <color=#D4B483>Dry Mix</color> and <color=#D4B483>Wet Mix</color> near each other make the notch deepest
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Подмешивает к сигналу его же очень короткую плавающую задержку. Два сигнала гасят друг друга на частотах, которые едут вместе с задержкой, и этот ползущий провал и есть тот самый свист реактивного двигателя - эффект рождается из гашения, а не из копии
+
+То же семейство, что и <link=""hint_editor_inspector-audio_chorus""><color=#59A6FF>Chorus</color></link>, но копия одна и задержка короче, поэтому слышится проезд, а не ширина. Провал получается глубже всего, когда <color=#D4B483>Dry Mix</color> и <color=#D4B483>Wet Mix</color> стоят близко друг к другу
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_compressor_header",28517727973924881,"","Compressor","","Compressor - компрессор",""
+"hint_editor_inspector-audio_compressor_body",28517727978119168,"","Pulls the loud parts down so the quiet ones can sit higher. A compressed track stays audible under everything else the level is playing without ever clipping, which is what makes it the usual fix for a song that keeps disappearing behind its own effects
+
+<color=#D4B483>Threshold</color> is where it starts acting, <color=#D4B483>Attack</color> and <color=#D4B483>Release</color> are how fast it clamps and lets go - too fast on either kills transients or pumps audibly - and <color=#D4B483>Make Up Gain</color> gives back the level it removed
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Прижимает громкие места, чтобы тихие могли встать выше. Сжатый трек остаётся слышен под всем остальным, что играет на уровне, и при этом не перегружается - поэтому им обычно и чинят песню, которая всё время пропадает за собственными эффектами
+
+<color=#D4B483>Threshold</color> - где он начинает работать, <color=#D4B483>Attack</color> и <color=#D4B483>Release</color> - как быстро он зажимает и отпускает (слишком быстро - и вы съедите атаки или получите слышимое качание), а <color=#D4B483>Make Up Gain</color> возвращает снятую громкость
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_normalize_header",28517727978119169,"","Normalize","","Normalize - нормализация",""
+"hint_editor_inspector-audio_normalize_body",28517727978119170,"","Continuously brings the signal toward a target loudness. It is what makes clips from different sources sit at a comparable level without hand-tuning each one, so reach for it when a level's tracks were not mastered together
+
+It targets overall level, where <link=""hint_editor_inspector-audio_compressor""><color=#59A6FF>Compressor</color></link> shapes dynamics inside a track. <color=#D4B483>Lowest Volume</color> is what keeps it from amplifying silence and noise floors into hiss, and <color=#D4B483>Maximum Amp</color> caps how far it may go
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Постоянно подтягивает сигнал к целевой громкости. Именно это позволяет клипам из разных источников встать на сопоставимый уровень без ручной подгонки каждого - берите его, когда треки уровня сводились не вместе
+
+Он целится в общий уровень, тогда как <link=""hint_editor_inspector-audio_compressor""><color=#59A6FF>Compressor</color></link> лепит динамику внутри трека. <color=#D4B483>Lowest Volume</color> не даёт вытянуть тишину и шумовую полку в шипение, а <color=#D4B483>Maximum Amp</color> ограничивает, насколько далеко он может зайти
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_param-eq_header",28517727978119171,"","Param EQ","","Param EQ - параметрический эквалайзер",""
+"hint_editor_inspector-audio_param-eq_body",28517727978119172,"","One parametric band: boost or cut a chosen region of the spectrum. Unlike the <link=""hint_editor_inspector-audio_lowpass""><color=#59A6FF>Lowpass</color></link> and <link=""hint_editor_inspector-audio_highpass""><color=#59A6FF>Highpass</color></link> pair it can add level as well as remove it, which is what makes it the tool for carving room rather than for an effect
+
+<color=#D4B483>Center Freq</color> is where the band sits, <color=#D4B483>Octave Range</color> how wide it is - narrow for a surgical fix, wide for tone shaping - and <color=#D4B483>Frequency Gain</color> below 1 cuts while above 1 boosts
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, <b>Mix Level</b> included - and its default is the -80 dB floor, so a reset also switches the effect off
+
+More: <link=""guide_resources_audio""><color=#59A6FF>Preparing the track</color></link>","","Одна параметрическая полоса: поднять или срезать выбранный участок спектра. В отличие от пары <link=""hint_editor_inspector-audio_lowpass""><color=#59A6FF>Lowpass</color></link> и <link=""hint_editor_inspector-audio_highpass""><color=#59A6FF>Highpass</color></link> он умеет не только убирать, но и добавлять - поэтому им расчищают место, а не делают эффект
+
+<color=#D4B483>Center Freq</color> - где стоит полоса, <color=#D4B483>Octave Range</color> - насколько она широка (узкая для точечной правки, широкая для общей окраски), а <color=#D4B483>Frequency Gain</color> ниже 1 режет и выше 1 поднимает
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, включая <b>Mix Level</b> - а его дефолт равен полу в -80 dB, поэтому сброс заодно выключает эффект
+
+Подробнее: <link=""guide_resources_audio""><color=#59A6FF>Подготовка трека</color></link>",""
+"hint_editor_inspector-audio_lowpass-cutoff-freq",28517727978119173,"","Frequency in Hz above which the track is attenuated - at the maximum the filter is effectively transparent","","Частота в Гц, выше которой трек заглушается - на максимуме фильтр практически прозрачен",""
+"hint_editor_inspector-audio_highpass-cutoff-freq",28517727978119174,"","Frequency in Hz below which the track is attenuated - at the minimum the filter is effectively transparent","","Частота в Гц, ниже которой трек заглушается - на минимуме фильтр практически прозрачен",""
+"hint_editor_inspector-audio_echo-delay",28517727978119175,"","Milliseconds between repeats - tie it to the song's tempo to keep the echoes on the beat","","Миллисекунды между повторами - привяжите их к темпу песни, чтобы эхо попадало в долю",""
+"hint_editor_inspector-audio_echo-decay",28517727978119176,"","How much of each repeat feeds the next - higher values ring on longer","","Какая доля каждого повтора уходит в следующий - чем выше, тем дольше тянется",""
+"hint_editor_inspector-audio_echo-max-channels",28517727978119177,"","Channel cap for the echo buffer","","Ограничение числа каналов для буфера эха",""
+"hint_editor_inspector-audio_echo-dry-mix",28517727978119178,"","Level of the untouched signal in the output","","Уровень необработанного сигнала на выходе",""
+"hint_editor_inspector-audio_echo-wet-mix",28517727978119179,"","Level of the echoed signal - balanced against Dry Mix, separately from Mix Level","","Уровень эхо-сигнала - балансируется с Dry Mix отдельно от Mix Level",""
+"hint_editor_inspector-audio_reverb-dry-level",28517727978119180,"","Level of the untouched signal in the output","","Уровень необработанного сигнала на выходе",""
+"hint_editor_inspector-audio_reverb-room",28517727978119181,"","Overall level of the reverberated signal - the room's presence","","Общий уровень отражённого сигнала - насколько комната слышна",""
+"hint_editor_inspector-audio_reverb-room-hf",28517727978119182,"","Room level at high frequencies - cutting it reads as soft, absorbent walls","","Уровень комнаты на высоких частотах - если срезать, стены звучат мягкими и поглощающими",""
+"hint_editor_inspector-audio_reverb-room-lf",28517727978119183,"","Room level at low frequencies","","Уровень комнаты на низких частотах",""
+"hint_editor_inspector-audio_reverb-decay-time",28517727978119184,"","Seconds the tail takes to fade out - the single strongest cue of room size","","За сколько секунд затухает хвост - самый сильный признак размера комнаты",""
+"hint_editor_inspector-audio_reverb-decay-hf-ratio",28517727978119185,"","How much faster highs decay than lows - below 1 the tail darkens as it fades","","Насколько верхи затухают быстрее низов - ниже 1 хвост темнеет по мере затухания",""
+"hint_editor_inspector-audio_reverb-reflections",28517727978119186,"","Level of the early reflections - the distinct first bounces off nearby walls","","Уровень ранних отражений - различимых первых отскоков от ближних стен",""
+"hint_editor_inspector-audio_reverb-reflect-delay",28517727978119187,"","Delay before those reflections arrive - how far the walls are","","Задержка до прихода этих отражений - насколько далеко стены",""
+"hint_editor_inspector-audio_reverb-reverb",28517727978119188,"","Level of the late, diffuse tail, as opposed to the early reflections","","Уровень позднего размытого хвоста в противовес ранним отражениям",""
+"hint_editor_inspector-audio_reverb-reverb-delay",28517727978119189,"","Delay before that tail sets in","","Задержка перед тем, как этот хвост вступает",""
+"hint_editor_inspector-audio_reverb-diffusion",28517727978119190,"","Echo density over time - low values make the tail grainy and metallic","","Плотность отражений во времени - на низких значениях хвост становится зернистым и металлическим",""
+"hint_editor_inspector-audio_reverb-density",28517727978119191,"","Modal density of the simulated space","","Модальная плотность моделируемого пространства",""
+"hint_editor_inspector-audio_reverb-hf-reference",28517727978119192,"","Frequency the Room HF and Decay HF Ratio settings are measured at","","Частота, на которой отсчитываются Room HF и Decay HF Ratio",""
+"hint_editor_inspector-audio_reverb-lf-reference",28517727978119193,"","Frequency the Room LF setting is measured at","","Частота, на которой отсчитывается Room LF",""
+"hint_editor_inspector-audio_chorus-dry-mix",28517727978119194,"","Level of the untouched signal","","Уровень необработанного сигнала",""
+"hint_editor_inspector-audio_chorus-wet-mix-tap-1",28517727978119195,"","Level of the first delayed copy","","Уровень первой задержанной копии",""
+"hint_editor_inspector-audio_chorus-wet-mix-tap-2",28517727978119196,"","Level of the second copy - the taps are spaced apart, so their balance decides how wide the chorus feels","","Уровень второй копии - копии разнесены по времени, поэтому их баланс задаёт ширину хоруса",""
+"hint_editor_inspector-audio_chorus-wet-mix-tap-3",28517727978119197,"","Level of the third copy","","Уровень третьей копии",""
+"hint_editor_inspector-audio_chorus-delay",28517727978119198,"","Base delay of the copies in ms - short enough to be heard as thickness rather than as an echo","","Базовая задержка копий в мс - достаточно короткая, чтобы слышаться плотностью, а не эхом",""
+"hint_editor_inspector-audio_chorus-rate",28517727978119199,"","How fast the delay is modulated, in Hz","","Как быстро модулируется задержка, в Гц",""
+"hint_editor_inspector-audio_chorus-depth",28517727978119200,"","How far the delay swings - Rate sets the speed of the wobble, this its size","","Насколько широко ходит задержка - Rate задаёт скорость колебания, это его размах",""
+"hint_editor_inspector-audio_chorus-feedback",28517727978119201,"","How much output is fed back into the effect, deepening it toward flanger territory","","Сколько выхода возвращается на вход, уводя звук в сторону флэнжера",""
+"hint_editor_inspector-audio_pitch-shifter-pitch",28517727978119202,"","Pitch multiplier - 1 is unchanged, 2 an octave up","","Множитель высоты тона - 1 без изменений, 2 на октаву вверх",""
+"hint_editor_inspector-audio_pitch-shifter-fft-size",28517727978119203,"","Analysis window size - the quality against latency dial of the algorithm","","Размер окна анализа - ручка обмена качества на задержку в алгоритме",""
+"hint_editor_inspector-audio_pitch-shifter-overlap",28517727978119204,"","How much consecutive windows overlap - more overlap smooths artifacts at a cost","","Насколько перекрываются соседние окна - больше перекрытие, меньше артефактов, но дороже",""
+"hint_editor_inspector-audio_pitch-shifter-max-channels",28517727978119205,"","Channel cap for the processing","","Ограничение числа каналов для обработки",""
+"hint_editor_inspector-audio_distortion-level",28517727978119206,"","How hard the signal is clipped","","Насколько сильно ограничивается сигнал",""
+"hint_editor_inspector-audio_flange-dry-mix",28517727978119207,"","Level of the untouched signal","","Уровень необработанного сигнала",""
+"hint_editor_inspector-audio_flange-wet-mix",28517727978119208,"","Level of the swept copy - the cancellation between the two is the effect","","Уровень плавающей копии - сам эффект рождается из взаимного гашения двух сигналов",""
+"hint_editor_inspector-audio_flange-depth",28517727978119209,"","How far the delay swings","","Насколько широко ходит задержка",""
+"hint_editor_inspector-audio_flange-rate",28517727978119210,"","How fast the sweep repeats, in Hz","","Как часто повторяется проход, в Гц",""
+"hint_editor_inspector-audio_compressor-threshold",28517727978119211,"","Level in dB above which compression starts acting","","Уровень в dB, выше которого компрессор начинает работать",""
+"hint_editor_inspector-audio_compressor-attack",28517727978119212,"","How quickly it clamps down after a peak, in ms - too fast kills transients","","Как быстро он зажимает после пика, в мс - слишком быстро съедает атаки",""
+"hint_editor_inspector-audio_compressor-release",28517727978119213,"","How quickly it lets go afterwards, in ms - too fast pumps audibly","","Как быстро он отпускает потом, в мс - слишком быстро даёт слышимое качание",""
+"hint_editor_inspector-audio_compressor-make-up-gain",28517727978119214,"","Gain in dB added back after compression, to recover the level it removed","","Усиление в dB после компрессии, чтобы вернуть снятую громкость",""
+"hint_editor_inspector-audio_normalize-fade-in-time",28517727978119215,"","Milliseconds the gain takes to settle, so the correction is not audible as a jump","","За сколько миллисекунд усиление выходит на режим, чтобы коррекция не слышалась скачком",""
+"hint_editor_inspector-audio_normalize-lowest-volume",28517727978119216,"","Signals quieter than this are left alone - keeps silence and noise floors from being amplified into hiss","","Сигналы тише этого порога не трогаются - иначе тишина и шумовая полка вылезут шипением",""
+"hint_editor_inspector-audio_normalize-maximum-amp",28517727978119217,"","Ceiling on how much gain may be applied","","Потолок усиления, которое разрешено применить",""
+"hint_editor_inspector-audio_param-eq-center-freq",28517727978119218,"","Frequency in Hz the band is centered on","","Частота в Гц, вокруг которой строится полоса",""
+"hint_editor_inspector-audio_param-eq-octave-range",28517727978119219,"","Width of the band in octaves - narrow for surgical fixes, wide for tone shaping","","Ширина полосы в октавах - узкая для точечных правок, широкая для общей окраски",""
+"hint_editor_inspector-audio_param-eq-frequency-gain",28517727978119220,"","Gain applied inside the band - below 1 cuts, above 1 boosts","","Усиление внутри полосы - ниже 1 режет, выше 1 поднимает",""
+"hint_editor_inspector-effect_config_header",28533369942827008,"","Config","","Config - когда эмиттер замолкает",""
+"hint_editor_inspector-effect_config_body",28533369997352960,"","When the emitter stops spawning. Off, it keeps spawning for as long as the object lives, which is the ordinary case - a burst that ends is the object ending
+
+<color=#D4B483>Stop Frame</color> is counted from the OBJECT's own span start, not from the level timeline, so an effect placed near the end of a level may legitimately stop three hundred of its own frames later. Particles already alive still finish their lifetime, so the emission stops and the picture fades rather than cutting
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts both fields back to what the developers ship, as one undo step
+
+More: <link=""guide_performance_budget""><color=#59A6FF>What a level can afford</color></link>","","Когда эмиттер перестаёт спавнить. Выключено - он спавнит, пока жив объект, и это обычный случай: залп кончается вместе с объектом
+
+<color=#D4B483>Stop Frame</color> отсчитывается от начала спана САМОГО объекта, а не от таймлайна уровня, поэтому эффект в конце уровня может законно замолчать через триста своих собственных кадров. Уже живые частицы дожинают свою жизнь, так что эмиссия обрывается, а картинка гаснет, а не срезается
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает оба поля к тому, что поставляют разработчики, одним шагом отмены
+
+Подробнее: <link=""guide_performance_budget""><color=#59A6FF>Что уровень может себе позволить</color></link>",""
+"hint_editor_inspector-effect_config-has-stop-frame",28533369997352961,"","Whether Stop Frame is honoured at all. Off, the emitter keeps spawning for as long as its object lives","","Учитывается ли Stop Frame вообще. Выключено - эмиттер спавнит, пока жив его объект",""
+"hint_editor_inspector-effect_config-stop-frame",28533369997352962,"","Frame, counted from the object's own span start rather than from level time, where emission stops. Particles already alive still finish their lifetime","","Кадр, отсчитанный от начала спана самого объекта, а не от времени уровня, на котором прекращается эмиссия. Уже живые частицы дожинают свою жизнь",""
+"hint_editor_inspector-effect_core_header",28533369997352963,"","Core","","Core - сколько частиц и как долго",""
+"hint_editor_inspector-effect_core_body",28533369997352964,"","How many particles exist, how long they live and what they are drawn with - everything that is true before a single force is applied. <link=""hint_editor_inspector-effect_forces""><color=#59A6FF>Forces</color></link> is the other half
+
+<color=#D4B483>Particle Count</color> is the main cost knob and the number a level's capacity hint ultimately counts. Emitter cost is roughly count times lifetime, so doubling <color=#D4B483>Lifetime Bounds</color> costs what doubling the count does. <color=#D4B483>Shape</color> is the silhouette each particle is drawn with, out of the same pool objects draw from, and <color=#D4B483>Texture</color> is the image painted on it - both may be empty, and an untextured particle is the cheap ordinary case
+
+<color=#E8B04B><b>Warning:</b></color> the count is capped at 1024, and that ceiling is the graph's own capacity rather than a matter of taste - a VFX graph dispatches over its CAPACITY every frame, not over the particles actually alive, so a system asking for more than it needs costs what it asked for
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts every field back to what the developers ship, as one undo step
+
+More: <link=""guide_performance_budget""><color=#59A6FF>What a level can afford</color></link>","","Сколько частиц существует, сколько они живут и чем нарисованы - всё, что верно до того, как приложена хоть одна сила. Вторая половина это <link=""hint_editor_inspector-effect_forces""><color=#59A6FF>Forces</color></link>
+
+<color=#D4B483>Particle Count</color> - главная ручка стоимости и то число, которое в итоге считает подсказка о ёмкости уровня. Цена эмиттера примерно равна количеству, умноженному на время жизни, поэтому удвоить <color=#D4B483>Lifetime Bounds</color> стоит столько же, сколько удвоить количество. <color=#D4B483>Shape</color> - силуэт, которым рисуется каждая частица, из того же набора, что и обычные объекты, а <color=#D4B483>Texture</color> - картинка поверх него. Оба могут быть пустыми, и частица без текстуры это дешёвый обычный случай
+
+<color=#E8B04B><b>Предупреждение:</b></color> количество ограничено 1024, и этот потолок - собственная ёмкость графа, а не вопрос вкуса: VFX-граф каждый кадр диспатчит по ЁМКОСТИ, а не по числу живых частиц, поэтому система, запросившая больше, чем ей нужно, столько и стоит
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все поля к тому, что поставляют разработчики, одним шагом отмены
+
+Подробнее: <link=""guide_performance_budget""><color=#59A6FF>Что уровень может себе позволить</color></link>",""
+"hint_editor_inspector-effect_core-render",28533369997352965,"","Whether particles are drawn at all. Off keeps the system simulating, which is useful when only its side effects matter","","Рисуются ли частицы вообще. Выключено - система продолжает считаться, что полезно, когда важны только её побочные эффекты",""
+"hint_editor_inspector-effect_core-loop",28533369997352966,"","Whether emission restarts once the batch is spent, instead of running once","","Начинается ли эмиссия заново, когда партия израсходована, вместо однократного прогона",""
+"hint_editor_inspector-effect_core-particle-count",28533369997352967,"","How many particles may be alive at once - the main cost knob. The ceiling is the graph's own capacity, and a system dispatches over that capacity every frame whether or not the particles exist","","Сколько частиц может быть живо одновременно - главная ручка стоимости. Потолок это собственная ёмкость графа, и система каждый кадр считается по ней, существуют частицы или нет",""
+"hint_editor_inspector-effect_core-lifetime-bounds",28533369997352968,"","Min and max seconds a particle lives, drawn per particle - the spread is what keeps a burst from dying all at once","","Минимум и максимум секунд жизни частицы, разыгрываются на каждую - разброс это то, что не даёт залпу погаснуть разом",""
+"hint_editor_inspector-effect_core-particle-pivot",28533369997352969,"","Point of the particle that sits on its position and that it rotates around - the per-particle counterpart of an object's own pivot","","Точка частицы, которая стоит на её позиции и вокруг которой частица вращается - аналог пивота объекта, но для частицы",""
+"hint_editor_inspector-effect_core-shape-id",28533369997352970,"","Geometry each particle is drawn with, out of the same shape pool an object draws from. None draws nothing at all - the quad is an ordinary value and is this field's default","","Геометрия, которой рисуется каждая частица, из того же набора форм, что и у обычного объекта. None не рисует ничего - квад это обычное значение и дефолт этого поля",""
+"hint_editor_inspector-effect_core-texture-id",28533369997352971,"","Image each particle draws, out of the same resource pool an object draws from. None leaves the particle unpainted, which is this field's default","","Картинка, которую рисует каждая частица, из того же набора ресурсов, что и у обычного объекта. None оставляет частицу неокрашенной, и это дефолт поля",""
+"hint_editor_inspector-effect_forces_header",28533369997352972,"","Forces","","Forces - что двигает частицу",""
+"hint_editor_inspector-effect_forces_body",28533369997352973,"","Everything that moves a particle after it spawns. <link=""hint_editor_inspector-effect_shape""><color=#59A6FF>Shape</color></link> decides only where it starts, this decides where it goes
+
+The fields split in two kinds, and reading them as one is the usual mistake. The <color=#D4B483>Start</color> pairs are drawn ONCE at birth, per particle, between their min and max - spreading a pair is what turns a clean burst into a spray. Everything else acts CONTINUOUSLY for the particle's whole life: <color=#D4B483>Linear Velocity</color> is wind rather than an impulse, <color=#D4B483>Linear Force</color> is an acceleration and so compounds, and <color=#D4B483>Orbital Velocity</color> turns particles around a centre rather than around themselves
+
+<color=#5EC8C8><b>Tip:</b></color> <color=#D4B483>Velocity Speed</color> multiplies the whole result, so a finished effect can be slowed down or sped up without re-tuning a single field above it
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts all eleven fields back to what the developers ship, as one undo step
+
+More: <link=""guide_craft_composition""><color=#59A6FF>Composition</color></link>","","Всё, что двигает частицу после спавна. <link=""hint_editor_inspector-effect_shape""><color=#59A6FF>Shape</color></link> решает только, откуда она стартует, а это - куда она полетит
+
+Поля делятся на два рода, и читать их как один - обычная ошибка. Пары <color=#D4B483>Start</color> разыгрываются ОДИН раз при рождении, на каждую частицу, между своими минимумом и максимумом: развести пару - это и есть то, что превращает ровный залп в веер. Всё остальное действует НЕПРЕРЫВНО всю жизнь частицы: <color=#D4B483>Linear Velocity</color> это ветер, а не толчок, <color=#D4B483>Linear Force</color> это ускорение и потому накапливается, а <color=#D4B483>Orbital Velocity</color> вращает частицы вокруг центра, а не вокруг себя
+
+<color=#5EC8C8><b>Подсказка:</b></color> <color=#D4B483>Velocity Speed</color> умножает весь результат, поэтому готовый эффект можно замедлить или ускорить, не перенастраивая ни одно поле выше
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает все одиннадцать полей к тому, что поставляют разработчики, одним шагом отмены
+
+Подробнее: <link=""guide_craft_composition""><color=#59A6FF>Композиция</color></link>",""
+"hint_editor_inspector-effect_forces-start-gravity-min",28533369997352974,"","Lower bound of the per-particle gravity draw. Negative values float upward","","Нижняя граница разыгрываемой на частицу гравитации. Отрицательные значения поднимают вверх",""
+"hint_editor_inspector-effect_forces-start-gravity-max",28533369997352975,"","Upper bound of the per-particle gravity draw","","Верхняя граница разыгрываемой на частицу гравитации",""
+"hint_editor_inspector-effect_forces-start-velocity-min",28533369997352976,"","Lower bound of the initial velocity draw, per axis","","Нижняя граница разыгрываемой начальной скорости, по каждой оси",""
+"hint_editor_inspector-effect_forces-start-velocity-max",28533369997352977,"","Upper bound of the initial velocity draw. Spreading these two is what turns a clean burst into a spray","","Верхняя граница разыгрываемой начальной скорости. Развести эти две и значит превратить ровный залп в веер",""
+"hint_editor_inspector-effect_forces-start-angular-velocity-min",28533369997352978,"","Lower bound of the initial spin draw, in degrees per second","","Нижняя граница разыгрываемого начального вращения, в градусах в секунду",""
+"hint_editor_inspector-effect_forces-start-angular-velocity-max",28533369997352979,"","Upper bound of the initial spin draw","","Верхняя граница разыгрываемого начального вращения",""
+"hint_editor_inspector-effect_forces-linear-velocity",28533369997352980,"","Constant drift added every frame on top of whatever velocity the particle was born with - wind, not an impulse","","Постоянный снос, добавляемый каждый кадр поверх той скорости, с которой частица родилась - ветер, а не толчок",""
+"hint_editor_inspector-effect_forces-linear-force",28533369997352981,"","Constant acceleration rather than velocity, so its effect compounds over the particle's life instead of staying flat","","Постоянное ускорение, а не скорость, поэтому его действие накапливается за жизнь частицы, а не остаётся ровным",""
+"hint_editor_inspector-effect_forces-orbital-velocity",28533369997352982,"","Rotation of particles around a centre rather than around themselves. The Z component is the one that matters in a 2D scene","","Вращение частиц вокруг центра, а не вокруг себя. В двумерной сцене значение имеет компонента Z",""
+"hint_editor_inspector-effect_forces-orbital-center-offset",28533369997352983,"","Where that orbit centre sits relative to the emitter. Offsetting it makes the swirl lopsided","","Где стоит центр этой орбиты относительно эмиттера. Смещение делает вихрь несимметричным",""
+"hint_editor_inspector-effect_forces-velocity-speed",28533369997352984,"","Multiplier over the particle's whole velocity - one dial to slow down or speed up a finished effect without re-tuning every field above","","Множитель всей скорости частицы - одна ручка, чтобы замедлить или ускорить готовый эффект, не перенастраивая каждое поле выше",""
+"hint_editor_inspector-effect_shape_header",28533369997352985,"","Shape","","Shape - откуда вылетают частицы",""
+"hint_editor_inspector-effect_shape_body",28533369997352986,"","The spawn volume: a point, a ring, a box, a segment, a cone or a torus. It decides only where a particle STARTS - what happens to it afterwards is <link=""hint_editor_inspector-effect_forces""><color=#59A6FF>Forces</color></link>
+
+Changing <color=#D4B483>Type</color> changes which fields below exist, and the rows are shared: the first one is a circle's radius, a cone's top radius or a torus' minor radius depending on what is selected. <color=#D4B483>Arc</color> is how much of the rim is used, in radians, measured counter-clockwise from the +X axis - less than a full turn makes a fan
+
+<color=#5EC8C8><b>Tip:</b></color> <b>Spread</b> is what turns a static ring into a moving one. It decides where along the rim the next particle lands - randomly, looping in one direction, ping-ponging, or on a sine - and Loop is the classic rotating emitter
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts the whole group back to what the developers ship, the <b>Type</b> included - which discards the shape it was holding, its radii and its spread along with it
+
+More: <link=""guide_craft_composition""><color=#59A6FF>Composition</color></link>","","Объём спавна: точка, кольцо, прямоугольник, отрезок, конус или тор. Он решает только, откуда частица СТАРТУЕТ, а что с ней дальше - это <link=""hint_editor_inspector-effect_forces""><color=#59A6FF>Forces</color></link>
+
+Смена <color=#D4B483>Type</color> меняет набор полей ниже, и строки переиспользуются: первая из них - радиус круга, верхний радиус конуса или малый радиус тора, смотря что выбрано. <color=#D4B483>Arc</color> - какая часть обода занята, в радианах, против часовой стрелки от оси +X: меньше полного оборота даёт веер
+
+<color=#5EC8C8><b>Подсказка:</b></color> <b>Spread</b> - то, что превращает неподвижное кольцо в движущееся. Он решает, куда по ободу попадёт следующая частица: случайно, по кругу в одну сторону, туда-обратно или по синусу. Loop это классический вращающийся эмиттер
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает всю группу к тому, что поставляют разработчики, вместе с <color=#D4B483>Type</color> - а это выбрасывает ту форму, что была набрана, с её радиусами и разбросом
+
+Подробнее: <link=""guide_craft_composition""><color=#59A6FF>Композиция</color></link>",""
+"hint_editor_inspector-effect_shape-type",28533369997352987,"","Which spawn volume this is. Changing it replaces the shape, so the fields below are the new shape's, not the old one's","","Какой это объём спавна. Смена заменяет форму, поэтому поля ниже принадлежат новой форме, а не прежней",""
+"hint_editor_inspector-effect_shape-circle-radius",28533369997352988,"","Distance from the centre to the ring, along the horizontal axis","","Расстояние от центра до кольца, вдоль горизонтальной оси",""
+"hint_editor_inspector-effect_shape-circle-thickness",28533369997352989,"","How far inward the ring is filled: 0 is a bare outline, 1 a full disc","","Насколько кольцо заполнено внутрь: 0 - голый контур, 1 - сплошной диск",""
+"hint_editor_inspector-effect_shape-circle-aspect",28533369997352990,"","Vertical semi-axis as a multiple of the radius: 1 is a circle, anything else an ellipse","","Вертикальная полуось как множитель радиуса: 1 - круг, всё остальное - эллипс",""
+"hint_editor_inspector-effect_shape-cone-top-radius",28533369997352991,"","Radius at the far end. Larger than the base radius flares out, smaller funnels in","","Радиус на дальнем конце. Больше базового - раструб, меньше - воронка",""
+"hint_editor_inspector-effect_shape-cone-base-radius",28533369997352992,"","Radius at the emitter end","","Радиус у эмиттера",""
+"hint_editor_inspector-effect_shape-cone-height",28533369997352993,"","Distance between the two ends - how deep the spawn volume is","","Расстояние между концами - насколько глубок объём спавна",""
+"hint_editor_inspector-effect_shape-torus-radius-minor",28533369997352994,"","Radius of the tube itself - how thick the ring is","","Радиус самой трубки - насколько толсто кольцо",""
+"hint_editor_inspector-effect_shape-torus-radius-major",28533369997352995,"","Radius of the ring the tube is bent around","","Радиус кольца, вокруг которого согнута трубка",""
+"hint_editor_inspector-effect_shape-arc",28533369997352996,"","Portion of the rim actually used, in radians, measured counter-clockwise from the +X axis - less than a full turn makes a fan","","Какая часть обода реально занята, в радианах, против часовой стрелки от оси +X - меньше полного оборота даёт веер",""
+"hint_editor_inspector-effect_shape-box-size",28533369997352997,"","Full width and height of the spawn box, centred on the effect object","","Полные ширина и высота коробки спавна, отцентрованной по объекту эффекта",""
+"hint_editor_inspector-effect_shape-line-start",28533369997352998,"","One end of the segment, local to the effect object","","Один конец отрезка, в локальных координатах объекта эффекта",""
+"hint_editor_inspector-effect_shape-line-end",28533369997352999,"","The other end of the segment","","Другой конец отрезка",""
+"hint_editor_inspector-effect_shape-spread-type",28533369997353000,"","How successive particles walk the shape: randomly, looping in one direction, ping-ponging, or on a sine. This is what turns a static ring into a rotating or sweeping pattern","","Как следующие частицы обходят форму: случайно, по кругу в одну сторону, туда-обратно или по синусу. Именно это превращает неподвижное кольцо во вращающийся или качающийся узор",""
+"hint_editor_inspector-effect_shape-spread",28533369997353001,"","Portion of the shape the walk covers before wrapping","","Какую часть формы обход проходит до того, как начать сначала",""
+"hint_editor_inspector-effect_shape-spread-speed",28533369997353002,"","How fast the spawn point advances - what sets the visible rotation rate","","Как быстро движется точка спавна - это и задаёт видимую скорость вращения",""
+"hint_editor_inspector-effect_angle_header",28533369997353003,"","Angle","","Angle - поворот частицы",""
+"hint_editor_inspector-effect_angle_body",28533369997353004,"","How a particle is rotated over its life, as one of five variants. <color=#D4B483>Value</color> is a fixed angle, the two <color=#D4B483>Curves</color> variants read a curve, and the two <color=#D4B483>Random</color> ones draw between A and B per particle
+
+Which rows exist follows that choice, and the difference between the two curve variants is what the curve is read AGAINST: <color=#D4B483>Over Life</color> maps it onto the particle's own lifetime, while <color=#D4B483>By Speed</color> maps it onto how fast the particle is going, through the speed window below it
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts the whole group back to what the developers ship, the <b>Type</b> included - which discards the curve or the random pair it was holding
+
+More: <link=""guide_craft_readability""><color=#59A6FF>Readability</color></link>","","Как частица повёрнута в течение своей жизни, одним из пяти вариантов. <color=#D4B483>Value</color> - фиксированный угол, два варианта <color=#D4B483>Curves</color> читают кривую, а два <color=#D4B483>Random</color> разыгрывают значение между A и B на каждую частицу
+
+Набор строк следует за этим выбором, а разница между двумя вариантами с кривой в том, ПО ЧЕМУ кривая читается: <color=#D4B483>Over Life</color> раскладывает её по собственному времени жизни частицы, а <color=#D4B483>By Speed</color> - по тому, насколько быстро частица летит, через окно скоростей ниже
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает всю группу к тому, что поставляют разработчики, вместе с <color=#D4B483>Type</color> - а это выбрасывает набранную кривую или случайную пару
+
+Подробнее: <link=""guide_craft_readability""><color=#59A6FF>Читаемость</color></link>",""
+"hint_editor_inspector-effect_angle-type",28533369997353005,"","Which of the five rotation variants this is. Changing it replaces the whole sub-object, so the rows below are the new variant's","","Какой из пяти вариантов поворота выбран. Смена заменяет весь подобъект, поэтому строки ниже принадлежат новому варианту",""
+"hint_editor_inspector-effect_angle-curve",28533369997353006,"","The curve the angle is read from - against the particle's own lifetime under Over Life, against its speed under By Speed","","Кривая, по которой читается угол: по собственному времени жизни частицы в Over Life и по её скорости в By Speed",""
+"hint_editor_inspector-effect_angle-speed-range",28533369997353007,"","Speed window the curve is remapped through - the speed that reads as the curve's start, and the one that reads as its end","","Окно скоростей, через которое перекладывается кривая: скорость, читаемая как её начало, и скорость, читаемая как её конец",""
+"hint_editor_inspector-effect_angle-a",28533369997353008,"","The angle, in degrees. Under the Random variants it is one end of the range each particle draws from","","Угол в градусах. В вариантах Random это один конец диапазона, из которого разыгрывается каждая частица",""
+"hint_editor_inspector-effect_angle-b",28533369997353009,"","The other end of the range each particle draws its angle from","","Другой конец диапазона, из которого каждая частица разыгрывает свой угол",""
+"hint_editor_inspector-effect_scale_header",28533369997353010,"","Scale","","Scale - размер частицы",""
+"hint_editor_inspector-effect_scale_body",28533369997353011,"","How big a particle is over its life, in the same five-variant family <link=""hint_editor_inspector-effect_angle""><color=#59A6FF>Angle</color></link> uses - a fixed size, a curve, or a range drawn per particle
+
+It is the one place in the group with two curves, because a particle's size has two axes: <color=#D4B483>Curve X</color> and <color=#D4B483>Curve Y</color> are read independently, so a particle can stretch as it shrinks
+
+<color=#E8B04B><b>Warning:</b></color> the row under the curves is REUSED - it is the scale itself under Value and the two Random variants, and the speed window under By Speed. The caption beside it says which one it currently is, and so does its own hint
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts the whole group back to what the developers ship, the <b>Type</b> included - which discards both curves and the random pair
+
+More: <link=""guide_craft_readability""><color=#59A6FF>Readability</color></link>","","Насколько велика частица в течение жизни, в том же семействе из пяти вариантов, что и <link=""hint_editor_inspector-effect_angle""><color=#59A6FF>Angle</color></link>: фиксированный размер, кривая или диапазон, разыгрываемый на частицу
+
+Это единственное место в группе с двумя кривыми, потому что у размера частицы две оси: <color=#D4B483>Curve X</color> и <color=#D4B483>Curve Y</color> читаются независимо, так что частица может растягиваться, пока уменьшается
+
+<color=#E8B04B><b>Предупреждение:</b></color> строка под кривыми ПЕРЕИСПОЛЬЗУЕТСЯ - это сам размер в Value и в двух вариантах Random, и окно скоростей в By Speed. Подпись рядом говорит, чем именно она сейчас является, и её собственная подсказка тоже
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает всю группу к тому, что поставляют разработчики, вместе с <color=#D4B483>Type</color> - а это выбрасывает обе кривые и случайную пару
+
+Подробнее: <link=""guide_craft_readability""><color=#59A6FF>Читаемость</color></link>",""
+"hint_editor_inspector-effect_scale-type",28533369997353012,"","Which of the five size variants this is. Changing it replaces the whole sub-object, so the rows below are the new variant's","","Какой из пяти вариантов размера выбран. Смена заменяет весь подобъект, поэтому строки ниже принадлежат новому варианту",""
+"hint_editor_inspector-effect_scale-curve-x",28533369997353013,"","The curve the horizontal size is read from, independently of the vertical one","","Кривая, по которой читается горизонтальный размер, независимо от вертикального",""
+"hint_editor_inspector-effect_scale-curve-y",28533369997353014,"","The curve the vertical size is read from, independently of the horizontal one","","Кривая, по которой читается вертикальный размер, независимо от горизонтального",""
+"hint_editor_inspector-effect_scale-a",28533369997353015,"","The particle's size. Under the Random variants it is one end of the range each particle draws from","","Размер частицы. В вариантах Random это один конец диапазона, из которого разыгрывается каждая частица",""
+"hint_editor_inspector-effect_scale-b",28533369997353016,"","The other end of the range each particle draws its size from","","Другой конец диапазона, из которого каждая частица разыгрывает свой размер",""
+"hint_editor_inspector-effect_scale-speed-range",28533369997353017,"","Speed window the two curves are remapped through - the speed that reads as their start, and the one that reads as their end","","Окно скоростей, через которое перекладываются обе кривые: скорость, читаемая как их начало, и скорость, читаемая как их конец",""
+"hint_editor_inspector-effect_color_header",28533369997353018,"","Color","","Color - цвет частицы",""
+"hint_editor_inspector-effect_color_body",28533369997353019,"","How a particle is tinted over its life. The same five-way split <link=""hint_editor_inspector-effect_angle""><color=#59A6FF>Angle</color></link> and <link=""hint_editor_inspector-effect_scale""><color=#59A6FF>Scale</color></link> use, with gradients where those two have curves
+
+<color=#D4B483>Over Life</color> reads the gradient along the particle's own lifetime and <color=#D4B483>By Speed</color> along how fast it is going, while <color=#D4B483>Random</color> picks one colour out of the gradient per particle rather than walking it. The two <color=#D4B483>Random</color> variants at the bottom draw between two colours instead
+
+<color=#5EC8C8><b>Tip:</b></color> a colour here can be a theme reference rather than a literal, exactly as anywhere else in a level - which is what lets one effect follow a level that changes its palette partway through
+
+<color=#B48CE0><b>Worth knowing:</b></color> the <b>reset</b> beside this button puts the whole group back to what the developers ship, the <b>Type</b> included - which discards the gradient or the colour pair it was holding
+
+More: <link=""guide_craft_color-themes""><color=#59A6FF>Colour and themes</color></link>","","Как частица окрашена в течение жизни. То же деление на пять, что у <link=""hint_editor_inspector-effect_angle""><color=#59A6FF>Angle</color></link> и <link=""hint_editor_inspector-effect_scale""><color=#59A6FF>Scale</color></link>, только с градиентами там, где у тех кривые
+
+<color=#D4B483>Over Life</color> читает градиент по собственному времени жизни частицы, <color=#D4B483>By Speed</color> - по её скорости, а <color=#D4B483>Random</color> берёт из градиента один цвет на частицу, а не идёт по нему. Два варианта <color=#D4B483>Random</color> внизу вместо этого разыгрывают между двумя цветами
+
+<color=#5EC8C8><b>Подсказка:</b></color> цвет здесь может быть ссылкой на тему, а не литералом, ровно как в любом другом месте уровня - именно это позволяет эффекту следовать за уровнем, который меняет палитру по ходу
+
+<color=#B48CE0><b>Интересно:</b></color> <b>сброс</b> рядом с этой кнопкой возвращает всю группу к тому, что поставляют разработчики, вместе с <color=#D4B483>Type</color> - а это выбрасывает набранный градиент или пару цветов
+
+Подробнее: <link=""guide_craft_color-themes""><color=#59A6FF>Цвет и темы</color></link>",""
+"hint_editor_inspector-effect_color-type",28533369997353020,"","Which of the six tint variants this is. Changing it replaces the whole sub-object, so the rows below are the new variant's","","Какой из шести вариантов окраски выбран. Смена заменяет весь подобъект, поэтому строки ниже принадлежат новому варианту",""
+"hint_editor_inspector-effect_color-gradient",28533369997353021,"","The gradient the tint is read from - along the particle's lifetime, along its speed, or one colour per particle, depending on the variant","","Градиент, по которому читается цвет: по времени жизни частицы, по её скорости или один цвет на частицу, смотря какой вариант",""
+"hint_editor_inspector-effect_color-a",28533369997353022,"","The particle's colour. Under the Random variants it is one end of the range each particle draws from","","Цвет частицы. В вариантах Random это один конец диапазона, из которого разыгрывается каждая частица",""
+"hint_editor_inspector-effect_color-b",28533369997353023,"","The other end of the range each particle draws its colour from","","Другой конец диапазона, из которого каждая частица разыгрывает свой цвет",""
+"hint_editor_inspector-effect_color-speed-range",28533369997353024,"","Speed window the gradient is remapped through - the speed that reads as its start, and the one that reads as its end","","Окно скоростей, через которое перекладывается градиент: скорость, читаемая как его начало, и скорость, читаемая как его конец",""
+"root_field-input_done",28537412824064000,"","Done","","Готово",""
+"root_field-input_cancel",28537412853424128,"","Cancel","","Отмена",""
+"editor_search-picker_create-effect",28548068201717760,"","Create New Effect","","Создать новый эффект",""

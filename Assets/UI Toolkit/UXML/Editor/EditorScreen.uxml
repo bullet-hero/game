@@ -1276,6 +1276,10 @@
                                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263823867905)"/>
                                     </Bindings>
                                 </ui:IntegerField>
+                                <ui:VisualElement name="effect-config-actions" class="foldout-actions">
+                                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_config" class="hint-btn--field"/>
+                                    <ui:Button name="effect-config-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                                </ui:VisualElement>
                             </ui:Foldout>
                             <ui:Foldout text="Core" name="effect-core-foldout" value="true" class="foldout1">
                                 <Bindings>
@@ -1319,6 +1323,10 @@
                                 <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                     <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;"/>
                                     <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 50px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                </ui:VisualElement>
+                                <ui:VisualElement name="effect-core-actions" class="foldout-actions">
+                                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_core" class="hint-btn--field"/>
+                                    <ui:Button name="effect-core-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
                                 </ui:VisualElement>
                             </ui:Foldout>
                             <ui:Foldout text="Forces" name="effect-forces-foldout" value="false" class="foldout1">
@@ -1413,26 +1421,46 @@
                                     </ui:Label>
                                     <ui:VisualElement name="effect-forces-velocity-speed" style="flex-grow: 1;"/>
                                 </ui:VisualElement>
+                                <ui:VisualElement name="effect-forces-actions" class="foldout-actions">
+                                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_forces" class="hint-btn--field"/>
+                                    <ui:Button name="effect-forces-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                                </ui:VisualElement>
                             </ui:Foldout>
                             <ui:Foldout text="Shape" name="effect-shape-foldout" value="false" class="foldout1">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263874199552)"/>
                                 </Bindings>
+                                <ui:VisualElement name="effect-shape-actions" class="foldout-actions">
+                                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_shape" class="hint-btn--field"/>
+                                    <ui:Button name="effect-shape-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                                </ui:VisualElement>
                             </ui:Foldout>
                             <ui:Foldout text="Angle" name="effect-angle-foldout" value="false" class="foldout1">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263874199553)"/>
                                 </Bindings>
+                                <ui:VisualElement name="effect-angle-actions" class="foldout-actions">
+                                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_angle" class="hint-btn--field"/>
+                                    <ui:Button name="effect-angle-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                                </ui:VisualElement>
                             </ui:Foldout>
                             <ui:Foldout text="Scale" name="effect-scale-foldout" value="false" class="foldout1">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263878393856)"/>
                                 </Bindings>
+                                <ui:VisualElement name="effect-scale-actions" class="foldout-actions">
+                                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_scale" class="hint-btn--field"/>
+                                    <ui:Button name="effect-scale-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                                </ui:VisualElement>
                             </ui:Foldout>
                             <ui:Foldout text="Color" name="effect-color-foldout" value="false" class="foldout1">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263882588160)"/>
                                 </Bindings>
+                                <ui:VisualElement name="effect-color-actions" class="foldout-actions">
+                                    <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_color" class="hint-btn--field"/>
+                                    <ui:Button name="effect-color-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                                </ui:VisualElement>
                             </ui:Foldout>
                         </ui:VisualElement>
                     </ui:ScrollView>
@@ -1514,56 +1542,100 @@
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263920336896)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-lowpass-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_lowpass" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-lowpass-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Highpass" name="audio-effect-highpass-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263920336897)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-highpass-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_highpass" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-highpass-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Echo" name="audio-effect-echo-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263924531200)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-echo-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_echo" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-echo-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Reverb" name="audio-effect-reverb-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263924531201)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-reverb-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_reverb" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-reverb-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Chorus" name="audio-effect-chorus-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263924531202)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-chorus-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_chorus" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-chorus-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Pitch Shifter" name="audio-effect-pitchshifter-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263932919808)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-pitchshifter-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_pitch-shifter" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-pitchshifter-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Distortion" name="audio-effect-distortion-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263937114112)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-distortion-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_distortion" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-distortion-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Flange" name="audio-effect-flange-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263937114113)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-flange-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_flange" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-flange-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Compressor" name="audio-effect-compressor-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263941308416)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-compressor-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_compressor" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-compressor-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Normalize" name="audio-effect-normalize-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263941308417)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-normalize-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_normalize" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-normalize-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                         <ui:Foldout text="Param EQ" name="audio-effect-parameq-foldout" value="false" class="foldout1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263945502720)"/>
                             </Bindings>
+                            <ui:VisualElement name="audio-effect-parameq-actions" class="foldout-actions">
+                                <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio_param-eq" class="hint-btn--field"/>
+                                <ui:Button name="audio-effect-parameq-reset" class="btn-icon1 btn-icon--reset btn-icon--field"/>
+                            </ui:VisualElement>
                         </ui:Foldout>
                     </ui:ScrollView>
                     <ui:Label text="Select any audio track" name="audio-placeholder" class="text1" style="flex-grow: 1; height: 100%; -unity-text-align: middle-center; display: none;">
@@ -1969,6 +2041,7 @@
                 <ui:Label text="" name="search-picker-chip" class="text1 search-chip"/>
             </ui:VisualElement>
             <ui:VisualElement name="body" class="search-body">
+                <ui:Button text="Create New" name="search-picker-create" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 24px; display: none;"/>
                 <ui:VisualElement name="search-picker-fixed" class="search-fixed"/>
                 <ui:ScrollView name="search-picker-grid" class="scrollview1 search-grid"/>
                 <ui:ListView name="search-picker-list" virtualization-method="DynamicHeight" class="scrollview1 search-list"/>

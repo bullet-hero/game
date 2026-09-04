@@ -13,6 +13,7 @@ using BH.SDK.Models.Data;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
+using BH.SDK.Models.Values;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Models.Search;
@@ -25,6 +26,7 @@ using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using UniRx;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Shared.Localization;
@@ -119,6 +121,29 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _textureId.SubscribeCallback<ClickEvent>(OnTextureIdClicked).AddTo(_disposables);
             _shapeId.SubscribeCallback<ClickEvent>(OnShapeIdClicked).AddTo(_disposables);
             _disposables.Add(_particleCountRunner);
+
+            // The group's `?` is authored in BOTH screens' markup and needs no wiring - a
+            // HintWindowButton raises its own bubbling event. Only the reset beside it is resolved,
+            // and tolerantly: a screen that forgot the row leaves the group working without it.
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, "effect-core-actions");
+            var groupReset = actions?.Q<Button>("effect-core-reset");
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
+
+            InspectorRowActions.WrapField(_render,
+                "hint_editor_inspector-effect_core-render", ResetRender, _disposables);
+            InspectorRowActions.WrapField(_loop,
+                "hint_editor_inspector-effect_core-loop", ResetLoop, _disposables);
+            InspectorRowActions.WrapField(_particleCount,
+                "hint_editor_inspector-effect_core-particle-count", ResetParticleCount, _disposables);
+            InspectorRowActions.WrapField(_lifetimeBounds,
+                "hint_editor_inspector-effect_core-lifetime-bounds", ResetLifetimeBounds, _disposables);
+            InspectorRowActions.WrapField(_particlePivot,
+                "hint_editor_inspector-effect_core-particle-pivot", ResetParticlePivot, _disposables);
+            InspectorRowActions.WrapField(_shapeId,
+                "hint_editor_inspector-effect_core-shape-id", ResetShapeId, _disposables);
+            InspectorRowActions.WrapField(_textureId,
+                "hint_editor_inspector-effect_core-texture-id", ResetTextureId, _disposables);
 
             _foldout.style.display = DisplayStyle.None;
         }
@@ -276,6 +301,144 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             var operation = _operationPool.Get<OpLevelObjectEffectTextureResourceId>();
             operation.Init(_effectId, textureResourceId, uv);
             _editor.Execute(operation, _gameData);
+        }
+
+        // Every reset writes the SDK's own default through the SAME path a typed edit takes, so
+        // draft mode, the per-preset fan-out and the undo entry are all whatever they already were.
+        // The texture operation is the exception and says so where it is.
+
+        private void ResetRender()
+        {
+            if (!IsBind) return;
+            ExecuteOrApply<OpLevelObjectEffectRender>(
+                (operation, effectId) => operation.Init(effectId, EffectRules.Core.Render_Default));
+            Refresh();
+        }
+        private void ResetLoop()
+        {
+            if (!IsBind) return;
+            ExecuteOrApply<OpLevelObjectEffectLoop>(
+                (operation, effectId) => operation.Init(effectId, EffectRules.Core.Loop_Default));
+            Refresh();
+        }
+        private void ResetParticleCount()
+        {
+            if (!IsBind) return;
+            ExecuteOrApply<OpLevelObjectEffectParticleCount>(
+                (operation, effectId) => operation.Init(effectId, EffectRules.Core.ParticleCount_Default));
+            Refresh();
+        }
+        private void ResetLifetimeBounds()
+        {
+            if (!IsBind) return;
+            ExecuteOrApply<OpLevelObjectEffectLifetimeBounds>(
+                (operation, effectId) => operation.Init(effectId, DefaultLifetimeBounds()));
+            Refresh();
+        }
+        private void ResetParticlePivot()
+        {
+            if (!IsBind) return;
+            ExecuteOrApply<OpLevelObjectEffectParticlePivot>(
+                (operation, effectId) => operation.Init(effectId, DefaultParticlePivot()));
+            Refresh();
+        }
+        private void ResetShapeId()
+        {
+            if (!IsBind) return;
+            ExecuteOrApply<OpLevelObjectEffectParticleShapeId>(
+                (operation, effectId) => operation.Init(effectId, EffectRules.Core.ParticleShapeId_Default));
+            Refresh();
+        }
+
+        // The texture operation is the bespoke one - it carries the UV alongside the id and has no
+        // ApplyTo - so this repeats OnTexturePicked's own two branches rather than routing through
+        // ExecuteOrApply, which cannot express it.
+        private void ResetTextureId()
+        {
+            if (!IsBind || !TryGetEffectData(out var effectData)) return;
+
+            var value = EffectRules.Core.TextureResourceId_Default;
+            _registryManager.Textures.TryGetTextureUV(value, out var uv);
+
+            if (_draft != null) effectData.Core.TextureResourceId = value;
+            else ExecuteTextureId(null, value, uv);
+            Refresh();
+        }
+
+        // Every field as ONE undo step. A group reset is one decision, and seven steps would make
+        // undoing it seven presses the author was never told about.
+        private void ResetGroup()
+        {
+            if (!IsBind || !TryGetEffectData(out var effectData)) return;
+
+            var texture = EffectRules.Core.TextureResourceId_Default;
+            _registryManager.Textures.TryGetTextureUV(texture, out var uv);
+
+            if (_draft != null)
+            {
+                ApplyToDraft<OpLevelObjectEffectRender>(o => o.Init(_effectId, EffectRules.Core.Render_Default));
+                ApplyToDraft<OpLevelObjectEffectLoop>(o => o.Init(_effectId, EffectRules.Core.Loop_Default));
+                ApplyToDraft<OpLevelObjectEffectParticleCount>(o => o.Init(_effectId, EffectRules.Core.ParticleCount_Default));
+                ApplyToDraft<OpLevelObjectEffectLifetimeBounds>(o => o.Init(_effectId, DefaultLifetimeBounds()));
+                ApplyToDraft<OpLevelObjectEffectParticlePivot>(o => o.Init(_effectId, DefaultParticlePivot()));
+                ApplyToDraft<OpLevelObjectEffectParticleShapeId>(o => o.Init(_effectId, EffectRules.Core.ParticleShapeId_Default));
+                effectData.Core.TextureResourceId = texture;
+                Refresh();
+                return;
+            }
+
+            using (var group = _editor.BeginGroup(_operationPool, _gameData))
+            {
+                for (var i = 0; i < _effectIds.Count; i++)
+                {
+                    var effectId = _effectIds[i];
+                    group.Add<OpLevelObjectEffectRender>().Init(effectId, EffectRules.Core.Render_Default);
+                    group.Add<OpLevelObjectEffectLoop>().Init(effectId, EffectRules.Core.Loop_Default);
+                    group.Add<OpLevelObjectEffectParticleCount>().Init(effectId, EffectRules.Core.ParticleCount_Default);
+                    group.Add<OpLevelObjectEffectLifetimeBounds>().Init(effectId, DefaultLifetimeBounds());
+                    group.Add<OpLevelObjectEffectParticlePivot>().Init(effectId, DefaultParticlePivot());
+                    group.Add<OpLevelObjectEffectParticleShapeId>().Init(effectId, EffectRules.Core.ParticleShapeId_Default);
+                }
+                ExecuteTextureId(group, texture, uv);
+                group.Commit();
+            }
+
+            Refresh();
+        }
+
+        // A fresh instance per call rather than a shared static: these are polymorphic Values and
+        // the model keeps whichever instance it is handed, so one shared object would put the same
+        // reference into several presets.
+        private static IVector2 DefaultLifetimeBounds() =>
+            new Vector2Value(EffectRules.Core.LifetimeBounds_X_Default, EffectRules.Core.LifetimeBounds_Y_Default);
+        private static IVector2 DefaultParticlePivot() =>
+            new Vector2Value(EffectRules.Core.Pivot_X_Default, EffectRules.Core.Pivot_Y_Default);
+
+        private void ApplyToDraft<TOperation>(Action<TOperation> init)
+            where TOperation : LevelEditorOperation, IEffectResourceOperation
+        {
+            var operation = _operationPool.Get<TOperation>();
+            init(operation);
+            operation.ApplyTo(_draft);
+            _operationPool.Release(operation);
+        }
+
+        // One place that knows how the bespoke texture operation is run, so the field reset and the
+        // group reset cannot disagree about it. A null builder means "on its own".
+        private void ExecuteTextureId(GroupBuilder group, TextureResourceId value, float4 uv)
+        {
+            for (var i = 0; i < _effectIds.Count; i++)
+            {
+                if (group != null)
+                {
+                    group.Add<OpLevelObjectEffectTextureResourceId>().Init(_effectIds[i], value, uv);
+                    continue;
+                }
+
+                var operation = _operationPool.Get<OpLevelObjectEffectTextureResourceId>();
+                operation.Init(_effectIds[i], value, uv);
+                _editor.Execute(operation, _gameData);
+            }
         }
 
         // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not

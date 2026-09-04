@@ -159,7 +159,13 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         #region Handle drag
 
+        // Один драг принадлежит одному указателю, и на телефоне это не формальность: второй палец,
+        // задевший ручку (она узкая, а пинч таймлайна начинается где угодно), переписывал стартовую
+        // точку первому - плейхед прыгал на дельту, которой автор не делал. Захват же ручка может
+        // потерять целиком: таймлайн забирает оба пальца себе, когда начинается пинч
+        // (BaseTimelineView.CapturePinchPointers), и тогда PointerUp сюда уже не придёт вовсе.
         private bool _dragging;
+        private int _dragPointerId = -1;
         private float _dragStartPanelX;
         private int _dragStartFrame;
 
@@ -168,11 +174,15 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _handle.RegisterCallback<PointerDownEvent>(OnHandlePointerDown);
             _handle.RegisterCallback<PointerMoveEvent>(OnHandlePointerMove);
             _handle.RegisterCallback<PointerUpEvent>(OnHandlePointerUp);
+            _handle.RegisterCallback<PointerCaptureOutEvent>(OnHandlePointerCaptureOut);
         }
 
         private void OnHandlePointerDown(PointerDownEvent e)
         {
+            if (_dragging) return;
+
             _dragging = true;
+            _dragPointerId = e.pointerId;
             
             // handleLayer (_handle.parent) — стабильный полностью растянутый слой: не двигается
             // вместе с ручкой (в отличие от e.localPosition на самой _handle) И WorldToLocal
@@ -187,7 +197,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
         private void OnHandlePointerMove(PointerMoveEvent e)
         {
-            if (!_dragging || !_handle.HasPointerCapture(e.pointerId)) return;
+            if (!_dragging || e.pointerId != _dragPointerId) return;
+            if (!_handle.HasPointerCapture(e.pointerId)) return;
 
             var currentPanelX = _handle.parent.WorldToLocal(e.position).x;
             var deltaPx = currentPanelX - _dragStartPanelX;
@@ -197,10 +208,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
         private void OnHandlePointerUp(PointerUpEvent e)
         {
-            if (!_dragging) return;
+            if (!_dragging || e.pointerId != _dragPointerId) return;
             _dragging = false;
-            _handle.ReleasePointer(e.pointerId);
+            _dragPointerId = -1;
+            if (_handle.HasPointerCapture(e.pointerId)) _handle.ReleasePointer(e.pointerId);
             e.StopPropagation();
+        }
+        private void OnHandlePointerCaptureOut(PointerCaptureOutEvent e)
+        {
+            if (e.pointerId != _dragPointerId) return;
+            _dragging = false;
+            _dragPointerId = -1;
         }
 
         #endregion

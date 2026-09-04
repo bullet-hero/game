@@ -371,6 +371,48 @@ a literal value, resolved against this matrix by index. This is why all three jo
   `RenderShapeInstancesEntityJob`/`RenderShapeInstancesParallelJob` are earlier perf experiments
   (their comments record benchmark numbers) left in the codebase, not dead-obviously but worth
   confirming with the author before extending either.
+- **THE TWO `.vfx` ASSETS COST PER FRAME WHATEVER THE SIMULATION DOES**, and the numbers on them are
+  load bearing. `UniversalVFX_Local`/`UniversalVFX_World` are the only two graphs the pool
+  instantiates, and their per-frame passes dispatch over the system's **capacity**, not over its live
+  particle count. Two settings therefore decide what a heavy scene costs before any content does:
+  - **`capacity` is 1024.** It was **32 768** — exactly `EffectRules.ParticleCount_Max`, i.e. the
+    graph was cut for the largest number the format allows rather than for anything authored. Real
+    content asks far less: weathergirl's heaviest effect is **500** particles (median 172 over 173
+    authored values), volcano's is **130** (median 13), and `ParticleCount_Default` is **10**. At 32
+    768 the mobile pool's 32 recommended slots processed a million particle slots every frame to
+    carry a few hundred.
+  - **`m_CullingFlags` is 3 (`CullDefault`).** It was **0** (`CullNone`) — "always recompute bounds
+    and simulate", regardless of visibility, which is why effects cost the same **while the game was
+    paused**: `Construct` sets `effect.pause = true` so the level's own clock is the only thing that
+    advances a graph, but pause stops only the update pass. The automatic bounds pass
+    (`boundsMode: 2`) and the sort (`needsOwnSort: 1`) run per frame per instance over capacity and
+    ignore it entirely. The graph editor had raised exactly this warning and it had been silenced -
+    `m_UIIgnoredErrors` still carries `CullingFlagAlwaysSimulate`.
+  - **Measured**: a Snapdragon realtime capture of the heavy weathergirl scene had the GPU at 99.96%
+    utilization with `% Shaders Busy` 94.19% and **`% Time Compute` 86.86%** against 5.88% fragment
+    and 7.27% vertex - i.e. neither fill nor draw, and not the CPU either (`PostLateUpdate.VFXUpdate`
+    was 1.04 ms). Bandwidth was idle (`GPU % Bus Busy` 6.63%, `% Stalled on System Memory` 0.28%).
+    Overdraw was ~2x, which is unremarkable. Anything measured on this subsystem should be read
+    against those, not against a step count.
+  - **`boundsMode: 2` (Automatic) is still that**, and it is the next lever if one is needed: the
+    bounds pass is now culled when the effect is invisible but still runs for every visible one,
+    while this assembly already computes every effect's transform itself
+    (`RenderEffectTransformsJob`) and could supply bounds without asking the GPU.
+  - **`EffectRules.Core.ParticleCount_Max` moved to 1024 with them**, so the format permits exactly
+    what a graph holds. The two are one number in three files and `EffectGraphCapacityTests` is what
+    fails if they drift; `RuleInRange` repairs itself by clamping, so a level authored above the old
+    ceiling comes down through `ValidateAndFix` rather than breaking.
+  - **CAPACITY IS WHAT FIXED IT**, confirmed on device: the lag is gone. Culling shipped in the same
+    build and its own contribution was never separated, so it stays unmeasured rather than proven.
+  - **AND IT WAS VERY NEARLY NOT TRIED**, which is the part worth remembering.
+    `docs/issues/EFFECTS_HISTORY.md` §5 - "Hypotheses ruled out by measurement, do not re-test
+    these" - carries "Particle capacity. 32 768 -> 512 changed nothing". That line is TRUE. It was
+    ruled out against a device-level driver kill (`IOCTL_KGSL_GPU_COMMAND errno 71`, process death)
+    whose cause was `EffectCoreState.render` wired into the `alive` attribute; capacity did not stop
+    the device dying because capacity was not what killed it. A ruled-out hypothesis is only ruled
+    out against THE FAILURE IT WAS TESTED ON, and this was a different failure - nothing crashed,
+    the GPU was simply saturated.
+
 - **`EffectsProvider`** — the VFX Graph analog of `ShapesProvider`: pool of
   `FrameCapacities.Effects` VFX GameObjects. `Apply` pipeline: `SetEffectsActive` → `SyncRender` →
   schedule `RenderEffectTransformsJob` over the active `TransformAccessArray` → `UpdateProperties`

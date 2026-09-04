@@ -140,7 +140,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private void OnAddClicked(ClickEvent evt)
         {
-            var effectId = _effectsService.AddEffect("New Effect");
+            var effectId = _effectsService.AddEffect(LevelEffectsService.DefaultName);
             Refresh();
             _editor.Open(effectId);
         }

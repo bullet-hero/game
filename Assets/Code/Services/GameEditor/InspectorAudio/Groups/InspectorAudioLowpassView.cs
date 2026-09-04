@@ -12,14 +12,22 @@ namespace BH.Services.GameEditor.InspectorAudio.Groups
 {
     public class InspectorAudioLowpassView : InspectorAudioEffectGroupView<OpLevelAudioTrackLowpass, AudioLowpass>
     {
+        // Every hint key is spelled as a whole literal so LocalizationKeyAudit can see it;
+        // the effect's own WINDOW key is authored in EditorScreen.uxml instead, since only
+        // the UXML scan asks for a header/body pair. Public and static so
+        // InspectorAudioSpecsTests can check each Default against the SDK without a panel -
+        // the view itself needs a LevelEditor and is out of EditMode's reach.
+        public static readonly FieldSpec[] Specs =
+        {
+            new FieldSpec("Cutoff Freq", AudioRules.Lowpass.CutoffFreq_Min, AudioRules.Lowpass.CutoffFreq_Max,
+                AudioRules.Lowpass.CutoffFreq_Default, "hint_editor_inspector-audio_lowpass-cutoff-freq",
+                v => v.CutoffFreq, (v, f) => v.CutoffFreq = f),
+        };
+
         public InspectorAudioLowpassView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData)
             : base(root, "audio-effect-lowpass-foldout", "Lowpass", settings, editor, operationPool, gameData,
                 effects => effects.Lowpass,
-                new[]
-                {
-                    new FieldSpec("Cutoff Freq", AudioRules.Lowpass.CutoffFreq_Min, AudioRules.Lowpass.CutoffFreq_Max,
-                        v => v.CutoffFreq, (v, f) => v.CutoffFreq = f),
-                })
+                Specs)
         {
         }
     }

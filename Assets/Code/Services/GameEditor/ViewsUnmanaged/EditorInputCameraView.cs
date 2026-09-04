@@ -313,6 +313,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _onPointerDown.OnNext(new PointerWorldEvent(e.pointerId, _cameraStart + entry.LocalPosition));
 
             CancelLongPress(); // a second pointer is a pinch, never a hold
+
+            // ...and never a click either, for the finger that leaves first AND the one left behind -
+            // see EditorInputRoles.ResolveReleaseSelects, which is where that is written down. Marked
+            // here rather than measured on release, because by then the evidence is gone.
+            if (_entries.Count > 1)
+                foreach (var live in _entries.Values)
+                    live.Pinched = true;
+
             if (_entries.Count == 1 && entry.Selects && !entry.Claimed)
                 _longPress = Root.schedule.Execute(() => FireLongPress(entry))
                     .StartingIn((long)(_gameData.Settings.GameEditor.Selection.LongPressDelay * 1000f));
@@ -436,7 +444,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                     // sets: the button that selects is also the button that pans, so a click that
                     // twitched by a pixel has to still read as a click or selecting would be a matter of
                     // how steady the hand is.
-                    if (entry.Selects && !entry.Claimed && !entry.LongPressFired && !MovedBeyondClick(entry))
+                    if (EditorInputRoles.ResolveReleaseSelects(entry.Selects, entry.Claimed,
+                            entry.LongPressFired, entry.Pinched, MovedBeyondClick(entry)))
                     {
                         FireClick(entry);
                     }
@@ -639,6 +648,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             /// also fire a click, which would toggle straight back off what it just added.</summary>
             public bool LongPressFired = false;
 
+            /// <summary>A second pointer was down at the same time as this one, so this gesture was a
+            /// pinch and its release selects nothing - it stays set after the other pointer leaves.</summary>
+            public bool Pinched = false;
+
             public bool IsValid => PointerId != PointerIdStatic.invalidPointerId;
 
             public void UpdateStartPositions()
@@ -662,6 +675,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 Interacts = false;
                 Selects = false;
                 LongPressFired = false;
+                Pinched = false;
                 // Debug.Log($"Reset, PointerId={prevPointerId}");
             }
         }

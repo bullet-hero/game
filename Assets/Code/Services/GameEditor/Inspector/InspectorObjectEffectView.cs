@@ -48,6 +48,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly SearchPickerView _picker;
         private readonly EditorPanelsService _panels;
         private readonly ReferenceNameService _names;
+        private readonly LevelEffectsService _effects;
 
         private readonly Foldout _foldout;
 
@@ -75,11 +76,12 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorObjectEffectView(LevelEditor editor, OperationPool operationPool,
             EditorSettings editorSettings, GameData gameData, RegistryManager registryManager,
-            GameResources gameResources, SearchPickerView picker,
+            GameResources gameResources, SearchPickerView picker, LevelEffectsService effects,
             EditorPanelsService panels, ReferenceNameService names, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _gameResources = gameResources;
+            _effects = effects;
             _registryManager = registryManager;
             _picker = picker;
             _panels = panels;
@@ -240,9 +242,16 @@ namespace BH.Services.GameEditor.Inspector
             }
         }
 
+        // The picker can MINT one, because this is the field that is empty the moment an effect
+        // object is created: a fresh EffectObject points at no preset, and every route to making one
+        // ran through Level Settings > Effects and back. Creating from here lands the new preset on
+        // the object in the same gesture - the create commits its own operation and the pick commits
+        // OpLevelObjectEffectId on top of it, which is two undo steps because they are two edits.
         private void OnEffectIdClicked(ClickEvent evt) => _picker.Open(SearchPickerRequest.For(
             SearchDomain.Effect, SearchPayload.Of(Object.EffectId),
-            payload => OnEffectPicked(payload.AsEffectId())));
+            payload => OnEffectPicked(payload.AsEffectId()),
+            onCreate: () => SearchPayload.Of(_effects.AddEffect(LevelEffectsService.DefaultName)),
+            createLabelKey: "editor_search-picker_create-effect"));
         private void OnEffectPicked(EffectId effectId)
         {
             ExecuteForAll<OpLevelObjectEffectId>((operation, obj) =>

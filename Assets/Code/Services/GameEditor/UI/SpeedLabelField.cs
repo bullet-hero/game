@@ -1,5 +1,7 @@
 ﻿using System;
 using BH.SDK.Rules;
+using BH.Services.Root.Services;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
 using BH.Shared.Utils;
 using UniRx;
@@ -15,6 +17,7 @@ namespace BH.Services.GameEditor.UI
         private readonly Button _left;
         private readonly Button _right;
         private readonly FieldMouseDragger<float> _dragger;
+        private readonly PointerScrubService _scrub;
         private bool _isDragging, _isDragUpdated;
 
         public float value
@@ -32,22 +35,31 @@ namespace BH.Services.GameEditor.UI
         /// is quantized to SpeedStep on the way in, so echoing it back would edit playback. </summary>
         public IObservable<float> SpeedEdited => _speedEdited;
 
-        public SpeedLabelField(Label label, Button left, Button right)
+        public SpeedLabelField(Label label, Button left, Button right, PointerScrubService scrub, string title)
         {
             _label = label;
             _left = left;
             _right = right;
+            _scrub = scrub;
+
             _dragger = new FieldMouseDragger<float>(this);
             _dragger.SetDragZone(_label);
+
+            // The mouse half above stays as it was; this is the finger half, which no built-in
+            // covers - a runtime panel sends no mouse events for touch. See PointerScrubService.
+            _scrub.RegisterZone(_label, this, title, FieldInputKind.Decimal);
         }
+
         public void Initialize()
         {
             _label.EnableInClassList(BaseField<int>.labelDraggerVariantUssClassName, true);
             _left.RegisterCallback<ClickEvent>(OnLeftClicked);
             _right.RegisterCallback<ClickEvent>(OnRightClicked);
         }
+
         public void Dispose()
         {
+            _scrub.UnregisterZone(_label);
             _label.EnableInClassList(BaseField<int>.labelDraggerVariantUssClassName, false);
             _left.UnregisterCallback<ClickEvent>(OnLeftClicked);
             _right.UnregisterCallback<ClickEvent>(OnRightClicked);
@@ -58,7 +70,8 @@ namespace BH.Services.GameEditor.UI
         {
             var floatDragSensitivity = UIUtils.CalculateFloatDragSensitivity(startValue);
             var acceleration = UIUtils.Acceleration(speed == DeltaSpeed.Fast, speed == DeltaSpeed.Slow);
-            var num = UIUtils.RoundBasedOnMinimumDifference(value + UIUtils.NiceDelta(delta, acceleration) * floatDragSensitivity, floatDragSensitivity);
+            var num = UIUtils.RoundBasedOnMinimumDifference(
+                value + UIUtils.NiceDelta(delta, acceleration) * floatDragSensitivity, floatDragSensitivity);
             SetSpeedDragging(UIUtils.ClampToFloat(num));
             _isDragUpdated = true;
         }
@@ -74,6 +87,7 @@ namespace BH.Services.GameEditor.UI
             {
                 SetSpeedDragging(FrameRules.DefaultSpeed);
             }
+
             _isDragging = false;
             _isDragUpdated = false;
         }
@@ -84,12 +98,14 @@ namespace BH.Services.GameEditor.UI
             if (_isDragging) return;
             Apply(speed);
         }
+
         private void SetSpeedDragging(float speed)
         {
             if (!_isDragging) return;
             Apply(speed);
             _speedEdited.OnNext(value);
         }
+
         private void Apply(float speed)
         {
             value = speed;
@@ -102,6 +118,7 @@ namespace BH.Services.GameEditor.UI
             Apply(value - FrameRules.SpeedStep);
             _speedEdited.OnNext(value);
         }
+
         private void OnRightClicked(ClickEvent evt)
         {
             Apply(value + FrameRules.SpeedStep);

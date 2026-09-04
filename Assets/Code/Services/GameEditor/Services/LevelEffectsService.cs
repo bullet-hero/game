@@ -25,6 +25,10 @@ namespace BH.Services.GameEditor.Services
     /// </summary>
     public class LevelEffectsService
     {
+        // What a freshly minted effect is called, shared by the resource tab's Add button and by the
+        // picker's own Create - two call sites that must not name the same thing differently.
+        public const string DefaultName = "New Effect";
+
         private readonly GameData _gameData;
         private readonly LevelEditor _levelEditor;
         private readonly OperationPool _operationPool;

@@ -14,6 +14,7 @@ using BH.SDK.Models.Enums.Effects;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.Settings;
@@ -103,7 +104,12 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
-            _foldout.Add(_typeDropdown);
+
+            // A spacer rather than a reset: putting the type back to its default DISCARDS the whole
+            // sub-object (a curve's keys, a random range), which is the GROUP reset's job and reads
+            // as a different action from the field resets beside it.
+            InspectorRowActions.Wrap(_typeDropdown, _foldout,
+                "hint_editor_inspector-effect_angle-type", null, _disposables);
 
             _curveRow = new VisualElement { style = { flexGrow = 1, flexDirection = FlexDirection.Row } };
             _curveRow.AddToClassList("inspector-fields");
@@ -114,13 +120,29 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             _curveRow.Add(_curveSummary);
             _curveRow.Add(_curveEdit);
             _foldout.Add(_curveRow);
+            InspectorRowActions.AttachTo(_curveRow,
+                "hint_editor_inspector-effect_angle-curve", ResetCurve, _disposables);
 
             var speedRangeRow = CreateVector2Row("Speed Range", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _speedRangeRow = speedRangeRow.row; _speedRangeView = speedRangeRow.view;
+            InspectorRowActions.AttachTo(_speedRangeRow,
+                "hint_editor_inspector-effect_angle-speed-range", ResetSpeedRange, _disposables);
             var angleARow = CreateFloatRow("Angle", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _angleARow = angleARow.row; _angleALabel = angleARow.label; _angleAView = angleARow.view;
+            InspectorRowActions.AttachTo(_angleARow,
+                "hint_editor_inspector-effect_angle-a", ResetAngleA, _disposables);
             var angleBRow = CreateFloatRow("Angle B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _angleBRow = angleBRow.row; _angleBView = angleBRow.view;
+            InspectorRowActions.AttachTo(_angleBRow,
+                "hint_editor_inspector-effect_angle-b", ResetAngleB, _disposables);
+
+            // The group's `?` is authored in BOTH screens' markup and needs no wiring - a
+            // HintWindowButton raises its own bubbling event. Only the reset beside it is resolved,
+            // and tolerantly: a screen that forgot the row leaves the group working without it.
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, "effect-angle-actions");
+            var groupReset = actions?.Q<Button>("effect-angle-reset");
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
 
             _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
@@ -268,6 +290,76 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             ExecuteOrApply<OpLevelObjectEffectAngle>((operation, effectId) => operation.Init(effectId, state.ToIEffectAngle(_curve)));
         }
+
+        // Every reset writes into the cached slot and re-commits the WHOLE group, because that is
+        // the only granularity this family has - OpLevelObjectEffectAngle carries an IEffectAngle,
+        // not a field of one. So a field reset and the group reset differ in how much they change,
+        // never in how they get there, and both are one undo step by construction.
+        //
+        // Unlike Scale and Shape, no slot here is shared between types: the speed range only exists
+        // under CurvesBySpeed and the two angles mean the same thing under every type that shows
+        // them, so no default depends on _currentType.
+
+        private void ResetCurve()
+        {
+            if (!IsBind) return;
+            _curve = EffectRules.GetCurve_Default();
+            RefreshCurveSummary();
+            Commit();
+        }
+        private void ResetSpeedRange()
+        {
+            if (!IsBind) return;
+            _speedRange = DefaultSpeedRange();
+            _speedRangeView.Bind(_speedRange);
+            Commit();
+        }
+        private void ResetAngleA()
+        {
+            if (!IsBind) return;
+            _angleA = DefaultAngleA();
+            _angleAView.Bind(_angleA);
+            Commit();
+        }
+        private void ResetAngleB()
+        {
+            if (!IsBind) return;
+            _angleB = DefaultAngleB();
+            _angleBView.Bind(_angleB);
+            Commit();
+        }
+
+        // The type goes back too, which is what makes this the group's reset rather than "all of
+        // its fields": EffectRules.Angle.Type_Default is as much a part of what the SDK ships as
+        // any number below it.
+        private void ResetGroup()
+        {
+            if (!IsBind) return;
+
+            _currentType = (EffectAngleType)EffectRules.Angle.Type_Default;
+            _curve = EffectRules.GetCurve_Default();
+            _speedRange = DefaultSpeedRange();
+            _angleA = DefaultAngleA();
+            _angleB = DefaultAngleB();
+
+            _typeChoices.SetValueWithoutNotify(_currentType);
+            _speedRangeView.Bind(_speedRange);
+            _angleAView.Bind(_angleA);
+            _angleBView.Bind(_angleB);
+            RefreshCurveSummary();
+            UpdateLabels();
+            UpdateVisibility();
+
+            Commit();
+        }
+
+        // A fresh instance per call rather than a shared static: these are polymorphic Values and
+        // the model keeps whichever instance it is handed, so one shared object would put the same
+        // reference into every preset the reset reaches.
+        private static IVector2 DefaultSpeedRange() =>
+            new Vector2Value(EffectRules.Angle.BySpeedRange_X_Default, EffectRules.Angle.BySpeedRange_Y_Default);
+        private static IFloat DefaultAngleA() => new FloatValue(EffectRules.Angle.A_Default);
+        private static IFloat DefaultAngleB() => new FloatValue(EffectRules.Angle.B_Default);
 
         // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
         // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every

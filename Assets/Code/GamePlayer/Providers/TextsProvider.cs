@@ -23,6 +23,7 @@ namespace BH.GamePlayer.Providers
     public class TextsProvider : IDisposable
     {
         private readonly FontRegistry _fontRegistry;
+
         // Refreshed from the level state at the top of every Apply rather than injected once:
         // TextsGroup is a struct living inside LevelState, which is rebuilt on every level load, so a
         // reference captured at construction would outlive the dictionary it points at. Copying it
@@ -169,6 +170,7 @@ namespace BH.GamePlayer.Providers
                 Disable(textIndex);
             }
         }
+
         public void Dispose()
         {
             _resourceIds.Dispose();
@@ -241,6 +243,7 @@ namespace BH.GamePlayer.Providers
                 for (var textIndex = _currentCount - 1; textIndex >= count; textIndex--)
                     Disable(textIndex);
             }
+
             _currentCount = count;
         }
 
@@ -325,7 +328,15 @@ namespace BH.GamePlayer.Providers
                 instanceTransform.ApplyTo(text.rectTransform);
 
                 text.SetText(_output.GetPage(textIndex), _output.GetOffsetInPage(textIndex), _outputLengths[textIndex]);
-                text.FontSize = frameData.FontSize;
+
+                // All four unconditionally, and FontSize taking the CEILING, because the two modes
+                // read disjoint fields: UniText ignores FontSize outright while AutoSize is on
+                // (UniTextBase_Layout, ShapingFontSize) and ignores the band while it is off, and a
+                // plain key resolves to a band whose edges are equal - so the ceiling IS its size.
+                text.AutoSize = frameData.AutoSize;
+                text.MinFontSize = frameData.FontSizeMin;
+                text.MaxFontSize = frameData.FontSizeMax;
+                text.FontSize = frameData.FontSizeMax;
                 text.color = frameData.Color.ToColor();
 
                 text.WordWrap = frameData.WordWrap;
@@ -353,12 +364,14 @@ namespace BH.GamePlayer.Providers
                                                    $"text {textIndex} draws nothing");
             text.Font = font;
         }
+
         private void ResetFont(int textIndex)
         {
             _resourceIds[textIndex] = FontResourceId.Null;
             var text = _texts[textIndex];
             text.Font = null;
         }
+
         private void ResetSlot(int textIndex)
         {
             _slotOwners[textIndex] = ObjectId.Null;
@@ -373,6 +386,7 @@ namespace BH.GamePlayer.Providers
             // var text = _texts[textIndex];
             // text.enabled = true;
         }
+
         private void Disable(int textIndex)
         {
             var text = _texts[textIndex];

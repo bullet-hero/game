@@ -309,6 +309,8 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override TimelineToolModeMask SupportedModes => TimelineToolModeMask.All;
 
+        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+
         protected override void OnToolChanged(TimelineToolMode tool) => _itemsDrawer.ToolMode = tool;
 
         // Everything on this timeline lives in the TEMPLATE's own frame space, so the candidates are

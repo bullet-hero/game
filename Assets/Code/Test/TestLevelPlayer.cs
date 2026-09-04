@@ -257,8 +257,8 @@ namespace Test
             textObject1.Sizes.Add(new ScaKey(new Vector2Value(10f, 2f), 0));
             textObject1.Colors.Add(new Color4Key(Color4Value.white, 0));
             textObject1.Colors.Add(new Color4Key(Color4Value.red, 30));
-            textObject1.FontSizes.Add(new FloatKey(new FloatValue(2f), 0));
-            textObject1.FontSizes.Add(new FloatKey(new FloatValue(0.3f), 30));
+            textObject1.FontSizes.Add(new FontSizeKey(new FloatValue(2f), 0));
+            textObject1.FontSizes.Add(new FontSizeKey(new FloatValue(0.3f), 30));
             
             var track1 = new LevelTrack
             {

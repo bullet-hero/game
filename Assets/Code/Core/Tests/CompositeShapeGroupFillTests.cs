@@ -21,7 +21,7 @@ namespace BH.Core.Tests
     public class CompositeShapeGroupFillTests
     {
         private const string AssetPath =
-            "Assets/Settings/PresetsShapes/ShapePresetLibraryScriptable.asset";
+            "Assets/Settings/Root/ShapePresetLibraryScriptable.asset";
 
         // The values ResourceSettings.asset actually ships with.
         private const int CompositeShapeCapacity = 16;

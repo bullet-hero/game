@@ -668,6 +668,8 @@ namespace BH.Services.GameEditor.Timelines
 
         // A keyframe carries no menu of its own, for the reason a clip carries none - see
         // BaseTimelineView.OpenContextMenu. Deleting one is Delete, on the selection.
+        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
         private void OnPointClicked(int id)

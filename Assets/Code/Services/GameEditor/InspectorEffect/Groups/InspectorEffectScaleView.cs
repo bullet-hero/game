@@ -14,9 +14,11 @@ using BH.SDK.Models.Enums.Effects;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
+using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Shared.Localization;
 using BH.Services.GameEditor.Settings;
+using BH.Services.Shared.Elements;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
@@ -69,6 +71,7 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private readonly VisualElement _scaleBRow;
         private readonly Vector2ValueView _scaleBView;
 
+        private readonly HintTooltipButton _scaleAHint;
         private readonly CompositeDisposable _disposables = new(8);
 
         private CurveValue _curveX = new();
@@ -104,17 +107,38 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             binder.BindLabel(_typeDropdown, "field_common_type");
             _typeDropdown.AddToClassList("dropdown1");
             _typeDropdown.StretchWidth();
-            _foldout.Add(_typeDropdown);
+
+            // A spacer rather than a reset: putting the type back to its default DISCARDS the whole
+            // sub-object (both curves, a random range), which is the GROUP reset's job and reads as
+            // a different action from the field resets beside it.
+            InspectorRowActions.Wrap(_typeDropdown, _foldout,
+                "hint_editor_inspector-effect_scale-type", null, _disposables);
 
             var curveXRow = CreateCurveRow(OnCurveXEditClicked, _foldout);
             _curveXRow = curveXRow.row; _curveXSummary = curveXRow.summary;
+            InspectorRowActions.AttachTo(_curveXRow,
+                "hint_editor_inspector-effect_scale-curve-x", ResetCurveX, _disposables);
             var curveYRow = CreateCurveRow(OnCurveYEditClicked, _foldout);
             _curveYRow = curveYRow.row; _curveYSummary = curveYRow.summary;
+            InspectorRowActions.AttachTo(_curveYRow,
+                "hint_editor_inspector-effect_scale-curve-y", ResetCurveY, _disposables);
 
             var scaleARow = CreateVector2Row("Scale", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _scaleARow = scaleARow.row; _scaleALabel = scaleARow.label; _scaleAView = scaleARow.view;
+            _scaleAHint = InspectorRowActions.AttachTo(_scaleARow,
+                "hint_editor_inspector-effect_scale-a", ResetScaleA, _disposables);
             var scaleBRow = CreateVector2Row("Scale B", settings, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _foldout, _loc);
             _scaleBRow = scaleBRow.row; _scaleBView = scaleBRow.view;
+            InspectorRowActions.AttachTo(_scaleBRow,
+                "hint_editor_inspector-effect_scale-b", ResetScaleB, _disposables);
+
+            // The group's `?` is authored in BOTH screens' markup and needs no wiring - a
+            // HintWindowButton raises its own bubbling event. Only the reset beside it is resolved,
+            // and tolerantly: a screen that forgot the row leaves the group working without it.
+            var actions = InspectorRowActions.MoveActionsIntoHeader(_foldout, "effect-scale-actions");
+            var groupReset = actions?.Q<Button>("effect-scale-reset");
+            if (groupReset != null)
+                groupReset.SubscribeCallback<ClickEvent>(_ => ResetGroup()).AddTo(_disposables);
 
             _typeChoices.Register().AddTo(_disposables);
             _typeDropdown.SubscribeCallbackValue(OnTypeChanged).AddTo(_disposables);
@@ -224,6 +248,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private static bool ShowScaleA(EffectScaleType type) => type is EffectScaleType.Value or EffectScaleType.CurvesBySpeed or EffectScaleType.RandomUniform or EffectScaleType.RandomPerComponent;
         private static bool ShowScaleB(EffectScaleType type) => type is EffectScaleType.RandomUniform or EffectScaleType.RandomPerComponent;
 
+        // The A slot is REUSED - it is the scale under Value and the two Random types, and the
+        // speed window under CurvesBySpeed - so its label, its hint and its default all move with
+        // the type. All three are written here, in one place, so they cannot disagree about which
+        // field the row currently is.
         private void UpdateLabels()
         {
             _scaleALabel.text = _currentType switch
@@ -232,6 +260,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
                 EffectScaleType.CurvesBySpeed => "Speed Range",
                 _ => "Scale A",
             };
+
+            if (_scaleAHint != null)
+                _scaleAHint.HintKey = _currentType == EffectScaleType.CurvesBySpeed
+                    ? "hint_editor_inspector-effect_scale-speed-range"
+                    : "hint_editor_inspector-effect_scale-a";
         }
         private void UpdateVisibility()
         {
@@ -283,6 +316,73 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
 
             ExecuteOrApply<OpLevelObjectEffectScale>((operation, effectId) => operation.Init(effectId, state.ToIEffectScale(_curveX, _curveY)));
         }
+
+        // Every reset writes into the cached slot and re-commits the WHOLE group, because that is
+        // the only granularity this family has - OpLevelObjectEffectScale carries an IEffectScale,
+        // not a field of one. So a field reset and the group reset differ in how much they change,
+        // never in how they get there, and both are one undo step by construction.
+
+        private void ResetCurveX()
+        {
+            if (!IsBind) return;
+            _curveX = EffectRules.GetCurve_Default();
+            RefreshCurveSummaries();
+            Commit();
+        }
+        private void ResetCurveY()
+        {
+            if (!IsBind) return;
+            _curveY = EffectRules.GetCurve_Default();
+            RefreshCurveSummaries();
+            Commit();
+        }
+        private void ResetScaleA()
+        {
+            if (!IsBind) return;
+            _scaleA = DefaultScaleA();
+            _scaleAView.Bind(_scaleA);
+            Commit();
+        }
+        private void ResetScaleB()
+        {
+            if (!IsBind) return;
+            _scaleB = DefaultScaleB();
+            _scaleBView.Bind(_scaleB);
+            Commit();
+        }
+
+        // The type goes back too, which is what makes this the group's reset rather than "all of
+        // its fields": EffectRules.Scale.Type_Default is as much a part of what the SDK ships as
+        // any number below it. It is written BEFORE DefaultScaleA is asked, since that answer
+        // depends on it.
+        private void ResetGroup()
+        {
+            if (!IsBind) return;
+
+            _currentType = (EffectScaleType)EffectRules.Scale.Type_Default;
+            _curveX = EffectRules.GetCurve_Default();
+            _curveY = EffectRules.GetCurve_Default();
+            _scaleA = DefaultScaleA();
+            _scaleB = DefaultScaleB();
+
+            _typeChoices.SetValueWithoutNotify(_currentType);
+            _scaleAView.Bind(_scaleA);
+            _scaleBView.Bind(_scaleB);
+            RefreshCurveSummaries();
+            UpdateLabels();
+            UpdateVisibility();
+
+            Commit();
+        }
+
+        // A fresh instance per call rather than a shared static: these are polymorphic Values and
+        // the model keeps whichever instance it is handed, so one shared object would put the same
+        // reference into every preset the reset reaches.
+        private IVector2 DefaultScaleA() => _currentType == EffectScaleType.CurvesBySpeed
+            ? new Vector2Value(EffectRules.Scale.BySpeedRange_X_Default, EffectRules.Scale.BySpeedRange_Y_Default)
+            : new Vector2Value(EffectRules.Scale.A_X_Default, EffectRules.Scale.A_Y_Default);
+        private static IVector2 DefaultScaleB() =>
+            new Vector2Value(EffectRules.Scale.B_X_Default, EffectRules.Scale.B_Y_Default);
 
         // One operation per DISTINCT EffectId, as a single undo step. The targets are presets, not
         // objects: OpLevelObjectEffectXxx is keyed by EffectId and already reaches every

@@ -18,7 +18,7 @@ namespace BH.Core.Models.Groups
     {
         public NativeHashMap<ObjectId, TextInstance> TextInstances;
         public NativeListedHashMap<ObjectId, Color4KeyState> ClrStates;
-        public NativeListedHashMap<ObjectId, FloatKeyState> FontSizeStates;
+        public NativeListedHashMap<ObjectId, FontSizeKeyState> FontSizeStates;
         public NativeListedHashMap<ObjectId, TextEffectKeyState> FillmentStates;
         public NativeListedHashMap<ObjectId, TextEffectKeyState> AppearingStates;
 
@@ -34,7 +34,7 @@ namespace BH.Core.Models.Groups
             var textInstance = new TextInstance(textObject);
 
             var clr = textObject.Colors.Select(clr => new Color4KeyState(clr, framerate));
-            var fontSizes = textObject.FontSizes.Select(floatKey => new FloatKeyState(floatKey, framerate));
+            var fontSizes = textObject.FontSizes.Select(key => new FontSizeKeyState(key, framerate));
             var fillments = textObject.Fillments.Select(key => new TextEffectKeyState(key, framerate));
             var appearings = textObject.Appearings.Select(key => new TextEffectKeyState(key, framerate));
 
@@ -58,7 +58,7 @@ namespace BH.Core.Models.Groups
         // the key even at count 0; here it has to be said out loud, and leaving either line out
         // crashes the job the moment an avatar or an overlay enters the frame.
         public void AddInframe(ObjectId objectId, TextInstance textInstance,
-            string text, float4 color, FloatKeyState fontSize, TextsGroup texts)
+            string text, float4 color, FontSizeKeyState fontSize, TextsGroup texts)
         {
             TextInstances.Add(objectId, textInstance);
             texts.Set(objectId, text, TextRules.AppearingMask_Default);
@@ -108,7 +108,7 @@ namespace BH.Core.Models.Groups
         {
             TextInstances = new NativeHashMap<ObjectId, TextInstance>(instancesCapacity, Allocator.Persistent);
             ClrStates = new NativeListedHashMap<ObjectId, Color4KeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
-            FontSizeStates = new NativeListedHashMap<ObjectId, FloatKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
+            FontSizeStates = new NativeListedHashMap<ObjectId, FontSizeKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             FillmentStates = new NativeListedHashMap<ObjectId, TextEffectKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
             AppearingStates = new NativeListedHashMap<ObjectId, TextEffectKeyState>(instancesCapacity, keyframesCapacity, Allocator.Persistent);
         }

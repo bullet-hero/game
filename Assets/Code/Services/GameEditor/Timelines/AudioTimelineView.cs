@@ -232,6 +232,8 @@ namespace BH.Services.GameEditor.Timelines
             _selection.OnRemove.Subscribe(OnSelectionRemove).AddTo(Disposables);
         }
 
+        protected override void CancelPointerGestures() => _itemsDrawer.CancelGesture();
+
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
         private void OnTimelineItemClicked(int id)

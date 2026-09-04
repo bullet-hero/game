@@ -196,7 +196,8 @@ namespace BH.Services.GameEditor.Views
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
             DangerousActionView dangerousActionView, UnsavedChangesView unsavedChangesView,
             LevelDirtyService dirty, BusyGateService busy,
-            EditorReadOnlyService readOnly, VisualElement root) : base(root)
+            EditorReadOnlyService readOnly, PointerScrubService pointerScrub,
+            VisualElement root) : base(root)
         {
             _interopReportView = interopReportView;
             _dangerousActionView = dangerousActionView;
@@ -288,9 +289,14 @@ namespace BH.Services.GameEditor.Views
             _muteButton = new ToggleImageButtonWrapper(_mute, _editorSettings.Icons.EditorMuteEnable,
                 _editorSettings.Icons.EditorMuteDisable);
             _timelineProgress = root.Q<Slider>("timeline-progress");
-            _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService);
+            // Both take the scrub service as well as their own mouse dragger: the dragger is
+            // mouse-only by construction (a runtime panel sends no mouse events for a finger), so
+            // without this the transport could not be moved on a phone at all.
+            _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService,
+                pointerScrub, loc.Get("field_common_time"));
             _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),
-                root.Q<Button>("left-speed-move"), root.Q<Button>("right-speed-move"));
+                root.Q<Button>("left-speed-move"), root.Q<Button>("right-speed-move"),
+                pointerScrub, loc.Get("field_common_speed"));
 
             // The spinner goes on the button that STARTED the write, whichever mode is in force -
             // under `Everything` the whole screen is grey, and grey alone says "wait" without saying

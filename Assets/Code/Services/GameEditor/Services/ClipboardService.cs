@@ -72,8 +72,18 @@ namespace BH.Services.GameEditor.Services
         /// <summary> One human-readable outcome per operation - what the clipboard modal displays. </summary>
         public IObservable<ClipboardReport> Reported => _reported;
 
-        /// <summary> Which domain the active tab copies and pastes right now. </summary>
+        /// <summary> Which domain the active tab PASTES into right now. </summary>
         public ClipboardDomain ActiveDomain => EditorInputRoles.ResolveClipboardDomain(_panels.BottomTab.Value);
+
+        // A copy has a source and the selection is it, so this is resolved from every selection at
+        // once with the active tab only breaking the tie - see EditorInputRoles.ResolveCopyDomain
+        // for why the two shortcuts are routed differently at all.
+
+        /// <summary> Which domain a Copy or a Duplicate acts on right now. </summary>
+        public ClipboardDomain CopyDomain => EditorInputRoles.ResolveCopyDomain(ActiveDomain,
+            HasSelectedKeys(false), HasSelectedKeys(true), _prefabModeService.IsActive,
+            _prefabTimeline.HighlightedObjectId.HasValue, _objectSelection.SelectedCount > 0,
+            _audioSelection.SelectedCount > 0);
 
         public ClipboardService(KeybindingsService keybindings, EditorPanelsService panels,
             SelectionService objectSelection, KeySelectionService keySelection,
@@ -161,16 +171,8 @@ namespace BH.Services.GameEditor.Services
 
         #region Public surface
 
-        /// <summary> Whether the active timeline currently has something worth copying. </summary>
-        public bool CanCopy => ActiveDomain switch
-        {
-            ClipboardDomain.Objects => _objectSelection.SelectedCount > 0,
-            ClipboardDomain.PrefabObjects => _prefabTimeline.HighlightedObjectId.HasValue,
-            ClipboardDomain.LocalKeys => HasSelectedKeys(false),
-            ClipboardDomain.EventKeys => HasSelectedKeys(true),
-            ClipboardDomain.AudioTracks => _audioSelection.SelectedCount > 0,
-            _ => false,
-        };
+        /// <summary> Whether anything selected anywhere is worth copying. </summary>
+        public bool CanCopy => CopyDomain != ClipboardDomain.None;
 
         /// <summary> Whether the active timeline's own buffer holds something to paste. </summary>
         public bool CanPaste => ClipboardDomainPolicy.HasContent(_buffer, ActiveDomain);
@@ -181,7 +183,7 @@ namespace BH.Services.GameEditor.Services
         public bool Copy()
         {
             BeginOperation();
-            var domain = ActiveDomain;
+            var domain = CopyDomain;
             var copied = domain switch
             {
                 ClipboardDomain.Objects => CopyObjects(),
@@ -199,7 +201,9 @@ namespace BH.Services.GameEditor.Services
             }
             else
             {
-                ReportOutcome($"Nothing to copy on {Name(domain)}.", true);
+                ReportOutcome(domain == ClipboardDomain.None
+                    ? "Nothing is selected to copy."
+                    : $"Nothing to copy on {Name(domain)}.", true);
             }
             return copied;
         }
@@ -210,8 +214,8 @@ namespace BH.Services.GameEditor.Services
             var domain = ActiveDomain;
             var pasted = domain switch
             {
-                ClipboardDomain.Objects => PasteObjects(_buffer.Objects),
-                ClipboardDomain.PrefabObjects => PasteObjects(_buffer.PrefabObjects),
+                ClipboardDomain.Objects => PasteObjects(_buffer.Objects, domain),
+                ClipboardDomain.PrefabObjects => PasteObjects(_buffer.PrefabObjects, domain),
                 ClipboardDomain.LocalKeys => PasteLocalKeys(_buffer.KeyObjects, _buffer.KeyTracks),
                 ClipboardDomain.EventKeys => PasteEventKeys(_buffer),
                 ClipboardDomain.AudioTracks => PasteAudioTracks(_buffer.AudioTracks),
@@ -240,12 +244,13 @@ namespace BH.Services.GameEditor.Services
         public bool Duplicate()
         {
             BeginOperation();
-            var domain = ActiveDomain;
+            var domain = CopyDomain;
             var duplicated = DuplicateImpl(domain);
 
-            ReportOutcome(duplicated
-                ? $"Duplicated on {Name(domain)}."
-                : $"Nothing to duplicate on {Name(domain)}.", !duplicated);
+            if (duplicated) ReportOutcome($"Duplicated on {Name(domain)}.", false);
+            else ReportOutcome(domain == ClipboardDomain.None
+                ? "Nothing is selected to duplicate."
+                : $"Nothing to duplicate on {Name(domain)}.", true);
             return duplicated;
         }
         private bool DuplicateImpl(ClipboardDomain domain)
@@ -253,9 +258,9 @@ namespace BH.Services.GameEditor.Services
             switch (domain)
             {
                 case ClipboardDomain.Objects:
-                    return PasteObjects(CollectSelectedObjects());
+                    return PasteObjects(CollectSelectedObjects(), domain);
                 case ClipboardDomain.PrefabObjects:
-                    return PasteObjects(CollectHighlightedPrefabObject());
+                    return PasteObjects(CollectHighlightedPrefabObject(), domain);
                 case ClipboardDomain.AudioTracks:
                     return PasteAudioTracks(CollectSelectedAudioTracks());
                 case ClipboardDomain.LocalKeys:
@@ -369,7 +374,7 @@ namespace BH.Services.GameEditor.Services
         // a layer and a lifetime from an unrelated object reads as the paste having produced the
         // wrong thing. Where it lands in TIME is the playhead's business, and that is the one thing
         // the author did point at.
-        private bool PasteObjects(IReadOnlyDictionary<ObjectId, RectObject> source)
+        private bool PasteObjects(IReadOnlyDictionary<ObjectId, RectObject> source, ClipboardDomain domain)
         {
             if (source == null || source.Count == 0) return false;
 
@@ -380,8 +385,10 @@ namespace BH.Services.GameEditor.Services
 
             // Prefab Mode never shares SelectionService (see PrefabTimelineView's header comment),
             // so the two halves select through different mechanisms - the level's through the undo
-            // step itself, the template's through the prefab timeline's own local highlight.
-            if (ActiveDomain == ClipboardDomain.PrefabObjects)
+            // step itself, the template's through the prefab timeline's own local highlight. The
+            // domain is an ARGUMENT rather than ActiveDomain because a Duplicate resolves it from
+            // the selection: it can be PrefabObjects while another tab is the active one.
+            if (domain == ClipboardDomain.PrefabObjects)
             {
                 _editor.Execute(operation, _gameData);
 
