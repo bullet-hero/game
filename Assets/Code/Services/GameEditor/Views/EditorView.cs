@@ -19,6 +19,7 @@ using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.UI;
 using BH.Services.GameEditor.Utils;
@@ -130,6 +131,8 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _viewportColliders;
 
         private readonly FrameLabelField _frameLabelField;
+        private readonly Label _timeLabel;
+        private readonly List<ContextMenuItem> _timeFormatMenuItems = new(4);
         private readonly SpeedLabelField _speedLabelField;
         private readonly EditorCommandRegistry _commands;
         private readonly SearchPaletteView _searchPaletteView;
@@ -293,7 +296,8 @@ namespace BH.Services.GameEditor.Views
             // Both take the scrub service as well as their own mouse dragger: the dragger is
             // mouse-only by construction (a runtime panel sends no mouse events for a finger), so
             // without this the transport could not be moved on a phone at all.
-            _frameLabelField = new FrameLabelField(root.Q<Label>("time-label"), playerService,
+            _timeLabel = root.Q<Label>("time-label");
+            _frameLabelField = new FrameLabelField(_timeLabel, playerService,
                 pointerScrub, loc.Get("field_common_time"));
             _speedLabelField = new SpeedLabelField(root.Q<Label>("speed-label"),
                 root.Q<Button>("left-speed-move"), root.Q<Button>("right-speed-move"),
@@ -386,6 +390,16 @@ namespace BH.Services.GameEditor.Views
             _consoleOpen.SubscribeCallback<ClickEvent>(OnConsoleOpenClicked).AddTo(_disposables);
 
             RegisterCommands();
+
+            // THE MENU SETS THE RULERS' FORMAT, NOT THIS LABEL'S - the transport readout is always
+            // timecode plus frames (see FrameLabelField.Apply) and nothing changes that. It hangs
+            // here because this is where an author is already looking at time, and the same list is
+            // in Editor Settings; the shortcut is the point rather than the element it is on.
+            //
+            // THE LEFT BUTTON IS ALREADY SPOKEN FOR on this label - a tap opens the numeric input
+            // window and a drag scrubs the playhead (PointerScrubService) - so it takes the
+            // secondary press, which is also what a long press resolves to on a phone.
+            _timeLabel.SubscribeCallback<PointerDownEvent>(OnTimeLabelPointerDown).AddTo(_disposables);
 
             _prefabModeStatus.SubscribeCallback<ClickEvent>(OnPrefabModeStatusClicked).AddTo(_disposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshPrefabModeStatus()).AddTo(_disposables);
@@ -985,6 +999,49 @@ namespace BH.Services.GameEditor.Views
             var bound = _addObject.worldBound;
             var anchor = new float2(bound.xMin, bound.yMax);
             _contextMenuView.Open(new ContextMenuAnchor(anchor, anchor), _addMenuItems);
+        }
+
+        private void OnTimeLabelPointerDown(PointerDownEvent evt)
+        {
+            if (evt.button != EditorInputRoles.RightButton) return;
+
+            evt.StopPropagation();
+            OpenTimeFormatMenu();
+        }
+
+        /// <summary> The four time formats, the live one ticked. </summary>
+        private void OpenTimeFormatMenu()
+        {
+            var current = _gameData.Settings.GameEditor.Timeline.TimeFormat;
+
+            _timeFormatMenuItems.Clear();
+            AddTimeFormatItem(TimelineTimeFormat.Frames, current);
+            AddTimeFormatItem(TimelineTimeFormat.Timecode, current);
+            AddTimeFormatItem(TimelineTimeFormat.TimecodeFrames, current);
+            AddTimeFormatItem(TimelineTimeFormat.BarsBeats, current);
+
+            var bound = _timeLabel.worldBound;
+            var anchor = new float2(bound.xMin, bound.yMax);
+            _contextMenuView.Open(new ContextMenuAnchor(anchor, anchor), _timeFormatMenuItems);
+        }
+
+        private void AddTimeFormatItem(TimelineTimeFormat format, TimelineTimeFormat current)
+        {
+            // A tick in the shortcut column rather than a checked state - ContextMenuItem has no such
+            // flag, and adding one for a single menu would put a second way of saying "selected" into
+            // every other menu in the game.
+            _timeFormatMenuItems.Add(ContextMenuItem.Of(
+                _loc.Get(EnumKeys.Key(format)),
+                () => SetTimeFormat(format),
+                shortcut: format == current ? "✓" : null));
+        }
+
+        private void SetTimeFormat(TimelineTimeFormat format)
+        {
+            if (_gameData.Settings.GameEditor.Timeline.TimeFormat == format) return;
+
+            _gameData.Settings.GameEditor.Timeline.TimeFormat = format;
+            _gameData.SettingsChanged();
         }
 
         private void OnAddShape(ClickEvent evt)

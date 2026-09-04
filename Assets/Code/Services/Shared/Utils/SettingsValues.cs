@@ -127,6 +127,8 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle GameEditor_PickInvisibleAABB;
         public readonly FloatField GameEditor_GridSize;
         public readonly Slider GameEditor_GridOpacity;
+        public readonly DropdownField GameEditor_TimeFormat;
+        private readonly LocalizedEnumDropdown<TimelineTimeFormat> GameEditor_TimeFormat_Choices;
         public readonly DropdownField GameEditor_LevelSerializeMode;
         public readonly DropdownField GameEditor_ResourcesSerializeMode;
 
@@ -290,6 +292,9 @@ namespace BH.Services.Shared.Utils
             GameEditor_PickInvisibleAABB = root.Q<Toggle>("game-editor-pick-invisible-aabb");
             GameEditor_GridSize = root.Q<FloatField>("game-editor-grid-size");
             GameEditor_GridOpacity = root.Q<Slider>("game-editor-grid-opacity");
+            GameEditor_TimeFormat = root.Q<DropdownField>("game-editor-timeline-time-format");
+            GameEditor_TimeFormat_Choices =
+                new LocalizedEnumDropdown<TimelineTimeFormat>(GameEditor_TimeFormat, text);
             GameEditor_LevelSerializeMode = root.Q<DropdownField>("game-editor-level-serialize-mode");
             GameEditor_ResourcesSerializeMode = root.Q<DropdownField>("game-editor-resources-serialize-mode");
 
@@ -455,6 +460,9 @@ namespace BH.Services.Shared.Utils
                 .AddTo(_disposables);
             GameEditor_GridSize.SubscribeCallbackValue(GameEditor_GridSize_Changed).AddTo(_disposables);
             GameEditor_GridOpacity.SubscribeCallbackValue(GameEditor_GridOpacity_Changed).AddTo(_disposables);
+            GameEditor_TimeFormat_Choices.Register().AddTo(_disposables);
+            GameEditor_TimeFormat_Choices.Value
+                .Subscribe(GameEditor_TimeFormat_Changed).AddTo(_disposables);
             GameEditor_LevelSerializeMode
                 .SubscribeCallbackValue(GameEditor_LevelSerializeMode_Changed, GameEditor_LevelSerializeMode)
                 .AddTo(_disposables);
@@ -545,6 +553,7 @@ namespace BH.Services.Shared.Utils
             Interface_MenuBackground_Choices.Dispose();
             Interface_ScreenOrientation_Choices.Dispose();
             Graphics_WindowMode_Choices.Dispose();
+            GameEditor_TimeFormat_Choices.Dispose();
             Graphics_Textures_Compression_Choices.Dispose();
             Graphics_Textures_SizeLimit_Choices.Dispose();
             Graphics_Textures_Mipmaps_Choices.Dispose();
@@ -986,6 +995,12 @@ namespace BH.Services.Shared.Utils
         // Only the grid's ALPHA is authored - its hue is the inverse of whatever the camera is
         // showing on the current frame, and the camera's own alpha never takes part (see
         // GridOverlayService.ResolveColor).
+        private void GameEditor_TimeFormat_Changed(TimelineTimeFormat value)
+        {
+            _gameData.Settings.GameEditor.Timeline.TimeFormat = value;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void GameEditor_GridOpacity_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.GameEditor.Grid.Opacity = math.saturate(e.newValue);
@@ -1254,6 +1269,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_PickInvisibleAABB.value = _gameData.Settings.GameEditor.Selection.PickInvisibleAABB;
             GameEditor_GridSize.value = _gameData.Settings.GameEditor.Grid.Size;
             GameEditor_GridOpacity.value = _gameData.Settings.GameEditor.Grid.Opacity;
+            GameEditor_TimeFormat_Choices.SetValueWithoutNotify(
+                _gameData.Settings.GameEditor.Timeline.TimeFormat);
             GameEditor_LevelSerializeMode.index =
                 SerializationModeUtils.ToIndex(_gameData.Settings.GameEditor.Serialization.LevelMode);
             GameEditor_ResourcesSerializeMode.index =

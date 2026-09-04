@@ -7,9 +7,11 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
+using BH.Services.GameEditor.Views.Brief;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -36,6 +38,7 @@ namespace BH.Services.GameEditor.Inspector
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
+        private readonly BriefInfoView _brief;
         private readonly TextField _prefabId;
         private readonly TextField _name;
         private static readonly ValueRange FrameDurationRange =
@@ -51,7 +54,7 @@ namespace BH.Services.GameEditor.Inspector
 
         public InspectorPrefabModeView(GameData gameData, LevelEditor levelEditor, LevelPrefabsService levelPrefabs,
             EditorSettings editorSettings, PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline,
-            VisualElement root) : base(root)
+            ILocalizedText loc, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _levelEditor = levelEditor;
@@ -60,6 +63,7 @@ namespace BH.Services.GameEditor.Inspector
             _prefabTimeline = prefabTimeline;
 
             _core = Root.Q<VisualElement>("prefab-mode-core");
+            _brief = new BriefInfoView(Root, loc);
             _placeholder = Root.Q<VisualElement>("prefab-mode-placeholder");
             _prefabId = Root.Q<TextField>("prefab-mode-id");
             _name = Root.Q<TextField>("prefab-mode-name");
@@ -92,6 +96,7 @@ namespace BH.Services.GameEditor.Inspector
         {
             base.DisposeImpl();
             _disposables.Dispose();
+            _brief.Dispose();
             _nameChangedRunner.Dispose();
             _frameDurationChangedRunner.Dispose();
         }
@@ -101,10 +106,15 @@ namespace BH.Services.GameEditor.Inspector
             var active = _prefabModeService.IsActive && _prefabModeService.ActivePrefab != null;
             _core.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
             _placeholder.style.display = active ? DisplayStyle.None : DisplayStyle.Flex;
-            if (!active) return;
+            if (!active)
+            {
+                _brief.Clear();
+                return;
+            }
 
             var prefab = _prefabModeService.ActivePrefab;
 
+            _brief.Set(BriefInfoFormatter.ForPrefabMode(prefab.Name, prefab.Objects.Count));
             _prefabId.SetValueWithoutNotify(prefab.PrefabId.ToString());
             _name.SetValueWithoutNotify(prefab.Name);
             _frameDuration.SetValueWithoutNotify(prefab.FrameDuration);

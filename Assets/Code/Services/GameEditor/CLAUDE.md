@@ -1021,6 +1021,17 @@ supports.
   close buttons live in that same band (`position: absolute; top: 5px; right: 0`, 50px), which is
   the other half of why all three strips take one height — a strip taller in one panel than in the
   others reads as a misalignment, not a feature.
+- **The strip SCROLLS, and the tool buttons are reserved out of it** (`Utils/TabHeaderScroll`, built
+  once per TabView in `EditorPanelsService.Initialize`). Two questions, kept apart: the buttons win,
+  as a right margin MEASURED off the active tab's own overlay (the block holds a different count per
+  tab and `--size-editor-tool-strip` moves, so a written-down number would go stale) - and only the
+  active tab is laid out at all, every other `Tab` being `display: none`, which is what makes one
+  measurement enough. The tabs then scroll in what is left. UI Toolkit's own overflow answer is a
+  pair of 24px `RepeatButton` arrows pinned to the ends of the strip (`unity-tab-view__next-button`),
+  which is exactly where the tool buttons sit and is no phone target either way; `Style.uss` hides
+  them for `.tabview1` and a real ScrollView wrapping the header container replaces them. Unity's own
+  scrolling is not fought for it - with the pair never clicked, the transform it animates stays at
+  zero (measured). The left and right panels take the scrolling half and name no overlay.
 - **A tab that supports only Selection carries no tool buttons at all** (Local) — a radio group of
   one explains nothing and costs a slot. `SupportedModes` is what actually makes such a timeline
   ignore a global Trim/Blade; the missing buttons only follow from it.
@@ -1107,6 +1118,52 @@ supports.
   `TimeArrowDrawer.CurrentFrameChanged`.** That channel is the user-edit one and stays silent for
   `SetFrameWithoutNotify`, which is the playback path — subscribing to it would freeze the number
   exactly while the level runs. `PrefabTimelineView` has no arrow at all and shows an em dash.
+
+## What a ruler counts in (`TimelineTimeFormat`)
+
+Every timeline ruler and both playhead readouts spell a frame the way one setting asks -
+`UserSettings.GameEditor.Timeline.TimeFormat` (SDK `TimelineTimeFormat`: `Frames`/`Timecode`/
+`TimecodeFrames`/`BarsBeats`), default **`Frames`**, which is what the rulers always printed. It is
+additive with a zero default, so no `DataVersion` moved and no migrator exists.
+
+- **A format names the MAXIMUM detail a label may carry, never its exact text.** `Shared`'s
+  `TimeTextFormatter` prints only the components that can differ between two neighbouring labels at
+  the current step, so `TimecodeFrames` on a ruler stepping in whole seconds collapses into
+  `Timecode` rather than spelling a column of `:00`. Every entry point therefore takes a step; a
+  readout passes 1.
+- **The step ladder follows the FORMAT** (`TimelineRulerMath.SelectMajorStep`). `Frames` keeps the
+  1/2/5x10^k ladder; a time format takes **divisors of the framerate** below a second and whole
+  seconds (1, 2, 5, 10, 15, 30, 60, ...) at or above one - which is what puts a label on a round
+  fraction of a second instead of on frame 50 of 60. A framerate with no proper divisor at all (a
+  prime) falls back to the plain ladder; a composite one that has simply run out of divisors takes
+  a whole second.
+- **The line step is DERIVED from the label step by dividing it** (`SelectMinorStep`, largest of
+  ÷10/6/5/4/3/2 that still fits). While both drawers picked out of one ladder anchored to frame 0,
+  two independent calls could not disagree about where a mark goes; a time ladder has no such
+  property, so "every label sits on a line" is now true by construction. `FrameLinesDrawer.Config`
+  therefore carries `minLabelSpacingPx` as well, falling back to its line spacing when an existing
+  asset deserializes it as 0.
+- **`BarsBeats` is not an arithmetic progression and answers with a LIST**
+  (`TimelineBarIndex` + `TimelineBarRulerMath`, thinned by INDEX rather than by distance so the
+  labels do not move as the viewport scrolls). Both ruler drawers read that one collection. A
+  stretch the tempo map does not cover collects nothing and falls through to the time ruler, which
+  is what keeps an unmapped intro readable; `PrefabTimelineView` gets no index at all, the same call
+  its missing beat-snap button makes.
+- **The transport's own readout (`time-panel`'s `time-label`) ignores the setting entirely** and is
+  always timecode plus frames. It is the one readout attached to no ruler, and the one place that
+  has to answer "where am I" with both halves at once - the time to hear the level against and the
+  frame to address it by. A timeline's own `timeline-time-label` does follow its ruler, since it
+  labels that ruler's own space.
+- **A playhead readout never spells a bar** (`TimeTextFormatter.ForReadout`): it sits wherever the
+  clock left it, so "11.3" would name the beat it is nearest rather than where it is.
+- **`FrameUtils.ToTimeText` delegates here** and keeps its own `MM:SS.FF` shape through one
+  parameter - the inspector's frame captions read that, and it is not the author's setting.
+- Player-facing surface: Settings > Game Editor > Timeline, and a **secondary press on the
+  transport's `time-label`**, which opens the same four as a context menu - it sets what the RULERS
+  spell, not what that label spells, and hangs there because that is where an author is already
+  looking at time. The left button on that label was already spoken for - a tap opens the numeric
+  input window, a drag scrubs - and that window stays a FRAME field whatever a ruler spells, since
+  it opens a number pad on a phone and a colon cannot be typed into one.
 
 ## Arrow-key navigation (the hierarchy, and all five timelines)
 
@@ -1555,6 +1612,43 @@ adding a generator means adding a class in the SDK and nothing at all here.
 - `GeneratorFormBuilder` is registered in `EditorScope.ConfigureUI` (not `ConfigureChild`) because
   it injects the contextual selector views registered just above it.
 
+## The brief line (`Views/Brief/`)
+
+The header line at the top of each of the six inspector tabs. It was four hand-formatted strings in
+four views (`id=12, pid=0`, `AudioId=3`, `N objects selected`) — a debug readout, in English
+literals, absent from two tabs; it is one formatter now, and the three rules it follows are written
+on `BriefInfoFormatter` itself.
+
+- **Keys, never text.** `BriefInfoFormatter` is pure — models in, a `BriefLine` of localization keys
+  and literals out, no `ILocalizedText`, no Unity, no registries. `BriefInfoView` is the only half
+  that resolves, so a language change re-renders the line already on screen and
+  `BriefInfoFormatterTests` asserts which PARTS a selection produces rather than a translation.
+- **A part is a KEY or a LITERAL, and the distinction is not cosmetic.** A sentence is translated; an
+  identifier the author reads as a token is not. The object TYPE is a literal for a specific reason:
+  the same five words the type dropdown two rows below lists as its `choices`, which are authored in
+  markup and bound to nothing — translating one half of that pair would be worse than translating
+  neither. `KeyTrack` is a literal for the cheaper reason that it has 43 members.
+- **An id slot first, wherever an id is worth reading at a glance.** It is the one thing the fields
+  below never show and what a bug report is written in. The `pid=` that used to sit beside it is
+  gone — the Parent button one row down is that answer. A beat segment's slot is `start=`, because a
+  segment IS its start frame everywhere in this project. **Prefab Mode has no slot at all**: a
+  `PrefabId` is a 36-character GUID shown in a read-only, selectable field one row below, and a
+  header line is for reading at a glance while a GUID is for copying.
+- **The status line is where silent failures surface**, and every one of them is legal authored data
+  behaving as designed: an object outside its parent's span (`FrameSpanFitMath.TryResolve` false)
+  renders nowhere and reports nothing, an inactive ancestor hides a subtree whose own Active toggle
+  is ticked (`Core`'s `ActiveMath.IsAncestryActive` — the object's OWN flag is deliberately not
+  reported, since the toggle two rows below already shows it), an `EffectId` or an audio clip that
+  does not resolve looks exactly like one that did. Warning for the first two, error for the last
+  two.
+- **It is a SECOND LABEL (`brief-status`), not rich text inside the first.** Its colour is a
+  `--color-*` token and a `<color=…>` tag cannot read one; `.warning1`/`.error1` in the shared sheet
+  carry it and the view swaps between them. A second label also lets a sentence wrap.
+- **The `?` beside it is `hint-btn--field` and the row carries no `.editor-tool-row*` class.** That
+  pair IS the sizing fix: `--fill` takes its height from the row, so the same button was 73px on two
+  tabs, 58 on a third and 42 on the fourth, beside a 30px line of text. 54px is the rung every
+  Foldout header's `?` in the same panel already sits on.
+
 ## Conventions specific to this folder
 
 - **`InspectorKeyView` routes through three dictionaries, not "one of 12 leaves"**: it holds
@@ -1765,6 +1859,16 @@ adding a generator means adding a class in the SDK and nothing at all here.
   expand arrow). Neither file can carry all of it — the row is its own `.uxml` and the tree is not —
   which is why it is a shared sheet rather than a per-screen one. Per root CLAUDE.md's Rule 6, a new
   sibling sheet is how this folder gets styling `Style.uss` doesn't cover; don't edit the shared one.
+- **A hierarchy row is sized by its TEXT, and a LEAF's expand arrow is collapsed.** A row's label is
+  `--size-text-min` (30px) at most, and the icon, the Active checkbox and the arrow beside it were
+  68, 50 and 60 - so the panel read as a list of icons with captions. All three take
+  `--size-hierarchy-glyph` now, declared on `#frame-hierarchy-tree` itself (a sheet attached to a
+  subtree has no `:root` to reach), and the row height is `fixed-item-height` in `EditorScreen.uxml`,
+  which no stylesheet can supply - the two are kept in step by hand. The arrow is the code half:
+  Unity lays a leaf's out and merely turns it INVISIBLE (`visibility: hidden` with `display: flex`,
+  measured), so every row of a flat hierarchy was pushed right by an arrow that is not there and read
+  as nested under something. `FrameHierarchyView.UpdateExpandToggle` collapses it per bind, and the
+  cost is stated there: a leaf beside an expandable sibling no longer lines its name up with it.
 - **Generic keyframe value tracks** (Position/Rotation/Scale/Size/Anchors/Pivot/FontSize) all
   subclass `InspectorKeyValueTrackView<TValue, TKeyframe, TValueViewImpl>` — only implement
   `GetKeyframes`/`ExtractValue`/`BuildKeyframe`. Color and UV are hand-rolled

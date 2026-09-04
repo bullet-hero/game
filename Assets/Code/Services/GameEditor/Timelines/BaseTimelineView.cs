@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -9,6 +10,7 @@ using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Collections;
+using BH.Shared.Utils;
 using BH.Shared.Extensions;
 using SimpleUITK;
 using UniRx;
@@ -36,6 +38,10 @@ namespace BH.Services.GameEditor.Timelines
         
         private readonly Button _reset;
         private IVisualElementScheduledItem _focusMarkerFollow;
+
+        /// <summary> The tab's own "+" ("timeline-add"), or null on a tab that authors none - see
+        /// OnAddClicked. </summary>
+        private readonly Button _add;
 
         private readonly Button _toolSelection;
         private readonly Button _toolTrim;
@@ -99,6 +105,11 @@ namespace BH.Services.GameEditor.Timelines
             _containerVertical = _viewVertical.Q<VisualElement>("timeline-vertical-container");
 
             _reset = Toolbar.Q<Button>("timeline-reset");
+
+            // Authored only by the tabs that have something to create (Level/Audio/Prefab) - the
+            // same "which buttons a tab carries is authored in UXML" arrangement the tool buttons
+            // below describe, and null-checked for the same reason.
+            _add = Toolbar.Q<Button>("timeline-add");
 
             // The three tool buttons are absent ENTIRELY from the tabs that cannot honour them (a
             // keyframe point has no span to trim and nothing to cut in half, which leaves Selection
@@ -177,6 +188,8 @@ namespace BH.Services.GameEditor.Timelines
                 _timeArea.SubscribeCallback<PointerCaptureOutEvent>(OnTimeAreaCaptureOut).AddTo(Disposables);
             }
             _reset.SubscribeCallback<ClickEvent>(OnReset).AddTo(Disposables);
+            if (_add != null)
+                _add.SubscribeCallback<ClickEvent>(OnAdd).AddTo(Disposables);
 
             SetupToolButtons();
             RegisterKeyboardNavigation();
@@ -190,6 +203,7 @@ namespace BH.Services.GameEditor.Timelines
             return;
 
             void OnReset(ClickEvent _) => OnResetClicked();
+            void OnAdd(ClickEvent _) => OnAddClicked();
             void OnTimeAreaPointerDown(PointerDownEvent e)
             {
                 _timeArea.CapturePointer(e.pointerId);
@@ -421,6 +435,41 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> Whether a press at this content position landed on an item - answered by the
         /// concrete timeline, which owns the items drawer holding the spatial index. </summary>
         protected virtual bool IsOverItem(float2 contentPosition) => false;
+
+        #endregion
+
+        #region Add button ("+")
+
+        // THE "+" IS THE TAB'S OWN, and the right-click menu is not a substitute for it. A timeline
+        // creates at the position that was pressed, which is exactly why it cannot be found: nothing
+        // on screen says a press on empty space offers anything, and the Audio tab - the one with no
+        // menu at all - could only be filled from a button three panels away. The "+" answers
+        // "create something here" without a position, so it always creates at the playhead.
+        //
+        // Which tabs carry one is authored in UXML (Level/Audio/Prefab); a tab whose row has no
+        // "timeline-add" never reaches this at all.
+
+        /// <summary> The tab's "+" was pressed. Default does nothing - the base class deliberately
+        /// knows nothing about what any timeline creates. </summary>
+        protected virtual void OnAddClicked() { }
+
+        /// <summary>
+        /// Opens <paramref name="items"/> as a dropdown under the "+" - for a tab that creates more
+        /// than one kind of thing. A no-op without a "+" to hang it on.
+        /// </summary>
+        protected void OpenAddMenu(List<ContextMenuItem> items)
+        {
+            if (_add == null || items.Count == 0) return;
+
+            // Anchored at the button's TOP edge, unlike the toolbar's own add menu
+            // (EditorView.OnAddObject), which uses the bottom one. This row sits at the bottom of the
+            // screen, so the menu always flips above the anchor (AnchoredPopupLayoutMath) - and
+            // flipping from the bottom edge would land the menu ON the button, leaving the pointer
+            // over its last row and one twitch from invoking it.
+            var bound = _add.worldBound;
+            var anchor = new float2(bound.xMin, bound.yMin);
+            ContextMenu.Open(new ContextMenuAnchor(anchor, anchor), items);
+        }
 
         #endregion
 
@@ -741,8 +790,25 @@ namespace BH.Services.GameEditor.Timelines
 
             _shownTimeLabelFrame = frame;
             _timeLabelWritten = true;
-            _timeLabel.text = frame == int.MinValue ? "—" : frame.ToString();
+
+            if (frame == int.MinValue)
+            {
+                _timeLabel.text = "—";
+                return;
+            }
+
+            var source = TimeFormat;
+            var format = TimeTextFormatter.ForReadout(source?.Format ?? TimelineTimeFormat.Frames);
+            _timeLabel.text = TimeTextFormatter.Format(frame,
+                source?.Framerate ?? TimelineTimeFormatBinding.FallbackFramerate, format, 1);
         }
+
+        // Supplied by the concrete timeline rather than injected, because this class deliberately
+        // knows nothing about GameData - the same reason TimelineBeatBinding is a helper each view
+        // owns instead of a member here. Null keeps the readout counting frames.
+
+        /// <summary> What language this timeline's own playhead readout counts in. </summary>
+        protected virtual ITimelineTimeFormatSource TimeFormat => null;
 
         /// <summary>
         /// Shows/hides everything around the timeline that is NOT inside its body - the button row,

@@ -134,6 +134,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly TimeArrowDrawer _timeArrowDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
         private readonly TimelineBeatBinding _beats;
+        private readonly TimelineBarIndex _barIndex;
+        private readonly TimelineTimeFormatBinding _timeFormat;
 
         private readonly Dictionary<int, TimelineItem> _items = new();
         private readonly TimelineBindings<KeyId> _bindings = new();
@@ -176,7 +178,14 @@ namespace BH.Services.GameEditor.Timelines
             _beatSelection = beatSelection;
             _panels = panels;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            // Drawn here too, even though the beat lane already shows the segments themselves: what
+            // an author does on this timeline is put camera punches and theme switches ON the beat,
+            // and a segment's bar says where the tempo runs, not where its beats fall.
+            _beats = new TimelineBeatBinding(gameData, toolMode);
+            _barIndex = new TimelineBarIndex(_beats);
+            _timeFormat = new TimelineTimeFormatBinding(gameData);
+
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
             // `this` as ITimelineLaneSource - lets LaneLinesDrawer skip the center line on header/spacer lanes.
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.EventsLaneLines, this);
             // Beat segments are the one thing here with a real span, so they alone keep their width
@@ -185,16 +194,14 @@ namespace BH.Services.GameEditor.Timelines
             {
                 PointWidthPx = settings.Timeline.EventsItems.laneHeight,
             };
-            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.EventsLaneText, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
 
-            // Drawn here too, even though the beat lane already shows the segments themselves: what
-            // an author does on this timeline is put camera punches and theme switches ON the beat,
-            // and a segment's bar says where the tempo runs, not where its beats fall.
-            _beats = new TimelineBeatBinding(gameData, toolMode);
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
         }
+
+        protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override void InitializeImpl()
         {

@@ -185,6 +185,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             /// shows a non-user row (the Active checkbox is hidden for those). </summary>
             public ObjectId Id;
 
+            /// <summary> The TreeView's own expand arrow for this element - a sibling of the row
+            /// rather than a part of it, so it is resolved on the first bind and kept. Null until
+            /// then, and on a tree whose internals ever stop carrying that class. </summary>
+            public Toggle Expand;
+
             public Row(Label name, Toggle active, Image logo)
             {
                 Name = name;
@@ -301,10 +306,32 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _editor.Execute(operation, _gameData);
         }
 
+        // Unity's TreeView lays a LEAF's expand arrow out and merely turns it invisible
+        // (`visibility: hidden` with `display: flex`, measured against the running Editor), so every
+        // row of a flat hierarchy is pushed right by an arrow that is not there and reads as nested
+        // under something. This collapses it instead, which is what makes a root-level object sit
+        // flush against the panel edge.
+        //
+        // The cost is stated rather than hidden: a leaf whose SIBLING can expand no longer lines its
+        // name up with that sibling's, since it no longer spends the arrow's width. That is the
+        // trade asked for - a hierarchy that looks flat when it is flat.
+        private void UpdateExpandToggle(Row row, VisualElement element, int index)
+        {
+            // The template is a grandchild of the row: unity-tree-view__item > __item-content > this.
+            row.Expand ??= element.parent?.parent?.Q<Toggle>(className: BaseTreeView.itemToggleUssClassName);
+            if (row.Expand == null) return;
+
+            var hasChildren = _treeView.viewController is BaseTreeViewController controller &&
+                              controller.HasChildrenByIndex(index);
+            row.Expand.style.display = hasChildren ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
         private void OnBindItem(VisualElement element, int index)
         {
             var row = GetRow(element);
             var item = _treeView.GetItemDataForIndex<Entry>(index);
+
+            UpdateExpandToggle(row, element, index);
 
             // Guarded rather than assigned blindly: an unchanged assignment is a no-op inside UI
             // Toolkit too, but text is the one property here whose change costs a re-shape, so the

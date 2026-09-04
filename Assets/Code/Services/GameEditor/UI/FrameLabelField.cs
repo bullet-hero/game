@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Shared.UI;
@@ -38,7 +39,8 @@ namespace BH.Services.GameEditor.UI
         /// playhead. Subscribe to this, not to Frame, to drive playback. </summary>
         public IObservable<int> FrameEdited => _frameEdited;
 
-        public FrameLabelField(Label label, PlayerService playerService, PointerScrubService scrub, string title)
+        public FrameLabelField(Label label, PlayerService playerService, PointerScrubService scrub,
+            string title)
         {
             _label = label;
             _playerService = playerService;
@@ -97,10 +99,19 @@ namespace BH.Services.GameEditor.UI
             _frameEdited.OnNext(value);
         }
 
+        // THE TRANSPORT'S READOUT IGNORES THE AUTHOR'S TIME FORMAT, deliberately and always. It is
+        // the one place in the editor that has to answer "where am I" with no ambiguity left: the
+        // time to hear it against and the frame to address it by, at once. Every other readout is
+        // attached to a ruler and follows that ruler's language; this one is attached to nothing.
+        //
+        // Fixed width for the second reason: it is rewritten on every frame of playback, and a field
+        // that changes width as the number grows drags the whole toolbar around with it.
+
         private void Apply(int frame)
         {
             value = frame;
-            _label.text = FrameUtils.ToTimeText(value, _playerService.Framerate);
+            _label.text = TimeTextFormatter.Format(value, _playerService.Framerate,
+                TimelineTimeFormat.TimecodeFrames, 1, fixedWidth: true);
         }
     }
 }

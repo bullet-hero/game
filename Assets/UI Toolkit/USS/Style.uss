@@ -1712,6 +1712,26 @@
    tabview
    ============================================================ */
 
+/* THE TAB STRIP SCROLLS, and this is the half of that which is styling - `TabHeaderScroll`
+   (Services.GameEditor) is the half that builds it. UI Toolkit's own overflow answer for a header
+   too wide for its TabView is these two RepeatButtons, 24px arrows pinned to the ends of the strip;
+   they are hidden because a real ScrollView replaces them, which drags on a phone the way every
+   other list here does and leaves the ends of the strip free for the tool buttons the editor lays
+   over them. Nothing else moves: with the pair never clicked, the transform they animate stays at
+   zero and the ScrollView is the only thing scrolling the strip. */
+.tabview1 .unity-tab-view__next-button,
+.tabview1 .unity-tab-view__previous-button {
+    display: none;
+}
+
+/* The ScrollView TabHeaderScroll wraps the header container in. It stands in for a plain
+   VisualElement, so it may add no chrome and no height of its own - the strip is exactly as tall
+   as the tab headers in it, as it was before. */
+.tab-header-scroll {
+    flex-shrink: 0;
+    background-color: var(--color-transparent);
+}
+
 .tabview1 .unity-tab__header {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
@@ -1787,6 +1807,17 @@
    New captions take this one. */
 .warning1 {
     color: var(--color-warning);
+    white-space: normal;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+/* The other half of that pair, exactly as --color-error is the other half of --color-warning: this
+   is "this does not work" against the amber's "this will cost you". Same geometry, so a caption can
+   change severity by swapping one class - which is what BriefInfoView does per selection, and why
+   both live here rather than one of them in a screen's own sheet. */
+.error1 {
+    color: var(--color-error);
     white-space: normal;
     margin-top: 0;
     padding-top: 0;

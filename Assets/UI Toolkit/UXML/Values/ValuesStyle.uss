@@ -20,3 +20,38 @@
 .value-float-slider:enabled:focus .unity-base-slider__input .unity-text-field__input {
     border-color: var(--color-field-foreground);
 }
+
+/* ============================================================
+   frame-span
+   ============================================================ */
+
+/* NOTHING HERE MAY WRAP. Every label in this block sits in a column of a fixed fraction of the
+   panel - a field label takes 35% of its own field - and the panel is resizable down to a strip
+   beside the viewport, so a wrapped label grows its row taller than the field it names and then
+   paints over it. That is what "Length" did at three lines while the input box stayed vertically
+   centred beside it. One line ending in an ellipsis keeps the row exactly as tall as the control,
+   at every width the panel can take.
+
+   The header row is the one place a fraction was the wrong shape rather than merely fragile: the
+   title and the parent readout took half each, so both truncated at once. The readout is the half
+   carrying a NUMBER, so it keeps its natural width (`flex-shrink: 0`, in the uxml) and the title is
+   what gives ground - and the number itself is abbreviated to `p=` at the source, in FrameSpanView.
+
+   Only the fields inside THIS view are touched, not `.field1` at large: a settings row is laid
+   out down a full-width screen with room to wrap, and truncating those would lose text nothing
+   else repeats. */
+#span-header > Label,
+#span-body .unity-base-field__label,
+#span-body > #span-fields Label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The label may now give ground, since it can no longer overhang what it names. `.field1` pins
+   it at 35% with `flex-shrink: 0`, which is what pushed the input out of the field entirely on a
+   narrow panel - here it keeps the 35% as a preference and yields the rest. */
+#span-body .unity-base-field__label {
+    flex-shrink: 1;
+    min-width: 0;
+}

@@ -43,7 +43,7 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(20, Field(view, "span-start").value);
             Assert.AreEqual("120", Info(view, "span-start-global").text);
             Assert.AreEqual("150", Info(view, "span-end-global").text);
-            Assert.AreEqual("parent.duration = 100", Info(view, "span-parent-info").text);
+            Assert.AreEqual("p=100", Info(view, "span-parent-info").text);
         }
 
         // Ticking an anchor executes an operation, and the inspector rebinds the same object off

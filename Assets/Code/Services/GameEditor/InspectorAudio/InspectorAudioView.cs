@@ -17,10 +17,12 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Brief;
 using BH.Services.GameEditor.Views.Values;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -55,7 +57,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
-        private readonly Label _briefInfo;
+        private readonly BriefInfoView _brief;
         private readonly Button _delete;
         private readonly TextField _name;
         private readonly FrameSpanView _span;
@@ -106,7 +108,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         public InspectorAudioView(GameData gameData, AudioSelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, RegistryManager registryManager,
             SearchPickerView picker, ReferenceNameService names, EditorAudioService editorAudio,
-            FrameSpanContextService spanContext, VisualElement root) : base(root)
+            FrameSpanContextService spanContext, ILocalizedText loc, VisualElement root) : base(root)
         {
             _names = names;
             _spanContext = spanContext;
@@ -123,7 +125,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
             _placeholder = root.Q<VisualElement>("audio-placeholder");
             _placeholder.style.display = DisplayStyle.Flex;
-            _briefInfo = root.Q<Label>("brief-info");
+            _brief = new BriefInfoView(root, loc);
             _delete = root.Q<Button>("inspector-delete");
             _name = root.Q<TextField>("inspector-audio-name");
             _span = new FrameSpanView(editorSettings.Templates.FrameSpanView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay)
@@ -202,6 +204,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _pendingRebind?.Pause();
             _pendingRebind = null;
             _disposables.Dispose();
+            _brief.Dispose();
 
             _lowpassView.Dispose();
             _highpassView.Dispose();
@@ -274,6 +277,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private void UnbindCurrent()
         {
             StopPreview();
+            _brief.Clear();
 
             _lowpassView.Unbind();
             _highpassView.Unbind();
@@ -297,9 +301,11 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         private void RefreshFields(LevelTrack track)
         {
-            _briefInfo.text = _tracks.Count > 1
-                ? $"{_tracks.Count} audio tracks selected"
-                : $"AudioId={track.AudioId.value}";
+            // The clip's own title and whether the registry actually holds it - neither is in the
+            // model, and a track whose resource never decoded is silent in exactly the way a track
+            // the author muted is.
+            _brief.Set(BriefInfoFormatter.ForAudio(_tracks,
+                _names.Name(track.AudioResourceId), TryGetClip(track, out _)));
 
             MixedValueUI.Write(_name, !MixedValue.AllEqual(_tracks, t => t.Name), track.Name);
 

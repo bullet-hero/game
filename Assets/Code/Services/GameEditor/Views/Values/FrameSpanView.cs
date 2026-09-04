@@ -177,7 +177,11 @@ namespace BH.Services.GameEditor.Views.Values
             // other two hold a label, and all three fields stay the same width.
             _startGlobal.text = FormatFrame(_value.StartFrame);
             _endGlobal.text = FormatFrame(_value.EndFrame);
-            _parentInfo.text = $"parent.duration = {FormatFrame(_parent.FrameDuration)}";
+            // "p=" rather than "parent.duration = ": the readout shares one row with the block
+            // title, and a panel narrow enough to be docked beside the viewport is the normal
+            // case rather than the squeezed one - spelled out, the two labels met in the middle
+            // and drew over each other.
+            _parentInfo.text = $"p={FormatFrame(_parent.FrameDuration)}";
         }
 
         // Duration goes through the same formatter as the two edges: a length spelled as a time is

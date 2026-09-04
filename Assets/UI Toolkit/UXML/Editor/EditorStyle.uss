@@ -298,6 +298,20 @@
     min-height: var(--size-editor-tool);
 }
 
+/* THE BRIEF LINE'S SECOND LINE - what is wrong with what the tab is showing (see BriefInfoView).
+   Its COLOUR is not here: `.warning1`/`.error1` in the shared sheet carry it and the view swaps
+   between them, so this rule owns nothing but the size and the fact that it never shrinks away.
+
+   The brief ROW itself deliberately carries no `.editor-tool-row*` class, which is the whole of the
+   sizing fix: `.hint-btn--fill` took its height from that row, so the `?` beside a 30px line of
+   text was 73px on two tabs, 58 on a third and 42 on the fourth. Every one of them is
+   `.hint-btn--field` now - 54px, the same rung as the `?` on every Foldout header in the panel -
+   and the row is as tall as what it holds. */
+#container .brief-status {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
 /* The strip across the top of every timeline body - the current-frame readout and the horizontal
    frame ruler beside it. It carries NO buttons, which is the whole reason it gets a size of its
    own: nothing in it has to clear a finger, so the 75px that the tool rows take reads as wasted

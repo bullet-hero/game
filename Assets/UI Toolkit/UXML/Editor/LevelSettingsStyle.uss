@@ -107,3 +107,14 @@
 .rule-row--advice {
     border-left-color: var(--color-foreground1);
 }
+
+/* THE NAVIGATION COLUMN IS A FIFTH OF THE SCREEN AND ITS LABELS ARE TRANSLATED, so one of them
+   was always going to be wider than it is: "Open Level Folder" reads back from Russian as 388
+   points of text in a 384 point column, and a button clips rather than shrinks - the label ran
+   out of both edges at once. Wrapping is the only answer that survives a language nobody has
+   measured yet. The column is a LIST, so a two-line item in it costs a line; a name cut off at
+   both ends costs the item. The rule is on the column rather than on the one button, because
+   the next long label is a translation away and would arrive with nothing said about it. */
+.nav-column Button {
+    white-space: normal;
+}

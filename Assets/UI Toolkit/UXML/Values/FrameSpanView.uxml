@@ -2,12 +2,12 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style" />
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Values/ValuesStyle.uss?fileID=7433441132597879392&amp;guid=8057eb8b8425b3441a1e833dd2e63524&amp;type=3#ValuesStyle" />
     <ui:VisualElement name="span-header" style="flex-direction: row; align-items: center;">
-        <ui:Label text="Frame Span" name="span-title" class="text1" style="width: 50%;">
+        <ui:Label text="Frame Span" name="span-title" class="text1" style="flex-grow: 1; flex-shrink: 1; min-width: 0;">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264989884416)"/>
             </Bindings>
         </ui:Label>
-        <ui:Label name="span-parent-info" class="text2" style="width: 50%; -unity-text-align: middle-right;" />
+        <ui:Label name="span-parent-info" class="text2" style="flex-shrink: 0; -unity-text-align: middle-right;" />
     </ui:VisualElement>
     <ui:VisualElement name="span-body" style="flex-direction: row; align-items: stretch;">
         <ui:VisualElement name="span-fields" style="flex-grow: 1;">

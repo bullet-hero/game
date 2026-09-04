@@ -90,6 +90,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly MarkersDrawer _markersDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
         private readonly TimelineBeatBinding _beats;
+        private readonly TimelineBarIndex _barIndex;
+        private readonly TimelineTimeFormatBinding _timeFormat;
 
         // Markers are LEVEL-global, this timeline is not - rebased into the bound thing's own span
         // and clipped to it, so only the ones the selected object actually spans are drawn (see
@@ -160,26 +162,31 @@ namespace BH.Services.GameEditor.Timelines
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            // Rebased into the bound thing's own span, exactly like the markers above it: a beat the
+            // selection cannot reach does not exist on this timeline.
+            _beats = new TimelineBeatBinding(gameData, toolMode);
+            _barIndex = new TimelineBarIndex(_beats);
+            _timeFormat = new TimelineTimeFormatBinding(gameData);
+
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LocalLaneLines);
             _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.LocalItems, this)
             {
                 // Every item here is a point, so no IsPointItem predicate - see PointWidthPx.
                 PointWidthPx = settings.Timeline.LocalItems.laneHeight,
             };
-            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LocalLaneText, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
-            // Rebased into the bound thing's own span, exactly like the markers above it: a beat the
-            // selection cannot reach does not exist on this timeline.
-            _beats = new TimelineBeatBinding(gameData, toolMode);
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
 
             _content = Root.Q<VisualElement>("local-timeline-content");
             _placeholder = Root.Q<VisualElement>("local-timeline-placeholder");
         }
+
+        protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override void InitializeImpl()
         {

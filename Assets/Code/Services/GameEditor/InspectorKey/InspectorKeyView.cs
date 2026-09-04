@@ -24,6 +24,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Brief;
 using BH.Services.GameEditor.Views.Values;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Services.Shared;
@@ -64,7 +65,7 @@ namespace BH.Services.GameEditor.InspectorKey
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
-        private readonly Label _briefInfo;
+        private readonly BriefInfoView _brief;
         private readonly FrameKeyView _frameView;
         private readonly IntegerField _frameField;
         private readonly Button _delete;
@@ -109,7 +110,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
             _placeholder = root.Q<VisualElement>("keyframe-placeholder");
             _placeholder.style.display = DisplayStyle.Flex;
-            _briefInfo = root.Q<Label>("brief-info");
+            _brief = new BriefInfoView(root, loc);
             _delete = root.Q<Button>("keyframe-delete");
             _ease = root.Q<Button>("keyframe-ease");
             _prev = root.Q<Button>("keyframe-prev");
@@ -339,6 +340,7 @@ namespace BH.Services.GameEditor.InspectorKey
             _pendingRebind = null;
             _disposables.Dispose();
             _frameChangedRunner.Dispose();
+            _brief.Dispose();
             foreach (var trackView in _trackViews.Values)
                 trackView.Dispose();
             foreach (var trackView in _audioTrackViews.Values)
@@ -451,7 +453,7 @@ namespace BH.Services.GameEditor.InspectorKey
         {
             if (_selectedKeys.Count == 0)
             {
-                _briefInfo.text = string.Empty;
+                _brief.Clear();
                 _frameView.ClearGlobalFrame(string.Empty);
                 _easePreview.SetPoints(System.Array.Empty<Vector2>());
                 RefreshNavigation();
@@ -466,26 +468,10 @@ namespace BH.Services.GameEditor.InspectorKey
 
         private void RefreshBriefInfo()
         {
-            if (TryGetSingleKey(out var key))
-            {
-                _briefInfo.text = DescribeKey(key);
-                return;
-            }
-
             var tracks = KeySelectionGrouping.CountNonEmpty(_objectKeysByTrack)
                          + KeySelectionGrouping.CountNonEmpty(_audioKeysByTrack)
                          + KeySelectionGrouping.CountNonEmpty(_eventFramesByTrack);
-            _briefInfo.text = $"{_selectedKeys.Count} keyframes on {tracks} track(s)";
-        }
-
-        private string DescribeKey(KeyId key)
-        {
-            if (key.IsEventKey)
-                return $"event, track={(KeyTrack)key.Track}";
-
-            return key.IsAudioKey
-                ? $"audioId={key.AsAudioId.value}, track={(KeyTrack)key.Track}"
-                : $"id={key.AsObjectId.value}, track={(KeyTrack)key.Track}";
+            _brief.Set(BriefInfoFormatter.ForKeys(_selectedKeys, tracks));
         }
 
         // An event key is already level-global; the other two are local to whatever they hang off,

@@ -220,6 +220,12 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
     so the object's own span already bounds them.
   - **`ObjectSplitMath`** — where an object sits relative to a cut frame (`SplitSide`), for the
     editor's blade.
+  - **`ActiveMath`** — the `Active` counterpart of `LayerMath`: the flag is INHERITED down the
+    hierarchy exactly as layers are summed, so an object whose own checkbox is ticked can still be
+    wholly absent from the level. Two questions kept apart on purpose — `IsActiveInHierarchy` is
+    what the level does with the flag, `IsAncestryActive` is the ancestors alone, which is the one
+    the editor's brief line reports (an object switched off by hand is already shown by the Active
+    toggle beside it). Bounded by the object count against cyclic author data, like every walk here.
   - **`AntiAliasingModeUtils`** — the enum-to-URP mapping behind `UserSettings.Graphics
     .AntiAliasing`; see root CLAUDE.md's anti-aliasing entry for why the offered set is MSAA and
     FXAA and nothing else.

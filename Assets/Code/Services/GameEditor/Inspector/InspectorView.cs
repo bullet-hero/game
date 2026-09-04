@@ -69,7 +69,7 @@ namespace BH.Services.GameEditor.Inspector
             _selection = selection;
             _disposables = new CompositeDisposable(8);
 
-            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker, prefabModeService, panels, spanContext, root);
+            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker, prefabModeService, panels, spanContext, text, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, picker, names, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,

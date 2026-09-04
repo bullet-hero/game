@@ -9,7 +9,7 @@
          view that stopped short of the panel it lives in on the other three. It is a screen panel
          rather than a background, so it takes ONE margin as a block and its contents fill it. -->
     <ui:VisualElement name="container" class="bg1" style="flex-grow: 1; flex-direction: row;">
-        <ui:VisualElement name="buttons" style="width: 20%;">
+        <ui:VisualElement name="buttons" class="nav-column" style="width: 20%;">
             <ui:Label text="Level Settings" class="text1" style="-unity-text-align: middle-center; -unity-text-auto-size: best-fit 15px 30px; -unity-text-generator: advanced; flex-shrink: 0;">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184384)"/>
@@ -589,12 +589,17 @@
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738820)"/>
                         </Bindings>
                     </ui:TextField>
-                    <ui:Button text="Browse" name="resources-textures-browse" class="btn1" style="width: 90px; margin-right: 4px;">
+                    <!-- THE BUTTONS ON THESE ROWS TAKE THE WIDTH OF THEIR OWN LABEL, never a number
+                         picked to fit the English one. `Browse` is 90px of button holding 108px of
+                         text before a single word is translated, and every row here was authored the
+                         same way - a monospace face makes that arithmetic exact rather than a matter
+                         of taste. The field beside them grows, so it is what gives the width up. -->
+                    <ui:Button text="Browse" name="resources-textures-browse" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738821)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Create" name="resources-textures-add" class="btn1" style="width: 80px;">
+                    <ui:Button text="Create" name="resources-textures-add" class="btn1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738822)"/>
                         </Bindings>
@@ -618,12 +623,12 @@
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933121)"/>
                         </Bindings>
                     </ui:TextField>
-                    <ui:Button text="Browse" name="resources-fonts-browse" class="btn1" style="width: 90px; margin-right: 4px;">
+                    <ui:Button text="Browse" name="resources-fonts-browse" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933122)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Create" name="resources-fonts-add" class="btn1" style="width: 80px;">
+                    <ui:Button text="Create" name="resources-fonts-add" class="btn1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933123)"/>
                         </Bindings>
@@ -647,12 +652,12 @@
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933125)"/>
                         </Bindings>
                     </ui:TextField>
-                    <ui:Button text="Browse" name="resources-audios-browse" class="btn1" style="width: 90px; margin-right: 4px;">
+                    <ui:Button text="Browse" name="resources-audios-browse" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264369127424)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Create" name="resources-audios-add" class="btn1" style="width: 80px;">
+                    <ui:Button text="Create" name="resources-audios-add" class="btn1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264369127425)"/>
                         </Bindings>
@@ -754,22 +759,22 @@
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264377516037)"/>
                         </Bindings>
                     </ui:TextField>
-                    <ui:Button text="Create" name="resources-prefabs-add" class="btn1" style="width: 80px; margin-right: 4px;">
+                    <ui:Button text="Create" name="resources-prefabs-add" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710336)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="width: 80px; margin-right: 4px;">
+                    <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710337)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Import .vgp" name="resources-prefabs-import-afterbeat" class="btn1" style="width: 100px; margin-right: 4px;">
+                    <ui:Button text="Import .vgp" name="resources-prefabs-import-afterbeat" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710338)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Export .vgp" name="resources-prefabs-export-afterbeat" class="btn1" style="width: 100px;">
+                    <ui:Button text="Export .vgp" name="resources-prefabs-export-afterbeat" class="btn1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710339)"/>
                         </Bindings>
@@ -912,15 +917,22 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575507333120)"/>
                     </Bindings>
                 </ui:Button>
+                <!-- THE ONLY ROW HERE WITH TWO BUTTONS IN IT, and the only one whose buttons are not
+                     `width: 20%`. Every other row spends that share on one short verb - Save, Export
+                     - while these two carry a whole phrase each, so a fifth of the row cut both of
+                     them mid-word and let the text of the first run under the second. They size
+                     themselves to their own label and refuse to shrink; the status label beside them
+                     is what gives up the width, which is right because it is empty until a copy has
+                     actually run. A share of a row can only ever fit the language it was measured in. -->
                 <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
                     <ui:Label text="Copy level" name="level-copy-label" class="text1 runtime-text" style="width: 40%;"/>
-                    <ui:Label text="" name="level-copy-status" class="text1 runtime-text" style="flex-grow: 1;"/>
-                    <ui:Button text="Copy only" name="level-copy-run" class="btn-dangerous1" style="width: 20%;">
+                    <ui:Label text="" name="level-copy-status" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; min-width: 0;"/>
+                    <ui:Button text="Copy only" name="level-copy-run" class="btn-dangerous1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26705490250555393)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Copy and open" name="level-copy-open" class="btn-dangerous1" style="width: 20%;">
+                    <ui:Button text="Copy and open" name="level-copy-open" class="btn-dangerous1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26705490250555392)"/>
                         </Bindings>
@@ -1083,7 +1095,7 @@
                             </Bindings>
                         </ui:FloatField>
                     </ui:VisualElement>
-                    <ui:Button text="Delete Point" name="shape-editor-delete-point" class="btn-dangerous1" style="margin-bottom: 12px;">
+                    <ui:Button text="Delete Point" name="shape-editor-delete-point" class="btn-dangerous1" style="margin-bottom: 12px; white-space: normal;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264427847683)"/>
                         </Bindings>
@@ -1127,7 +1139,7 @@
                     </ui:TextField>
                     <ui:Label text="Theme Id: (new)" name="theme-editor-theme-id" class="text1 runtime-text" style="margin-bottom: 8px;">
                     </ui:Label>
-                    <ui:Button text="Regenerate Id" name="theme-editor-regenerate-id" class="btn1" style="margin-bottom: 8px; display: none;">
+                    <ui:Button text="Regenerate Id" name="theme-editor-regenerate-id" class="btn1" style="margin-bottom: 8px; display: none; white-space: normal;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264440430592)"/>
                         </Bindings>
@@ -1717,7 +1729,7 @@
                         </Bindings>
                     </ui:Label>
                     <ui:TextField name="raw-add-key" class="textfield1" style="flex-grow: 1;"/>
-                    <ui:Button text="New" name="raw-add-key-mint" class="btn1" style="width: 96px;">
+                    <ui:Button text="New" name="raw-add-key-mint" class="btn1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264566259713)"/>
                         </Bindings>

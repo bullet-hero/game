@@ -112,6 +112,13 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             remove.AddToClassList("btn-check-dangerous1");
             remove.style.width = 32;
 
+            // The class ships 10px of horizontal padding, which is what a word-wide button needs and
+            // what a 32px square holding one glyph cannot afford: 10 plus 4 of border on each side
+            // leaves 4px for an "X" that wants 18. Zeroed rather than widened, since the size is what
+            // keeps this a delete cross beside a field instead of a button in its own right.
+            remove.style.paddingLeft = 0;
+            remove.style.paddingRight = 0;
+
             code.RegisterValueChangedCallback(evt => OnCodeChanged(index, evt.newValue));
             text.RegisterValueChangedCallback(evt => OnTextChanged(index, evt.newValue));
 

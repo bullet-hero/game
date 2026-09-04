@@ -10,6 +10,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Inspector;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -76,6 +77,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly EditorPanelsService _panels;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
+        private readonly TimelineTimeFormatBinding _timeFormat;
         private readonly LaneLinesDrawer _laneLinesDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
         private readonly FrameTextDrawer _frameTextDrawer;
@@ -113,11 +115,16 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly ILocalizedText _text;
 
+        private readonly EditorCommandRegistry _commands;
+
+        // Rebuilt per opening, like every other context menu here (see ContextMenuItem's header).
+        private readonly List<ContextMenuItem> _addMenuItems = new(5);
+
         public PrefabTimelineView(GameData gameData, EditorSettings settings, KeybindingsService keybindings,
             TimelineToolModeService toolMode, PrefabModeService prefabModeService, LevelEditor levelEditor,
             OperationPool operationPool, InspectorView inspectorView, LocalTimelineView localTimeline,
             EditorPanelsService panels, ContextMenuView contextMenu, EditorAvatarService avatar,
-            ILocalizedText text, VisualElement root)
+            ILocalizedText text, EditorCommandRegistry commands, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -130,6 +137,7 @@ namespace BH.Services.GameEditor.Timelines
             _inspectorView = inspectorView;
             _localTimeline = localTimeline;
             _panels = panels;
+            _commands = commands;
 
             _title = root.Q<Label>("prefab-timeline-title");
             _close = root.Q<Button>("prefab-timeline-close");
@@ -139,12 +147,19 @@ namespace BH.Services.GameEditor.Timelines
             _breadcrumb = root.Q<VisualElement>("prefab-timeline-breadcrumb");
             _placeholder = root.Q<VisualElement>("prefab-timeline-placeholder");
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            // No bar index here, and that is the same call the missing beat-snap button makes: a
+            // template's timeline is its own time, unrelated to the level's music, so BarsBeats has
+            // no tempo map to resolve against and falls back to the plain time ruler.
+            _timeFormat = new TimelineTimeFormatBinding(gameData);
+
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat);
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
             _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this);
-            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
         }
+
+        protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override void InitializeImpl()
         {
@@ -506,6 +521,25 @@ namespace BH.Services.GameEditor.Timelines
             items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext));
             items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext));
             items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext));
+        }
+
+        // The "+" has no press behind it, so it creates at the playhead instead of at a clicked
+        // (frame, layer) - which inside a template means the playhead converted into the placement's
+        // OWN local frames (EditorFrameUtils.GetActiveFrame). Nothing here has to arrange that:
+        // these rows are the REGISTERED COMMANDS, the same five the toolbar's own "+" offers, and
+        // they already land in this template because EditorExtensions.Execute pins TargetScope to
+        // GameData.ActiveObjectScope - which Prefab Mode repointed at it.
+        protected override void OnAddClicked()
+        {
+            if (_prefabModeService.ActivePrefab == null) return;
+
+            _addMenuItems.Clear();
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab));
+            OpenAddMenu(_addMenuItems);
         }
 
         private void OnAddRectFromContext()

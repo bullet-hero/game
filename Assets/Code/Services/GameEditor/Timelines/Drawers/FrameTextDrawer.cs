@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
+using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine.UIElements;
 
@@ -27,6 +29,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     {
         private Config _config;
 
+        private readonly ITimelineTimeFormatSource _timeFormat;
+        private readonly TimelineBarIndex _bars;
+
         private BaseTimelineView _view;
         private VisualElement _layer;
         private TimelineElementPool<Label> _pool;
@@ -35,14 +40,27 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly HashSet<int> _needed = new();               // frames needed in the current Draw
         private readonly List<int> _releaseBuffer = new();           // cannot mutate _active inside a foreach over it
         private readonly Dictionary<int, string> _textCache = new(); // int.ToString() cache — zero allocations when scrolling back and forth
+        private readonly List<BarLabel> _barLabels = new();           // one redraw's bar labels, reused
 
-        public FrameTextDrawer(Config config)
+        // What _textCache was filled against. A format, a framerate or a step that moved makes every
+        // cached string wrong rather than merely stale - "0:21" and "0:21:15" address the same frame.
+        private TimelineTimeFormat _cachedFormat;
+        private int _cachedFramerate;
+        private int _cachedStep;
+
+        public FrameTextDrawer(Config config, ITimelineTimeFormatSource timeFormat = null,
+            TimelineBarIndex bars = null)
         {
             _config = config;
+            _timeFormat = timeFormat;
+            _bars = bars;
         }
-        public FrameTextDrawer(VisualTreeAsset template)
+        public FrameTextDrawer(VisualTreeAsset template, ITimelineTimeFormatSource timeFormat = null,
+            TimelineBarIndex bars = null)
         {
             _config = new Config(template);
+            _timeFormat = timeFormat;
+            _bars = bars;
         }
 
         public void Initialize(BaseTimelineView view)
@@ -55,10 +73,27 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public void Draw(in TimelineDrawContext context)
         {
             var startPad = _view.StartPadFrames;
-            if (!TimelineRulerMath.TryGetVisibleRange(in context, _config.pixelsPerFrame,
-                    _config.minLabelSpacingPx, _config.overscanPx, startPad,
-                    out var first, out var last, out var step, out var frameWidth))
+            var format = _timeFormat?.Format ?? TimelineTimeFormat.Frames;
+            var framerate = _timeFormat?.Framerate ?? TimelineTimeFormatBinding.FallbackFramerate;
+
+            if (!TimelineRulerMath.TryGetRuler(in context, _config.pixelsPerFrame,
+                    _config.minLabelSpacingPx, _config.minLabelSpacingPx, _config.overscanPx, startPad,
+                    format, framerate, out var ruler))
                 return;
+
+            var frameWidth = ruler.FrameWidth;
+            var step = ruler.MajorStep;
+            var first = ruler.FirstFrame(step);
+            var last = ruler.LastFrame;
+
+            // Bars are resolved against the tempo map and are not evenly spaced, so they answer with a
+            // LIST rather than with a step. A stretch the map does not cover collects nothing and falls
+            // through to the plain time ruler below - which is what makes an unmapped intro readable
+            // instead of empty.
+            var withBeat = false;
+            var useBars = format == TimelineTimeFormat.BarsBeats && _bars != null
+                && _bars.TryCollect(first, last, _config.minLabelSpacingPx / frameWidth,
+                    _barLabels, out withBeat);
 
             // The label is sized to the slot it owns - the whole gap to its neighbour, minus a
             // gutter - and centred on its own tick. That width is what makes the template's
@@ -67,10 +102,21 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // numbers overlapped at 30px (Style.uss `.text1`) on a 10k-frame level. Sized here
             // rather than in USS because only the drawer knows the current step and frameWidth.
             var slotWidth = math.max(step * frameWidth - _config.labelGapPx, 1f);
+            if (useBars) slotWidth = math.max(MeasureBarSlot(frameWidth) - _config.labelGapPx, 1f);
+
+            InvalidateTextCache(format, framerate, useBars ? BarCacheStep(withBeat) : step);
 
             _needed.Clear();
-            for (var frame = first; frame <= last; frame += step)
-                _needed.Add(frame);
+            if (useBars)
+            {
+                for (var i = 0; i < _barLabels.Count; i++)
+                    _needed.Add(_barLabels[i].Frame);
+            }
+            else
+            {
+                for (var frame = first; frame <= last; frame += step)
+                    _needed.Add(frame);
+            }
 
             // 1) return to pool — everything that left the viewport or doesn't match the new grid step (zoom)
             _releaseBuffer.Clear();
@@ -92,7 +138,9 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 if (!_active.TryGetValue(frame, out var label))
                 {
                     label = _pool.Rent();
-                    label.text = GetFrameText(frame);
+                    label.text = useBars
+                        ? GetBarText(frame, withBeat)
+                        : GetFrameText(frame, format, framerate, step);
                     _active.Add(frame, label);
                 }
 
@@ -108,16 +156,70 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             // elements themselves live in the view hierarchy and will die with it
             _active.Clear();
             _textCache.Clear();
+            _barLabels.Clear();
         }
 
-        private string GetFrameText(int frame)
+        private string GetFrameText(int frame, TimelineTimeFormat format, int framerate, int step)
         {
             if (!_textCache.TryGetValue(frame, out var text))
             {
-                text = frame.ToString();
+                // A negative frame is inside the start pad, which is a rendering trick rather than a
+                // place - the formatter asserts on one, so it is spelled as a plain number.
+                text = frame < 0
+                    ? frame.ToString()
+                    : TimeTextFormatter.Format(frame, framerate, format, step);
                 _textCache.Add(frame, text);
             }
             return text;
+        }
+
+        private string GetBarText(int frame, bool withBeat)
+        {
+            if (_textCache.TryGetValue(frame, out var text)) return text;
+
+            // The label list is short (a couple of dozen) and frame-ascending, so a scan is cheaper
+            // than the dictionary a second index would cost.
+            for (var i = 0; i < _barLabels.Count; i++)
+            {
+                if (_barLabels[i].Frame != frame) continue;
+
+                text = TimeTextFormatter.FormatBars(_barLabels[i].Bar, _barLabels[i].Beat, withBeat);
+                _textCache.Add(frame, text);
+                return text;
+            }
+            return string.Empty;
+        }
+
+        /// <summary> Average on-screen distance between two bar labels - what a label's slot is
+        /// sized to, since bars are not evenly spaced and have no step. </summary>
+        private float MeasureBarSlot(float frameWidth)
+        {
+            if (_barLabels.Count < 2) return _config.minLabelSpacingPx;
+
+            var span = _barLabels[_barLabels.Count - 1].Frame - _barLabels[0].Frame;
+            return span * frameWidth / (_barLabels.Count - 1);
+        }
+
+        // The bar ruler has no step to key the cache on, but it has the one thing that changes a
+        // label's TEXT: whether the beat number is printed. Two sentinels, so a zoom that crosses
+        // that line clears the cache exactly as a changed step does.
+        private static int BarCacheStep(bool withBeat) => withBeat ? -1 : -2;
+
+        private void InvalidateTextCache(TimelineTimeFormat format, int framerate, int step)
+        {
+            if (_cachedFormat == format && _cachedFramerate == framerate && _cachedStep == step)
+                return;
+
+            _cachedFormat = format;
+            _cachedFramerate = framerate;
+            _cachedStep = step;
+            _textCache.Clear();
+
+            // Every living label was written against the old answer, so they are re-rented rather
+            // than left showing it.
+            foreach (var kv in _active)
+                _pool.Release(kv.Value);
+            _active.Clear();
         }
 
         private Label CreateLabel()

@@ -47,6 +47,9 @@ namespace BH.Services.GameEditor.Timelines
         private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
 
+        // Rebuilt per opening, like every other context menu here (see ContextMenuItem's header).
+        private readonly List<ContextMenuItem> _addMenuItems = new(5);
+
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
         private readonly TimelineItemsDrawer _itemsDrawer;
@@ -56,6 +59,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly MarkersDrawer _markersDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
         private readonly TimelineBeatBinding _beats;
+        private readonly TimelineBarIndex _barIndex;
+        private readonly TimelineTimeFormatBinding _timeFormat;
 
         // Geometry: objectId -> TimelineItem (the same as stored in the tree). With real data
         // there's no separate "timelineId" space anymore — the tree is keyed directly by
@@ -103,20 +108,25 @@ namespace BH.Services.GameEditor.Timelines
             _selectionReveal = selectionReveal;
             _commands = commands;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            // Level frames ARE this timeline's frames, so the grid needs no conversion either - see
+            // LocalTimelineView for the one where it does.
+            _beats = new TimelineBeatBinding(gameData, toolMode);
+            _barIndex = new TimelineBarIndex(_beats);
+            _timeFormat = new TimelineTimeFormatBinding(gameData);
+
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
             _laneLinesDrawer = new LaneLinesDrawer(settings.Timeline.LaneLines);
             _itemsDrawer = new TimelineItemsDrawer(settings.Timeline.Items, this, null,
                 gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
-            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 42);
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
-            // Level frames ARE this timeline's frames, so the grid needs no conversion either - see
-            // LocalTimelineView for the one where it does.
-            _beats = new TimelineBeatBinding(gameData, toolMode);
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
         }
+
+        protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override void InitializeImpl()
         {
@@ -527,6 +537,25 @@ namespace BH.Services.GameEditor.Timelines
                 items.Add(ContextMenuItem.Separator());
                 items.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.SelectionSummary));
             }
+        }
+
+        // The "+" has no press behind it, so it cannot reuse the handlers below - it creates at the
+        // playhead and under the current single selection, which is what the toolbar's own add
+        // button already means by "add". Its rows are therefore the REGISTERED COMMANDS rather than
+        // direct calls, for the reason EditorView.OnAddObject gives: three surfaces offering the same
+        // five actions must not be able to name them differently. Audio is not among them - that row
+        // belongs to the Audio tab's own "+".
+        protected override void OnAddClicked()
+        {
+            if (_gameData.Level == null) return;
+
+            _addMenuItems.Clear();
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab));
+            OpenAddMenu(_addMenuItems);
         }
 
         private void OnAddRectFromContext()

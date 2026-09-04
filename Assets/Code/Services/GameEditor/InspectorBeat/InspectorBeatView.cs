@@ -12,6 +12,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Brief;
 using BH.Services.GameEditor.Views.Values;
 using BH.Services.Shared;
 using BH.Shared.Async;
@@ -48,6 +49,7 @@ namespace BH.Services.GameEditor.InspectorBeat
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
+        private readonly BriefInfoView _brief;
 
         private readonly TextField _name;
         private readonly FrameSpanView _span;
@@ -84,6 +86,7 @@ namespace BH.Services.GameEditor.InspectorBeat
             _operationPool = operationPool;
 
             _core = Root.Q<VisualElement>("inspector-beat-core");
+            _brief = new BriefInfoView(Root, text);
             _placeholder = Root.Q<Label>("inspector-beat-placeholder");
 
             _name = Root.Q<TextField>("inspector-beat-name");
@@ -139,6 +142,7 @@ namespace BH.Services.GameEditor.InspectorBeat
         {
             _nameRunner.Dispose();
             _color.Dispose();
+            _brief.Dispose();
             _disposables.Dispose();
             base.DisposeImpl();
         }
@@ -178,9 +182,15 @@ namespace BH.Services.GameEditor.InspectorBeat
             RefreshTapStatus();
             if (!bound)
             {
+                _brief.Clear();
                 _span.Unbind();
                 return;
             }
+
+            // Overlap is a GRAPH invariant (GraphRule.BeatSegmentsOverlap) and carries no repair -
+            // which of two segments should move is the author's call. Saying it here is what makes
+            // the finding reachable without opening the Rules tab.
+            _brief.Set(BriefInfoFormatter.ForBeat(segment, OverlapsNeighbour(segment)));
 
             // Written without notify, or the write itself reads back as an edit and commits an
             // operation - the rule everything mirroring model state in this folder follows.
@@ -201,6 +211,13 @@ namespace BH.Services.GameEditor.InspectorBeat
             _color.SetColor(new Color(color4.R, color4.G, color4.B, color4.A));
 
             _refreshing = false;
+        }
+
+        private bool OverlapsNeighbour(BeatSegment segment)
+        {
+            var segments = _gameData.Level.Game.Events.Beats;
+            var index = BeatSegmentUtils.FindIndexByStart(segments, segment.Span.StartFrame);
+            return BeatSegmentUtils.OverlapsAny(segments, segment.Span, index);
         }
 
         private void RefreshTapStatus()

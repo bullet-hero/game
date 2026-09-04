@@ -9,6 +9,7 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
+using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
@@ -48,6 +49,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly OperationPool _operationPool;
         private readonly PlayerService _playerService;
         private readonly MultiSelectModeService _multiSelectMode;
+        private readonly EditorCommandRegistry _commands;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -58,6 +60,8 @@ namespace BH.Services.GameEditor.Timelines
         private readonly MarkersDrawer _markersDrawer;
         private readonly BeatGridDrawer _beatGridDrawer;
         private readonly TimelineBeatBinding _beats;
+        private readonly TimelineBarIndex _barIndex;
+        private readonly TimelineTimeFormatBinding _timeFormat;
 
         // Waveform backgrounds - see DrawWaveform (wired as TimelineItemsDrawer's item-content
         // refresh hook) and AudioWaveformElement (the actual Painter2D content). Cleared on every
@@ -85,7 +89,8 @@ namespace BH.Services.GameEditor.Timelines
             EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, RegistryManager registryManager,
             LevelEditor levelEditor, OperationPool operationPool, PlayerService playerService,
-            ContextMenuView contextMenu, EditorAvatarService avatar, VisualElement root)
+            ContextMenuView contextMenu, EditorAvatarService avatar, EditorCommandRegistry commands,
+            VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar,
                 BuildLaneHeightConfig(settings.Timeline.Config, settings.Timeline.AudioLaneHeight),
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
@@ -99,18 +104,22 @@ namespace BH.Services.GameEditor.Timelines
             _operationPool = operationPool;
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
+            _commands = commands;
 
-            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines);
+            // Level frames, unconverted - same as LevelTimelineView.
+            _beats = new TimelineBeatBinding(gameData, toolMode);
+            _barIndex = new TimelineBarIndex(_beats);
+            _timeFormat = new TimelineTimeFormatBinding(gameData);
+
+            _frameLinesDrawer = new FrameLinesDrawer(settings.Timeline.FrameLines, _timeFormat, _barIndex);
             _laneLinesDrawer = new LaneLinesDrawer(BuildLaneHeightConfig(settings.Timeline.LaneLines, settings.Timeline.AudioLaneHeight));
             _itemsDrawer = new TimelineItemsDrawer(BuildLaneHeightConfig(settings.Timeline.Items, settings.Timeline.AudioLaneHeight),
                 this, DrawWaveform, gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
-            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText);
+            _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, settings.Timeline.AudioLaneHeight), this);
             _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
-            // Level frames, unconverted - same as LevelTimelineView.
-            _beats = new TimelineBeatBinding(gameData, toolMode);
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
         }
 
@@ -139,6 +148,8 @@ namespace BH.Services.GameEditor.Timelines
             config.laneHeight = laneHeight;
             return config;
         }
+
+        protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
         protected override void InitializeImpl()
         {
@@ -336,6 +347,19 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         private static LevelTrack FindTrack(Level level, AudioId audioId) => level.Audio.Tracks.GetValueOrDefault(audioId);
+
+        // ==================== Add ("+") ====================
+
+        // THE ONLY TIMELINE WITH NOTHING ELSE TO CREATE FROM. Level and Prefab both offer their five
+        // Add rows on a right-click, and this tab offers no menu at all - until now a track could be
+        // added only from the toolbar's "+" three panels up, whose menu puts Audio behind a separator
+        // precisely because it lands somewhere else. One row, so it runs straight away instead of
+        // opening a menu of one.
+        //
+        // The registered command rather than an OpLevelCreateAudioTrack of its own: the toolbar, the
+        // palette and this button must not be able to add a track three different ways (see
+        // EditorView.OnAddObject), and CanExecute is honoured for free.
+        protected override void OnAddClicked() => _commands.Execute(EditorCommandIds.AddAudio);
 
         // ==================== Trim / Blade / snapping ====================
 

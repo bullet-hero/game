@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using System.Text;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 using Unity.Mathematics;
 using UnityEngine;
@@ -105,44 +106,18 @@ namespace BH.Shared.Utils
         }
         
         private static readonly StringBuilder TextBuilder = new(16);
-        
+
         /// <summary>
-        /// Return frame in format MM:SS.FF, MM and FF are flexible, FF depends on framerate
+        /// Return frame in format MM:SS.FF, MM and FF are flexible, FF depends on framerate.
+        /// The inspector's frame captions read this shape, which is why it keeps its own frame
+        /// separator - what a timeline ruler and the playhead readout print is the author's
+        /// setting instead (see <see cref="TimeTextFormatter"/>, which this now delegates to so
+        /// there is one timecode implementation rather than two).
         /// </summary>
         public static string ToTimeText(int frame, int framerate)
         {
-            FrameRules.AssertFramerate(framerate);
-            FrameRules.AssertFrame(frame);
-            
-            TextBuilder.Clear();
-            
-            var totalSeconds = frame / framerate;
-            var frames       = frame % framerate;
-            var minutes      = totalSeconds / 60;
-            var seconds      = totalSeconds % 60;
-            
-            AppendIntPadded(TextBuilder, minutes, 2);
-            TextBuilder.Append(':');
-            
-            AppendIntPadded(TextBuilder, seconds, 2);
-            TextBuilder.Append('.');
-            
-            var frameDigits = (framerate - 1) switch
-            {
-                < 10 => 1,
-                < 100 => 2,
-                < 1_000 => 3,
-                < 10_000 => 4,
-                < 100_000 => 5,
-                < 1_000_000 => 6,
-                < 10_000_000 => 7,
-                < 100_000_000 => 8,
-                < 1_000_000_000 => 9,
-                _ => 10
-            };
-            AppendIntPadded(TextBuilder, frames, frameDigits);
-            
-            return TextBuilder.ToString();
+            return TimeTextFormatter.Format(frame, framerate, TimelineTimeFormat.TimecodeFrames,
+                1, fixedWidth: true, frameSeparator: '.');
         }
 
         /// <summary>

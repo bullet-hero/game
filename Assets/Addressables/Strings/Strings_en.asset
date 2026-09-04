@@ -11517,6 +11517,129 @@ MonoBehaviour:
     m_Localized: The level scan found nothing, so this cleanup was refused. Check that the levels folder is reachable
     m_Metadata:
       m_Items: []
+  - m_Id: 28610536886231040
+    m_Localized: Object
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28611740706004992
+    m_Localized: Keyframe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613224227135488
+    m_Localized: Add an object at the playhead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613224348770304
+    m_Localized: Create an audio track at the playhead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613224348770305
+    m_Localized: Add an object to the prefab template
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552095879168
+    m_Localized: id={0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845632
+    m_Localized: audioId={0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845633
+    m_Localized: start={0}
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845634
+    m_Localized: '"{0}"'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845635
+    m_Localized: '{0:plural:no objects|1 object|{} objects}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845636
+    m_Localized: '{0:plural:no types|1 type|{} types}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845637
+    m_Localized: '{0:plural:no keyframes|1 keyframe|{} keyframes}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845638
+    m_Localized: '{0:plural:no tracks|1 track|{} tracks}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845639
+    m_Localized: '{0:plural:no presets|1 preset|{} presets}'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845640
+    m_Localized: event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845641
+    m_Localized: '{0} BPM'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845642
+    m_Localized: '{0}/bar'
+    m_Metadata:
+      m_Items:
+      - rid: 8394835541296415184
+  - m_Id: 28613552267845643
+    m_Localized: 'Does not play: outside the parent''s span'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845644
+    m_Localized: Hidden by an inactive parent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845645
+    m_Localized: Effect preset not found
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845646
+    m_Localized: Audio clip not loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845647
+    m_Localized: Overlaps a neighbouring segment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617984971890688
+    m_Localized: Time Format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416640
+    m_Localized: What a timeline ruler and the playhead readout count in. It changes nothing in the level - the same frame is addressed either way. Bars & Beats reads the level's own beat grid and falls back to a timecode wherever the grid has no segment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416641
+    m_Localized: Frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416642
+    m_Localized: Timecode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416643
+    m_Localized: Timecode + Frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416644
+    m_Localized: Bars & Beats
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -11571,3 +11694,14 @@ MonoBehaviour:
         - id: 24242780833308673
         - id: 24242780833308674
         - id: 24242780833308675
+        - id: 28613552095879168
+        - id: 28613552267845632
+        - id: 28613552267845633
+        - id: 28613552267845634
+        - id: 28613552267845635
+        - id: 28613552267845636
+        - id: 28613552267845637
+        - id: 28613552267845638
+        - id: 28613552267845639
+        - id: 28613552267845641
+        - id: 28613552267845642

@@ -19,10 +19,12 @@ using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Brief;
 using BH.Services.GameEditor.Views.Values;
 using BH.Services.Shared;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
@@ -38,7 +40,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly PrefabModeService _prefabModeService;
         private readonly EditorPanelsService _panels;
 
-        private readonly Label _briefInfo;
+        private readonly BriefInfoView _brief;
 
         // A checkbox, not the old eye icon: RectObject.Active gates rendering AND collision, so the
         // control has to read as a state of the object rather than as "shown in the editor".
@@ -73,7 +75,7 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorRectView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SelectionService selection, SearchPickerView picker,
             PrefabModeService prefabModeService, EditorPanelsService panels,
-            FrameSpanContextService spanContext, VisualElement root)
+            FrameSpanContextService spanContext, ILocalizedText loc, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _spanContext = spanContext;
@@ -82,7 +84,7 @@ namespace BH.Services.GameEditor.Inspector
             _prefabModeService = prefabModeService;
             _panels = panels;
 
-            _briefInfo = root.Q<Label>("brief-info");
+            _brief = new BriefInfoView(root, loc);
 
             _active = root.Q<Toggle>("inspector-active");
             _selectParent = root.Q<Button>("inspector-select-parent");
@@ -148,6 +150,12 @@ namespace BH.Services.GameEditor.Inspector
             _nameChangedRunner.Cancel();
             _span.Unbind();
             _layerChangedRunner.Cancel();
+            _brief.Clear();
+        }
+        protected override void DisposeImpl()
+        {
+            base.DisposeImpl();
+            _brief.Dispose();
         }
 
         private void OnOperationApplied(LevelEditorOperation operation) => RefreshFields();
@@ -160,9 +168,7 @@ namespace BH.Services.GameEditor.Inspector
             var objects = Objects;
             if (objects.Count == 0) return;
 
-            _briefInfo.text = objects.Count > 1
-                ? $"{objects.Count} objects selected"
-                : $"id={Object.ObjectId.value} · pid={Object.ParentObjectId.value}";
+            _brief.Set(BriefInfoFormatter.ForObjects(objects, GameData?.ActiveObjectScope));
 
             RefreshActive();
 

@@ -15,6 +15,22 @@ namespace BH.Services.Shared.UI
     // would have had to grow the same element with the same name. The look lives in `Style.uss` as
     // `.busy-spinner`; this only adds the element, and `BusyGateService`'s tick turns it, so every
     // spinner on screen sits at the same angle instead of drifting apart.
+    //
+    // A BUTTON MEASURES ITS OWN TEXT ONLY WHILE IT IS A LEAF, and that is why the spinner is parented
+    // for the length of the write and not for the length of the screen. A `Button` is a `TextElement`:
+    // its intrinsic size comes from a measure function the layout engine consults on childless nodes
+    // alone, so the moment ANYTHING is parented into it the button is sized from its children instead
+    // - and `position: absolute` does not exempt an overlay from being one. The spinner was added in
+    // `Register` and merely hidden with `display`, which meant every wrapped button on every screen
+    // spent its whole life collapsed to its own padding and border, its label overflowing a box half
+    // the height of the identical unwrapped button beside it. It looked like a stylesheet problem and
+    // was reported as one; it was this line.
+    //
+    // The box is PINNED while the spinner is up, for the same reason: the button really does lose its
+    // intrinsic size for that moment, and a Save that shrank its own button - and shifted every row
+    // under it - for the length of the write would be the same defect made periodic. The numbers come
+    // from the layout the button was already at, so nothing moves. A button not yet laid out has no
+    // rect to pin and is left alone; it is about to be measured for the first time anyway.
 
     /// <summary> Disables a button and lays a turning spinner over it while a write is running. </summary>
     public class BusyButtonView
@@ -23,6 +39,9 @@ namespace BH.Services.Shared.UI
         private readonly Button _button;
         private readonly VisualElement _spinner;
         private readonly Func<bool> _available;
+
+        private bool _covered;
+        private bool _pinned;
 
         // TWO THINGS DECIDE WHETHER THE BUTTON IS ENABLED, and before `available` existed only one of
         // them could be written down. A screen whose button is conditionally usable at all - Package
@@ -44,14 +63,11 @@ namespace BH.Services.Shared.UI
 
             _spinner = new VisualElement { name = "busy-spinner", pickingMode = PickingMode.Ignore };
             _spinner.AddToClassList("busy-spinner");
-            _spinner.style.display = DisplayStyle.None;
         }
 
         /// <summary> Starts following the busy slot; dispose the handle to stop and restore the button. </summary>
         public IDisposable Register()
         {
-            _button.Add(_spinner);
-
             var subscription = _busy.Changed.Subscribe(Apply);
             var spinner = _busy.RegisterSpinner(_spinner);
 
@@ -62,10 +78,10 @@ namespace BH.Services.Shared.UI
                 subscription.Dispose();
                 spinner.Dispose();
 
-                // Restored rather than left as it was found: the wrapper is what disabled the button,
-                // so a screen torn down mid-save must not hand the next one a dead button.
+                // Restored rather than left as it was found: the wrapper is what disabled the button
+                // and what took its box, so a screen torn down mid-save must not hand the next one a
+                // dead button frozen at the size this one happened to draw it.
                 Apply(false);
-                _spinner.RemoveFromHierarchy();
             });
         }
 
@@ -75,7 +91,48 @@ namespace BH.Services.Shared.UI
         private void Apply(bool busy)
         {
             _button.SetEnabled(!busy && (_available == null || _available()));
-            _spinner.style.display = busy ? DisplayStyle.Flex : DisplayStyle.None;
+            Cover(busy);
+        }
+
+        private void Cover(bool covered)
+        {
+            if (covered == _covered) return;
+            _covered = covered;
+
+            if (covered)
+            {
+                PinBox();
+                _button.Add(_spinner);
+            }
+            else
+            {
+                _spinner.RemoveFromHierarchy();
+                ReleaseBox();
+            }
+        }
+
+        private void PinBox()
+        {
+            var rect = _button.layout;
+            if (float.IsNaN(rect.width) || float.IsNaN(rect.height) || rect.width <= 0f || rect.height <= 0f)
+                return;
+
+            // UI Toolkit sizes with the border box, which is what `layout` is - so these hold the
+            // button at exactly the size it is being drawn at, not at a content box plus guesswork.
+            _button.style.minWidth = rect.width;
+            _button.style.minHeight = rect.height;
+            _pinned = true;
+        }
+
+        private void ReleaseBox()
+        {
+            if (!_pinned) return;
+            _pinned = false;
+
+            // `Null`, not the numbers this found: whatever `Style.uss` or the screen's own sheet says
+            // about this button's minimum has to come back, and an inline value would outrank it.
+            _button.style.minWidth = StyleKeyword.Null;
+            _button.style.minHeight = StyleKeyword.Null;
         }
     }
 }

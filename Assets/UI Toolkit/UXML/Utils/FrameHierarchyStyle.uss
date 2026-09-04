@@ -1,3 +1,20 @@
+/* THE ROW IS SIZED BY ITS TEXT, and every glyph in it is sized off that same number rather than
+   off the row. A row's label is `--size-text-min` (30px) at most, and the three things beside it -
+   the type icon, the Active checkbox and the expand arrow - were 68, 50 and 60 respectively, so a
+   30px name sat in a strip of controls twice its height and the panel read as a list of icons with
+   captions. `--size-hierarchy-glyph` is what they all take now: one rung above the text, so a
+   glyph still reads as a glyph and not as a bullet.
+
+   It is declared on the tree itself rather than on `:root` for the reason `EditorStyle.uss` gives
+   for `#container` - this sheet is attached to a subtree, so its `:root` would match the panel
+   root it never reaches. Custom properties inherit, so one declaration covers every row.
+
+   The row HEIGHT is not here: a TreeView takes it as an attribute (`fixed-item-height` in
+   EditorScreen.uxml), which no stylesheet can supply. The two have to be kept in step by hand. */
+#frame-hierarchy-tree {
+    --size-hierarchy-glyph: 40px;
+}
+
 #frame-hierarchy-tree .unity-tree-view__item-content,
 #frame-hierarchy-tree TemplateContainer,
 #frame-hierarchy-tree .hierarchy-row {
@@ -7,12 +24,18 @@
 }
 
 #frame-hierarchy-tree .hierarchy-row > #logo {
+    width: var(--size-hierarchy-glyph);
+    height: var(--size-hierarchy-glyph);
     flex-shrink: 0;
+    align-self: center;
 }
 
+/* Wider than the checkmark it holds, and deliberately so: the box is what the eye reads, the
+   toggle is what a finger hits. It is no longer 77px, which was two and a half times the text
+   beside it and made the checkbox the loudest thing in the panel. */
 .hierarchy-active-toggle.toggle1 {
     min-height: 0;
-    width: 77px;
+    width: 56px;
     flex-shrink: 0;
     flex-grow: 0;
     align-self: center;
@@ -28,8 +51,8 @@
 }
 
 .hierarchy-active-toggle.toggle1 > .unity-toggle__input > .unity-toggle__checkmark {
-    width: 50px;
-    height: 50px;
+    width: var(--size-hierarchy-glyph);
+    height: var(--size-hierarchy-glyph);
     margin: 0;
 }
 
@@ -45,21 +68,25 @@
     border-radius: var(--radius-small);
 }
 
+/* The expand arrow. A LEAF's arrow is collapsed outright rather than merely made invisible -
+   see FrameHierarchyView.UpdateExpandToggle for why, and for what it costs. */
 #frame-hierarchy-tree .unity-tree-view__item-toggle {
-    width: 60px;
-    height: 60px;
+    width: var(--size-hierarchy-glyph);
+    height: var(--size-hierarchy-glyph);
     align-self: center;
     flex-shrink: 0;
 }
 
 #frame-hierarchy-tree .unity-tree-view__item-toggle > .unity-toggle__input > .unity-toggle__checkmark {
-    width: 60px;
-    height: 60px;
+    width: var(--size-hierarchy-glyph);
+    height: var(--size-hierarchy-glyph);
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     -unity-background-image-tint-color: var(--color-foreground1);
 }
 
+/* One step of nesting. It reads against the collapsed arrow above rather than against the old
+   60px one, so it comes down with it. */
 #frame-hierarchy-tree .unity-tree-view__item-indent {
-    width: 22px;
+    width: 20px;
 }

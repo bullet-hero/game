@@ -102,6 +102,14 @@ namespace BH.Services.GameEditor.Services
         private VisualElement[] _rightTabHeaders;
         private bool[] _rightTabAvailable;
 
+        // One per TabView, built here because this is what already holds the three of them. Only the
+        // bottom one names an overlay: the timeline tabs are the ones carrying a row of tool buttons
+        // over their own header - see TabHeaderScroll for what that reserves and why.
+        private readonly TabHeaderScroll[] _tabHeaderScrolls = new TabHeaderScroll[3];
+
+        /// <summary> The tool-button block each timeline tab lays over the tab header. </summary>
+        private const string TimelineButtonsName = "timeline-buttons";
+
         private readonly CompositeDisposable _disposables = new(8);
 
         // SelectionService.OnAdd fires both for a genuine new selection AND for
@@ -181,6 +189,10 @@ namespace BH.Services.GameEditor.Services
 
         public void Initialize()
         {
+            _tabHeaderScrolls[0] = new TabHeaderScroll(_leftTabView);
+            _tabHeaderScrolls[1] = new TabHeaderScroll(_rightTabView);
+            _tabHeaderScrolls[2] = new TabHeaderScroll(_bottomTabView, TimelineButtonsName);
+
             BindHandle(_leftPanel);
             BindHandle(_rightPanel);
             BindHandle(_bottomPanel);
@@ -230,6 +242,8 @@ namespace BH.Services.GameEditor.Services
 
         public void Dispose()
         {
+            foreach (var scroll in _tabHeaderScrolls) scroll?.Dispose();
+
             _leftPanel.Dispose();
             _rightPanel.Dispose();
             _bottomPanel.Dispose();

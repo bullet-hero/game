@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
 using UnityEngine;
@@ -20,6 +21,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     {
         private readonly Config _config;
 
+        private readonly ITimelineTimeFormatSource _timeFormat;
+        private readonly TimelineBarIndex _bars;
+
+        private readonly List<BarLabel> _barLabels = new(); // one redraw's beat lines, reused
+
         private BaseTimelineView _view;
         private VisualElement _layer;
         private TimelineElementPool<VisualElement> _pool;
@@ -30,9 +36,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
         private float _lastContentHeight = -1f; // we touch height only when it actually changes (invalidates layout)
 
-        public FrameLinesDrawer(Config config)
+        public FrameLinesDrawer(Config config, ITimelineTimeFormatSource timeFormat = null,
+            TimelineBarIndex bars = null)
         {
             _config = config;
+            _timeFormat = timeFormat;
+            _bars = bars;
         }
 
         public void Initialize(BaseTimelineView view)
@@ -45,17 +54,40 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public void Draw(in TimelineDrawContext context)
         {
             var startPad = _view.StartPadFrames;
-            if (!TimelineRulerMath.TryGetVisibleRange(in context, _config.pixelsPerFrame,
-                    _config.minLineSpacingPx, _config.overscanPx, startPad,
-                    out var first, out var last, out var step, out var frameWidth))
+            var format = _timeFormat?.Format ?? TimelineTimeFormat.Frames;
+            var framerate = _timeFormat?.Framerate ?? TimelineTimeFormatBinding.FallbackFramerate;
+
+            if (!TimelineRulerMath.TryGetRuler(in context, _config.pixelsPerFrame,
+                    _config.LabelSpacingPx, _config.minLineSpacingPx, _config.overscanPx, startPad,
+                    format, framerate, out var ruler))
                 return;
+
+            var frameWidth = ruler.FrameWidth;
+            var step = ruler.MinorStep;
+            var first = ruler.FirstFrame(step);
+            var last = ruler.LastFrame;
+
+            // Bars are not evenly spaced, so the lines under them come out of the same collection the
+            // labels do rather than out of a step - see FrameTextDrawer. The spacing asked for is the
+            // LINE one, so a bar ruler still gets its beats drawn under its bar labels.
+            var useBars = format == TimelineTimeFormat.BarsBeats && _bars != null
+                && _bars.TryCollect(first, last, _config.minLineSpacingPx / frameWidth,
+                    _barLabels, out _);
 
             var contentHeight = context.ContentSize.y;
             var heightChanged = !Mathf.Approximately(contentHeight, _lastContentHeight);
 
             _needed.Clear();
-            for (var frame = first; frame <= last; frame += step)
-                _needed.Add(frame);
+            if (useBars)
+            {
+                for (var i = 0; i < _barLabels.Count; i++)
+                    _needed.Add(_barLabels[i].Frame);
+            }
+            else
+            {
+                for (var frame = first; frame <= last; frame += step)
+                    _needed.Add(frame);
+            }
 
             // 1) return to pool everything that left the viewport or doesn't match the new grid step (zoom)
             _releaseBuffer.Clear();
@@ -115,11 +147,30 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             /// <summary> Width of one frame in pixels at Scale = 1. Must match FrameTextDrawer. </summary>
             public float pixelsPerFrame;
-            /// <summary>
-            /// Minimum distance between lines in px. MUST match MinLabelSpacingPx
-            /// in FrameTextDrawer — then the grid step will be the same, and lines will sit exactly under labels.
-            /// </summary>
+            /// <summary> Minimum distance between lines in px. Lines may be FINER than labels: the
+            /// line step is derived as a divisor of the label step, so every label still sits on one. </summary>
             public float minLineSpacingPx;
+            /// <summary>
+            /// Minimum distance between LABELS in px - it decides the step lines are divided out of,
+            /// so it MUST match FrameTextDrawer's own. Left at 0 - which is what an asset written
+            /// before this field existed deserializes to - it falls back to
+            /// <see cref="DefaultLabelSpacingPx"/>.
+            /// </summary>
+            public float minLabelSpacingPx;
+
+            // THE FALLBACK IS THE LABEL DEFAULT, NOT minLineSpacingPx, and the difference only shows
+            // once the two are set apart. Deriving it from the line spacing means this drawer picks
+            // its own major step, and under a TIME format two different majors need not divide each
+            // other at all (labels every 5 frames over lines every 4 puts a label on frame 5 with no
+            // line under it). Under the old 1/2/5 ladder they always did, which is why the shipped
+            // asset - 60 and 60 - hid it. Duplicating FrameTextDrawer's default keeps the two
+            // agreeing while the asset says nothing.
+
+            /// <summary> What FrameTextDrawer.Config's own minLabelSpacingPx defaults to. </summary>
+            public const float DefaultLabelSpacingPx = 60f;
+
+            /// <summary> The label spacing this drawer derives its step from, with the fallback applied. </summary>
+            public float LabelSpacingPx => minLabelSpacingPx > 0f ? minLabelSpacingPx : DefaultLabelSpacingPx;
             /// <summary> Overscan beyond viewport bounds in px. </summary>
             public float overscanPx;
             /// <summary> Line thickness in px (not scaled by zoom). </summary>
@@ -130,10 +181,12 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             public int warmupCount;
 
             public Config(float pixelsPerFrame, float minLineSpacingPx,
-                float overscanPx, float lineWidthPx, Color lineColor, int warmupCount)
+                float overscanPx, float lineWidthPx, Color lineColor, int warmupCount,
+                float minLabelSpacingPx = 0f)
             {
                 this.pixelsPerFrame = pixelsPerFrame;
                 this.minLineSpacingPx = minLineSpacingPx;
+                this.minLabelSpacingPx = minLabelSpacingPx;
                 this.overscanPx = overscanPx;
                 this.lineWidthPx = lineWidthPx;
                 this.lineColor = lineColor;
@@ -144,6 +197,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             {
                 pixelsPerFrame = 20f,
                 minLineSpacingPx = 60f,
+                minLabelSpacingPx = 60f,
                 overscanPx = 200f,
                 lineWidthPx = 1f,
                 lineColor = new Color(1f, 1f, 1f, 0.18f),

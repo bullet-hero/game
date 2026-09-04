@@ -16,6 +16,7 @@ using BH.Services.GameEditor.InspectorEffect.Groups;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
+using BH.Services.GameEditor.Views.Brief;
 using BH.Services.Shared;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -45,7 +46,7 @@ namespace BH.Services.GameEditor.InspectorEffect
 
         private readonly VisualElement _core;
         private readonly VisualElement _placeholder;
-        private readonly Label _briefInfo;
+        private readonly BriefInfoView _brief;
         private readonly TextField _nameField;
         private readonly Button _toObject;
 
@@ -82,7 +83,7 @@ namespace BH.Services.GameEditor.InspectorEffect
             _core.style.display = DisplayStyle.None; // hidden until Bind() - nothing selected yet
             _placeholder = root.Q<VisualElement>("effect-placeholder");
             _placeholder.style.display = DisplayStyle.Flex;
-            _briefInfo = root.Q<Label>("brief-info");
+            _brief = new BriefInfoView(root, loc);
             _nameField = root.Q<TextField>("effect-name");
             _nameField.isDelayed = true;
             _toObject = root.Q<Button>("effect-to-object");
@@ -118,6 +119,7 @@ namespace BH.Services.GameEditor.InspectorEffect
             _pendingRebind?.Pause();
             _pendingRebind = null;
             _disposables.Dispose();
+            _brief.Dispose();
             _configView.Dispose();
             _coreView.Dispose();
             _forcesView.Dispose();
@@ -196,7 +198,7 @@ namespace BH.Services.GameEditor.InspectorEffect
         }
         private void UnbindCurrent()
         {
-            _briefInfo.text = string.Empty;
+            _brief.Clear();
             _nameField.SetValueWithoutNotify(string.Empty);
             MixedValueUI.Set(_core, false);
 
@@ -217,10 +219,15 @@ namespace BH.Services.GameEditor.InspectorEffect
             Rebind();
         }
 
+        // The PRESET's name rather than the object's, because that is what this tab is about and
+        // what the status underneath is about: an EffectObject pointing at an EffectId the level
+        // does not carry looks exactly like one that resolves, and nothing else on screen says so.
         private void RefreshBriefInfo(EffectObject obj)
-            => _briefInfo.text = _boundObjects.Count > 1
-                ? $"{_boundObjects.Count} effect objects, {_effectIds.Count} preset(s)"
-                : $"{obj.Name} (id={obj.ObjectId.value})";
+        {
+            var hasEffectData = _gameData.Level.Resources.Effects.TryGetValue(obj.EffectId, out var effectData);
+            _brief.Set(BriefInfoFormatter.ForEffects(_boundObjects, _effectIds.Count,
+                hasEffectData ? effectData.Name : null, hasEffectData));
+        }
 
         private void RefreshName(EffectObject obj)
         {

@@ -9355,6 +9355,118 @@ MonoBehaviour:
     m_Key: settings_other_cache-refused
     m_Metadata:
       m_Items: []
+  - m_Id: 28610536886231040
+    m_Key: editor_inspector-object_foldout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28611740706004992
+    m_Key: editor_inspector-keyframe_foldout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613224227135488
+    m_Key: editor_timeline-add-object_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613224348770304
+    m_Key: editor_timeline-add-audio_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613224348770305
+    m_Key: editor_timeline-add-prefab-object_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552095879168
+    m_Key: editor_brief_id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845632
+    m_Key: editor_brief_audio-id
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845633
+    m_Key: editor_brief_start-frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845634
+    m_Key: editor_brief_named
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845635
+    m_Key: editor_brief_objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845636
+    m_Key: editor_brief_types
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845637
+    m_Key: editor_brief_keyframes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845638
+    m_Key: editor_brief_tracks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845639
+    m_Key: editor_brief_presets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845640
+    m_Key: editor_brief_event-key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845641
+    m_Key: editor_brief_bpm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845642
+    m_Key: editor_brief_beats-per-bar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845643
+    m_Key: editor_brief_not-playing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845644
+    m_Key: editor_brief_hidden-by-parent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845645
+    m_Key: editor_brief_preset-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845646
+    m_Key: editor_brief_clip-missing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28613552267845647
+    m_Key: editor_brief_beat-overlap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617984971890688
+    m_Key: settings_game-editor-timeline-time_format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416640
+    m_Key: hint_settings_game-editor-timeline-time-format
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416641
+    m_Key: enum_timeline-time-format_frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416642
+    m_Key: enum_timeline-time-format_timecode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416643
+    m_Key: enum_timeline-time-format_timecode-frames
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28617985026416644
+    m_Key: enum_timeline-time-format_bars-beats
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
