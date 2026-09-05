@@ -102,3 +102,103 @@
 .controls-notice-text {
     white-space: normal;
 }
+
+/* ============================================================
+   device and mode pictures
+   ============================================================ */
+
+/* A DEVICE IS A PICTURE BEFORE IT IS A WORD, and this screen is the one place in the game where
+   that matters most: four devices times three modes is a matrix a player reads by scanning, and
+   until now every cell of it was spelled out in prose. The pictures are also the half that needs
+   no translation - a gamepad is a gamepad in every locale the sheet carries.
+
+   THE MODIFIER IS DERIVED FROM THE ENUM, NEVER LISTED IN CODE. `ControlsPriorityView` and
+   `ControlsDeviceView` both build `controls-device-icon--<kebab of ControlDevice>`, so a fifth
+   device added to the enum gets its picture by adding one rule here and nothing else. A device
+   whose rule is missing simply draws nothing, which is the same failure mode an unstyled class
+   has everywhere else - never an exception. */
+
+.controls-device-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    margin-right: 10px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+
+.controls-device-icon--keyboard-mouse {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceKeyboardMouse.svg?fileID=7388822144124034973&guid=b69654dd0b3473040b09bff2e268bec7&type=3#DeviceKeyboardMouse");
+}
+
+.controls-device-icon--touchscreen {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceTouchscreen.svg?fileID=7388822144124034973&guid=eaba35efa735aa7428e67d2ae6b32ee9&type=3#DeviceTouchscreen");
+}
+
+.controls-device-icon--gamepad {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceGamepad.svg?fileID=7388822144124034973&guid=ccad9b3628274f74fb91adcbf9b5b3cd&type=3#DeviceGamepad");
+}
+
+.controls-device-icon--device-gyro {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceGyro.svg?fileID=7388822144124034973&guid=c08f258dbf51d804e9989de217aa775e&type=3#DeviceGyro");
+}
+
+/* The mode's own picture, beside the dropdown that picks it rather than inside it - a
+   DropdownField draws its choices as text and has no room for anything else. Smaller than the
+   device icon because it qualifies that device rather than naming a second thing. */
+
+.controls-mode-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    margin-right: 8px;
+    align-self: center;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+
+.controls-mode-icon--absolute {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ModeAbsolute.svg?fileID=7388822144124034973&guid=b8eab13ffe99fb8408f281c74e43e577&type=3#ModeAbsolute");
+}
+
+.controls-mode-icon--relative {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ModeRelative.svg?fileID=7388822144124034973&guid=209ae13749c8092458bb4f5d2927cd09&type=3#ModeRelative");
+}
+
+.controls-mode-icon--direction {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ModeDirection.svg?fileID=7388822144124034973&guid=f83dc3c065c59034abd1d8cbfaeaa43e&type=3#ModeDirection");
+}
+
+/* The reorder pair carried "^" and "v" as text. Same reasoning as FieldInputStyle.uss' glyph
+   block: a caret typed into a label is drawn by the text shaper, and it sat in a row whose other
+   control is a checkbox. Up.psd/Down.psd are the arrows the editor's own tool row already uses. */
+
+.controls-priority-move {
+    -unity-background-scale-mode: scale-to-fit;
+    background-size: 55% 55%;
+    -unity-background-image-tint-color: var(--color-foreground1);
+}
+
+.controls-priority-move--up {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&guid=d8079c22f35f7204a97af219dc95610e&type=3#Up");
+}
+
+.controls-priority-move--down {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Down.psd?fileID=2800000&guid=445457406fcb87a4a96fd31c94d46d89&type=3#Down");
+}
+
+/* The row's own picture is smaller than the panel heading's: a list row is scanned, not read. */
+
+.controls-priority-row .controls-device-icon {
+    width: 32px;
+    height: 32px;
+    margin-right: 8px;
+}
+
+/* A picture and the thing it names, side by side. Three call sites - the device heading, the mode
+   dropdown, the live "Active now" value - and one rule, because they are one shape. */
+
+.controls-icon-row {
+    flex-direction: row;
+    align-items: center;
+}

@@ -95,3 +95,46 @@
     margin-left: 8px;
     font-size: 30px;
 }
+
+/* ============================================================
+   glyphs
+   ============================================================ */
+
+/* THE FIVE BUTTONS AROUND THE FIELD CARRY ICONS, NOT CHARACTERS. They used to be labelled with
+   "<", ">", "+", "-" and "+/-" written straight into `.text` from the view - which is the one
+   screen in the game where that reads worst: it is the phone's numeric editor, sized for a thumb,
+   and an ASCII glyph is drawn by the text shaper at whatever the font's own weight is rather than
+   at the weight every other control here uses.
+
+   They sit here as ID rules rather than inline in the .uxml for the reason `#viewport-tools-toggle`
+   does in EditorStyle.uss: which picture a named button wears is this screen's own business, and a
+   stylesheet is where the next reader looks for it. */
+
+#field-input-prev {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ChevronLeft.svg?fileID=7388822144124034973&guid=24fe62e8469d87f41809180180f599df&type=3#ChevronLeft");
+}
+
+#field-input-next {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ChevronRight.svg?fileID=7388822144124034973&guid=19627cdacce1ced4ea84901beced1dc6&type=3#ChevronRight");
+}
+
+#field-input-sign {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/PlusMinus.svg?fileID=7388822144124034973&guid=deed15eacada9e2448dfd6014fbb8f00&type=3#PlusMinus");
+}
+
+#field-input-step-down {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Minus.psd?fileID=2800000&guid=609e3d7397864044d98d96792f98b528&type=3#Minus");
+}
+
+#field-input-step-up {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&guid=c169cfbbbe557d54a8e4f66af273fb42&type=3#Plus");
+}
+
+#field-input-prev,
+#field-input-next,
+#field-input-sign,
+#field-input-step-down,
+#field-input-step-up {
+    background-size: 44% 44%;
+    -unity-background-image-tint-color: var(--color-foreground1);
+}

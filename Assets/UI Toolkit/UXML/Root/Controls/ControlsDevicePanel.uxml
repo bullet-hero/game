@@ -9,13 +9,19 @@
          the four device-specific panels. Every one of those is its own view, bound and shown by
          ControlsDeviceView. -->
     <ui:VisualElement name="container" class="container1 controls-section">
-        <ui:Label text="Device" name="controls-device-title" class="text1 controls-section-title runtime-text">
-        </ui:Label>
-        <ui:DropdownField label="Mode" name="controls-mode" class="dropdown2">
-            <Bindings>
-                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269697)"/>
-            </Bindings>
-        </ui:DropdownField>
+        <ui:VisualElement class="controls-icon-row">
+            <ui:VisualElement name="controls-device-icon" class="controls-device-icon"/>
+            <ui:Label text="Device" name="controls-device-title" class="text1 controls-section-title runtime-text">
+            </ui:Label>
+        </ui:VisualElement>
+        <ui:VisualElement class="controls-icon-row">
+            <ui:VisualElement name="controls-mode-icon" class="controls-mode-icon"/>
+            <ui:DropdownField label="Mode" name="controls-mode" class="dropdown2" style="flex-grow: 1;">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269697)"/>
+                </Bindings>
+            </ui:DropdownField>
+        </ui:VisualElement>
         <ui:Slider label="Sensitivity" name="controls-sensitivity" low-value="0.05" high-value="10" show-input-field="true" class="slider1">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198263162269698)"/>

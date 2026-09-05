@@ -119,19 +119,25 @@ namespace BH.Services.Root.Views.Controls
             name.AddToClassList("text1");
             name.AddToClassList("controls-priority-name");
 
-            var up = new Button { text = "^" };
-            var down = new Button { text = "v" };
+            var up = new Button();
+            var down = new Button();
             up.AddToClassList("btn1");
             down.AddToClassList("btn1");
             up.AddToClassList("controls-priority-move");
             down.AddToClassList("controls-priority-move");
+            up.AddToClassList("controls-priority-move--up");
+            down.AddToClassList("controls-priority-move--down");
+
+            var icon = new VisualElement();
+            icon.AddToClassList("controls-device-icon");
 
             row.Add(active);
+            row.Add(icon);
             row.Add(name);
             row.Add(up);
             row.Add(down);
 
-            var data = new RowData(row, active, name) { Up = up, Down = down };
+            var data = new RowData(row, active, name) { Up = up, Down = down, Icon = icon };
             row.userData = data;
 
             if (!_heightMeasured) row.RegisterCallback<GeometryChangedEvent>(MeasureRowHeight);
@@ -171,6 +177,7 @@ namespace BH.Services.Root.Views.Controls
 
             data.Device = device;
             data.Name.text = Humanize(device.ToString());
+            ApplyIconClass(data.Icon, "controls-device-icon", device);
             data.Active.SetValueWithoutNotify(group.Active);
 
             // The ROW stays enabled even for a device this platform does not permit - only its controls
@@ -290,6 +297,7 @@ namespace BH.Services.Root.Views.Controls
             public readonly Label Name;
             public Button Up;
             public Button Down;
+            public VisualElement Icon;
 
             public ControlDevice Device;
 

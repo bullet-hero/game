@@ -22,6 +22,10 @@ hold while it stays true.
   hold the rights they claim, the operator's right to moderate and remove, the right to show a
   level's name/logo in listings and promotion, and the disclaimer of liability. That is a one-page
   service agreement, not a licensing construct.
+- **The game client is proprietary** (`LICENSE`, repository root) and is meant to be opened later
+  under Apache-2.0, without leaving any storefront — which is what rules copyleft out and what makes
+  the relicensing grant on contributions load-bearing today. `LICENSING-CLIENT.md` is that decision;
+  "partly open source" above means the SDK, not the client.
 - **The SDK is MIT** (`Assets/Plugins/BulletHeroSDK/LICENSE`), and so are the server tools. Anything
   that ends up inside an iOS build must stay MIT/Apache-shaped: GPL-family code cannot be
   redistributed through the App Store without colliding with Apple's own terms. This is why
@@ -274,6 +278,9 @@ carry as a text or bytes resource.
 - **Curated resource library** — the GD Music Library equivalent. What makes a mobile catalogue
   possible, and the reason levels built on it port between channels unchanged.
 - **In-build credits** for the game's own third-party assets (Icons8 icons, the Figma UI concepts).
-  `CREDITS.md` currently lives inside the SDK submodule and never reaches a player.
+  `CREDITS.md` currently lives inside the SDK submodule and never reaches a player. It is also
+  item 5 of `LICENSING-CLIENT.md`'s run-up table — the same work satisfies both.
+- **`THIRD-PARTY-NOTICES.md`**, `LICENSE-ASSETS` and `TRADEMARK.md` — required for a store release
+  and again for opening the client; see `LICENSING-CLIENT.md` §4.
 - **ToS/EULA text, DMCA contact, and the moderation SLA** that Apple's "timely" implies. Text, not
   code.

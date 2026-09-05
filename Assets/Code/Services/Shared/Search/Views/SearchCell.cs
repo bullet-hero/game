@@ -53,6 +53,25 @@ namespace BH.Services.Shared.Search.Views
         private readonly Label _badge;
         private readonly Label _action;
 
+        // TWO PICTURES BESIDE TWO OF THE LABELS, and the cell does not know what either of them
+        // shows. A caller hands in a USS class and the stylesheet decides the image - which is what
+        // lets this stay in Services.Shared with no reference to any icon, and what lets the level
+        // browser's marks (protected, cleared, cleared by a bot) live in its own sheet beside its
+        // other rules.
+        //
+        // They are ELEMENTS, not `background-image` on the labels themselves: a label's background
+        // sits behind its text and is sized by it, so a mark drawn that way disappears the moment
+        // the text beside it is empty - which is exactly the case here, since a cleared level shows
+        // a mark INSTEAD of a percentage rather than beside one.
+        private readonly VisualElement _badgeIcon;
+        private readonly VisualElement _actionIcon;
+
+        // What each icon element is currently wearing, so the next call can take it off again. A
+        // recycled cell that kept the previous row's class would show a bot mark on a level nobody
+        // has played.
+        private string _badgeIconClass;
+        private string _actionIconClass;
+
         private System.Action _buttonPressed;
 
         public SearchPreviewSlot Preview { get; }
@@ -107,10 +126,20 @@ namespace BH.Services.Shared.Search.Views
             _subtitle.AddToClassList("search-cell__subtitle");
             meta.Add(_subtitle);
 
+            _badgeIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+            _badgeIcon.AddToClassList("search-cell__facet-icon");
+            _badgeIcon.style.display = DisplayStyle.None;
+            meta.Add(_badgeIcon);
+
             _badge = new Label { pickingMode = PickingMode.Ignore };
             _badge.AddToClassList("text1");
             _badge.AddToClassList("search-cell__badge");
             meta.Add(_badge);
+
+            _actionIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+            _actionIcon.AddToClassList("search-cell__facet-icon");
+            _actionIcon.style.display = DisplayStyle.None;
+            Add(_actionIcon);
 
             _action = new Label { pickingMode = PickingMode.Ignore };
             _action.AddToClassList("text1");
@@ -151,12 +180,15 @@ namespace BH.Services.Shared.Search.Views
                 {
                     _meta.Insert(0, _tag);
                     _meta.Insert(0, _type);
+                    Add(_actionIcon);
                     Add(_action);
                 }
                 else
                 {
                     // Progress first, then the length, then the source - left to right, in the order
-                    // a row is scanned once the name has been read.
+                    // a row is scanned once the name has been read. The mark leads its own label,
+                    // which is why it is re-parented in the same move rather than left behind.
+                    _titleRow.Add(_actionIcon);
                     _titleRow.Add(_action);
                     _titleRow.Add(_type);
                     _titleRow.Add(_tag);
@@ -186,6 +218,16 @@ namespace BH.Services.Shared.Search.Views
         /// <summary> What choosing this row will do - "Select", "Execute", "Go to", "Open". </summary>
         public void SetActionLabel(string action) => Assign(_action, action);
 
+        /// <summary> A picture beside the badge, named by the USS class that draws it. Null hides
+        /// it. </summary>
+        public void SetBadgeIcon(string ussClass)
+            => _badgeIconClass = AssignIcon(_badgeIcon, _badgeIconClass, ussClass);
+
+        /// <summary> A picture beside the action label, named by the USS class that draws it. Null
+        /// hides it. </summary>
+        public void SetActionIcon(string ussClass)
+            => _actionIconClass = AssignIcon(_actionIcon, _actionIconClass, ussClass);
+
         /// <summary> Marks this cell as holding the value the caller is currently editing. </summary>
         public void SetCurrent(bool current) => EnableInClassList(CurrentUssClassName, current);
 
@@ -205,7 +247,9 @@ namespace BH.Services.Shared.Search.Views
             SetType(null);
             SetSubtitle(null);
             SetBadge(null);
+            SetBadgeIcon(null);
             SetActionLabel(null);
+            SetActionIcon(null);
             SetCurrent(false);
             SetButton(null, null);
             SetEnabled(true);
@@ -219,6 +263,17 @@ namespace BH.Services.Shared.Search.Views
         {
             label.text = value ?? string.Empty;
             label.style.display = string.IsNullOrEmpty(value) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        // Returns what was applied, so the caller keeps exactly one string per icon and this stays
+        // static - a cell holds two of these and neither may learn about the other.
+        private static string AssignIcon(VisualElement icon, string current, string wanted)
+        {
+            if (!string.IsNullOrEmpty(current)) icon.RemoveFromClassList(current);
+            if (!string.IsNullOrEmpty(wanted)) icon.AddToClassList(wanted);
+
+            icon.style.display = string.IsNullOrEmpty(wanted) ? DisplayStyle.None : DisplayStyle.Flex;
+            return wanted;
         }
     }
 }

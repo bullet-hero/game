@@ -11,7 +11,7 @@
     <ui:Template name="ProfilePanel" src="project://database/Assets/UI%20Toolkit/UXML/Root/Statistics/ProfilePanel.uxml"/>
     <ui:VisualElement name="container" class="bg1 safe-area-bleed settings-screen">
         <ui:VisualElement name="header" class="settings-header">
-            <ui:Button text="Back" name="back" class="btn1 settings-back">
+            <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 settings-back">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74684187537408)"/>
                 </Bindings>
@@ -50,7 +50,7 @@
                         </ui:DropdownField>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-language" class="hint-btn--field"/>
                     </ui:VisualElement>
-                    <ui:Button text="Open Game Folder" name="general-open-folder" class="btn1" style="width: 100%;">
+                    <ui:Button text="Open Game Folder" name="general-open-folder" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder.psd?fileID=2800000&amp;guid=11f34638a1b04e24d82de734dce0be80&amp;type=3#Folder" class="btn1" style="width: 100%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264729837569)"/>
                         </Bindings>

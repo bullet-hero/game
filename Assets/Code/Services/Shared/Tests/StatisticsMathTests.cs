@@ -15,8 +15,9 @@ namespace BH.Services.Shared.Tests
 
         private static RunSnapshot Run(RunOutcome outcome, int bestFrame = 300, int frameDuration = 600,
             int hits = 0, int deaths = 0, int dashes = 0, int livesLeft = 3, int checkpointRestarts = 0,
-            double realSeconds = 10.0, long framesSimulated = 300, double distance = 0.0, int seed = 7)
-            => new(LevelId.NewId(), new RunProfile(3, 100, true, BotKind.None), outcome, bestFrame,
+            double realSeconds = 10.0, long framesSimulated = 300, double distance = 0.0, int seed = 7,
+            BotKind bot = BotKind.None)
+            => new(LevelId.NewId(), new RunProfile(3, 100, true, bot), outcome, bestFrame,
                 StatisticsMath.ProgressOf(bestFrame, frameDuration), hits, deaths, dashes,
                 checkpointRestarts, livesLeft, 0, realSeconds, framesSimulated, distance, seed,
                 frameDuration);
@@ -380,6 +381,76 @@ namespace BH.Services.Shared.Tests
             Assert.IsTrue(badge.Cleared);
             Assert.AreEqual(1, badge.Attempts);
             Assert.AreEqual(1f, badge.BestProgress, 0.0001f);
+        }
+
+        // A BOT CLEAR IS A REAL CLEAR AND A DIFFERENT CARD. The badge has to separate the two, and
+        // it can only do so through the records - `Clears` is profile-blind - so these four pin the
+        // reading rather than the drawing.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void BadgeOf_MarksAClearTheBotDidNotDrive()
+        {
+            var stats = new LevelStatistics(LevelId.NewId());
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600), true, Now,
+                new Version(1, 0));
+
+            var badge = StatisticsMath.BadgeOf(stats);
+
+            Assert.IsTrue(badge.ClearedUnassisted);
+            Assert.IsFalse(badge.ClearedByBotOnly);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void BadgeOf_MarksALevelOnlyABotEverFinished()
+        {
+            var stats = new LevelStatistics(LevelId.NewId());
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600, bot: BotKind.Reflex),
+                true, Now, new Version(1, 0));
+
+            var badge = StatisticsMath.BadgeOf(stats);
+
+            Assert.IsTrue(badge.Cleared, "a bot clear is still a clear");
+            Assert.IsFalse(badge.ClearedUnassisted);
+            Assert.IsTrue(badge.ClearedByBotOnly);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void BadgeOf_PrefersTheUnassistedClearWhenBothExist()
+        {
+            var stats = new LevelStatistics(LevelId.NewId());
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600, bot: BotKind.Reflex),
+                true, Now, new Version(1, 0));
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600), true, Now,
+                new Version(1, 0));
+
+            var badge = StatisticsMath.BadgeOf(stats);
+
+            Assert.IsTrue(badge.ClearedUnassisted);
+            Assert.IsFalse(badge.ClearedByBotOnly);
+        }
+
+        // A record that never reached the end proves nothing about finishing, whoever set it - the
+        // full progress is what stands in for an outcome a BestRun does not carry.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ClearedUnassisted_IgnoresARecordThatStoppedShort()
+        {
+            var stats = new LevelStatistics(LevelId.NewId());
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Ended, bestFrame: 300), true, Now,
+                new Version(1, 0));
+
+            Assert.IsFalse(StatisticsMath.ClearedUnassisted(stats));
         }
 
         #endregion

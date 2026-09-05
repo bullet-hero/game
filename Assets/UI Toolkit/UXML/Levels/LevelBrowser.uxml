@@ -31,11 +31,23 @@
              different terms: sources hide themselves when a build has only one (a chip that can only
              be on is not a filter), tags hide themselves when nothing is tagged. -->
         <ui:VisualElement name="browser-filters" class="browser-filters">
-            <ui:Button text="View" name="browser-layout" class="btn1 browser-layout">
+            <!-- TWO PICTURES, ONE BUTTON, AND THE SHEET PICKS WHICH. `Button.iconImage` is a
+                 property rather than a style, so USS cannot swap it and a per-state image has
+                 to be a background instead - which is why this one is `.btn-icon1` and draws
+                 through the grid/list state class on the browser root (see
+                 LevelBrowserStyle.uss). It shows the layout it will switch TO.
+
+                 The label went with the picture: "View" named the control rather than saying
+                 what pressing it does, and the same key now carries the tooltip. -->
+            <ui:Button name="browser-layout" class="btn-icon1 browser-layout">
                 <Bindings>
-                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26098363240800256)"/>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26098363240800256)"/>
                 </Bindings>
             </ui:Button>
+            <!-- Its label is the CURRENT order, written by LevelBrowserView - so the only
+                 way to read "sorted by what" is not to open the menu. No `text` here for
+                 that reason, and no binding: the four names are resolved by key in code. -->
+            <ui:Button name="browser-sort" class="btn1 browser-sort" icon-image="project://database/Assets/Art/Sprites/Vector/Sort.svg?fileID=7388822144124034973&amp;guid=0992b37cb6547c74a95fafce243b10a1&amp;type=3#Sort"/>
             <ui:VisualElement name="browser-sources" class="browser-sources"/>
             <ui:VisualElement name="browser-tags" class="browser-tags"/>
         </ui:VisualElement>

@@ -1,0 +1,95 @@
+Bullet Hero — Client License
+Copyright (c) 2026 Kostya Churakov. All rights reserved.
+
+This license covers the Bullet Hero game client — everything in this repository
+except the parts listed in section 4.
+
+The client is closed today and is intended to be opened later, under a permissive
+open source license, without leaving any storefront it ships through. Section 3
+is what keeps that possible; docs/LICENSING-CLIENT.md is the record of where this
+license leads and what has to stay true until then.
+
+
+1. NO LICENSE GRANTED
+
+Except for the limited permissions in section 2, no right or license to use,
+copy, modify, merge, publish, distribute, sublicense or sell any part of this
+software is granted, whether expressly, by implication, by estoppel or otherwise.
+Publishing the source in a public repository is not a grant of any of those
+rights.
+
+
+2. LIMITED PERMISSIONS
+
+You may:
+
+  (a) read this source, and — while this repository is public — fork it on the
+      hosting platform, under that platform's own terms;
+
+  (b) build and run it locally, modified or unmodified, for the sole purpose of
+      evaluating it or of preparing a contribution to it.
+
+You may not:
+
+  (c) distribute this software, or any build of it, in source or binary form,
+      publicly or privately;
+
+  (d) publish a build to any storefront, service or other distribution channel;
+
+  (e) use this software, or any part of it, in a commercial product or service;
+
+  (f) use the name "Bullet Hero", the project's logo, or any of its branding for
+      anything other than referring to this project.
+
+These permissions accompany this version of the software. They may be widened,
+narrowed or withdrawn in any later version; they are not withdrawn retroactively
+from a copy already obtained under them.
+
+
+3. CONTRIBUTIONS
+
+By submitting a contribution — a pull request, a patch, or any other material
+offered for inclusion — you grant the copyright holder a perpetual, worldwide,
+non-exclusive, irrevocable, royalty-free, sublicensable and transferable license
+to use, reproduce, modify, distribute, and RELICENSE that contribution under any
+terms, including open source terms and proprietary terms, and you confirm that
+you are entitled to grant it. You keep your own copyright in your contribution.
+
+This clause exists for exactly one reason: this software is meant to be opened
+later, and it can only be opened if every line in it can be relicensed by one
+party. A contribution that cannot be relicensed has to be found and rewritten
+before that day, which is why the grant is asked for at submission rather than
+afterwards.
+
+
+4. WHAT THIS LICENSE DOES NOT COVER
+
+The following carry their own terms, and nothing in this file grants any right
+to them:
+
+  - Assets/Plugins/BulletHeroSDK — MIT, see its own LICENSE. Separate repository
+    (git submodule).
+  - Assets/Plugins/UnityIntervalTree, Assets/Plugins/UnityCollisionDetection2D —
+    MIT, see each one's own repository. Git submodules.
+  - Assets/Plugins/URPGlitch, Assets/Plugins/SimpleUITK,
+    Assets/Plugins/StandaloneFileBrowser — third-party code, under the license
+    shipped alongside each.
+  - The NuGet packages listed in Assets/packages.config, restored into
+    Assets/Packages/ at build time — under their own licenses.
+  - The Unity Engine, the packages in Packages/manifest.json, and anything Unity
+    itself supplies — under Unity's own terms.
+  - Art, audio, icons, fonts, UI designs and other non-code content, part of
+    which originates with third parties and which the copyright holder therefore
+    cannot relicense at all. See Docs/CREDITS.md.
+  - Levels, including the ones shipped with the game — user content, licensed as
+    described in Assets/Plugins/BulletHeroSDK/UGC-LICENSING-POLICY.md.
+
+
+5. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

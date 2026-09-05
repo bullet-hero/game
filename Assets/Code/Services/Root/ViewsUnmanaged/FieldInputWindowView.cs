@@ -44,13 +44,10 @@ namespace BH.Services.Root.ViewsUnmanaged
         private const string DoneKey = "root_field-input_done";
         private const string CancelKey = "root_field-input_cancel";
 
-        // Glyphs, not localized text: a sign and two step arrows read the same in every language, and
-        // a key per glyph would be five entries the sheet's translators have to skip.
-        private const string SignGlyph = "+/-";
-        private const string StepDownGlyph = "-";
-        private const string StepUpGlyph = "+";
-        private const string PreviousGlyph = "<";
-        private const string NextGlyph = ">";
+        // THE FIVE BUTTONS AROUND THE FIELD ARE LABELLED BY FieldInputStyle.uss, not from here. They
+        // carried "+/-", "-", "+", "<" and ">" as text on the grounds that a glyph needs no
+        // translation - which was true and still left this one screen drawing its controls in the
+        // text font while every other button in the game wears a real icon.
 
         private readonly ILocalizedText _text;
         private readonly KeybindingsService _keybindings;
@@ -93,11 +90,6 @@ namespace BH.Services.Root.ViewsUnmanaged
             _cancel = Root.Q<Button>("field-input-cancel");
             _done = Root.Q<Button>("field-input-done");
 
-            _sign.text = SignGlyph;
-            _stepDown.text = StepDownGlyph;
-            _stepUp.text = StepUpGlyph;
-            _previous.text = PreviousGlyph;
-            _next.text = NextGlyph;
         }
 
         /// <summary> True while a field is being edited here. </summary>

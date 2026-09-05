@@ -11,7 +11,10 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24198262965137408)"/>
                 </Bindings>
             </ui:Label>
-            <ui:Label text="-" name="controls-active-device" class="text1 controls-summary-value"/>
+            <ui:VisualElement class="controls-icon-row">
+                <ui:VisualElement name="controls-active-icon" class="controls-device-icon"/>
+                <ui:Label text="-" name="controls-active-device" class="text1 controls-summary-value"/>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -5186,3 +5186,8 @@ Below the rule sit the composed answers - the summed layer, the inherited Active
 "cmd_editor_toggle-left-panel",28950795813642240,"","Toggle Left Panel","","Показать/скрыть левую панель",""
 "cmd_editor_toggle-right-panel",28950795914305536,"","Toggle Right Panel","","Показать/скрыть правую панель",""
 "cmd_editor_toggle-bottom-panel",28950795914305537,"","Toggle Bottom Panel","","Показать/скрыть нижнюю панель",""
+"root_level-browser_sort",29005919768535040,"","Sort","","Сортировка",""
+"root_level-browser_sort-relevance",29005920133439488,"","Best match","","По совпадению",""
+"root_level-browser_sort-title",29005920133439489,"","Name","","По названию",""
+"root_level-browser_sort-duration",29005920133439490,"","Length","","По длительности",""
+"root_level-browser_sort-progress",29005920133439491,"","Progress","","По прогрессу",""

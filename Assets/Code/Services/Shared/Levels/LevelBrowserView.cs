@@ -53,15 +53,33 @@ namespace BH.Services.Shared.Levels
     /// </summary>
     public sealed class LevelBrowserView : IDisposable
     {
-        /// <summary> A glyph rather than a word: metadata is never encrypted, so a protected level's
-        /// card is complete either way and this only says which one will ask for something. </summary>
-        private const string LockGlyph = "🔒";
+        // THREE MARKS, AND EACH IS A PICTURE RATHER THAN A WORD OR A CHARACTER. A mark rather than
+        // a word because the cell is 180px wide in grid layout and because none of the three needs
+        // translating; a picture rather than a glyph because the two that used to be glyphs were a
+        // padlock emoji and a check mark, drawn by whatever font the platform resolves for them -
+        // which is a different weight on every device, and colour emoji on some of them.
+        //
+        // The classes are named here and drawn in LevelBrowserStyle.uss: SearchCell takes a USS
+        // class and never learns what any of them look like, which is what keeps the shared cell
+        // free of this browser's own iconography.
+
+        /// <summary> Metadata is never encrypted, so a protected level's card is complete either
+        /// way - this only says which one will ask for something. </summary>
+        private const string LockedIconClass = "browser-facet--locked";
 
         // A CLEARED LEVEL SHOWS A MARK RATHER THAN "100.0%", because the two are not the same claim:
         // a run can reach the last frame of a level it did not survive, and only one of those is
-        // finishing it. Same reasoning as the lock above - a glyph, not a translated word, since it
-        // sits in a cell that is 180px wide in grid layout.
-        private const string ClearedGlyph = "✓";
+        // finishing it.
+        private const string ClearedIconClass = "browser-facet--cleared";
+
+        // AND A LEVEL A BOT FINISHED IS A THIRD ANSWER, not the same one. The game's whole promise
+        // about bots is that one cannot cheat - it produces the same AvatarInput a player does - so
+        // a bot clear is a real clear and the card says the level was finished. What it does not do
+        // is claim the player finished it. See LevelProgressBadge.ClearedUnassisted for what is
+        // actually being read, and for the one case it can get wrong.
+        private const string BotClearedIconClass = "browser-facet--bot";
+
+        private const string SortKeyPrefix = "root_level-browser_sort";
 
         private const string SourceKeyPrefix = "root_level-source_";
 
@@ -78,6 +96,7 @@ namespace BH.Services.Shared.Levels
         private readonly VisualElement _sourceChips;
         private readonly VisualElement _tagChips;
         private readonly Button _layoutToggle;
+        private readonly Button _sortButton;
         private readonly ScrollView _grid;
         private readonly Label _empty;
 
@@ -112,6 +131,7 @@ namespace BH.Services.Shared.Levels
         private Func<LevelMetaInfo, bool> _canDelete;
 
         private SearchCellLayout _layout = SearchCellLayout.List;
+        private LevelSort _sort = LevelSort.Relevance;
         private string _query = string.Empty;
 
         // Held from the last Refresh so a CELL can say which source it came from, not only the chip
@@ -146,6 +166,7 @@ namespace BH.Services.Shared.Levels
             _search = root.Q<TextField>("browser-search");
             _sourceChips = root.Q<VisualElement>("browser-sources");
             _layoutToggle = root.Q<Button>("browser-layout");
+            _sortButton = root.Q<Button>("browser-sort");
             _grid = root.Q<ScrollView>("browser-results");
             _empty = root.Q<Label>("browser-empty");
             _tagChips = root.Q<VisualElement>("browser-tags");
@@ -206,6 +227,12 @@ namespace BH.Services.Shared.Levels
             _search.SubscribeCallbackValue(OnSearchChanged).AddTo(disposables);
             _layoutToggle.SubscribeCallback<ClickEvent>(_ => ToggleLayout()).AddTo(disposables);
 
+            if (_sortButton != null)
+            {
+                _sortButton.SubscribeCallback<ClickEvent>(_ => OpenSortMenu()).AddTo(disposables);
+                RefreshSortButton();
+            }
+
             BuildSourceChips(sourceIds);
 
             return disposables;
@@ -251,15 +278,7 @@ namespace BH.Services.Shared.Levels
                 if (MatchesAuthor(info)) matches.Add((default, info));
             }
 
-            matches.Sort((a, b) =>
-            {
-                var byScore = b.Match.Score.CompareTo(a.Match.Score);
-                if (byScore != 0) return byScore;
-
-                return string.CompareOrdinal(
-                    _localization.Resolve(a.Info.Meta.LevelName),
-                    _localization.Resolve(b.Info.Meta.LevelName));
-            });
+            matches.Sort(Compare);
 
             foreach (var m in matches) _results.Add(m.Info);
 
@@ -310,13 +329,14 @@ namespace BH.Services.Shared.Levels
             cell.SetType(Join(FormatDuration(info.Meta.LevelDuration),
                 rating == AgeRating.Unrated ? null : LicensingDisplayUtils.GetAgeRatingLabel(rating)));
 
-            cell.SetBadge(info.LevelProtected ? LockGlyph : null);
+            cell.SetBadge(null);
+            cell.SetBadgeIcon(info.LevelProtected ? LockedIconClass : null);
 
             // The action slot, which this browser has never used otherwise - the lock already owns
             // the badge, and a percentage belongs on the far side of the row rather than stacked
             // with it. A level nobody has played draws nothing at all, since a row of zeroes reads
             // as a level that was played badly rather than as one never opened.
-            cell.SetActionLabel(DescribeProgress(info));
+            ApplyProgress(cell, info);
 
             cell.Preview.SetImage(info.Logo);
         }
@@ -349,15 +369,38 @@ namespace BH.Services.Shared.Levels
         /// <summary> Where the badges come from, or null for a host that shows none. </summary>
         public void SetProgressSource(ILevelProgressSource source) => _progress = source;
 
-        private string DescribeProgress(in LevelMetaInfo info)
-        {
-            if (_progress == null || info.Meta == null) return null;
-            if (!_progress.TryGetBadge(info.Meta.LevelId, out var badge)) return null;
+        // A MARK OR A NUMBER, NEVER BOTH, and which of the two marks is the whole point of
+        // reading the badge rather than the counter: a level the player beat and a level a bot beat
+        // are both "cleared" and are not the same card.
 
-            return badge.Cleared
-                ? ClearedGlyph
-                : StatisticsMath.FormatProgress(badge.BestProgress);
+        private void ApplyProgress(SearchCell cell, in LevelMetaInfo info)
+        {
+            if (_progress == null || info.Meta == null
+                || !_progress.TryGetBadge(info.Meta.LevelId, out var badge))
+            {
+                cell.SetActionLabel(null);
+                cell.SetActionIcon(null);
+                return;
+            }
+
+            if (badge.Cleared)
+            {
+                cell.SetActionLabel(null);
+                cell.SetActionIcon(badge.ClearedByBotOnly ? BotClearedIconClass : ClearedIconClass);
+                return;
+            }
+
+            cell.SetActionIcon(null);
+            cell.SetActionLabel(StatisticsMath.FormatProgress(badge.BestProgress));
         }
+
+        /// <summary> The furthest a run ever got, or -1 for a level with no progress at all - which
+        /// sorts below a level played once and abandoned immediately, as it should. </summary>
+        private float ProgressOf(in LevelMetaInfo info)
+            => _progress != null && info.Meta != null
+               && _progress.TryGetBadge(info.Meta.LevelId, out var badge)
+                ? badge.BestProgress
+                : -1f;
 
         private void EnsureCells(int count)
         {
@@ -517,6 +560,111 @@ namespace BH.Services.Shared.Levels
         /// <summary> Raised when the query or a filter moved and the host should call Refresh. The
         /// view does not hold the level list itself - the cache that owns it does. </summary>
         public event Action RefreshRequested;
+
+        // ORDERING IS ONE COMPARATOR RATHER THAN FOUR SORTS, because every order but Relevance
+        // still has to break its own ties, and the title is what breaks all of them - so the
+        // fallback is written once. Relevance is exactly what this browser has always done: score
+        // first, then the title, which makes an empty query alphabetical for free.
+        //
+        // THE SCORE IS IGNORED BY THE OTHER THREE ON PURPOSE. A player who asked for the longest
+        // levels wants that list, not that list nudged around by how well each name matched what
+        // they typed - the query is a filter at that point, not a ranking.
+        private int Compare((SearchMatch Match, LevelMetaInfo Info) a,
+            (SearchMatch Match, LevelMetaInfo Info) b)
+        {
+            switch (_sort)
+            {
+                case LevelSort.Duration:
+                {
+                    // A level with no authored duration reads as 0, which would put every one of
+                    // them at the top of a list sorted shortest-first and bury the levels the
+                    // player asked about. They go last instead.
+                    var left = DurationKey(a.Info);
+                    var right = DurationKey(b.Info);
+                    if (left != right) return left.CompareTo(right);
+                    break;
+                }
+                case LevelSort.Progress:
+                {
+                    var byProgress = ProgressOf(b.Info).CompareTo(ProgressOf(a.Info));
+                    if (byProgress != 0) return byProgress;
+                    break;
+                }
+                case LevelSort.Relevance:
+                {
+                    var byScore = b.Match.Score.CompareTo(a.Match.Score);
+                    if (byScore != 0) return byScore;
+                    break;
+                }
+            }
+
+            return string.CompareOrdinal(
+                _localization.Resolve(a.Info.Meta.LevelName),
+                _localization.Resolve(b.Info.Meta.LevelName));
+        }
+
+        private static double DurationKey(in LevelMetaInfo info)
+        {
+            var duration = info.Meta?.LevelDuration ?? 0.0;
+            return duration > 0.0 ? duration : double.MaxValue;
+        }
+
+        // THE MENU RATHER THAN A CYCLING BUTTON, unlike the layout toggle beside it. Two states are
+        // a toggle; four are a list, and one of the four is only sometimes there - the editor hands
+        // this browser no progress source, so ordering by progress is an option it cannot answer.
+        private void OpenSortMenu()
+        {
+            _menuItems.Clear();
+            AddSortItem(LevelSort.Relevance);
+            AddSortItem(LevelSort.Title);
+            AddSortItem(LevelSort.Duration);
+            if (_progress != null) AddSortItem(LevelSort.Progress);
+
+            // The BOTTOM-LEFT of the button, so the menu drops out of the control that opened
+            // it rather than landing under the pointer - this one is opened by a click, not by
+            // the long press a card uses, and a menu that appears somewhere else reads as a
+            // different control answering.
+            var bounds = _sortButton.worldBound;
+            var anchor = new float2(bounds.xMin, bounds.yMax);
+            _menu.Open(new ContextMenuAnchor(anchor, anchor), _menuItems);
+        }
+
+        // The CURRENT order is disabled rather than marked, which is what a menu of mutually
+        // exclusive choices can say with the machinery this project already has: ContextMenuItem
+        // carries no checked state, and inventing a glyph for one is what the marks above just
+        // stopped doing.
+        private void AddSortItem(LevelSort sort)
+            => _menuItems.Add(ContextMenuItem.Of(SortLabel(sort), () => SetSort(sort), _sort != sort));
+
+        private void SetSort(LevelSort sort)
+        {
+            if (_sort == sort) return;
+
+            _sort = sort;
+            RefreshSortButton();
+            RefreshRequested?.Invoke();
+        }
+
+        // The button says which order is live, so the menu does not have to. A picture alone would
+        // leave "sorted by what" answerable only by opening the menu.
+        private void RefreshSortButton()
+        {
+            if (_sortButton == null) return;
+
+            _sortButton.text = SortLabel(_sort);
+            _sortButton.tooltip = _text.GetOr(SortKeyPrefix, "Sort");
+        }
+
+        private string SortLabel(LevelSort sort)
+        {
+            switch (sort)
+            {
+                case LevelSort.Title: return _text.GetOr(SortKeyPrefix + "-title", "Name");
+                case LevelSort.Duration: return _text.GetOr(SortKeyPrefix + "-duration", "Length");
+                case LevelSort.Progress: return _text.GetOr(SortKeyPrefix + "-progress", "Progress");
+                default: return _text.GetOr(SortKeyPrefix + "-relevance", "Best match");
+            }
+        }
 
         private void ToggleLayout()
             => SetLayout(_layout == SearchCellLayout.Grid ? SearchCellLayout.List : SearchCellLayout.Grid);

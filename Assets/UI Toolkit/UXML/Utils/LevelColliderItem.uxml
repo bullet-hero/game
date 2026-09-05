@@ -3,7 +3,7 @@
     <ui:VisualElement name="container" class="container1" style="flex-grow: 1; flex-direction: row; align-items: center; padding-top: 4px; padding-right: 8px; padding-bottom: 4px; padding-left: 8px;">
         <ui:Label text="Label" name="name" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; text-overflow: ellipsis; white-space: nowrap;">
         </ui:Label>
-        <ui:Button text="Export" name="export" class="btn1" style="margin-right: 4px;">
+        <ui:Button text="Export" name="export" icon-image="project://database/Assets/Art/Sprites/EditorUI/Download.psd?fileID=2800000&amp;guid=1bc102d7c79e86645857b450106e12a1&amp;type=3#Download" class="btn1" style="margin-right: 4px;">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264822112257)"/>
             </Bindings>

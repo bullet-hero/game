@@ -132,32 +132,32 @@
         </ui:ScrollView>
     </ui:VisualElement>
     <ui:VisualElement name="buttons" class="result-buttons">
-        <ui:Button text="Restart" name="restart" class="btn1 result-btn">
+        <ui:Button text="Restart" name="restart" icon-image="project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(65740979302400)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" class="btn1 result-btn">
+        <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" icon-image="project://database/Assets/Art/Sprites/EditorUI/Checkpoint.psd?fileID=2800000&amp;guid=ea77f42c5fbd75b4da7cc3b51b895585&amp;type=3#Checkpoint" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499732676608)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Settings" name="settings" class="btn1 result-btn">
+        <ui:Button text="Settings" name="settings" icon-image="project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(65675522994176)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Back to Menu" name="back-to-menu" class="btn1 result-btn">
+        <ui:Button text="Back to Menu" name="back-to-menu" icon-image="project://database/Assets/Art/Sprites/Vector/Home.svg?fileID=7388822144124034973&amp;guid=2e68573552635d149b4c91c65c59572b&amp;type=3#Home" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202753)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Back to Editor" name="back-to-editor" class="btn1 result-btn">
+        <ui:Button text="Back to Editor" name="back-to-editor" icon-image="project://database/Assets/Art/Sprites/Vector/MenuEditor.svg?fileID=7388822144124034973&amp;guid=0b7e12e62412d034baf582f79df20751&amp;type=3#MenuEditor" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202754)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button text="Exit Game" name="exit-game" class="btn1 result-btn">
+        <ui:Button text="Exit Game" name="exit-game" icon-image="project://database/Assets/Art/Sprites/Vector/ExitGame.svg?fileID=7388822144124034973&amp;guid=41b6621fb315cf245b00f8cfaf89fb3f&amp;type=3#ExitGame" class="btn1 result-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264608202755)"/>
             </Bindings>

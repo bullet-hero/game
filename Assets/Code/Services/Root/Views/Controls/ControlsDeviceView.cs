@@ -27,6 +27,8 @@ namespace BH.Services.Root.Views.Controls
     public class ControlsDeviceView : BaseControlsPanelView
     {
         private readonly Label _title;
+        private readonly VisualElement _icon;
+        private readonly VisualElement _modeIcon;
         private readonly DropdownField _mode;
         private readonly Slider _sensitivity;
         private readonly Slider _deadZone;
@@ -48,6 +50,8 @@ namespace BH.Services.Root.Views.Controls
         {
             _text = text;
             _title = Root.Q<Label>("controls-device-title");
+            _icon = Root.Q<VisualElement>("controls-device-icon");
+            _modeIcon = Root.Q<VisualElement>("controls-mode-icon");
             _mode = Root.Q<DropdownField>("controls-mode");
             _sensitivity = Root.Q<Slider>("controls-sensitivity");
             _deadZone = Root.Q<Slider>("controls-dead-zone");
@@ -117,6 +121,9 @@ namespace BH.Services.Root.Views.Controls
 
             _title.text = _text.GetOr(EnumKeys.Key(_selected.Value),
                 Humanize(_selected.Value.ToString()));
+
+            ApplyIconClass(_icon, "controls-device-icon", _selected.Value);
+            ApplyIconClass(_modeIcon, "controls-mode-icon", mode);
 
             _mode.choices = ModeChoices(_selected.Value);
             _mode.value = mode.ToString();

@@ -18,11 +18,13 @@ namespace BH.Services.Root.Views.Controls
     public class ControlsActiveView : BaseControlsPanelView
     {
         private readonly Label _device;
+        private readonly VisualElement _icon;
 
         public ControlsActiveView(GameData gameData, ControlService controls, VisualElement root)
             : base(gameData, controls, root)
         {
             _device = Root.Q<Label>("controls-active-device");
+            _icon = Root.Q<VisualElement>("controls-active-icon");
         }
 
         protected override void RegisterImpl() { }
@@ -32,7 +34,18 @@ namespace BH.Services.Root.Views.Controls
         /// <summary> Driven by SettingsView's own Tick while the screen is open. </summary>
         public void Tick() => Refresh();
 
-        private void Refresh() => _device.text = Describe();
+        private void Refresh()
+        {
+            _device.text = Describe();
+
+            // Nothing is steering yet - an icon of the last device that did would be a claim the row
+            // itself is refusing to make with its "-".
+            var device = Controls.ActiveDevice();
+            if (_icon == null) return;
+
+            _icon.style.display = device.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+            if (device.HasValue) ApplyIconClass(_icon, "controls-device-icon", device.Value);
+        }
 
         private string Describe()
         {

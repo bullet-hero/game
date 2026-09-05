@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using BH.GamePlayer.Models;
+using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Statistics;
 using BH.SDK.Rules;
@@ -163,7 +164,31 @@ namespace BH.Services.Shared.Statistics
         public static LevelProgressBadge BadgeOf(LevelStatistics stats)
             => stats == null || !stats.HasValue
                 ? default
-                : new LevelProgressBadge(stats.BestProgress, stats.Attempts, stats.Clears);
+                : new LevelProgressBadge(stats.BestProgress, stats.Attempts, stats.Clears,
+                    ClearedUnassisted(stats));
+
+        // A RECORD IS THE ONLY THING THAT KNOWS THE CONDITIONS, which is why this walks them rather
+        // than reading a counter: `Clears` is profile-blind, and `FirstClearUtc` is a timestamp. A
+        // record carries no outcome of its own either, so a full progress is what stands for having
+        // reached the end - the same equality the result screen draws its own 100% from, and true by
+        // construction, since BestRun.Progress is a frame count divided by the level's length.
+        //
+        // Records are few by rule (StatisticsRules.MaxRecordProfiles), so this is a walk over a
+        // handful of entries and stays inside the "synchronous and cheap" contract a card list asks
+        // of ILevelProgressSource.
+
+        /// <summary> Whether any surviving record finished the level with no bot driving. </summary>
+        public static bool ClearedUnassisted(LevelStatistics stats)
+        {
+            if (stats?.Records == null) return false;
+
+            foreach (var pair in stats.Records)
+            {
+                if (pair.Key.Bot != BotKind.None) continue;
+                if (pair.Value != null && pair.Value.Progress >= 1f) return true;
+            }
+            return false;
+        }
 
         // Seconds are formatted here rather than in a view, because three screens show the same
         // number and a run that crosses an hour must not read as "75:12" on one of them.

@@ -9,7 +9,7 @@
              while the row below had room to spare. It is authored here rather than in the shared
              template because Back belongs to this SCREEN - the editor's copy of the browser has
              no such button. -->
-        <ui:Button text="Back" name="back" class="btn1 levels-back">
+        <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 levels-back">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2838146576384)"/>
             </Bindings>

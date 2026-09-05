@@ -177,6 +177,42 @@ namespace BH.Services.Root.Views.Controls
         protected static TEnum ParseEnum<TEnum>(string value, TEnum fallback) where TEnum : struct, Enum
             => Enum.TryParse<TEnum>(value, out var parsed) ? parsed : fallback;
 
+        // WHAT A DEVICE OR A MODE LOOKS LIKE IS A USS CLASS, never a texture this layer holds. The
+        // whole icon set therefore lives in ControlsStyle.uss, and the modifier is DERIVED from the
+        // enum member's own name - so a fifth ControlDevice gets its picture by adding one rule to
+        // that sheet and nothing at all here. A member with no rule draws nothing, which is what an
+        // unstyled class does everywhere else rather than a special case.
+
+        /// <summary> Puts `stem--{kebab of value}` on the element, clearing whichever modifier of
+        /// that same stem it carried before. </summary>
+        protected static void ApplyIconClass<TEnum>(VisualElement element, string stem, TEnum value)
+            where TEnum : struct, Enum
+        {
+            if (element == null) return;
+
+            foreach (TEnum member in Enum.GetValues(typeof(TEnum)))
+                element.RemoveFromClassList(stem + "--" + Kebab(member.ToString()));
+
+            element.AddToClassList(stem);
+            element.AddToClassList(stem + "--" + Kebab(value.ToString()));
+        }
+
+        /// <summary> "KeyboardMouse" to "keyboard-mouse" - an enum member spelled the way USS is. </summary>
+        protected static string Kebab(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+
+            var builder = new StringBuilder(value.Length + 4);
+            builder.Append(char.ToLowerInvariant(value[0]));
+
+            for (var i = 1; i < value.Length; i++)
+            {
+                if (char.IsUpper(value[i]) && !char.IsUpper(value[i - 1])) builder.Append('-');
+                builder.Append(char.ToLowerInvariant(value[i]));
+            }
+            return builder.ToString();
+        }
+
         /// <summary> "KeyboardMouse" to "Keyboard Mouse" - the placeholder until these strings come from
         /// the localization table the rest of the settings UI already uses. </summary>
         protected static string Humanize(string value)

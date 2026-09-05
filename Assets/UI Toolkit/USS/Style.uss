@@ -104,6 +104,7 @@
 
     --size-text-min: 30px;
     --size-image-width: 40px;
+    --size-btn-icon-inline: 34px;
     /* The close cross in the corner of a window - see .btn-icon--close. A rung of its own rather
        than --size-image-width, which is a TOOLBAR icon (40px) and half of what a window corner
        needs; the two were never the same number, they were the same token by accident.
@@ -547,6 +548,28 @@
 .unity-button--with-icon-only > .unity-button__image {
     width: 100%;
     height: 100%;
+}
+
+/* AND THIS IS THE OTHER HALF OF THAT SAME SENTENCE - a button carrying an icon AND a label. The
+   block above says such a button "draws its icon BESIDE its label and must not fill", which was
+   true and left the size unanswered: with no rule at all the child takes the runtime theme's own
+   handful of pixels, so a 34px label ends up beside a 16px picture and the row reads as broken.
+
+   ONE TOKEN RATHER THAN A NUMBER PER SCREEN: a labelled icon button is the same shape wherever it
+   appears - a settings tab, a menu entry, a resource row's Export - and the icon is sized against
+   the LABEL, not against the button, which is why the rung sits next to --size-text-min.
+
+   The tint is the label's own colour for the same reason `.btn-icon1` tints its background: an
+   icon beside a word is part of the word. It does not follow hover and checked the way that class
+   does - a labelled button already answers those states with its background and its text colour,
+   and a third thing changing at the same time is noise rather than feedback. */
+.unity-button__image {
+    width: var(--size-btn-icon-inline);
+    height: var(--size-btn-icon-inline);
+    flex-shrink: 0;
+    margin-right: 10px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground2);
 }
 
 /* ============================================================

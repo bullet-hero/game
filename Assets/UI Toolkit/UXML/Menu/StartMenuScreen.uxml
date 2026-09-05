@@ -2,27 +2,27 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Menu/StartMenuStyle.uss?fileID=7433441132597879392&amp;guid=6fa22f4f200d935418816b1b96e130a6&amp;type=3#StartMenuStyle"/>
     <ui:VisualElement name="buttons" class="menu-buttons">
-        <ui:Button focusable="true" text="Story" name="story" enabled="false" class="btn1 menu-btn">
+        <ui:Button focusable="true" text="Story" name="story" icon-image="project://database/Assets/Art/Sprites/Vector/MenuStory.svg?fileID=7388822144124034973&amp;guid=5a185bc95dd7f824f91a37b21da08694&amp;type=3#MenuStory" enabled="false" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1121040461824)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Levels" name="levels" class="btn1 menu-btn">
+        <ui:Button focusable="true" text="Levels" name="levels" icon-image="project://database/Assets/Art/Sprites/Vector/MenuLevels.svg?fileID=7388822144124034973&amp;guid=989058c0bfdc34449baa4a7836138cef&amp;type=3#MenuLevels" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1492752265216)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" enabled="false" class="btn1 menu-btn">
+        <ui:Button focusable="true" text="Multiplayer" name="multiplayer" icon-image="project://database/Assets/Art/Sprites/Vector/MenuMultiplayer.svg?fileID=7388822144124034973&amp;guid=a8588ca68e50cad4b8d272390c244551&amp;type=3#MenuMultiplayer" enabled="false" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1633685073920)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Editor" name="editor" enabled="true" class="btn1 menu-btn">
+        <ui:Button focusable="true" text="Editor" name="editor" icon-image="project://database/Assets/Art/Sprites/Vector/MenuEditor.svg?fileID=7388822144124034973&amp;guid=0b7e12e62412d034baf582f79df20751&amp;type=3#MenuEditor" enabled="true" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1691163815936)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Settings" name="settings" class="btn1 menu-btn">
+        <ui:Button focusable="true" text="Settings" name="settings" icon-image="project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1765172310016)"/>
             </Bindings>

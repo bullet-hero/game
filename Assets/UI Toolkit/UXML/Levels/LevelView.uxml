@@ -3,7 +3,7 @@
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelViewStyle.uss?fileID=7433441132597879392&amp;guid=7a3826b17642a154ab3f14efdbaadfd0&amp;type=3#LevelViewStyle"/>
     <ui:VisualElement name="container" class="level-view">
         <ui:VisualElement name="header" class="level-header">
-            <ui:Button text="Back" name="back" class="btn1 level-back">
+            <ui:Button text="Back" name="back" icon-image="project://database/Assets/Art/Sprites/Vector/Back.svg?fileID=7388822144124034973&amp;guid=4de0993a39ad2e84cbd6616cb0430168&amp;type=3#Back" class="btn1 level-back">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(2974172049408)"/>
                 </Bindings>
@@ -66,12 +66,12 @@
                     <ui:Label class="runtime-text level-description-text" text="Description" name="description"/>
                 </ui:ScrollView>
                 <ui:VisualElement name="hero-buttons" class="level-hero-buttons">
-                    <ui:Button text="Authors" name="authors" class="btn1 level-hero-btn">
+                    <ui:Button text="Authors" name="authors" icon-image="project://database/Assets/Art/Sprites/Vector/MenuMultiplayer.svg?fileID=7388822144124034973&amp;guid=a8588ca68e50cad4b8d272390c244551&amp;type=3#MenuMultiplayer" class="btn1 level-hero-btn">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145798)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="Licenses" name="licenses" class="btn1 level-hero-btn">
+                    <ui:Button text="Licenses" name="licenses" icon-image="project://database/Assets/Art/Sprites/Vector/Guidelines.svg?fileID=7388822144124034973&amp;guid=591da8e31d919394a96e4097fe8e09c0&amp;type=3#Guidelines" class="btn1 level-hero-btn">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264650145799)"/>
                         </Bindings>
@@ -189,7 +189,7 @@
         </ui:VisualElement>
         <!-- PINNED, and outside the scroll on purpose: the one thing this screen exists to do must
              not be something a player has to scroll to find. -->
-        <ui:Button text="Play" name="play" class="btn1 level-play">
+        <ui:Button text="Play" name="play" icon-image="project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play" class="btn1 level-play">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3013351043072)"/>
             </Bindings>

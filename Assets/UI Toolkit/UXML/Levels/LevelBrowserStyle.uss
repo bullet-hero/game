@@ -331,3 +331,67 @@
 .browser .search-cell--grid .search-cell__action-label {
     font-size: 22px;
 }
+
+/* ============================================================
+   the marks on a card
+   ============================================================ */
+
+/* THREE ANSWERS, THREE PICTURES, AND THE CELL KNOWS NONE OF THEM. LevelBrowserView names the class
+   (`LockedIconClass` and friends) and this is where each one gets a picture - so the shared
+   SearchCell carries no iconography of a browser it also serves in the editor.
+
+   The cleared pair is the whole reason this exists as three classes rather than two: a level a bot
+   walked through IS cleared - the bot produces the same AvatarInput a player does and cannot cheat
+   - but it is not the same card as one the player beat, and a single check mark said it was. */
+
+.browser-facet--locked {
+    background-image: url("project://database/Assets/Art/Sprites/UI/Lock.png?fileID=2800000&guid=96c6cd55e3bae614981b2363e70a8546&type=3#Lock");
+}
+
+.browser-facet--cleared {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/BadgeRecord.svg?fileID=7388822144124034973&guid=abaab9c617ec22e48a94c0516dfbe314&type=3#BadgeRecord");
+}
+
+/* Dimmer than the trophy on purpose: it is a real clear and a lesser claim, and the two sit in the
+   same column down a list where only their brightness separates them at a glance. */
+.browser-facet--bot {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/BadgeBot.svg?fileID=7388822144124034973&guid=cc83b79cf2d0c9e47b0f7709f0fc086d&type=3#BadgeBot");
+    -unity-background-image-tint-color: var(--color-foreground1);
+}
+
+/* ============================================================
+   layout toggle and sort
+   ============================================================ */
+
+/* THE TOGGLE SHOWS THE LAYOUT IT WILL SWITCH TO, not the one that is live - a button says what
+   pressing it does. The state lives on the browser root, which is where SetLayout writes it.
+
+   It is a `background-image` rather than the `icon-image` every other button in this project now
+   uses, and that is forced rather than chosen: `Button.iconImage` is a C# property, so no
+   stylesheet can swap it per state, and a per-state picture has to be a background. */
+
+.browser--list .browser-layout {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ViewGrid.svg?fileID=7388822144124034973&guid=87576cf8bb6493141a2d31c25b717d92&type=3#ViewGrid");
+}
+
+.browser--grid .browser-layout {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ViewList.svg?fileID=7388822144124034973&guid=4f159a0f5542cd642a7b3f31fbe69ec0&type=3#ViewList");
+}
+
+/* Sized like the filter chips beside it rather than like a toolbar icon: this row is one line of
+   controls and the toggle is the fixed point the chips flow after. */
+.browser-layout {
+    width: 60px;
+    background-size: 55% 55%;
+}
+
+.browser-sort {
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 60px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin: 0;
+    margin-right: 12px;
+    font-size: 22px;
+}

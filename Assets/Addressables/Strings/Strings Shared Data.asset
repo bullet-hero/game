@@ -9683,6 +9683,26 @@ MonoBehaviour:
     m_Key: cmd_editor_toggle-bottom-panel
     m_Metadata:
       m_Items: []
+  - m_Id: 29005919768535040
+    m_Key: root_level-browser_sort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29005920133439488
+    m_Key: root_level-browser_sort-relevance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29005920133439489
+    m_Key: root_level-browser_sort-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29005920133439490
+    m_Key: root_level-browser_sort-duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29005920133439491
+    m_Key: root_level-browser_sort-progress
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

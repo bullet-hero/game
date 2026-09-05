@@ -22,17 +22,17 @@
                      Level is the starting tab now (EditorSettingsView, which no longer registers
                      this button at all). Both halves come back together: show this button again and
                      re-add its Add(Root, "home", "home-view") line. -->
-                <ui:Button text="Home" name="home" class="btn-check1" style="display: none;">
+                <ui:Button text="Home" name="home" icon-image="project://database/Assets/Art/Sprites/Vector/Home.svg?fileID=7388822144124034973&amp;guid=2e68573552635d149b4c91c65c59572b&amp;type=3#Home" class="btn-check1" style="display: none;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521089)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Open Level" name="open-level" class="btn-check1">
+                <ui:Button text="Open Level" name="open-level" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder%20Open.psd?fileID=2800000&amp;guid=5a4a688902c80d14e9e4779fd0127900&amp;type=3#Folder Open" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521090)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Create Level" name="create-level" class="btn-check1">
+                <ui:Button text="Create Level" name="create-level" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder%20New.psd?fileID=2800000&amp;guid=aff6a29bf36d8c84796ee431fd66c084&amp;type=3#Folder New" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521091)"/>
                     </Bindings>
@@ -40,24 +40,24 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="Community" name="community" class="btn-check1">
+                <ui:Button text="Community" name="community" icon-image="project://database/Assets/Art/Sprites/Vector/Community.svg?fileID=7388822144124034973&amp;guid=6ac2c0728737b9149956a498377d51db&amp;type=3#Community" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521092)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Guidelines" name="guidelines" class="btn-check1">
+                <ui:Button text="Guidelines" name="guidelines" icon-image="project://database/Assets/Art/Sprites/Vector/Guidelines.svg?fileID=7388822144124034973&amp;guid=591da8e31d919394a96e4097fe8e09c0&amp;type=3#Guidelines" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521093)"/>
                     </Bindings>
                 </ui:Button>
             </ui:ScrollView>
             <ui:VisualElement name="bottom-container" class="bg1" style="flex-direction: column; flex-shrink: 0;">
-                <ui:Button text="Open Game Folder" name="open-game-folder" class="btn1">
+                <ui:Button text="Open Game Folder" name="open-game-folder" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder.psd?fileID=2800000&amp;guid=11f34638a1b04e24d82de734dce0be80&amp;type=3#Folder" class="btn1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521094)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Quit" name="quit" class="btn-dangerous1">
+                <ui:Button text="Quit" name="quit" icon-image="project://database/Assets/Art/Sprites/Vector/ExitGame.svg?fileID=7388822144124034973&amp;guid=41b6621fb315cf245b00f8cfaf89fb3f&amp;type=3#ExitGame" class="btn-dangerous1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521095)"/>
                     </Bindings>

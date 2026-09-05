@@ -66,13 +66,12 @@
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
                                         <ui:Button name="copy" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;);"/>
                                         <ui:Button name="paste" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Paste.psd?fileID=2800000&amp;guid=19eb65a0a08495445b41f9acfa7d04f8&amp;type=3#Content Paste&quot;);"/>
-                                        <ui:Button text="D" name="duplicate" tooltip="Duplicate the selection (Ctrl+D)" class="btn-icon1 editor-tool">
+                                        <ui:Button name="duplicate" tooltip="Duplicate the selection (Ctrl+D)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Duplicate.svg?fileID=7388822144124034973&amp;guid=19ae33c9984d0dc41a546c36256b8dda&amp;type=3#Duplicate&quot;);">
                                             <Bindings>
-                                                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157771)"/>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157772)"/>
                                             </Bindings>
                                         </ui:Button>
-                                        <ui:Button text="..." name="clipboard-open" tooltip="Clipboard - share copied content as text" class="btn-icon1 editor-tool">
+                                        <ui:Button name="clipboard-open" tooltip="Clipboard - share copied content as text" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clipboard.svg?fileID=7388822144124034973&amp;guid=36dbe3724f43b00429af87153af0784d&amp;type=3#Clipboard&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157773)"/>
                                             </Bindings>
@@ -212,7 +211,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="flex-grow: 50; flex-shrink: 1; flex-basis: 0; min-height: 0;">
                 <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
-                    <ui:Tab label="Level" name="timeline-level-tab" tabindex="0" style="flex-grow: 1;">
+                    <ui:Tab label="Level" name="timeline-level-tab" icon-image="project://database/Assets/Art/Sprites/Vector/TimelineLevel.svg?fileID=7388822144124034973&amp;guid=5745a48d2f5c1714e89236d4fe0be794&amp;type=3#TimelineLevel" tabindex="0" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546373)"/>
                         </Bindings>
@@ -272,7 +271,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Local" name="timeline-local-tab" tabindex="1" style="flex-grow: 1;">
+                    <ui:Tab label="Local" name="timeline-local-tab" icon-image="project://database/Assets/Art/Sprites/Vector/TimelineLocal.svg?fileID=7388822144124034973&amp;guid=2b40acfab90d8584da78dfaf5112665c&amp;type=3#TimelineLocal" tabindex="1" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263484129280)"/>
                         </Bindings>
@@ -317,7 +316,7 @@
                             </Bindings>
                         </ui:Label>
                     </ui:Tab>
-                    <ui:Tab label="Audio" name="timeline-audio-tab" tabindex="2" style="flex-grow: 1;">
+                    <ui:Tab label="Audio" name="timeline-audio-tab" icon-image="project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music" tabindex="2" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263492517889)"/>
                         </Bindings>
@@ -377,7 +376,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Events" name="timeline-events-tab" tabindex="3" style="flex-grow: 1;">
+                    <ui:Tab label="Events" name="timeline-events-tab" icon-image="project://database/Assets/Art/Sprites/Vector/TimelineEvents.svg?fileID=7388822144124034973&amp;guid=bb7cb1d875ef6d642a2320f26690b400&amp;type=3#TimelineEvents" tabindex="3" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100800)"/>
                         </Bindings>
@@ -432,7 +431,7 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Prefab" name="timeline-prefab-tab" tabindex="4" style="flex-grow: 1;">
+                    <ui:Tab label="Prefab" name="timeline-prefab-tab" icon-image="project://database/Assets/Art/Sprites/Vector/ObjectPrefab.svg?fileID=6192944022281365145&amp;guid=b5c6810860978a748b13e958d25c98ab&amp;type=3#ObjectPrefab" tabindex="4" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683712)"/>
                         </Bindings>
@@ -522,7 +521,7 @@
                                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263530266625)"/>
                                     </Bindings>
                                 </ui:Toggle>
-                                <ui:Button text="↑" name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; font-size: 30px; -unity-text-align: middle-center;"/>
+                                <ui:Button name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/SelectParent.svg?fileID=7388822144124034973&amp;guid=eb3f19ca9814ea5498ac9e7eb8f9c2ae&amp;type=3#SelectParent&quot;); background-size: 55% 55%; -unity-background-image-tint-color: var(--color-foreground1);"/>
                                 <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263534460928)"/>

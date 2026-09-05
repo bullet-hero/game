@@ -16,17 +16,17 @@
                 </Bindings>
             </ui:Label>
             <ui:ScrollView vertical-scroller-visibility="Auto" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;">
-                <ui:Button text="Play" name="play" class="btn-check1">
+                <ui:Button text="Play" name="play" icon-image="project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184385)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Core" name="core" class="btn-check1">
+                <ui:Button text="Core" name="core" icon-image="project://database/Assets/Art/Sprites/Vector/TabCore.svg?fileID=7388822144124034973&amp;guid=cd1a9cabb7e7c0349801ddb589d6c68a&amp;type=3#TabCore" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184386)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Metadata" name="metadata" class="btn-check1">
+                <ui:Button text="Metadata" name="metadata" icon-image="project://database/Assets/Art/Sprites/Vector/TabMetadata.svg?fileID=7388822144124034973&amp;guid=928028b27d87da849a4c082f22eab31a&amp;type=3#TabMetadata" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184387)"/>
                     </Bindings>
@@ -34,17 +34,17 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="Textures" name="textures" class="btn-check1">
+                <ui:Button text="Textures" name="textures" icon-image="project://database/Assets/Art/Sprites/Vector/TabTextures.svg?fileID=7388822144124034973&amp;guid=ca77edcd008d03f43892e1a3b8979881&amp;type=3#TabTextures" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184388)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Fonts" name="fonts" class="btn-check1">
+                <ui:Button text="Fonts" name="fonts" icon-image="project://database/Assets/Art/Sprites/Vector/TabFonts.svg?fileID=7388822144124034973&amp;guid=bc0bdd2ac1be28d4daa47175c4987636&amp;type=3#TabFonts" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184389)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Audios" name="audios" class="btn-check1">
+                <ui:Button text="Audios" name="audios" icon-image="project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184390)"/>
                     </Bindings>
@@ -52,22 +52,22 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="Shapes" name="shapes" class="btn-check1">
+                <ui:Button text="Shapes" name="shapes" icon-image="project://database/Assets/Art/Sprites/Vector/TabShapes.svg?fileID=7388822144124034973&amp;guid=ae57663e3010a484ca799c9e3945b9ab&amp;type=3#TabShapes" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184391)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Themes" name="themes" class="btn-check1">
+                <ui:Button text="Themes" name="themes" icon-image="project://database/Assets/Art/Sprites/Vector/Palette.svg?fileID=7388822144124034973&amp;guid=573668d698955b741af7beff7ee4c2ac&amp;type=3#Palette" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378688)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Effects" name="effects" class="btn-check1">
+                <ui:Button text="Effects" name="effects" icon-image="project://database/Assets/Art/Sprites/Vector/TabEffects.svg?fileID=7388822144124034973&amp;guid=4e03f9e458f42914aa7ec48b5d93e60d&amp;type=3#TabEffects" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378689)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Prefabs" name="prefabs" class="btn-check1">
+                <ui:Button text="Prefabs" name="prefabs" icon-image="project://database/Assets/Art/Sprites/Vector/ObjectPrefab.svg?fileID=6192944022281365145&amp;guid=b5c6810860978a748b13e958d25c98ab&amp;type=3#ObjectPrefab" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378690)"/>
                     </Bindings>
@@ -75,17 +75,17 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="History" name="history" class="btn-check1">
+                <ui:Button text="History" name="history" icon-image="project://database/Assets/Art/Sprites/Vector/TabHistory.svg?fileID=7388822144124034973&amp;guid=a4e783b027fbc76408b2252792b73ec0&amp;type=3#TabHistory" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24706310472720384)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Rules" name="rules" class="btn-check1">
+                <ui:Button text="Rules" name="rules" icon-image="project://database/Assets/Art/Sprites/Vector/TabRules.svg?fileID=7388822144124034973&amp;guid=23abca285d9223a448e2b40bb4867763&amp;type=3#TabRules" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378691)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Font Cache" name="fontcache" class="btn-check1">
+                <ui:Button text="Font Cache" name="fontcache" icon-image="project://database/Assets/Art/Sprites/Vector/TabFontCache.svg?fileID=7388822144124034973&amp;guid=3013dce44db37e145b82cb561163d64d&amp;type=3#TabFontCache" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378692)"/>
                     </Bindings>
@@ -93,22 +93,22 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="Save" name="save" class="btn1">
+                <ui:Button text="Save" name="save" icon-image="project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save" class="btn1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378693)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Open Level Folder" name="open-level-folder" class="btn1">
+                <ui:Button text="Open Level Folder" name="open-level-folder" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder%20Open.psd?fileID=2800000&amp;guid=5a4a688902c80d14e9e4779fd0127900&amp;type=3#Folder Open" class="btn1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378694)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Raw" name="raw" class="btn-check-dangerous1">
+                <ui:Button text="Raw" name="raw" icon-image="project://database/Assets/Art/Sprites/Vector/TabRaw.svg?fileID=7388822144124034973&amp;guid=5d7900a85a9cd5d4b808f10b23e96d22&amp;type=3#TabRaw" class="btn-check-dangerous1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378695)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Dangerous Zone" name="dangerous-zone" class="btn-check-dangerous1">
+                <ui:Button text="Dangerous Zone" name="dangerous-zone" icon-image="project://database/Assets/Art/Sprites/EditorUI/Warning.psd?fileID=2800000&amp;guid=5cbdce3b30b2a684397bbd643d3ae469&amp;type=3#Warning" class="btn-check-dangerous1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378696)"/>
                     </Bindings>
@@ -118,7 +118,7 @@
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1" style="height: 30px;">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
-                <ui:Button text="Quit" name="quit" class="btn-dangerous1">
+                <ui:Button text="Quit" name="quit" icon-image="project://database/Assets/Art/Sprites/Vector/ExitGame.svg?fileID=7388822144124034973&amp;guid=41b6621fb315cf245b00f8cfaf89fb3f&amp;type=3#ExitGame" class="btn-dangerous1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264331378697)"/>
                     </Bindings>

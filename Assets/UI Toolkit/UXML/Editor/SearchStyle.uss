@@ -480,3 +480,37 @@
     height: 64px;
     margin-left: 8px;
 }
+
+/* ============================================================
+   facet pictures
+   ============================================================ */
+
+/* A MARK A CELL DRAWS INSTEAD OF A WORD. The cell owns the box and its size; WHICH picture goes in
+   it is named by the caller as a USS class and drawn in that caller's own sheet - see
+   LevelBrowserStyle.uss' `.browser-facet--*`. That split is what lets this cell stay in
+   Services.Shared with no icon of its own: the editor's search has facets of a completely
+   different kind, and a shared sheet naming a padlock would be this browser leaking into it.
+
+   Sized against `.search-cell__type` (18px) rather than against the title: these sit on the same
+   scan line as the length and the source, and a mark taller than the words beside it reads as a
+   button. */
+
+.search-cell__facet-icon {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    align-self: center;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+
+/* In the grid the marks sit under a cover with the rest of the meta line, where the row is centred
+   and the space is tight; in the list they sit at the end of the title row. */
+.search-cell--grid .search-cell__facet-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.search-cell__title-row > .search-cell__facet-icon {
+    margin-left: 12px;
+}
