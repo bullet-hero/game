@@ -285,6 +285,7 @@
     --size-editor-tool: 75px;
     --size-timeline-ruler: 62px;
     --size-editor-tool-strip: 58px;
+    --size-scrubber-bar: 32px;
 }
 
 /* A square button: the toolbar, the transport, the timeline tools, the panel close buttons. */
@@ -343,27 +344,35 @@
 /* THE ONE EXCEPTION TO --size-editor-tool, and it is bought rather than free: 58px is a smaller
    finger target than the 75px every other tool button now has.
 
-   The two strips it covers are HORIZONTAL BANDS ACROSS A PANEL - the tab header every panel
-   carries and the transport bar - so their height is subtracted from the content of the panel
-   itself, on every panel, at once. That is the one place where a bigger button costs the author
-   something on every other screenful, which is why these two keep the height the editor shipped
-   with (60px) and the buttons in them are sized to fit: 58 plus the 1px margin each carries.
+   What it covers is a TAB HEADER - a horizontal band across a panel, whose height is subtracted
+   from the content of that panel on every screenful at once. That is the one place where a bigger
+   button costs the author something continuously rather than once, which is why the header keeps
+   the height the editor shipped with (60px) and the buttons parked in it are sized to fit: 58 plus
+   the 1px margin each carries.
+
+   THE EDITOR'S TRANSPORT BAR IS NO LONGER IN THIS LIST, and that is a correction rather than a
+   second opinion. It is not a band inside a panel: it is a strip of its own between the viewport
+   and the bottom panel, so growing it costs the viewport ~17px ONCE, not every panel its content.
+   The button that made the case is `bottom-panel-handle` - the third of the three panel swipe
+   handles, whose two siblings ride the viewport edges at the full 75px rung. Three controls that
+   do the same thing to the same three panels may not be two sizes, and the two that could not be
+   reached from inside a strip were the ones that were right. The Beat window's own transport
+   (`#beat-transport`) stays at 58: it floats over the screen rather than taking height from
+   anything, and nothing in it pairs with a control outside it.
 
    IT IS A RULE, NOT A CLASS IN THE MARKUP. Which buttons these are is decided entirely by WHERE
-   they sit, and both containers are already named - so `#timeline-buttons` (one per timeline tab,
-   the name repeats and an id selector matches every one of them) and `#timeline-panel` say it
-   without a modifier having to be authored onto ~37 elements and kept correct as they move.
+   they sit, and the container is already named - so `#timeline-buttons` (one per timeline tab, the
+   name repeats and an id selector matches every one of them) says it without a modifier having to
+   be authored onto ~37 elements and kept correct as they move.
 
    Two ids so it cannot tie with `#container .editor-tool` and be settled by rule order. */
 #container #timeline-buttons .editor-tool,
-#container #timeline-panel .editor-tool,
 #beat-view #timeline-buttons .editor-tool,
 #beat-view #beat-transport .editor-tool {
     width: var(--size-editor-tool-strip);
     height: var(--size-editor-tool-strip);
 }
-#container #timeline-buttons .editor-tool--auto,
-#container #timeline-panel .editor-tool--auto {
+#container #timeline-buttons .editor-tool--auto {
     width: var(--size-editor-tool-strip);
 }
 
@@ -459,20 +468,65 @@
     margin: 0;
 }
 
-/* THE LEVEL SCRUBBER - the one control in the transport strip that is not a button, and the one
-   thing in it that did not grow when the buttons did. It takes the strip's own button rung, so it
-   reads as part of that row instead of as a hairline drawn through it. `.slider-progressbar1` fills
-   its control with the bar (Style.uss), which is what makes this single height the bar's height.
+/* THE LEVEL SCRUBBER - the one control in the transport strip that is not a button. THE CONTROL AND
+   THE BAR ARE TWO HEIGHTS NOW, and separating them is the whole point: the control is as tall as the
+   buttons beside it, because the control is the HIT AREA (`.unity-base-slider__drag-container` carries
+   the drag manipulator and fills it, so a press anywhere down the strip's full height scrubs), while
+   the bar drawn inside it is a bar - a little under half of that, centred.
 
-   `min-height` is reset because the shared class carries the 60px slider rung, and a minimum beats
-   a smaller height. The markup used to carry `.editor-tool-row--min` here as well - 75px of minimum
-   height inside a 60px strip, which the strip simply overflowed by 7 points at each end - and no
-   longer does. */
-#container #timeline-panel .slider-progressbar1,
+   They were one number, and `.slider-progressbar1` filling its control with the bar (Style.uss) is
+   what made them one: growing the hit area to a finger's worth necessarily drew a 58px slab across
+   the transport, which reads as a second panel rather than as a scrubber. The tracker was already
+   absolute for a different reason (see that rule's own header), so pinning it to the middle instead
+   of to all four edges costs nothing and takes nothing away from the control around it.
+
+   THE FILLED HALF IS NOT HERE, AND IT CANNOT BE. `.unity-base-slider__fill` was given `height`,
+   `min-height` and `max-height` off this same token, in this same rule, at the same two ids of
+   specificity - the track took all three and the fill took none of them, so this is not a question
+   of an inline style outranking the sheet (a `min-height` is not outranked by an inline `height`).
+   `BaseSlider` builds that element itself on attach-to-panel and drives its geometry from inside
+   `UpdateDragElementPosition`, and `fillElement` is internal. `EditorView.PinScrubberFill` is what
+   sizes it, and it READS THE NUMBER BACK OFF THIS RULE rather than carrying one - so the token below
+   is still the only place either half is authored, and the two cannot be given different values.
+
+   `min-height` is reset because the shared class carries the 60px slider rung, and a minimum beats a
+   smaller height - which is what the Beat window's own transport still needs, being 58. */
+#container #timeline-panel .slider-progressbar1 {
+    min-height: 0;
+    height: var(--size-editor-tool);
+    align-self: center;
+}
 #beat-view #beat-transport .slider-progressbar1 {
     min-height: 0;
     height: var(--size-editor-tool-strip);
     align-self: center;
+}
+#container #timeline-panel .slider-progressbar1 .unity-base-slider__tracker,
+#beat-view #beat-transport .slider-progressbar1 .unity-base-slider__tracker {
+    top: 50%;
+    bottom: auto;
+    height: var(--size-scrubber-bar);
+    min-height: var(--size-scrubber-bar);
+    max-height: var(--size-scrubber-bar);
+    translate: 0 -50%;
+}
+
+/* ==================== The viewport tool toggle ====================
+
+   ITS ICON IS THE ONLY THING THAT SAYS WHAT IT DID, so the arrow is state rather than decoration:
+   up while the tools are on screen (press to fold them away, the direction they go), down while
+   they are hidden (press to bring them back down). The pair lives here instead of on
+   EditorSettings.Icons because it is two fixed sprites and a class, not a texture anything else
+   picks from - the arrows are already reachable from a stylesheet, and going through the settings
+   asset would mean a serialized field an author has to fill in for a button to have a face.
+
+   The button is the FIRST row of `viewport-tools-right`, which is what keeps it in the corner while
+   everything under it goes: hiding is per ROW, and this row is the one row skipped. */
+#viewport-tools-toggle {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&guid=d8079c22f35f7204a97af219dc95610e&type=3#Up");
+}
+#viewport-tools-toggle.tools-hidden {
+    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Down.psd?fileID=2800000&guid=445457406fcb87a4a96fd31c94d46d89&type=3#Down");
 }
 
 /* ============================================================

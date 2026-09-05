@@ -29,6 +29,7 @@ using BH.Services.Root.Services;
 using BH.Services.Root.Views;
 using BH.Services.Shared;
 using BH.Shared.Localization;
+using BH.Shared.Logging;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
@@ -107,6 +108,12 @@ namespace BH.Services.GameEditor.Views
         private readonly Button _playerActive;
         private readonly Button _postProcessingActive;
         private readonly Button _gyroRecalibrate;
+        private readonly Button _viewportToolsToggle;
+        private readonly VisualElement _viewportToolsLeft;
+        private readonly VisualElement _viewportToolsRight;
+        private readonly VisualElement _viewportToolsToggleRow;
+        private bool _viewportToolsHidden;
+        private bool _scrubberFillReported;
 
         private readonly VisualElement _playerInputIndicator;
 
@@ -273,6 +280,10 @@ namespace BH.Services.GameEditor.Views
             _playerActive = root.Q<Button>("editor-player-active");
             _postProcessingActive = root.Q<Button>("editor-postprocessing-active");
             _gyroRecalibrate = root.Q<Button>("gyro-recalibrate");
+            _viewportToolsToggle = root.Q<Button>("viewport-tools-toggle");
+            _viewportToolsLeft = root.Q<VisualElement>("viewport-tools-left");
+            _viewportToolsRight = root.Q<VisualElement>("viewport-tools-right");
+            _viewportToolsToggleRow = root.Q<VisualElement>("viewport-tools-toggle-row");
 
             _playerInputIndicator = root.Q<VisualElement>("player-input-indicator");
 
@@ -504,7 +515,11 @@ namespace BH.Services.GameEditor.Views
             _postProcessingActive.SetCheckedPseudoState(_editorPostProcessing.Active);
             _postProcessingActive.SubscribeCallback<ClickEvent>(OnPostProcessingActiveClicked).AddTo(_disposables);
             _minimizePanels.SubscribeCallback<ClickEvent>(OnMinimizePanelsClicked).AddTo(_disposables);
+            _viewportToolsToggle.SubscribeCallback<ClickEvent>(OnViewportToolsToggleClicked)
+                .AddTo(_disposables);
+            ApplyViewportToolsHidden();
             _timelineProgress.SubscribeCallbackValue(SetTimelineProgress).AddTo(_disposables);
+            _timelineProgress.RegisterCallback<GeometryChangedEvent>(OnScrubberGeometryChanged);
 
             _operationBuffer.BufferUpdated.Subscribe(_ => UpdateUndoRedo()).AddTo(_disposables);
             _readOnly.Changed.Subscribe(ApplyReadOnly).AddTo(_disposables);
@@ -517,6 +532,21 @@ namespace BH.Services.GameEditor.Views
             _keybindings.On(ShortcutId.EditorSearchCommands).Subscribe(_ => OnSearchCommandsPerformed())
                 .AddTo(_disposables);
             _keybindings.On(ShortcutId.EditorBeatWindow).Subscribe(_ => OnBeatWindowPerformed())
+                .AddTo(_disposables);
+
+            // The four arrows. Guarded like every other polled shortcut on this screen: Ctrl+Left in
+            // a focused field is the caret moving a word, not a panel folding shut behind it.
+            _keybindings.On(ShortcutId.EditorToggleLeftPanel)
+                .Subscribe(_ => Run(EditorShortcut.TogglePanel, _panels.ToggleLeftPanel))
+                .AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorToggleRightPanel)
+                .Subscribe(_ => Run(EditorShortcut.TogglePanel, _panels.ToggleRightPanel))
+                .AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorToggleBottomPanel)
+                .Subscribe(_ => Run(EditorShortcut.TogglePanel, _panels.ToggleBottomPanel))
+                .AddTo(_disposables);
+            _keybindings.On(ShortcutId.EditorToggleViewportTools)
+                .Subscribe(_ => Run(EditorShortcut.ToggleViewportTools, ToggleViewportTools))
                 .AddTo(_disposables);
 
             // Undo, Redo and Save had no binding at all until the shortcut catalog existed - the
@@ -836,6 +866,18 @@ namespace BH.Services.GameEditor.Views
 
             _commands.Register(EditorCommandIds.ToggleMinimizePanels, "Toggle Panels",
                 () => _panels.ToggleMinimizeAllPanels(), EditorCommandIds.Category.View);
+            _commands.Register(EditorCommandIds.ToggleViewportTools, "Toggle Viewport Tools",
+                ToggleViewportTools, EditorCommandIds.Category.View,
+                ShortcutId.EditorToggleViewportTools);
+            _commands.Register(EditorCommandIds.ToggleLeftPanel, "Toggle Left Panel",
+                () => _panels.ToggleLeftPanel(), EditorCommandIds.Category.View,
+                ShortcutId.EditorToggleLeftPanel);
+            _commands.Register(EditorCommandIds.ToggleRightPanel, "Toggle Right Panel",
+                () => _panels.ToggleRightPanel(), EditorCommandIds.Category.View,
+                ShortcutId.EditorToggleRightPanel);
+            _commands.Register(EditorCommandIds.ToggleBottomPanel, "Toggle Bottom Panel",
+                () => _panels.ToggleBottomPanel(), EditorCommandIds.Category.View,
+                ShortcutId.EditorToggleBottomPanel);
             // Toggles the same reactive Value the button drives, exactly like TogglePlay above, so
             // the toolbar's icon updates immediately instead of on the next Tick.
             _commands.Register(EditorCommandIds.ToggleMute, "Toggle Editor Mute",
@@ -873,6 +915,140 @@ namespace BH.Services.GameEditor.Views
                 EditorCommandIds.Category.Gizmos, shortcutId);
 
         private void OnMinimizePanelsClicked(ClickEvent evt) => _panels.ToggleMinimizeAllPanels();
+
+        // THE SCRUBBER'S FILLED HALF IS PINNED FROM CODE, and it is the one size in this screen that
+        // is not left to the stylesheet - not by preference but because no stylesheet can reach it.
+        // `EditorStyle.uss` puts the track and the fill in ONE rule with `height`, `min-height` and
+        // `max-height` all naming the same token, at two ids of specificity; the track takes it and
+        // the fill does not, whatever the three properties say. `BaseSlider` builds that element
+        // itself on attach-to-panel and drives its geometry inline from `UpdateDragElementPosition`,
+        // and `fillElement` is internal, so a query by its own USS class is the only handle on it.
+        //
+        // THE NUMBER IS STILL THE SHEET'S. It is read back off the track's resolved height rather
+        // than written here, so `--size-scrubber-bar` stays the one place it is authored and the two
+        // halves cannot be given different values - moving the token moves both. Only the vertical
+        // band is touched; `left`/`right`/`width` are what the slider drives to show progress and
+        // must keep driving.
+        private void OnScrubberGeometryChanged(GeometryChangedEvent evt) => PinScrubberFill();
+
+        private void PinScrubberFill()
+        {
+            var track = _timelineProgress.Q<VisualElement>(className: "unity-base-slider__tracker");
+            var fill = _timelineProgress.Q<VisualElement>(className: "unity-base-slider__fill");
+
+            // A missing element is reported once and nothing is written: it means UI Toolkit renamed
+            // one of these classes, and guessing a height here would hide that behind a bar that
+            // merely looks right.
+            if (track == null || fill == null)
+            {
+                if (_scrubberFillReported) return;
+                _scrubberFillReported = true;
+                BHLogger.LogWarning<EditorView>(
+                    "timeline-progress has no tracker/fill element - the scrubber bar keeps its theme height");
+                return;
+            }
+
+            var height = track.resolvedStyle.height;
+            if (float.IsNaN(height) || height <= 0f) return;
+
+            fill.style.height = height;
+            fill.style.minHeight = height;
+            fill.style.maxHeight = height;
+
+            // EVERY OFFSET HERE IS IN PIXELS, and that is the second thing the stylesheet could not
+            // do. A percentage `top` on this element resolves to zero while the `translate` beside it
+            // resolves against the element itself, so the pair that centres every other overlay in
+            // this screen left the fill hanging half above the track it belongs to - its own centre
+            // on the track's top edge. Both are written as numbers now, and the translate is cleared
+            // rather than left over.
+            fill.style.bottom = StyleKeyword.Auto;
+            fill.style.translate = new Translate(0f, 0f);
+
+            // WHOSE CHILD THE FILL IS DECIDES THE OFFSET, and it is asked rather than assumed:
+            // inside the track there is nothing to centre against and 0 covers it exactly, while a
+            // sibling of the track has to be centred in whatever box they share.
+            if (fill.parent == track)
+            {
+                fill.style.top = 0f;
+                return;
+            }
+
+            var box = fill.parent?.resolvedStyle.height ?? height;
+            if (float.IsNaN(box) || box <= 0f) return;
+            fill.style.top = (box - height) * 0.5f;
+        }
+
+        // NOT EditorPanelsService's business, and the difference is the whole reason this is a
+        // second button next to Minimize Panels rather than a mode of it: that one closes the three
+        // PANELS and leaves the viewport's own tools where they are, this one clears the tools off
+        // the viewport and leaves every panel alone. An author framing a shot wants the second and
+        // gets the first today; on a phone, where the buttons are 75px and the viewport is what is
+        // left over, it is the difference between seeing the level and seeing the editor.
+        //
+        // What it hides is defined by MARKUP POSITION, not by a list: the two absolutely-positioned
+        // clusters in `input-panel` are the top-left and top-right tool stacks, and everything else
+        // in that panel - the console, the read-only and player-input banners - is not a tool and is
+        // not touched. The three panel swipe handles live in `panel-handles`, a sibling, so the way
+        // back to every panel survives; so does the transport strip below the viewport.
+        //
+        // Session-only, like Minimize Panels: it is a thing an author does to look at something for
+        // a moment, and a settings file that reopened the editor with no toolbar would read as a
+        // broken screen rather than as a remembered choice.
+        private void OnViewportToolsToggleClicked(ClickEvent evt) => ToggleViewportTools();
+
+        private void ToggleViewportTools()
+        {
+            _viewportToolsHidden = !_viewportToolsHidden;
+            ApplyViewportToolsHidden();
+        }
+
+        private void ApplyViewportToolsHidden()
+        {
+            var display = _viewportToolsHidden ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (_viewportToolsLeft != null) _viewportToolsLeft.style.display = display;
+
+            HideRightClusterAroundToggle(display);
+
+            _viewportToolsToggle?.EnableInClassList("tools-hidden", _viewportToolsHidden);
+        }
+
+        // THE RIGHT CLUSTER IS HIDDEN AROUND THE TOGGLE, never whole: the button doing the hiding
+        // lives in it and is the only way back, so a cluster hidden entire leaves an author with no
+        // gesture at all - only the shortcut, which is exactly what someone reaching for the button
+        // does not know.
+        //
+        // WHICH ELEMENT TO SPARE IS ASKED OF THE TREE rather than of a list of names: the walk hides
+        // every SIBLING on the path from the toggle's own row up to the cluster root, so the button
+        // survives however the markup nests it. Hiding the cluster's direct children and skipping
+        // the toggle row among them - what this did first - spared nothing at all, because the row
+        // is a GRANDchild of the cluster and never appeared in that list; the row wrapper holding it
+        // was hidden with the rest and the button went with it.
+        private void HideRightClusterAroundToggle(DisplayStyle display)
+        {
+            if (_viewportToolsRight == null || _viewportToolsToggleRow == null) return;
+
+            // Proven before anything is written, and the walk BAILS rather than guessing: a toggle
+            // row that is not inside the cluster would send the loop climbing past it and display
+            // the whole editor away.
+            var node = _viewportToolsToggleRow;
+            while (node != null && node != _viewportToolsRight) node = node.parent;
+            if (node == null)
+            {
+                BHLogger.LogWarning<EditorView>(
+                    "viewport-tools-toggle-row is not inside viewport-tools-right - the right cluster keeps its tools");
+                return;
+            }
+
+            for (node = _viewportToolsToggleRow; node != _viewportToolsRight; node = node.parent)
+            {
+                foreach (var sibling in node.parent.Children())
+                {
+                    if (sibling == node) continue;
+                    sibling.style.display = display;
+                }
+            }
+        }
 
         // Style-only toggle (no icon swap) - the ":checked" highlight comes from the shared
         // "btn-icon1:checked" rule in Style.uss.

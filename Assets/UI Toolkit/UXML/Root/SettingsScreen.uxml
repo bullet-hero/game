@@ -989,6 +989,14 @@
                         </ui:Toggle>
                     </ui:VisualElement>
                     <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Auto-Open Right Panel" name="game-editor-interface-auto-open-panel" value="false" tooltip="While this is on, selecting an object, a keyframe or an audio clip opens the editor&apos;s right panel. Off - the default - it only selects the matching tab, so opening the panel by hand still lands on what was picked. The buttons that exist to reach the panel open it either way" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28931581874790401)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28931581874790402)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
                         <ui:Toggle style="flex-grow: 1;" label="Link Collider To Shape" name="game-editor-interface-link-collider" value="false" tooltip="While this is on, picking a shape in the inspector writes it as that object's collider too, so the hitbox follows the silhouette. Picking None never reaches the collider - a shape of None beside a real collider is how an invisible hitbox is authored" class="toggle1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28650135264157696)"/>

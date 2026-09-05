@@ -118,6 +118,14 @@ namespace BH.Services.Shared.Keybindings
             // it back.
             Press(ShortcutId.EditorSearchCommands, Category.View, "Run Command", "ctrl+shift+p"),
 
+            // Ctrl+arrow, one direction per surface - see ShortcutId's own note for why not a bare
+            // arrow. Sharing Ctrl with the multi-select and pan modifiers is not a conflict and is
+            // not reported as one: a Hold consumes nothing (see ShortcutKind).
+            Press(ShortcutId.EditorToggleLeftPanel, Category.View, "Toggle Left Panel", "ctrl+left_arrow"),
+            Press(ShortcutId.EditorToggleRightPanel, Category.View, "Toggle Right Panel", "ctrl+right_arrow"),
+            Press(ShortcutId.EditorToggleBottomPanel, Category.View, "Toggle Bottom Panel", "ctrl+down_arrow"),
+            Press(ShortcutId.EditorToggleViewportTools, Category.View, "Toggle Viewport Tools", "ctrl+up_arrow"),
+
             // A bare key rather than a combination: it is pressed dozens of times in a row, in time
             // with the music, and a modifier would be held down through the whole run.
             Press(ShortcutId.EditorBeatTap, Category.Timeline, "Tap Tempo", "t"),

@@ -32,6 +32,24 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorBeatTap = "editor.beat_tap";
         public const string EditorBeatWindow = "editor.beat_window";
 
+        // ONE FAMILY ON THE FOUR ARROWS, and the direction IS the answer: left, right and down name
+        // the panels docked on those edges, up names the tool clusters floating over the viewport -
+        // the one arrow with no panel behind it. Nothing has to be remembered.
+        //
+        // Ctrl rather than a bare arrow, and the reason is that these are POLLED and therefore have
+        // no focus scope. The nav.* family already ships on the bare arrows, but it is matched
+        // against a KeyDownEvent and so reaches the hierarchy only while the hierarchy holds focus;
+        // these fire wherever the author is looking, so bare arrows would fold a panel every time a
+        // selection was walked down a list - and would still steer the preview avatar, whose Move is
+        // on the arrows too.
+
+        public const string EditorToggleLeftPanel = "editor.panel_left";
+        public const string EditorToggleRightPanel = "editor.panel_right";
+        public const string EditorToggleBottomPanel = "editor.panel_bottom";
+
+        /// <summary>The viewport's own tool clusters - no panel, hence the fourth arrow.</summary>
+        public const string EditorToggleViewportTools = "editor.viewport_tools";
+
         /// <summary>Held, not pressed - the "and this one too" modifier.</summary>
         public const string EditorMultiSelect = "editor.multi_select";
 

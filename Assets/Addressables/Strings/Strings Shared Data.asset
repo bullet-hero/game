@@ -9655,6 +9655,34 @@ MonoBehaviour:
     m_Key: enum_search-origin_library
     m_Metadata:
       m_Items: []
+  - m_Id: 28931581606354944
+    m_Key: editor_viewport-tools-toggle_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28931581874790400
+    m_Key: cmd_editor_toggle-viewport-tools
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28931581874790401
+    m_Key: settings_game-editor_interface-auto-open-panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28931581874790402
+    m_Key: settings_game-editor_interface-auto-open-panel-tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28950795813642240
+    m_Key: cmd_editor_toggle-left-panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28950795914305536
+    m_Key: cmd_editor_toggle-right-panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28950795914305537
+    m_Key: cmd_editor_toggle-bottom-panel
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

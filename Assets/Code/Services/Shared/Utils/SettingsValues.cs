@@ -159,6 +159,7 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField GameEditor_Interface_DirtyFieldDelay;
         public readonly Toggle GameEditor_Interface_LogClamps;
         public readonly Toggle GameEditor_Interface_LinkCollider;
+        public readonly Toggle GameEditor_Interface_AutoOpenPanel;
 
         public readonly DropdownField GameEditor_Interface_RotationUnit;
         private readonly LocalizedEnumDropdown<AngleDisplayUnit> GameEditor_Interface_RotationUnit_Choices;
@@ -328,6 +329,7 @@ namespace BH.Services.Shared.Utils
             GameEditor_Interface_DirtyFieldDelay = root.Q<FloatField>("game-editor-interface-dirty-field-delay");
             GameEditor_Interface_LogClamps = root.Q<Toggle>("game-editor-interface-log-clamps");
             GameEditor_Interface_LinkCollider = root.Q<Toggle>("game-editor-interface-link-collider");
+            GameEditor_Interface_AutoOpenPanel = root.Q<Toggle>("game-editor-interface-auto-open-panel");
 
             GameEditor_Interface_RotationUnit = root.Q<DropdownField>("game-editor-interface-rotation-unit");
             GameEditor_Interface_RotationUnit_Choices =
@@ -1344,6 +1346,8 @@ namespace BH.Services.Shared.Utils
             GameEditor_Interface_DirtyFieldDelay.value = _gameData.Settings.GameEditor.Interface.DirtyFieldDelay;
             GameEditor_Interface_LogClamps.value = _gameData.Settings.GameEditor.Interface.LogValueClamps;
             GameEditor_Interface_LinkCollider.value = _gameData.Settings.GameEditor.Interface.LinkColliderToShape;
+            GameEditor_Interface_AutoOpenPanel.value =
+                _gameData.Settings.GameEditor.Interface.SelectionAutoOpenActive;
             GameEditor_Interface_RotationUnit_Choices.SetValueWithoutNotify(
                 _gameData.Settings.GameEditor.Interface.RotationDisplayUnit);
         }
@@ -1465,6 +1469,8 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.GameEditor.Interface.DirtyFieldDelay = GameEditor_Interface_DirtyFieldDelay.value;
             _gameData.Settings.GameEditor.Interface.LogValueClamps = GameEditor_Interface_LogClamps.value;
             _gameData.Settings.GameEditor.Interface.LinkColliderToShape = GameEditor_Interface_LinkCollider.value;
+            _gameData.Settings.GameEditor.Interface.SelectionAutoOpenActive =
+                GameEditor_Interface_AutoOpenPanel.value;
             _gameData.Settings.GameEditor.Interface.RotationDisplayUnit =
                 GameEditor_Interface_RotationUnit_Choices.Value.Value;
         }

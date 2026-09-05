@@ -11845,6 +11845,34 @@ MonoBehaviour:
     m_Localized: Library
     m_Metadata:
       m_Items: []
+  - m_Id: 28931581606354944
+    m_Localized: Hide every tool button over the viewport - the panel handles and the transport strip stay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28931581874790400
+    m_Localized: Toggle Viewport Tools
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28931581874790401
+    m_Localized: Auto-Open Right Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28931581874790402
+    m_Localized: While this is on, selecting an object, a keyframe or an audio clip opens the editor's right panel. Off - the default - it only selects the matching tab, so opening the panel by hand still lands on what was picked. The buttons that exist to reach the panel open it either way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28950795813642240
+    m_Localized: Toggle Left Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28950795914305536
+    m_Localized: Toggle Right Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28950795914305537
+    m_Localized: Toggle Bottom Panel
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -74,6 +74,8 @@ namespace BH.Services.GameEditor.Utils
         BeatWindow,
         SearchContent,
         SearchCommands,
+        TogglePanel,
+        ToggleViewportTools,
     }
 
     /// <summary> Which selections one Delete press acts on. </summary>

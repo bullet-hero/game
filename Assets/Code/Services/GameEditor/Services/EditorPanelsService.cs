@@ -5,6 +5,7 @@ using BH.Services.GameEditor.Utils;
 using BH.Services.GameEditor.Views;
 using BH.Services.Root.Models;
 using BH.Services.Shared;
+using BH.Services.Shared.Utils;
 using BH.Shared.Logging;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
@@ -122,6 +123,12 @@ namespace BH.Services.GameEditor.Services
         // switch tabs on the genuine case.
         private readonly HashSet<ObjectId> _knownSelectedObjects = new();
 
+        // The panel whose active tab is to be focused once it is actually on screen, and the TabView
+        // the tab is read off. Never more than one: a second toggle before the first has landed is
+        // the author changing their mind.
+        private Panel _pendingFocusPanel;
+        private TabView _pendingFocusTabView;
+
         public ReactiveProperty<bool> LeftPanelOpen { get; } = new();
         public ReactiveProperty<bool> RightPanelOpen { get; } = new();
         public ReactiveProperty<bool> BottomPanelOpen { get; } = new();
@@ -207,8 +214,8 @@ namespace BH.Services.GameEditor.Services
 
             _objectSelection.OnAdd.Subscribe(OnObjectSelectionAdd).AddTo(_disposables);
             _objectSelection.OnRemove.Subscribe(id => _knownSelectedObjects.Remove(id)).AddTo(_disposables);
-            _keySelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Keyframe)).AddTo(_disposables);
-            _audioSelection.OnAdd.Subscribe(_ => SetRightPanelTab(RightPanelTab.Audio)).AddTo(_disposables);
+            _keySelection.OnAdd.Subscribe(_ => SelectRightPanelTab(RightPanelTab.Keyframe)).AddTo(_disposables);
+            _audioSelection.OnAdd.Subscribe(_ => SelectRightPanelTab(RightPanelTab.Audio)).AddTo(_disposables);
         }
 
         // A click toggles WITH the animation while everything else in this service opens a panel
@@ -239,7 +246,28 @@ namespace BH.Services.GameEditor.Services
         {
             if (!_knownSelectedObjects.Add(objectId))
                 return; // already known - a ReaffirmSelection ping, not a new selection
-            SetRightPanelTab(RightPanelTab.Object);
+            SelectRightPanelTab(RightPanelTab.Object);
+        }
+
+        // THE THREE SELECTION SUBSCRIPTIONS GO THROUGH THIS AND NOTHING ELSE DOES, which is the whole
+        // of UserSettings.GameEditor.Interface.SelectionAutoOpenActive: a selection may always CHOOSE
+        // the right panel's tab, and opens a closed panel only while the author has asked it to. Tab
+        // and open are two decisions, and only the second one costs the viewport its width - so the
+        // setting gates the second and leaves the first alone, which is what makes opening the panel
+        // by hand afterwards still land on what was just picked.
+        //
+        // Every other caller of SetRightPanelTab is a gesture aimed AT the panel - the inspector's own
+        // "Parameters"/"To object" buttons, entering Prefab Mode, a click on a beat clip - and goes on
+        // opening it. A setting that swallowed those would make three buttons do nothing.
+        private void SelectRightPanelTab(RightPanelTab tab)
+        {
+            if (_gameData.Settings.GameEditor.Interface.SelectionAutoOpenActive)
+            {
+                SetRightPanelTab(tab);
+                return;
+            }
+
+            _rightTabView.selectedTabIndex = (int)tab;
         }
 
         public void Dispose()
@@ -272,6 +300,8 @@ namespace BH.Services.GameEditor.Services
             RightPanelOpen.Value = _rightPanel.IsOpen;
             BottomPanelOpen.Value = _bottomPanel.IsOpen;
 
+            ApplyPendingFocus();
+
             UpdateRightTabAvailability(); // may move the selection, so it runs before RightTab is read
 
             LeftTab.Value = (LeftPanelTab)_leftTabView.selectedTabIndex;
@@ -289,6 +319,95 @@ namespace BH.Services.GameEditor.Services
         public void SetLeftPanelOpen(bool open) => SetPanelOpen(_leftPanel, open);
         public void SetRightPanelOpen(bool open) => SetPanelOpen(_rightPanel, open);
         public void SetBottomPanelOpen(bool open) => SetPanelOpen(_bottomPanel, open);
+
+        // ANIMATED, exactly like the handle's own click and unlike everything else here, for the
+        // reason BindHandle states: this is one gesture aimed at one panel, and the animation is
+        // what tells the author which of the three moved.
+
+        /// <summary> Opens or closes one panel and hands it the keyboard - what a shortcut does. </summary>
+        public void ToggleLeftPanel() => TogglePanel(_leftPanel, _leftTabView);
+
+        /// <inheritdoc cref="ToggleLeftPanel"/>
+        public void ToggleRightPanel() => TogglePanel(_rightPanel, _rightTabView);
+
+        /// <inheritdoc cref="ToggleLeftPanel"/>
+        public void ToggleBottomPanel() => TogglePanel(_bottomPanel, _bottomTabView);
+
+        // A SHORTCUT THAT OPENS A PANEL MUST ALSO HAND IT THE KEYBOARD, or the author reaches for
+        // the pointer to do the very thing the shortcut existed to avoid: every navigable surface in
+        // this editor takes focus on pointer-down and on nothing else (BaseTimelineView's
+        // OnFocusForNavigation, FrameHierarchyView's own rows), so a panel opened from a key press
+        // starts deaf to the arrows it was opened for.
+        //
+        // Closing takes focus BACK for the same reason it is given: UI Toolkit leaves the focused
+        // element focused when it is displayed away, so the arrows would go on reaching a panel that
+        // is no longer on screen.
+        private void TogglePanel(Panel panel, TabView tabView)
+        {
+            var open = !panel.IsOpen;
+            SetPanelOpen(panel, open, animated: true);
+
+            ClearPendingFocus();
+
+            if (open)
+            {
+                _pendingFocusPanel = panel;
+                _pendingFocusTabView = tabView;
+            }
+            else if (panel.Element != null && UIFocusUtils.IsFocusInside(panel.Element))
+            {
+                (panel.Element.panel?.focusController?.focusedElement as VisualElement)?.Blur();
+            }
+
+            // Read off the three panels rather than off this press, exactly as ToggleMinimizeAllPanels
+            // reads them: the toolbar button must offer "minimize" the moment anything is open again.
+            PanelsMinimized.Value = !(_leftPanel.IsOpen || _rightPanel.IsOpen || _bottomPanel.IsOpen);
+        }
+
+        // WHAT IS FOCUSED IS THE ACTIVE TAB, not the panel and not "the first focusable descendant".
+        // Every one of these views is registered ON its Tab element (EditorScope: "frame-hierarchy-tab",
+        // "timeline-level-tab", ...) and registers its own key handler there, so focusing an ancestor
+        // would put the event target somewhere that handler's propagation path never reaches. A Tab
+        // also holds no text, so UIFocusUtils.IsEditingText stays false and every other polled
+        // shortcut keeps firing - which the inspector's first focusable descendant, a text field,
+        // would not have kept true.
+        //
+        // DEFERRED to a later tick rather than done in the toggle: an animated open leaves Percent at
+        // zero for that frame, so the panel is still display:none, and Focus() on an undisplayed
+        // element does nothing and reports nothing either.
+        private void ApplyPendingFocus()
+        {
+            if (_pendingFocusPanel == null) return;
+
+            // Closed again before the animation got anywhere - the author changed their mind, and
+            // focusing what they just dismissed is worse than not focusing at all.
+            if (!_pendingFocusPanel.IsOpen)
+            {
+                ClearPendingFocus();
+                return;
+            }
+
+            // resolvedStyle rather than IsOpen: `display` is written FROM IsOpen but only resolves at
+            // the next layout, and this is the one question Focus() answers silently.
+            var element = _pendingFocusPanel.Element;
+            if (element == null || element.resolvedStyle.display == DisplayStyle.None) return;
+
+            var tab = _pendingFocusTabView?.activeTab;
+            ClearPendingFocus();
+            if (tab == null) return;
+
+            // Made focusable here rather than in the UXML: which element a view listens on is decided
+            // by EditorScope's registration, and a `focusable` attribute in the markup would be a
+            // second place the same fact is written and could drift from it.
+            tab.focusable = true;
+            tab.Focus();
+        }
+
+        private void ClearPendingFocus()
+        {
+            _pendingFocusPanel = null;
+            _pendingFocusTabView = null;
+        }
 
         /// <summary> A panel's drag range, as the settings asset authors it. </summary>
         private PanelRange RangeOf(Panel panel) => panel.Edge switch

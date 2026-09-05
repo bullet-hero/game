@@ -91,7 +91,29 @@ namespace BH.Services.Shared.Tests
             Assert.IsEmpty(conflicts, Describe(conflicts));
         }
 
-        // Two held modifiers on the same key is the design, not a collision: holding Ctrl is not an
+        // The four arrows are one family and the modifier is the whole reason they can exist at
+        // all: nav.* ships on the bare arrows, so a bare one here would fire a panel toggle every
+        // time a selection was walked down the hierarchy. Pinned per key rather than as a loop, so
+        // moving one of them is a deliberate edit here as well.
+        [TestCase(ShortcutId.EditorToggleLeftPanel, Key.LeftArrow)]
+        [TestCase(ShortcutId.EditorToggleRightPanel, Key.RightArrow)]
+        [TestCase(ShortcutId.EditorToggleBottomPanel, Key.DownArrow)]
+        [TestCase(ShortcutId.EditorToggleViewportTools, Key.UpArrow)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Catalog_PanelTogglesAreCtrlArrows(string id, Key expected)
+        {
+            var entry = Entry(id);
+            Assert.AreEqual(ShortcutKind.Press, entry.Kind, id);
+            Assert.AreEqual(ShortcutContext.Editor, entry.Contexts, id);
+
+            CollectionAssert.AreEqual(
+                new[] { new ShortcutBinding(expected, ShortcutModifiers.Ctrl) },
+                ShortcutResolver.Resolve(new KeybindingsSettings())[id]);
+        }
+
+        // Two held modifiers on the same key is the design, not a collision:        // Two held modifiers on the same key is the design, not a collision: holding Ctrl is not an
         // event anyone claims, so multi-select and the timeline's pan modifier both ship on it.
         [Test]
         [Author(Metadata.Author.Vertoker)]

@@ -59,7 +59,7 @@ namespace BH.Services.GameEditor.Utils
     // main-panel's third child is the fixed-height timeline strip (timeline-panel), sitting between
     // top-panel and bottom-panel. It is authored, never sized here: being a main-panel child is what
     // makes it span under the left panel and be squeezed only by the right one, exactly like the
-    // bottom panel. Its 60px come off the top before either ratio resolves, so both vertical shares
+    // bottom panel. Its height comes off the top before either ratio resolves, so both vertical shares
     // are really fractions of the screen minus the strip - a difference too small to author against.
 
     /// <summary>

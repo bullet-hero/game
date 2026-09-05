@@ -49,7 +49,7 @@
                             <ui:VisualElement name="bottom-input-panel" style="position: absolute; bottom: 0; align-self: center; flex-direction: column-reverse; left: 0; right: 0; top: auto;">
                                 <ui:VisualElement name="console-panel" style="flex-grow: 1; width: 100%; flex-direction: column;"/>
                             </ui:VisualElement>
-                            <ui:VisualElement style="flex-grow: 1; position: absolute; left: 0;">
+                            <ui:VisualElement name="viewport-tools-left" style="flex-grow: 1; position: absolute; left: 0;">
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
                                         <ui:Button name="level-settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
@@ -135,8 +135,17 @@
                                     <ui:Button text="No Selection" name="multi-select-status" class="btn1 runtime-text editor-tool-row" style="font-size: 24px;"/>
                                 </ui:VisualElement>
                             </ui:VisualElement>
-                            <ui:VisualElement style="flex-grow: 1; position: absolute; top: 0; right: 0;">
+                            <ui:VisualElement name="viewport-tools-right" style="flex-grow: 1; position: absolute; top: 0; right: 0;">
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
+                                    <ui:VisualElement name="viewport-tools-toggle-row" style="flex-grow: 1; flex-direction: row-reverse;">
+                                        <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                            <ui:Button name="viewport-tools-toggle" tooltip="Hide every viewport tool button" class="btn-icon1 editor-tool">
+                                                <Bindings>
+                                                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28931581606354944)"/>
+                                                </Bindings>
+                                            </ui:Button>
+                                        </ui:VisualElement>
+                                    </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="editor-settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
                                             <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
@@ -144,6 +153,23 @@
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
                                         <ui:Button name="settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);"/>
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
+                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                        <ui:Button name="open-generators" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Threads.psd?fileID=2800000&amp;guid=c29a0981aa119f04685581e66bc1cfb9&amp;type=3#Threads&quot;);"/>
+                                        <ui:Button name="console-open" tooltip="Console" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Debug.psd?fileID=2800000&amp;guid=36037306ded1f204b8343fac0b702adf&amp;type=3#Debug&quot;);">
+                                            <Bindings>
+                                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963457)"/>
+                                            </Bindings>
+                                        </ui:Button>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
+                                        <ui:Button name="open-beat" tooltip="Beat grid - tap a tempo and place the grid on the music" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music&quot;);">
+                                            <Bindings>
+                                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28688535346208768)"/>
+                                            </Bindings>
+                                        </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
@@ -162,25 +188,6 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="open-generators" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Threads.psd?fileID=2800000&amp;guid=c29a0981aa119f04685581e66bc1cfb9&amp;type=3#Threads&quot;);"/>
-                                        <ui:Button name="console-open" tooltip="Console" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Debug.psd?fileID=2800000&amp;guid=36037306ded1f204b8343fac0b702adf&amp;type=3#Debug&quot;);">
-                                            <Bindings>
-                                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963457)"/>
-                                            </Bindings>
-                                        </ui:Button>
-                                    </ui:VisualElement>
-                                </ui:VisualElement>
-                                <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
-                                    <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="open-beat" tooltip="Beat grid - tap a tempo and place the grid on the music" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music&quot;);">
-                                            <Bindings>
-                                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28688535346208768)"/>
-                                            </Bindings>
-                                        </ui:Button>
-                                    </ui:VisualElement>
-                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -190,7 +197,7 @@
                     <ui:Button text="" name="right-panel-handle" class="btn1 editor-tool panel-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); position: absolute; right: 0; top: 50%; translate: 0 -50%;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="timeline-panel" style="flex-direction: row-reverse; height: 60px; flex-shrink: 0; background-color: rgb(26, 26, 26);">
+            <ui:VisualElement name="timeline-panel" style="flex-direction: row-reverse; height: 77px; flex-shrink: 0; background-color: rgb(26, 26, 26);">
                 <ui:Button text="" name="bottom-panel-handle" class="btn1 editor-tool panel-handle" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); align-self: center;"/>
                 <ui:Button text="" name="toggle-play" class="btn-check1 editor-tool" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); align-self: center; background-size: 70% auto;"/>
                 <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
@@ -201,11 +208,7 @@
                     <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
                     <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
                 </ui:VisualElement>
-                <!-- The global time scroller. It carries a vertical margin like every other block in
-                     this 60px strip, and `min-height: 0` with it: `.slider-progressbar1` floors
-                     itself at the slider rung, which IS 60, so the margin alone would be overruled
-                     and the bar would go on touching both edges of the strip. -->
-                <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-top: 8px; margin-right: 12px; margin-bottom: 8px; margin-left: 12px; min-height: 0;"/>
+                <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-right: 12px; margin-left: 12px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="bottom-panel" class="bg1" style="flex-grow: 50; flex-shrink: 1; flex-basis: 0; min-height: 0;">
                 <ui:TabView name="bottom-panel-tabview" tabindex="1" class="tabview1" style="flex-grow: 1; font-size: 30px;">
@@ -214,7 +217,7 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546373)"/>
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
-                            <BH.Services.Shared.Elements.HintWindowButton class="editor-tool--auto" style="margin: 1px;" key="hint_editor_timeline-level"/>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-level" class="editor-tool--auto" style="margin: 1px;"/>
                             <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546374)"/>
@@ -248,7 +251,7 @@
                             </ui:Button>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
-                            <ui:VisualElement class="timeline-ruler-row" name="" style="flex-direction: row;">
+                            <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
                                 <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934979)"/>
@@ -274,7 +277,7 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263484129280)"/>
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
-                            <BH.Services.Shared.Elements.HintWindowButton class="editor-tool--auto" style="margin: 1px;" key="hint_editor_timeline-local"/>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-local" class="editor-tool--auto" style="margin: 1px;"/>
                             <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263484129281)"/>
@@ -288,7 +291,7 @@
                             <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="local-timeline-content" style="flex-grow: 1; min-height: 0;">
-                            <ui:VisualElement class="timeline-ruler-row" name="" style="flex-direction: row;">
+                            <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
                                 <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263488323584)"/>
@@ -319,7 +322,7 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263492517889)"/>
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
-                            <BH.Services.Shared.Elements.HintWindowButton class="editor-tool--auto" style="margin: 1px;" key="hint_editor_timeline-audio"/>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-audio" class="editor-tool--auto" style="margin: 1px;"/>
                             <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263492517890)"/>
@@ -353,7 +356,7 @@
                             </ui:Button>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
-                            <ui:VisualElement class="timeline-ruler-row" name="" style="flex-direction: row;">
+                            <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
                                 <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263500906497)"/>
@@ -379,7 +382,7 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100800)"/>
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
-                            <BH.Services.Shared.Elements.HintWindowButton class="editor-tool--auto" style="margin: 1px;" key="hint_editor_timeline-events"/>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-events" class="editor-tool--auto" style="margin: 1px;"/>
                             <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100801)"/>
@@ -408,7 +411,7 @@
                             <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
-                            <ui:VisualElement class="timeline-ruler-row" name="" style="flex-direction: row;">
+                            <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
                                 <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263513489409)"/>
@@ -434,7 +437,7 @@
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683712)"/>
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
-                            <BH.Services.Shared.Elements.HintWindowButton class="editor-tool--auto" style="margin: 1px;" key="hint_editor_timeline-prefab"/>
+                            <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-prefab" class="editor-tool--auto" style="margin: 1px;"/>
                             <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683713)"/>
@@ -471,7 +474,7 @@
                             </ui:Button>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
-                            <ui:VisualElement class="timeline-ruler-row" name="" style="flex-direction: row;">
+                            <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
                                 <ui:VisualElement name="timeline-time" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
                                     <ui:Label text="" name="timeline-time-label" class="text1" style="flex-grow: 1; -unity-text-align: middle-center; font-size: 26px;"/>
                                 </ui:VisualElement>
@@ -1679,12 +1682,6 @@
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263966474242)"/>
                     </Bindings>
-                    <!-- A READOUT AND A DOOR, not an editor. Every field a beat segment has moved into
-                         the Beat window, where the tapper and the strip that give them meaning are;
-                         what stays is what a click on the Events lane's beat clip has to produce, or
-                         that click reads as having only highlighted something. The brief line carries
-                         the overlap warning too, which is the one graph finding reachable from here
-                         without opening the Rules tab. -->
                     <ui:ScrollView class="scrollview1" style="flex-grow: 1; height: 100%;">
                         <ui:VisualElement name="inspector-beat-core" style="flex-grow: 1;">
                             <ui:Label text="start=120 - 128 BPM - 4/bar" name="brief-info" class="text1 inspector-fields runtime-text" style="-unity-text-align: middle-left;"/>
@@ -1714,12 +1711,6 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="generators-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <!-- FULL SCREEN, like Level Settings and Editor Settings, rather than the inset card every
-             other editor modal is. A generator form is a working surface, not a question: it holds a
-             list to pick from, a form of a dozen fields and the context block all at once, and the
-             card shape gave the parameters a third of the height while the level behind it, which
-             nothing here previews, took the rest. The safe area margin is what keeps it off the
-             physical edge, so the rounded corners still read. -->
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0;">
             <ui:VisualElement name="top" style="height: 70px; flex-shrink: 0; flex-direction: row;">
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_generators"/>
@@ -1737,11 +1728,6 @@
                         <BH.Services.Shared.Elements.HintWindowButton name="generators-title-hint" class="hint-btn--field runtime-key"/>
                     </ui:VisualElement>
                     <ui:ScrollView name="generators-parameters" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-height: 0;"/>
-                    <!-- COLLAPSIBLE, and it is the one block on this screen worth collapsing: these
-                         seven controls belong to no generator (see GeneratorsView's header), an
-                         author sets them once per run, and open they eat the height the generator's
-                         own form needs. The Foldout's own value is the whole memory, since the
-                         markup is built once with the screen and survives Open/Hide with no field. -->
                     <ui:Foldout text="Base Parameters" name="generators-context-foldout" value="true" class="foldout1" style="flex-shrink: 0;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28668876219736065)"/>
@@ -1835,17 +1821,6 @@
             <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
-    <!-- FULL SCREEN, for the same reason generators-view above is: a working surface, not a
-         question. The whole authoring loop lives in here - hear the track, tap the tempo, see the
-         segment land on the strip, correct its numbers - so it needs a strip, a transport, a list
-         and a form at once, and a card would give the strip a third of the height.
-
-         It is ALSO what lifts the constraint the old left-panel tapper was built around ("tapping
-         means watching the playhead while nothing is selected, so it cannot be a modal that has to
-         be dismissed before the result can be looked at"). Nothing has to be dismissed: the
-         playhead, the waveform, the grid and the segments are all inside the window, and the level
-         goes on playing behind it - the picture is covered, the sound is not, and rhythm work needs
-         the second one. -->
     <ui:VisualElement name="beat-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0;">
             <ui:VisualElement name="top" style="height: 70px; flex-shrink: 0; flex-direction: row;">
@@ -1856,23 +1831,11 @@
                     </Bindings>
                 </ui:Label>
             </ui:VisualElement>
-            <!-- 64px, not the transport strip's own 60: this band carries `.container1`'s 2px
-                 border and UI Toolkit sizes to the BORDER box, so 60 leaves 56 of content under a
-                 58px button rung. The real transport has no border and fits 58+1+1 exactly.
-
-                 The transport is the window's own, not a view onto the editor's: the level keeps
-                 playing behind the window, so without these the author could start a pass but never
-                 stop or rewind it without closing what they came here to use. Same services, same
-                 PlayData - only the element names differ, since BaseTimelineView below claims the
-                 "timeline-*" ones inside its own subtree. -->
             <ui:VisualElement name="beat-transport" class="container1" style="height: 64px; flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
                 <ui:Button text="" name="beat-toggle-play" class="btn-check1 editor-tool" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); align-self: center; background-size: 70% auto;"/>
                 <ui:Label text="00:00.00" name="beat-time-label" class="text1 runtime-text" style="width: 180px; flex-shrink: 0; -unity-text-align: middle-center; font-size: 34px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 34px;"/>
                 <ui:Slider value="0" high-value="1" name="beat-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
             </ui:VisualElement>
-            <!-- BeatTimelineView's root. Every "timeline-*" name below is resolved by
-                 BaseTimelineView through Root.Q, i.e. inside THIS subtree, which is why the five
-                 timelines in the bottom panel can carry the same names without colliding. -->
             <ui:VisualElement name="beat-strip" style="flex-shrink: 0; margin-top: 8px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
                 <ui:VisualElement name="timeline-buttons" style="flex-direction: row-reverse; align-items: center; flex-shrink: 0;">
                     <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
@@ -1895,16 +1858,10 @@
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263509295104)"/>
                         </Bindings>
                     </ui:Button>
-                    <!-- No "timeline-beat-snap" here, unlike the four timelines in the bottom
-                         panel: this strip's whole subject IS the beat grid, so snapping a
-                         segment to it would be snapping it to itself. The ordinary magnet
-                         stays - a segment edge catching a marker or the level's end is a real
-                         answer. The toggle itself is session state either way; only the button
-                         is absent, exactly as it is on the Prefab tab. -->
                     <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
-                    <ui:VisualElement class="timeline-ruler-row" name="" style="flex-direction: row;">
+                    <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
                         <ui:VisualElement name="timeline-time" tooltip="Current frame - click to centre on the playhead, hold to follow it" class="bg3" style="width: 125px; height: 100%; flex-direction: row; justify-content: space-around;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263513489409)"/>
@@ -1951,21 +1908,12 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:ScrollView name="beat-editor-scroll" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0;">
-                    <!-- ONE tapper, with BOTH of its destinations side by side. There used to be two,
-                         in two panels, over one shared BeatTapService history: the left one turned
-                         the taps into a new segment, the right one re-phased the selected segment
-                         with them. That the same taps fed both was invisible - the two buttons were
-                         never on screen together. Here they are, and "Apply to selected" simply
-                         disables itself when nothing is selected. -->
                     <ui:Button text="TAP  (T)" name="beat-tap" tooltip="Tap along with the track (hotkey: T) - every tap is recorded at the playhead" class="btn1" style="min-height: 80px; font-size: 34px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963461)"/>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963462)"/>
                         </Bindings>
                     </ui:Button>
-                    <!-- What the taps ALREADY imply, before anything is committed. BeatTapMath.TryFit
-                         has always returned the bpm, the phase and the mean error; nothing showed
-                         them, so the only way to find out what a take was worth was to commit it. -->
                     <ui:Label text="No taps yet" name="beat-tap-preview" class="text1 runtime-text" style="-unity-text-align: middle-center; font-size: 22px;"/>
                     <ui:VisualElement class="container1 beat-row" style="flex-shrink: 0;">
                         <ui:Button text="Create from taps" name="beat-tap-commit" tooltip="Turn the taps into one beat segment: their tempo and phase, spanning from the first tap to the last" class="btn1" style="flex-grow: 1; font-size: 22px;">

@@ -45,6 +45,10 @@ namespace BH.Services.GameEditor.Models.Search
         public const string OpenConsole = "cmd_editor_open-console";
 
         public const string ToggleMinimizePanels = "cmd_editor_toggle-minimize-panels";
+        public const string ToggleViewportTools = "cmd_editor_toggle-viewport-tools";
+        public const string ToggleLeftPanel = "cmd_editor_toggle-left-panel";
+        public const string ToggleRightPanel = "cmd_editor_toggle-right-panel";
+        public const string ToggleBottomPanel = "cmd_editor_toggle-bottom-panel";
         public const string ToggleMute = "cmd_editor_toggle-mute";
         public const string TogglePostProcessing = "cmd_editor_toggle-postprocessing";
         public const string TogglePlayerActive = "cmd_editor_toggle-player";
