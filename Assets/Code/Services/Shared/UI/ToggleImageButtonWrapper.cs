@@ -14,11 +14,11 @@ namespace BH.Services.Shared.UI
         public readonly ReactiveProperty<bool> Value = new();
         private IDisposable _disposable;
 
-        public ToggleImageButtonWrapper(Button button, Texture2D enable, Texture2D disable)
+        public ToggleImageButtonWrapper(Button button, VectorImage enable, VectorImage disable)
         {
             _button = button;
-            _enable = new StyleBackground(enable);
-            _disable = new StyleBackground(disable);
+            _enable = new StyleBackground(Background.FromVectorImage(enable));
+            _disable = new StyleBackground(Background.FromVectorImage(disable));
         }
 
         public IDisposable Register()

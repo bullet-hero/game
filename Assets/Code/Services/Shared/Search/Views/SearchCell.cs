@@ -232,10 +232,12 @@ namespace BH.Services.Shared.Search.Views
         public void SetCurrent(bool current) => EnableInClassList(CurrentUssClassName, current);
 
         /// <summary> Shows the per-row button with an icon, and what pressing it does. </summary>
-        public void SetButton(Texture2D icon, System.Action pressed)
+        public void SetButton(VectorImage icon, System.Action pressed)
         {
             _buttonPressed = pressed;
-            Button.style.backgroundImage = icon;
+            Button.style.backgroundImage = icon == null
+                ? new StyleBackground(StyleKeyword.None)
+                : new StyleBackground(Background.FromVectorImage(icon));
             Button.style.display = pressed != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 

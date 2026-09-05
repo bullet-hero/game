@@ -40,6 +40,11 @@ namespace BH.Services.Shared.ViewsUnmanaged
         private readonly List<Button> _buttons = new();
         private readonly List<VisualElement> _separators = new();
 
+        // What icon class each pooled button is currently wearing. A pooled button outlives the row
+        // that set it, exactly as with `btn-dangerous1` below - and an icon left behind is worse
+        // than a colour left behind, since it would name a different action than the label does.
+        private readonly List<string> _buttonIcons = new();
+
         private readonly CompositeDisposable _disposables = new(1);
         private readonly CompositeDisposable _itemDisposables = new(8);
 
@@ -73,12 +78,19 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _menu.RegisterCallback<GeometryChangedEvent>(OnMenuGeometryChanged);
         }
 
+        // CLEARED, NEVER DISPOSED, and the difference is only visible after a mistake elsewhere:
+        // Clear() disposes everything the composite holds exactly as Dispose() does, but leaves the
+        // composite usable - while adding to a DISPOSED one disposes the new subscription on the
+        // spot, silently. That is what an accidental second owner already cost once: a ViewParent
+        // adopting this app-wide view disposed it on its own teardown, and every later opening then
+        // wired a backdrop and item clicks that were dead on arrival, leaving a menu no press could
+        // close. Re-initializing has to be able to work, whether or not anything should be doing it.
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _menu.UnregisterCallback<GeometryChangedEvent>(OnMenuGeometryChanged);
-            _itemDisposables.Dispose();
-            _disposables.Dispose();
+            _itemDisposables.Clear();
+            _disposables.Clear();
         }
 
         protected override void HideImpl()
@@ -168,6 +180,8 @@ namespace BH.Services.Shared.ViewsUnmanaged
                 element.EnableInClassList("btn1", !item.Destructive);
                 element.EnableInClassList("btn-dangerous1", item.Destructive);
 
+                ApplyIcon(element, buttonIndex - 1, item.IconClass);
+
                 element.SetEnabled(item.Enabled);
                 element.style.display = DisplayStyle.Flex;
                 element.BringToFront();
@@ -190,9 +204,28 @@ namespace BH.Services.Shared.ViewsUnmanaged
             // No ground class here - Rebuild writes `btn1`/`btn-dangerous1` per opening, since a
             // pooled button outlives the row that set its colour.
             var button = new Button();
+            button.AddToClassList("context-menu-item");
             _menu.Add(button);
             _buttons.Add(button);
+            _buttonIcons.Add(null);
             return button;
+        }
+
+        // THE PICTURE IS A BACKGROUND, not `Button.iconImage`, and that is forced rather than
+        // preferred: `iconImage` is a C# property holding an asset, and a menu row is described by
+        // a value type built in assemblies that hold no assets at all. A background is reachable
+        // from a stylesheet, which is where the icon set already lives.
+        //
+        // The row keeps its `--icon` class only while it HAS one, so a row without a picture is not
+        // indented past a gutter that is empty for it.
+        private void ApplyIcon(VisualElement element, int index, string iconClass)
+        {
+            var current = index < _buttonIcons.Count ? _buttonIcons[index] : null;
+            if (!string.IsNullOrEmpty(current)) element.RemoveFromClassList(current);
+            if (!string.IsNullOrEmpty(iconClass)) element.AddToClassList(iconClass);
+
+            element.EnableInClassList("context-menu-item--icon", !string.IsNullOrEmpty(iconClass));
+            if (index < _buttonIcons.Count) _buttonIcons[index] = iconClass;
         }
 
         // Same two-element shape every horizontal rule in this project's UXML uses: a spacer holding a

@@ -21,9 +21,9 @@ MonoBehaviour:
   - {r: 1, g: 0, b: 0, a: 1}
   - {r: 0.5882353, g: 0.47058824, b: 1, a: 1}
   _textures:
-  - {fileID: 2800000, guid: 36037306ded1f204b8343fac0b702adf, type: 3}
-  - {fileID: 2800000, guid: 8e9b602ea8165d14f9003177a44461ba, type: 3}
-  - {fileID: 2800000, guid: 5cbdce3b30b2a684397bbd643d3ae469, type: 3}
-  - {fileID: 2800000, guid: 643dd20edab18cf438272a94380d103e, type: 3}
-  - {fileID: 2800000, guid: 643dd20edab18cf438272a94380d103e, type: 3}
-  - {fileID: 2800000, guid: f3972f63b86052b479f66ee3996c2a1f, type: 3}
+  - {fileID: 7388822144124034973, guid: e6d5fbbe50cc2c34a825081275b5dd2a, type: 3}
+  - {fileID: 7388822144124034973, guid: 7ea24c7c2af547d4582f249a0d355160, type: 3}
+  - {fileID: 7388822144124034973, guid: 65f9fff6108223043bfec6d0608dec08, type: 3}
+  - {fileID: 7388822144124034973, guid: 134bcfa869f4d4645b017256ac27e564, type: 3}
+  - {fileID: 7388822144124034973, guid: 134bcfa869f4d4645b017256ac27e564, type: 3}
+  - {fileID: 7388822144124034973, guid: dce90c9199debf64e88eb59c066767f3, type: 3}

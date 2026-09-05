@@ -313,6 +313,13 @@ namespace BH.GamePlayer.Utils
             // exactly the bits that left the mask, which restores the graph's default rather than
             // leaving the last value bound.
             //
+            // That white map is a real asset - Assets/Art/VisualEffects/Bit.psd, a 1x1 opaque
+            // white texture both graphs point at and nothing in code names. Deleting or moving
+            // it without its .meta breaks every untextured effect at once and reports NOTHING:
+            // a dangling reference in a .vfx reads back as null, and a null texture slot is not
+            // an error. It sat under Assets/Art/Sprites/UI/ once and went down with that folder
+            // in a UI icon rework. GamePlayer.Tests' EffectGraphDefaultTextureTests catches it.
+            //
             // Null is NOT the default here and is not silence either - it is the authored "draw no
             // particles at all", so it leaves the mask set and SetEffect pushes a null mesh. Reading
             // it as "unset" is what used to make the picker's None indistinguishable from the quad.

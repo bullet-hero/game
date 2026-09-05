@@ -40,12 +40,12 @@ namespace BH.Services.Shared.Levels
             if (output == null) return;
 
             output.Clear();
-            output.Add(ContextMenuItem.Of(Label(text, OpenKey), open));
+            output.Add(ContextMenuItem.Of(Label(text, OpenKey), open, iconClass: "ctx-icon--open"));
 
             // Destructive whether or not it is enabled: the colour says what the row WOULD do, and a
             // greyed row that is also the red one reads as "this is the delete, and you cannot".
             output.Add(ContextMenuItem.Of(Label(text, DeleteKey), canDelete ? delete : null,
-                canDelete, destructive: true));
+                canDelete, destructive: true, iconClass: "ctx-icon--delete"));
         }
 
         // The key itself when nothing resolves, which is ILocalizedText.Get's own contract - a miss

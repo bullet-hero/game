@@ -35,8 +35,21 @@ namespace BH.Services.Shared.UI
         /// <summary>Whether this row destroys something and must be drawn as the red one.</summary>
         public readonly bool Destructive;
 
+        // A USS CLASS, NOT A PICTURE, for the same reason Destructive is a role rather than a colour
+        // - and for one more that is specific to this type. A menu row is built by whoever owns the
+        // surface it opens on, in four different assemblies, and none of them holds an icon asset:
+        // they know the ACTION. So a row names the class that draws its verb, Style.uss decides what
+        // that looks like, and adding a picture to a menu never becomes a reason to thread an asset
+        // reference into a view that had no use for one.
+        //
+        // Null is ordinary: most rows have no icon, and a row with none simply keeps the label
+        // alignment of the rows around it - see `.context-menu-item` in Style.uss.
+
+        /// <summary>The USS class that draws this row's picture, or null for a plain row.</summary>
+        public readonly string IconClass;
+
         private ContextMenuItem(string label, Action action, bool enabled, bool isSeparator,
-            string shortcut, bool destructive)
+            string shortcut, bool destructive, string iconClass)
         {
             Label = label;
             Action = action;
@@ -44,13 +57,15 @@ namespace BH.Services.Shared.UI
             IsSeparator = isSeparator;
             Shortcut = shortcut;
             Destructive = destructive;
+            IconClass = iconClass;
         }
 
         public static ContextMenuItem Of(string label, Action action, bool enabled = true,
-            string shortcut = null, bool destructive = false)
-            => new(label, action, enabled, isSeparator: false, shortcut, destructive);
+            string shortcut = null, bool destructive = false, string iconClass = null)
+            => new(label, action, enabled, isSeparator: false, shortcut, destructive, iconClass);
 
         public static ContextMenuItem Separator()
-            => new(null, null, enabled: false, isSeparator: true, shortcut: null, destructive: false);
+            => new(null, null, enabled: false, isSeparator: true, shortcut: null,
+                destructive: false, iconClass: null);
     }
 }

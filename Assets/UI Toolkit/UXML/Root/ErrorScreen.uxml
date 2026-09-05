@@ -9,17 +9,17 @@
         </ui:ScrollView>
         <ui:Label text="" name="status" class="text2"/>
         <ui:VisualElement class="error-buttons">
-            <ui:Button text="Copy" name="copy" icon-image="project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy" class="btn1 error-btn">
+            <ui:Button text="Copy" name="copy" icon-image="project://database/Assets/Art/Sprites/Vector/Content%20Copy.svg?fileID=7388822144124034973&amp;guid=f62af9761cd74504da1c20bd92d25b95&amp;type=3#Content%20Copy" class="btn1 error-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264658534401)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Save Report" name="save" icon-image="project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save" class="btn1 error-btn">
+            <ui:Button text="Save Report" name="save" icon-image="project://database/Assets/Art/Sprites/Vector/Save.svg?fileID=7388822144124034973&amp;guid=516e4069e2fb7354c8fbffc403366dc6&amp;type=3#Save" class="btn1 error-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264658534402)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Open Reports Folder" name="open-reports-folder" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder%20Open.psd?fileID=2800000&amp;guid=5a4a688902c80d14e9e4779fd0127900&amp;type=3#Folder Open" class="btn1 error-btn">
+            <ui:Button text="Open Reports Folder" name="open-reports-folder" icon-image="project://database/Assets/Art/Sprites/Vector/Folder%20Open.svg?fileID=7388822144124034973&amp;guid=1fd2d603b689cf949b799bb9821d0bf9&amp;type=3#Folder%20Open" class="btn1 error-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264662728704)"/>
                 </Bindings>

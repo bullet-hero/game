@@ -171,7 +171,7 @@
 
 /* The reorder pair carried "^" and "v" as text. Same reasoning as FieldInputStyle.uss' glyph
    block: a caret typed into a label is drawn by the text shaper, and it sat in a row whose other
-   control is a checkbox. Up.psd/Down.psd are the arrows the editor's own tool row already uses. */
+   control is a checkbox. Up.svg/Down.svg are the arrows the editor's own tool row already uses. */
 
 .controls-priority-move {
     -unity-background-scale-mode: scale-to-fit;
@@ -180,11 +180,11 @@
 }
 
 .controls-priority-move--up {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&guid=d8079c22f35f7204a97af219dc95610e&type=3#Up");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
 }
 
 .controls-priority-move--down {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Down.psd?fileID=2800000&guid=445457406fcb87a4a96fd31c94d46d89&type=3#Down");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
 }
 
 /* The row's own picture is smaller than the panel heading's: a list row is scanned, not read. */

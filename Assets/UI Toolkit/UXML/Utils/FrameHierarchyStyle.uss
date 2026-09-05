@@ -11,8 +11,15 @@
 
    The row HEIGHT is not here: a TreeView takes it as an attribute (`fixed-item-height` in
    EditorScreen.uxml), which no stylesheet can supply. The two have to be kept in step by hand. */
+/* `--size-hierarchy-indent` is one level of nesting and is deliberately HALF a glyph, not a whole
+   one. It can be smaller than the arrow only because a leaf keeps its arrow's SLOT (see the expand
+   arrow's own note below): every icon at one depth then shares a column, so nesting is read off
+   that column rather than off the arrow's width, and 40px a level ran a third-level row off a
+   docked panel. It is here for the reader - the value C# actually applies is
+   FrameHierarchyView.IndentWidth, which no stylesheet can hand it. Keep the two in step. */
 #frame-hierarchy-tree {
     --size-hierarchy-glyph: 40px;
+    --size-hierarchy-indent: 20px;
 }
 
 #frame-hierarchy-tree .unity-tree-view__item-content,
@@ -68,8 +75,9 @@
     border-radius: var(--radius-small);
 }
 
-/* The expand arrow. A LEAF's arrow is collapsed outright rather than merely made invisible -
-   see FrameHierarchyView.UpdateExpandToggle for why, and for what it costs. */
+/* The expand arrow. A LEAF keeps this slot and only loses the arrow inside it (Unity's own
+   `visibility: hidden`, which FrameHierarchyView.UpdateNesting restates rather than collapsing) -
+   that reserved space is what puts every icon at one depth in one column. */
 #frame-hierarchy-tree .unity-tree-view__item-toggle {
     width: var(--size-hierarchy-glyph);
     height: var(--size-hierarchy-glyph);
@@ -85,16 +93,26 @@
     -unity-background-image-tint-color: var(--color-foreground1);
 }
 
-/* NESTING IS INDENTED FROM C#, AND UNITY'S OWN INDENT IS SWITCHED OFF HERE, because a rule for it
-   cannot win: the TreeView sizes these elements INLINE from its `--unity-tree-view-indent` custom
-   property, and an inline style outranks any selector. A `width: 20px` rule sat here doing exactly
-   nothing while a child row lined up flush with its parent and the tree read as a flat list.
+/* NESTING IS INDENTED FROM C#, AND UNITY'S OWN INDENT IS SWITCHED OFF HERE. It has to be switched
+   off by `display`, never by `width`: the TreeView sizes the indent INLINE from its
+   `--unity-tree-view-indent` custom property, and an inline style outranks any selector. A
+   `width: 20px` rule sat here doing exactly nothing while a child row lined up flush with its
+   parent and the tree read as a flat list.
+
+   BOTH CLASSES ARE LISTED, and that is the whole reason this was broken a second time: Unity 6
+   dropped the indents CONTAINER (`BaseTreeView.itemIndentsContainerUssClassName` is `[Obsolete]`,
+   verified by reflection against the running Editor) for a single `__item-indent` element, so the
+   rule below matched nothing at all and Unity's own indent quietly ADDED ITSELF to ours - every
+   level cost `--size-hierarchy-indent` plus whatever the theme's indent is. USS matches a class
+   name exactly, so the singular selector does not cover the plural one; keeping both is what makes
+   this correct on either shape.
 
    What replaces it is FrameHierarchyView.UpdateNesting, which writes `padding-left` on the row
-   itself - one arrow's width per level of depth. Its own header carries why the step is the
-   arrow's width and not something smaller. Keep the two in step: the C# constant is that file's
-   IndentWidth, and it has to equal --size-hierarchy-glyph above, which no stylesheet can hand to
-   C# (the same by-hand pairing the row height already has with `fixed-item-height`). */
+   itself - `--size-hierarchy-indent` per level of depth. Its own header carries why that step may
+   be narrower than the arrow. Keep the two in step: the C# constant is that file's IndentWidth,
+   and it has to equal --size-hierarchy-indent above, which no stylesheet can hand to C# (the same
+   by-hand pairing the row height already has with `fixed-item-height`). */
+#frame-hierarchy-tree .unity-tree-view__item-indent,
 #frame-hierarchy-tree .unity-tree-view__item-indents {
     display: none;
 }

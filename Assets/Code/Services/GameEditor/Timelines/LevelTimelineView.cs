@@ -529,18 +529,19 @@ namespace BH.Services.GameEditor.Timelines
         // input-panel's own buttons are intentionally left in place, not removed.
         protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
-            items.Add(ContextMenuItem.Of("Add Rect", OnAddRectFromContext));
-            items.Add(ContextMenuItem.Of("Add Texture", OnAddShapeFromContext));
-            items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext));
-            items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext));
-            items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext));
+            items.Add(ContextMenuItem.Of("Add Rect", OnAddRectFromContext, iconClass: "ctx-icon--rect"));
+            items.Add(ContextMenuItem.Of("Add Texture", OnAddShapeFromContext, iconClass: "ctx-icon--shape"));
+            items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext, iconClass: "ctx-icon--effect"));
+            items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext, iconClass: "ctx-icon--text"));
+            items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext, iconClass: "ctx-icon--prefab"));
 
             // The same one selection control the toolbar and the viewport's menu carry, shown only
             // when it would do something - see EditorView.OpenViewportContextMenu.
             if (_selectionSummary.HasSelection)
             {
                 items.Add(ContextMenuItem.Separator());
-                items.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.SelectionSummary));
+                items.Add(EditorContextMenuItems.OfCommand(_commands,
+                    EditorCommandIds.SelectionSummary, "ctx-icon--info"));
             }
         }
 

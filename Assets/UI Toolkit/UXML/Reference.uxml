@@ -2,19 +2,19 @@
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <ui:VisualElement name="bg1" class="bg1" style="flex-direction: row;">
         <ui:Button text="Back" name="back" class="btn-text1"/>
-        <ui:Image name="img1" class="img1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Question.psd?fileID=2800000&amp;guid=7ff9dd044c347334d8a15be890e5f62b&amp;type=3#Question&quot;);"/>
+        <ui:Image name="img1" class="img1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Question.svg?fileID=7388822144124034973&amp;guid=91be9bfe7e1a5c8409197d2be02244e7&amp;type=3#Question&quot;);"/>
         <ui:Label text="Bullet Hero" name="text2" class="text2" style="-unity-text-align: middle-center; -unity-font-style: bold;"/>
         <ui:Button text="File" name="btn-text1" class="btn-text1"/>
         <ui:Button text="Edit" name="btn-text1" class="btn-text1"/>
-        <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+        <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
         <ui:VisualElement name="border1" class="border1">
             <ui:VisualElement name="border-line1" class="border-line1"/>
         </ui:VisualElement>
-        <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+        <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
         <ui:ToggleButtonGroup label="" name="btngroup1" value="011" is-multiple-selection="true" enabled="false" class="bg-core-outline btngroup-core-outline btngroup-outline1 btngroup1">
-            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);"/>
-            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;);"/>
-            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Lock.png?fileID=2800000&amp;guid=96c6cd55e3bae614981b2363e70a8546&amp;type=3#Lock&quot;);"/>
+            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Find.svg?fileID=7388822144124034973&amp;guid=358312b4fea4be24593ad621308a380f&amp;type=3#Find&quot;);"/>
+            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;);"/>
+            <ui:Button text="" name="btngroup-core-outline-element" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Lock.svg?fileID=7388822144124034973&amp;guid=4a350b0b8bd4db043bf4a84c44c25377&amp;type=3#Lock&quot;);"/>
         </ui:ToggleButtonGroup>
         <ui:DropdownField label="" choices="12312322,321,Cool,Cool2,Cool3,Cool4,5Cool,Cool5,Cool7,Cool9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40" index="0" name="dropdown1" class="dropdown1"/>
     </ui:VisualElement>
@@ -24,8 +24,8 @@
                 <ui:VisualElement name="bg3" class="bg3" style="flex-grow: 1; flex-direction: row;">
                     <ui:Label text="Frame Hierarchy" name="text1" class="text1" style="-unity-text-align: middle-left;"/>
                     <ui:VisualElement style="flex-grow: 1;"/>
-                    <ui:Button name="btn-icon1" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
-                    <ui:Button name="btn-icon1" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+                    <ui:Button name="btn-icon1" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+                    <ui:Button name="btn-icon1" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
                 </ui:VisualElement>
                 <ui:TextField placeholder-text="Search..." label="" value="" name="searchfield1" class="searchfield1"/>
             </ui:VisualElement>
@@ -36,8 +36,8 @@
         <ui:VisualElement name="" style="height: 100%; align-self: center; justify-content: flex-start; flex-direction: column; flex-wrap: nowrap; align-content: flex-start; align-items: stretch; width: 50%;">
             <ui:VisualElement style="height: 70%;">
                 <ui:VisualElement name="container1" class="container1" style="flex-grow: 1; position: absolute; top: 15px; left: 15px; flex-direction: row;">
-                    <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
-                    <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+                    <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+                    <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
                     <ui:Button text="Edit" name="btn-text1" class="btn-text1" style="font-size: 26px;"/>
                     <ui:VisualElement name="border1" class="border1">
                         <ui:VisualElement name="border-line1" class="border-line1"/>
@@ -45,7 +45,7 @@
                     <ui:DropdownField label="" choices="12312322,321,Cool,Cool2,Cool3,Cool4,5Cool,Cool5,Cool7,Cool9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40" index="0" name="dropdown1" class="dropdown1"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="container1" class="container1" style="position: absolute; flex-grow: 1; justify-content: center; flex-direction: row; top: 15px; right: 15px;">
-                    <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Bot.psd?fileID=2800000&amp;guid=1defd8578a4cf3c4d8f98f8739ef0361&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
+                    <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
                     <ui:Label text="Some cool info text" name="text1" class="text1" style="-unity-text-align: middle-left; font-size: 18px;"/>
                 </ui:VisualElement>
                 <ui:ProgressBar value="52" title="my-progress" name="progress-bar1" class="progress-bar1" style="bottom: 15px; position: absolute; left: 15px; right: 15px;"/>
@@ -117,8 +117,8 @@
                         <ui:DropdownField label="Type" name="type" choices="Value,Localized" index="0" class="dropdown2"/>
                         <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
                             <ui:DropdownField label="Language" name="language" choices="en,ru" index="0" class="dropdown2" style="flex-shrink: 1;"/>
-                            <ui:Button name="minus-language" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Minus.psd?fileID=2800000&amp;guid=609e3d7397864044d98d96792f98b528&amp;type=3#Minus&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
-                            <ui:Button name="plus-language" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
+                            <ui:Button name="minus-language" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Minus.svg?fileID=7388822144124034973&amp;guid=da63bd779ade52a46b13a3acb45ae8bc&amp;type=3#Minus&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
+                            <ui:Button name="plus-language" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Plus.svg?fileID=7388822144124034973&amp;guid=272a4e79f574e434a8d010800b49aa55&amp;type=3#Plus&quot;); height: 100%; width: auto; aspect-ratio: 1;"/>
                         </ui:VisualElement>
                         <ui:TextField label="Language Code" placeholder-text="filler text" name="language-code-field" class="field1"/>
                         <ui:TextField label="Value" placeholder-text="filler text" name="value-field" class="field1"/>

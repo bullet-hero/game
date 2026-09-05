@@ -21,13 +21,14 @@ namespace BH.Services.GameEditor.Utils
         // "cmd_editor_undo?" is one nobody can miss.
 
         /// <summary> One row taken from a registered command, so both surfaces say the same thing. </summary>
-        public static ContextMenuItem OfCommand(EditorCommandRegistry registry, string id)
+        public static ContextMenuItem OfCommand(EditorCommandRegistry registry, string id,
+            string iconClass = null)
         {
             if (registry == null || !registry.TryGet(id, out var command))
-                return ContextMenuItem.Of($"{id}?", null, enabled: false);
+                return ContextMenuItem.Of($"{id}?", null, enabled: false, iconClass: iconClass);
 
             return ContextMenuItem.Of(command.Label, () => registry.Execute(id), command.CanExecute,
-                registry.GetShortcutDisplay(command.ShortcutId));
+                registry.GetShortcutDisplay(command.ShortcutId), iconClass: iconClass);
         }
     }
 }

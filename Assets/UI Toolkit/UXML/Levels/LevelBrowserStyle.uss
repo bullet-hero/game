@@ -345,7 +345,7 @@
    - but it is not the same card as one the player beat, and a single check mark said it was. */
 
 .browser-facet--locked {
-    background-image: url("project://database/Assets/Art/Sprites/UI/Lock.png?fileID=2800000&guid=96c6cd55e3bae614981b2363e70a8546&type=3#Lock");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Lock.svg?fileID=7388822144124034973&guid=4a350b0b8bd4db043bf4a84c44c25377&type=3#Lock");
 }
 
 .browser-facet--cleared {

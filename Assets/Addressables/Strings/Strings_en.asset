@@ -3014,10 +3014,6 @@ MonoBehaviour:
     m_Localized: Home
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264226521098
-    m_Localized: Frame Hierarchy
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264234909696
     m_Localized: Render Inframes
     m_Metadata:
@@ -3544,10 +3540,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264390098946
     m_Localized: Font Cache
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264390098947
-    m_Localized: Read-only. Which glyphs each font is warmed with, per language - an advisory hint the player preloads a glyph atlas from. Build it with the font cache generator; nothing here edits it.
     m_Metadata:
       m_Items: []
   - m_Id: 24195264394293248

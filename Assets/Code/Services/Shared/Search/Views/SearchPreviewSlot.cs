@@ -56,14 +56,34 @@ namespace BH.Services.Shared.Search.Views
             element.style.left = 0;
         }
 
+        // TWO OVERLOADS BECAUSE A SLOT SHOWS TWO KINDS OF PICTURE, and `Image` keeps them in two
+        // separate properties that do not clear each other: a slot that drew a level cover and is
+        // then handed an icon would draw both, the stale texture winning. So each setter clears the
+        // other property, and the pair is the only place that has to know it.
+        //
+        // The texture overload is what a LEVEL'S OWN content needs - a cover loaded from a folder,
+        // a texture resource, an atlas sub-rect - and none of that can be vector. The VectorImage
+        // one is for the project's own icon set, which is entirely .svg now.
+
         /// <summary> Shows a texture, optionally only a sub-rect of it (an atlas entry's UV). </summary>
         public void SetImage(Texture texture, Rect? uv = null)
         {
             HideCanvas();
 
+            _image.vectorImage = null;
             _image.image = texture;
             if (uv.HasValue) _image.uv = uv.Value;
             _image.style.display = texture != null ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary> Shows one of the project's own icons. </summary>
+        public void SetImage(VectorImage vector)
+        {
+            HideCanvas();
+
+            _image.image = null;
+            _image.vectorImage = vector;
+            _image.style.display = vector != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>
@@ -102,6 +122,7 @@ namespace BH.Services.Shared.Search.Views
         {
             HideCanvas();
             _image.image = null;
+            _image.vectorImage = null;
             _image.style.display = DisplayStyle.None;
         }
 

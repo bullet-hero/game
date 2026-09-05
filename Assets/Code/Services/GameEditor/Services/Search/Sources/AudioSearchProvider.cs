@@ -11,6 +11,7 @@ using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
+using UnityEngine.UIElements;
 using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Views;
@@ -168,7 +169,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         // Same mapping the old picker used - PlayEnable while a clip is running, PlayDisable when it
         // is not - so the icon keeps meaning what it always meant here and on the transport bar.
-        private Texture2D PlayIcon(int rawId)
+        private VectorImage PlayIcon(int rawId)
             => TryGetOwnSource(rawId, out var source) && source.isPlaying
                 ? _editorSettings.Icons.PlayEnable
                 : _editorSettings.Icons.PlayDisable;

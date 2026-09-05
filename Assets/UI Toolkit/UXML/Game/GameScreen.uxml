@@ -4,7 +4,7 @@
     <ui:VisualElement name="progress-container" class="hud-progress">
         <ui:VisualElement name="progress" style="flex-grow: 1; position: absolute; height: 100%; width: 67%; background-color: rgb(128, 128, 128);"/>
     </ui:VisualElement>
-    <ui:Button icon-image="project://database/Assets/Art/Sprites/EditorUI/Pause.psd?fileID=2800000&amp;guid=4663b37d62b56de48a7fc6bc8946c202&amp;type=3#Pause" name="pause" class="hud-pause"/>
+    <ui:Button icon-image="project://database/Assets/Art/Sprites/Vector/Pause.svg?fileID=7388822144124034973&amp;guid=4e12ea401890f1e4da25727269706409&amp;type=3#Pause" name="pause" class="hud-pause"/>
     <!-- Drawn by OnScreenControlsView, driven by nothing: the touch/gyro drivers read raw touches from
          the Input System, so every element here stays picking-mode="Ignore" - a UI element that accepted
          a pointer would swallow the very touch it is drawing. Position and size come from the player's

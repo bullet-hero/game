@@ -8,7 +8,7 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264918581249)"/>
             </Bindings>
         </ui:Label>
-        <ui:Button text="Delete" name="delete" icon-image="project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object" class="btn1">
+        <ui:Button text="Delete" name="delete" icon-image="project://database/Assets/Art/Sprites/Vector/Delete%20Object.svg?fileID=7388822144124034973&amp;guid=c29d56e5e0b639b4297678436d92ca96&amp;type=3#Delete%20Object" class="btn1">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264918581250)"/>
             </Bindings>

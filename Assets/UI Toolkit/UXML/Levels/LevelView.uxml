@@ -189,7 +189,7 @@
         </ui:VisualElement>
         <!-- PINNED, and outside the scroll on purpose: the one thing this screen exists to do must
              not be something a player has to scroll to find. -->
-        <ui:Button text="Play" name="play" icon-image="project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play" class="btn1 level-play">
+        <ui:Button text="Play" name="play" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn1 level-play">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3013351043072)"/>
             </Bindings>

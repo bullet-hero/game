@@ -606,7 +606,7 @@
 /* The `restore what the SDK ships` glyph, and the size that lets it stand beside a `?`.
 
    The picture lives in the CLASS for the reason written over .hint-btn--window: one rule is one
-   place to change it, and a reset button is always the same picture. It is Restart.psd because
+   place to change it, and a reset button is always the same picture. It is Restart.svg because
    `timeline-reset` already means `put this back` with it - a second drawing for the same verb is
    how an icon set stops being learnable.
 
@@ -614,7 +614,7 @@
    a .btn1 instead. That is not the shape here: this button's neighbour in the row is an icon, and
    a glyph beside it reads as a different class of control. */
 .btn-icon--reset {
-    background-image: url("project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&guid=68c8365577bc3104db7d0d21d634e811&type=3#Restart");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&guid=28351f08074caab4c966c42cb0bf1f1a&type=3#Restart");
 }
 
 /* Sized like .hint-btn--field rather than like .btn-icon1, which sizes itself by
@@ -755,10 +755,10 @@
 }
 
 .hint-btn--tooltip {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Question.psd?fileID=2800000&guid=7ff9dd044c347334d8a15be890e5f62b&type=3#Question");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Question.svg?fileID=7388822144124034973&guid=91be9bfe7e1a5c8409197d2be02244e7&type=3#Question");
 }
 .hint-btn--window {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Help.psd?fileID=2800000&guid=a2f4d979bab2ae44dbd2558cd3ea9c76&type=3#Help");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Help.svg?fileID=7388822144124034973&guid=db9e7ed9fe4c2d242ae73b3cbffae106&type=3#Help");
 }
 
 /* ============================================================
@@ -1887,7 +1887,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-image: url("project://database/Assets/Art/Sprites/UI/Circle%20Dotted.psd?fileID=2800000&guid=ad2cb4b1f33294b498193908c8b7427a&type=3#Circle Dotted");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Circle%20Dotted.svg?fileID=7388822144124034973&guid=7a0cf2e1f2055ce4a84a1e5c334032fa&type=3#Circle%20Dotted");
     background-size: var(--size-image-width) var(--size-image-width);
     background-position: center;
     background-repeat: no-repeat;
@@ -1961,3 +1961,105 @@
    Nothing in the project redefines a token outside `:root` yet; this is the place to, since the
    classes live on the root of everything. */
 
+/* ============================================================
+   context menu rows
+   ============================================================ */
+
+/* A MENU ROW DRAWS ITS PICTURE AS A BACKGROUND, and that is the one place in this project where an
+   icon is not `icon-image`. A row is described by a ContextMenuItem - a value built by whichever
+   surface opened the menu, in four assemblies, none of which holds an icon asset. `iconImage` is a
+   C# property and would need one; a background is reachable from here, where the icon set lives.
+
+   THE GUTTER EXISTS ONLY ON ROWS THAT HAVE A PICTURE. A menu mixes rows that name a verb with rows
+   that name a state, and indenting the second kind past an empty gutter reads as a disabled
+   checkbox rather than as alignment. ContextMenuView adds `--icon` with the icon class and removes
+   both together.
+
+   Sized and placed against the row's own text: 22px beside a 26px label, one --radius-control worth
+   of margin from the edge, and the padding is that plus the icon plus the same gap again. */
+
+.context-menu-item {
+    -unity-text-align: middle-left;
+}
+
+.context-menu-item--icon {
+    background-image: none;
+    background-size: 22px 22px;
+    background-repeat: no-repeat;
+    background-position-x: left 8px;
+    background-position-y: center;
+    padding-left: 38px;
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+
+.ctx-icon--open {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Folder Open.svg?fileID=7388822144124034973&guid=1fd2d603b689cf949b799bb9821d0bf9&type=3#Folder Open");
+}
+
+.ctx-icon--delete {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Delete Object.svg?fileID=7388822144124034973&guid=c29d56e5e0b639b4297678436d92ca96&type=3#Delete Object");
+}
+
+.ctx-icon--rect {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ObjectRect.svg?fileID=7388822144124034973&guid=e51c0c63adff45247b1e8c894d415598&type=3#ObjectRect");
+}
+
+.ctx-icon--shape {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ObjectShape.svg?fileID=7388822144124034973&guid=ccb5b5a6c5d1fa5498bc45f60045031c&type=3#ObjectShape");
+}
+
+.ctx-icon--effect {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ObjectEffect.svg?fileID=7388822144124034973&guid=9b2fe7836fcc6464983a6bc26deeebb2&type=3#ObjectEffect");
+}
+
+.ctx-icon--text {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ObjectText.svg?fileID=7388822144124034973&guid=ca109ee4c46c37841aee5540c05bfc3d&type=3#ObjectText");
+}
+
+.ctx-icon--prefab {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ObjectPrefab.svg?fileID=7388822144124034973&guid=b5c6810860978a748b13e958d25c98ab&type=3#ObjectPrefab");
+}
+
+.ctx-icon--audio {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Music.svg?fileID=7388822144124034973&guid=d9044c387f5455b45a21598169a5cc15&type=3#Music");
+}
+
+.ctx-icon--copy {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Content Copy.svg?fileID=7388822144124034973&guid=f62af9761cd74504da1c20bd92d25b95&type=3#Content Copy");
+}
+
+.ctx-icon--cut {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Content Cut.svg?fileID=7388822144124034973&guid=94ceba9d078630041ad50932e5518ca0&type=3#Content Cut");
+}
+
+.ctx-icon--paste {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Content Paste.svg?fileID=7388822144124034973&guid=78e51556873ebd6469eb181ce8ffaa7c&type=3#Content Paste");
+}
+
+.ctx-icon--duplicate {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Duplicate.svg?fileID=7388822144124034973&guid=19ae33c9984d0dc41a546c36256b8dda&type=3#Duplicate");
+}
+
+.ctx-icon--visible {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/StatusVisible.svg?fileID=7388822144124034973&guid=0b6f42b4e4464c649a505d4ee4975287&type=3#StatusVisible");
+}
+
+.ctx-icon--hidden {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/StatusHide.svg?fileID=7388822144124034973&guid=6d19e232d702f234cae3d303e5a54944&type=3#StatusHide");
+}
+
+.ctx-icon--info {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Info.svg?fileID=7388822144124034973&guid=7ea24c7c2af547d4582f249a0d355160&type=3#Info");
+}
+
+.ctx-icon--time {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/TabCore.svg?fileID=7388822144124034973&guid=cd1a9cabb7e7c0349801ddb589d6c68a&type=3#TabCore");
+}
+
+.ctx-icon--marker {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Marker.svg?fileID=7388822144124034973&guid=427c1497c2d76764399b0d70c76cb3e4&type=3#Marker");
+}
+
+.ctx-icon--select {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Selection Tool.svg?fileID=7388822144124034973&guid=d53ac4a807fba8649a1303d88c7897f9&type=3#Selection Tool");
+}

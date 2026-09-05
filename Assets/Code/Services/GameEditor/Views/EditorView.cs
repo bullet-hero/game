@@ -78,7 +78,6 @@ namespace BH.Services.GameEditor.Views
         private readonly ClipboardView _clipboardView;
         private readonly ContextMenuView _contextMenuView;
         private readonly InteropReportView _interopReportView;
-        private readonly DangerousActionView _dangerousActionView;
         private readonly LevelDirtyService _dirty;
         private readonly SelectionSummaryService _selectionSummary;
         private readonly PingSelectionService _pingSelection;
@@ -212,13 +211,12 @@ namespace BH.Services.GameEditor.Views
             PingSelectionService pingSelection,
             EditorCommandRegistry commands, SearchPaletteView searchPaletteView,
             DeleteSelectionService deleteSelection, InteropReportView interopReportView,
-            DangerousActionView dangerousActionView, UnsavedChangesView unsavedChangesView,
+            UnsavedChangesView unsavedChangesView,
             LevelDirtyService dirty, BusyGateService busy,
             EditorReadOnlyService readOnly, PointerScrubService pointerScrub,
             VisualElement root) : base(root)
         {
             _interopReportView = interopReportView;
-            _dangerousActionView = dangerousActionView;
             _dirty = dirty;
             _commands = commands;
             _searchPaletteView = searchPaletteView;
@@ -364,15 +362,21 @@ namespace BH.Services.GameEditor.Views
             AddChild(generatorsView);
             AddChild(clipboardView);
             AddChild(_searchPaletteView);
-            AddChild(_contextMenuView);
 
-            // Both are modals opened from views that are not ViewParents themselves - the level
-            // generator screen, the export tab, the resource tabs, the generators window. An
-            // unmanaged view nobody adopts never runs InitializeImpl, so it opens with every one of
-            // its buttons inert, close included, and the only way out is another screen. They are
-            // adopted HERE because this view is the one that is up for as long as the editor is.
+            // NEITHER `ContextMenuView` NOR `DangerousActionView` IS ADOPTED HERE, AND ADOPTING ONE
+            // BREAKS IT PERMANENTLY. Both are app-wide now (RootScope, panel overlay-host) and both
+            // run their own InitializeImpl through IInitializable; a ViewParent that also adopts one
+            // DISPOSES it on the way out, since ViewParent.DisposeImpl calls ClearChildren. VContainer
+            // dispatches Initialize once per session, so the next editor session re-ran InitializeImpl
+            // against CompositeDisposables that were already disposed - and adding to a disposed
+            // composite disposes the subscription immediately. The menu then opened with a dead
+            // backdrop AND dead item clicks: it could not be closed by any press at all.
+            //
+            // This one is not: opened from views that are not ViewParents themselves (the level
+            // generator screen, the export tab, the resource tabs, the generators window), it belongs
+            // to the editor screen and would never run InitializeImpl otherwise - it would open with
+            // every one of its buttons inert, close included.
             AddChild(_interopReportView);
-            AddChild(_dangerousActionView);
 
             // Not held as a field - this view never opens it. `UnsavedChangesGuard` does, on behalf
             // of seven operations spread across all three screens; the AddChild is only what runs
@@ -1190,13 +1194,13 @@ namespace BH.Services.GameEditor.Views
             if (!_gameData.ValidLevel) return;
 
             _addMenuItems.Clear();
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect, "ctx-icon--rect"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape, "ctx-icon--shape"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect, "ctx-icon--effect"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText, "ctx-icon--text"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab, "ctx-icon--prefab"));
             _addMenuItems.Add(ContextMenuItem.Separator());
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddAudio));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddAudio, "ctx-icon--audio"));
 
             // Anchored under the button rather than at the press, so it drops like a dropdown and
             // opens in the same place wherever inside the button the author happened to click. The
@@ -1240,7 +1244,8 @@ namespace BH.Services.GameEditor.Views
             _timeFormatMenuItems.Add(ContextMenuItem.Of(
                 _loc.Get(EnumKeys.Key(format)),
                 () => SetTimeFormat(format),
-                shortcut: format == current ? "✓" : null));
+                shortcut: format == current ? "✓" : null,
+                iconClass: "ctx-icon--time"));
         }
 
         private void SetTimeFormat(TimelineTimeFormat format)
@@ -1350,15 +1355,15 @@ namespace BH.Services.GameEditor.Views
 
             _viewportMenuItems.Clear();
             _viewportMenuItems.Add(ContextMenuItem.Of("Create Rect Here",
-                () => CreateHere<OpLevelCreateRectObject>(world)));
+                () => CreateHere<OpLevelCreateRectObject>(world), iconClass: "ctx-icon--rect"));
             _viewportMenuItems.Add(ContextMenuItem.Of("Create Texture Here",
-                () => CreateHere<OpLevelCreateShapeObject>(world)));
+                () => CreateHere<OpLevelCreateShapeObject>(world), iconClass: "ctx-icon--shape"));
             _viewportMenuItems.Add(ContextMenuItem.Of("Create Effect Here",
-                () => CreateHere<OpLevelCreateEffectObject>(world)));
+                () => CreateHere<OpLevelCreateEffectObject>(world), iconClass: "ctx-icon--effect"));
             _viewportMenuItems.Add(ContextMenuItem.Of("Create Text Here",
-                () => CreateHere<OpLevelCreateTextObject>(world)));
+                () => CreateHere<OpLevelCreateTextObject>(world), iconClass: "ctx-icon--text"));
             _viewportMenuItems.Add(ContextMenuItem.Of("Place Prefab Here…",
-                () => PlacePrefab(world)));
+                () => PlacePrefab(world), iconClass: "ctx-icon--prefab"));
 
             // The same one control the toolbar carries, and it appears only when it would do
             // something - with nothing selected the row AND its separator are left out rather than
@@ -1367,7 +1372,8 @@ namespace BH.Services.GameEditor.Views
             if (_selectionSummary.HasSelection)
             {
                 _viewportMenuItems.Add(ContextMenuItem.Separator());
-                _viewportMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.SelectionSummary));
+                _viewportMenuItems.Add(EditorContextMenuItems.OfCommand(_commands,
+                    EditorCommandIds.SelectionSummary, "ctx-icon--info"));
             }
 
             _contextMenuView.Open(anchor, _viewportMenuItems);

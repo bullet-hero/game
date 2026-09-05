@@ -22,7 +22,7 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1691163815936)"/>
             </Bindings>
         </ui:Button>
-        <ui:Button focusable="true" text="Settings" name="settings" icon-image="project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings" class="btn1 menu-btn">
+        <ui:Button focusable="true" text="Settings" name="settings" icon-image="project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings" class="btn1 menu-btn">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(1765172310016)"/>
             </Bindings>
@@ -33,5 +33,5 @@
          looking. The icon inside is padded back in, so on a curved screen the cross stays visible
          even where the corner pixels are not. Opens the quit confirmation, never quits outright -
          a button in the corner of a phone is a button that gets brushed. -->
-    <ui:Button name="quit" class="btn-icon1 safe-area-ignore menu-quit" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear"/>
+    <ui:Button name="quit" class="btn-icon1 safe-area-ignore menu-quit" icon-image="project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear"/>
 </ui:UXML>

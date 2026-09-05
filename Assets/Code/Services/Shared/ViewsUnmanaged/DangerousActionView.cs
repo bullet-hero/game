@@ -48,10 +48,12 @@ namespace BH.Services.Shared.ViewsUnmanaged
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
 
+        // Cleared rather than disposed, for the reason ContextMenuView's own DisposeImpl states: a
+        // disposed composite swallows every later subscription, so a re-initialize has to work.
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
-            _disposables.Dispose();
+            _disposables.Clear();
         }
 
         protected override void HideImpl()

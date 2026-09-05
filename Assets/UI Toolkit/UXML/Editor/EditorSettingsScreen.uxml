@@ -27,12 +27,12 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521089)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Open Level" name="open-level" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder%20Open.psd?fileID=2800000&amp;guid=5a4a688902c80d14e9e4779fd0127900&amp;type=3#Folder Open" class="btn-check1">
+                <ui:Button text="Open Level" name="open-level" icon-image="project://database/Assets/Art/Sprites/Vector/Folder%20Open.svg?fileID=7388822144124034973&amp;guid=1fd2d603b689cf949b799bb9821d0bf9&amp;type=3#Folder%20Open" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521090)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Create Level" name="create-level" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder%20New.psd?fileID=2800000&amp;guid=aff6a29bf36d8c84796ee431fd66c084&amp;type=3#Folder New" class="btn-check1">
+                <ui:Button text="Create Level" name="create-level" icon-image="project://database/Assets/Art/Sprites/Vector/Folder%20New.svg?fileID=7388822144124034973&amp;guid=60d9db9d9991eb44cb26c43cfc6fae15&amp;type=3#Folder%20New" class="btn-check1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521091)"/>
                     </Bindings>
@@ -52,7 +52,7 @@
                 </ui:Button>
             </ui:ScrollView>
             <ui:VisualElement name="bottom-container" class="bg1" style="flex-direction: column; flex-shrink: 0;">
-                <ui:Button text="Open Game Folder" name="open-game-folder" icon-image="project://database/Assets/Art/Sprites/EditorUI/Folder.psd?fileID=2800000&amp;guid=11f34638a1b04e24d82de734dce0be80&amp;type=3#Folder" class="btn1">
+                <ui:Button text="Open Game Folder" name="open-game-folder" icon-image="project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder" class="btn1">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521094)"/>
                     </Bindings>

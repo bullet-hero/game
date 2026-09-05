@@ -52,20 +52,20 @@
                             <ui:VisualElement name="viewport-tools-left" style="flex-grow: 1; position: absolute; left: 0;">
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row-reverse;">
-                                        <ui:Button name="level-settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Folder.psd?fileID=2800000&amp;guid=11f34638a1b04e24d82de734dce0be80&amp;type=3#Folder&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                        <ui:Button name="level-settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);">
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Folder.svg?fileID=7388822144124034973&amp;guid=7a0face4a6366f44c82ab762cdb4730c&amp;type=3#Folder&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
-                                        <ui:Button name="undo" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Undo.psd?fileID=2800000&amp;guid=dff70e7439213dd4b9ef273877f5a6d0&amp;type=3#Undo&quot;);"/>
-                                        <ui:Button name="redo" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Redo.psd?fileID=2800000&amp;guid=7e6efa752cfdf2a4d9560ebc12344988&amp;type=3#Redo&quot;);"/>
+                                        <ui:Button name="undo" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Undo.svg?fileID=7388822144124034973&amp;guid=829c152759b97a14cadfca413d831d07&amp;type=3#Undo&quot;);"/>
+                                        <ui:Button name="redo" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Redo.svg?fileID=7388822144124034973&amp;guid=874c92231ad76cf4b80e2db422378ceb&amp;type=3#Redo&quot;);"/>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 1; flex-direction: row;">
-                                        <ui:Button name="save" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Save.psd?fileID=2800000&amp;guid=86115c59d5b3f674f845c3ae577efa24&amp;type=3#Save&quot;);"/>
+                                        <ui:Button name="save" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Save.svg?fileID=7388822144124034973&amp;guid=516e4069e2fb7354c8fbffc403366dc6&amp;type=3#Save&quot;);"/>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="copy" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;);"/>
-                                        <ui:Button name="paste" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Paste.psd?fileID=2800000&amp;guid=19eb65a0a08495445b41f9acfa7d04f8&amp;type=3#Content Paste&quot;);"/>
+                                        <ui:Button name="copy" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Copy.svg?fileID=7388822144124034973&amp;guid=f62af9761cd74504da1c20bd92d25b95&amp;type=3#Content%20Copy&quot;);"/>
+                                        <ui:Button name="paste" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Paste.svg?fileID=7388822144124034973&amp;guid=78e51556873ebd6469eb181ce8ffaa7c&amp;type=3#Content%20Paste&quot;);"/>
                                         <ui:Button name="duplicate" tooltip="Duplicate the selection (Ctrl+D)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Duplicate.svg?fileID=7388822144124034973&amp;guid=19ae33c9984d0dc41a546c36256b8dda&amp;type=3#Duplicate&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157772)"/>
@@ -78,40 +78,40 @@
                                         </ui:Button>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="add-object" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;);"/>
+                                        <ui:Button name="add-object" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Plus.svg?fileID=7388822144124034973&amp;guid=272a4e79f574e434a8d010800b49aa55&amp;type=3#Plus&quot;);"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
-                                        <ui:Button name="editor-minimize-panels" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Minimize.psd?fileID=2800000&amp;guid=7cc0d185f022d8e449206291e3d1ab40&amp;type=3#Minimize&quot;);"/>
-                                        <ui:Button name="camera" tooltip="Frame the level camera in the viewport" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;);">
+                                        <ui:Button name="editor-minimize-panels" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Minimize.svg?fileID=7388822144124034973&amp;guid=5d5168b951a8aeb4391d9492b24bd9c2&amp;type=3#Minimize&quot;);"/>
+                                        <ui:Button name="camera" tooltip="Frame the level camera in the viewport" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/ObjectCamera.svg?fileID=7388822144124034973&amp;guid=fcbce8bcaa6525d47b9b5021e672d77f&amp;type=3#ObjectCamera&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157768)"/>
                                             </Bindings>
                                         </ui:Button>
-                                        <ui:Button name="ping" tooltip="Ping the selection - fill the viewport with it and reveal it on the timeline and in the hierarchy (press again to walk a multi-selection)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Object.psd?fileID=2800000&amp;guid=f7be050dd4df6f14a9c342595d818105&amp;type=3#Object&quot;);">
+                                        <ui:Button name="ping" tooltip="Ping the selection - fill the viewport with it and reveal it on the timeline and in the hierarchy (press again to walk a multi-selection)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Object.svg?fileID=7388822144124034973&amp;guid=4e9e314fb4c4edd46b01fa545dc58408&amp;type=3#Object&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157769)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectCamera.psd?fileID=2800000&amp;guid=aa4c8646edea3964d9e91492ed667875&amp;type=3#ObjectCamera&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/ObjectCamera.svg?fileID=7388822144124034973&amp;guid=fcbce8bcaa6525d47b9b5021e672d77f&amp;type=3#ObjectCamera&quot;); background-position-x: right 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
-                                        <ui:Button name="editor-mute" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Sound.psd?fileID=2800000&amp;guid=14556eed78a935746b7ff55001a2be1b&amp;type=3#Sound&quot;);"/>
-                                        <ui:Button name="editor-postprocessing-active" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/PostProcessing.psd?fileID=2800000&amp;guid=65802d473814aeb4c878222d3acc3be0&amp;type=3#PostProcessing&quot;);"/>
-                                        <ui:Button name="editor-player-active" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/ObjectPlayer.psd?fileID=2800000&amp;guid=7d8b19274e134654f876eda18390f2a1&amp;type=3#ObjectPlayer&quot;);"/>
-                                        <ui:Button name="gyro-recalibrate" tooltip="Recalibrate tilt" class="btn-icon1 editor-tool" style="display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GyroCalibrate.png?fileID=2800000&amp;guid=f2a7c1d94b8e3f04a91d65c7e08b3a2d&amp;type=3#GyroCalibrate&quot;);">
+                                        <ui:Button name="editor-mute" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Sound.svg?fileID=7388822144124034973&amp;guid=0cd6d092a54280e4fb9259580418fd08&amp;type=3#Sound&quot;);"/>
+                                        <ui:Button name="editor-postprocessing-active" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/PostProcessing.svg?fileID=7388822144124034973&amp;guid=5c75eb990136f954da3128c56a4b89ef&amp;type=3#PostProcessing&quot;);"/>
+                                        <ui:Button name="editor-player-active" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/ObjectPlayer.svg?fileID=7388822144124034973&amp;guid=5199fc67d4143bc4b9785ae594bebeb2&amp;type=3#ObjectPlayer&quot;);"/>
+                                        <ui:Button name="gyro-recalibrate" tooltip="Recalibrate tilt" class="btn-icon1 editor-tool" style="display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/DeviceGyro.svg?fileID=7388822144124034973&amp;guid=c08f258dbf51d804e9989de217aa775e&amp;type=3#DeviceGyro&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157770)"/>
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="gizmos-magnet" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;);"/>
-                                        <ui:Button name="viewport-grid" tooltip="Show the viewport grid" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Coordinate.psd?fileID=2800000&amp;guid=5833c9cf779654c4c8fb4a02fa0bf056&amp;type=3#Coordinate&quot;);">
+                                        <ui:Button name="gizmos-magnet" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;);"/>
+                                        <ui:Button name="viewport-grid" tooltip="Show the viewport grid" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Coordinate.svg?fileID=7388822144124034973&amp;guid=5dabc6d96e3d310469ed27807cdfe673&amp;type=3#Coordinate&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157774)"/>
                                             </Bindings>
                                         </ui:Button>
-                                        <ui:Button name="viewport-colliders" tooltip="Show every collider in the frame" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/CollisionOn.psd?fileID=2800000&amp;guid=d036a18f0e7bb594589dfd0e614213c9&amp;type=3#CollisionOn&quot;);">
+                                        <ui:Button name="viewport-colliders" tooltip="Show every collider in the frame" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/CollisionOn.svg?fileID=7388822144124034973&amp;guid=263df5ca76e6d53459e4fdd11b204b41&amp;type=3#CollisionOn&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546368)"/>
                                             </Bindings>
@@ -120,13 +120,13 @@
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="gizmos-selection" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Hand%20Off.psd?fileID=2800000&amp;guid=7dd772462c3aec04baf8197c53a34e97&amp;type=3#Hand Off&quot;);"/>
-                                        <ui:Button name="gizmos-position" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosPosition.psd?fileID=2800000&amp;guid=ea421bd0a34da764384ec9f0c9bbb07c&amp;type=3#GizmosPosition&quot;);"/>
-                                        <ui:Button name="gizmos-rotation" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosRotation.psd?fileID=2800000&amp;guid=296703cbdd0bd5c489d54482ca823e23&amp;type=3#GizmosRotation&quot;);"/>
-                                        <ui:Button name="gizmos-scale" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosScale.psd?fileID=2800000&amp;guid=36fa78e6232a16c4c8a58a60f20e783f&amp;type=3#GizmosScale&quot;);"/>
-                                        <ui:Button name="gizmos-size" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosSize.psd?fileID=2800000&amp;guid=4b7b2b0c27170ea45b05e783dd73d9d5&amp;type=3#GizmosSize&quot;);"/>
-                                        <ui:Button name="gizmos-anchors" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosAnchors.psd?fileID=2800000&amp;guid=2aaf2fd643d3e544dbcd16bbd31196b3&amp;type=3#GizmosAnchors&quot;);"/>
-                                        <ui:Button name="gizmos-pivot" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/GizmosPivot.psd?fileID=2800000&amp;guid=2255cff8c53a4cb4c984dcf972339a55&amp;type=3#GizmosPivot&quot;);"/>
+                                        <ui:Button name="gizmos-selection" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Hand%20Off.svg?fileID=7388822144124034973&amp;guid=16912e7159adb084285b60287bd6aab3&amp;type=3#Hand%20Off&quot;);"/>
+                                        <ui:Button name="gizmos-position" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/GizmosPosition.svg?fileID=7388822144124034973&amp;guid=84157ab1621b590439b9d8a48f87dabb&amp;type=3#GizmosPosition&quot;);"/>
+                                        <ui:Button name="gizmos-rotation" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/GizmosRotation.svg?fileID=7388822144124034973&amp;guid=f5bd0954075a7824aa5018bdcccf3db7&amp;type=3#GizmosRotation&quot;);"/>
+                                        <ui:Button name="gizmos-scale" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/GizmosScale.svg?fileID=7388822144124034973&amp;guid=98557be4bc56bd94fb1092bb4c6aa50f&amp;type=3#GizmosScale&quot;);"/>
+                                        <ui:Button name="gizmos-size" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/GizmosSize.svg?fileID=7388822144124034973&amp;guid=e364b54f1a6ce0c4a9c98c6f8acf67ce&amp;type=3#GizmosSize&quot;);"/>
+                                        <ui:Button name="gizmos-anchors" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/GizmosAnchors.svg?fileID=7388822144124034973&amp;guid=e0c2e77c4f0c5a249870f9d300f1aa4a&amp;type=3#GizmosAnchors&quot;);"/>
+                                        <ui:Button name="gizmos-pivot" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/GizmosPivot.svg?fileID=7388822144124034973&amp;guid=99e814cedf204554daa750b795d274ab&amp;type=3#GizmosPivot&quot;);"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
@@ -146,25 +146,25 @@
                                         </ui:VisualElement>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
-                                        <ui:Button name="editor-settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);">
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                        <ui:Button name="editor-settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);">
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Data.svg?fileID=7388822144124034973&amp;guid=15f791b373b96e047912df5b22d6b023&amp;type=3#Data&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
-                                        <ui:Button name="settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings&quot;);"/>
+                                        <ui:Button name="settings" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings&quot;);"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="open-generators" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Threads.psd?fileID=2800000&amp;guid=c29a0981aa119f04685581e66bc1cfb9&amp;type=3#Threads&quot;);"/>
-                                        <ui:Button name="console-open" tooltip="Console" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Debug.psd?fileID=2800000&amp;guid=36037306ded1f204b8343fac0b702adf&amp;type=3#Debug&quot;);">
+                                        <ui:Button name="open-generators" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Threads.svg?fileID=7388822144124034973&amp;guid=5d3f9892107912d4ab055f45fe0a87f9&amp;type=3#Threads&quot;);"/>
+                                        <ui:Button name="console-open" tooltip="Console" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Debug.svg?fileID=7388822144124034973&amp;guid=e6d5fbbe50cc2c34a825081275b5dd2a&amp;type=3#Debug&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963457)"/>
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
                                     <ui:VisualElement name="" class="container1" style="flex-grow: 0; flex-direction: row;">
-                                        <ui:Button name="open-beat" tooltip="Beat grid - tap a tempo and place the grid on the music" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music&quot;);">
+                                        <ui:Button name="open-beat" tooltip="Beat grid - tap a tempo and place the grid on the music" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Music.svg?fileID=7388822144124034973&amp;guid=d9044c387f5455b45a21598169a5cc15&amp;type=3#Music&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28688535346208768)"/>
                                             </Bindings>
@@ -173,17 +173,17 @@
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row-reverse;">
                                     <ui:VisualElement name="" class="container1" style="flex-direction: row;">
-                                        <ui:Button name="search-content" tooltip="Search the level&apos;s objects and audio tracks (Ctrl+F)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);">
+                                        <ui:Button name="search-content" tooltip="Search the level&apos;s objects and audio tracks (Ctrl+F)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Find.svg?fileID=7388822144124034973&amp;guid=358312b4fea4be24593ad621308a380f&amp;type=3#Find&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546371)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Object.psd?fileID=2800000&amp;guid=f7be050dd4df6f14a9c342595d818105&amp;type=3#Object&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Object.svg?fileID=7388822144124034973&amp;guid=4e9e314fb4c4edd46b01fa545dc58408&amp;type=3#Object&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
-                                        <ui:Button name="search-commands" tooltip="Search the editor&apos;s commands (Ctrl+Shift+P)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Find.psd?fileID=2800000&amp;guid=fc8ad9a5a0b5389498f5d1172d3e42a0&amp;type=3#Find&quot;);">
+                                        <ui:Button name="search-commands" tooltip="Search the editor&apos;s commands (Ctrl+Shift+P)" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Find.svg?fileID=7388822144124034973&amp;guid=358312b4fea4be24593ad621308a380f&amp;type=3#Find&quot;);">
                                             <Bindings>
                                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546372)"/>
                                             </Bindings>
-                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Other.psd?fileID=2800000&amp;guid=e3728df6519e0fb4f96d72f1ec895b7e&amp;type=3#Other&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
+                                            <ui:VisualElement class="front3" style="flex-grow: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Other.svg?fileID=7388822144124034973&amp;guid=0301e7a17941ebc49a042eafcbc903f0&amp;type=3#Other&quot;); background-position-x: left 0; background-position-y: bottom 0; background-size: 50% 50%;"/>
                                         </ui:Button>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
@@ -192,20 +192,20 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="panel-handles" picking-mode="Ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
-                    <ui:Button text="" name="left-panel-handle" class="btn1 editor-tool panel-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); position: absolute; left: 0; top: 50%; translate: 0 -50%;"/>
-                    <ui:Button text="" name="right-panel-handle" class="btn1 editor-tool panel-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); position: absolute; right: 0; top: 50%; translate: 0 -50%;"/>
+                    <ui:Button text="" name="left-panel-handle" class="btn1 editor-tool panel-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Right.svg?fileID=7388822144124034973&amp;guid=87097554ba6f8d3479d48f829c0e062f&amp;type=3#Right&quot;); position: absolute; left: 0; top: 50%; translate: 0 -50%;"/>
+                    <ui:Button text="" name="right-panel-handle" class="btn1 editor-tool panel-handle" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Left.svg?fileID=7388822144124034973&amp;guid=241e50388a4cb014d83e7ba1244ce7a9&amp;type=3#Left&quot;); position: absolute; right: 0; top: 50%; translate: 0 -50%;"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="timeline-panel" style="flex-direction: row-reverse; height: 77px; flex-shrink: 0; background-color: rgb(26, 26, 26);">
-                <ui:Button text="" name="bottom-panel-handle" class="btn1 editor-tool panel-handle" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&amp;guid=d8079c22f35f7204a97af219dc95610e&amp;type=3#Up&quot;); align-self: center;"/>
-                <ui:Button text="" name="toggle-play" class="btn-check1 editor-tool" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); align-self: center; background-size: 70% auto;"/>
+                <ui:Button text="" name="bottom-panel-handle" class="btn1 editor-tool panel-handle" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&amp;guid=f131d9c2180300f4f9d9935916d72385&amp;type=3#Up&quot;); align-self: center;"/>
+                <ui:Button text="" name="toggle-play" class="btn-check1 editor-tool" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play&quot;); align-self: center; background-size: 70% auto;"/>
                 <ui:VisualElement name="time-panel" class="container1" style="width: 180px; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
                     <ui:Label text="00:00.00" name="time-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding-top: 1px;"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="speed-panel" class="container1" style="width: 200px; flex-direction: row; margin-top: 4px; margin-right: 4px; margin-bottom: 4px; margin-left: 4px;">
-                    <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Left.psd?fileID=2800000&amp;guid=eb1a60394d3bedb4a9c3781381983de4&amp;type=3#Left&quot;); background-size: 100% auto; height: 100%;"/>
+                    <ui:Button text="" name="left-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Left.svg?fileID=7388822144124034973&amp;guid=241e50388a4cb014d83e7ba1244ce7a9&amp;type=3#Left&quot;); background-size: 100% auto; height: 100%;"/>
                     <ui:Label text="+0.00" name="speed-label" class="text1" style="-unity-text-align: middle-center; font-size: 40px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 40px; padding-top: 1px; flex-shrink: 1; flex-grow: 1;"/>
-                    <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Right.psd?fileID=2800000&amp;guid=589744d5a2a36f54497ffa4b5ad3908b&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
+                    <ui:Button text="" name="right-speed-move" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Right.svg?fileID=7388822144124034973&amp;guid=87097554ba6f8d3479d48f829c0e062f&amp;type=3#Right&quot;); width: 40px; height: 100%; background-size: 100% auto;"/>
                 </ui:VisualElement>
                 <ui:Slider value="0.15" high-value="1" name="timeline-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-right: 12px; margin-left: 12px;"/>
             </ui:VisualElement>
@@ -217,33 +217,33 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-level" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection%20Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263471546374)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip content, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip content, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Replace.svg?fileID=7388822144124034973&amp;guid=e737c06334cefba42ac0b4981c88999e&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263475740672)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a clip to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a clip to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content%20Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934976)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934977)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263479934978)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
-                            <ui:Button text="" name="timeline-add" tooltip="Add an object at the playhead" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;); margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;">
+                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-add" tooltip="Add an object at the playhead" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Plus.svg?fileID=7388822144124034973&amp;guid=272a4e79f574e434a8d010800b49aa55&amp;type=3#Plus&quot;); margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28613224227135488)"/>
                                 </Bindings>
@@ -277,17 +277,17 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-local" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263484129281)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263484129282)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="local-timeline-content" style="flex-grow: 1; min-height: 0;">
                             <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
@@ -316,39 +316,39 @@
                             </Bindings>
                         </ui:Label>
                     </ui:Tab>
-                    <ui:Tab label="Audio" name="timeline-audio-tab" icon-image="project://database/Assets/Art/Sprites/EditorUI/Music.psd?fileID=2800000&amp;guid=9657ef970e44f1642b7c3c32ad61f2b6&amp;type=3#Music" tabindex="2" style="flex-grow: 1;">
+                    <ui:Tab label="Audio" name="timeline-audio-tab" icon-image="project://database/Assets/Art/Sprites/Vector/Music.svg?fileID=7388822144124034973&amp;guid=d9044c387f5455b45a21598169a5cc15&amp;type=3#Music" tabindex="2" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263492517889)"/>
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-audio" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection%20Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263492517890)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip the clip inside the track, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip the clip inside the track, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Replace.svg?fileID=7388822144124034973&amp;guid=e737c06334cefba42ac0b4981c88999e&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263496712192)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a track to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a track to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content%20Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263496712193)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263496712194)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263500906496)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
-                            <ui:Button text="" name="timeline-add" tooltip="Create an audio track at the playhead" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;); margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;">
+                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-add" tooltip="Create an audio track at the playhead" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Plus.svg?fileID=7388822144124034973&amp;guid=272a4e79f574e434a8d010800b49aa55&amp;type=3#Plus&quot;); margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28613224348770304)"/>
                                 </Bindings>
@@ -382,32 +382,32 @@
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-events" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection%20Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100801)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Replace.svg?fileID=7388822144124034973&amp;guid=e737c06334cefba42ac0b4981c88999e&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100802)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a beat segment to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a beat segment to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content%20Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100803)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263509295104)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
+                            <ui:Button text="" name="timeline-beat-snap" tooltip="Snap to the level&apos;s beat grid" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 45% auto; -unity-background-image-tint-color: rgb(120, 200, 255);">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263513489408)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
                             <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
@@ -431,34 +431,34 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:Tab>
-                    <ui:Tab label="Prefab" name="timeline-prefab-tab" icon-image="project://database/Assets/Art/Sprites/Vector/ObjectPrefab.svg?fileID=6192944022281365145&amp;guid=b5c6810860978a748b13e958d25c98ab&amp;type=3#ObjectPrefab" tabindex="4" style="flex-grow: 1;">
+                    <ui:Tab label="Prefab" name="timeline-prefab-tab" icon-image="project://database/Assets/Art/Sprites/Vector/ObjectPrefab.svg?fileID=7388822144124034973&amp;guid=b5c6810860978a748b13e958d25c98ab&amp;type=3#ObjectPrefab" tabindex="4" style="flex-grow: 1;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683712)"/>
                         </Bindings>
                         <ui:VisualElement name="timeline-buttons" style="position: absolute; bottom: 100%; right: 0; flex-direction: row-reverse; align-items: center;">
                             <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_timeline-prefab" class="editor-tool--auto" style="margin: 1px;"/>
-                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection%20Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683713)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip content, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag the body to slip content, drag an edge to resize" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Replace.svg?fileID=7388822144124034973&amp;guid=e737c06334cefba42ac0b4981c88999e&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683714)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a clip to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a clip to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content%20Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263517683715)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                            <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263521878016)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
-                            <ui:Button text="" name="timeline-add" tooltip="Add an object to the prefab template" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&amp;guid=c169cfbbbe557d54a8e4f66af273fb42&amp;type=3#Plus&quot;); margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;">
+                            <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
+                            <ui:Button text="" name="timeline-add" tooltip="Add an object to the prefab template" class="btn-icon1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Plus.svg?fileID=7388822144124034973&amp;guid=272a4e79f574e434a8d010800b49aa55&amp;type=3#Plus&quot;); margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28613224348770305)"/>
                                 </Bindings>
@@ -534,7 +534,7 @@
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:DropdownField index="0" choices="Rect,Shape,Effect,Text,Prefab" name="inspector-type" class="dropdown1" style="flex-grow: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px;"/>
                                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_inspector_object-type" class="hint-btn--field"/>
-                                <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
+                                <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Delete%20Object.svg?fileID=7388822144124034973&amp;guid=c29d56e5e0b639b4297678436d92ca96&amp;type=3#Delete%20Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:TextField placeholder-text="Enter name..." name="inspector-name" class="searchfield1" style="flex-grow: 1;">
@@ -577,7 +577,7 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263538655234)"/>
                             </Bindings>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="" name="inspector-shape-link" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Copy.psd?fileID=2800000&amp;guid=60ee49e7240d6e24bbfd21db73815fb6&amp;type=3#Content Copy&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
+                                <ui:Button text="" name="inspector-shape-link" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Copy.svg?fileID=7388822144124034973&amp;guid=f62af9761cd74504da1c20bd92d25b95&amp;type=3#Content%20Copy&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
                                 <ui:Button text="Shape" name="inspector-shape-id" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263538655235)"/>
@@ -589,11 +589,11 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="TextureId=1" name="inspector-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;"/>
-                                <ui:Image name="inspector-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                <ui:Image name="inspector-texture-preview" source="project://database/Assets/Art/Sprites/Vector/Bit.svg?fileID=7388822144124034973&amp;guid=131b9592bb905d646bbcddc2fd848159&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
                                 <ui:Toggle name="inspector-texture-id-override" class="override-toggle"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="" name="inspector-collision" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/CollisionOff.psd?fileID=2800000&amp;guid=5013813f818efd34b91909a7093e8e6b&amp;type=3#CollisionOff&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
+                                <ui:Button text="" name="inspector-collision" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/CollisionOff.svg?fileID=7388822144124034973&amp;guid=fc8766b3f3199fc429160188817007bc&amp;type=3#CollisionOff&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
                                 <ui:Button text="CollisionId=1" name="inspector-collision-id" class="btn1 runtime-text" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;"/>
                                 <ui:VisualElement name="inspector-collision-preview" class="img1 editor-tool--auto"/>
                                 <ui:Toggle name="inspector-collision-id-override" class="override-toggle"/>
@@ -627,7 +627,7 @@
                                 </Bindings>
                             </ui:TextField>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="" name="inspector-effect-has-stop-time" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/End.psd?fileID=2800000&amp;guid=985e3b687003209478ed7d3cdc00b109&amp;type=3#End&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
+                                <ui:Button text="" name="inspector-effect-has-stop-time" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/End.svg?fileID=7388822144124034973&amp;guid=a835da50e042bcf49adfac01ce9fc8e8&amp;type=3#End&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
                                 <ui:IntegerField value="22" name="inspector-effect-stop-time" enabled="false" class="field1" style="flex-grow: 1;"/>
                             </ui:VisualElement>
                             <ui:IntegerField label="Count" value="42" name="inspector-effect-particle-count" class="field1" style="flex-grow: 1;">
@@ -645,7 +645,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="TextureId=1" name="inspector-effect-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;"/>
-                                <ui:Image name="inspector-effect-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                <ui:Image name="inspector-effect-texture-preview" source="project://database/Assets/Art/Sprites/Vector/Bit.svg?fileID=7388822144124034973&amp;guid=131b9592bb905d646bbcddc2fd848159&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
                             </ui:VisualElement>
                             <ui:Button text="Parameters" name="inspector-effect-parameters" class="btn1" style="flex-grow: 1; font-size: 26px;">
                                 <Bindings>
@@ -705,19 +705,19 @@
                                 <ui:Toggle name="inspector-alignment-override" class="override-toggle"/>
                                 <ui:VisualElement>
                                     <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                                        <ui:Button name="inspector-alignment-LT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_1%20Left_Top.psd?fileID=2800000&amp;guid=0fbb6cbf7fca9da4ba90c743a4832ee9&amp;type=3#Anchor_1 Left_Top&quot;); aspect-ratio: 1;"/>
-                                        <ui:Button name="inspector-alignment-CT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_2%20Center_Top.psd?fileID=2800000&amp;guid=8b3b9eae8773bfc4c9fff9fca6d9b28f&amp;type=3#Anchor_2 Center_Top&quot;); aspect-ratio: 1;"/>
-                                        <ui:Button name="inspector-alignment-RT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_3%20Right_Top.psd?fileID=2800000&amp;guid=e50e389e52775f249b5f36bd0db7add2&amp;type=3#Anchor_3 Right_Top&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-LT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_1%20Left_Top.svg?fileID=7388822144124034973&amp;guid=339b7624626a54848a35988e2c3c0669&amp;type=3#Anchor_1%20Left_Top&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-CT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_2%20Center_Top.svg?fileID=7388822144124034973&amp;guid=414d185287ef2cc4b85a59fba33ff26b&amp;type=3#Anchor_2%20Center_Top&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-RT" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_3%20Right_Top.svg?fileID=7388822144124034973&amp;guid=5871b7b22f870fc43ad0c5b5e64c56fe&amp;type=3#Anchor_3%20Right_Top&quot;); aspect-ratio: 1;"/>
                                     </ui:VisualElement>
                                     <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                                        <ui:Button name="inspector-alignment-LM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_4%20Left_Middle.psd?fileID=2800000&amp;guid=300a32c6fb53e774eaf16a8bb025f82e&amp;type=3#Anchor_4 Left_Middle&quot;); aspect-ratio: 1;"/>
-                                        <ui:Button name="inspector-alignment-CM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_5%20Center_Middle.psd?fileID=2800000&amp;guid=966173fe0a84eb34284cf61b2d371bb0&amp;type=3#Anchor_5 Center_Middle&quot;); aspect-ratio: 1;"/>
-                                        <ui:Button name="inspector-alignment-RM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_6%20Right_Middle.psd?fileID=2800000&amp;guid=ed0abb03e87397348afbbc462f29f77a&amp;type=3#Anchor_6 Right_Middle&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-LM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_4%20Left_Middle.svg?fileID=7388822144124034973&amp;guid=4915a45427334334c9f9a8846475f40d&amp;type=3#Anchor_4%20Left_Middle&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-CM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_5%20Center_Middle.svg?fileID=7388822144124034973&amp;guid=2afd88e2b10346d44b041ed00698f3c6&amp;type=3#Anchor_5%20Center_Middle&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-RM" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_6%20Right_Middle.svg?fileID=7388822144124034973&amp;guid=2825387ff2537704d8ab3848f65749d0&amp;type=3#Anchor_6%20Right_Middle&quot;); aspect-ratio: 1;"/>
                                     </ui:VisualElement>
                                     <ui:VisualElement style="flex-grow: 1; flex-direction: row;">
-                                        <ui:Button name="inspector-alignment-LB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_7%20Left_Bottom.psd?fileID=2800000&amp;guid=8540e05291f791048a2b51cf26648e84&amp;type=3#Anchor_7 Left_Bottom&quot;); aspect-ratio: 1;"/>
-                                        <ui:Button name="inspector-alignment-CB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_8%20Center_Bottom.psd?fileID=2800000&amp;guid=0066bd30be6b4494ca6400f986e5beb8&amp;type=3#Anchor_8 Center_Bottom&quot;); aspect-ratio: 1;"/>
-                                        <ui:Button name="inspector-alignment-RB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Anchor_9%20Right_Bottom.psd?fileID=2800000&amp;guid=4933e4dff54690b40a41fd8ce26337dc&amp;type=3#Anchor_9 Right_Bottom&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-LB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_7%20Left_Bottom.svg?fileID=7388822144124034973&amp;guid=5116c7d31c893db44bd45c10c04a3f7c&amp;type=3#Anchor_7%20Left_Bottom&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-CB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_8%20Center_Bottom.svg?fileID=7388822144124034973&amp;guid=5982a2b89b85dca4ba8b303d531aa95d&amp;type=3#Anchor_8%20Center_Bottom&quot;); aspect-ratio: 1;"/>
+                                        <ui:Button name="inspector-alignment-RB" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Anchor_9%20Right_Bottom.svg?fileID=7388822144124034973&amp;guid=f8515472a84f7ef43b244816a5cbef00&amp;type=3#Anchor_9%20Right_Bottom&quot;); aspect-ratio: 1;"/>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
@@ -803,7 +803,7 @@
                                             </Bindings>
                                         </ui:Button>
                                     </ui:VisualElement>
-                                    <ui:Button name="keyframe-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
+                                    <ui:Button name="keyframe-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Delete%20Object.svg?fileID=7388822144124034973&amp;guid=c29d56e5e0b639b4297678436d92ca96&amp;type=3#Delete%20Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="keyframe-frame-slot" class="inspector-fields" style="flex-grow: 1;">
                                     <ui:Button name="keyframe-ease" class="btn1" style="aspect-ratio: 1; align-self: center; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; height: 100%;"/>
@@ -1310,7 +1310,7 @@
                                 </ui:VisualElement>
                                 <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                     <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;"/>
-                                    <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/UI/Bit.psd?fileID=2800000&amp;guid=ff3ed6911060b0c45b5360cdc998b354&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
+                                    <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/Vector/Bit.svg?fileID=7388822144124034973&amp;guid=131b9592bb905d646bbcddc2fd848159&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="effect-core-actions" class="foldout-actions">
                                     <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-effect_core" class="hint-btn--field"/>
@@ -1466,7 +1466,7 @@
                         <ui:VisualElement name="audio-core" style="flex-grow: 1;">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="id=3 · &quot;track.ogg&quot;" name="brief-info" class="text1 inspector-fields runtime-text" style="flex-grow: 1;"/>
-                                <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
+                                <ui:Button name="inspector-delete" class="btn-check-dangerous1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Delete%20Object.svg?fileID=7388822144124034973&amp;guid=c29d56e5e0b639b4297678436d92ca96&amp;type=3#Delete%20Object&quot;); aspect-ratio: 1; align-self: center; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px;"/>
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector-audio" class="hint-btn--field"/>
                             </ui:VisualElement>
                             <ui:Label text="status" name="brief-status" class="text2 inspector-fields runtime-text brief-status" style="display: none;"/>
@@ -1517,7 +1517,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="AudioResourceId=0" name="inspector-audio-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;"/>
-                                <ui:Button text="" name="inspector-audio-preview-play" class="btn-icon1" style="aspect-ratio: 1; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;);"/>
+                                <ui:Button text="" name="inspector-audio-preview-play" class="btn-icon1" style="aspect-ratio: 1; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play&quot;);"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Toggle label="Effects Active" name="inspector-audio-effects-active" class="toggle1" style="flex-grow: 1;">
@@ -1817,7 +1817,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="beat-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1831,33 +1831,33 @@
                 </ui:Label>
             </ui:VisualElement>
             <ui:VisualElement name="beat-transport" class="container1" style="height: 64px; flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 4px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
-                <ui:Button text="" name="beat-toggle-play" class="btn-check1 editor-tool" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;); align-self: center; background-size: 70% auto;"/>
+                <ui:Button text="" name="beat-toggle-play" class="btn-check1 editor-tool" style="margin: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play&quot;); align-self: center; background-size: 70% auto;"/>
                 <ui:Label text="00:00.00" name="beat-time-label" class="text1 runtime-text" style="width: 180px; flex-shrink: 0; -unity-text-align: middle-center; font-size: 34px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 15px 34px;"/>
                 <ui:Slider value="0" high-value="1" name="beat-progress" fill="true" class="slider-progressbar1" style="flex-grow: 1; margin-left: 12px; margin-right: 12px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="beat-strip" style="flex-shrink: 0; margin-top: 8px; margin-right: 12px; margin-bottom: 4px; margin-left: 12px;">
                 <ui:VisualElement name="timeline-buttons" style="flex-direction: row-reverse; align-items: center; flex-shrink: 0;">
-                    <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Selection%20Tool.psd?fileID=2800000&amp;guid=4323976a490a6d34db8f897c6cbf76f1&amp;type=3#Selection Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                    <ui:Button text="" name="timeline-tool-selection" tooltip="Selection" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Selection%20Tool.svg?fileID=7388822144124034973&amp;guid=d53ac4a807fba8649a1303d88c7897f9&amp;type=3#Selection%20Tool&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100801)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Replace.psd?fileID=2800000&amp;guid=2b1f82164b53a66499b0657089addda1&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                    <ui:Button text="" name="timeline-tool-trim" tooltip="Trim: drag a beat segment&apos;s edge to resize, its body to move the grid inside it" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Replace.svg?fileID=7388822144124034973&amp;guid=e737c06334cefba42ac0b4981c88999e&amp;type=3#Replace&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100802)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a beat segment to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Content%20Cut.psd?fileID=2800000&amp;guid=9cdb6d811f5302147b687797bf41b9ff&amp;type=3#Content Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                    <ui:Button text="" name="timeline-tool-blade" tooltip="Blade: click a beat segment to cut it at the cursor" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Cut.svg?fileID=7388822144124034973&amp;guid=94ceba9d078630041ad50932e5518ca0&amp;type=3#Content%20Cut&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263505100803)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Magnet.psd?fileID=2800000&amp;guid=c007f719fc415bf40ae58123842bd3b6&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
+                    <ui:Button text="" name="timeline-snap" tooltip="Snapping" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Magnet.svg?fileID=7388822144124034973&amp;guid=0ee358b253361ed44bd4f2d085b8efda&amp;type=3#Magnet&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263509295104)"/>
                         </Bindings>
                     </ui:Button>
-                    <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
+                    <ui:Button text="" name="timeline-reset" class="btn-check1 editor-tool" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; align-self: center; background-size: 70% auto;"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="timeline-body" style="flex-grow: 1; min-height: 0;">
                     <ui:VisualElement name="" class="timeline-ruler-row" style="flex-direction: row;">
@@ -1974,7 +1974,7 @@
                     </ui:Label>
                 </ui:ScrollView>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="theme-ref-selector-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -2029,7 +2029,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="console-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -2041,13 +2041,13 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963458)"/>
                     </Bindings>
                 </ui:Label>
-                <ui:Button name="clear" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;); height: 80%; width: auto; aspect-ratio: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
-                <ui:Button name="options" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Other.psd?fileID=2800000&amp;guid=e3728df6519e0fb4f96d72f1ec895b7e&amp;type=3#Other&quot;); height: 80%; width: auto; aspect-ratio: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
+                <ui:Button name="clear" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Delete%20Object.svg?fileID=7388822144124034973&amp;guid=c29d56e5e0b639b4297678436d92ca96&amp;type=3#Delete%20Object&quot;); height: 80%; width: auto; aspect-ratio: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
+                <ui:Button name="options" class="btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Other.svg?fileID=7388822144124034973&amp;guid=0301e7a17941ebc49a042eafcbc903f0&amp;type=3#Other&quot;); height: 80%; width: auto; aspect-ratio: 1; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0;"/>
             </ui:VisualElement>
             <ui:VisualElement name="content" style="flex-grow: 1; padding-top: 4px; padding-right: 12px; padding-bottom: 4px; padding-left: 12px;">
                 <ui:ListView name="log-list" fixed-item-height="60" item-template="project://database/Assets/UI%20Toolkit/UXML/Utils/LogListItem.uxml?fileID=9197481963319205126&amp;guid=01862ea2198f4ce48af5a9d21a41933e&amp;type=3#LogListItem" selection-type="Multiple" style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="clipboard-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -2091,7 +2091,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="curve-editor-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -2110,7 +2110,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="gradient-editor-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -2129,7 +2129,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="search-picker-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -2167,7 +2167,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="search-palette-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.35); display: none;">
@@ -2191,7 +2191,7 @@
             <ui:VisualElement name="footer" class="search-footer">
                 <ui:Label text="" name="search-palette-hint" class="text1 search-hint"/>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="interop-report-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.4); display: none;">
@@ -2216,7 +2216,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

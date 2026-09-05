@@ -248,9 +248,15 @@ gets its own instance:
   browsers and the editor's Dangerous Zone open it.
 - **Both of those, and every other root-registered unmanaged view, implement `IInitializable`.**
   `RegisterViewUnmanaged` does not register a view AS a `View`, so `RootViewsService` never sees it
-  and nothing runs `InitializeImpl` — the view opens with every button inert. Nothing may ALSO
-  `AddChild` one: `InitializeManaged` skips the guard `Initialize` keeps, so the callbacks would be
-  registered twice.
+  and nothing runs `InitializeImpl` — the view opens with every button inert. **Nothing may ALSO
+  `AddChild` one**, and the cost is not the double `InitializeImpl` it looks like: `ViewParent
+  .DisposeImpl` calls `ClearChildren`, so the adopting screen DISPOSES an app-wide view on its own
+  teardown, and VContainer dispatches `Initialize` only once per session. `EditorView` adopted
+  `ContextMenuView` and `DangerousActionView` this way — the second visit to the editor re-ran
+  `InitializeImpl` against already-disposed `CompositeDisposable`s, which swallow every subscription
+  added to them, so the menu opened with a dead backdrop and dead item clicks and no press could
+  close it. Both `DisposeImpl`s `Clear()` rather than `Dispose()` now, so a re-initialize works at
+  all; the adoption is gone.
 - **`Utils/AnchoredPopupLayoutMath.cs`** — where a popup of a known size may sit so all of it stays
   on screen; it FLIPS at an edge rather than sliding, so no item lands under the cursor that opened
   it. Pure `float2` math, covered by `Tests/AnchoredPopupLayoutMathTests`. It used to be

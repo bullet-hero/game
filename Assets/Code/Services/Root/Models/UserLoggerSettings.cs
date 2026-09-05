@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace BH.Services.Root.Models
 {
@@ -24,9 +25,9 @@ namespace BH.Services.Root.Models
             Color.darkRed,
         };
 
-        [SerializeField] private Texture2D[] _textures = new Texture2D[6];
+        [SerializeField] private VectorImage[] _textures = new VectorImage[6];
         
         public Color[] Colors => _colors;
-        public Texture2D[] Textures => _textures;
+        public VectorImage[] Textures => _textures;
     }
 }

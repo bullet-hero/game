@@ -72,7 +72,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // Debug.Log($"{index}");
             var entry = _entries[index];
-            logo.style.backgroundImage = _loggerSettings.Textures[(int)entry.Type];
+            logo.style.backgroundImage = new StyleBackground(
+                Background.FromVectorImage(_loggerSettings.Textures[(int)entry.Type]));
             logo.style.backgroundColor = _loggerSettings.Colors[(int)entry.Type];
             label.text = entry.GetLogText(_logger.Text);
 

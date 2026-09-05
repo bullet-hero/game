@@ -6,15 +6,15 @@
             <ui:Image name="preview-texture" class="img1" style="width: 66px; height: 66px; margin-right: 8px; display: none;"/>
             <ui:Label text="Label" name="name" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; font-size: 30px; text-overflow: ellipsis; white-space: nowrap;">
             </ui:Label>
-            <ui:Button text="" name="preview-audio-play" class="btn-icon1" style="width: 66px; aspect-ratio: 1; margin-right: 4px; display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play&quot;);"/>
+            <ui:Button text="" name="preview-audio-play" class="btn-icon1" style="width: 66px; aspect-ratio: 1; margin-right: 4px; display: none; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play&quot;);"/>
             <ui:DropdownField name="texture-kind" index="0" choices="Auto,Photo,Drawing,Pixel Art,Gradient" tooltip="What this image is - a photo, a drawing, pixel art, a gradient. Purely artistic: it says what the picture IS, and each player&apos;s own graphics settings decide what their device does with pictures of that kind. Pixel art is never compressed, never mip-mapped, never smoothed and never averaged when scaled. A gradient is never compressed, because block formats band it" class="dropdown1" style="width: 170px; margin-right: 4px; display: none;">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283556442120)"/>
                 </Bindings>
             </ui:DropdownField>
-            <ui:Button text="" name="metadata" class="btn-icon1" style="width: 66px; aspect-ratio: 1; margin-right: 4px; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Data.psd?fileID=2800000&amp;guid=be8a07b23db341b42bf8206456048048&amp;type=3#Data&quot;);"/>
-            <ui:Button text="" name="reimport" class="btn-icon1" style="width: 66px; aspect-ratio: 1; margin-right: 4px; background-image: url(&quot;project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart&quot;);"/>
-            <ui:Button text="" name="remove" class="btn-icon1" style="width: 66px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/EditorUI/Delete%20Object.psd?fileID=2800000&amp;guid=e72503cbd40a5dd4c87389d439c1ebff&amp;type=3#Delete Object&quot;);"/>
+            <ui:Button text="" name="metadata" class="btn-icon1" style="width: 66px; aspect-ratio: 1; margin-right: 4px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Data.svg?fileID=7388822144124034973&amp;guid=15f791b373b96e047912df5b22d6b023&amp;type=3#Data&quot;);"/>
+            <ui:Button text="" name="reimport" class="btn-icon1" style="width: 66px; aspect-ratio: 1; margin-right: 4px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart&quot;);"/>
+            <ui:Button text="" name="remove" class="btn-icon1" style="width: 66px; aspect-ratio: 1; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Delete%20Object.svg?fileID=7388822144124034973&amp;guid=c29d56e5e0b639b4297678436d92ca96&amp;type=3#Delete%20Object&quot;);"/>
         </ui:VisualElement>
         <ui:Foldout name="texture-details" value="false" class="foldout1 runtime-text texture-details" style="display: none;">
             <ui:VisualElement name="texture-details-content" class="texture-details-content">

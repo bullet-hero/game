@@ -516,11 +516,11 @@ namespace BH.Services.GameEditor.Timelines
         // SelectionService (see this type's own header), so there is no multi-selection here to enter.
         protected override void BuildContextMenu(List<ContextMenuItem> items)
         {
-            items.Add(ContextMenuItem.Of("Add Rect", OnAddRectFromContext));
-            items.Add(ContextMenuItem.Of("Add Texture", OnAddShapeFromContext));
-            items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext));
-            items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext));
-            items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext));
+            items.Add(ContextMenuItem.Of("Add Rect", OnAddRectFromContext, iconClass: "ctx-icon--rect"));
+            items.Add(ContextMenuItem.Of("Add Texture", OnAddShapeFromContext, iconClass: "ctx-icon--shape"));
+            items.Add(ContextMenuItem.Of("Add Effect", OnAddEffectFromContext, iconClass: "ctx-icon--effect"));
+            items.Add(ContextMenuItem.Of("Add Text", OnAddTextFromContext, iconClass: "ctx-icon--text"));
+            items.Add(ContextMenuItem.Of("Add Prefab", OnAddPrefabFromContext, iconClass: "ctx-icon--prefab"));
         }
 
         // The "+" has no press behind it, so it creates at the playhead instead of at a clicked
@@ -534,11 +534,11 @@ namespace BH.Services.GameEditor.Timelines
             if (_prefabModeService.ActivePrefab == null) return;
 
             _addMenuItems.Clear();
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect, "ctx-icon--rect"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape, "ctx-icon--shape"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect, "ctx-icon--effect"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText, "ctx-icon--text"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab, "ctx-icon--prefab"));
             OpenAddMenu(_addMenuItems);
         }
 

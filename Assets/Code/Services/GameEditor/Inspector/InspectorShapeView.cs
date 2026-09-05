@@ -211,8 +211,8 @@ namespace BH.Services.GameEditor.Inspector
             var collisionOn = MixedValue.TryGetCommon(objects, o => o.ColliderId.IsEnabled(), out var anyCollision)
                 ? anyCollision
                 : false;
-            _collisionActive.style.backgroundImage = collisionOn
-                ? EditorSettings.Icons.CollisionEnable : EditorSettings.Icons.CollisionDisable;
+            _collisionActive.style.backgroundImage = new StyleBackground(Background.FromVectorImage(
+                collisionOn ? EditorSettings.Icons.CollisionEnable : EditorSettings.Icons.CollisionDisable));
             MixedValueUI.Set(_collisionActive,
                 !MixedValue.AllEqual(objects, o => o.ColliderId.IsEnabled()));
 

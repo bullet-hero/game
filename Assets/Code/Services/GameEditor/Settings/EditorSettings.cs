@@ -234,43 +234,50 @@ namespace BH.Services.GameEditor.Settings
             public VisualTreeAsset FrameKeyView => _frameKeyView;
         }
 
-        /// <summary> The textures a toolbar button or a hierarchy row draws itself with. </summary>
+        // VECTORIMAGE, NOT Texture2D, AND THAT IS THE WHOLE ICON SET'S SHAPE RATHER THAN A DETAIL
+        // OF THIS CLASS. Every picture the UI draws is an .svg now, so an icon costs geometry
+        // instead of pixels and stays sharp at whatever size the panel scales it to. A raster field
+        // here would be the one thing forcing a handful of them back through the importer as
+        // textures - and Vector Graphics hands those back READABLE, which UI Toolkit's dynamic
+        // atlas refuses to pack, so the raster half could not even batch with the rest.
+
+        /// <summary> The pictures a toolbar button or a hierarchy row draws itself with. </summary>
         [Serializable]
         public class IconsGroup
         {
-            [SerializeField] private Texture2D _playEnable;
-            public Texture2D PlayEnable => _playEnable;
+            [SerializeField] private VectorImage _playEnable;
+            public VectorImage PlayEnable => _playEnable;
 
-            [SerializeField] private Texture2D _playDisable;
-            public Texture2D PlayDisable => _playDisable;
+            [SerializeField] private VectorImage _playDisable;
+            public VectorImage PlayDisable => _playDisable;
 
             // Shown when EditorAudioMuteService.Muted is true/false respectively - see the
             // "editor-mute" button in EditorView.
-            [SerializeField] private Texture2D _editorMuteEnable;
-            public Texture2D EditorMuteEnable => _editorMuteEnable;
+            [SerializeField] private VectorImage _editorMuteEnable;
+            public VectorImage EditorMuteEnable => _editorMuteEnable;
 
-            [SerializeField] private Texture2D _editorMuteDisable;
-            public Texture2D EditorMuteDisable => _editorMuteDisable;
+            [SerializeField] private VectorImage _editorMuteDisable;
+            public VectorImage EditorMuteDisable => _editorMuteDisable;
 
-            [SerializeField] private Texture2D _collisionEnable;
-            public Texture2D CollisionEnable => _collisionEnable;
+            [SerializeField] private VectorImage _collisionEnable;
+            public VectorImage CollisionEnable => _collisionEnable;
 
-            [SerializeField] private Texture2D _collisionDisable;
-            public Texture2D CollisionDisable => _collisionDisable;
+            [SerializeField] private VectorImage _collisionDisable;
+            public VectorImage CollisionDisable => _collisionDisable;
 
             // The eye pair that used to live beside these is gone: RectObject.Active gates rendering
             // AND collision, so the inspector/hierarchy control for it is an ordinary checkbox
             // (styled by `toggle1`) rather than a two-texture icon button pretending to be one.
-            [SerializeField] private Texture[] _frameHierarchyElements = new Texture[4];
-            public Texture[] FrameHierarchyElements => _frameHierarchyElements;
+            [SerializeField] private VectorImage[] _frameHierarchyElements = new VectorImage[4];
+            public VectorImage[] FrameHierarchyElements => _frameHierarchyElements;
 
             // FrameHierarchyType - IMPORTANT: bumped from 10 to 11 (added PrefabObject) - an ALREADY
             // SERIALIZED EditorSettings.asset keeps its old 10-element array until the author
             // manually resizes it to 11 in the Inspector and assigns a logo for the new PrefabObject
             // slot, or FrameHierarchyView throws IndexOutOfRangeException the moment a PrefabObject
             // placement appears in a level.
-            [SerializeField] private Texture2D[] _objectTypeLogos = new Texture2D[11];
-            public Texture2D[] ObjectTypeLogos => _objectTypeLogos;
+            [SerializeField] private VectorImage[] _objectTypeLogos = new VectorImage[11];
+            public VectorImage[] ObjectTypeLogos => _objectTypeLogos;
         }
 
         /// <summary> The editor's own message log. </summary>

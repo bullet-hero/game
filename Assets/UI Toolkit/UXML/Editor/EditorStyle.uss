@@ -523,10 +523,10 @@
    The button is the FIRST row of `viewport-tools-right`, which is what keeps it in the corner while
    everything under it goes: hiding is per ROW, and this row is the one row skipped. */
 #viewport-tools-toggle {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Up.psd?fileID=2800000&guid=d8079c22f35f7204a97af219dc95610e&type=3#Up");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Up.svg?fileID=7388822144124034973&guid=f131d9c2180300f4f9d9935916d72385&type=3#Up");
 }
 #viewport-tools-toggle.tools-hidden {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Down.psd?fileID=2800000&guid=445457406fcb87a4a96fd31c94d46d89&type=3#Down");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Down.svg?fileID=7388822144124034973&guid=6092803b2fa94a34cbbd03beb3167cdf&type=3#Down");
 }
 
 /* ============================================================

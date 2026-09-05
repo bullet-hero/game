@@ -7,6 +7,7 @@ using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Cysharp.Threading.Tasks;
 using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
@@ -143,7 +144,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             cell.Preview.SetImage(TypeLogo(entry));
         }
 
-        private Texture2D TypeLogo(in SearchEntry entry)
+        private VectorImage TypeLogo(in SearchEntry entry)
         {
             var scope = _gameData.ActiveObjectScope;
             if (scope == null || !scope.Objects.TryGetValue(entry.Payload.AsObjectId(), out var obj))

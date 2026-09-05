@@ -8,24 +8,24 @@
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6761431429120)"/>
             </Bindings>
         </ui:Label>
-        <ui:Button name="close" icon-image="project://database/Assets/Art/Sprites/EditorUI/Clear.psd?fileID=2800000&amp;guid=486f41415993c214fb4679ddbb568b1d&amp;type=3#Clear" class="btn-icon1 btn-icon--close pause-close"/>
+        <ui:Button name="close" icon-image="project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear" class="btn-icon1 btn-icon--close pause-close"/>
         <ui:VisualElement name="buttons-container" class="pause-buttons">
-            <ui:Button text="Continue" name="continue" icon-image="project://database/Assets/Art/Sprites/EditorUI/Play.psd?fileID=2800000&amp;guid=8ff545ee24587674598fe20e69dbc25e&amp;type=3#Play" class="btn1 pause-btn">
+            <ui:Button text="Continue" name="continue" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6921142136832)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Restart" name="restart" icon-image="project://database/Assets/Art/Sprites/UI/Restart.psd?fileID=2800000&amp;guid=68c8365577bc3104db7d0d21d634e811&amp;type=3#Restart" class="btn1 pause-btn">
+            <ui:Button text="Restart" name="restart" icon-image="project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7155356266496)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" icon-image="project://database/Assets/Art/Sprites/EditorUI/Checkpoint.psd?fileID=2800000&amp;guid=ea77f42c5fbd75b4da7cc3b51b895585&amp;type=3#Checkpoint" class="btn1 pause-btn">
+            <ui:Button text="Restart from Checkpoint" name="restart-checkpoint" icon-image="project://database/Assets/Art/Sprites/Vector/Checkpoint.svg?fileID=7388822144124034973&amp;guid=0944d4dab4554c74fbcc9201d603b96a&amp;type=3#Checkpoint" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499732676608)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Settings" name="settings" icon-image="project://database/Assets/Art/Sprites/UI/Settings.psd?fileID=2800000&amp;guid=f3972f63b86052b479f66ee3996c2a1f&amp;type=3#Settings" class="btn1 pause-btn">
+            <ui:Button text="Settings" name="settings" icon-image="project://database/Assets/Art/Sprites/Vector/Settings.svg?fileID=7388822144124034973&amp;guid=dce90c9199debf64e88eb59c066767f3&amp;type=3#Settings" class="btn1 pause-btn">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(7232837644288)"/>
                 </Bindings>

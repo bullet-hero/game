@@ -123,11 +123,11 @@
 }
 
 #field-input-step-down {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Minus.psd?fileID=2800000&guid=609e3d7397864044d98d96792f98b528&type=3#Minus");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Minus.svg?fileID=7388822144124034973&guid=da63bd779ade52a46b13a3acb45ae8bc&type=3#Minus");
 }
 
 #field-input-step-up {
-    background-image: url("project://database/Assets/Art/Sprites/EditorUI/Plus.psd?fileID=2800000&guid=c169cfbbbe557d54a8e4f66af273fb42&type=3#Plus");
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Plus.svg?fileID=7388822144124034973&guid=272a4e79f574e434a8d010800b49aa55&type=3#Plus");
 }
 
 #field-input-prev,

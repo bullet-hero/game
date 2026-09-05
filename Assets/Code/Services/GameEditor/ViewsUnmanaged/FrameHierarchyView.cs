@@ -263,14 +263,20 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // TreeView selected it on pointer-down, before this menu existed.
             if (_selectionSummary.HasSelection)
             {
-                _rowMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.SelectionSummary));
+                _rowMenuItems.Add(EditorContextMenuItems.OfCommand(_commands,
+                    EditorCommandIds.SelectionSummary, "ctx-icon--info"));
                 _rowMenuItems.Add(ContextMenuItem.Separator());
             }
 
+            // The eye follows the STATE it will produce, not the one the row is in: pressing a row
+            // that reads "Deactivate" hides the object, and the crossed-out eye is what hiding looks
+            // like everywhere else in this editor.
             _rowMenuItems.Add(ContextMenuItem.Of(obj.Active ? "Deactivate" : "Activate",
-                () => SetRowActive(objectId, !obj.Active)));
+                () => SetRowActive(objectId, !obj.Active),
+                iconClass: obj.Active ? "ctx-icon--hidden" : "ctx-icon--visible"));
             _rowMenuItems.Add(ContextMenuItem.Of("Delete", () => DeleteRow(objectId),
-                shortcut: _keybindings.GetDisplay(ShortcutId.EditorDelete)));
+                shortcut: _keybindings.GetDisplay(ShortcutId.EditorDelete),
+                iconClass: "ctx-icon--delete"));
 
             _contextMenu.Open(new ContextMenuAnchor(panelPosition, panelPosition), _rowMenuItems);
         }
@@ -311,10 +317,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _editor.Execute(operation, _gameData);
         }
 
-        /// <summary> One step of nesting, in panel points. It is the ARROW's width on purpose - see
+        /// <summary> One step of nesting, in panel points. Half the arrow's width - see
         /// <see cref="UpdateNesting"/> - so it has to stay equal to FrameHierarchyStyle.uss'
-        /// `--size-hierarchy-glyph`, which no stylesheet can hand to C#. </summary>
-        private const float IndentWidth = 40f;
+        /// `--size-hierarchy-indent`, which no stylesheet can hand to C#. </summary>
+        private const float IndentWidth = 20f;
 
         // BOTH HALVES OF "HOW DEEP IS THIS ROW", and they are one method because they are one
         // answer: the arrow says whether this row opens, the indent says what it hangs under, and
@@ -326,14 +332,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // them is silently outranked - which is exactly what happened: a `width: 20px` rule sat in
         // the sheet doing nothing and a child row lined up flush with its parent.
         //
-        // THE ARROW IS COLLAPSED FOR A LEAF, not merely made invisible: Unity lays it out with
-        // `visibility: hidden` and `display: flex` (measured against the running Editor), so every
-        // row of a FLAT hierarchy was pushed right by an arrow that is not there and read as nested
-        // under something. Collapsing it is what makes a root-level object sit flush against the
-        // panel edge - and it is also why the indent step is the arrow's own width rather than a
-        // smaller one: a leaf spends no arrow, so a child's icon lands exactly under its parent's
-        // icon, one arrow's width right of the parent's arrow. Anything narrower would put a nested
-        // leaf's icon to the LEFT of the icon of the thing it hangs under.
+        // A LEAF KEEPS ITS ARROW'S SLOT AND ONLY LOSES THE ARROW. Collapsing it outright
+        // (`display: none`) was the previous answer and it made the tree unreadable in the one way
+        // that matters: an icon's left edge stopped meaning anything, since a leaf spent no arrow
+        // and sat a whole glyph left of an expandable sibling at the SAME depth - so a nested leaf
+        // could line up left of the thing it hangs under. Reserving the slot makes every icon at one
+        // depth share one column, which is the only reason the indent step is then free to be
+        // smaller than the arrow: nesting is read off the column, not off the arrow's own width.
         private void UpdateNesting(Row row, VisualElement element, int index)
         {
             // The template is a grandchild of the row: unity-tree-view__item > __item-content > this.
@@ -344,9 +349,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             row.Expand ??= row.Item.Q<Toggle>(className: BaseTreeView.itemToggleUssClassName);
             if (row.Expand != null)
-                row.Expand.style.display = controller.HasChildrenByIndex(index)
-                    ? DisplayStyle.Flex
-                    : DisplayStyle.None;
+                row.Expand.style.visibility = controller.HasChildrenByIndex(index)
+                    ? Visibility.Visible
+                    : Visibility.Hidden;
 
             // On the row rather than on the template, so the arrow moves with the name it belongs to
             // and the selection highlight - which is painted on the collection view's own item, one
@@ -365,7 +370,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // Toolkit too, but text is the one property here whose change costs a re-shape, so the
             // comparison is worth making explicit at the call site.
             if (row.Name.text != item.Name) row.Name.text = item.Name;
-            row.Logo.style.backgroundImage = _editorSettings.Icons.ObjectTypeLogos[(int)item.Type];
+            row.Logo.style.backgroundImage = new StyleBackground(
+                Background.FromVectorImage(_editorSettings.Icons.ObjectTypeLogos[(int)item.Type]));
 
             var objectId = item.ObjectId;
             row.Id = objectId;

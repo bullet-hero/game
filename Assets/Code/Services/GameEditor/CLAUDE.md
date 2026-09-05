@@ -1620,7 +1620,14 @@ adding any gesture to this screen.
   `EditorSettingsScreen.uxml`, which is where the editor's own browser lives - the same trap
   `LevelBackupsView` and `RawAddView` each record. `DangerousActionView` moved with it and for the
   same reason. **Nothing here may `AddChild` either of them**: they initialize themselves through
-  `IInitializable`, and `EditorView` adopting one as well would run `InitializeImpl` twice.
+  `IInitializable`, and `EditorView` adopting one as well is not merely a double `InitializeImpl` -
+  it makes them stop working after the FIRST editor session. `ViewParent.DisposeImpl` calls
+  `ClearChildren`, which disposes every adopted child, while VContainer dispatches `Initialize` once
+  per session; the second entry into the editor then re-ran `InitializeImpl` against
+  `CompositeDisposable`s that were already disposed, and adding to a disposed composite disposes the
+  subscription on the spot. The menu opened with a dead backdrop AND dead item clicks - no press
+  could close it. Both `DisposeImpl`s now `Clear()` rather than `Dispose()` so a re-initialize can
+  work at all, but the adoption itself is the bug and is gone.
   Everything else about them is unchanged - items rebuilt per opening, elements pooled, a disabled
   item shown rather than dropped - plus one addition: `ContextMenuItem.Destructive` draws a row as
   the red one, which the level browser's Delete uses.
@@ -2081,16 +2088,20 @@ on `BriefInfoFormatter` itself.
   expand arrow). Neither file can carry all of it — the row is its own `.uxml` and the tree is not —
   which is why it is a shared sheet rather than a per-screen one. Per root CLAUDE.md's Rule 6, a new
   sibling sheet is how this folder gets styling `Style.uss` doesn't cover; don't edit the shared one.
-- **A hierarchy row is sized by its TEXT, and a LEAF's expand arrow is collapsed.** A row's label is
+- **A hierarchy row is sized by its TEXT, and a LEAF KEEPS ITS ARROW'S SLOT.** A row's label is
   `--size-text-min` (30px) at most, and the icon, the Active checkbox and the arrow beside it were
   68, 50 and 60 - so the panel read as a list of icons with captions. All three take
   `--size-hierarchy-glyph` now, declared on `#frame-hierarchy-tree` itself (a sheet attached to a
   subtree has no `:root` to reach), and the row height is `fixed-item-height` in `EditorScreen.uxml`,
-  which no stylesheet can supply - the two are kept in step by hand. The arrow is the code half:
-  Unity lays a leaf's out and merely turns it INVISIBLE (`visibility: hidden` with `display: flex`,
-  measured), so every row of a flat hierarchy was pushed right by an arrow that is not there and read
-  as nested under something. `FrameHierarchyView.UpdateExpandToggle` collapses it per bind, and the
-  cost is stated there: a leaf beside an expandable sibling no longer lines its name up with it.
+  which no stylesheet can supply - the two are kept in step by hand. Unity lays a leaf's arrow out
+  and merely turns it INVISIBLE (`visibility: hidden` with `display: flex`, measured), and that is
+  the behaviour `FrameHierarchyView.UpdateNesting` restates rather than replaces: collapsing it
+  outright (`display: none`) was tried and made an icon's left edge meaningless, since a leaf spent
+  no arrow and sat a whole glyph left of an expandable sibling at the SAME depth - a nested leaf
+  could line up left of the thing it hangs under. The reserved slot puts every icon at one depth in
+  one column, which is in turn what lets the indent step be HALF a glyph
+  (`--size-hierarchy-indent`, 20px = `UpdateNesting`'s `IndentWidth`): nesting is read off the
+  column, not off the arrow's width, and 40px a level ran a third-level row off a docked panel.
 - **Generic keyframe value tracks** (Position/Rotation/Scale/Size/Anchors/Pivot/FontSize) all
   subclass `InspectorKeyValueTrackView<TValue, TKeyframe, TValueViewImpl>` — only implement
   `GetKeyframes`/`ExtractValue`/`BuildKeyframe`. Color and UV are hand-rolled

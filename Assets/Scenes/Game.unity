@@ -369,6 +369,7 @@ MonoBehaviour:
   _serializationSettings:
     typeNameHandling: 0
     memberSerialization: 1
+    useGeneratedCodecs: 1
   _viewManagerConfig:
     _hideViewOnRegistry: 1
     _throwException: 1
