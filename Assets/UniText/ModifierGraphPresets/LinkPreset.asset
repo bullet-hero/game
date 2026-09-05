@@ -52,7 +52,7 @@ MonoBehaviour:
         inlineObjectPolicy: 0
         passThrough: 0
         gestureRecognizers: []
-        effects:
+        rules:
         - rid: 2064118853484413008
         - rid: 2064118853484413009
         - rid: 2064118853484413010
@@ -93,13 +93,13 @@ MonoBehaviour:
           value: 0
           unit: 0
         skipInk: 0
-        blend: 0
+        blend: -1
     - rid: 2064118853484413008
-      type: {class: ModifierEffect, ns: LightSide, asm: LightSide.UniText}
+      type: {class: ModifierRule, ns: LightSide, asm: LightSide.UniText}
       data:
         selector:
           rid: 2064118853484413012
-        driver:
+        playback:
           rid: 2064118853484413013
         scope: 1
         trigger: 0
@@ -108,11 +108,11 @@ MonoBehaviour:
           rid: 2064118853484413014
         dirtyStage: 1
     - rid: 2064118853484413009
-      type: {class: ModifierEffect, ns: LightSide, asm: LightSide.UniText}
+      type: {class: ModifierRule, ns: LightSide, asm: LightSide.UniText}
       data:
         selector:
           rid: 2064118853484413015
-        driver:
+        playback:
           rid: 2064118853484413016
         scope: 1
         trigger: 0
@@ -121,11 +121,11 @@ MonoBehaviour:
           rid: 2064118853484413017
         dirtyStage: 1
     - rid: 2064118853484413010
-      type: {class: ModifierEffect, ns: LightSide, asm: LightSide.UniText}
+      type: {class: ModifierRule, ns: LightSide, asm: LightSide.UniText}
       data:
         selector:
           rid: -2
-        driver:
+        playback:
           rid: 2064118853484413018
         scope: 1
         trigger: 1
@@ -137,17 +137,17 @@ MonoBehaviour:
       type: {class: GlobalSettingsPaintProvider, ns: LightSide, asm: LightSide.UniText}
       data: 
     - rid: 2064118853484413012
-      type: {class: AnyRangeEffectSelector, ns: LightSide, asm: LightSide.UniText}
+      type: {class: AnyRangeStateSelector, ns: LightSide, asm: LightSide.UniText}
       data:
         selectors:
         - rid: 2064118853484413020
         - rid: 2064118853484413021
     - rid: 2064118853484413013
-      type: {class: BuiltInPropertyDriver, ns: LightSide, asm: LightSide.UniText}
+      type: {class: TransitionPlayback, ns: LightSide, asm: LightSide.UniText}
       data:
         enterDuration: 0.18
         exitDuration: 0.1
-        easing: 1
+        easing: {kind: 0, type: 1, controls: {x: 0, y: 0, z: 0, w: 0}, keys: []}
         clock: 1
         animateInitialMatch: 0
     - rid: 2064118853484413014
@@ -168,8 +168,8 @@ MonoBehaviour:
             swatch: 
           geometryMapping: 2
           paintMapping: 0
-          shape: 0
-          fit: 0
+          shape: -1
+          fit: -1
           angle: NaN
           scale: NaN
           paintOffset: {x: NaN, y: NaN}
@@ -187,18 +187,18 @@ MonoBehaviour:
           tint:
             serializedVersion: 2
             rgba: 4294967295
-          blend: 0
+          blend: -1
     - rid: 2064118853484413015
-      type: {class: InteractionRangeEffectSelector, ns: LightSide, asm: LightSide.UniText}
+      type: {class: InteractionRangeStateSelector, ns: LightSide, asm: LightSide.UniText}
       data:
         required: 2
         excluded: 0
     - rid: 2064118853484413016
-      type: {class: BuiltInPropertyDriver, ns: LightSide, asm: LightSide.UniText}
+      type: {class: TransitionPlayback, ns: LightSide, asm: LightSide.UniText}
       data:
         enterDuration: 0
         exitDuration: 0.15
-        easing: 1
+        easing: {kind: 0, type: 1, controls: {x: 0, y: 0, z: 0, w: 0}, keys: []}
         clock: 1
         animateInitialMatch: 0
     - rid: 2064118853484413017
@@ -219,8 +219,8 @@ MonoBehaviour:
             swatch: 
           geometryMapping: 2
           paintMapping: 0
-          shape: 0
-          fit: 0
+          shape: -1
+          fit: -1
           angle: NaN
           scale: NaN
           paintOffset: {x: NaN, y: NaN}
@@ -238,13 +238,13 @@ MonoBehaviour:
           tint:
             serializedVersion: 2
             rgba: 4294967295
-          blend: 0
+          blend: -1
     - rid: 2064118853484413018
-      type: {class: BuiltInPropertyDriver, ns: LightSide, asm: LightSide.UniText}
+      type: {class: TransitionPlayback, ns: LightSide, asm: LightSide.UniText}
       data:
         enterDuration: 0
         exitDuration: 0.25
-        easing: 1
+        easing: {kind: 0, type: 1, controls: {x: 0, y: 0, z: 0, w: 0}, keys: []}
         clock: 1
         animateInitialMatch: 0
     - rid: 2064118853484413019
@@ -265,8 +265,8 @@ MonoBehaviour:
             swatch: 
           geometryMapping: 2
           paintMapping: 0
-          shape: 0
-          fit: 0
+          shape: -1
+          fit: -1
           angle: NaN
           scale: NaN
           paintOffset: {x: NaN, y: NaN}
@@ -284,14 +284,14 @@ MonoBehaviour:
           tint:
             serializedVersion: 2
             rgba: 4294967295
-          blend: 0
+          blend: -1
     - rid: 2064118853484413020
-      type: {class: InteractionRangeEffectSelector, ns: LightSide, asm: LightSide.UniText}
+      type: {class: InteractionRangeStateSelector, ns: LightSide, asm: LightSide.UniText}
       data:
         required: 1
         excluded: 0
     - rid: 2064118853484413021
-      type: {class: InteractionRangeEffectSelector, ns: LightSide, asm: LightSide.UniText}
+      type: {class: InteractionRangeStateSelector, ns: LightSide, asm: LightSide.UniText}
       data:
         required: 2
         excluded: 0

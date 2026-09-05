@@ -109,8 +109,8 @@ MonoBehaviour:
       swatch: 
     geometryMapping: 2
     paintMapping: 0
-    shape: 0
-    fit: 0
+    shape: -1
+    fit: -1
     angle: NaN
     scale: NaN
     paintOffset: {x: NaN, y: NaN}

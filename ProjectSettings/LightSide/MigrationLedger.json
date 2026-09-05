@@ -3,14 +3,15 @@
     "packages": [
         {
             "name": "media.lightside.unitext",
-            "version": "3.1.0"
+            "version": "3.5.8"
         },
         {
             "name": "media.lightside.core",
-            "version": "2.0.4"
+            "version": "3.5.6"
         }
     ],
     "completedMigrations": [
-        "value/BoldModifier.weight/700->auto"
+        "value/BoldModifier.weight/700->auto",
+        "value/LightSide.UniText/PaintOverrideInherit->-1"
     ]
 }
