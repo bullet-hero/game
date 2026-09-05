@@ -71,10 +71,6 @@ MonoBehaviour:
     m_Key: menu_levelview_play-btn
     m_Metadata:
       m_Items: []
-  - m_Id: 3077603586048
-    m_Key: menu_levelview_options_title
-    m_Metadata:
-      m_Items: []
   - m_Id: 3461780860928
     m_Key: menu_levelview_options-lifes_title
     m_Metadata:
@@ -93,10 +89,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5052143497216
     m_Key: menu_levelview_options-lifes_option-custom
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4669207736320
-    m_Key: menu_levelview_options-speed_title
     m_Metadata:
       m_Items: []
   - m_Id: 4792373473280
@@ -171,10 +163,6 @@ MonoBehaviour:
     m_Key: settings_controls_title
     m_Metadata:
       m_Items: []
-  - m_Id: 71718667808768
-    m_Key: settings_controls_classic-controls-type
-    m_Metadata:
-      m_Items: []
   - m_Id: 82245401964544
     m_Key: settings_audio_title
     m_Metadata:
@@ -221,10 +209,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 72473898381312
     m_Key: settings_graphics_audio_render-effects
-    m_Metadata:
-      m_Items: []
-  - m_Id: 72589522759680
-    m_Key: settings_graphics_audio_max-diff-time
     m_Metadata:
       m_Items: []
   - m_Id: 85935756144640
@@ -1239,10 +1223,6 @@ MonoBehaviour:
     m_Key: editor_console_text
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263458963459
-    m_Key: editor_beat_tab
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195263458963460
     m_Key: editor_beat-window_title
     m_Metadata:
@@ -1315,10 +1295,6 @@ MonoBehaviour:
     m_Key: editor_gyro-recalibrate_tooltip
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263463157771
-    m_Key: editor_duplicate_text
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195263463157772
     m_Key: editor_duplicate_tooltip
     m_Metadata:
@@ -1333,10 +1309,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195263471546368
     m_Key: editor_viewport-colliders_tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263471546369
-    m_Key: editor_prefab-mode_status
     m_Metadata:
       m_Items: []
   - m_Id: 24195263471546370
@@ -2207,22 +2179,6 @@ MonoBehaviour:
     m_Key: editor_inspector-beat-per_bar
     m_Metadata:
       m_Items: []
-  - m_Id: 24195263983251456
-    m_Key: editor_color_text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263983251457
-    m_Key: editor_inspector-beat-apply_taps
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263991640064
-    m_Key: editor_inspector-beat-apply-taps_tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195263991640065
-    m_Key: editor_inspector-beat-taps_status
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195263995834368
     m_Key: editor_inspector-beat_placeholder
     m_Metadata:
@@ -2233,10 +2189,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264008417280
     m_Key: editor_generators_text
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264008417281
-    m_Key: editor_generators_title
     m_Metadata:
       m_Items: []
   - m_Id: 24195264012611584
@@ -2363,16 +2315,8 @@ MonoBehaviour:
     m_Key: editor_clipboard-deserialize-paste_tooltip
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264113274881
-    m_Key: editor_curve-editor_title
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264121663488
     m_Key: editor_cancel_text-3
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264121663489
-    m_Key: editor_gradient-editor_title
     m_Metadata:
       m_Items: []
   - m_Id: 24195264130052096
@@ -2389,10 +2333,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264142635008
     m_Key: editor_dangerous-action_confirm
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264142635009
-    m_Key: editor_search-picker_title
     m_Metadata:
       m_Items: []
   - m_Id: 24195264142635010
@@ -2413,10 +2353,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264163606529
     m_Key: editor_search-palette_empty
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264167800832
-    m_Key: editor_interop-report_title
     m_Metadata:
       m_Items: []
   - m_Id: 24195264171995136
@@ -2473,10 +2409,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264234909697
     m_Key: settings_game-editor_render-inframes-tooltip
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264234909698
-    m_Key: settings_editor-settings_search
     m_Metadata:
       m_Items: []
   - m_Id: 24195264234909699
@@ -2967,10 +2899,6 @@ MonoBehaviour:
     m_Key: settings_level-settings_rules-2
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264385904640
-    m_Key: settings_level-settings_rules-analyze
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264385904641
     m_Key: settings_level-settings_rules-fix-all
     m_Metadata:
@@ -2983,10 +2911,6 @@ MonoBehaviour:
     m_Key: settings_level-settings_rules-discard
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264390098944
-    m_Key: settings_level-settings_rules-status
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264390098945
     m_Key: settings_level-settings_applied-fixes
     m_Metadata:
@@ -2997,10 +2921,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264394293248
     m_Key: settings_level-settings_fontcache-refresh
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264394293249
-    m_Key: settings_level-settings_fontcache-status
     m_Metadata:
       m_Items: []
   - m_Id: 24195264398487552
@@ -3057,18 +2977,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264411070464
     m_Key: settings_level-settings_afterbeat-export
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264411070465
-    m_Key: settings_level-settings_delete-level-window
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264411070466
-    m_Key: settings_level-settings_are-you-want
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264411070467
-    m_Key: settings_level-settings_delete-level-confirm
     m_Metadata:
       m_Items: []
   - m_Id: 24195264415264768
@@ -3173,10 +3081,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264440430596
     m_Key: settings_level-settings_effect-editor
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264444624896
-    m_Key: settings_level-settings_effect-editor-effect-id
     m_Metadata:
       m_Items: []
   - m_Id: 24195264448819200
@@ -3539,14 +3443,6 @@ MonoBehaviour:
     m_Key: level_level-view_seed-clear
     m_Metadata:
       m_Items: []
-  - m_Id: 24195264650145796
-    m_Key: level_level-view_rating-header
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264650145797
-    m_Key: level_level-view_age-rating
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195264650145798
     m_Key: level_level-view_authors
     m_Metadata:
@@ -3569,10 +3465,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24195264654340101
     m_Key: level_level-view_close-2
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24195264658534400
-    m_Key: root_error_message
     m_Metadata:
       m_Items: []
   - m_Id: 24195264658534401
@@ -5059,10 +4951,6 @@ MonoBehaviour:
     m_Key: editor_beat_moved
     m_Metadata:
       m_Items: []
-  - m_Id: 24195448239026199
-    m_Key: editor_beat_no-taps
-    m_Metadata:
-      m_Items: []
   - m_Id: 24195448239026200
     m_Key: editor_generators_none-available
     m_Metadata:
@@ -5851,10 +5739,6 @@ MonoBehaviour:
     m_Key: settings_controls-device-gyro_gyro-dash-size
     m_Metadata:
       m_Items: []
-  - m_Id: 24198263162269696
-    m_Key: settings_controls-device_title
-    m_Metadata:
-      m_Items: []
   - m_Id: 24198263162269697
     m_Key: settings_controls-device_mode
     m_Metadata:
@@ -6233,10 +6117,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 24242780829114378
     m_Key: editor_level-rules_count-graph
-    m_Metadata:
-      m_Items: []
-  - m_Id: 24242780829114379
-    m_Key: editor_inspector-beat-taps_count
     m_Metadata:
       m_Items: []
   - m_Id: 24242780829114380
@@ -7567,10 +7447,6 @@ MonoBehaviour:
     m_Key: editor_protection_removed
     m_Metadata:
       m_Items: []
-  - m_Id: 24607388899205120
-    m_Key: level_passphrase_title
-    m_Metadata:
-      m_Items: []
   - m_Id: 24607389016645632
     m_Key: level_passphrase_open
     m_Metadata:
@@ -8207,10 +8083,6 @@ MonoBehaviour:
     m_Key: game_game-result_checkpoints
     m_Metadata:
       m_Items: []
-  - m_Id: 26089111382122510
-    m_Key: game_game-result_pending
-    m_Metadata:
-      m_Items: []
   - m_Id: 26098363198857216
     m_Key: root_level-browser_empty
     m_Metadata:
@@ -8229,22 +8101,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 26098363240800259
     m_Key: root_level-source_builtin
-    m_Metadata:
-      m_Items: []
-  - m_Id: 26111474463137792
-    m_Key: root_level-duration_unknown
-    m_Metadata:
-      m_Items: []
-  - m_Id: 26111474505080832
-    m_Key: root_level-duration_short
-    m_Metadata:
-      m_Items: []
-  - m_Id: 26111474505080833
-    m_Key: root_level-duration_medium
-    m_Metadata:
-      m_Items: []
-  - m_Id: 26111474505080834
-    m_Key: root_level-duration_long
     m_Metadata:
       m_Items: []
   - m_Id: 26111474505080835
@@ -9701,6 +9557,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 29005920133439491
     m_Key: root_level-browser_sort-progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29093994116931584
+    m_Key: editor_search-palette_title-commands
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29093994410532864
+    m_Key: editor_inspector-text-localized_languages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29093994414727168
+    m_Key: editor_prefab-mode_active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29093994414727169
+    m_Key: editor_font-cache_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29093994414727170
+    m_Key: editor_font-cache_summary
     m_Metadata:
       m_Items: []
   m_Metadata:

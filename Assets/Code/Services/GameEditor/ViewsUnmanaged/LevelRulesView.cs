@@ -131,12 +131,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!analyzed)
             {
-                return _rules.CanAnalyze
-                    ? "Not analyzed"
-                    : "Not analyzed (unavailable while editing a Prefab)";
+                return _text.Get(_rules.CanAnalyze
+                    ? "editor_level-rules_not-analyzed"
+                    : "editor_level-rules_not-analyzed-prefab");
             }
 
-            if (_issues.Count == 0) return "All clear";
+            if (_issues.Count == 0) return _text.Get("editor_level-rules_all-clear");
 
             var errors = 0;
             var warnings = 0;
@@ -151,11 +151,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
 
             var builder = new StringBuilder();
-            builder.Append(_issues.Count).Append(" issue(s):");
-            AppendCount(builder, errors, RuleIssueFormatter.GetGroupName(RuleGroup.Error));
-            AppendCount(builder, warnings, RuleIssueFormatter.GetGroupName(RuleGroup.Warning));
-            AppendCount(builder, advices, RuleIssueFormatter.GetGroupName(RuleGroup.Advice));
-            AppendCount(builder, graph, "graph");
+            builder.Append(_text.Get("editor_level-rules_issues", _issues.Count));
+            AppendCount(builder, errors, "editor_level-rules_count-error");
+            AppendCount(builder, warnings, "editor_level-rules_count-warning");
+            AppendCount(builder, advices, "editor_level-rules_count-advice");
+            AppendCount(builder, graph, "editor_level-rules_count-graph");
             return builder.ToString();
         }
 
@@ -171,10 +171,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             };
         }
 
-        private static void AppendCount(StringBuilder builder, int count, string name)
+        // Each count is a WHOLE phrase from the table rather than a number glued to a noun: Russian
+        // puts the count after the word it counts ("ошибок: 3"), so a "{count} {name}" shape here
+        // could only ever be right in English.
+        private void AppendCount(StringBuilder builder, int count, string key)
         {
             if (count == 0) return;
-            builder.Append(' ').Append(count).Append(' ').Append(name);
+            builder.Append(' ').Append(_text.Get(key, count));
         }
 
         private const string SeverityBase = "rule-row";

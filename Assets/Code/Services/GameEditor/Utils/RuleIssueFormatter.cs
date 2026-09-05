@@ -76,17 +76,5 @@ namespace BH.Services.GameEditor.Utils
             if (text == null) return NullValue;
             return text.Length <= MaxValueLength ? text : text[..MaxValueLength] + "...";
         }
-
-        /// <summary> Short severity label for the status line, e.g. "3 errors, 1 advice". </summary>
-        public static string GetGroupName(RuleGroup group)
-        {
-            return group switch
-            {
-                RuleGroup.Error => "error",
-                RuleGroup.Warning => "warning",
-                RuleGroup.Advice => "advice",
-                _ => "unclassified",
-            };
-        }
     }
 }

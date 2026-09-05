@@ -113,12 +113,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private string BuildStatus()
         {
-            if (_entries.Count == 0)
-                return "Empty - no warm-up hint stored (run the mod/gen font cache generator to build one)";
+            if (_entries.Count == 0) return _loc.Get("editor_font-cache_empty");
 
             var characters = 0;
             foreach (var entry in _entries) characters += entry.TotalCharacters;
-            return $"{_entries.Count} font(s), {characters} cached character(s) total";
+            return _loc.Get("editor_font-cache_summary", _entries.Count, characters);
         }
 
         // A cache entry can outlive the font it names (the hint is never recomputed on load, and

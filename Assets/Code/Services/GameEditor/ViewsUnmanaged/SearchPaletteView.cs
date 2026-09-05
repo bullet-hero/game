@@ -42,8 +42,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     /// <summary> The editor's search palette - level content in one mode, commands in the other. </summary>
     public class SearchPaletteView : View
     {
-        private const string ContentTitle = "Search Content";
-        private const string CommandsTitle = "Run Command";
+        private const string ContentTitleKey = "editor_search-palette_title";
+        private const string CommandsTitleKey = "editor_search-palette_title-commands";
 
         private readonly SearchService _searchService;
         private readonly SearchSourceRegistry _sources;
@@ -153,7 +153,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 ? SearchQuery.Commands()
                 : SearchQuery.Content();
 
-            _title.text = mode == SearchPaletteMode.Commands ? CommandsTitle : ContentTitle;
+            _title.text = _text.Get(mode == SearchPaletteMode.Commands ? CommandsTitleKey : ContentTitleKey);
             _hint.text = BuildHint(mode);
 
             ConfigureFilters(mode);

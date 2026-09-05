@@ -37,6 +37,7 @@ namespace BH.GameEditor.Composites.Values
         private readonly VisualElement _panelLocalized;
         private readonly Label _localizedSummary;
         private readonly Button _localizedEdit;
+        private readonly ILocalizedText _text;
 
         private readonly CompositeDisposable _disposables = new(4);
         private readonly Subject<IString> _valueChanged = new();
@@ -58,6 +59,7 @@ namespace BH.GameEditor.Composites.Values
             _panelLocalized = root.Q<VisualElement>("inspector-text-localized-panel");
             _localizedSummary = root.Q<Label>("inspector-text-localized-summary");
             _localizedEdit = root.Q<Button>("inspector-text-localized-edit");
+            _text = text;
 
             _typeChoices = new LocalizedEnumDropdown<StringType>(_type, text, TypeValues);
             _valueSingle.isDelayed = true;
@@ -73,6 +75,7 @@ namespace BH.GameEditor.Composites.Values
             IsBind = true;
             Refresh(value);
         }
+
         public void Unbind()
         {
             IsBind = false;
@@ -111,19 +114,21 @@ namespace BH.GameEditor.Composites.Values
                     break;
             }
         }
+
         private void UpdatePanels()
         {
             _valueSingle.style.display = _currentType == StringType.Value ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelLocalized.style.display = _currentType == StringType.Localized ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelLocalized.style.display =
+                _currentType == StringType.Localized ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        private static string BuildSummary(StringLocalized localized)
+        private string BuildSummary(StringLocalized localized)
         {
-            if (localized.Strings.Count == 0) return "No languages yet";
+            if (localized.Strings.Count == 0) return _text.Get("editor_inspector-text-localized_summary");
 
             var codes = string.Join(", ", localized.Strings.ConvertAll(entry
                 => string.IsNullOrEmpty(entry.LanguageCode) ? "?" : entry.LanguageCode));
-            return $"{localized.Strings.Count} language(s): {codes}";
+            return _text.Get("editor_inspector-text-localized_languages", localized.Strings.Count, codes);
         }
 
         // Switching variant carries the current text over as a seed (Value="Hello" -> Localized
@@ -137,7 +142,9 @@ namespace BH.GameEditor.Composites.Values
             if (newType == _currentType) return;
             if (newType == _currentType) return;
 
-            var seed = _currentType == StringType.Localized ? FirstValueOrEmpty((StringLocalized)_current) : _valueSingle.value;
+            var seed = _currentType == StringType.Localized
+                ? FirstValueOrEmpty((StringLocalized)_current)
+                : _valueSingle.value;
             IString newValue = newType switch
             {
                 StringType.Value => new StringValue(seed),
@@ -148,6 +155,7 @@ namespace BH.GameEditor.Composites.Values
             Refresh(newValue);
             _valueChanged.OnNext(newValue);
         }
+
         private static string FirstValueOrEmpty(StringLocalized localized)
             => localized.Strings.Count > 0 ? localized.Strings[0].Value : string.Empty;
 
@@ -157,6 +165,7 @@ namespace BH.GameEditor.Composites.Values
             IString value = new StringValue(_valueSingle.value);
             _valueChanged.OnNext(value);
         }
+
         private void OnEditLocalizedClicked(ClickEvent evt)
         {
             if (!IsBind) return;
