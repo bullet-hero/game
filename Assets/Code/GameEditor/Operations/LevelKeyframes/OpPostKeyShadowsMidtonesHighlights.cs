@@ -10,7 +10,7 @@ namespace BH.GameEditor.Operations.LevelKeyframes
 {
     public class OpPostKeyShadowsMidtonesHighlights : LevelKeyframeOperation<ShadowsMidtonesHighlightsKey, ShadowsMidtonesHighlightsKeyState>
     {
-        protected override List<ShadowsMidtonesHighlightsKey> GetKeyframes(Level level) => level.Game.PostProcessingEvents.ShadowsMidtonesHighlightses;
+        protected override List<ShadowsMidtonesHighlightsKey> GetKeyframes(Level level) => level.Game.PostProcessingEvents.ShadowsMidtonesHighlights;
         protected override NativeSortedList<int, ShadowsMidtonesHighlightsKeyState> GetGroup(ref LevelState levelState) => levelState.PostProcessing.ShadowsMidtonesHighlightses;
         protected override ShadowsMidtonesHighlightsKeyState ToState(ShadowsMidtonesHighlightsKey keyframe, int framerate) => new(keyframe, framerate);
 

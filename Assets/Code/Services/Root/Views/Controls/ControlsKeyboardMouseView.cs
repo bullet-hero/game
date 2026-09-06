@@ -49,9 +49,9 @@ namespace BH.Services.Root.Views.Controls
             _doubleClickTime.SubscribeCallbackValue(_ => Write(() =>
                 Settings.KeyboardMouse.DoubleClickTime = _doubleClickTime.value)).AddTo(Disposables);
             _hideCursorAbsolute.SubscribeCallbackValue(_ => Write(() =>
-                Settings.KeyboardMouse.HideCursorAbsolute = _hideCursorAbsolute.value)).AddTo(Disposables);
+                Settings.KeyboardMouse.CursorHideAbsolute = _hideCursorAbsolute.value)).AddTo(Disposables);
             _hideCursorRelative.SubscribeCallbackValue(_ => Write(() =>
-                Settings.KeyboardMouse.HideCursorRelative = _hideCursorRelative.value)).AddTo(Disposables);
+                Settings.KeyboardMouse.CursorHideRelative = _hideCursorRelative.value)).AddTo(Disposables);
 
             BuildMask(_dashKeys, () => Settings.KeyboardMouse.DashKeys,
                 value => Settings.KeyboardMouse.DashKeys = value);
@@ -65,8 +65,8 @@ namespace BH.Services.Root.Views.Controls
             _holdButton.value = settings.HoldButton.ToString();
             _dashDoubleClick.SetValueWithoutNotify(settings.DashOnDoubleClick);
             _doubleClickTime.SetValueWithoutNotify(settings.DoubleClickTime);
-            _hideCursorAbsolute.SetValueWithoutNotify(settings.HideCursorAbsolute);
-            _hideCursorRelative.SetValueWithoutNotify(settings.HideCursorRelative);
+            _hideCursorAbsolute.SetValueWithoutNotify(settings.CursorHideAbsolute);
+            _hideCursorRelative.SetValueWithoutNotify(settings.CursorHideRelative);
 
             // Holding a button to steer is a CURSOR-mode idea, both of them: Direction mode is WASD and
             // has no cursor to hold anything for, and showing the pair there teaches a player that half

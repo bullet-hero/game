@@ -56,7 +56,7 @@ namespace BH.GameEditor.Operations.Audio
         {
             if (!level.Audio.Tracks.TryGetValue(AudioId, out var track)) return;
 
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
             var authored = track.Span;
             if (ObjectSplitMath.Classify(authored, CutFrame) != SplitSide.Both)
             {
@@ -109,7 +109,7 @@ namespace BH.GameEditor.Operations.Audio
             if (_previousStereoPans != null) track.Effects.StereoPans = _previousStereoPans.CopyList();
 
             StateBuilder.RemoveAudioTrack(AudioId, ref levelState);
-            StateBuilder.AddAudioTrack(track, ref levelState, level.Settings.Framerate);
+            StateBuilder.AddAudioTrack(track, ref levelState, level.Settings.Fps);
         }
 
         /// <summary>

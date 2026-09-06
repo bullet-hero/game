@@ -72,7 +72,7 @@ namespace BH.GameEditor.Operations.Beat
                 right = segment.Copy();
                 right.Span = rightSpan;
                 right.Offset = SplitOffset(segment.Offset, authored.StartFrame, CutFrame,
-                    BeatMath.FramesPerBeat(segment.Bpm, level.Settings.Framerate));
+                    BeatMath.FramesPerBeat(segment.BPM, level.Settings.Fps));
                 _rightCache.Set(right);
             }
 

@@ -197,7 +197,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!_gameData.ValidLevel) return;
 
             var settings = _gameData.Level.Settings;
-            var framerate = FrameUtils.ClampFramerate(settings.Framerate);
+            var framerate = FrameUtils.ClampFramerate(settings.Fps);
             var frameDuration = FrameDurationMath.ClampFrameDuration(settings.FrameDuration);
 
             _lengthFrames.SetValueWithoutNotify(frameDuration);
@@ -231,7 +231,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!_gameData.ValidLevel) return UniTask.CompletedTask;
 
-            var framerate = FrameUtils.ClampFramerate(_gameData.Level.Settings.Framerate);
+            var framerate = FrameUtils.ClampFramerate(_gameData.Level.Settings.Fps);
             var seconds = Mathf.Max(_lengthSeconds.value, FrameRules.MinTime);
             ApplyFrameDuration(FrameUtils.ToFrame(seconds, framerate));
             return UniTask.CompletedTask;
@@ -258,7 +258,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (!_gameData.ValidLevel) return UniTask.CompletedTask;
 
             var framerate = Mathf.Clamp(_framerate.value, FrameRules.MinFramerate, FrameRules.MaxFramerate);
-            if (framerate != _gameData.Level.Settings.Framerate)
+            if (framerate != _gameData.Level.Settings.Fps)
             {
                 var operation = _operationPool.Get<OpLevelSettingsFramerate>();
                 operation.Init(framerate);

@@ -20,6 +20,7 @@ namespace BH.Services.Shared.Utils
         private readonly GameData _gameData;
         private readonly ILocalizedText _text;
 
+        public readonly Toggle General_ShowAllFoundContent;
         public readonly IntegerField General_ResourceParallelLoadCount;
         public readonly FloatField General_ResourceWebTimeout;
         public readonly DropdownField General_Language;
@@ -176,6 +177,7 @@ namespace BH.Services.Shared.Utils
             _gameData = gameData;
             _text = text;
 
+            General_ShowAllFoundContent = root.Q<Toggle>("general-show-all-found-content");
             General_ResourceParallelLoadCount = root.Q<IntegerField>("general-resource-parallel-load-count");
             General_ResourceWebTimeout = root.Q<FloatField>("general-resource-web-timeout");
             General_Language = root.Q<DropdownField>("general-language");
@@ -342,6 +344,8 @@ namespace BH.Services.Shared.Utils
 
         public void Register()
         {
+            General_ShowAllFoundContent.SubscribeCallbackValue(General_ShowAllFoundContent_Changed)
+                .AddTo(_disposables);
             General_ResourceParallelLoadCount.SubscribeCallbackValue(General_ResourceParallelLoadCount_Changed)
                 .AddTo(_disposables);
             General_ResourceWebTimeout.SubscribeCallbackValue(General_ResourceWebTimeout_Changed).AddTo(_disposables);
@@ -582,6 +586,12 @@ namespace BH.Services.Shared.Utils
             Graphics_Textures_CompressionQuality_Choices.Dispose();
         }
 
+        private void General_ShowAllFoundContent_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.General.ShowAllFoundContent = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void General_ResourceParallelLoadCount_Changed(ChangeEvent<int> e)
         {
             _gameData.Settings.General.ResourceParallelLoadCount = e.newValue;
@@ -747,13 +757,13 @@ namespace BH.Services.Shared.Utils
 
         private void Graphics_FramerateTarget_Changed(ChangeEvent<string> e, DropdownField field)
         {
-            _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)field.index;
+            _gameData.Settings.Graphics.FpsTarget = (FramerateTarget)field.index;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void Graphics_FixedFramerate_Changed(ChangeEvent<int> e)
         {
-            _gameData.Settings.Graphics.FixedFramerate = e.newValue;
+            _gameData.Settings.Graphics.FpsFixed = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -767,13 +777,13 @@ namespace BH.Services.Shared.Utils
 
         private void Graphics_AntiAliasing_Msaa_Changed(ChangeEvent<string> e, DropdownField field)
         {
-            _gameData.Settings.Graphics.AntiAliasing.Msaa = AntiAliasingModeUtils.MsaaFromIndex(field.index);
+            _gameData.Settings.Graphics.AntiAliasing.MSAA = AntiAliasingModeUtils.MsaaFromIndex(field.index);
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void Graphics_AntiAliasing_Hdr_Changed(ChangeEvent<bool> e)
         {
-            _gameData.Settings.Graphics.AntiAliasing.Hdr = e.newValue;
+            _gameData.Settings.Graphics.AntiAliasing.HDR = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -862,13 +872,13 @@ namespace BH.Services.Shared.Utils
 
         private void Graphics_Effects_FramerateTarget_Changed(ChangeEvent<string> e, DropdownField field)
         {
-            _gameData.Settings.Graphics.Effects.FramerateTarget = (FramerateTarget)field.index;
+            _gameData.Settings.Graphics.Effects.FpsTarget = (FramerateTarget)field.index;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void Graphics_Effects_FixedFramerate_Changed(ChangeEvent<int> e)
         {
-            _gameData.Settings.Graphics.Effects.FixedFramerate = e.newValue;
+            _gameData.Settings.Graphics.Effects.FpsFixed = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1242,6 +1252,7 @@ namespace BH.Services.Shared.Utils
 
         public void Push()
         {
+            General_ShowAllFoundContent.value = _gameData.Settings.General.ShowAllFoundContent;
             General_ResourceParallelLoadCount.value = _gameData.Settings.General.ResourceParallelLoadCount;
             General_ResourceWebTimeout.value = _gameData.Settings.General.ResourceWebTimeout;
             General_Language.value = ChoiceOfCode(_gameData.Settings.General.Language);
@@ -1250,8 +1261,8 @@ namespace BH.Services.Shared.Utils
             Audio_Game.value = _gameData.Settings.Audio.Game;
             Audio_UI.value = _gameData.Settings.Audio.UI;
 
-            Graphics_FramerateTarget.index = (int)_gameData.Settings.Graphics.FramerateTarget;
-            Graphics_FixedFramerate.value = _gameData.Settings.Graphics.FixedFramerate;
+            Graphics_FramerateTarget.index = (int)_gameData.Settings.Graphics.FpsTarget;
+            Graphics_FixedFramerate.value = _gameData.Settings.Graphics.FpsFixed;
             Graphics_WindowMode_Choices.SetValueWithoutNotify(_gameData.Settings.Graphics.Display.WindowMode);
             Graphics_Resolution_Choices.SetValueWithoutNotify(
                 _gameData.Settings.Graphics.Display.ResolutionWidth,
@@ -1262,8 +1273,8 @@ namespace BH.Services.Shared.Utils
             Graphics_AntiAliasing_Type.index =
                 AntiAliasingModeUtils.TypeToIndex(_gameData.Settings.Graphics.AntiAliasing.Type);
             Graphics_AntiAliasing_Msaa.index =
-                AntiAliasingModeUtils.MsaaToIndex(_gameData.Settings.Graphics.AntiAliasing.Msaa);
-            Graphics_AntiAliasing_Hdr.value = _gameData.Settings.Graphics.AntiAliasing.Hdr;
+                AntiAliasingModeUtils.MsaaToIndex(_gameData.Settings.Graphics.AntiAliasing.MSAA);
+            Graphics_AntiAliasing_Hdr.value = _gameData.Settings.Graphics.AntiAliasing.HDR;
 
             Graphics_Textures_Compression_Choices
                 .SetValueWithoutNotify(_gameData.Settings.Graphics.Textures.Compression);
@@ -1285,8 +1296,8 @@ namespace BH.Services.Shared.Utils
             Graphics_Audio_ScrubTime.value = _gameData.Settings.Graphics.Audio.ScrubTime;
 
             Graphics_Effects_Render.value = _gameData.Settings.Graphics.Effects.Render;
-            Graphics_Effects_FramerateTarget.index = (int)_gameData.Settings.Graphics.Effects.FramerateTarget;
-            Graphics_Effects_FixedFramerate.value = _gameData.Settings.Graphics.Effects.FixedFramerate;
+            Graphics_Effects_FramerateTarget.index = (int)_gameData.Settings.Graphics.Effects.FpsTarget;
+            Graphics_Effects_FixedFramerate.value = _gameData.Settings.Graphics.Effects.FpsFixed;
             Graphics_Effects_MaxScrubTime.value = _gameData.Settings.Graphics.Effects.MaxScrubTime;
             Graphics_Effects_ReplayStepBudget.value = _gameData.Settings.Graphics.Effects.ReplayStepBudget;
             Graphics_Effects_FrameStepBudget.value = _gameData.Settings.Graphics.Effects.FrameStepBudget;
@@ -1380,6 +1391,7 @@ namespace BH.Services.Shared.Utils
 
         public void Pull()
         {
+            _gameData.Settings.General.ShowAllFoundContent = General_ShowAllFoundContent.value;
             _gameData.Settings.General.ResourceParallelLoadCount = General_ResourceParallelLoadCount.value;
             _gameData.Settings.General.ResourceWebTimeout = General_ResourceWebTimeout.value;
             _gameData.Settings.General.Language = CodeOfChoice(General_Language.value);
@@ -1388,15 +1400,15 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Audio.Game = Audio_Game.value;
             _gameData.Settings.Audio.UI = Audio_UI.value;
 
-            _gameData.Settings.Graphics.FramerateTarget = (FramerateTarget)Graphics_FramerateTarget.index;
-            _gameData.Settings.Graphics.FixedFramerate = Graphics_FixedFramerate.value;
+            _gameData.Settings.Graphics.FpsTarget = (FramerateTarget)Graphics_FramerateTarget.index;
+            _gameData.Settings.Graphics.FpsFixed = Graphics_FixedFramerate.value;
             _gameData.Settings.Graphics.Display.RenderScale = Graphics_RenderScale.value;
 
             _gameData.Settings.Graphics.AntiAliasing.Type =
                 AntiAliasingModeUtils.TypeFromIndex(Graphics_AntiAliasing_Type.index);
-            _gameData.Settings.Graphics.AntiAliasing.Msaa =
+            _gameData.Settings.Graphics.AntiAliasing.MSAA =
                 AntiAliasingModeUtils.MsaaFromIndex(Graphics_AntiAliasing_Msaa.index);
-            _gameData.Settings.Graphics.AntiAliasing.Hdr = Graphics_AntiAliasing_Hdr.value;
+            _gameData.Settings.Graphics.AntiAliasing.HDR = Graphics_AntiAliasing_Hdr.value;
 
             _gameData.Settings.Graphics.Textures.Compression =
                 Graphics_Textures_Compression_Choices.Value.Value;
@@ -1418,9 +1430,9 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.Audio.ScrubTime = Graphics_Audio_ScrubTime.value;
 
             _gameData.Settings.Graphics.Effects.Render = Graphics_Effects_Render.value;
-            _gameData.Settings.Graphics.Effects.FramerateTarget =
+            _gameData.Settings.Graphics.Effects.FpsTarget =
                 (FramerateTarget)Graphics_Effects_FramerateTarget.index;
-            _gameData.Settings.Graphics.Effects.FixedFramerate = Graphics_Effects_FixedFramerate.value;
+            _gameData.Settings.Graphics.Effects.FpsFixed = Graphics_Effects_FixedFramerate.value;
             _gameData.Settings.Graphics.Effects.MaxScrubTime = Graphics_Effects_MaxScrubTime.value;
             _gameData.Settings.Graphics.Effects.ReplayStepBudget = Graphics_Effects_ReplayStepBudget.value;
             _gameData.Settings.Graphics.Effects.FrameStepBudget = Graphics_Effects_FrameStepBudget.value;

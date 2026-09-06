@@ -23,7 +23,7 @@ namespace BH.Core.Models.Groups
         {
             foreach (var checkpoint in checkpoints)
                 Checkpoints.Add(checkpoint.Frame, new CheckpointKeyState(checkpoint, framerate));
-            foreach (var visible in playerEvents.Visibles)
+            foreach (var visible in playerEvents.Visibilities)
                 Visibles.Add(visible.Frame, new BoolKeyState(visible, framerate));
             foreach (var control in playerEvents.Controls)
                 Controls.Add(control.Frame, new BoolKeyState(control, framerate));

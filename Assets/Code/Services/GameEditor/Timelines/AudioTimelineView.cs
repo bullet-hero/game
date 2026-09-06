@@ -435,7 +435,7 @@ namespace BH.Services.GameEditor.Timelines
         private void OnItemsSlipped((int[] ids, int deltaFrame) slip)
         {
             if (_gameData.Level == null) return;
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
 
             using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_audio_track_offset_local_time");
             for (var i = 0; i < slip.ids.Length; i++)
@@ -481,7 +481,7 @@ namespace BH.Services.GameEditor.Timelines
             }
 
             AudioWaveformPainter.Draw(content, FindTrack(_gameData.Level, audioId),
-                _gameData.Level.Settings.Framerate, _registryManager, _waveformCache,
+                _gameData.Level.Settings.Fps, _registryManager, _waveformCache,
                 _settings.Timeline.AudioWaveformColor);
         }
 
@@ -503,14 +503,14 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             _playData.timeLevel = frame / (float)framerate;
         }
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             var frame = (int)math.round(_playData.timeLevel * framerate);
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 

@@ -190,7 +190,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!_gameData.ValidLevel) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             _startFrame.SetValueWithoutNotify(_playData.frameLevel);
             _endFrame.SetValueWithoutNotify(_playData.frameLevel + framerate);
             _layer.SetValueWithoutNotify(ValueRules.DefaultLayer);

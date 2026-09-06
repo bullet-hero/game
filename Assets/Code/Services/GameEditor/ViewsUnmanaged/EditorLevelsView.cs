@@ -245,7 +245,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         private void RefreshBrowser()
-            => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf);
+            => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf, _levelsCache.ConfidenceOf);
 
         protected override void InitializeImpl()
         {

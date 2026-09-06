@@ -10,8 +10,14 @@ namespace BH.Core.Models.States
         public float OctaveRange;
         public float FrequencyGain;
         
+        // A NULL MODEL IS AN EFFECT THAT IS NOT IN THE CHAIN, and the state it produces is
+        // exactly the one an untouched AudioParamEQ produced before it started being born null:
+        // AudioRules.MixLevel_Default IS MixLevel_Disabled, so the default instance is the
+        // off state, field for field.
         public AudioParamEQState(AudioParamEQ value)
         {
+            value ??= new AudioParamEQ();
+
             MixLevel = value.MixLevel;
             CenterFreq = value.CenterFreq;
             OctaveRange = value.OctaveRange;

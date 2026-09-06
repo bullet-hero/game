@@ -24,21 +24,34 @@ namespace BH.Core.Models.Levels
         /// <summary> Where this level's files are. </summary>
         public readonly LevelLocation Location;
 
-        private LevelSourceEntry(string sourceId, LevelLocation location)
+        // WHETHER THE SOURCE VOUCHES FOR IT, which is a different question from where it is - hence
+        // this here rather than anything inside LevelLocation. `LevelSourceConfidence` carries why
+        // there are three answers and not two.
+        //
+        // `Confirmed` IS THE DEFAULT, which is what makes this additive: every source with only one
+        // way of looking keeps producing exactly what it produced before without naming this at all.
+
+        /// <summary> Whether the source that produced this entry vouches for it. </summary>
+        public readonly LevelSourceConfidence Confidence;
+
+        private LevelSourceEntry(string sourceId, LevelLocation location, LevelSourceConfidence confidence)
         {
             SourceId = sourceId;
             Location = location;
+            Confidence = confidence;
         }
 
         /// <summary> An entry a folder-backed source produces. </summary>
-        public static LevelSourceEntry OfDirectory(string sourceId, DirectoryInfo directory)
-            => new(sourceId, LevelLocation.OfDirectory(directory));
+        public static LevelSourceEntry OfDirectory(string sourceId, DirectoryInfo directory,
+            LevelSourceConfidence confidence = LevelSourceConfidence.Confirmed)
+            => new(sourceId, LevelLocation.OfDirectory(directory), confidence);
 
         /// <summary> An entry a source with no filesystem behind it produces. The formats come from
         /// the source's own catalogue, since nothing here can probe for them. </summary>
         public static LevelSourceEntry OfAddress(string sourceId, string baseUri,
             SerializationType metaFormat, SerializationType levelFormat)
-            => new(sourceId, LevelLocation.OfUri(baseUri, metaFormat, levelFormat));
+            => new(sourceId, LevelLocation.OfUri(baseUri, metaFormat, levelFormat),
+                LevelSourceConfidence.Confirmed);
 
         /// <summary> Whether this entry can be opened through the ordinary file loaders. </summary>
         public bool IsDirectory => Location.IsDirectory;

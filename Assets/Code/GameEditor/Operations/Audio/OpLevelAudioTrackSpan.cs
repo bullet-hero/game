@@ -31,12 +31,12 @@ namespace BH.GameEditor.Operations.Audio
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            _framerate = level.Settings.Framerate;
+            _framerate = level.Settings.Fps;
             base.Redo(level, meta, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            _framerate = level.Settings.Framerate;
+            _framerate = level.Settings.Fps;
             base.Undo(level, meta, ref levelState);
         }
 

@@ -5,6 +5,8 @@ using BH.Core.Models.Interfaces.PostProcessing;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
+using Unity.Mathematics;
 using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates.PostProcessing
@@ -29,8 +31,18 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             ease = vignetteKey.Ease;
             active = vignetteKey.Active;
 
-            color = new Color3State(vignetteKey.Color3);
-            center = new Vector2State(vignetteKey.Center);
+            // Absent reads back as the neutral - see docs/NAMING.md.
+            color = vignetteKey.Color3 is { } tint
+                ? new Color3State(tint)
+                : new Color3State(new float3(
+                    PostProcessingRules.Vignette.ColorR_Default,
+                    PostProcessingRules.Vignette.ColorG_Default,
+                    PostProcessingRules.Vignette.ColorB_Default));
+            center = vignetteKey.Center is { } point
+                ? new Vector2State(point)
+                : new Vector2State(new float2(
+                    PostProcessingRules.Vignette.CenterX_Default,
+                    PostProcessingRules.Vignette.CenterY_Default));
             intensity = vignetteKey.Intensity;
             smoothness = vignetteKey.Smoothness;
             rounded = vignetteKey.Rounded;

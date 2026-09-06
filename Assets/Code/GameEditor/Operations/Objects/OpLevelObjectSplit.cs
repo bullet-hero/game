@@ -67,7 +67,7 @@ namespace BH.GameEditor.Operations.Objects
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
 
             if (!scope.Objects.TryGetValue(ObjectId, out var root)) return;
 
@@ -135,7 +135,7 @@ namespace BH.GameEditor.Operations.Objects
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
 
             if (_createdCache.Initialized)
             {

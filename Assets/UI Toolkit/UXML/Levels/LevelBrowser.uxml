@@ -1,20 +1,9 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
-    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/SearchStyle.uss"/>
-    <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelBrowserStyle.uss"/>
-    <!-- ONE BROWSER, INSTANCED TWICE - by the menu's LevelsScreen and by the editor's Open Level
-         panel. The two used to be separate near-identical trees whose `search` field was a
-         Debug.Log in both; what differs between the hosts is only what choosing a row does, so
-         only that stayed in the hosts.
-
-         The cells are the editor search's own SearchCell, built in C# and appended to
-         `browser-results` - which is why SearchStyle.uss is linked here: the cell classes live
-         there, and this markup carries none of their look. -->
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Editor/SearchStyle.uss?fileID=7433441132597879392&amp;guid=add5840e3d0a6344c879d7daba2fb709&amp;type=3#SearchStyle"/>
+    <Style src="project://database/Assets/UI%20Toolkit/UXML/Levels/LevelBrowserStyle.uss?fileID=7433441132597879392&amp;guid=4b1d3fb9cb238fc4cb5a68dc64e1c82a&amp;type=3#LevelBrowserStyle"/>
     <ui:VisualElement name="browser" class="browser browser--list">
         <ui:VisualElement name="browser-bar" class="browser-bar">
-            <!-- Whatever the HOST wants on the search line. The menu moves its Back button in
-                 here so the two share one row; the editor leaves it empty, since that panel
-                 already has its own navigation column. An empty element takes no width. -->
             <ui:VisualElement name="browser-leading" class="browser-leading"/>
             <ui:TextField label="" placeholder-text="Search..." name="browser-search" class="searchfield1 runtime-text browser-search">
                 <Bindings>
@@ -22,33 +11,14 @@
                 </Bindings>
             </ui:TextField>
         </ui:VisualElement>
-        <!-- ONE CONTROL ROW UNDER THE SEARCH FIELD, and it is one row because everything on it
-             answers the same question - what is in this list. The layout toggle leads it: it is the
-             only control here that is always present and always pressable, so it is the fixed point
-             the chips flow after.
-
-             The two groups inside keep their own containers because they appear and disappear on
-             different terms: sources hide themselves when a build has only one (a chip that can only
-             be on is not a filter), tags hide themselves when nothing is tagged. -->
         <ui:VisualElement name="browser-filters" class="browser-filters">
-            <!-- TWO PICTURES, ONE BUTTON, AND THE SHEET PICKS WHICH. `Button.iconImage` is a
-                 property rather than a style, so USS cannot swap it and a per-state image has
-                 to be a background instead - which is why this one is `.btn-icon1` and draws
-                 through the grid/list state class on the browser root (see
-                 LevelBrowserStyle.uss). It shows the layout it will switch TO.
-
-                 The label went with the picture: "View" named the control rather than saying
-                 what pressing it does, and the same key now carries the tooltip. -->
             <ui:Button name="browser-layout" class="btn-icon1 browser-layout">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26098363240800256)"/>
                 </Bindings>
             </ui:Button>
-            <!-- Its label is the CURRENT order, written by LevelBrowserView - so the only
-                 way to read "sorted by what" is not to open the menu. No `text` here for
-                 that reason, and no binding: the four names are resolved by key in code. -->
-            <ui:Button name="browser-sort" class="btn1 browser-sort" icon-image="project://database/Assets/Art/Sprites/Vector/Sort.svg?fileID=7388822144124034973&amp;guid=0992b37cb6547c74a95fafce243b10a1&amp;type=3#Sort"/>
-            <ui:VisualElement name="browser-sources" class="browser-sources"/>
+            <ui:Button name="browser-sort" icon-image="project://database/Assets/Art/Sprites/Vector/Sort.svg?fileID=7388822144124034973&amp;guid=0992b37cb6547c74a95fafce243b10a1&amp;type=3#Sort" class="btn1 browser-sort"/>
+            <ui:VisualElement name="browser-sources" class="browser-sources" style="flex-grow: 1;"/>
             <ui:VisualElement name="browser-tags" class="browser-tags"/>
         </ui:VisualElement>
         <ui:ScrollView name="browser-results" vertical-scroller-visibility="Auto" horizontal-scroller-visibility="Hidden" class="scrollview1 browser-results"/>

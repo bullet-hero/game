@@ -232,7 +232,7 @@ namespace BH.Services.Menu.Services
         private static Level BuildEmptyLevel()
         {
             var level = new Level();
-            level.Settings.Framerate = Framerate;
+            level.Settings.Fps = Framerate;
             level.Settings.FrameDuration = FrameRules.MaxFrameDuration;
             return level;
         }

@@ -216,7 +216,7 @@ namespace BH.Services.Menu.Views
         }
 
         private void RefreshBrowser()
-            => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf);
+            => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf, _levelsCache.ConfidenceOf);
 
         // ASKED HERE, BEFORE THE SCOPE SWITCH, which is the whole point of prompting from the
         // browser: by the time the game scope starts loading, the passphrase is already cached and

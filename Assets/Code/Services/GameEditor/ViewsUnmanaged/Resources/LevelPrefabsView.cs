@@ -216,7 +216,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (string.IsNullOrEmpty(json)) return;
 
             var report = new InteropReport();
-            var options = new ABOptions(_gameData.Level.Settings.Framerate);
+            var options = new ABOptions(_gameData.Level.Settings.Fps);
             var referenceTheme = FirstTheme();
 
             var prefab = ABInterop.ImportPrefab(json, options, report,
@@ -258,7 +258,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             if (string.IsNullOrEmpty(folder)) return;
 
             var report = new InteropReport();
-            var options = new ABOptions(_gameData.Level.Settings.Framerate);
+            var options = new ABOptions(_gameData.Level.Settings.Fps);
             var referenceTheme = FirstTheme();
             var written = 0;
 

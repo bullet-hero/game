@@ -10,7 +10,7 @@ namespace BH.GameEditor.Operations.LevelKeyframes
 {
     public class OpPlayerKeyVisible : LevelKeyframeOperation<BoolKey, BoolKeyState>
     {
-        protected override List<BoolKey> GetKeyframes(Level level) => level.Game.PlayerEvents.Visibles;
+        protected override List<BoolKey> GetKeyframes(Level level) => level.Game.PlayerEvents.Visibilities;
         protected override NativeSortedList<int, BoolKeyState> GetGroup(ref LevelState levelState) => levelState.Player.Visibles;
         protected override BoolKeyState ToState(BoolKey keyframe, int framerate) => new(keyframe, framerate);
 

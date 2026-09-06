@@ -459,7 +459,7 @@ namespace BH.Services.Root.Services
         }
 
         public int FrameDuration => _gameData.Level.Settings.FrameDuration;
-        public int Framerate => _gameData.Level.Settings.Framerate;
+        public int Framerate => _gameData.Level.Settings.Fps;
 
         // The end of the level is the BOUNDARY after its last frame, so it converts through
         // FrameUtils.ToTime(FrameDuration) rather than ToTime(FrameDuration - 1) - a level of N

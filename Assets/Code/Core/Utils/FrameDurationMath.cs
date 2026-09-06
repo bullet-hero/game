@@ -95,9 +95,9 @@ namespace BH.Core.Utils
                 last = MaxFrame(post.Lenses, last);
                 last = MaxFrame(post.Grains, last);
                 last = MaxFrame(post.MotionBlurs, last);
-                last = MaxFrame(post.ColorCurveses, last);
+                last = MaxFrame(post.ColorCurves, last);
                 last = MaxFrame(post.LiftGammaGains, last);
-                last = MaxFrame(post.ShadowsMidtonesHighlightses, last);
+                last = MaxFrame(post.ShadowsMidtonesHighlights, last);
                 last = MaxFrame(post.WhiteBalances, last);
                 last = MaxFrame(post.AnalogGlitches, last);
                 last = MaxFrame(post.DigitalGlitches, last);
@@ -105,7 +105,7 @@ namespace BH.Core.Utils
 
             if (game.PlayerEvents is { } player)
             {
-                last = MaxFrame(player.Visibles, last);
+                last = MaxFrame(player.Visibilities, last);
                 last = MaxFrame(player.Controls, last);
                 last = MaxFrame(player.Collisions, last);
                 last = MaxFrame(player.Sizes, last);

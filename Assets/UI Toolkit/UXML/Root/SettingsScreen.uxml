@@ -27,6 +27,14 @@
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView name="" class="scrollview1">
                     <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show All Found Content" name="general-show-all-found-content" value="false" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(29430026234486784)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general-show-all-found-content" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
                         <ui:IntegerField style="flex-grow: 1;" label="Resource Parallel Load Count" value="2" name="general-resource-parallel-load-count" class="field1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71510642913280)"/>

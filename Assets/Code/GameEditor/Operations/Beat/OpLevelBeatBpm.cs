@@ -9,7 +9,7 @@ namespace BH.GameEditor.Operations.Beat
     {
         public override string OperationNameKey => "op_level_beat_bpm";
 
-        protected override float GetValue(BeatSegment segment) => segment.Bpm;
-        protected override void SetValue(BeatSegment segment, float value) => segment.Bpm = value;
+        protected override float GetValue(BeatSegment segment) => segment.BPM;
+        protected override void SetValue(BeatSegment segment, float value) => segment.BPM = value;
     }
 }

@@ -157,7 +157,7 @@ namespace BH.Services.GameEditor.Services
             var track = TrackFor(mode, anchorPoint);
             var kind = track == KeyTrack.Rotation ? ValueKind.Float : ValueKind.Float2;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             var globalFrame = (int)math.round(_playData.timeLevel * framerate);
             var clampedGlobalFrame = math.max(globalFrame, rectObject.Span.StartFrame);
             var localFrame = rectObject.Span.ToLocalFrame(clampedGlobalFrame);
@@ -308,7 +308,7 @@ namespace BH.Services.GameEditor.Services
                 }
             }
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             var time = FrameUtils.ToTime(drag.LocalFrame, framerate);
             ref var levelState = ref _gameData.LevelState;
 

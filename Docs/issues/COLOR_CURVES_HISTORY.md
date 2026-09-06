@@ -74,6 +74,12 @@ second answer to a question the curves already answer.
 
 ### Versioning
 
+**Superseded on 2026-09-07: the snapshot, the migrator and the bump are all deleted and the domain
+is back at `(1, 0)`.** The game is pre-release, so the format changes in place and nothing migrates
+(root `CLAUDE.md` Rule 11). A level written before this change now reads its ColorCurves track back
+as empty. What follows is what the migration DID while it existed, kept because the reasoning about
+what the two scalars meant is still the reasoning behind the eight curves.
+
 `PostProcessingEvents` moved **1.0 → 1.1**, with `Versions/V1_0/PostProcessingEventsV1_0.cs`
 (+ the frozen leaf `ColorCurvesKeyV1_0`) and `Migrations/PostProcessingEventsV1_0ToV1_1.cs`. It is
 the **first migrator in this repo carrying real data** — the `V0_0` ones are placeholders returning

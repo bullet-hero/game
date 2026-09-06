@@ -21,6 +21,7 @@ namespace BH.Services.Root.Services
         // same folder reached through two configured sources is the same level; it is the browser
         // that has to say which chip it sits under.
         private readonly Dictionary<string, string> _sources = new();
+        private readonly Dictionary<string, LevelSourceConfidence> _confidence = new();
         private readonly List<LevelMetaInfo> _list = new();
 
         // WHAT IS IN _list RIGHT NOW, by key. The dedup asks THIS rather than the cache, and the
@@ -58,8 +59,20 @@ namespace BH.Services.Root.Services
         public string SourceOf(LevelMetaInfo info)
             => KeyOf(info) is { } key && _sources.TryGetValue(key, out var id) ? id : null;
 
+        // Recorded and answered exactly as the source id is, including "first wins": a level reached
+        // through two sources is attributed to the one that offered it first, and its confidence has
+        // to come from that same offer or the card would say one source's word about another's.
+
+        /// <summary> How sure the source was about a level. `Confirmed` for everything a source with
+        /// one way of looking produced, which is every source but the Steam workshop. </summary>
+        public LevelSourceConfidence ConfidenceOf(LevelMetaInfo info)
+            => KeyOf(info) is { } key && _confidence.TryGetValue(key, out var value)
+                ? value
+                : LevelSourceConfidence.Confirmed;
+
         public async UniTask<LevelMetaInfo> RegisterLoad(LevelLocation location,
-            string sourceId = null, CancellationToken token = new())
+            string sourceId = null, CancellationToken token = new(),
+            LevelSourceConfidence confidence = LevelSourceConfidence.Confirmed)
         {
             if (location.IsNotValid()) return default;
 
@@ -71,7 +84,11 @@ namespace BH.Services.Root.Services
             // Clear(), which Clear(metaInfo) falls back to whenever no level is open, so a re-scan
             // that hits the cache used to leave every level unattributed - and an unattributed level
             // reads as writable, which sent a builtin one into the editor's own load path.
-            if (sourceId != null && !_sources.ContainsKey(key)) _sources[key] = sourceId;
+            if (sourceId != null && !_sources.ContainsKey(key))
+            {
+                _sources[key] = sourceId;
+                _confidence[key] = confidence;
+            }
 
             if (_cached.TryGetValue(key, out var info))
             {
@@ -157,6 +174,7 @@ namespace BH.Services.Root.Services
                 _levelLoader.UnloadMetaInfo(listInfo);
             _cached.Clear();
             _sources.Clear();
+            _confidence.Clear();
             _list.Clear();
             _listed.Clear();
             _entriesUpdated.OnNext(Unit.Default);

@@ -27,7 +27,7 @@ namespace BH.Services.GameEditor.InspectorAudio.Groups
                 v => v.LowestVolume, (v, f) => v.LowestVolume = f),
             new FieldSpec("Maximum Amp", AudioRules.Normalize.MaximumAmp_Min, AudioRules.Normalize.MaximumAmp_Max,
                 AudioRules.Normalize.MaximumAmp_Default, "hint_editor_inspector-audio_normalize-maximum-amp",
-                v => v.MaximumAmp, (v, f) => v.MaximumAmp = f),
+                v => v.MaxAmp, (v, f) => v.MaxAmp = f),
         };
 
         public InspectorAudioNormalizeView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData)

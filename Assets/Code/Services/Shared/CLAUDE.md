@@ -73,7 +73,8 @@ gets its own instance:
   `GameDistributionChannel` (the two axes of `BUILD_CLIENT.md`), `BuildSpecifications` (the one `#if`
   block reading the `BH_BUILD_*` symbols a Build Profile sets), `BuildSpec` (one asset per
   platform-channel pair, in `Assets/Settings/Build Specs/`), its `BuildSpecText`/`BuildSpecAssetEntry`
-  rows, `CommunityLinkAsset`/`CommunityKeys`, and `BuildSpecService`. The service is one of the FEW
+  rows, `LevelSourceAsset`/`LevelSourceKind` (extra read-only places this build reads levels from),
+  `CommunityLinkAsset`/`CommunityKeys`, and `BuildSpecService`. The service is one of the FEW
   types here registered in `RootScope` rather than per screen — a build has exactly one spec, and two
   screens disagreeing about it would be a defect. It VALIDATES rather than resolves: which spec ships
   is decided before the game runs, since `RootScope` holds a single reference that
@@ -81,6 +82,21 @@ gets its own instance:
   the other eleven specs stay out of the build. Its second constructor takes the pair explicitly and
   exists for the tests alone: a scripting symbol cannot be varied inside a test run. See root
   CLAUDE.md, "Build specifications".
+- **`Steam/`** — everything about the Steam workshop that can live in an assembly with no Steam
+  dependency at all, which is deliberately most of it: `SteamWorkshopSourceProvider` (the
+  `Func<string, uint, GeneralSettings, ILevelSource>` that `Services.Steam` installs into on
+  startup), `SteamWorkshopPath` (`<install>/../../workshop/content/<appid>`), `SteamInstallLocations`
+  (where a client is likely installed, a per-platform TABLE rather than branching) and
+  `SteamWorkshopMerge` (reconciling what Steam listed with what is on disk — the query wins ties,
+  disk-only folders are kept and marked). All four are pure, and that is the point: nothing in
+  `Services.Steam` is testable, so anything decidable without a client was pushed down here and is
+  covered by `Tests/SteamWorkshopPathTests`, `Tests/SteamWorkshopDiscoveryTests` and
+  `Tests/SteamWorkshopMergeTests`.
+  The inversion is why the provider exists at all: `Services.Steam` compiles only under
+  `BH_BUILD_STEAM`, so nothing outside it may name its types — same shape as
+  `BuildSpecResolver.EditorResolver`. It hands back an `ILevelSource` rather than a path because
+  Steam answers per item and answers asynchronously; a string would have forced the caller to invent
+  a root Steam never named. See root CLAUDE.md, "Build specifications".
 - **`GameCycleService.cs`** — life/damage/death state machine for whichever screen owns gameplay
   simulation (`Services.Game` today). Subscribes to `LevelPlayer.OverlapDetectionProvider.IsCollided`;
   exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one *does* follow the

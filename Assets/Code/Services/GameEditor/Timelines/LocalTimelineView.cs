@@ -819,7 +819,7 @@ namespace BH.Services.GameEditor.Timelines
             // own header comment) - skip the sync entirely while bound to template-scoped content.
             if (_gameData.Level == null || !IsBound || _gameData.ActivePrefabId != null) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             var localFrame = math.clamp(frame, 0, GetBoundDurationFrames()); // FrameUtils.AssertFrame rejects negatives
             var globalFrame = _boundBounds.Span.ToGlobalFrame(localFrame);
             _playData.timeLevel = globalFrame / (float)framerate;
@@ -829,7 +829,7 @@ namespace BH.Services.GameEditor.Timelines
             // See OnArrowFrameChanged's own comment - same reasoning in the opposite direction.
             if (_gameData.Level == null || !IsBound || _gameData.ActivePrefabId != null) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             var globalFrame = (int)math.round(_playData.timeLevel * framerate);
             var boundStartFrame = _boundBounds.Span.StartFrame;
             // ToLocalFrame asserts its RESULT (frame - startFrame) isn't negative, so the global

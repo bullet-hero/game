@@ -29,7 +29,7 @@ namespace BH.GameEditor.Operations.Keyframes
         protected override UVKey BuildNewKeyframe(ShapeObject obj, int frame)
         {
             var nearest = FindNearest(obj.UVs, frame);
-            var tilling = nearest != null ? nearest.Tilling.Copy() : new Vector2Value(defaults.uv.x, defaults.uv.y);
+            var tilling = nearest != null ? nearest.Tiling.Copy() : new Vector2Value(defaults.uv.x, defaults.uv.y);
             var offset = nearest != null ? nearest.Offset.Copy() : new Vector2Value(defaults.uv.z, defaults.uv.w);
             return new UVKey(tilling, offset, frame, FrameRules.DefaultEase);
         }

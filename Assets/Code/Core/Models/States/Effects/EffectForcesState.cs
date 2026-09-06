@@ -68,19 +68,28 @@ namespace BH.Core.Models.States
             startAngularVelocityMax = new FloatState(EffectRules.Forces.StartAngularVelocityMax_Default),
         };
         
+        // A NULL FORCE IS ONE THE AUTHOR NEVER SET, and it reads back as the neutral. Starting from
+        // Default and overwriting what is present is what keeps that promise without restating a
+        // single default here - the one above is the only place they are written down.
         public EffectForcesState(EffectObjectForces value)
         {
-            startGravityMin = new FloatState(value.StartGravityMin);
-            startGravityMax = new FloatState(value.StartGravityMax);
-            startVelocityMin = new Vector2State(value.StartVelocityMin);
-            startVelocityMax = new Vector2State(value.StartVelocityMax);
-            startAngularVelocityMin = new FloatState(value.StartAngularVelocityMin);
-            startAngularVelocityMax = new FloatState(value.StartAngularVelocityMax);
-            linearVelocity = new Vector2State(value.LinearVelocity);
-            orbitalVelocity = new Vector3State(value.OrbitalVelocity);
-            orbitalCenterOffset = new Vector3State(value.OrbitalCenterOffset);
-            velocitySpeed = new FloatState(value.VelocitySpeed);
-            linearForce = new Vector2State(value.LinearForce);
+            this = Default;
+            if (value is null) return;
+
+            if (value.StartGravityMin != null) startGravityMin = new FloatState(value.StartGravityMin);
+            if (value.StartGravityMax != null) startGravityMax = new FloatState(value.StartGravityMax);
+            if (value.StartVelocityMin != null) startVelocityMin = new Vector2State(value.StartVelocityMin);
+            if (value.StartVelocityMax != null) startVelocityMax = new Vector2State(value.StartVelocityMax);
+            if (value.StartAngularVelocityMin != null)
+                startAngularVelocityMin = new FloatState(value.StartAngularVelocityMin);
+            if (value.StartAngularVelocityMax != null)
+                startAngularVelocityMax = new FloatState(value.StartAngularVelocityMax);
+            if (value.LinearVelocity != null) linearVelocity = new Vector2State(value.LinearVelocity);
+            if (value.OrbitalVelocity != null) orbitalVelocity = new Vector3State(value.OrbitalVelocity);
+            if (value.OrbitalCenterOffset != null)
+                orbitalCenterOffset = new Vector3State(value.OrbitalCenterOffset);
+            if (value.VelocitySpeed != null) velocitySpeed = new FloatState(value.VelocitySpeed);
+            if (value.LinearForce != null) linearForce = new Vector2State(value.LinearForce);
         }
     }
 }

@@ -33,7 +33,7 @@ namespace BH.GameEditor.Operations.Resources
             if (_cachedEffectData == null) return;
 
             level.Resources.Effects.Add(_effectId, _cachedEffectData);
-            StateBuilder.AddEffectResource(_effectId, _cachedEffectData, ref levelState, level.Settings.Framerate);
+            StateBuilder.AddEffectResource(_effectId, _cachedEffectData, ref levelState, level.Settings.Fps);
         }
     }
 }

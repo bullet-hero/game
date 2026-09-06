@@ -49,7 +49,7 @@ namespace BH.GameEditor.Operations.Audio
             track.Span = _prevSpan.Shifted(DeltaFrame);
             track.AudioLayer = _prevLayer + DeltaLayer;
 
-            Apply(ref levelState, track.Span, level.Settings.Framerate);
+            Apply(ref levelState, track.Span, level.Settings.Fps);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -57,7 +57,7 @@ namespace BH.GameEditor.Operations.Audio
             track.Span = _prevSpan;
             track.AudioLayer = _prevLayer;
 
-            Apply(ref levelState, _prevSpan, level.Settings.Framerate);
+            Apply(ref levelState, _prevSpan, level.Settings.Fps);
         }
 
         private void Apply(ref LevelState levelState, in FrameSpan span, int framerate)

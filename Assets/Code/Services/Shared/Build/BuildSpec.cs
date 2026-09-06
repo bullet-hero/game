@@ -1,4 +1,5 @@
 using System;
+using BH.Services.Shared.Steam;
 using UnityEngine;
 
 namespace BH.Services.Shared.Build
@@ -27,11 +28,12 @@ namespace BH.Services.Shared.Build
         [SerializeField] private GamePlatform _platform;
         [SerializeField] private GameDistributionChannel _channel;
 
-        [Space]
-        [SerializeField] private CommunityLinkAsset[] _communityLinks = Array.Empty<CommunityLinkAsset>();
+        [Space] [SerializeField] private CommunityLinkAsset[] _communityLinks = Array.Empty<CommunityLinkAsset>();
         [SerializeField] private BuildSpecText[] _texts = Array.Empty<BuildSpecText>();
         [SerializeField] private BuildSpecAssetEntry[] _assets = Array.Empty<BuildSpecAssetEntry>();
         [SerializeField] private LevelSourceAsset[] _levelSources = Array.Empty<LevelSourceAsset>();
+
+        [Space] [SerializeField] private uint _steamAppId = SteamWorkshopPath.NoAppId;
 
         /// <summary> The platform half of the pair this spec describes. </summary>
         public GamePlatform Platform => _platform;
@@ -59,6 +61,21 @@ namespace BH.Services.Shared.Build
 
         /// <summary> Extra, read-only places this build reads levels from. </summary>
         public LevelSourceAsset[] LevelSources => _levelSources;
+
+        // ON THE SPEC RATHER THAN ON THE THING THAT FIRST NEEDED IT. This started life on
+        // `LevelSourceAsset`, because the workshop folder was the only consumer; initializing the
+        // Steam client is the second, and two assets each holding "which app this is" is two answers
+        // to a question that has one - the same reasoning that removed `GameSettings`. Which app a
+        // build is, is a property of the BUILD, so it belongs beside the platform and the channel.
+        //
+        // It stays authored rather than compiled in for the reason every per-store number here is:
+        // this project keeps distribution data in spec assets instead of in `#if` blocks. Only the
+        // three Steam specs carry a non-zero one, and nothing else can read theirs - a build points
+        // at exactly one spec.
+
+        /// <summary> Steam application id, or <see cref="SteamWorkshopPath.NoAppId"/> when this
+        /// build is not a Steam build - which is every build but three. </summary>
+        public uint SteamAppId => _steamAppId;
 
         /// <summary> True when this spec is the one a build with these specifications must use. </summary>
         public bool Matches(GamePlatform platform, GameDistributionChannel channel)

@@ -123,7 +123,7 @@ namespace BH.Services.GameEditor.InspectorKey
             // InspectorRectView does with the span's override slot.
             _frameView = new FrameKeyView(settings.Templates.FrameKeyView)
             {
-                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
+                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Fps : 0,
             };
             var frameSlot = root.Q<VisualElement>("keyframe-frame-slot");
             frameSlot.Insert(0, _frameView);
@@ -285,7 +285,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 {
                     KeyTrack.PlayerVisible, new InspectorEventKeyBoolTrackView(root, "keyframe-playervisible-foldout",
                         "Visible",
-                        level => level.Game.PlayerEvents.Visibles, typeof(OpPlayerKeyVisibleValue), editor,
+                        level => level.Game.PlayerEvents.Visibilities, typeof(OpPlayerKeyVisibleValue), editor,
                         operationPool, gameData)
                 },
                 {

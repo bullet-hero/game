@@ -111,7 +111,7 @@ namespace BH.GameEditor.Base
             // see KeyframeOperation's matching comment; the change reaches the canvas via
             // PrefabMaterializer.Resync instead (see EditorExtensions).
             if (scope == level.Game)
-                GetGroup(ref levelState).SetElement(ObjectId, index, ToState(keyframe, level.Settings.Framerate));
+                GetGroup(ref levelState).SetElement(ObjectId, index, ToState(keyframe, level.Settings.Fps));
             return obj;
         }
 

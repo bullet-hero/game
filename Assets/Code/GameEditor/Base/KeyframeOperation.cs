@@ -129,7 +129,7 @@ namespace BH.GameEditor.Base
         {
             var scope = TargetScope ?? level.Game;
             var obj = (TObject)scope.Objects[ObjectId];
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
             // A keyframe edit inside a Prefab template has no LevelState entry of its own to touch
             // (only a placement's MATERIALIZED copy is ever added to LevelState) - the change reaches
             // the canvas via PrefabMaterializer.Resync instead (see EditorExtensions).
@@ -167,7 +167,7 @@ namespace BH.GameEditor.Base
         {
             var scope = TargetScope ?? level.Game;
             var obj = (TObject)scope.Objects[ObjectId];
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
             var syncLevelState = scope == level.Game;
 
             switch (Action)

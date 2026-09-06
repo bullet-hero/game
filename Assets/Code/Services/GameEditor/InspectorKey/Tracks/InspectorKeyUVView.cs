@@ -106,8 +106,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             _foldout.style.display = DisplayStyle.Flex;
 
-            _tilling.SetValue(keyframe.Tilling.X, keyframe.Tilling.Y);
-            _tilling.SetMixed(MixedValue.Mask(_keyframes, k => k.Tilling.X, k => k.Tilling.Y));
+            _tilling.SetValue(keyframe.Tiling.X, keyframe.Tiling.Y);
+            _tilling.SetMixed(MixedValue.Mask(_keyframes, k => k.Tiling.X, k => k.Tiling.Y));
             _offset.SetValue(keyframe.Offset.X, keyframe.Offset.Y);
             _offset.SetMixed(MixedValue.Mask(_keyframes, k => k.Offset.X, k => k.Offset.Y));
 

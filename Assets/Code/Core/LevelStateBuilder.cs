@@ -117,14 +117,14 @@ namespace BH.Core
         public LevelBuildJob BeginAddLevel(Level srcLevel, ref LevelState levelState,
             int seedOverride = LevelRules.NullSeed)
         {
-            var framerate = srcLevel.Settings.Framerate;
+            var framerate = srcLevel.Settings.Fps;
             var textureRegistry = _registryManager.Textures;
 
             levelState.Settings.Set(srcLevel.Settings, seedOverride);
             levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
             levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);
-            levelState.ColorCurves.Add(srcLevel.Game.PostProcessingEvents.ColorCurveses);
+            levelState.ColorCurves.Add(srcLevel.Game.PostProcessingEvents.ColorCurves);
 
             levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
             levelState.ShapeInstances.AddUserDefined(srcLevel.Resources, textureRegistry, _registryManager.ShapeMeshes);

@@ -18,7 +18,7 @@ namespace BH.GameEditor.Tests
         private static Level CreateLevel(int framerate, string objectName)
         {
             var level = new Level();
-            level.Settings.Framerate = framerate;
+            level.Settings.Fps = framerate;
             level.Game.Objects.Add(new ObjectId(1), new RectObject { ObjectId = new ObjectId(1), Name = objectName });
             return level;
         }
@@ -34,7 +34,7 @@ namespace BH.GameEditor.Tests
 
             LevelSnapshotUtils.Apply(target, source);
 
-            Assert.AreEqual(120, target.Settings.Framerate);
+            Assert.AreEqual(120, target.Settings.Fps);
             Assert.AreEqual("new", target.Game.Objects[new ObjectId(1)].Name);
             Assert.IsNotNull(target.Audio);
             Assert.IsNotNull(target.Resources);
@@ -54,15 +54,15 @@ namespace BH.GameEditor.Tests
             var source = CreateLevel(120, "new");
 
             LevelSnapshotUtils.Apply(target, source);
-            target.Settings.Framerate = 30;
+            target.Settings.Fps = 30;
             target.Game.Objects[new ObjectId(1)].Name = "mutated";
 
-            Assert.AreEqual(120, source.Settings.Framerate);
+            Assert.AreEqual(120, source.Settings.Fps);
             Assert.AreEqual("new", source.Game.Objects[new ObjectId(1)].Name);
 
             LevelSnapshotUtils.Apply(target, source);
 
-            Assert.AreEqual(120, target.Settings.Framerate);
+            Assert.AreEqual(120, target.Settings.Fps);
             Assert.AreEqual("new", target.Game.Objects[new ObjectId(1)].Name);
         }
 

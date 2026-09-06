@@ -1,23 +1,4 @@
 {
     "schemaVersion": 1,
-    "fontMappings": [
-        {
-            "tmpFontGuid": "2e498d1c8094910479dc3e1b768306a4",
-            "tmpFontName": "LiberationSans SDF Material",
-            "tmpFamilyName": "Liberation Sans",
-            "sourceTtfPath": "Assets/TextMesh Pro/Fonts/LiberationSans.ttf",
-            "uniTextFontGuid": "",
-            "uniTextFontStackGuid": "",
-            "skipped": false
-        },
-        {
-            "tmpFontGuid": "8f586378b4e144a9851e7b34d9b748ee",
-            "tmpFontName": "LiberationSans SDF Material",
-            "tmpFamilyName": "Liberation Sans",
-            "sourceTtfPath": "Assets/TextMesh Pro/Fonts/LiberationSans.ttf",
-            "uniTextFontGuid": "",
-            "uniTextFontStackGuid": "",
-            "skipped": false
-        }
-    ]
+    "fontMappings": []
 }

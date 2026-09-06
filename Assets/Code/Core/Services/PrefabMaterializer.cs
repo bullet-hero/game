@@ -50,7 +50,7 @@ namespace BH.Core.Services
             ApplyModifications(placement, hostScope);
 
             if (!syncLevelState) return;
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
             foreach (var outerId in placement.ObjectIds.Values)
                 _levelStateBuilder.AddObject(hostScope.Objects[outerId], hostScope, ref levelState, framerate);
         }
@@ -104,7 +104,7 @@ namespace BH.Core.Services
             if (depth >= _resourceSettings.PrefabsMaxInheritanceLevel) return;
             if (!level.Resources.Prefabs.TryGetValue(editedPrefabId, out var template)) return;
 
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
 
             var topLevelPlacements = FindPlacements(level.Game.Objects, editedPrefabId);
             foreach (var placement in topLevelPlacements)

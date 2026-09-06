@@ -25,7 +25,7 @@ namespace BH.GameEditor.Tests
         private static Level LevelWith(params BeatSegment[] segments)
         {
             var level = new Level();
-            level.Settings.Framerate = Framerate;
+            level.Settings.Fps = Framerate;
             foreach (var segment in segments) level.Game.Events.Beats.Add(segment);
             return level;
         }
@@ -98,7 +98,7 @@ namespace BH.GameEditor.Tests
 
             operation.Redo(level, null, ref state);
             Assert.AreSame(first, level.Game.Events.Beats[0]);
-            Assert.AreEqual(128f, level.Game.Events.Beats[0].Bpm);
+            Assert.AreEqual(128f, level.Game.Events.Beats[0].BPM);
             Assert.AreEqual(3.5f, level.Game.Events.Beats[0].Offset);
         }
 
@@ -278,10 +278,10 @@ namespace BH.GameEditor.Tests
             operation.Init(0, 174f);
 
             operation.Redo(level, null, ref state);
-            Assert.AreEqual(174f, level.Game.Events.Beats[0].Bpm);
+            Assert.AreEqual(174f, level.Game.Events.Beats[0].BPM);
 
             operation.Undo(level, null, ref state);
-            Assert.AreEqual(120f, level.Game.Events.Beats[0].Bpm);
+            Assert.AreEqual(120f, level.Game.Events.Beats[0].BPM);
         }
 
         // Every field operation addresses its segment by start frame, so one aimed at a frame no

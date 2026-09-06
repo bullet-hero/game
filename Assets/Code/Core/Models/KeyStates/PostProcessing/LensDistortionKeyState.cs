@@ -5,6 +5,8 @@ using BH.Core.Models.Interfaces.PostProcessing;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
+using Unity.Mathematics;
 using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates.PostProcessing
@@ -29,8 +31,17 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             active = lensDistortionKey.Active;
 
             intensity = lensDistortionKey.Intensity;
-            multiplier = new Vector2State(lensDistortionKey.Multiplier);
-            center = new Vector2State(lensDistortionKey.Center);
+            // Absent reads back as the neutral - see docs/NAMING.md.
+            multiplier = lensDistortionKey.Multiplier is { } factor
+                ? new Vector2State(factor)
+                : new Vector2State(new float2(
+                    PostProcessingRules.LensDistortion.MultiplierX_Default,
+                    PostProcessingRules.LensDistortion.MultiplierY_Default));
+            center = lensDistortionKey.Center is { } point
+                ? new Vector2State(point)
+                : new Vector2State(new float2(
+                    PostProcessingRules.LensDistortion.CenterX_Default,
+                    PostProcessingRules.LensDistortion.CenterY_Default));
             scale = lensDistortionKey.Scale;
         }
 

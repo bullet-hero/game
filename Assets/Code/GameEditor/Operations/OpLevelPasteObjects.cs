@@ -57,7 +57,7 @@ namespace BH.GameEditor.Operations
         {
             var scope = TargetScope ?? level.Game;
             var syncLevelState = scope == level.Game;
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
 
             List<RectObject> created;
             if (_createdCache.Initialized)

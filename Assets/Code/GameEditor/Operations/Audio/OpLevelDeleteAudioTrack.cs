@@ -35,7 +35,7 @@ namespace BH.GameEditor.Operations.Audio
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             level.Audio.Tracks.Add(AudioId, _cachedTrack);
-            StateBuilder.AddAudioTrack(_cachedTrack, ref levelState, level.Settings.Framerate);
+            StateBuilder.AddAudioTrack(_cachedTrack, ref levelState, level.Settings.Fps);
         }
     }
 }

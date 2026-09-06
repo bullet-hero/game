@@ -222,7 +222,7 @@ namespace BH.Services.GameEditor.Views.Brief
 
             var parts = new List<BriefPart>(4) { BriefPart.Localized(KeyStartFrame, segment.Span.StartFrame) };
             if (!string.IsNullOrEmpty(segment.Name)) parts.Add(BriefPart.Localized(KeyNamed, segment.Name));
-            parts.Add(BriefPart.Localized(KeyBpm, segment.Bpm));
+            parts.Add(BriefPart.Localized(KeyBpm, segment.BPM));
             parts.Add(BriefPart.Localized(KeyBeatsPerBar, segment.BeatsPerBar));
 
             return new BriefLine(parts,

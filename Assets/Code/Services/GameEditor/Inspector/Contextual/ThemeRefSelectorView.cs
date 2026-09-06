@@ -123,7 +123,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         {
             if (!_gameData.ValidLevel) return null;
 
-            var time = FrameUtils.ToTime(globalFrame, _gameData.Level.Settings.Framerate);
+            var time = FrameUtils.ToTime(globalFrame, _gameData.Level.Settings.Fps);
             var matrix = FrameMath.GetTheme(globalFrame, time, ref _gameData.LevelState.Themes);
             var value = matrix[index];
             return new Color(value.x, value.y, value.z, value.w);

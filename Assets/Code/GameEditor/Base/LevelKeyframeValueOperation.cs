@@ -73,7 +73,7 @@ namespace BH.GameEditor.Base
 
             _previousKeyframe = list[index];
             list[index] = keyframe;
-            GetGroup(ref levelState).SetValueAtIndex(index, ToState(keyframe, level.Settings.Framerate));
+            GetGroup(ref levelState).SetValueAtIndex(index, ToState(keyframe, level.Settings.Fps));
             SyncManaged(Frame, keyframe, ref levelState);
         }
 

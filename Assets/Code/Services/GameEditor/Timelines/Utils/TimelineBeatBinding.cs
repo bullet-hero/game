@@ -48,7 +48,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
             }
 
             var settings = _gameData.Level.Settings;
-            TimelineBeatMath.CollectGlobal(_gameData.Level.Game.Events.Beats, settings.Framerate,
+            TimelineBeatMath.CollectGlobal(_gameData.Level.Game.Events.Beats, settings.Fps,
                 Division, 0, settings.FrameDuration, _beats);
 
             unchecked { _version++; }
@@ -64,7 +64,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
             }
 
             TimelineBeatMath.CollectLocal(_gameData.Level.Game.Events.Beats,
-                _gameData.Level.Settings.Framerate, Division, span, _beats);
+                _gameData.Level.Settings.Fps, Division, span, _beats);
 
             unchecked { _version++; }
         }

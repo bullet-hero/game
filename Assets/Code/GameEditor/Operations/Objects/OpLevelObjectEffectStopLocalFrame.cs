@@ -35,13 +35,13 @@ namespace BH.GameEditor.Operations.Objects
             var effectData = level.Resources.Effects[EffectId];
             _cachedValue = effectData.StopLocalFrame;
             effectData.StopLocalFrame = _value;
-            ApplyState(EffectId, effectData.StopLocalFrame, level.Settings.Framerate, ref levelState);
+            ApplyState(EffectId, effectData.StopLocalFrame, level.Settings.Fps, ref levelState);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             var effectData = level.Resources.Effects[EffectId];
             effectData.StopLocalFrame = _cachedValue;
-            ApplyState(EffectId, effectData.StopLocalFrame, level.Settings.Framerate, ref levelState);
+            ApplyState(EffectId, effectData.StopLocalFrame, level.Settings.Fps, ref levelState);
         }
 
         private static void ApplyState(EffectId effectId, int stopLocalFrame, int framerate, ref LevelState levelState)

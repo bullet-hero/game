@@ -114,7 +114,7 @@ namespace BH.GameEditor.Base
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
 
             switch (Action)
             {
@@ -141,7 +141,7 @@ namespace BH.GameEditor.Base
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
 
             switch (Action)
             {

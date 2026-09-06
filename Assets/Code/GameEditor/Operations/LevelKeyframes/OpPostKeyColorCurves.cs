@@ -10,7 +10,7 @@ namespace BH.GameEditor.Operations.LevelKeyframes
 {
     public class OpPostKeyColorCurves : LevelKeyframeOperation<ColorCurvesKey, ColorCurvesKeyState>
     {
-        protected override List<ColorCurvesKey> GetKeyframes(Level level) => level.Game.PostProcessingEvents.ColorCurveses;
+        protected override List<ColorCurvesKey> GetKeyframes(Level level) => level.Game.PostProcessingEvents.ColorCurves;
         protected override NativeSortedList<int, ColorCurvesKeyState> GetGroup(ref LevelState levelState) => levelState.PostProcessing.ColorCurveses;
         protected override ColorCurvesKeyState ToState(ColorCurvesKey keyframe, int framerate) => new(keyframe, framerate);
 

@@ -52,13 +52,39 @@ namespace BH.Services.GameEditor.Tests
                 core.LifetimeBounds);
         }
 
+        // FORCES ARE BORN EMPTY, so the parameterless constructor is no longer the thing to ask -
+        // `CreateDefaults` is what hands out a populated instance, and it is what the group's reset
+        // and every row's own reset build from. Both halves are locked: that the constructor sets
+        // nothing (the compression the runtime's `EffectForcesState.Default` stands in for), and
+        // that the factory produces exactly the constants those buttons read.
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void ForcesDefaults_AreWhatTheConstructorBuilds()
+        public void ForcesConstructor_LeavesEveryForceUnset()
         {
             var forces = new EffectData().Forces;
+            Assert.IsNull(forces.StartGravityMin);
+            Assert.IsNull(forces.StartGravityMax);
+            Assert.IsNull(forces.StartVelocityMin);
+            Assert.IsNull(forces.StartVelocityMax);
+            Assert.IsNull(forces.StartAngularVelocityMin);
+            Assert.IsNull(forces.StartAngularVelocityMax);
+            Assert.IsNull(forces.LinearVelocity);
+            Assert.IsNull(forces.OrbitalVelocity);
+            Assert.IsNull(forces.OrbitalCenterOffset);
+            Assert.IsNull(forces.VelocitySpeed);
+            Assert.IsNull(forces.LinearForce);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ForcesDefaults_AreWhatCreateDefaultsBuilds()
+        {
+            var forces = EffectObjectForces.CreateDefaults();
             Assert.AreEqual(EffectRules.Forces.StartGravityMin_Default, Float(forces.StartGravityMin), 1e-4f);
             Assert.AreEqual(EffectRules.Forces.StartGravityMax_Default, Float(forces.StartGravityMax), 1e-4f);
             Assert.AreEqual(EffectRules.Forces.StartAngularVelocityMin_Default, Float(forces.StartAngularVelocityMin), 1e-4f);
@@ -69,6 +95,11 @@ namespace BH.Services.GameEditor.Tests
             AssertVector(EffectRules.Forces.StartVelocityMax_X_Default, EffectRules.Forces.StartVelocityMax_Y_Default, forces.StartVelocityMax);
             AssertVector(EffectRules.Forces.LinearVelocity_X_Default, EffectRules.Forces.LinearVelocity_Y_Default, forces.LinearVelocity);
             AssertVector(EffectRules.Forces.LinearForce_X_Default, EffectRules.Forces.LinearForce_Y_Default, forces.LinearForce);
+
+            AssertVector(EffectRules.Forces.OrbitalVelocity_X_Default, EffectRules.Forces.OrbitalVelocity_Y_Default,
+                EffectRules.Forces.OrbitalVelocity_Z_Default, forces.OrbitalVelocity);
+            AssertVector(EffectRules.Forces.OrbitalCenterOffset_X_Default, EffectRules.Forces.OrbitalCenterOffset_Y_Default,
+                EffectRules.Forces.OrbitalCenterOffset_Z_Default, forces.OrbitalCenterOffset);
         }
 
         // The four groups whose slots are REUSED between types - a circle's radius and a cone's top
@@ -93,8 +124,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(EffectRules.Shape.ConeHeight_Default, Float(cone.Height), 1e-4f);
 
             var torus = new EffectShapeTorus();
-            Assert.AreEqual(EffectRules.Shape.TorusRadiusMinor_Default, Float(torus.RadiusMinor), 1e-4f);
-            Assert.AreEqual(EffectRules.Shape.TorusRadiusMajor_Default, Float(torus.RadiusMajor), 1e-4f);
+            Assert.AreEqual(EffectRules.Shape.TorusRadiusMinor_Default, Float(torus.MinorRadius), 1e-4f);
+            Assert.AreEqual(EffectRules.Shape.TorusRadiusMajor_Default, Float(torus.MajorRadius), 1e-4f);
 
             AssertVector(EffectRules.Shape.BoxSize_X_Default, EffectRules.Shape.BoxSize_Y_Default, new EffectShapeRectangle().Size);
 
@@ -154,6 +185,14 @@ namespace BH.Services.GameEditor.Tests
             var actual = (Vector2Value)value;
             Assert.AreEqual(x, actual.X, 1e-4f);
             Assert.AreEqual(y, actual.Y, 1e-4f);
+        }
+
+        private static void AssertVector(float x, float y, float z, IVector3 value)
+        {
+            var actual = (Vector3Value)value;
+            Assert.AreEqual(x, actual.X, 1e-4f);
+            Assert.AreEqual(y, actual.Y, 1e-4f);
+            Assert.AreEqual(z, actual.Z, 1e-4f);
         }
 
         private static void AssertColor(float r, float g, float b, float a, IColor4 value)

@@ -16,8 +16,8 @@ namespace BH.GameEditor.Operations
         }
 
         public override bool ActiveLevel => true;
-        protected override int GetValue(Level level) => level.Settings.Framerate;
-        protected override void SetValue(Level level, int value) => level.Settings.Framerate = value;
+        protected override int GetValue(Level level) => level.Settings.Fps;
+        protected override void SetValue(Level level, int value) => level.Settings.Fps = value;
 
         public override bool ActiveLevelState => true;
         protected override int GetValue(ref LevelState levelState) => levelState.Settings.Framerate;

@@ -5197,3 +5197,7 @@ A phone presents on its own schedule and this does nothing there","","Ждать
 "editor_frame-hierarchy_camera",29266159827148805,"","Camera","","Камера",""
 "editor_audio-group_kenney-interface-sounds",29266159827148806,"","Kenney Interface Sounds","","Kenney Interface Sounds",""
 "editor_audio-group_kenney-ui-audio",29266159827148807,"","Kenney UI Audio","","Kenney UI Audio",""
+"root_level-entry_not-listed",29429694964162560,"","Not subscribed","","Не в подписках",""
+"root_level-entry_unverified",29429695102574592,"","Offline","","Офлайн",""
+"settings_general_show-all-found-content",29430026234486784,"","Show All Found Content","","Отображать весь найденный контент",""
+"hint_settings_general-show-all-found-content",29430026234486785,"","Also list content a source found but cannot confirm is yours - the files of an unsubscribed workshop item, or a folder copied in by hand. Such levels are marked on their card. Off, a source lists only what it vouches for","","Показывать и тот контент, который источник нашёл, но не может подтвердить как ваш - файлы отписанного предмета мастерской или папку, положенную вручную. Такие уровни помечаются на карточке. Выключено - источник показывает только то, за что ручается",""

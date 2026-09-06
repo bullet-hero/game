@@ -130,7 +130,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _name = root.Q<TextField>("inspector-audio-name");
             _span = new FrameSpanView(editorSettings.Templates.FrameSpanView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay)
             {
-                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
+                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Fps : 0,
             };
             root.Q<VisualElement>("inspector-audio-span")?.Add(_span);
             _spanFit = root.Q<Button>("inspector-audio-span-fit");

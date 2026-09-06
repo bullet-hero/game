@@ -109,7 +109,7 @@ namespace BH.Core.Extensions
         public static float2 IntensityToFloat2(this ShakeKey value) => new(value.IntensityX * value.Intensity, value.IntensityY * value.Intensity);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float4 ToFloat4(this UVKey value) => new(value.Tilling.X, value.Tilling.Y, value.Offset.X, value.Offset.Y);
+        public static float4 ToFloat4(this UVKey value) => new(value.Tiling.X, value.Tiling.Y, value.Offset.X, value.Offset.Y);
 
         // Deliberately a pure function taking the language rather than reading a global: it is the
         // whole of what "resolving a localized string" means in this project, and keeping it free of

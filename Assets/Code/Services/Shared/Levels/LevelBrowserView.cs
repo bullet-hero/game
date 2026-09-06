@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using BH.Core.Models;
+using BH.Core.Models.Levels;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Meta;
@@ -88,6 +89,11 @@ namespace BH.Services.Shared.Levels
         // their levels are mixed into - see BuildSourceChips.
         private const string DefaultSourceId = "local";
 
+        // The source ANSWERED and did not name this level, versus the source could not be asked at
+        // all - see LevelSourceConfidence for why those may never share a word.
+        private const string NotListedKey = "root_level-entry_not-listed";
+        private const string UnverifiedKey = "root_level-entry_unverified";
+
         private readonly ILocalizedText _text;
         private readonly LocalizationService _localization;
 
@@ -138,6 +144,7 @@ namespace BH.Services.Shared.Levels
         // row that let it through. A row is what a player reads before deciding to press it, and on
         // a list showing two sources at once "can I edit this" is decided by exactly this fact.
         private Func<LevelMetaInfo, string> _sourceOf;
+        private Func<LevelMetaInfo, LevelSourceConfidence> _confidenceOf;
 
         // OPTIONAL, AND THE ABSENCE OF IT IS THE FEATURE. Both the menu and the editor host this one
         // browser; only the menu hands it a progress source. With none, no badge is drawn and no
@@ -244,9 +251,11 @@ namespace BH.Services.Shared.Levels
             => SetLayout(portrait ? SearchCellLayout.Grid : SearchCellLayout.List);
 
         /// <summary> Redraws from the given levels, applying the current query and filters. </summary>
-        public void Refresh(IReadOnlyList<LevelMetaInfo> levels, Func<LevelMetaInfo, string> sourceOf)
+        public void Refresh(IReadOnlyList<LevelMetaInfo> levels, Func<LevelMetaInfo, string> sourceOf,
+            Func<LevelMetaInfo, LevelSourceConfidence> confidenceOf = null)
         {
             _sourceOf = sourceOf;
+            _confidenceOf = confidenceOf;
             _results.Clear();
             BuildTagChips(levels);
 
@@ -329,7 +338,7 @@ namespace BH.Services.Shared.Levels
             cell.SetType(Join(FormatDuration(info.Meta.LevelDuration),
                 rating == AgeRating.Unrated ? null : LicensingDisplayUtils.GetAgeRatingLabel(rating)));
 
-            cell.SetBadge(null);
+            cell.SetBadge(DescribeConfidence(info));
             cell.SetBadgeIcon(info.LevelProtected ? LockedIconClass : null);
 
             // The action slot, which this browser has never used otherwise - the lock already owns
@@ -349,6 +358,26 @@ namespace BH.Services.Shared.Levels
         {
             chip.EnableInClassList("browser-filter--on", on);
             chip.EnableInClassList("browser-filter--off", !on);
+        }
+
+        // THE BADGE SLOT, WHICH THIS BROWSER HAS NEVER USED. The lock owns the badge ICON and the
+        // source name owns the tag, so a level can carry all three at once without any of them
+        // moving - and because the grid and list arrangements differ by a USS class rather than by
+        // which elements exist, marking it here marks it in both.
+        //
+        // A CONFIRMED LEVEL DRAWS NOTHING, which is every level from every source but one: a mark on
+        // the ordinary case is noise, and the two states worth a word are both exceptional.
+
+        /// <summary> The word a level carries when its source could not vouch for it. Null - drawing
+        /// nothing - for everything a source confirmed. </summary>
+        private string DescribeConfidence(in LevelMetaInfo info)
+        {
+            switch (_confidenceOf?.Invoke(info) ?? LevelSourceConfidence.Confirmed)
+            {
+                case LevelSourceConfidence.NotListed: return _text.GetOr(NotListedKey, "Not subscribed");
+                case LevelSourceConfidence.Unverified: return _text.GetOr(UnverifiedKey, "Offline");
+                default: return null;
+            }
         }
 
         /// <summary> The source's own name, as the chip row shows it. Null when unattributed. </summary>
@@ -376,7 +405,7 @@ namespace BH.Services.Shared.Levels
         private void ApplyProgress(SearchCell cell, in LevelMetaInfo info)
         {
             if (_progress == null || info.Meta == null
-                || !_progress.TryGetBadge(info.Meta.LevelId, out var badge))
+                                  || !_progress.TryGetBadge(info.Meta.LevelId, out var badge))
             {
                 cell.SetActionLabel(null);
                 cell.SetActionIcon(null);
@@ -398,7 +427,7 @@ namespace BH.Services.Shared.Levels
         /// sorts below a level played once and abandoned immediately, as it should. </summary>
         private float ProgressOf(in LevelMetaInfo info)
             => _progress != null && info.Meta != null
-               && _progress.TryGetBadge(info.Meta.LevelId, out var badge)
+                                 && _progress.TryGetBadge(info.Meta.LevelId, out var badge)
                 ? badge.BestProgress
                 : -1f;
 

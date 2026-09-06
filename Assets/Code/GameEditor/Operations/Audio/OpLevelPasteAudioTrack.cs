@@ -41,7 +41,7 @@ namespace BH.GameEditor.Operations.Audio
 
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
-            var framerate = level.Settings.Framerate;
+            var framerate = level.Settings.Fps;
 
             LevelTrack track;
             if (_trackCache.Initialized)

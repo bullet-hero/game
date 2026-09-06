@@ -5,6 +5,8 @@ using BH.Core.Models.Interfaces.PostProcessing;
 using BH.Core.Models.States;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.PostProcessing;
+using BH.SDK.Rules;
+using Unity.Mathematics;
 using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates.PostProcessing
@@ -33,13 +35,23 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             active = shadowsMidtonesHighlightsKey.Active;
 
             shadows = shadowsMidtonesHighlightsKey.Shadows;
-            shadowsColor = new Color3State(shadowsMidtonesHighlightsKey.ShadowsColor3);
+            // A NULL SUB-MODEL IS ONE THE AUTHOR NEVER SET and reads back as the neutral the rules
+            // name - the model stopped constructing these so they stop being written.
+            shadowsColor = Color(shadowsMidtonesHighlightsKey.ShadowsColor3);
             midtones = shadowsMidtonesHighlightsKey.Midtones;
-            midtonesColor = new Color3State(shadowsMidtonesHighlightsKey.MidtonesColor3);
+            midtonesColor = Color(shadowsMidtonesHighlightsKey.MidtonesColor3);
             highlights = shadowsMidtonesHighlightsKey.Highlights;
-            highlightsColor = new Color3State(shadowsMidtonesHighlightsKey.HighlightsColor3);
-            shadowLimits = new Vector2State(shadowsMidtonesHighlightsKey.ShadowLimits);
-            highlightLimits = new Vector2State(shadowsMidtonesHighlightsKey.HighlightLimits);
+            highlightsColor = Color(shadowsMidtonesHighlightsKey.HighlightsColor3);
+            shadowLimits = shadowsMidtonesHighlightsKey.ShadowLimits is { } shadow
+                ? new Vector2State(shadow)
+                : new Vector2State(new float2(
+                    PostProcessingRules.ShadowsMidtonesHighlights.ShadowLimitX_Default,
+                    PostProcessingRules.ShadowsMidtonesHighlights.ShadowLimitY_Default));
+            highlightLimits = shadowsMidtonesHighlightsKey.HighlightLimits is { } highlight
+                ? new Vector2State(highlight)
+                : new Vector2State(new float2(
+                    PostProcessingRules.ShadowsMidtonesHighlights.HighlightLimitX_Default,
+                    PostProcessingRules.ShadowsMidtonesHighlights.HighlightLimitY_Default));
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -77,5 +89,13 @@ namespace BH.Core.Models.KeyStates.PostProcessing
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2State GetHighlightLimits() => highlightLimits;
+
+        private static Color3State Color(BH.SDK.Models.Interfaces.Values.IColor3 value) =>
+            value is { } colour
+                ? new Color3State(colour)
+                : new Color3State(new float3(
+                    PostProcessingRules.ShadowsMidtonesHighlights.ColorR_Default,
+                    PostProcessingRules.ShadowsMidtonesHighlights.ColorG_Default,
+                    PostProcessingRules.ShadowsMidtonesHighlights.ColorB_Default));
     }
 }

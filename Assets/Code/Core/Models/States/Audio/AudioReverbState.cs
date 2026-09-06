@@ -21,8 +21,14 @@ namespace BH.Core.Models.States
         public float HFReference;
         public float LFReference;
         
+        // A NULL MODEL IS AN EFFECT THAT IS NOT IN THE CHAIN, and the state it produces is
+        // exactly the one an untouched AudioReverb produced before it started being born null:
+        // AudioRules.MixLevel_Default IS MixLevel_Disabled, so the default instance is the
+        // off state, field for field.
         public AudioReverbState(AudioReverb value)
         {
+            value ??= new AudioReverb();
+
             MixLevel = value.MixLevel;
             DryLevel = value.DryLevel;
             Room = value.Room;

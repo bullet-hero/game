@@ -28,6 +28,7 @@ using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Progress;
+using BH.Services.Shared.Steam;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Localization;
 using SimpleUITK;
@@ -383,29 +384,58 @@ namespace BH.Services.Root
             {
                 if (asset == null) continue;
 
-                if (asset.Kind != LevelSourceKind.AbsolutePath)
-                {
-                    BHLogger.LogWarning<RootScope>(
-                        $"Level source '{asset.Id}' asks for {asset.Kind}, which is not " +
-                        "implemented yet - it contributes no levels");
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(asset.Path))
-                {
-                    BHLogger.LogWarning<RootScope>(
-                        $"Level source '{asset.Id}' has no path - it contributes no levels");
-                    continue;
-                }
-
-                // Never createIfMissing: this folder belongs to somebody else, and its absence
-                // means the store is not installed or nothing is subscribed - not that the game
-                // should invent a directory in their tree.
-                sources.Add(new DirectoryLevelSource(asset.Id, new DirectoryInfo(asset.Path),
-                    isWritable: false, createIfMissing: false));
+                var source = CreateLevelSource(asset, spec, generalSettings);
+                if (source != null) sources.Add(source); // CreateLevelSource said why when it did not.
             }
 
             return sources;
+        }
+
+        // EVERY FAILURE HERE IS A WARNING AND A SKIPPED SOURCE, never a throw. This runs inside
+        // Configure, so anything that escapes takes the whole container with it - and none of the
+        // reasons a store folder cannot be found is the game's fault or the player's problem: the
+        // client is not running, nothing is subscribed, the build was made without an app id. The
+        // browser simply lists one source fewer, and hides its filter chips at one source.
+
+        /// <summary> The source a level source asset describes, or null when this build cannot build
+        /// one - having said so exactly once. </summary>
+        private static ILevelSource CreateLevelSource(LevelSourceAsset asset, BuildSpec spec,
+            GeneralSettings generalSettings)
+        {
+            switch (asset.Kind)
+            {
+                // Never createIfMissing: this folder belongs to somebody else, and its absence means
+                // the store is not installed or nothing is subscribed - not that the game should
+                // invent a directory in their tree.
+                case LevelSourceKind.AbsolutePath:
+                    if (!string.IsNullOrWhiteSpace(asset.Path))
+                        return new DirectoryLevelSource(asset.Id, new DirectoryInfo(asset.Path),
+                            isWritable: false, createIfMissing: false);
+
+                    BHLogger.LogWarning<RootScope>(
+                        $"Level source '{asset.Id}' has no path - it contributes no levels");
+                    return null;
+
+                // Null means this build ships no Steam assembly at all - the ONLY thing decided here.
+                // Whether Steam is running, whether the player is online and whether they have
+                // subscribed to anything are all the source's own business, answered when a browser
+                // asks it rather than while the container is being built.
+                case LevelSourceKind.SteamWorkshop:
+                    var workshop = SteamWorkshopSourceProvider.Create(asset.Id, spec.SteamAppId,
+                        generalSettings);
+                    if (workshop != null) return workshop;
+
+                    BHLogger.LogWarning<RootScope>(
+                        $"Level source '{asset.Id}' wants the Steam workshop, which this build has " +
+                        "no Steam integration for - it contributes no levels");
+                    return null;
+
+                default:
+                    BHLogger.LogWarning<RootScope>(
+                        $"Level source '{asset.Id}' asks for {asset.Kind}, which is not " +
+                        "implemented yet - it contributes no levels");
+                    return null;
+            }
         }
 
         private static void ConfigureSharedUI(IContainerBuilder builder, VisualElement root)

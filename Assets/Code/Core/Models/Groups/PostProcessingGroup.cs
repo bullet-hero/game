@@ -45,11 +45,11 @@ namespace BH.Core.Models.Groups
             foreach (var motionBlur in events.MotionBlurs)
                 MotionBlurs.Add(motionBlur.Frame, new MotionBlurKeyState(motionBlur, framerate));
             
-            foreach (var colorCurves in events.ColorCurveses)
+            foreach (var colorCurves in events.ColorCurves)
                 ColorCurveses.Add(colorCurves.Frame, new ColorCurvesKeyState(colorCurves, framerate));
             foreach (var liftGammaGain in events.LiftGammaGains)
                 LiftGammaGains.Add(liftGammaGain.Frame, new LiftGammaGainKeyState(liftGammaGain, framerate));
-            foreach (var shadowsMidtonesHighlights in events.ShadowsMidtonesHighlightses)
+            foreach (var shadowsMidtonesHighlights in events.ShadowsMidtonesHighlights)
                 ShadowsMidtonesHighlightses.Add(shadowsMidtonesHighlights.Frame, 
                     new ShadowsMidtonesHighlightsKeyState(shadowsMidtonesHighlights, framerate));
             foreach (var whiteBalance in events.WhiteBalances)

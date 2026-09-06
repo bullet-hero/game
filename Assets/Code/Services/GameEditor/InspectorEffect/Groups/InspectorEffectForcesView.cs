@@ -5,6 +5,7 @@ using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.GameEditor;
 using BH.SDK.Models.Data;
+using BH.SDK.Models.Effects;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
@@ -31,6 +32,10 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
     /// </summary>
     public class InspectorEffectForcesView : IDisposable
     {
+        // Rebuilt per view rather than shared: CreateDefaults hands out a fresh instance and
+        // this one is only ever read from, but a shared default is one edit away from a bug.
+        private readonly EffectObjectForces _defaults = EffectObjectForces.CreateDefaults();
+
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
@@ -261,17 +266,21 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             }
             _foldout.SetEnabled(true);
 
-            _startGravityMin.Bind(effectData.Forces.StartGravityMin);
-            _startGravityMax.Bind(effectData.Forces.StartGravityMax);
-            _startVelocityMin.Bind(effectData.Forces.StartVelocityMin);
-            _startVelocityMax.Bind(effectData.Forces.StartVelocityMax);
-            _startAngularVelocityMin.Bind(effectData.Forces.StartAngularVelocityMin);
-            _startAngularVelocityMax.Bind(effectData.Forces.StartAngularVelocityMax);
-            _linearVelocity.Bind(effectData.Forces.LinearVelocity);
-            _linearForce.Bind(effectData.Forces.LinearForce);
-            _orbitalVelocity.Bind(effectData.Forces.OrbitalVelocity);
-            _orbitalCenterOffset.Bind(effectData.Forces.OrbitalCenterOffset);
-            _velocitySpeed.Bind(effectData.Forces.VelocitySpeed);
+            // A FORCE THE AUTHOR NEVER SET IS NULL and shows as its neutral - the same thing the
+            // runtime reads it as. _defaults is this view's own instance, so a field the author
+            // then edits cannot write through into anything else's idea of the default.
+            var forces = effectData.Forces;
+            _startGravityMin.Bind(forces.StartGravityMin ?? _defaults.StartGravityMin);
+            _startGravityMax.Bind(forces.StartGravityMax ?? _defaults.StartGravityMax);
+            _startVelocityMin.Bind(forces.StartVelocityMin ?? _defaults.StartVelocityMin);
+            _startVelocityMax.Bind(forces.StartVelocityMax ?? _defaults.StartVelocityMax);
+            _startAngularVelocityMin.Bind(forces.StartAngularVelocityMin ?? _defaults.StartAngularVelocityMin);
+            _startAngularVelocityMax.Bind(forces.StartAngularVelocityMax ?? _defaults.StartAngularVelocityMax);
+            _linearVelocity.Bind(forces.LinearVelocity ?? _defaults.LinearVelocity);
+            _linearForce.Bind(forces.LinearForce ?? _defaults.LinearForce);
+            _orbitalVelocity.Bind(forces.OrbitalVelocity ?? _defaults.OrbitalVelocity);
+            _orbitalCenterOffset.Bind(forces.OrbitalCenterOffset ?? _defaults.OrbitalCenterOffset);
+            _velocitySpeed.Bind(forces.VelocitySpeed ?? _defaults.VelocitySpeed);
         }
         public void Unbind()
         {

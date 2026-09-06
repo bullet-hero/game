@@ -56,7 +56,7 @@ namespace BH.GameEditor.Operations.Objects
         private void Capture(Level level)
         {
             _scope = TargetScope ?? level.Game;
-            _framerate = level.Settings.Framerate;
+            _framerate = level.Settings.Fps;
         }
 
         public override bool ActiveLevel => true;

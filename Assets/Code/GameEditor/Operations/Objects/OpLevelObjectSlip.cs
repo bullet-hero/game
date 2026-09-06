@@ -92,7 +92,7 @@ namespace BH.GameEditor.Operations.Objects
             if (scope != level.Game) return; // a Prefab template has no LevelState entry of its own
 
             StateBuilder.RemoveObject(ObjectId, ref levelState);
-            StateBuilder.AddObject(obj, scope, ref levelState, level.Settings.Framerate);
+            StateBuilder.AddObject(obj, scope, ref levelState, level.Settings.Fps);
         }
 
         /// <summary> How far the content may actually move: a keyframe may never leave the span it

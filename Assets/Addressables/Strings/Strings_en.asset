@@ -11859,6 +11859,22 @@ MonoBehaviour:
     m_Localized: Kenney UI Audio
     m_Metadata:
       m_Items: []
+  - m_Id: 29429694964162560
+    m_Localized: Not subscribed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29429695102574592
+    m_Localized: Offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29430026234486784
+    m_Localized: Show All Found Content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29430026234486785
+    m_Localized: Also list content a source found but cannot confirm is yours - the files of an unsubscribed workshop item, or a folder copied in by hand. Such levels are marked on their card. Off, a source lists only what it vouches for
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

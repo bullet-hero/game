@@ -38,7 +38,7 @@ namespace BH.GameEditor.Operations.Resources
             effectData.Update(_newData);
 
             StateBuilder.RemoveEffectResource(_effectId, ref levelState);
-            StateBuilder.AddEffectResource(_effectId, effectData, ref levelState, level.Settings.Framerate);
+            StateBuilder.AddEffectResource(_effectId, effectData, ref levelState, level.Settings.Fps);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {
@@ -48,7 +48,7 @@ namespace BH.GameEditor.Operations.Resources
             effectData.Update(_cachedOldData);
 
             StateBuilder.RemoveEffectResource(_effectId, ref levelState);
-            StateBuilder.AddEffectResource(_effectId, effectData, ref levelState, level.Settings.Framerate);
+            StateBuilder.AddEffectResource(_effectId, effectData, ref levelState, level.Settings.Fps);
         }
     }
 }

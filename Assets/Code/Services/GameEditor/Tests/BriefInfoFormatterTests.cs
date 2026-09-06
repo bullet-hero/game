@@ -364,7 +364,7 @@ namespace BH.Services.GameEditor.Tests
             var segment = new BeatSegment
             {
                 Span = new FrameSpan(120, 600),
-                Bpm = 128f,
+                BPM = 128f,
                 BeatsPerBar = 4,
             };
 
@@ -383,7 +383,7 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.Easy)]
         public void ForBeat_Overlapping_Warns()
         {
-            var segment = new BeatSegment { Span = new FrameSpan(120, 600), Bpm = 128f, BeatsPerBar = 4 };
+            var segment = new BeatSegment { Span = new FrameSpan(120, 600), BPM = 128f, BeatsPerBar = 4 };
 
             var line = BriefInfoFormatter.ForBeat(segment, true);
 

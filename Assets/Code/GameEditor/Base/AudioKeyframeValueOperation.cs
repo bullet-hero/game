@@ -65,7 +65,7 @@ namespace BH.GameEditor.Base
 
             _previousKeyframe = list[index];
             list[index] = keyframe;
-            GetGroup(ref levelState).SetElement(AudioId, index, ToState(keyframe, level.Settings.Framerate));
+            GetGroup(ref levelState).SetElement(AudioId, index, ToState(keyframe, level.Settings.Fps));
         }
 
         private static int FindIndexByFrame(List<TKeyframe> list, int frame)

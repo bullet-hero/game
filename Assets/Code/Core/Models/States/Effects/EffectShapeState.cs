@@ -138,8 +138,8 @@ namespace BH.Core.Models.States
                 case EffectShapeType.Torus:
                     var torusValue = (EffectShapeTorus)value;
                     spread = new EffectShapeSpreadState(torusValue.Spread);
-                    value1 = new FloatState(torusValue.RadiusMinor);
-                    value2 = new FloatState(torusValue.RadiusMajor);
+                    value1 = new FloatState(torusValue.MinorRadius);
+                    value2 = new FloatState(torusValue.MajorRadius);
                     arc = new FloatState(torusValue.Arc);
                     height = FloatState.Default;
                     vector1 = Vector2State.Default;

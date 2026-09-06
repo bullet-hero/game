@@ -86,7 +86,7 @@ namespace BH.Services.Root.Services
             {
                 if (token.IsCancellationRequested) return;
 
-                await _levelsCache.RegisterLoad(entry.Location, entry.SourceId, token);
+                await _levelsCache.RegisterLoad(entry.Location, entry.SourceId, token, entry.Confidence);
             }
 
             // Covers last, so the browser draws every title, author and badge before the first image

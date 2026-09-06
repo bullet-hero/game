@@ -491,7 +491,7 @@ namespace BH.Services.GameEditor.Services
             // of files parsed to draw one filter chip. So the length is denormalised into
             // metadata on every save, which is the only moment both halves are in hand.
             meta.LevelDuration = FrameUtils.ToTime(snapshot.Settings.FrameDuration,
-                snapshot.Settings.Framerate);
+                snapshot.Settings.Fps);
 
             _levelLoader.ValidateLevelDirectory(levelDirectory);
             await _levelLoader.SaveMetaInfo(levelDirectory, meta, metaFormat, token);

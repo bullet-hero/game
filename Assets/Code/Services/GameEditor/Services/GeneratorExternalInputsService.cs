@@ -57,7 +57,7 @@ namespace BH.Services.GameEditor.Services
             // mirrored in purely so the form can show it, so reporting it would make an
             // ExternalAnalysis summary appear for a generator that needs nothing.
             if (parameters is ICurrentFramerateInput framerate && _gameData.ValidLevel)
-                framerate.CurrentFramerate = _gameData.Level.Settings.Framerate;
+                framerate.CurrentFramerate = _gameData.Level.Settings.Fps;
 
             if (parameters is IWaveformInput waveform && TryFillPeaks(waveform))
                 supplied.Add($"{waveform.Peaks.Length} waveform peaks");
@@ -113,7 +113,7 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.ValidLevel) return false;
 
             var events = _gameData.Level.Game.Events;
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
 
             _beatBuffer.Clear();
             BeatMath.CollectBeats(events.Beats, framerate, _beatBuffer);

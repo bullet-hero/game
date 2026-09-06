@@ -175,7 +175,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _span = new FrameSpanView(settings.Templates.FrameSpanView,
                 gameData.Settings.GameEditor.Interface.DirtyFieldDelay, showAnchors: false)
             {
-                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Framerate : 0,
+                FramerateSource = () => _gameData.ValidLevel ? _gameData.Level.Settings.Fps : 0,
             };
             Root.Q<VisualElement>("beat-span").Add(_span);
 
@@ -357,7 +357,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // The ghost lands where a commit WOULD land, which is the selected segment's span when
             // the taps would re-tempo it and the fit's own span otherwise - the same two
             // destinations BeatCommitPolicy chooses between.
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             if (TryGetBound(out var segment) && _tap.TryFitInto(segment.Span, out var bpm, out var offset))
                 _strip.Preview.SetFit(segment.Span, bpm, offset, framerate);
             else
@@ -434,7 +434,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var settings = _gameData.Level.Settings;
             var beats = _gameData.Level.Game.Events.Beats;
 
-            var playhead = Mathf.Clamp(Mathf.RoundToInt(_playData.timeLevel * settings.Framerate),
+            var playhead = Mathf.Clamp(Mathf.RoundToInt(_playData.timeLevel * settings.Fps),
                 FrameRules.MinFrame, settings.FrameDuration - 1);
 
             var startFrame = BeatSegmentUtils.FindFreeStart(beats, playhead, settings.FrameDuration);
@@ -445,7 +445,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
 
             var defaultDuration = Mathf.Max(1, Mathf.RoundToInt(
-                BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Framerate) *
+                BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Fps) *
                 LevelRules.DefaultBeatsPerBar * 4));
 
             if (!BeatSegmentUtils.TryBuildFreeSpan(beats, startFrame, defaultDuration,
@@ -547,7 +547,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _name.SetValueWithoutNotify(segment.Name ?? string.Empty);
             _span.Bind(segment.Span, FrameSpan.FromBounds(0, _gameData.Level.Settings.FrameDuration),
                 _boundStartFrame);
-            _bpm.SetValueWithoutNotify(segment.Bpm);
+            _bpm.SetValueWithoutNotify(segment.BPM);
             _offset.SetValueWithoutNotify(segment.Offset);
             _perBar.SetValueWithoutNotify(segment.BeatsPerBar);
 
@@ -613,8 +613,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var row = new Button
             {
                 text = string.IsNullOrEmpty(segment.Name)
-                    ? $"{startFrame} - {segment.Span.EndFrame}   {segment.Bpm:0.##} BPM"
-                    : $"{segment.Name}   {segment.Bpm:0.##} BPM",
+                    ? $"{startFrame} - {segment.Span.EndFrame}   {segment.BPM:0.##} BPM"
+                    : $"{segment.Name}   {segment.BPM:0.##} BPM",
             };
             row.AddToClassList("btn1");
             row.style.fontSize = 20f;
@@ -689,7 +689,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var bpm = _bpmRange.Apply(_bpm.value);
             if (!Mathf.Approximately(bpm, _bpm.value)) _bpm.SetValueWithoutNotify(bpm);
-            if (Mathf.Approximately(bpm, segment.Bpm)) return;
+            if (Mathf.Approximately(bpm, segment.BPM)) return;
 
             var operation = _operationPool.Get<OpLevelBeatBpm>();
             operation.Init(_boundStartFrame, bpm);

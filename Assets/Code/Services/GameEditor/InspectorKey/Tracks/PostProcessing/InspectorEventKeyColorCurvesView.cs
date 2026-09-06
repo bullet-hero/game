@@ -125,7 +125,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
 
         public void Bind(IReadOnlyList<int> frames)
         {
-            KeyTrackMultiEdit.Collect(_gameData.Level.Game.PostProcessingEvents.ColorCurveses, frames, _frames,
+            KeyTrackMultiEdit.Collect(_gameData.Level.Game.PostProcessingEvents.ColorCurves, frames, _frames,
                 _keyframes);
             if (_frames.Count == 0)
             {

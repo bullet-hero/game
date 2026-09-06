@@ -37,7 +37,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
         public TimelineTimeFormat Format => _gameData.Settings.GameEditor.Timeline.TimeFormat;
 
         public int Framerate => _gameData.ValidLevel
-            ? _gameData.Level.Settings.Framerate
+            ? _gameData.Level.Settings.Fps
             : FallbackFramerate;
     }
 }

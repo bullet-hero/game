@@ -24,7 +24,7 @@ namespace BH.Core.Models.Groups
 
         public void Set(LevelSettings settings, int seedOverride = LevelRules.NullSeed)
         {
-            Framerate = settings.Framerate;
+            Framerate = settings.Fps;
             Seed = Resolve(seedOverride, settings.Seed);
         }
         public void SetDefault(int seedOverride = LevelRules.NullSeed)

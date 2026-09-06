@@ -89,7 +89,7 @@ namespace BH.Services.GameEditor.Services
         {
             if (!_gameData.ValidLevel) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             if (framerate <= 0) return;
 
             _taps.Add(_playData.timeLevel * framerate);
@@ -119,7 +119,7 @@ namespace BH.Services.GameEditor.Services
             bpm = 0f;
             if (!_gameData.ValidLevel) return false;
 
-            return BeatTapMath.TryFitBpm(_taps, _gameData.Level.Settings.Framerate, out bpm);
+            return BeatTapMath.TryFitBpm(_taps, _gameData.Level.Settings.Fps, out bpm);
         }
 
         /// <summary> The segment the current taps describe - what a commit turns into. </summary>
@@ -129,7 +129,7 @@ namespace BH.Services.GameEditor.Services
             if (!_gameData.ValidLevel) return false;
 
             var settings = _gameData.Level.Settings;
-            return BeatTapMath.TryFit(_taps, settings.Framerate, settings.FrameDuration, out fit);
+            return BeatTapMath.TryFit(_taps, settings.Fps, settings.FrameDuration, out fit);
         }
 
         /// <summary> The tempo and phase these taps imply for a span that already exists. </summary>
@@ -139,7 +139,7 @@ namespace BH.Services.GameEditor.Services
             offset = 0f;
             if (!_gameData.ValidLevel) return false;
 
-            return BeatTapMath.TryFitInto(_taps, _gameData.Level.Settings.Framerate, span, out bpm, out offset);
+            return BeatTapMath.TryFitInto(_taps, _gameData.Level.Settings.Fps, span, out bpm, out offset);
         }
     }
 }

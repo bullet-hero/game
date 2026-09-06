@@ -652,14 +652,14 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_gameData.Level == null) return; // no level loaded yet — nothing to write into
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             _playData.timeLevel = frame / (float)framerate;
         }
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             var frame = (int)math.round(_playData.timeLevel * framerate);
             if (frame == _timeArrowDrawer.CurrentFrame) return; // already correct — SetFrame() below would also no-op, but skip the call entirely for clarity
 

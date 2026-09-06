@@ -17,7 +17,7 @@ namespace BH.GameEditor.Operations.Resources
         public override void Redo(Level level, LevelMeta meta, ref LevelState levelState)
         {
             level.Resources.Effects.Add(_effectData.EffectId, _effectData);
-            StateBuilder.AddEffectResource(_effectData.EffectId, _effectData, ref levelState, level.Settings.Framerate);
+            StateBuilder.AddEffectResource(_effectData.EffectId, _effectData, ref levelState, level.Settings.Fps);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)
         {

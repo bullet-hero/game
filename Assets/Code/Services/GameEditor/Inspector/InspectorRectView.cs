@@ -97,7 +97,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _span = new FrameSpanView(editorSettings.Templates.FrameSpanView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay)
             {
-                FramerateSource = () => GameData.ValidLevel ? GameData.Level.Settings.Framerate : 0,
+                FramerateSource = () => GameData.ValidLevel ? GameData.Level.Settings.Fps : 0,
             };
             root.Q<VisualElement>("inspector-span")?.Add(_span);
             _layer = root.Q<IntegerField>("inspector-layer");

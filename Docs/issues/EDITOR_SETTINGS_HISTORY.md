@@ -69,9 +69,11 @@ values here?* Everything below answered yes.
 Both were asked for at once, and they are not the same problem.
 
 - **`GameEditorSettings` (the SDK model)** became nine nested groups. This one changes the on-disk
-  shape of `settings.json`, so it is the first `UserSettings` change to bump the domain — `(1,0)` to
-  `(2,0)` — with a `UserSettingsV1_0` snapshot and a migrator beside it. Every additive change before
-  this one avoided that cost; moving existing keys cannot.
+  shape of `settings.json`, so it bumped the domain — `(1,0)` to `(2,0)` — with a `UserSettingsV1_0`
+  snapshot and a migrator beside it. Every additive change before this one avoided that cost; moving
+  existing keys cannot. **Superseded on 2026-09-07**: snapshot, migrator and bump are deleted and the
+  domain is back at `(1,0)` (root `CLAUDE.md` Rule 11 — pre-release, the format changes in place), so
+  a `settings.json` predating the restructure reads its editor group back as defaults.
 - **`EditorSettings` (the ScriptableObject)** became nested `[Serializable]` groups. Unity serializes
   by path, so this reset every value in `EditorSettings.asset` — the asset's YAML was transformed
   field by field rather than re-authored by hand, because several values in it differ from the code

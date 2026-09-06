@@ -22,3 +22,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b99016df48ee6c842b8c9cb6a522f248, type: 2}
   _texts: []
   _assets: []
+  _levelSources:
+  - {fileID: 11400000, guid: 8108641f31330154486f1fcf857c7b85, type: 2}
+  _steamAppId: 4546060

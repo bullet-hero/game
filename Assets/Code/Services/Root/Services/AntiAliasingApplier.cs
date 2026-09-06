@@ -58,11 +58,11 @@ namespace BH.Services.Root.Services
             // rewrites the model to say so - a setting the player never touched must read back the
             // way they left it.
             var sampleCount = settings.Type == AntiAliasingType.Msaa
-                ? (int)settings.Msaa : 1;
+                ? (int)settings.MSAA : 1;
             var fxaa = settings.Type == AntiAliasingType.Fxaa;
 
             ApplyMsaa(sampleCount);
-            ApplyHdr(settings.Hdr);
+            ApplyHdr(settings.HDR);
             ApplyCameraMode(fxaa);
         }
 

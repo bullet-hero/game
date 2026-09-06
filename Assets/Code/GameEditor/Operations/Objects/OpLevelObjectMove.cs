@@ -74,7 +74,7 @@ namespace BH.GameEditor.Operations.Objects
             // see KeyframeOperation's matching comment; the change reaches the canvas via
             // PrefabMaterializer.Resync instead (see EditorExtensions).
             var syncsState = scope == level.Game;
-            if (syncsState) Apply(scope, ref levelState, obj.Span, obj.Layer, level.Settings.Framerate);
+            if (syncsState) Apply(scope, ref levelState, obj.Span, obj.Layer, level.Settings.Fps);
 
             ModificationRecorder.Record(scope, ObjectId, Names.Layer, obj.Layer,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
@@ -88,7 +88,7 @@ namespace BH.GameEditor.Operations.Objects
             obj.Span = _prevSpan;
             obj.Layer = _prevLayer;
 
-            if (syncsState) Apply(scope, ref levelState, _prevSpan, _prevLayer, level.Settings.Framerate);
+            if (syncsState) Apply(scope, ref levelState, _prevSpan, _prevLayer, level.Settings.Fps);
 
             ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);
         }

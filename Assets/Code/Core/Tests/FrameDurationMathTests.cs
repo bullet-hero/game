@@ -114,7 +114,7 @@ namespace BH.Core.Tests
             level.Game.Events.Markers.Add(new Marker { Frame = 120 });
             level.Game.Events.Checkpoints.Add(new Checkpoint { Frame = 80 });
             level.Game.CameraEvents.Positions.Add(new PosKey { Frame = 300 });
-            level.Game.PlayerEvents.Visibles.Add(new BoolKey { Frame = 250 });
+            level.Game.PlayerEvents.Visibilities.Add(new BoolKey { Frame = 250 });
 
             Assert.AreEqual(300, FrameDurationMath.GetLastContentFrame(level));
             Assert.AreEqual(301, FrameDurationMath.GetContentFrameDuration(level));

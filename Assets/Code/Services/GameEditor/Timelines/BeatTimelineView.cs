@@ -383,7 +383,7 @@ namespace BH.Services.GameEditor.Timelines
             var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, settings.FrameDuration - 1);
 
             var defaultDuration = Mathf.Max(1, Mathf.RoundToInt(
-                BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Framerate) * LevelRules.DefaultBeatsPerBar * 4));
+                BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Fps) * LevelRules.DefaultBeatsPerBar * 4));
 
             if (!BeatSegmentUtils.TryBuildFreeSpan(_gameData.Level.Game.Events.Beats, startFrame,
                     defaultDuration, settings.FrameDuration, out var span)) return;
@@ -449,7 +449,7 @@ namespace BH.Services.GameEditor.Timelines
             {
                 if (!TryGetBeatSegment(id, out var segment)) continue;
 
-                var framesPerBeat = BeatMath.FramesPerBeat(segment.Bpm, _gameData.Level.Settings.Framerate);
+                var framesPerBeat = BeatMath.FramesPerBeat(segment.BPM, _gameData.Level.Settings.Fps);
                 if (framesPerBeat <= 0f) continue;
 
                 var offset = BeatMath.NormalizeOffset(segment.Offset + slip.deltaFrame, framesPerBeat);
@@ -480,7 +480,7 @@ namespace BH.Services.GameEditor.Timelines
             }
 
             AudioWaveformPainter.Draw(content, FindTrack(audioId),
-                _gameData.Level.Settings.Framerate, _registryManager, _waveformCache,
+                _gameData.Level.Settings.Fps, _registryManager, _waveformCache,
                 _settings.Timeline.AudioWaveformColor);
         }
 
@@ -499,8 +499,8 @@ namespace BH.Services.GameEditor.Timelines
             {
                 return TryGetBeatSegment(id, out var segment)
                     ? string.IsNullOrEmpty(segment.Name)
-                        ? $"{segment.Bpm:0.##} BPM"
-                        : $"{segment.Name} - {segment.Bpm:0.##} BPM"
+                        ? $"{segment.BPM:0.##} BPM"
+                        : $"{segment.Name} - {segment.BPM:0.##} BPM"
                     : null;
             }
 

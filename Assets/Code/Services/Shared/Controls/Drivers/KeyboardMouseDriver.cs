@@ -194,8 +194,8 @@ namespace BH.Services.Shared.Controls.Drivers
             var steering = sample.Valid && sample.HasPayload;
             var hide = steering && sample.Mode switch
             {
-                ControlMode.Absolute => settings.HideCursorAbsolute,
-                ControlMode.Relative => settings.HideCursorRelative,
+                ControlMode.Absolute => settings.CursorHideAbsolute,
+                ControlMode.Relative => settings.CursorHideRelative,
                 _ => false,
             };
 

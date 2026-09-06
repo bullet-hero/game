@@ -90,7 +90,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
             // Which grid line a downbeat is depends on where the segment's own first beat sits, not
             // on where collection happened to start - so the index is recovered from the frame rather
             // than counted from the first line inside the viewport.
-            var framesPerLine = BeatMath.FramesPerBeat(segment.Bpm, framerate) / (division < 1 ? 1 : division);
+            var framesPerLine = BeatMath.FramesPerBeat(segment.BPM, framerate) / (division < 1 ? 1 : division);
             var origin = segment.Span.StartFrame + segment.Offset;
 
             for (var i = 0; i < frames.Count; i++)

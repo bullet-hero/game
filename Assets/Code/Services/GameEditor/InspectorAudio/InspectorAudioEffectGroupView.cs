@@ -212,7 +212,10 @@ namespace BH.Services.GameEditor.InspectorAudio
         {
             if (!IsBind) return;
 
-            _current = CopyValue(_getGroup(track.Effects));
+            // AN ABSENT EFFECT IS SHOWN AS ITS DEFAULT, which is the off state - the slot is null
+            // until the author touches it, and CopyValue would have nothing to copy. Any edit
+            // commits _current, so the first one is what puts a real object in the chain.
+            _current = CopyValue(_getGroup(track.Effects) ?? new TValue());
             PushToControls(_current);
         }
 

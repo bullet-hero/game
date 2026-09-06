@@ -25,7 +25,7 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
 - **Game architecture**: Unity ECS + Jobs + Burst, chosen for its deep integration with the rest of the engine's subsystems, which gives a unique speed/stability synergy over hand-rolled alternatives.
 - **Rendering**: Unity Entities Graphics — the main technical reason this game should outperform competitors. Tested to support all major *Project Arrhythmya* rendering features while handling up to ~5k live objects on mobile and up to ~100k objects at 60 fps on PC. Level content draws through exactly **two** materials, an opaque and a transparent one, with per-shape baked geometry rather than textured quads — see "Shapes and the two render paths" below.
 - **Effects**: Unity VFX Graph. High potential to meaningfully enrich level content if used correctly, but treated as optional — it will be dropped if it doesn't work out.
-- **Text**: currently TextMeshPro rendered via `MeshRenderer` (works, but breaks batching since it sits as its own GameObject layer). Plan is to migrate to UniText (`media.lightside.unitext`) once its world-space/`UniTextWorld`-equivalent ships, and again once its author ships ECS-based rendering for it.
+- **Text**: UniText (`media.lightside.unitext`), drawn through pooled `UniTextWorld` GameObjects that `GamePlayer`'s `TextsProvider` hands out per live text slot and `TextComposeJob` fills each frame. **TextMeshPro is gone** — no component, no asset, `Assets/TextMesh Pro` deleted; `com.unity.ugui` survives only as a transitive dependency of UniText/Localization, so the `TMPro` namespace still compiles and that is not a usage. What has *not* moved is the batching: a text is still its own GameObject rather than an entity, so it draws outside the two materials level content goes through — the remaining migration is ECS-based rendering, once UniText's author ships it.
 - **Anti-aliasing**: **MSAA**, and the reason is the shape rework rather than taste — level content
   is per-shape baked geometry, so every edge that aliases is a real geometric edge, which is the one
   case multisampling resolves exactly, at full sharpness, on every platform this ships to (it would
@@ -304,9 +304,65 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   back to `Independent`, because a build with no channel symbol *is* the free one.
 - **One `BuildSpec` asset per platform-channel PAIR**, named as the specification names it —
   `Spec_WIN_STEAM`, `Spec_ANDROID_RUSTORE`, in `Assets/Settings/Build Specs/`. It carries what differs
-  between builds: `CommunityLinks`, `Texts` (localization keys this build answers itself) and
-  `Assets` (named objects — a store badge, a rating mark). Three generic collections rather than a
-  field per store, which is the shape this refuses.
+  between builds: `CommunityLinks`, `Texts` (localization keys this build answers itself), `Assets`
+  (named objects — a store badge, a rating mark) and `LevelSources` (extra, READ-ONLY places this
+  build reads levels from — the player's own folder is never in here, every build has it and
+  `LevelsExplorer` builds it directly). Generic collections rather than a field per store, which is
+  the shape this refuses. The one scalar beside them is `SteamAppId`, below.
+- **A Steam build reads the workshop TWO WAYS, and what the player sees is a setting.**
+  `Services.Steam`'s `SteamWorkshopLevelSource` is a real `ILevelSource`. It QUERIES the player's
+  subscribed items (`Ugc.Query.WhereUserSubscribed`) and appends one entry per installed item's own
+  `Item.Directory` — which is what makes it independent of whether the game was INSTALLED through
+  Steam at all, the case every development build is in. It also READS THE DISK, through
+  `Services.Shared`'s `SteamWorkshopPath` (`<install>/../../workshop/content/<appid>`, off
+  `SteamApps.AppInstallDir`) and, when the app is not installed and that answers nothing,
+  `SteamInstallLocations` + `SteamLibraryFolders` — the client's likely roots and the libraries its
+  `libraryfolders.vdf` names.
+  **`UserSettings.General.ShowAllFoundContent` decides which**, default **off**. Off, the query is
+  the answer and unsubscribing makes a level go away. On, both run and `SteamWorkshopMerge` unions
+  them, keeping what only the disk knew about. It is a GENERAL setting rather than a Steam one
+  because "what a source says is yours" and "what is actually lying there" is a question every
+  source could answer; today only this one does, and a source with one way of looking ignores it.
+  **A LEVEL CARRIES HOW SURE ITS SOURCE WAS** — `Core`'s `LevelSourceConfidence`, three values and
+  not two. `Confirmed` (zero, so every other source is unchanged) draws nothing; `NotListed` — the
+  source answered and did not name it — draws "Not subscribed"; `Unverified` — the source could not
+  be asked — draws "Offline". Telling a player a level is missing from their subscriptions on the
+  strength of a network failure is a claim about their account, so **a failed query overrides the
+  setting entirely**: both modes then list the disk and mark every entry `Unverified`. It reaches
+  the card through `LevelsCache.ConfidenceOf`, recorded beside the source id with the same
+  "first source wins" rule, and lands in the level browser's badge slot — which was free, the lock
+  owning the icon and the source name the tag. Grid and list differ by a USS class rather than by
+  which elements exist, so marking it once marks it in both.
+  **No per-OS control flow exists in any of this.** Both the query and `AppInstallDir` ask the
+  client; the last-resort root search is a per-platform TABLE (`SteamInstallLocations`), not
+  branching. Walking up from `Application.dataPath` to a folder named `steamapps` was rejected and
+  stays rejected; the registry is not merely rejected but unavailable — `Microsoft.Win32.Registry`
+  is in neither the player's nor the Editor's assembly references under this project's
+  `NET_Standard_2_0` profile, so a client installed outside Program Files is not found.
+  **The app id is `BuildSpec.SteamAppId`** — 4546060, `store.steampowered.com/app/4546060`. It sits
+  on the spec rather than on the level source that first needed it, because initializing the client
+  is a second consumer and one number with two homes is two answers.
+  **`Services.Steam` reaches UP rather than being called down into**: it compiles only under
+  `BH_BUILD_STEAM`, so `RootScope` cannot name it — `SteamWorkshopSourceProvider` holds a delegate
+  that `SteamWorkshopInstaller` installs on `BeforeSceneLoad`, the same inversion
+  `BuildSpecResolver.EditorResolver` makes for `Services.Editor`. What `RootScope` decides is only
+  whether the build HAS Steam integration; everything else is the source's own business, answered
+  when a browser asks it. The settings travel as a LIVE reference, so toggling the setting takes
+  effect on the next scan rather than the next launch.
+  **`SteamRuntime` is the entire client lifecycle** (`Init`/`Shutdown`, one attempt per session,
+  `asyncCallbacks: false`), initialized **lazily, on the first question** — `BuildLevelSources` needs
+  a source while the container is still being built, and every `IInitializable` runs after that. It
+  owns `AwaitPumped`, which drives `SteamClient.RunCallbacks` only while a query is in flight:
+  whoever chose that flag owes the pump, and a permanent per-frame one would cost every session to
+  serve a call that happens when a browser opens. `ResetForSession` on `SubsystemRegistration` is
+  load-bearing — with Enter Play Mode's domain reload disabled the one-shot guard would span
+  sessions, and every run after the first would fail **silently**.
+  **Nothing in `Services.Steam` is covered by a test and none of it can be** — it is
+  `Steamworks.ItemState` and a live client throughout, and mirroring those flags to make it testable
+  is what `KeyBindingMask`'s header rejects as a second source of truth against the engine's own. The
+  pure pieces are all in `Services.Shared`'s `Steam/` and are tested there. The assembly does not
+  even compile without a Steam Build Profile active, which is also why a NATIVE plugin imported
+  mid-session needs an Editor restart before `Init` can succeed at all.
 - **The scene references exactly ONE spec, never a registry of them**, and that is the whole asset
   exclusion mechanism: Unity packs an asset because something reachable from a built scene points at
   it, so eleven of the twelve specs — and every link, icon and text only they reference — are
@@ -441,6 +497,34 @@ Replies and reasoning to the author use dense telegraphic style, not full prose:
 - Drop pronouns, articles, connective filler; use maximally dense phrasing — explain further only if asked.
 - No politeness, apologies, or filler phrases ("вот ответ", "я думаю", "попробую", "конечно", "подожди").
 - Use abbreviations ("т.е.", "т.к.", "и т.д.", "и т.п.") instead of spelling things out.
+
+### 10. Naming the format: read `docs/NAMING.md` before adding or renaming a JSON key
+One rule decides it: **a key's length is a function of how many of them a level can contain.** One
+instance per file — full `snake_case` words. Thousands — abbreviate to the Linux-command register
+(`f`, `e`, `v`, `intns`, `minanc`, `hvsh`). Keys are 52% of the bytes of a level file, which is why
+this is a rule and not a preference. Every serialized member declares its key through `Names.cs` —
+a member with no `[JsonProperty]` is still serialized, under its C# name.
+
+### 11. No migrations before release — the format may simply break
+**The game is in development and has no players, so there is no file on anyone's disk worth
+preserving.** A change to the on-disk format is therefore made *in place*: change the model, change
+the key, done. Do **not** write a `VX_Y/` snapshot, a migrator, a compatibility shim or a key-rewrite
+pass for it, and do not bump a `[DataVersion]` to mark it — every domain stays at the version it is
+on until the game ships. The author's own levels are re-saved or regenerated, which costs one action
+and is the whole reason this rule is cheaper than the machinery it replaces.
+
+What this does NOT mean: **the versioning MACHINERY stays** — `[DataVersion]`,
+`VersionedTypeRegistry`, `IMigration` and the `Versions/V0_0` scaffold that exercises them end to
+end. What went is every snapshot written for a real change: `Versions/V1_0/` and the two bumps that
+needed it, so **all 20 domains now read `(1, 0)`**. The rule describes a temporary state of the
+project — the day a build reaches players, the first format change after it needs the full snapshot
+plus migrator that `Assets/Plugins/BulletHeroSDK/Versions/README.md` describes, and `V0_0` is what
+proves that path still works in the meantime.
+
+The cost is stated so it is not a surprise: **a level, `settings.json` or a statistics file written
+before such a change reads back with defaults where the change landed, silently** — nothing throws,
+because a reader that finds no key uses the constructor's value. So a format change is followed by
+re-saving whatever local content matters, `TestLevels/BotCorpus` included.
 
 ## Architecture
 

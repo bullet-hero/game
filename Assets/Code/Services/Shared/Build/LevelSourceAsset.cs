@@ -22,13 +22,9 @@ namespace BH.Services.Shared.Build
         fileName = nameof(LevelSourceAsset))]
     public class LevelSourceAsset : ScriptableObject
     {
-        /// <summary> Value of <see cref="SteamAppId"/> meaning "not authored". </summary>
-        public const uint NoSteamAppId = 0;
-
         [SerializeField] private string _id;
         [SerializeField] private LevelSourceKind _kind = LevelSourceKind.AbsolutePath;
         [SerializeField] private string _path;
-        [SerializeField] private uint _steamAppId = NoSteamAppId;
 
         /// <summary> A single kebab-case segment - `workshop`. It is the filter chip's identity in
         /// the level browser and the suffix of its localization key, so renaming it orphans an
@@ -42,16 +38,11 @@ namespace BH.Services.Shared.Build
         /// a resolved kind works out its own location. </summary>
         public string Path => _path;
 
-        // AUTHORED HERE RATHER THAN COMPILED IN, for the reason every other per-store number in this
-        // project is: which app a build is, is distribution data, and this project keeps that in
-        // BuildSpec assets instead of in #if blocks. One asset serves all three Steam specs (Windows,
-        // Linux, macOS are one app), so it is changed in one place and reachable from nowhere else -
-        // an asset only a Steam spec references is packed into no other build.
-
-        /// <summary> Steam application id, the last segment of the workshop content path. Zero
-        /// (<see cref="NoSteamAppId"/>) means nobody authored one, which is what a
-        /// <see cref="LevelSourceKind.SteamWorkshop"/> source cannot resolve without. </summary>
-        public uint SteamAppId => _steamAppId;
+        // THE STEAM APP ID USED TO LIVE HERE and now lives on `BuildSpec`. It moved the moment a
+        // second consumer appeared: initializing the Steam client needs the same number the workshop
+        // path's last segment does, and one number with two homes is two answers to a question that
+        // has one. Which app a build is, is a property of the build rather than of one of the places
+        // it reads levels from.
     }
 
     /// <summary> How a <see cref="LevelSourceAsset"/> finds its folder. </summary>
@@ -61,22 +52,23 @@ namespace BH.Services.Shared.Build
         /// folder of test content, and for a store that hands out a fixed location. </summary>
         AbsolutePath = 0,
 
-        // TODO Steam. BLOCKED ON THE STEAMWORKS WRAPPER, deliberately and not for want of a way to
-        // guess: SteamApps.GetAppInstallDir is the answer that is correct by construction, and the
-        // wrapper assembly BUILD_CLIENT describes does not exist in this project yet (nothing in
-        // manifest.json or packages.config brings Steamworks in). The two ways of resolving it
-        // WITHOUT the wrapper were considered and are not what ships - walking up from
-        // Application.dataPath to a folder named `steamapps`, and reading the client's own install
-        // root out of the registry and libraryfolders.vdf - so anyone reaching for either should
-        // know they were already weighed against waiting.
+        // IMPLEMENTED, and by `SteamApps.AppInstallDir` rather than by any of the ways of guessing.
+        // The path is `<install>/../../workshop/content/<appid>` - subscribed content always sits in
+        // the same Steam library as the game it belongs to - and `Steam/SteamWorkshopPath` is the
+        // arithmetic. The two ways of resolving it WITHOUT asking the client were weighed and are
+        // deliberately not what ships: walking up from `Application.dataPath` to a folder named
+        // `steamapps`, and reading the install root out of the registry plus `libraryfolders.vdf`.
+        // Both hard-code a layout the client is the only authority on, and both need a per-OS branch
+        // that asking removes entirely.
         //
-        // What is ready for the day the wrapper lands: this member, so a spec can be authored
-        // against it; SteamAppId above, so the last path segment is data rather than a constant; and
-        // RootScope.BuildLevelSources, which skips an unresolvable kind with a warning rather than
-        // refusing to boot. The path itself is `<install>/../../workshop/content/<appid>`, and
-        // subscribed content always sits in the same Steam library as the game it belongs to.
+        // It resolves ONLY in a Steam build, because only there does `Services.Steam` exist to
+        // install `SteamWorkshopLocator.Resolver`. Everywhere else the locator answers null and
+        // `RootScope.BuildLevelSources` skips the source with one warning - which is also what an
+        // unauthored `BuildSpec.SteamAppId`, a Steam client that is not running and a failed
+        // `SteamClient.Init` all come to. None of them stops the game booting.
 
-        /// <summary> The Steam workshop's content folder for this app. Not implemented. </summary>
+        /// <summary> The Steam workshop's content folder for this app, resolved through the running
+        /// Steam client. </summary>
         SteamWorkshop = 1,
     }
 }

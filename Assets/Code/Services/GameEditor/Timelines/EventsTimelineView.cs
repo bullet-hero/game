@@ -733,7 +733,7 @@ namespace BH.Services.GameEditor.Timelines
             var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, settings.FrameDuration - 1);
 
             var defaultDuration = Mathf.Max(1, Mathf.RoundToInt(
-                BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Framerate) * LevelRules.DefaultBeatsPerBar * 4));
+                BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Fps) * LevelRules.DefaultBeatsPerBar * 4));
 
             if (!BeatSegmentUtils.TryBuildFreeSpan(_gameData.Level.Game.Events.Beats, startFrame,
                     defaultDuration, settings.FrameDuration, out var span)) return;
@@ -809,7 +809,7 @@ namespace BH.Services.GameEditor.Timelines
             {
                 if (!TryGetBeatSegment(id, out var segment)) continue;
 
-                var framesPerBeat = BeatMath.FramesPerBeat(segment.Bpm, _gameData.Level.Settings.Framerate);
+                var framesPerBeat = BeatMath.FramesPerBeat(segment.BPM, _gameData.Level.Settings.Fps);
                 if (framesPerBeat <= 0f) continue;
 
                 // Folded back into one beat: a phase of 400 frames and one of 10 describe the same
@@ -869,14 +869,14 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             _playData.timeLevel = frame / (float)framerate;
         }
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Framerate;
+            var framerate = _gameData.Level.Settings.Fps;
             var frame = (int)math.round(_playData.timeLevel * framerate);
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
@@ -895,8 +895,8 @@ namespace BH.Services.GameEditor.Timelines
         string ITimelineItemsSource.GetItemText(int id) =>
             TryGetBeatSegment(id, out var segment)
                 ? string.IsNullOrEmpty(segment.Name)
-                    ? $"{segment.Bpm:0.##} BPM"
-                    : $"{segment.Name} - {segment.Bpm:0.##} BPM"
+                    ? $"{segment.BPM:0.##} BPM"
+                    : $"{segment.Name} - {segment.BPM:0.##} BPM"
                 : string.Empty;
 
         // EventsTimelineItemsDrawerConfig has tintBackgroundColor: false, so this lands on
