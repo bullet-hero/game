@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.Interfaces.PostProcessing;
@@ -12,9 +12,9 @@ namespace BH.Core.Models.KeyStates.PostProcessing
     [Serializable]
     public struct LiftGammaGainKeyState : IKeyframeState, ILiftGammaGainState, IPostProcessingActiveState
     {
-        public Color4State liftColor;
-        public Color4State gammaColor;
-        public Color4State gainColor;
+        public Color3State liftColor;
+        public Color3State gammaColor;
+        public Color3State gainColor;
         public int frame;
         public float time;
         public bool lift;
@@ -31,11 +31,11 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             active = liftGammaGainKey.Active;
 
             lift = liftGammaGainKey.Lift;
-            liftColor = new Color4State(liftGammaGainKey.LiftColor4);
+            liftColor = new Color3State(liftGammaGainKey.LiftColor3);
             gamma = liftGammaGainKey.Gamma;
-            gammaColor = new Color4State(liftGammaGainKey.GammaColor4);
+            gammaColor = new Color3State(liftGammaGainKey.GammaColor3);
             gain = liftGammaGainKey.Gain;
-            gainColor = new Color4State(liftGammaGainKey.GainColor4);
+            gainColor = new Color3State(liftGammaGainKey.GainColor3);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -54,18 +54,18 @@ namespace BH.Core.Models.KeyStates.PostProcessing
         public bool GetLift() => lift;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetLiftColor() => liftColor;
+        public Color3State GetLiftColor() => liftColor;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool GetGamma() => gamma;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetGammaColor() => gammaColor;
+        public Color3State GetGammaColor() => gammaColor;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool GetGain() => gain;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetGainColor() => gainColor;
+        public Color3State GetGainColor() => gainColor;
     }
 }

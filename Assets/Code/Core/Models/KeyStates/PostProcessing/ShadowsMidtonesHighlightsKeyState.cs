@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.Interfaces.PostProcessing;
@@ -12,9 +12,9 @@ namespace BH.Core.Models.KeyStates.PostProcessing
     [Serializable]
     public struct ShadowsMidtonesHighlightsKeyState : IKeyframeState, IShadowsMidtonesHighlightsState, IPostProcessingActiveState
     {
-        public Color4State shadowsColor;
-        public Color4State midtonesColor;
-        public Color4State highlightsColor;
+        public Color3State shadowsColor;
+        public Color3State midtonesColor;
+        public Color3State highlightsColor;
         public Vector2State shadowLimits;
         public Vector2State highlightLimits;
         public int frame;
@@ -33,11 +33,11 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             active = shadowsMidtonesHighlightsKey.Active;
 
             shadows = shadowsMidtonesHighlightsKey.Shadows;
-            shadowsColor = new Color4State(shadowsMidtonesHighlightsKey.ShadowsColor4);
+            shadowsColor = new Color3State(shadowsMidtonesHighlightsKey.ShadowsColor3);
             midtones = shadowsMidtonesHighlightsKey.Midtones;
-            midtonesColor = new Color4State(shadowsMidtonesHighlightsKey.MidtonesColor4);
+            midtonesColor = new Color3State(shadowsMidtonesHighlightsKey.MidtonesColor3);
             highlights = shadowsMidtonesHighlightsKey.Highlights;
-            highlightsColor = new Color4State(shadowsMidtonesHighlightsKey.HighlightsColor4);
+            highlightsColor = new Color3State(shadowsMidtonesHighlightsKey.HighlightsColor3);
             shadowLimits = new Vector2State(shadowsMidtonesHighlightsKey.ShadowLimits);
             highlightLimits = new Vector2State(shadowsMidtonesHighlightsKey.HighlightLimits);
         }
@@ -58,19 +58,19 @@ namespace BH.Core.Models.KeyStates.PostProcessing
         public bool GetShadows() => shadows;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetShadowsColor() => shadowsColor;
+        public Color3State GetShadowsColor() => shadowsColor;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool GetMidtones() => midtones;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetMidtonesColor() => midtonesColor;
+        public Color3State GetMidtonesColor() => midtonesColor;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool GetHighlights() => highlights;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetHighlightsColor() => highlightsColor;
+        public Color3State GetHighlightsColor() => highlightsColor;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2State GetShadowLimits() => shadowLimits;

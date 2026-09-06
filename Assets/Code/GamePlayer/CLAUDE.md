@@ -432,6 +432,19 @@ a literal value, resolved against this matrix by index. This is why all three jo
   count. Over budget, `Simulate` compresses every segment by one frame-wide factor: same duration,
   fewer steps. It cannot skip commands — `CurrentTime` has already moved, so an unplayed command
   desyncs the graph permanently.
+  **THE WORLD GRAPH IS THE GAME'S, NOT A LEVEL'S, and that is a scope decision the format
+  enforces.** `EffectCoreState.isLocal` picks which of the two assets a slot runs
+  (`GetAssetIndex`), and nothing authored writes it: `EffectObjectCore` has no such field, so a
+  level's particles are always local and ride their object's transform. `UniversalVFX_World.vfx`
+  exists for debug work and the game's own in-world effects. The reason to keep it there is
+  mechanical rather than tidy: **a world-space slot cannot be replayed.**
+  `RenderEffectTransformsJob` writes a slot's transform once per frame and
+  `EffectCommandBuffer.Playback` then issues every `Simulate` step of the replay under that one
+  transform, so a moving world-space effect emits its whole window from where it stands NOW - a
+  trail collapses into a burst. Local particles follow the transform, so they are unaffected. Every
+  replay path is involved (a backward scrub, an edit's `ForceResimulate`, a long forward jump, a
+  fresh slot's catch-up), and fixing it would need the historical transform per step, which the
+  frame state does not carry. Anything that starts writing `isLocal = false` owns that problem.
   **Whether the graph exposes a property is cached per ASSET** (`EffectMath.GetSupportedMask`, two
   assets), and `_masks` stores the EFFECTIVE mask — what was really pushed — so the curve/gradient
   pool never sees a return without a matching get.

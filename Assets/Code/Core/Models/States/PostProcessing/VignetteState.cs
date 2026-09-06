@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces.PostProcessing;
 
@@ -7,13 +7,13 @@ namespace BH.Core.Models.States.PostProcessing
     [Serializable]
     public struct VignetteState : IVignetteState
     {
-        public Color4State color;
+        public Color3State color;
         public Vector2State center;
         public float intensity;
         public float smoothness;
         public bool rounded;
 
-        public VignetteState(Color4State color, Vector2State center, float intensity, float smoothness, bool rounded)
+        public VignetteState(Color3State color, Vector2State center, float intensity, float smoothness, bool rounded)
         {
             this.color = color;
             this.center = center;
@@ -23,7 +23,7 @@ namespace BH.Core.Models.States.PostProcessing
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetColor() => color;
+        public Color3State GetColor() => color;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2State GetCenter() => center;

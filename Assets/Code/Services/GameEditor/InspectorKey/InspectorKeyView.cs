@@ -94,6 +94,7 @@ namespace BH.Services.GameEditor.InspectorKey
             LevelEditor editor,
             OperationPool operationPool, SearchPickerView picker,
             ThemeRefSelectorView themeRefSelector, LocalTimelineView localTimeline, EventsTimelineView eventsTimeline,
+            CurveEditorView curveEditor,
             EditorSettings settings, ILocalizedText loc, LocalizedBinder binder,
             VisualElement root) : base(root)
         {
@@ -255,7 +256,8 @@ namespace BH.Services.GameEditor.InspectorKey
                 },
                 {
                     KeyTrack.ColorCurves,
-                    new InspectorEventKeyColorCurvesView(root, settings, editor, operationPool, gameData, loc, binder)
+                    new InspectorEventKeyColorCurvesView(root, settings, editor, operationPool, gameData,
+                        curveEditor, loc, binder)
                 },
                 {
                     KeyTrack.LiftGammaGain,

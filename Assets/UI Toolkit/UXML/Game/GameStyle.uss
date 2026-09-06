@@ -205,15 +205,29 @@
    HUD
    ============================================================ */
 
-/* The progress bar was `left: 25%; right: 25%` - half the screen. That is a readable length across a
+/* THE GEOMETRY MOVED UP HERE FROM `.hud-progress`, and that is what makes the health pips part of
+   the bar rather than a second widget parked above it: one element carries the position, the width
+   and the portrait override, and everything inside it inherits that alignment for free. A pip row
+   given its own `left`/`right` would be a second copy of these numbers, free to drift from them.
+
+   The bar was `left: 25%; right: 25%` - half the screen. That is a readable length across a
    landscape phone and a stub across a portrait one, where the same 50% is a much shorter physical
    distance and the checkpoint notches on it stop being distinguishable. Portrait widens it. */
-.hud-progress {
+.hud-bar {
     position: absolute;
     left: 25%;
     right: 25%;
     top: auto;
     bottom: 0;
+}
+
+.portrait .hud-bar {
+    left: 8%;
+    right: 8%;
+    bottom: 8px;
+}
+
+.hud-progress {
     height: 12px;
     flex-grow: 0;
     flex-shrink: 0;
@@ -223,10 +237,49 @@
 }
 
 .portrait .hud-progress {
-    left: 8%;
-    right: 8%;
     height: 16px;
-    bottom: 8px;
+}
+
+/* One pip per life the run was launched with, built by GameView. The row is left-aligned rather
+   than centred so the first pip sits over the point the progress fill grows from - the two read as
+   one scale that way, which is the whole reason they share a container. */
+.hud-health {
+    flex-direction: row;
+    flex-grow: 0;
+    flex-shrink: 0;
+    align-items: flex-end;
+    margin-bottom: 4px;
+}
+
+/* The transition is the damage feedback and there is no code behind it: a pip losing its class
+   fades and shrinks over ~0.2s, which is long enough to be seen and short enough not to lag the
+   hit. `--radius-small` is the rung the checkpoint notches sit on, so the two agree. */
+.health-pip {
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    border-radius: var(--radius-small);
+    background-color: var(--color-foreground3);
+    transition-property: background-color, opacity, scale;
+    transition-duration: 0.2s;
+}
+
+/* Spent. Dimmed AND shrunk rather than removed: a row that got shorter would move the pips still
+   left, so a glance could not tell three of five from three of three. */
+.health-pip--lost {
+    background-color: var(--color-foreground1);
+    opacity: 0.35;
+    scale: 0.7 0.7;
+}
+
+/* Bigger in portrait for the same reason the bar is: the physical distance the same fraction of
+   screen buys is much shorter there. 16 lives still fit - 16 x 19px against a bar 84% wide. */
+.portrait .health-pip {
+    width: 14px;
+    height: 14px;
+    margin-right: 5px;
 }
 
 /* Bigger in portrait for the same reason the progress bar is wider - it is a touch target on a

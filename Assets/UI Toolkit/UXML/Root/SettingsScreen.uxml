@@ -187,6 +187,15 @@
                         </ui:Slider>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-render-scale" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:DropdownField style="flex-grow: 1;" label="VSync" name="graphics-vsync" choices="Off,On,Half rate" index="0" tooltip="Waits for the display&apos;s refresh before showing a frame, which removes tearing and costs a frame of latency. While it is on, the framerate cap above does nothing. Desktop only" class="dropdown2">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(29266159269306368)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(29266159827148800)"/>
+                            </Bindings>
+                        </ui:DropdownField>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-vsync" class="hint-btn--field"/>
+                    </ui:VisualElement>
                     <ui:Label text="Anti Aliasing" name="" class="header text1" style="-unity-font-style: bold;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264738226176)"/>

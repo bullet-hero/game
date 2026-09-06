@@ -83,8 +83,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             ValueView.ValueChanged.Subscribe(OnValueChanged).AddTo(_disposables);
         }
 
+        // Virtual for InspectorKeyPivotView alone, which has to refresh its preset column
+        // against the selection BEFORE the value view binds - see that class.
+
         /// <summary> Called by InspectorKeyView with every selected key on this track. </summary>
-        public void Bind(IReadOnlyList<ObjectKeyTarget> targets)
+        public virtual void Bind(IReadOnlyList<ObjectKeyTarget> targets)
         {
             KeyTrackMultiEdit.Collect(targets, t => GetKeyframes(t.Object), t => t.Frame, _targets, _keyframes);
             if (_targets.Count == 0)

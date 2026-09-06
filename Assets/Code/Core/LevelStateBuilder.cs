@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using BH.Core.Models;
 using BH.Core.Models.Groups;
@@ -124,6 +124,7 @@ namespace BH.Core
             levelState.Camera.Add(srcLevel.Game.CameraEvents, srcLevel.Game.Events, framerate);
             levelState.Player.Add(srcLevel.Game.PlayerEvents, srcLevel.Game.Events.Checkpoints, framerate);
             levelState.PostProcessing.Add(srcLevel.Game.PostProcessingEvents, framerate);
+            levelState.ColorCurves.Add(srcLevel.Game.PostProcessingEvents.ColorCurveses);
 
             levelState.Themes.AddUserDefined(srcLevel.Resources.Themes, srcLevel.Game.Events.Themes, framerate);
             levelState.ShapeInstances.AddUserDefined(srcLevel.Resources, textureRegistry, _registryManager.ShapeMeshes);
@@ -161,9 +162,9 @@ namespace BH.Core
             // directly in srcLevel.Game.Objects (see BH.Core.Services.PrefabMaterializer) - there is
             // nothing prefab-specific left to resolve at load time.
             //
-            // Rebuilt ONCE, after the whole sweep, exactly as it was: NativeQuickIntervalTree.Build
-            // is O(n log n) over everything it holds, so rebuilding per batch would pay that per
-            // batch instead of per level.
+            // Rebuilt ONCE, after the whole sweep, and that is what NativeIntervalIndex's two write
+            // modes are for: every AddDefault above appended without ordering anything, so this is
+            // the single sort that pays for all of them. Rebuilding per batch would pay it per batch.
             levelState.Ids.RebuildObjects();
 
             AddAudio(job.Level, ref levelState, job.Framerate);
@@ -185,6 +186,7 @@ namespace BH.Core
             levelState.Themes.RemoveUserDefined(srcLevel.Resources.Themes);
 
             levelState.PostProcessing.Clear();
+            levelState.ColorCurves.Clear();
             levelState.Player.Clear();
             levelState.Camera.Clear();
             levelState.Settings.SetDefault();

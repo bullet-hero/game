@@ -172,12 +172,12 @@ namespace BH.Services.Root.Services
 
         private void UpdateGraphics(GraphicsSettings graphicsSettings)
         {
-            // TODO implement VSync options
-            if (QualitySettings.vSyncCount != 0)
-            {
-                QualitySettings.vSyncCount = 0;
-            }
-
+            // VSYNC IS NOT WRITTEN HERE, and the framerate below is why they are worth naming
+            // together: Unity ignores Application.targetFrameRate whenever vSyncCount is non-zero,
+            // so the two are one decision with two owners. DisplayApplier owns the vsync half - it
+            // is the player's own display choice and lives in UserSettings.Graphics.Display - and
+            // this line used to force it to 0 unconditionally, which is exactly what that setting's
+            // Off default reproduces.
             var targetHz = graphicsSettings.GetFramerate();
             if (Application.targetFrameRate != targetHz)
             {

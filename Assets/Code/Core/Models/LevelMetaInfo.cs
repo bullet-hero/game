@@ -43,7 +43,12 @@ namespace BH.Core.Models
         // so the SAVE path writes back to the same shape it read from.
         public readonly bool LevelProtected;
 
-        // TODO add Steam folder support
+        // NOTHING STEAM-SHAPED BELONGS IN THIS STRUCT, and the note asking for it was answered one
+        // layer up rather than here: a workshop folder is an ordinary directory, so a level read out
+        // of one arrives with a real LevelDirectory and a real BaseLocation like any other. What
+        // makes it un-editable is its SOURCE - LevelsExplorer.IsWritable answers off ILevelSource,
+        // the editor offers to copy instead of opening, and the browser refuses to delete. A flag
+        // here would be a second answer to a question that already has one.
 
         // VALIDITY IS "DID THE READ PRODUCE A LEVEL", not "does it have a folder". Those were the
         // same question while every level was a folder, and a level the game ships is what separates

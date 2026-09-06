@@ -1,4 +1,4 @@
-using BH.Core.Models.Controls;
+﻿using BH.Core.Models.Controls;
 using BH.Core.Utils;
 using BH.GamePlayer;
 using BH.GamePlayer.Utils;
@@ -30,8 +30,18 @@ namespace BH.Services.Root.Services
     // swapchain: an unauthored resolution (the zero sentinel) must set the mode alone and leave the
     // display's own size in place, or a fresh install would resize the window it was just given.
 
-    /// <summary> Applies the player's display choices - render scale, window mode and window
-    /// resolution - and restores the render scale when the session ends. </summary>
+    // VSYNC IS WRITTEN ON EVERY PLATFORM, unlike the window, and that is not an oversight: Unity
+    // ignores vSyncCount on Android and iOS entirely, so a phone reads the player's Off default and
+    // nothing happens - while making the write desktop-only would leave whatever QualitySettings
+    // ships with in place there. SettingsApplier used to force it to 0 unconditionally, which is
+    // what that Off default now says instead.
+    //
+    // IT OUTRANKS THE FRAMERATE POLICY one level up: targetFrameRate is ignored whenever vSyncCount
+    // is non-zero. The settings screen disables those rows rather than letting them lie, and the
+    // two writes stay with their own owners - the cap is SettingsApplier's, this is not.
+
+    /// <summary> Applies the player's display choices - render scale, window mode, window
+    /// resolution and vsync - and restores the render scale when the session ends. </summary>
     public class DisplayApplier
     {
         private readonly LevelPlayerSettings _playerSettings;
@@ -58,6 +68,7 @@ namespace BH.Services.Root.Services
             if (settings == null) return;
 
             ApplyRenderScale(settings);
+            ApplyVSync(settings);
 
             if (DisplayModeUtils.HonoursWindowSettings(kind)) ApplyWindow(settings);
         }
@@ -94,6 +105,16 @@ namespace BH.Services.Root.Services
             BHLogger.Log<DisplayApplier>(
                 $"Set render scale: {renderScale:0.###} " +
                 $"(device {_playerSettings.RenderScale:0.###} x player {settings.RenderScale:0.###})");
+        }
+
+        // The enum's values ARE vSyncCount, so this is a cast rather than a switch - see VSyncMode.
+        private void ApplyVSync(DisplayGraphicsSettings settings)
+        {
+            var count = (int)settings.VSync;
+            if (QualitySettings.vSyncCount == count) return;
+
+            QualitySettings.vSyncCount = count;
+            BHLogger.Log<DisplayApplier>($"Set vsync: {settings.VSync} (vSyncCount {count})");
         }
 
         private void ApplyWindow(DisplayGraphicsSettings settings)

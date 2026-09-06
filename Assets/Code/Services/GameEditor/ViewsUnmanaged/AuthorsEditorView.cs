@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.GameEditor.Composites.Values;
 using BH.SDK.Models.Interfaces.Values;
@@ -13,8 +13,8 @@ using BH.Shared.Localization;
 namespace BH.Services.GameEditor.ViewsUnmanaged
 {
     /// <summary>
-    /// Editor for a List&lt;Author&gt; - one AuthorItem row per author (localizable name via
-    /// StringValueView, plus a url), an Add button, and one Changed event carrying the whole new
+    /// Editor for a List&lt;Author&gt; - one AuthorItem row per author (localizable name and credit
+    /// via StringValueView, plus a url), an Add button, and one Changed event carrying the whole new
     /// list. Used by both the level's own authors and a single resource's, so it is a plain helper
     /// queried off whatever root it is given rather than a registered View.
     /// </summary>
@@ -106,9 +106,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _rowViews.Add(nameView);
             nameView.Bind(author.Name);
 
+            var creditView = new StringValueView(row.Q<VisualElement>("author-credit"), _text);
+            _rowViews.Add(creditView);
+            creditView.Bind(author.Credit);
+
             nameView.ValueChanged.Subscribe(value => OnNameChanged(index, value)).AddTo(_rowDisposables);
             nameView.EditLocalizedRequested
                 .Subscribe(_ => _localizedEditor.Open(_authors[index].Name, value => OnNameChanged(index, value)))
+                .AddTo(_rowDisposables);
+            creditView.ValueChanged.Subscribe(value => OnCreditChanged(index, value)).AddTo(_rowDisposables);
+            creditView.EditLocalizedRequested
+                .Subscribe(_ => _localizedEditor.Open(_authors[index].Credit, value => OnCreditChanged(index, value)))
                 .AddTo(_rowDisposables);
             url.SubscribeCallbackValue(_ => OnUrlChanged(index, url.value)).AddTo(_rowDisposables);
             row.Q<Button>("author-remove").SubscribeCallback<ClickEvent>(_ => OnRemoveClicked(index))
@@ -120,13 +128,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void OnNameChanged(int index, IString value)
         {
             if (index < 0 || index >= _authors.Count) return;
-            _authors[index] = new Author(value?.Copy() ?? new StringValue(), _authors[index].Url);
+            _authors[index] = new Author(value?.Copy() ?? new StringValue(),
+                _authors[index].Url, _authors[index].Credit.Copy());
+            Emit();
+        }
+        private void OnCreditChanged(int index, IString value)
+        {
+            if (index < 0 || index >= _authors.Count) return;
+            _authors[index] = new Author(_authors[index].Name.Copy(),
+                _authors[index].Url, value?.Copy() ?? new StringValue());
             Emit();
         }
         private void OnUrlChanged(int index, string url)
         {
             if (index < 0 || index >= _authors.Count) return;
-            _authors[index] = new Author(_authors[index].Name.Copy(), url ?? string.Empty);
+            _authors[index] = new Author(_authors[index].Name.Copy(),
+                url ?? string.Empty, _authors[index].Credit.Copy());
             Emit();
         }
         private void OnRemoveClicked(int index)

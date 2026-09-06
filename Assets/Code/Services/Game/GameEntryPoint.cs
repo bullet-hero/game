@@ -57,8 +57,6 @@ namespace BH.Services.Game
             // is still what happens on the first of those two branches.
             _levelService.GameDeath.Subscribe(_ => _checkpoints.OnDeath()).AddTo(_disposables);
 
-            // TODO bug Android, crash after first render of player
-
             // TWO TOKENS, LINKED, AND THEY MEAN DIFFERENT THINGS. VContainer's fires when this scope
             // is destroyed, i.e. the app or the screen is going away and there is nobody left to show
             // anything to. `ScopeManager.LoadToken` fires when the PLAYER pressed Cancel on the

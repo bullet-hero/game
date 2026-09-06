@@ -1,10 +1,10 @@
-using BH.Core.Models.States;
+﻿using BH.Core.Models.States;
 
 namespace BH.Core.Models.Interfaces.PostProcessing
 {
     public interface IVignetteState
     {
-        Color4State GetColor();
+        Color3State GetColor();
         Vector2State GetCenter();
         float GetIntensity();
         float GetSmoothness();

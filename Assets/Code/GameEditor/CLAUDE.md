@@ -466,9 +466,9 @@ policy lives with the thing that owns a frame, and every decision in it is testa
   - Switching the dropdown variant carries the current scalar/point over as a seed instead of
     resetting to 0/default — preserves the author's place mid-edit. Copy this when adding a new
     variant to any of these.
-  - `BaseCompositeField<TField>`/`FloatCompositeField`/`IField` are an older, mostly-stubbed
-    parallel abstraction (`OnTypeChanged` still has a `// TODO operation` placeholder) — treat as
-    legacy/in-progress, prefer the `IValueView<T>` family above for anything new.
+  - `BaseCompositeField<TField>`/`FloatCompositeField`/`IField` were an older parallel abstraction
+    of the same idea, stubbed (`OnTypeChanged` emitted nothing) and referenced by no view — deleted.
+    `IValueView<T>` is the only family; don't reintroduce a second one.
 - **`Composites/Fields/`** — how an authored value's SDK limits reach the control editing it. The
   `[RuleInRange]` sits on the MODEL, and a widget cannot read it (one `Vector2ValueView` edits both
   a `PosKey`, ±10000, and a `ScaKey`, ±100 — and the bound lives on the *keyframe wrapper*, not on

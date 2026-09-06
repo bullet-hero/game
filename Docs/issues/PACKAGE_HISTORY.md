@@ -240,6 +240,72 @@ dropped**, with a count in the report: silent inclusion and silent dropping are 
 
 ---
 
+## The external-tool check, run on 2026-09-06
+
+The check the formats were chosen for, and the one thing the Editor's own suite structurally cannot
+answer: a test that packs with `TarGzService` and unpacks with `TarGzService` proves the pair agrees
+with itself. So this was run **outside Unity**, against the engine-free build (`dotnet build` of
+`BH.SDK.csproj` plus the test project for `MockData`), with a console harness driving the writer and
+the reader while `tar` and `gpg` did the other half. That the SDK compiles without an engine at all
+is what made it runnable — see `BH.SDK.csproj`'s own header.
+
+**The tools**: GnuPG 2.4.8 / libgcrypt 1.11.2, GNU tar 1.35, bsdtar 3.8.1 (Windows' own
+`System32\tar.exe`, i.e. what Explorer ships), 7-Zip 25.01. Windows 11.
+
+**The subject** was `MockData.CreateTestLevel()` plus a level store holding `logo.png`, a 64 KB
+`song.ogg` and a `nested/extra.bin`, and — deliberately — one audio resource pointing at an
+`AbsolutePath` file OUTSIDE the level folder, which is what creating a level around a song produces
+and the one file a package COLLECTS rather than copies. The passphrase, wherever a non-ASCII one is
+named below, was `пароль-Ünïcode-日本語` handed to gpg as raw UTF-8 through `--passphrase-file`.
+
+### The game writes, the tools read
+
+- `tar -tzf` lists all six entries, `metadata.json` and `level.json` **first**, in that order.
+- `tar -xzf` extracts them; both documents come out **byte-identical** to what the serializer
+  produced, `nested/extra.bin` keeps its subdirectory, and the collected external file arrives as
+  `outside-the-level.ogg` at the package root.
+- `gpg -d protected.tar.gz.gpg | tar -tz` lists the same six, ASCII passphrase and non-ASCII
+  passphrase alike; gpg reports `AES256.CFB encrypted data` / `encrypted with 1 passphrase`. Piping
+  it into `tar -xz` yields files identical to the plain package's.
+- A protected FOLDER: `gpg -d level.json.gpg` reproduces the level document exactly, while
+  `metadata.json` beside it stays plain text a browser can read without the passphrase — which is
+  the whole point of that shape.
+- **bsdtar** — the implementation behind Explorer's own "Extract All" — lists and extracts it
+  identically to GNU tar.
+- **7-Zip** opens it in its ordinary two steps: the gzip layer, then the tar inside, with all six
+  entries and their sizes. (`7z l -ttar` on the `.tar.gz` refuses, and that is 7-Zip's type forcing
+  rather than anything about the file.)
+
+### The tools write, the game reads
+
+Ten cases, all through `LevelPackageReader`, each checked by comparing the level document that came
+back against the bytes that went in:
+
+- a `.tar.gz` packed by **GNU tar** — opens;
+- the same with the two documents packed **LAST** — also opens, which pins that leading-entry order
+  is a performance property (a listing reads a few kilobytes) and never a requirement;
+- our archive encrypted by `gpg -c --cipher-algo AES256`, ASCII passphrase — opens;
+- the same with the non-ASCII passphrase — opens, which is what proves the `...Utf8` overloads on
+  both sides at once;
+- GNU tar's own archive encrypted by `gpg -c`, non-ASCII passphrase — opens;
+- **a bare `gpg -c` with no `--cipher-algo` at all** — opens, because gpg 2.4 already writes exactly
+  what this reads: `--list-packets` says `cipher 9, aead 0, s2k 3, hash 8`, i.e. AES-256 and
+  SEIPD v1. So the flag in the instructions is a belt-and-braces, not a requirement to hand a player;
+- a folder whose `level.json.gpg` **gpg** wrote next to a plain `metadata.json` — opens, and reports
+  the level as protected;
+- `level.json` encrypted by `gpg -c` on its own — decrypts, and the inner filename survives;
+- `gpg --force-ocb` (SEIPD v2 / RFC 9580) — refused as **`Unsupported`**, by name, which is what
+  `PgpSymmetricService`'s header promised it would do rather than failing obscurely;
+- a wrong passphrase against a good file — **`WrongPassphrase`**, a different answer from the above,
+  which is the practical reason `Verify()` is always called.
+
+Nothing was changed by this run; it is a check, and it passed. The harness itself was scratch and is
+not in the repo — reproducing it is `dotnet build` of the two SDK projects plus a `Main` that calls
+`LevelPackageBuilder.BuildAsync` → `LevelPackageWriter` → `LevelPackageReader`, with the `gpg`/`tar`
+invocations above in between.
+
+---
+
 ## Status
 
 **Done and covered by tests** (3800+ EditMode tests green at the time of writing):
@@ -255,6 +321,9 @@ dropped**, with a count in the report: silent inclusion and silent dropping are 
 - Phase 6 — protected documents end to end: probes, the sweep, `LevelProtectionService`, the prompt
   in both browsers, the lock badge, the Protect row.
 - Phase 7 — this document, the corrected headers, the hint entries.
+- The **external-tool check**, run on 2026-09-06 against GnuPG 2.4.8, GNU tar 1.35, bsdtar 3.8.1
+  and 7-Zip 25.01 — both directions, non-ASCII passphrase included. Its own section above is the
+  record; it is not part of the EditMode suite, and could not be.
 
 **Not done, and stated rather than discovered:**
 
@@ -262,9 +331,6 @@ dropped**, with a count in the report: silent inclusion and silent dropping are 
   `StandaloneFileBrowser` never assigns a platform wrapper there. The buttons disable themselves.
   With mobile a first-class target this is a real gap, and it is fixed by a different mechanism
   entirely (Android SAF, the iOS document picker, a share sheet), not by widening this one.
-- **The external-tool check has not been run.** `tar -tzf`, `gpg -d | tar -tz`, and a file made by
-  `gpg -c` opened by the game — in both directions, with a Cyrillic passphrase. That is the check the
-  format was chosen for and it needs a person.
 - **No Android build has been made.** Whether the linker keeps BouncyCastle is the one thing the
   Editor cannot answer.
 - **Random access to an entry inside a package is gone** — the price of tar.gz.

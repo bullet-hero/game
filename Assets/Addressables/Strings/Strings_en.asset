@@ -11763,6 +11763,102 @@ MonoBehaviour:
     m_Localized: Progress
     m_Metadata:
       m_Items: []
+  - m_Id: 29254521371746304
+    m_Localized: Credit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29254521791176704
+    m_Localized: Music, cover art, playtesting...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658672062464
+    m_Localized: Master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422592
+    m_Localized: Red
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422593
+    m_Localized: Green
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422594
+    m_Localized: Blue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422595
+    m_Localized: Hue Vs Sat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422596
+    m_Localized: Lum Vs Sat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422597
+    m_Localized: Color Curve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422598
+    m_Localized: Edit...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422599
+    m_Localized: Clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422600
+    m_Localized: Neutral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159269306368
+    m_Localized: VSync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148800
+    m_Localized: Waits for the display's refresh before showing a frame, which removes tearing and costs a frame of latency. While it is on, the framerate cap above does nothing. Desktop only
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148801
+    m_Localized: 'Whether the game waits for the display''s refresh before showing a frame
+
+
+      <b>Off</b> shows each frame as soon as it is ready. Nothing waits, so input reaches the screen at the first opportunity - and a frame finished mid-refresh is drawn half over the previous one, which is tearing
+
+
+      <b>On</b> presents once per refresh, so tearing is gone and every frame costs up to one refresh of extra latency. <b>Half rate</b> presents once per second refresh - steadier on a machine that cannot hold the full rate, at twice that latency
+
+
+      While this is not Off, Unity ignores the framerate cap above it entirely, so those two rows are greyed out
+
+
+      A phone presents on its own schedule and this does nothing there'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148802
+    m_Localized: Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148803
+    m_Localized: On
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148804
+    m_Localized: Half rate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148805
+    m_Localized: Camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148806
+    m_Localized: Kenney Interface Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148807
+    m_Localized: Kenney UI Audio
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

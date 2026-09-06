@@ -1,11 +1,10 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using BH.Core.Models.Groups;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
 using Unity.Collections;
-using vertoker.UnityIntervalTree.Native;
 
 namespace BH.Core.Tests
 {

@@ -67,7 +67,10 @@ namespace BH.Services.Root.Services
             _onLogged.OnNext(entry);
         }
 
-        // TODO may need some changes for full window with all session logs
+        // A SESSION'S WORTH OF LINES IS WHAT THE BUFFER ALREADY HOLDS - UserLoggerSettings.Capacity
+        // is 1024 - and both readers take it from here: the editor's console tab walks it newest
+        // first, ErrorReportService embeds the newest MaxReportEntries of it into a crash report.
+        // Nothing else has to change for a surface that shows more of them; only that number does.
 
         public ReverseEnumerator GetEnumerator() => new(_entries, _settings, _text);
         public ReverseEnumerator GetEnumerator(DateTime startLimit) => new(_entries, _settings, _text, startLimit);

@@ -1,4 +1,4 @@
-using BH.Core.Models;
+﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
 using BH.GamePlayer.Jobs;
@@ -30,8 +30,8 @@ namespace BH.GamePlayer.Tests
             public ShapeInstancesGroup ShapeInstances;
             public NativeHashMap<ObjectId, ObjectType> ObjectTypes;
             public NativeHashSet<ObjectId> InframeIds;
-            public vertoker.UnityIntervalTree.Native.NativeQuickIntervalTree<int, ObjectId> Frame2Id;
-            public vertoker.UnityIntervalTree.Native.NativeQuickIntervalTree<int, AudioId> Audio2Id;
+            public BH.Shared.Collections.NativeIntervalIndex<ObjectId> Frame2Id;
+            public BH.Shared.Collections.NativeIntervalIndex<AudioId> Audio2Id;
 
             public void Dispose()
             {
@@ -57,10 +57,8 @@ namespace BH.GamePlayer.Tests
                 ShapeInstances = new ShapeInstancesGroup(16, 4, 4, 8),
                 ObjectTypes = new NativeHashMap<ObjectId, ObjectType>(16, Allocator.Persistent),
                 InframeIds = new NativeHashSet<ObjectId>(4, Allocator.Persistent),
-                Frame2Id = new vertoker.UnityIntervalTree.Native
-                    .NativeQuickIntervalTree<int, ObjectId>(16, Allocator.Persistent),
-                Audio2Id = new vertoker.UnityIntervalTree.Native
-                    .NativeQuickIntervalTree<int, AudioId>(4, Allocator.Persistent),
+                Frame2Id = new BH.Shared.Collections.NativeIntervalIndex<ObjectId>(16, Allocator.Persistent),
+                Audio2Id = new BH.Shared.Collections.NativeIntervalIndex<AudioId>(4, Allocator.Persistent),
             };
 
             for (var i = 0; i < opaqueFlags.Length; i++)

@@ -9579,6 +9579,90 @@ MonoBehaviour:
     m_Key: editor_font-cache_summary
     m_Metadata:
       m_Items: []
+  - m_Id: 29254521371746304
+    m_Key: editor_author-item_author-credit-label
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29254521791176704
+    m_Key: editor_author-item_author-credit-placeholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658672062464
+    m_Key: field_common_master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422592
+    m_Key: field_common_red
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422593
+    m_Key: field_common_green
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422594
+    m_Key: field_common_blue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422595
+    m_Key: field_common_hue-vs-sat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422596
+    m_Key: field_common_lum-vs-sat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422597
+    m_Key: editor_curve-editor_color-curves
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422598
+    m_Key: editor_inspector-key_curve-edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422599
+    m_Key: editor_inspector-key_curve-clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29261658701422600
+    m_Key: field_common_neutral
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159269306368
+    m_Key: settings_graphics_vsync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148800
+    m_Key: settings_graphics-vsync_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148801
+    m_Key: hint_settings_graphics-vsync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148802
+    m_Key: enum_v-sync-mode_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148803
+    m_Key: enum_v-sync-mode_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148804
+    m_Key: enum_v-sync-mode_half
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148805
+    m_Key: editor_frame-hierarchy_camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148806
+    m_Key: editor_audio-group_kenney-interface-sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29266159827148807
+    m_Key: editor_audio-group_kenney-ui-audio
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

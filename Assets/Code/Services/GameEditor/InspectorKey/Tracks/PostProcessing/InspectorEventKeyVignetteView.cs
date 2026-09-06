@@ -22,7 +22,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
     {
         private readonly Foldout _foldout;
         private readonly Toggle _active;
-        private readonly Color4ValueView _color;
+        private readonly Color3ValueView _color;
         private readonly Vector2ValueView _center;
         private readonly BoundedFieldRow _intensity;
         private readonly BoundedFieldRow _smoothness;
@@ -37,7 +37,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         private readonly List<VignetteKey> _keyframes = new();
 
         private EaseType _ease;
-        private IColor4 _currentColor4;
+        private IColor3 _currentColor3;
         private IVector2 _currentCenter;
 
         public bool IsBind => _frames.Count > 0;
@@ -58,7 +58,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _active = new Toggle(loc.Get("field_common_active"));
             binder.BindLabel(_active, "field_common_active");
             _active.AddToClassList("toggle1");
-            _color = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _color = new Color3ValueView(settings.Templates.Color3ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _center = new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, loc, ValueRange.Of(PostProcessingRules.Vignette.CenterMin, PostProcessingRules.Vignette.CenterMax), "Vignette.Center") { style = { flexGrow = 1 } };
             _intensity = new BoundedFieldRow(loc.Get("field_common_intensity"),
                 ValueRange.Of(PostProcessingRules.Vignette.IntensityMin, PostProcessingRules.Vignette.IntensityMax),
@@ -103,14 +103,14 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _ease = keyframe.Ease;
             CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
                 ? commonEase : null;
-            _currentColor4 = keyframe.Color4;
+            _currentColor3 = keyframe.Color3;
             _currentCenter = keyframe.Center;
 
             _foldout.style.display = DisplayStyle.Flex;
             MixedValueUI.Write(_active, !MixedValue.AllEqual(_keyframes, k => k.Active), keyframe.Active);
             _color.SetGlobalFrame(_frames[0]); // PostProcessingEvents is level-global - frame is already global
-            _color.Bind(keyframe.Color4);
-            _color.SetMixed(MixedValue.AllEqual(_keyframes, k => k.Color4)
+            _color.Bind(keyframe.Color3);
+            _color.SetMixed(MixedValue.AllEqual(_keyframes, k => k.Color3)
                 ? ValueMixedMask.None : ValueMixedMask.All);
             _center.Bind(keyframe.Center);
             _center.SetMixed(MixedValue.AllEqual(_keyframes, k => k.Center)
@@ -144,10 +144,10 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             if (!IsBind) return;
             Execute();
         }
-        private void OnColorChanged(IColor4 value)
+        private void OnColorChanged(IColor3 value)
         {
             if (!IsBind) return;
-            _currentColor4 = value;
+            _currentColor3 = value;
             Execute();
         }
         private void OnCenterChanged(IVector2 value)
@@ -174,7 +174,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         // Frame, so reusing one would move every selected key onto the representative's frame.
         private void AddEdits(GroupBuilder builder)
             => KeyTrackMultiEdit.AddEventEdits<OpPostKeyVignetteValue>(builder, _frames,
-                frame => new VignetteKey(_currentColor4, _currentCenter, _intensity.Value, _smoothness.Value,
+                frame => new VignetteKey(_currentColor3, _currentCenter, _intensity.Value, _smoothness.Value,
                 _rounded.value, _active.value, frame, _ease));
 
         public void Dispose()

@@ -49,7 +49,13 @@ namespace BH.GameEditor.Composites.Values
         private readonly List<Button> _buttons = new(16);
         private readonly List<float2> _values = new(16);
         private readonly CompositeDisposable _disposables = new(16);
+        private readonly CompositeDisposable _shapeDisposables = new(8);
         private readonly Subject<float2> _picked = new();
+
+        // The anchor grid's entries always come first and never move, so one count is the whole
+        // bookkeeping a rebuild needs - everything at or past it belongs to the shape column and is
+        // what SetShapePresets replaces.
+        private int _anchorCount;
 
         /// <summary> Fires whenever a preset button is clicked, with that preset's fixed float2 value. </summary>
         public IObservable<float2> Picked => _picked;
@@ -67,15 +73,36 @@ namespace BH.GameEditor.Composites.Values
                 Register(button, AnchorPresets[i]);
             }
 
-            BuildShapeColumn(shapePresets);
+            _anchorCount = _buttons.Count;
+            SetShapePresets(shapePresets);
+        }
+
+        // THE SHAPE COLUMN IS NOT FIXED FOR THE SESSION, which the constructor's own list could not
+        // express. The built-in forms are the same on every selection, but a level's OWN shape is
+        // only worth a button while an object using it is selected - a column carrying every shape
+        // in the level would grow without bound and answer a question nobody asked.
+
+        /// <summary> Replaces the shape column. Null or empty leaves the anchor grid alone with no
+        /// column beside it, which is what a selection using only built-in shapes gets. </summary>
+        public void SetShapePresets(IReadOnlyList<ShapePivotPreset> presets)
+        {
+            _shapeDisposables.Clear();
+            if (_buttons.Count > _anchorCount)
+            {
+                _buttons.RemoveRange(_anchorCount, _buttons.Count - _anchorCount);
+                _values.RemoveRange(_anchorCount, _values.Count - _anchorCount);
+            }
+
+            BuildShapeColumn(presets);
         }
 
         private void BuildShapeColumn(IReadOnlyList<ShapePivotPreset> presets)
         {
             var container = this.Q<VisualElement>("alignment-presets-shapes");
-            if (container == null || presets == null || presets.Count == 0) return;
+            if (container == null) return;
 
             container.Clear();
+            if (presets == null || presets.Count == 0) return;
 
             VisualElement row = null;
             for (var i = 0; i < presets.Count; i++)
@@ -101,15 +128,17 @@ namespace BH.GameEditor.Composites.Values
                 else button.text = preset.Name.Length > 0 ? preset.Name[..1] : "?";
 
                 row?.Add(button);
-                Register(button, preset.Pivot);
+                Register(button, preset.Pivot, _shapeDisposables);
             }
         }
 
-        private void Register(Button button, float2 value)
+        private void Register(Button button, float2 value) => Register(button, value, _disposables);
+
+        private void Register(Button button, float2 value, CompositeDisposable disposables)
         {
             _buttons.Add(button);
             _values.Add(value);
-            _disposables.Add(button.SubscribeCallback<ClickEvent>(_ => OnClicked(value)));
+            disposables.Add(button.SubscribeCallback<ClickEvent>(_ => OnClicked(value)));
         }
 
         /// <summary> Refreshes which cell shows :checked to match the bound value - call on Bind and after every external change. Pass null to clear all highlights (e.g. a Random* variant is bound, which has no single point to snap). </summary>
@@ -130,6 +159,7 @@ namespace BH.GameEditor.Composites.Values
 
         public void Dispose()
         {
+            _shapeDisposables.Dispose();
             _disposables.Dispose();
             _picked.Dispose();
         }

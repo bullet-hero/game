@@ -1,19 +1,17 @@
-using BH.SDK.Models.Primitives;
+﻿using BH.SDK.Models.Primitives;
 using Unity.Collections;
 
 namespace BH.Services.GameEditor.Utils
 {
-    // THE FRAME'S OWN ID ORDER IS NOT AN ORDER. LevelFrameState.FrameIds.Ids is whatever
-    // NativeQuickIntervalTree.Query emitted, and that traversal reads a node's intervals ascending by
-    // start frame on one side of its center and DESCENDING BY END FRAME on the other - so the
-    // playhead crossing a node center reverses a whole block of rows at once, and objects sharing one
-    // span (every set of children materialized from one prefab placement) is exactly such a block.
-    // On top of that Interval.CompareTo compares only (From, To), so the tree's own build sort leaves
-    // equal spans in an arbitrary order that any edit rebuilding the tree reshuffles. Neither is a
-    // defect down there: a membership query owes nobody an order.
+    // THE FRAME'S OWN ID ORDER IS NOT AN ORDER. LevelFrameState.FrameIds.Ids is whatever the span
+    // index emitted, and that is nobody's promise by design - NativeIntervalIndex says so in its own
+    // header, exactly as the interval tree before it did. The order it happens to produce shifts
+    // whenever the index is rebuilt or an entry is moved, and objects sharing one span (every set of
+    // children materialized from one prefab placement) move as a block when it does.
     //
-    // So the order is imposed here instead, and layer-first is what an author reads the list as - it
-    // is the draw order. Layer is parent-relative (see LayerMath.GetGlobalLayer), so comparing
+    // So the order is imposed here instead, and a membership query owes nobody one.
+    //
+    // Layer-first is what an author reads the list as - it is the draw order. Layer is parent-relative (see LayerMath.GetGlobalLayer), so comparing
     // SIBLINGS by their own layer is comparing their effective ones, and this is only ever used
     // inside one sibling group. The id breaks the tie, which is what makes the result total: without
     // it two objects on one layer would be left in whatever order they arrived in, which is the very

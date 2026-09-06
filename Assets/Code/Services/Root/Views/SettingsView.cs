@@ -5,6 +5,7 @@ using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
+using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
@@ -125,7 +126,11 @@ namespace BH.Services.Root.Views
             _values.Push();
             _values.Register();
             _values.AddTo(_disposables);
-            _values.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
+            _values.OnAnyChanged.Subscribe(_ =>
+            {
+                PushFramerateEnabled();
+                _anyChangedRunner.CallAsync();
+            }).AddTo(_disposables);
 
             _controlsActive.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
             _controlsCommon.OnAnyChanged.Subscribe(_ => _anyChangedRunner.CallAsync()).AddTo(_disposables);
@@ -155,6 +160,7 @@ namespace BH.Services.Root.Views
             _values.Graphics_WindowMode.SetEnabled(honoursWindow);
             _values.Graphics_Resolution.SetEnabled(honoursWindow);
             _values.Graphics_RenderScale.SetEnabled(honoursWindow);
+            _values.Graphics_VSync.SetEnabled(honoursWindow);
 
             // On desktop the readout has to follow a window being dragged across the
             // breakpoint while the screen is open, which no settings event reports.
@@ -225,12 +231,29 @@ namespace BH.Services.Root.Views
         {
             _values.Push();
             PushOrientation();
+            PushFramerateEnabled();
             PushControls();
             _keybindingsView.Push();
 
             // Read-only, so it is pushed and never pulled: nothing on that tab writes a setting,
             // and it raises no OnAnyChanged for the debounced save to react to.
             _profileView.Push();
+        }
+
+        // The framerate rows go dead while vsync is on, and this is a readout of an ENGINE rule
+        // rather than a choice this screen makes: Unity ignores Application.targetFrameRate whenever
+        // QualitySettings.vSyncCount is non-zero, so leaving them live would offer a cap that does
+        // nothing. The stored values are untouched, so turning vsync back off restores the policy
+        // the player had - the same discipline PushOrientation keeps on desktop.
+        //
+        // Called on every settings change rather than on the vsync row alone: Reset writes the whole
+        // model at once, and one gate re-evaluated from the model cannot miss a path that did.
+        private void PushFramerateEnabled()
+        {
+            var live = _gameData.Settings.Graphics.Display.VSync == VSyncMode.Off;
+
+            _values.Graphics_FramerateTarget.SetEnabled(live);
+            _values.Graphics_FixedFramerate.SetEnabled(live);
         }
 
         // AFTER Push(), never instead of it: Push writes the STORED value, and on a platform

@@ -30,14 +30,22 @@ namespace BH.Services.Game.Views
         // away, only its picture. GameStyle.uss carries the rule and says the same.
         private const string HiddenClass = "hud-hidden";
 
+        // A pip per life, and the class it wears once that life is spent. Read as plain class-list
+        // entries exactly as the notch classes above are.
+        private const string HealthPipClass = "health-pip";
+        private const string HealthPipLostClass = "health-pip--lost";
+
         private readonly GameData _gameData;
         private readonly KeybindingsService _keybindings;
         private readonly PlayerService _service;
         private readonly PlayData _playData;
         private readonly CheckpointService _checkpoints;
+        private readonly GameCycleService _cycle;
 
+        private readonly VisualElement _bar;
         private readonly VisualElement _progressContainer;
         private readonly VisualElement _progress;
+        private readonly VisualElement _health;
         private readonly Button _pause;
 
         // Two parallel lists rather than a list of pairs: the frames are what decides which notches
@@ -46,10 +54,15 @@ namespace BH.Services.Game.Views
         private readonly List<VisualElement> _checkpointElements;
         private readonly List<int> _checkpointFrames;
 
+        // One pip per life, in the order they are spent - which is the order the list holds them
+        // in, so the row needs no state of its own beyond the elements themselves.
+        private readonly ObjectPool<VisualElement> _healthPool;
+        private readonly List<VisualElement> _healthPips;
+
         private readonly CompositeDisposable _disposables = new();
 
         public GameView(GameData gameData, KeybindingsService keybindings, PlayerService service,
-            PlayData playData, CheckpointService checkpoints,
+            PlayData playData, CheckpointService checkpoints, GameCycleService cycle,
             OnScreenControlsView onScreenControls, VisualElement root) : base(root)
         {
             // Adopted for its initialize/dispose lifecycle only - nothing here reads it, and it reads
@@ -61,9 +74,12 @@ namespace BH.Services.Game.Views
             _service = service;
             _playData = playData;
             _checkpoints = checkpoints;
+            _cycle = cycle;
 
+            _bar = root.Q<VisualElement>("hud-bar");
             _progressContainer = root.Q<VisualElement>("progress-container");
             _progress = root.Q<VisualElement>("progress");
+            _health = root.Q<VisualElement>("health");
             _pause = root.Q<Button>("pause");
 
             // A notch carries no inline style of its own any more - what one looks like is
@@ -74,6 +90,11 @@ namespace BH.Services.Game.Views
                 element => element.RemoveFromHierarchy());
             _checkpointElements = new List<VisualElement>();
             _checkpointFrames = new List<int>();
+
+            _healthPool = ObjectPoolFactory.CreateDefault(CreateHealthPip,
+                element => element.RemoveFromClassList(HealthPipLostClass),
+                element => element.RemoveFromHierarchy());
+            _healthPips = new List<VisualElement>();
         }
 
         // picking-mode Ignore for the same reason every on-screen control carries it: the bar sits at
@@ -86,16 +107,27 @@ namespace BH.Services.Game.Views
             return element;
         }
 
+        // Ignore for the same reason, and here it matters more: the pip row is area the HUD did not
+        // occupy before, sitting directly above a bar a finger already reaches past.
+        private static VisualElement CreateHealthPip()
+        {
+            var element = new VisualElement { pickingMode = PickingMode.Ignore };
+            element.AddToClassList(HealthPipClass);
+            return element;
+        }
+
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            
+
             _pause.SubscribeCallback<ClickEvent>(Pause).AddTo(_disposables);
             _service.LevelInitialized.Subscribe(_ => OnLevelInitialized()).AddTo(_disposables);
             _service.LevelDisposed.Subscribe(_ => OnLevelDisposed()).AddTo(_disposables);
             _service.LevelStarted.Subscribe(_ => OnLevelStarted()).AddTo(_disposables);
             _service.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
             _checkpoints.ReachedChanged.Subscribe(OnCheckpointReached).AddTo(_disposables);
+            _cycle.GameDamage.Subscribe(_ => RefreshHealth()).AddTo(_disposables);
+            _checkpoints.Respawned.Subscribe(_ => RefreshHealth()).AddTo(_disposables);
 
             // Applied here as well as on change, for the reason every applier in Services.Root is:
             // settings are read from disk long before this screen loads and raise no event for it,
@@ -103,14 +135,16 @@ namespace BH.Services.Game.Views
             ApplyHud();
             _gameData.OnSettingsChanged += OnSettingsChanged;
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
 
             _gameData.OnSettingsChanged -= OnSettingsChanged;
-            
+
             _disposables.Dispose();
         }
+
         public void Tick()
         {
             if (_playData.levelInitialized)
@@ -119,7 +153,58 @@ namespace BH.Services.Game.Views
                 _progress.style.width = new StyleLength(length);
             }
         }
-        
+
+        // THREE EVENTS, because the life count moves in three ways and no one of them implies the
+        // others: a hit spends one (GameDamage), a respawn hands the whole count back
+        // (CheckpointService.Respawned - which fires for the silent rewind AND for the Restart from
+        // Checkpoint button), and a new attempt rebuilds the run (LevelStarted, where the row is
+        // rebuilt rather than refreshed since the count itself may differ).
+        //
+        // THE REBUILD READS THE LAUNCH, NOT THE SERVICE, and that is what makes it independent of
+        // subscription order rather than merely lucky in it: GameCycleService.Start() is wired to
+        // LevelStarted by GameEntryPoint, an IAsyncStartable, so it runs AFTER this view's handler
+        // and LifeCount there is still the previous attempt's. A run starts with every life intact,
+        // which is exactly what Start() is about to write, so PlayerInfo is the earlier and equal
+        // answer.
+        //
+        // NOTHING IS DRAWN UNDER IMMORTALITY (LifeCount 0, the launch screen's own first option):
+        // there is no life to spend, so an empty row is the honest picture rather than a missing one.
+        private void RebuildHealth()
+        {
+            ReleaseHealth();
+
+            var total = _gameData.PlayerInfo.LifeCount;
+            if (total <= 0) return;
+
+            _healthPips.Capacity = total;
+            for (var i = 0; i < total; i++)
+            {
+                var pip = _healthPool.Get();
+                _healthPips.Add(pip);
+                _health.Add(pip);
+            }
+        }
+
+        private void ReleaseHealth()
+        {
+            foreach (var pip in _healthPips)
+                _healthPool.Release(pip);
+            _healthPips.Clear();
+        }
+
+        // Spent from the RIGHT, so the pips still lit are the ones nearest the point the progress
+        // fill grows from and the row reads left to right like the bar under it does. Clamped
+        // because the two events it answers can both arrive against a row built for another run -
+        // a stray index is a thrown exception, and this is a HUD.
+        private void RefreshHealth()
+        {
+            var alive = _cycle.LifeCount;
+            if (alive < 0) alive = 0;
+
+            for (var i = 0; i < _healthPips.Count; i++)
+                _healthPips[i].EnableInClassList(HealthPipLostClass, i >= alive);
+        }
+
         private void OnSettingsChanged(UserSettings _) => ApplyHud();
 
         // THE MASTER GOES ON THE SCREEN ROOT, so it covers the two below it AND the on-screen touch
@@ -131,7 +216,7 @@ namespace BH.Services.Game.Views
             var settings = _gameData.Settings?.Interface;
 
             Root.EnableInClassList(HiddenClass, settings is { ShowGameInterface: false });
-            _progressContainer.EnableInClassList(HiddenClass, settings is { ShowGameProgress: false });
+            _bar.EnableInClassList(HiddenClass, settings is { ShowGameProgress: false });
             _pause.EnableInClassList(HiddenClass, settings is { ShowGamePause: false });
         }
 
@@ -139,9 +224,11 @@ namespace BH.Services.Game.Views
         {
             _progress.style.width = new StyleLength(new Length(0f, LengthUnit.Percent));
         }
+
         private void OnLevelDisposed()
         {
             ReleaseCheckpoints();
+            ReleaseHealth();
         }
 
         // BUILT ON LevelStarted RATHER THAN LevelInitialized, and the difference is a whole entry
@@ -180,6 +267,7 @@ namespace BH.Services.Game.Views
 
             OnCheckpointReached(_checkpoints.Reached);
         }
+
         private void ReleaseCheckpoints()
         {
             foreach (var checkpointElement in _checkpointElements)
@@ -198,22 +286,27 @@ namespace BH.Services.Game.Views
                 _checkpointElements[i].EnableInClassList(CheckpointTickReachedClass,
                     _checkpointFrames[i] <= reachedFrame);
         }
+
         private void OnLevelStarted()
         {
             RebuildCheckpoints();
+            RebuildHealth();
             Manager.Hide<GameResultView>();
         }
+
         private void OnLevelStopped()
         {
             Manager.Show<GameResultView>();
         }
-        
+
         private IDisposable _cancelDisposable;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancel(OpenPauseView);
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -225,6 +318,7 @@ namespace BH.Services.Game.Views
             _service.Pause();
             Manager.Show<GamePauseView>();
         }
+
         private void Pause(ClickEvent evt)
         {
             _service.Pause();

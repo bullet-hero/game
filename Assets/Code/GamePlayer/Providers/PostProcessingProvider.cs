@@ -1,6 +1,9 @@
-using System;
+﻿using System;
+using BH.Core.Models;
+using BH.Core.Models.Groups;
 using BH.GamePlayer.Models.PostProcessing;
 using BH.SDK.Models.Enums;
+using BH.SDK.Rules;
 using BH.Shared.Extensions;
 using Unity.Mathematics;
 using UnityEngine;
@@ -16,7 +19,23 @@ namespace BH.GamePlayer.Providers
     /// VolumeComponent parameter is force-overridden once at construction; only .value is written per frame. </summary>
     public class PostProcessingProvider : IDisposable
     {
+        // URP'S OWN NEUTRAL for lift/gamma/gain and shadows/midtones/highlights: the colour is
+        // white and the fourth component is ZERO. That component is not an alpha - it is a signed
+        // offset URP adds to every channel (and weights x4 when positive, for the second effect) -
+        // which is why the model stopped carrying one at all and why the weight is written HERE, on
+        // both branches, rather than travelling through the level as a colour's alpha.
         private static readonly Vector4 NeutralColorWeight = new(1f, 1f, 1f, 0f);
+
+        /// <summary> TextureCurve bakes a curve into a 128x1 texture, so this is one key per baked
+        /// texel plus the endpoint - see WriteColorCurve for why that number and not a smaller one. </summary>
+        private const int ColorCurveResolution = 128;
+
+        /// <summary> How many distinct blends one pair of ColorCurves keyframes can produce, however
+        /// many frames the transition spans. </summary>
+        private const int ColorCurveBlendSteps = 64;
+
+        private static readonly Vector2 ColorCurveBounds = new(PostProcessingRules.ColorCurves.CurveMin,
+            PostProcessingRules.ColorCurves.CurveMax);
 
         private readonly Volume _volume;
         private readonly UniversalAdditionalCameraData _cameraData;
@@ -34,10 +53,11 @@ namespace BH.GamePlayer.Providers
         private readonly AnalogGlitchVolume _analogGlitch;
         private readonly DigitalGlitchVolume _digitalGlitch;
 
-        private TextureCurve _hueVsHueCurve;
-        private TextureCurve _satVsSatCurve;
-        private float _hueVsHue = float.NaN;
-        private float _satVsSat = float.NaN;
+        private readonly TextureCurve[] _colorCurveTextures = new TextureCurve[ColorCurveChannels.Count];
+        private readonly Keyframe[] _colorCurveKeys = new Keyframe[ColorCurveResolution + 1];
+        private int _colorCurvesStartFrame = int.MinValue;
+        private int _colorCurvesEndFrame = int.MinValue;
+        private int _colorCurvesStep = -1;
 
         private bool _requireCameraPass;
 
@@ -128,11 +148,10 @@ namespace BH.GamePlayer.Providers
         }
         public void Dispose()
         {
-            _hueVsHueCurve?.Dispose();
-            _satVsSatCurve?.Dispose();
+            foreach (var curve in _colorCurveTextures) curve?.Dispose();
         }
 
-        public void Apply(ref LevelFrameState state)
+        public void Apply(ref LevelFrameState state, ColorCurvesGroup colorCurves)
         {
             var data = state.FramePostProcessing.Value;
 
@@ -144,7 +163,7 @@ namespace BH.GamePlayer.Providers
             ApplyLensDistortion(data.LensDistortion);
             ApplyFilmGrain(data.FilmGrain);
             ApplyMotionBlur(data.MotionBlur);
-            ApplyColorCurves(data.ColorCurves);
+            ApplyColorCurves(data.ColorCurves, colorCurves);
             ApplyLiftGammaGain(data.LiftGammaGain);
             ApplyShadowsMidtonesHighlights(data.ShadowsMidtonesHighlights);
             ApplyWhiteBalance(data.WhiteBalance);
@@ -195,37 +214,66 @@ namespace BH.GamePlayer.Providers
             _motionBlur.active = data.Active;
             _motionBlur.intensity.value = data.Intensity;
         }
-        private void ApplyColorCurves(ColorCurvesFrameData data)
+        private void ApplyColorCurves(ColorCurvesFrameData data, ColorCurvesGroup group)
         {
             _colorCurves.active = data.Active;
-            if (!Mathf.Approximately(_hueVsHue, data.HueVsHue))
+            if (!data.Active) return;
+
+            // Quantizing t is what bounds the work a long transition costs: a rebuild is eight
+            // texture uploads, and between two keyframes there are now at most ColorCurveBlendSteps
+            // of them however many frames the transition spans. It costs nothing in the case that
+            // actually dominates - a stretch held by one keyframe never rebuilds at all, because
+            // the two frames and the step all stay put.
+            var step = data.EndFrame == data.StartFrame
+                ? 0
+                : Mathf.Clamp(Mathf.RoundToInt(data.T * ColorCurveBlendSteps), 0, ColorCurveBlendSteps);
+            if (data.StartFrame == _colorCurvesStartFrame
+                && data.EndFrame == _colorCurvesEndFrame
+                && step == _colorCurvesStep) return;
+
+            _colorCurvesStartFrame = data.StartFrame;
+            _colorCurvesEndFrame = data.EndFrame;
+            _colorCurvesStep = step;
+
+            var start = group.Get(data.StartFrame);
+            var end = data.EndFrame == data.StartFrame ? start : group.Get(data.EndFrame);
+            var t = (float)step / ColorCurveBlendSteps;
+
+            for (var channel = 0; channel < ColorCurveChannels.Count; channel++)
             {
-                _hueVsHue = data.HueVsHue;
-                _hueVsHueCurve?.Dispose();
-                _hueVsHueCurve = CreateShiftCurve((data.HueVsHue - 0.5f) * 180f, -180f, 180f);
-                _colorCurves.hueVsHue.value = _hueVsHueCurve;
+                var kind = (ColorCurveChannel)channel;
+                var from = start != null ? start[channel] : ColorCurvesGroup.Neutral(kind);
+                var to = end != null ? end[channel] : ColorCurvesGroup.Neutral(kind);
+                WriteColorCurve(channel, from, to, t);
             }
-            if (!Mathf.Approximately(_satVsSat, data.SatVsSat))
-            {
-                _satVsSat = data.SatVsSat;
-                _satVsSatCurve?.Dispose();
-                _satVsSatCurve = CreateShiftCurve((data.SatVsSat - 0.5f) * 200f, -100f, 100f);
-                _colorCurves.satVsSat.value = _satVsSatCurve;
-            }
+
+            _colorCurves.master.value = _colorCurveTextures[(int)ColorCurveChannel.Master];
+            _colorCurves.red.value = _colorCurveTextures[(int)ColorCurveChannel.Red];
+            _colorCurves.green.value = _colorCurveTextures[(int)ColorCurveChannel.Green];
+            _colorCurves.blue.value = _colorCurveTextures[(int)ColorCurveChannel.Blue];
+            _colorCurves.hueVsHue.value = _colorCurveTextures[(int)ColorCurveChannel.HueVsHue];
+            _colorCurves.hueVsSat.value = _colorCurveTextures[(int)ColorCurveChannel.HueVsSat];
+            _colorCurves.satVsSat.value = _colorCurveTextures[(int)ColorCurveChannel.SatVsSat];
+            _colorCurves.lumVsSat.value = _colorCurveTextures[(int)ColorCurveChannel.LumVsSat];
         }
+        // The resolved colour with the weight URP is neutral at. The float4 it arrives in carries a
+        // w of 1 (or whatever a theme slot's alpha happens to be) because the resolver builds one
+        // for every colour; nothing authored it and nothing may read it as a grading offset.
+        private static Vector4 Graded(float4 color) => new(color.x, color.y, color.z, 0f);
+
         private void ApplyLiftGammaGain(LiftGammaGainFrameData data)
         {
             _liftGammaGain.active = data.Active;
-            _liftGammaGain.lift.value = data.Lift ? data.LiftColor.ToVector4() : NeutralColorWeight;
-            _liftGammaGain.gamma.value = data.Gamma ? data.GammaColor.ToVector4() : NeutralColorWeight;
-            _liftGammaGain.gain.value = data.Gain ? data.GainColor.ToVector4() : NeutralColorWeight;
+            _liftGammaGain.lift.value = data.Lift ? Graded(data.LiftColor) : NeutralColorWeight;
+            _liftGammaGain.gamma.value = data.Gamma ? Graded(data.GammaColor) : NeutralColorWeight;
+            _liftGammaGain.gain.value = data.Gain ? Graded(data.GainColor) : NeutralColorWeight;
         }
         private void ApplyShadowsMidtonesHighlights(ShadowsMidtonesHighlightsFrameData data)
         {
             _shadowsMidtonesHighlights.active = data.Active;
-            _shadowsMidtonesHighlights.shadows.value = data.Shadows ? data.ShadowsColor.ToVector4() : NeutralColorWeight;
-            _shadowsMidtonesHighlights.midtones.value = data.Midtones ? data.MidtonesColor.ToVector4() : NeutralColorWeight;
-            _shadowsMidtonesHighlights.highlights.value = data.Highlights ? data.HighlightsColor.ToVector4() : NeutralColorWeight;
+            _shadowsMidtonesHighlights.shadows.value = data.Shadows ? Graded(data.ShadowsColor) : NeutralColorWeight;
+            _shadowsMidtonesHighlights.midtones.value = data.Midtones ? Graded(data.MidtonesColor) : NeutralColorWeight;
+            _shadowsMidtonesHighlights.highlights.value = data.Highlights ? Graded(data.HighlightsColor) : NeutralColorWeight;
 
             _shadowsMidtonesHighlights.shadowsStart.value = data.ShadowLimits.x;
             _shadowsMidtonesHighlights.shadowsEnd.value = data.ShadowLimits.y;
@@ -319,10 +367,43 @@ namespace BH.GamePlayer.Providers
                 : (FilmGrainLookup)((byte)type - 1);
         }
 
-        private static TextureCurve CreateShiftCurve(float shift, float minBound, float maxBound)
+        // RESAMPLING IS EXACT HERE, NOT AN APPROXIMATION, and the alignment is why: TextureCurve
+        // bakes by evaluating at i/128 for i in 0..127, so a curve carrying keys at exactly those
+        // times plus the endpoint is only ever sampled AT its own keys, and AnimationCurve returns a
+        // key value unchanged. A single keyframe authored curve therefore reaches the LUT
+        // bit-for-bit, and the blended case gets the only blend two curves of different key counts
+        // can have - per sample. It is also what lets the eight TextureCurves be built once and
+        // mutated in place forever: MoveKey cannot change a key COUNT, and a fixed count is exactly
+        // what a resample gives.
+        //
+        // A TextureCurve bounds pair is NOT a value range - it stores bounds.magnitude and uses it
+        // only to wrap a looping curve on X. Y is whatever the curve says, clamped by the 128x1
+        // R16_SFloat (or R8_UNorm) texture it lands in, so the clamp is applied here instead. Loop
+        // is false on every channel including the two URP loops: a looping curve exists to answer
+        // for x outside the authored range, and these cover 0..1 whole.
+        private void WriteColorCurve(int channel, AnimationCurve from, AnimationCurve to, float t)
         {
-            var keys = new[] { new Keyframe(0f, shift), new Keyframe(1f, shift) };
-            return new TextureCurve(keys, shift, false, new Vector2(minBound, maxBound));
+            var blend = !ReferenceEquals(from, to) && t > 0f;
+            for (var i = 0; i <= ColorCurveResolution; i++)
+            {
+                var x = (float)i / ColorCurveResolution;
+                var value = from.Evaluate(x);
+                if (blend) value = Mathf.Lerp(value, to.Evaluate(x), t);
+
+                _colorCurveKeys[i] = new Keyframe(x,
+                    Mathf.Clamp(value, PostProcessingRules.ColorCurves.CurveMin,
+                        PostProcessingRules.ColorCurves.CurveMax));
+            }
+
+            var curve = _colorCurveTextures[channel];
+            if (curve == null)
+            {
+                _colorCurveTextures[channel] = new TextureCurve(_colorCurveKeys,
+                    PostProcessingRules.ColorCurves.CurveNeutral, false, ColorCurveBounds);
+                return;
+            }
+
+            for (var i = 0; i <= ColorCurveResolution; i++) curve.MoveKey(i, _colorCurveKeys[i]);
         }
     }
 }

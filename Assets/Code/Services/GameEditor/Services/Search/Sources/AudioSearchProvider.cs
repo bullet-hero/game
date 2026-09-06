@@ -45,6 +45,13 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         // remembered the source would report the wrong row as playing.
         private readonly Dictionary<int, (AudioSource Source, AudioClip Clip)> _playing = new();
 
+        // Which pack each BUILT-IN preset belongs to, as the group's localization key. Built once
+        // and holding a key rather than the resolved text, because the picker outlives a language
+        // change while the index it draws from does not rebuild on one - the text is resolved per
+        // bind instead. A level's own clips are absent from it by construction: they belong to no
+        // pack, and their row keeps showing its id.
+        private readonly Dictionary<int, string> _presetGroupKeys = new();
+
         private readonly System.IDisposable _finishedSubscription;
 
         /// <summary>Raised when a preview ends on its own, so the play icon can go back.</summary>
@@ -108,7 +115,12 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             var order = 0;
 
             foreach (var preset in _gameResources.AudioPresets)
+            {
+                if (preset.Group != null)
+                    _presetGroupKeys[preset.AudioResourceId.value] = preset.Group.NameKey;
+
                 output.Add(Build(preset.AudioResourceId, order++, SearchOrigin.Game));
+            }
 
             if (_gameData.ValidLevel)
             {
@@ -129,8 +141,17 @@ namespace BH.Services.GameEditor.Services.Search.Sources
             base.BindCell(cell, entry, ranges);
 
             var id = entry.Payload.AsAudioResourceId();
+
+            // The pack's name beats the raw id on the one tier that HAS a pack: two dozen clicks and
+            // rollovers read as two Kenney sets rather than as one list, and the number they were
+            // numbered in says nothing an author acts on. A preset whose group asset is unassigned
+            // keeps the id, which is also what every level clip shows.
+            if (_presetGroupKeys.TryGetValue(id.value, out var groupKey)
+                && !string.IsNullOrEmpty(groupKey))
+                cell.SetSubtitle(Text.Get(groupKey));
+
             cell.tooltip = id.IsGameDefined()
-                && _gameResourceMeta.TryGet(ResourceType.Audio, id.value, out var metaEntry)
+                           && _gameResourceMeta.TryGet(ResourceType.Audio, id.value, out var metaEntry)
                 ? LicensingDisplayUtils.GetGameResourceSummary(metaEntry)
                 : null;
 

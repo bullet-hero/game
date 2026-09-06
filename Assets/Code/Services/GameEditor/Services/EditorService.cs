@@ -177,19 +177,24 @@ namespace BH.Services.GameEditor.Services
             _disposables.Dispose();
         }
 
+        // WHAT HAPPENS AT THE END OF THE RANGE IS NOT DECIDED HERE, and this used to hold a second
+        // answer to it. PlayerService.ApplyLoop runs immediately before the event this subscribes to
+        // and already owns that edge: EditorPanelsService keeps a loop range live at all times - the
+        // selected object's span on the Local timeline, the whole level otherwise - and ApplyLoop
+        // either wraps inside it or parks on its last frame and pauses, following the author's own
+        // GameEditorSettings.Timeline.GlobalLoop/LocalLoop. A branch here clamping the same edge to
+        // zero could only ever disagree with that, and while the player is running it was already
+        // unreachable, since both trigger on the same threshold and ApplyLoop gets there first.
+        //
+        // WHAT IS LEFT IS THE FLOOR, which nothing above owns: time can be driven below zero by a
+        // scrub or by a negative speed, and no loop range starts before the timeline does.
+
         private void OnTimeSimulated(PlayData playData)
         {
-            // TODO add realization for playmode in editor
+            if (playData.timeLevel >= FrameRules.MinTime) return;
 
-            if (playData.timeLevel > _playerService.SecondsDuration)
-            {
-                playData.timeLevel = FrameRules.MinTime;
-            }
-            else if (playData.timeLevel < FrameRules.MinTime)
-            {
-                playData.timeLevel = FrameRules.MinTime;
-                _playerService.Stop();
-            }
+            playData.timeLevel = FrameRules.MinTime;
+            _playerService.Stop();
         }
 
         private void EditorUpdated(LevelEditorOperation operation)

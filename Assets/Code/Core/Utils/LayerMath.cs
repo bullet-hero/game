@@ -25,8 +25,9 @@ namespace BH.Core.Utils
         {
             var layer = obj.Layer;
             var parentId = obj.ParentObjectId;
-            // RuleParentObjectIdValid doesn't check for parent cycles yet (BulletHeroSDK/CLAUDE.md
-            // TODO) - guard defensively instead of trusting the data is acyclic.
+            // A cycle IS validated (GraphRule.ParentCycle), but only where validation runs at all -
+            // LevelLoaderService defaults LoadLevel to LevelValidation.Skip, so the game's own load
+            // path never asks. Guard defensively rather than trusting the data is acyclic.
             var guard = scope.Objects.Count;
 
             while (scope.Objects.TryGetValue(parentId, out var parent))
@@ -36,7 +37,8 @@ namespace BH.Core.Utils
 
                 if (--guard < 0)
                 {
-                    BHLogger.LogWarning($"Cycle detected resolving effective Layer from {obj.ObjectId}", null, nameof(LayerMath));
+                    BHLogger.LogWarning($"Cycle detected resolving effective Layer from {obj.ObjectId}", null,
+                        nameof(LayerMath));
                     break;
                 }
             }
@@ -73,7 +75,8 @@ namespace BH.Core.Utils
 
         /// <summary> Smallest offset that puts every one of <paramref name="localLayers"/> (relative to
         /// <paramref name="parentId"/>) on an effective layer no object in scope occupies. </summary>
-        public static int FindFreeLayerOffset(IObjectScope scope, IReadOnlyCollection<int> localLayers, ObjectId parentId)
+        public static int FindFreeLayerOffset(IObjectScope scope, IReadOnlyCollection<int> localLayers,
+            ObjectId parentId)
         {
             if (localLayers.Count == 0) return 0;
 
@@ -92,6 +95,7 @@ namespace BH.Core.Utils
                     free = false;
                     break;
                 }
+
                 if (free) return offset;
             }
 

@@ -27,8 +27,9 @@ namespace BH.Core.Utils
             if (scope?.Objects == null) return true;
 
             var parentId = obj.ParentObjectId;
-            // RuleParentObjectIdValid doesn't check for parent cycles yet, so this is bounded by the
-            // object count rather than trusting the data is acyclic - the same guard LayerMath takes.
+            // A cycle IS validated (GraphRule.ParentCycle), but only where validation runs - the
+            // game's own load path skips it - so this is bounded by the object count rather than
+            // trusting the data is acyclic. The same guard LayerMath takes.
             var guard = scope.Objects.Count;
 
             while (scope.Objects.TryGetValue(parentId, out var parent))
@@ -51,6 +52,6 @@ namespace BH.Core.Utils
         /// active, the same way an unresolved id contributes 0 to <see cref="LayerMath"/>. </summary>
         public static bool IsActiveInHierarchy(ObjectId objectId, IObjectScope scope)
             => scope?.Objects == null || !scope.Objects.TryGetValue(objectId, out var obj)
-               || IsActiveInHierarchy(obj, scope);
+                                      || IsActiveInHierarchy(obj, scope);
     }
 }

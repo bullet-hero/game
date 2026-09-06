@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core;
 using BH.Core.Models.Groups;
 using BH.Core.Services.Registries;
@@ -127,39 +127,37 @@ namespace BH.GamePlayer.Providers
             if (maxCount > previousCount) CreateTexts(previousCount, maxCount);
         }
 
-        // UniText world text does not render itself. Every UniTextWorld is fed into a shared
-        // WorldBatcher (media.lightside.core) that groups components by a BatchKey of
-        // (sortingLayerID, sortingOrder, sortingGroupID, unityLayer, sceneHandle, castShadows) and
-        // bakes each group into shard meshes drawn by one MeshRenderer each. World position is not
-        // in that key, so texts sharing a key collapse into a single draw and therefore a single
-        // sort position - they stop ordering against each other entirely, and against level content
-        // they all sort as one blob at their averaged depth. UniText's own docs state this
-        // (GettingStarted, "cross-component layer interleaving is not supported").
+        // TEXT ORDERS AGAINST LEVEL CONTENT BY DISTANCE, and there is nothing here arranging that
+        // any more. UniText world text does not render itself: every UniTextWorld is fed into a
+        // shared WorldBatcher (media.lightside.core) which bakes grouped components into shard
+        // meshes. That batching used to collapse every text sharing a batch key onto ONE sort
+        // position - world position is not part of the key - so a frame's texts stopped ordering
+        // against each other and sat against level content as one blob at their averaged depth.
         //
-        // A distinct SortingOrder per text would split them, but sorting order outranks distance in
-        // Unity's transparent sort key while the ECS quads carry no sorting order at all (Entities
+        // THIS PROVIDER CARRIED THE WORKAROUND AND NO LONGER DOES: a SortingGroup per pooled text
+        // made each one its own shard, which cost a draw call per text and leaned on the batcher
+        // parenting that shard under the very component it was resolving from. It was reported, and
+        // the defect turned out to be on the 2D renderer's side rather than in the batch key; with
+        // it fixed upstream the group buys nothing, so neither text prefab carries one.
+        //
+        // WHAT MUST NOT BE REACHED FOR IF THIS EVER MISBEHAVES AGAIN is a per-text SortingOrder, and
+        // that is an engine fact rather than a preference: sorting order outranks distance in
+        // Unity's transparent sort key, while the ECS quads carry no sorting order at all (Entities
         // Graphics does not expose one, so they are all effectively 0). Any text on a non-zero order
-        // would therefore sort against every quad at once instead of interleaving by depth - the
-        // frame's whole text set ends up above or below all level content by the sign of its layer.
-        //
-        // A SortingGroup per text is what resolves both: it makes sortingGroupID unique, so each
-        // text becomes its own group/shard/renderer, AND WorldBatcher parents that shard under this
-        // very SortingGroup (WorldBatcher.Upload.cs, GetOrCreateGroup). With every group left on
-        // order 0 in the default sorting layer, the per-text renderers land in the same bucket as
-        // the quads and Unity resolves all of it by distance - which is exactly the layer-derived z
-        // the rest of the pipeline already sorts by. The cost is one draw call per text; the pool is
-        // bounded by FrameCapacities.Texts, so that is affordable.
+        // sorts against every quad at once instead of interleaving by depth - the frame's whole text
+        // set ends up above or below all level content by the sign of its layer. Distance is the
+        // only ordering currency the two families share.
 
-        /// <summary> Instantiates pool slots, each owning the SortingGroup that keeps it
-        /// independently sortable. </summary>
+        /// <summary> Instantiates pool slots. </summary>
         private void CreateTexts(int fromIndex, int toIndex)
         {
             for (var textIndex = fromIndex; textIndex < toIndex; textIndex++)
             {
-                // Parentless on purpose: WorldBatcher resolves the owning SortingGroup once and only
-                // re-resolves when the transform's parent changes (WorldBatcher.cs, "tr.parent !=
-                // slot.lastParent"). Adding the component after the text already sat under _root
-                // would never be picked up, so the group has to exist before the reparent below.
+                // Instantiated parentless and reparented rather than instantiated under _root, and
+                // the reason it HAD to be is gone with the SortingGroup above - the batcher resolved
+                // a text's owning group once and only re-resolved on a parent change, so the
+                // component had to exist before this reparent. Left as it is because the two steps
+                // are equivalent now, not because anything still depends on the order.
                 var text = Object.Instantiate(_prefab, Vector3.zero, Quaternion.identity);
                 text.transform.SetParent(_root, false);
 

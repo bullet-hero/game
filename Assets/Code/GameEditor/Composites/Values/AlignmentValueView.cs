@@ -49,6 +49,12 @@ namespace BH.GameEditor.Composites.Values
             _presets.Picked.Subscribe(OnPresetClicked).AddTo(_disposables);
         }
 
+        /// <summary> Replaces the preset grid's shape column - see AlignmentPresetsView.
+        /// Call it BEFORE Bind: a fresh button starts unhighlighted, and Bind is what puts the
+        /// :checked state back onto whichever cell the bound value sits on. </summary>
+        public void SetShapePresets(System.Collections.Generic.IReadOnlyList<ShapePivotPreset> presets)
+            => _presets.SetShapePresets(presets);
+
         public void Bind(IVector2 value)
         {
             IsBind = true;

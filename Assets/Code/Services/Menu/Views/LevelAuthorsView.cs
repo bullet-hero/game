@@ -95,7 +95,13 @@ namespace BH.Services.Menu.Views
             var name = _localization.Resolve(author.Name);
             if (string.IsNullOrWhiteSpace(name)) name = "Unnamed author";
 
-            return CreditRowFactory.CreateRow(name, GetLocalizedSpellings(author), author.Url);
+            // The credit leads the details line: what someone did is what a reader is looking for,
+            // and the other spellings of their handle are a footnote to it.
+            var details = GetLocalizedSpellings(author);
+            var credit = _localization.Resolve(author.Credit);
+            if (!string.IsNullOrWhiteSpace(credit)) details.Insert(0, credit);
+
+            return CreditRowFactory.CreateRow(name, details, author.Url);
         }
 
         /// <summary> The other spellings of a localized name, minus the one already used as the row

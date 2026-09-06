@@ -166,8 +166,6 @@ namespace Test
         {
             var settings = new LevelSettings(45, 4500, 0, 0);
 
-            // TODO add object for IdRules.LocalPlayerObjectId
-            
             var textureObject1 = new ShapeObject
             {
                 ObjectId = new ObjectId(1), ParentObjectId = ObjectId.Camera, Span = FrameSpan.FromBounds(30, 121),

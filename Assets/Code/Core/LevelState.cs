@@ -32,6 +32,7 @@ namespace BH.Core
         // the type), each one still a group of its own so it disposes and reads like every other.
         public TextsGroup Texts;
         public CurvesGroup Curves;
+        public ColorCurvesGroup ColorCurves;
         
         // Other
         public AudioGroup Audio;
@@ -60,6 +61,7 @@ namespace BH.Core
             TextInstances = new TextInstancesGroup(settings.TextInstancesCapacity, settings.InstanceKeysCapacity);
             Texts = new TextsGroup(settings.TextInstancesCapacity, localization);
             Curves = new CurvesGroup(settings.EffectInstancesCapacity);
+            ColorCurves = new ColorCurvesGroup(settings.PostProcessingCapacity);
             
             Audio = new AudioGroup(settings.AudioCapacity, settings.InstanceKeysCapacity);
             PostProcessing = new PostProcessingGroup(settings.PostProcessingCapacity);
@@ -80,6 +82,7 @@ namespace BH.Core
             TextInstances.Dispose();
             Texts.Dispose();
             Curves.Dispose();
+            ColorCurves.Dispose();
             
             Audio.Dispose();
             PostProcessing.Dispose();

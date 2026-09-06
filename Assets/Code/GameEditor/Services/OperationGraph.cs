@@ -7,8 +7,7 @@ namespace BH.GameEditor.Services
     // WHY A TREE REPLACED TWO RING BUFFERS. Undo/redo used to be an undo stack and a redo stack, and
     // pushing a new operation after an undo DESTROYED the redo tail: it was released into
     // OperationPool, whose release hook runs Reset(), so the abandoned branch was gone as data rather
-    // than merely unreachable. `OperationBuffer.Add` carried the note asking for this ("TODO save
-    // previous branch before clearing"). Keeping a branch means being able to replay it, which means
+    // than merely unreachable. `OperationBuffer.Add` carried the note asking for this. Keeping a branch means being able to replay it, which means
     // holding live operations - so the graph, not the buffers, has to OWN them. One owner, one
     // capacity: an operation is released here and nowhere else.
     //

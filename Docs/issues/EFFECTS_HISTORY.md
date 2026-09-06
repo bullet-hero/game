@@ -187,6 +187,17 @@ budget, not aggregated: the device died ~25 frames in, and a 60-frame window pri
   (`EffectsProvider.GetAssetIndex`, world vs local are two files); the exposed parameter of that name
   is connected to nothing in either. Harmless now that it is not pushed, but it should probably stop
   being exposed at all.
+- **The WORLD graph is out of scope for levels, and that closes an old defect by scoping rather
+  than by fixing it** (author's call, restated 2026-09-06). `EffectObjectCore` carries no
+  world/local field at all, so `EffectCoreState.isLocal` never leaves its default and no authored
+  content can reach `UniversalVFX_World.vfx`; that asset is for debug work and the game's own
+  in-world effects. What it cannot do is survive a REPLAY: `RenderEffectTransformsJob` writes a
+  slot's transform once per frame and `Playback` runs every `Simulate` step of the window under it,
+  so a moving world-space effect emits its whole history from its current position. That is what
+  `Assets/Code/TODO.md`'s "transform compatibility, I think in backward it brokes" always was. It
+  applies to every replay path, not only a backward scrub, and the fix would be a historical
+  transform per step - which the frame state does not carry. Not owed by anybody while the path
+  stays the game's own.
 - **`EffectUpdateMasks` still means "overridden", not "changed".** After the fix it re-pushes a
   handful of plain floats per frame for nothing (`StartVelocityMin`/`Max`, GPU resources excluded by
   `GpuResourceMask`). Cheap, but it is the wrong semantics and it is what made item 3 above fatal.

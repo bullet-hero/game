@@ -187,8 +187,7 @@ namespace BH.Services.GameEditor.Timelines
         /// Full rebuild of the timeline's items/lanes from BH.Core.GameData.LevelState.
         /// Called on level load and on every OperationBuffer change (see InitializeImpl) —
         /// intentionally a full rebuild rather than an incremental diff for now, matching the
-        /// fact that NativeQuickIntervalTree itself works in terms of a batch Build() step
-        /// rather than fine-grained incremental updates.
+        /// fact that this view's own index is filled by a batch Build rather than item by item.
         /// </summary>
         private void RebuildFromLevelState()
         {

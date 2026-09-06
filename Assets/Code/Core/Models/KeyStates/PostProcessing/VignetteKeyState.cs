@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.Interfaces.PostProcessing;
@@ -12,7 +12,7 @@ namespace BH.Core.Models.KeyStates.PostProcessing
     [Serializable]
     public struct VignetteKeyState : IKeyframeState, IVignetteState, IPostProcessingActiveState
     {
-        public Color4State color;
+        public Color3State color;
         public Vector2State center;
         public float intensity;
         public float smoothness;
@@ -29,7 +29,7 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             ease = vignetteKey.Ease;
             active = vignetteKey.Active;
 
-            color = new Color4State(vignetteKey.Color4);
+            color = new Color3State(vignetteKey.Color3);
             center = new Vector2State(vignetteKey.Center);
             intensity = vignetteKey.Intensity;
             smoothness = vignetteKey.Smoothness;
@@ -49,7 +49,7 @@ namespace BH.Core.Models.KeyStates.PostProcessing
         public bool GetActive() => active;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Color4State GetColor() => color;
+        public Color3State GetColor() => color;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Vector2State GetCenter() => center;

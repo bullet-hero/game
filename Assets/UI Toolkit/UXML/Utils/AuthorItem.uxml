@@ -23,6 +23,28 @@
                 </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label text="Credit" name="author-credit-label" class="text1" style="font-size: 26px;">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(29254521371746304)"/>
+            </Bindings>
+        </ui:Label>
+        <ui:VisualElement name="author-credit" class="inspector-fields" style="flex-grow: 0;">
+            <ui:DropdownField index="0" choices="Value,Localized" name="inspector-text-type" class="dropdown1" style="width: 100%;"/>
+            <ui:TextField placeholder-text="Music, cover art, playtesting..." name="inspector-text-single" class="searchfield1">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(29254521791176704)"/>
+                </Bindings>
+            </ui:TextField>
+            <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
+                <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1;">
+                </ui:Label>
+                <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264792752131)"/>
+                    </Bindings>
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:Label text="Url" name="author-url-label" class="text1" style="font-size: 26px;">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264792752132)"/>

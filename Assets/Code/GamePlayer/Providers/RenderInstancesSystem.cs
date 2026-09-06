@@ -86,11 +86,6 @@ namespace BH.GamePlayer.Providers
             
             // if (_lastCount == _currentCount) return; // DEBUG updates entities only when count changes
             
-            // TODO Complicated problem for Android GPU: too weak for rendering more than 1k objects at time.
-            // TODO In tests similar job can render 5k objects without lags, but not this.
-            // TODO I still can't figure it out how to fix it. CPU always perfect, but lags depends on input data:
-            // TODO too chaotic and dynamic - phone chip literally dying on it. I'll figure it out on release
-            
             var job = new RenderShapeInstancesChunkJob
             {
                 ShapeVisibles = _textureInstancesFrame.ShapeVisibles,

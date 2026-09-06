@@ -26,6 +26,7 @@ using BH.Services.Shared.UI;
 using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using BH.Shared.Utils;
 using UnityEngine.UIElements;
 using SimpleUITK;
@@ -62,6 +63,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly SelectionSummaryService _selectionSummary;
         private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
+        private readonly ILocalizedText _text;
 
         // One per recycled row element, never per bind - the gesture only has to know WHICH row it
         // is on at the moment it fires, and GetRow already answers that.
@@ -102,6 +104,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// visible again. Only walks the parent chain - nothing else. </summary>
         private const long HiddenRetryIntervalMs = 200;
 
+        /// <summary> The camera row's name. Every other row is named after level content, so this is
+        /// the only string in this tree the table answers. </summary>
+        private const string CameraNameKey = "editor_frame-hierarchy_camera";
+
         // Guards OnSelectedIndexesChanged against its own programmatic TreeView mutations below
         // (OnAdd/OnRemove/OnFocusOut) - TreeView.AddToSelectionById/RemoveFromSelectionById/
         // ClearSelection all raise selectedIndicesChanged synchronously same as a real user click,
@@ -118,9 +124,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             LevelPlayerSettings playerSettings, EditorSettings editorSettings,
             MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
-            EditorCommandRegistry commands, KeybindingsService keybindings,
+            EditorCommandRegistry commands, KeybindingsService keybindings, ILocalizedText text,
             VisualElement root) : base(root)
         {
+            _text = text;
             _keybindings = keybindings;
             _contextMenu = contextMenu;
             _selectionSummary = selectionSummary;
@@ -466,6 +473,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // previous level happened to have.
             _editor.AnyApplied.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
             _playerService.LevelInitialized.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
+            // The camera row's name is the one text in this tree that comes from the string table,
+            // and a language change moves nothing else - no operation is applied and the composition
+            // signature is unchanged - so the rebuild has to be forced from here or the row keeps
+            // the previous language until something unrelated invalidates it.
+            _text.LanguageChanged.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
             // The inframe filter is a preference now (Editor Settings), and nothing simulates a frame
             // while a settings screen is open - without this the tree keeps the rows it was built
             // with until the playhead next moves.
@@ -937,7 +949,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // additional for camera
             {
                 var children = _childrenPool.Get();
-                var cameraEntry = Entry.CreateCamera("Camera"); // TODO replace to localized language
+                var cameraEntry = Entry.CreateCamera(_text.Get(CameraNameKey));
                 var cameraData = new ItemData(ObjectId.Camera.value, cameraEntry, children);
                 _childrenRegistry[ObjectId.Camera] = new Bind(cameraData, children); // data for pass
             }

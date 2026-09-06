@@ -8,11 +8,15 @@ using BH.Shared.Utils;
 
 namespace BH.Core.Models.KeyStates.PostProcessing
 {
+    // THE ONE POST-PROCESSING KEY STATE THAT CARRIES NO VALUES, and that is the whole point of it:
+    // a ColorCurves key's payload is eight AnimationCurves, which cannot live in an unmanaged struct
+    // inside a NativeSortedList that BuildPostProcessingJob takes as a field. The curves live in
+    // LevelState.ColorCurves (Core's ColorCurvesGroup, managed, keyed by this same frame); what
+    // stays here is exactly what the blend is computed FROM - which keyframes bracket the playhead,
+    // and how far between them it sits.
     [Serializable]
-    public struct ColorCurvesKeyState : IKeyframeState, IColorCurvesState, IPostProcessingActiveState
+    public struct ColorCurvesKeyState : IKeyframeState, IPostProcessingActiveState
     {
-        public float hueVsHue;
-        public float satVsSat;
         public int frame;
         public float time;
         public EaseType ease;
@@ -24,9 +28,6 @@ namespace BH.Core.Models.KeyStates.PostProcessing
             time = FrameUtils.ToTime(frame, framerate);
             ease = colorCurvesKey.Ease;
             active = colorCurvesKey.Active;
-
-            hueVsHue = colorCurvesKey.HueVsHue;
-            satVsSat = colorCurvesKey.SatVsSat;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -40,11 +41,5 @@ namespace BH.Core.Models.KeyStates.PostProcessing
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool GetActive() => active;
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public float GetHueVsHue() => hueVsHue;
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public float GetSatVsSat() => satVsSat;
     }
 }

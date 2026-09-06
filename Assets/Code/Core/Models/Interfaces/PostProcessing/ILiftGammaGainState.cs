@@ -1,14 +1,14 @@
-using BH.Core.Models.States;
+﻿using BH.Core.Models.States;
 
 namespace BH.Core.Models.Interfaces.PostProcessing
 {
     public interface ILiftGammaGainState
     {
         bool GetLift();
-        Color4State GetLiftColor();
+        Color3State GetLiftColor();
         bool GetGamma();
-        Color4State GetGammaColor();
+        Color3State GetGammaColor();
         bool GetGain();
-        Color4State GetGainColor();
+        Color3State GetGainColor();
     }
 }

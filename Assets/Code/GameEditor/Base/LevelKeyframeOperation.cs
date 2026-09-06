@@ -171,6 +171,7 @@ namespace BH.GameEditor.Base
             var index = FindInsertIndex(list, frame);
             list.Insert(index, keyframe);
             GetGroup(ref levelState).Add(frame, ToState(keyframe, framerate));
+            AddManaged(frame, keyframe, ref levelState);
         }
         private TKeyframe RemoveKeyframe(Level level, int frame, ref LevelState levelState)
         {
@@ -179,7 +180,22 @@ namespace BH.GameEditor.Base
             var removed = list[index];
             list.RemoveAt(index);
             GetGroup(ref levelState).Remove(frame);
+            RemoveManaged(frame, ref levelState);
             return removed;
+        }
+
+        // The managed half of a track whose payload does not fit in its unmanaged TKeyState (today:
+        // ColorCurves' eight curves, in LevelState.ColorCurves). A Move is spelled as a remove plus
+        // an insert here, so it needs no hook of its own - the pair already re-keys it.
+
+        /// <summary> Called after a keyframe was inserted at `frame`. </summary>
+        protected virtual void AddManaged(int frame, TKeyframe keyframe, ref LevelState levelState)
+        {
+        }
+
+        /// <summary> Called after the keyframe on `frame` was removed. </summary>
+        protected virtual void RemoveManaged(int frame, ref LevelState levelState)
+        {
         }
 
         // Identical shape to KeyframeOperation<,,>/AudioKeyframeOperation<,>'s own copies - see

@@ -22,11 +22,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         private readonly Foldout _foldout;
         private readonly Toggle _active;
         private readonly Toggle _lift;
-        private readonly Color4ValueView _liftColor;
+        private readonly Color3ValueView _liftColor;
         private readonly Toggle _gamma;
-        private readonly Color4ValueView _gammaColor;
+        private readonly Color3ValueView _gammaColor;
         private readonly Toggle _gain;
-        private readonly Color4ValueView _gainColor;
+        private readonly Color3ValueView _gainColor;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -37,9 +37,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         private readonly List<LiftGammaGainKey> _keyframes = new();
 
         private EaseType _ease;
-        private IColor4 _currentLiftColor4;
-        private IColor4 _currentGammaColor4;
-        private IColor4 _currentGainColor4;
+        private IColor3 _currentLiftColor3;
+        private IColor3 _currentGammaColor3;
+        private IColor3 _currentGainColor3;
 
         public bool IsBind => _frames.Count > 0;
         public bool HasEase => true;
@@ -62,15 +62,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _lift = new Toggle(loc.Get("field_common_lift"));
             binder.BindLabel(_lift, "field_common_lift");
             _lift.AddToClassList("toggle1");
-            _liftColor = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _liftColor = new Color3ValueView(settings.Templates.Color3ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _gamma = new Toggle(loc.Get("field_common_gamma"));
             binder.BindLabel(_gamma, "field_common_gamma");
             _gamma.AddToClassList("toggle1");
-            _gammaColor = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _gammaColor = new Color3ValueView(settings.Templates.Color3ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _gain = new Toggle(loc.Get("field_common_gain"));
             binder.BindLabel(_gain, "field_common_gain");
             _gain.AddToClassList("toggle1");
-            _gainColor = new Color4ValueView(settings.Templates.Color4ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
+            _gainColor = new Color3ValueView(settings.Templates.Color3ValueView, settings.Templates.ColorWheelView, themeRefPicker, loc) { style = { flexGrow = 1 } };
             _foldout.Add(_active);
             _foldout.Add(_lift);
             _foldout.Add(_liftColor);
@@ -105,27 +105,27 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             _ease = keyframe.Ease;
             CurrentEase = MixedValue.TryGetCommon(_keyframes, k => k.Ease, out var commonEase)
                 ? commonEase : null;
-            _currentLiftColor4 = keyframe.LiftColor4;
-            _currentGammaColor4 = keyframe.GammaColor4;
-            _currentGainColor4 = keyframe.GainColor4;
+            _currentLiftColor3 = keyframe.LiftColor3;
+            _currentGammaColor3 = keyframe.GammaColor3;
+            _currentGainColor3 = keyframe.GainColor3;
 
             _foldout.style.display = DisplayStyle.Flex;
             MixedValueUI.Write(_active, !MixedValue.AllEqual(_keyframes, k => k.Active), keyframe.Active);
             MixedValueUI.Write(_lift, !MixedValue.AllEqual(_keyframes, k => k.Lift), keyframe.Lift);
             // PostProcessingEvents is level-global - frame is already global
             _liftColor.SetGlobalFrame(_frames[0]);
-            _liftColor.Bind(keyframe.LiftColor4);
-            _liftColor.SetMixed(MixedValue.AllEqual(_keyframes, k => k.LiftColor4)
+            _liftColor.Bind(keyframe.LiftColor3);
+            _liftColor.SetMixed(MixedValue.AllEqual(_keyframes, k => k.LiftColor3)
                 ? ValueMixedMask.None : ValueMixedMask.All);
             MixedValueUI.Write(_gamma, !MixedValue.AllEqual(_keyframes, k => k.Gamma), keyframe.Gamma);
             _gammaColor.SetGlobalFrame(_frames[0]);
-            _gammaColor.Bind(keyframe.GammaColor4);
-            _gammaColor.SetMixed(MixedValue.AllEqual(_keyframes, k => k.GammaColor4)
+            _gammaColor.Bind(keyframe.GammaColor3);
+            _gammaColor.SetMixed(MixedValue.AllEqual(_keyframes, k => k.GammaColor3)
                 ? ValueMixedMask.None : ValueMixedMask.All);
             MixedValueUI.Write(_gain, !MixedValue.AllEqual(_keyframes, k => k.Gain), keyframe.Gain);
             _gainColor.SetGlobalFrame(_frames[0]);
-            _gainColor.Bind(keyframe.GainColor4);
-            _gainColor.SetMixed(MixedValue.AllEqual(_keyframes, k => k.GainColor4)
+            _gainColor.Bind(keyframe.GainColor3);
+            _gainColor.SetMixed(MixedValue.AllEqual(_keyframes, k => k.GainColor3)
                 ? ValueMixedMask.None : ValueMixedMask.All);
         }
         public void Unbind()
@@ -152,22 +152,22 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
             if (!IsBind) return;
             Execute();
         }
-        private void OnLiftColorChanged(IColor4 value)
+        private void OnLiftColorChanged(IColor3 value)
         {
             if (!IsBind) return;
-            _currentLiftColor4 = value;
+            _currentLiftColor3 = value;
             Execute();
         }
-        private void OnGammaColorChanged(IColor4 value)
+        private void OnGammaColorChanged(IColor3 value)
         {
             if (!IsBind) return;
-            _currentGammaColor4 = value;
+            _currentGammaColor3 = value;
             Execute();
         }
-        private void OnGainColorChanged(IColor4 value)
+        private void OnGainColorChanged(IColor3 value)
         {
             if (!IsBind) return;
-            _currentGainColor4 = value;
+            _currentGainColor3 = value;
             Execute();
         }
         private void Execute()
@@ -183,8 +183,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks.PostProcessing
         // Frame, so reusing one would move every selected key onto the representative's frame.
         private void AddEdits(GroupBuilder builder)
             => KeyTrackMultiEdit.AddEventEdits<OpPostKeyLiftGammaGainValue>(builder, _frames,
-                frame => new LiftGammaGainKey(_lift.value, _currentLiftColor4, _gamma.value, _currentGammaColor4,
-                _gain.value, _currentGainColor4, _active.value, frame, _ease));
+                frame => new LiftGammaGainKey(_lift.value, _currentLiftColor3, _gamma.value, _currentGammaColor3,
+                _gain.value, _currentGainColor3, _active.value, frame, _ease));
 
         public void Dispose()
         {

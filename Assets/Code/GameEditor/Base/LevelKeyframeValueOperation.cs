@@ -74,6 +74,14 @@ namespace BH.GameEditor.Base
             _previousKeyframe = list[index];
             list[index] = keyframe;
             GetGroup(ref levelState).SetValueAtIndex(index, ToState(keyframe, level.Settings.Framerate));
+            SyncManaged(Frame, keyframe, ref levelState);
+        }
+
+        /// <summary> For a track whose payload does not fit in its unmanaged TKeyState and lives in a
+        /// managed group beside it (today: ColorCurves' eight curves). Called with the keyframe that
+        /// just landed on the frame, on Redo and Undo alike. </summary>
+        protected virtual void SyncManaged(int frame, TKeyframe keyframe, ref LevelState levelState)
+        {
         }
 
         // Identical shape to KeyframeValueOperation/AudioKeyframeValueOperation's own copies.

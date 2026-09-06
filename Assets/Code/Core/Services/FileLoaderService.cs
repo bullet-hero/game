@@ -41,6 +41,14 @@ namespace BH.Core.Services
         // which is the right trade for something this rarely contended.
         private static readonly object SerializerGate = new();
 
+        /// <summary> Suffix of the buffer a write lands in before it is renamed over the document. </summary>
+        private const string TemporarySuffix = ".tmp";
+
+        // File.WriteAllText's own encoding, spelled out because this class writes bytes now: the
+        // default emits no BOM, and a settings.json that gained one would be a different file to
+        // everything that has ever read it.
+        private static readonly System.Text.UTF8Encoding Utf8NoBom = new(false);
+
         private readonly SerializationService _serializationService;
 
         // The player's own fetch timeout, live off UserSettings - the same object and the same
@@ -70,6 +78,11 @@ namespace BH.Core.Services
         {
             var uri = PathUtils.GetPath(pathType, path);
 
+            // Reading a document is where its own leftovers are collected - see WriteAtomic. Guarded
+            // on the directory existing rather than on the platform, which is what makes it a no-op
+            // for a StreamingAssets path that is a zip entry on Android rather than a folder.
+            SweepTemporaries(Path.GetDirectoryName(uri), Path.GetFileName(uri));
+
             var json = await WebRequestUtils.LoadText(uri, 5, token);
             if (json == null) return default;
 
@@ -86,12 +99,22 @@ namespace BH.Core.Services
             }
         }
 
+        // BUFFERED, and settings.json is the document that argument was written for: it is one
+        // slider away from correct again, and it is rewritten on every drag of that slider - so an
+        // fsync here would be a guarantee against power loss in a window the next keystroke
+        // overwrites anyway. What it DOES get, which it did not before, is atomicity: it used to be
+        // written straight over itself, so a crash mid-write left a truncated settings file that
+        // reads back as no settings at all.
+
+        /// <summary> Writes a document atomically, off the main thread. </summary>
         public async UniTask Save<TValue>(BasePathType pathType, string path, TValue value,
             CancellationToken token = new())
         {
             var uri = PathUtils.GetPath(pathType, path);
             var text = _serializationService.SerializeData(value);
-            await File.WriteAllTextAsync(uri, text, token);
+
+            await UniTask.RunOnThreadPool(() => WriteAtomic(uri, text, WriteDurability.Buffered),
+                cancellationToken: token);
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
         }
 
@@ -115,7 +138,7 @@ namespace BH.Core.Services
             try
             {
                 var text = _serializationService.SerializeData(value);
-                WriteAtomic(uri, text);
+                WriteAtomic(uri, text, WriteDurability.Flushed);
                 BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
             }
             catch (Exception e)
@@ -124,6 +147,10 @@ namespace BH.Core.Services
             }
         }
 
+        // BUFFERED, unlike SaveBlocking, and the two callers are the reason: this one is the
+        // statistics tick, which runs every thirty seconds with the next one already coming, while
+        // that one is the last write of the session and has nothing after it.
+
         /// <summary> Writes a document atomically, off the main thread. </summary>
         public async UniTask SaveAtomic<TValue>(BasePathType pathType, string path, TValue value,
             CancellationToken token = default)
@@ -131,59 +158,146 @@ namespace BH.Core.Services
             var uri = PathUtils.GetPath(pathType, path);
             var text = _serializationService.SerializeData(value);
 
-            await UniTask.RunOnThreadPool(() => WriteAtomic(uri, text), cancellationToken: token);
+            await UniTask.RunOnThreadPool(() => WriteAtomic(uri, text, WriteDurability.Buffered),
+                cancellationToken: token);
             BHLogger.Log($"Save {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
         }
 
-        // File.Replace refuses a destination that does not exist yet, so the first write is a plain
-        // move. Both are atomic on every platform this ships to; what neither is, is safe against a
-        // second writer - one slot per document is the caller's contract, not this method's.
+        // ONE WRITE PRIMITIVE, AND EVERY SAVE IN THIS CLASS GOES THROUGH IT. There used to be three
+        // - this one for statistics, File.WriteAllTextAsync for settings.json, File.WriteAllBytesAsync
+        // for a level, its metadata and every backup - which meant the most valuable document the
+        // game holds was the one written straight over itself, and a crash mid-write left a truncated
+        // level with the previous bytes already gone. Two guarantees living side by side is also how
+        // the weaker one gets picked by accident for something new, which is the defect this shape
+        // removes rather than promises against.
         //
-        // WHAT THIS IS ATOMIC AGAINST, PRECISELY: a process that dies between the two steps. The
-        // rename either happened or it did not, so no reader ever sees half a document. It is NOT
-        // durability, and the five things below are the difference. None of them is a defect in what
-        // ships today - statistics is the only caller, and losing a session of it costs a player some
-        // numbers - but each becomes one the day something that matters more takes this path.
+        // WHAT IT IS ATOMIC AGAINST, PRECISELY: a process that dies at any point. The bytes land
+        // under a temporary name and the rename either happened or it did not, so no reader ever
+        // sees half a document. Power loss is the other failure and is answered separately, by
+        // WriteDurability - see that file for which documents ask for which and why.
         //
-        // TODO (1) NO FLUSH TO DISK. WriteAllText returns once the OS has the bytes, not once the
-        // drive does, and File.Replace only reorders metadata - so a power cut (as opposed to a
-        // process crash) can leave the new name pointing at a file whose contents never landed,
-        // which on most filesystems reads back as zero bytes. A real guarantee needs the temporary
-        // file flushed (FileStream.Flush(true)) BEFORE the replace, and on POSIX the directory
-        // entry flushed after it. Measure first: an fsync per write is milliseconds, and this runs
-        // every thirty seconds.
+        // THE TEMPORARY NAME CARRIES A RANDOM TAG (<name>.<8 hex>.tmp) rather than being <name>.tmp,
+        // and that is what makes a second writer harmless instead of corrupting: two writers to one
+        // path used to fill the SAME buffer file and replace each other's bytes, so the document
+        // could end up half of one and half of the other. With a tag per write, the loser's bytes
+        // are simply overwritten whole by the winner - honest last-writer-wins, never a mixture.
+        // Which writer should have gone second is still the CALLER's question: one slot per document
+        // is the contract here, and BusyGateService is what the level paths already enforce it with.
         //
-        // TODO (2) AN ORPHANED .tmp IS NEVER CLEANED UP OR CLAIMED. Dying between the write and the
-        // replace leaves `<name>.json.tmp` next to the document forever: nothing sweeps it, and
-        // nothing reads it back either - so the one copy that may hold the newest data is also the
-        // one nothing looks at. Decide which it is (sweep on load, or prefer it when the main file
-        // is missing) rather than leaving both unanswered.
-        //
-        // TODO (3) UNVERIFIED ON MOBILE, WHICH IS A FIRST-CLASS TARGET. File.Replace is documented
-        // for NTFS and behaves on desktop; on Android's app-private storage it is untested here, and
-        // on a FAT32 SD card or a network path it can throw outright. A platform where it throws
-        // currently loses the write entirely, since the catch in SaveBlocking only logs. Establish
-        // what happens there and fall back to delete-then-move if it does not hold.
-        //
-        // TODO (4) settings.json STILL WRITES NON-ATOMICALLY through Save/DebounceSave. The argument
-        // for atomicity is weaker there (a lost settings file resets to defaults rather than losing
-        // history) but it is not zero, and having two write paths with different guarantees is how
-        // the weaker one gets picked by accident. Either route it here or write down why it stays.
-        //
-        // TODO (5) THE ONE-WRITER CONTRACT IS UNCHECKED. Two concurrent writers to one path race on
-        // the same .tmp name and can replace each other's bytes; today StatisticsStore is the only
-        // caller and serializes its own writes, so nothing enforces it. A per-path guard (the shape
-        // BusyGateService already has for level writes) is the fix if a second caller appears.
-        private static void WriteAtomic(string uri, string text)
+        // AN ORPHANED TEMPORARY IS SWEPT ON READ, NEVER READ BACK. Dying between the write and the
+        // rename leaves one behind, and it is tempting to prefer it when the document is missing -
+        // but nothing about a temporary file says whether it was finished, so reading one is reading
+        // a file that may be half a document, which is the exact thing this whole method exists to
+        // stop a reader ever seeing. So it is garbage, and every read of a document sweeps its own
+        // leftovers. The sweep must not run while that document is being written, which is the
+        // one-writer contract above restated rather than a new rule.
+        private static void WriteAtomic(string uri, string text, WriteDurability durability)
+            => WriteAtomic(uri, Utf8NoBom.GetBytes(text), durability);
+
+        private static void WriteAtomic(string uri, byte[] bytes, WriteDurability durability)
         {
             var directory = Path.GetDirectoryName(uri);
             if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
-            var temporary = uri + ".tmp";
-            File.WriteAllText(temporary, text);
+            var temporary = uri + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + TemporarySuffix;
 
-            if (File.Exists(uri)) File.Replace(temporary, uri, null);
-            else File.Move(temporary, uri);
+            // Flush(true) asks the DRIVE to take the bytes, not just the OS, and it has to happen
+            // before the rename: a rename recorded ahead of the data it points at is exactly how a
+            // power cut produces a zero-length document under a name that reads as fine.
+            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes, 0, bytes.Length);
+                if (durability == WriteDurability.Flushed) stream.Flush(true);
+            }
+
+            try
+            {
+                Commit(temporary, uri);
+            }
+            catch
+            {
+                // The document is untouched - the failure was the rename - so the only thing left
+                // behind is the buffer, and leaving it would be an orphan nothing sweeps until the
+                // next read. Rethrow: a write that did not land must not look like one that did.
+                TryDelete(temporary);
+                throw;
+            }
+        }
+
+        // TWO TIERS, AND ONLY THE FIRST IS ATOMIC. File.Replace is documented for NTFS and is what
+        // desktop takes; on Android's app-private storage it is untested here and on a FAT32 card or
+        // a network path it can throw outright, which used to lose the write entirely because the
+        // only catch above it just logged. Delete-then-move is the fallback and is NOT atomic - a
+        // crash in its gap leaves no document at all, which is still better than a truncated one -
+        // so it only runs where Replace refused, and it says so in the log when it does.
+        //
+        // File.Move(source, destination, overwrite) would be an atomic fallback (a rename(2) on
+        // POSIX, a MoveFileEx on Windows) and is deliberately NOT used: that overload arrived in
+        // .NET Core 3.0 and Unity compiles this against .NET Standard 2.1, where File.Move takes
+        // two arguments and nothing else. Reach for it the day the runtime moves.
+        private static void Commit(string temporary, string uri)
+        {
+            if (!File.Exists(uri))
+            {
+                File.Move(temporary, uri);
+                return;
+            }
+
+            try
+            {
+                File.Replace(temporary, uri, null);
+                return;
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogWarning($"File.Replace refused {uri} ({e.GetType().Name}), moving instead",
+                    null, nameof(FileLoaderService));
+            }
+
+            File.Delete(uri);
+            File.Move(temporary, uri);
+        }
+
+        // The buffer of a write that never finished. Named by the DOCUMENT rather than by extension,
+        // so one call covers every format a base name can be written in - `level.*.tmp` finds the
+        // leftovers of a .json write and of a .blob one alike, and of the encrypted twin of either.
+        private static void SweepTemporaries(string directory, string baseName)
+        {
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory)) return;
+
+            string[] found;
+            try
+            {
+                found = Directory.GetFiles(directory, baseName + ".*" + TemporarySuffix);
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            foreach (var path in found)
+            {
+                // The pattern is DOS-style and matches a longer extension than it names, so the
+                // suffix is checked again rather than trusted.
+                if (!path.EndsWith(TemporarySuffix, StringComparison.Ordinal)) continue;
+
+                if (TryDelete(path))
+                    BHLogger.Log($"Removed orphaned {Path.GetFileName(path)}", null, nameof(FileLoaderService));
+            }
+        }
+
+        private static bool TryDelete(string path)
+        {
+            try
+            {
+                File.Delete(path);
+                return true;
+            }
+            catch (Exception e)
+            {
+                BHLogger.LogWarning($"Can't remove {path} ({e.GetType().Name})", null, nameof(FileLoaderService));
+                return false;
+            }
         }
 
         // Envelope (versioned, format-agnostic) read/write - used for anything that needs Blob
@@ -195,6 +309,8 @@ namespace BH.Core.Services
         public async UniTask<(TValue Value, SerializationType Format)> LoadEnvelope<TValue>(
             DirectoryInfo directory, string baseFileName, CancellationToken token = default)
         {
+            SweepTemporaries(directory.FullName, baseFileName);
+
             var resolved = PathUtils.FindDataFile(directory, baseFileName);
             if (resolved == null) return (default, SerializationType.Json);
 
@@ -278,7 +394,12 @@ namespace BH.Core.Services
 
             var extension = format.ToFileExtension();
             var fileName = Path.Combine(directory.FullName, baseFileName + extension);
-            await File.WriteAllBytesAsync(fileName, bytes, token);
+
+            // FLUSHED, because this is the path a level, its metadata and every backup take: what a
+            // lost write costs here is authoring nobody can reproduce, which is the whole of the
+            // question WriteDurability asks.
+            await UniTask.RunOnThreadPool(() => WriteAtomic(fileName, bytes, WriteDurability.Flushed),
+                cancellationToken: token);
             DeleteOtherFormats(directory, baseFileName, baseFileName + extension);
             BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
         }
@@ -304,6 +425,8 @@ namespace BH.Core.Services
         public async UniTask<ProtectedEnvelope<TValue>> LoadEnvelopeProtected<TValue>(
             DirectoryInfo directory, string baseFileName, char[] passphrase, CancellationToken token = default)
         {
+            SweepTemporaries(directory.FullName, baseFileName);
+
             var encrypted = PathUtils.FindProtectedDataFile(directory, baseFileName);
             if (encrypted == null)
             {
@@ -389,7 +512,8 @@ namespace BH.Core.Services
             var written = innerName + FileNames.EncryptedExtension;
             var fileName = Path.Combine(directory.FullName, written);
 
-            await File.WriteAllBytesAsync(fileName, encrypted, token);
+            await UniTask.RunOnThreadPool(() => WriteAtomic(fileName, encrypted, WriteDurability.Flushed),
+                cancellationToken: token);
             DeleteOtherFormats(directory, baseFileName, written);
             BHLogger.Log($"Save {typeof(TValue).Name} at {fileName}", null, nameof(FileLoaderService));
         }

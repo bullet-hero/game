@@ -183,21 +183,24 @@ namespace BH.GamePlayer.Utils
             if (lowestIndex == highestIndex)
             {
                 var instance = states.GetValueAtIndex(lowestIndex);
-                instance.GetColorCurves(out var hueVsHue, out var satVsSat);
-                return new ColorCurvesFrameData { HueVsHue = hueVsHue, SatVsSat = satVsSat, Active = instance.active };
+                return new ColorCurvesFrameData
+                {
+                    StartFrame = instance.frame, EndFrame = instance.frame, Active = instance.active,
+                };
             }
 
             var startInstance = states.GetValueAtIndex(lowestIndex);
             var endInstance = states.GetValueAtIndex(highestIndex);
 
-            startInstance.GetColorCurves(out var startHue, out var startSat);
-            endInstance.GetColorCurves(out var endHue, out var endSat);
-
-            var startData = new ColorCurvesFrameData { HueVsHue = startHue, SatVsSat = startSat, Active = startInstance.active };
-            var endData = new ColorCurvesFrameData { HueVsHue = endHue, SatVsSat = endSat, Active = startInstance.active };
-
-            var t = FrameMath.GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease);
-            return ColorCurvesFrameData.Lerp(startData, endData, t);
+            // Active follows the START key, exactly as every other effect here does - a key switching
+            // the effect off does so from its own frame on, not gradually on the way to it.
+            return new ColorCurvesFrameData
+            {
+                StartFrame = startInstance.frame,
+                EndFrame = endInstance.frame,
+                T = FrameMath.GetLerpT(time, startInstance.time, endInstance.time, endInstance.ease),
+                Active = startInstance.active,
+            };
         }
 
         public static LiftGammaGainFrameData GetLiftGammaGain(int frame, float time, ref NativeSortedList<int, LiftGammaGainKeyState> states,

@@ -38,6 +38,12 @@ namespace BH.Core.Models.States
         
         [FormerlySerializedAs("Loop")]
         public bool loop;
+        // NOTHING AUTHORED WRITES THIS. There is no world/local field in EffectObjectCore, so a
+        // level's effect is always local and this stays at EffectRules.Core.IsLocal_Default; it
+        // picks WHICH graph a slot runs (EffectsProvider.GetAssetIndex), and the world one is the
+        // game's own - debug and the game's in-world effects. A world-space slot cannot survive a
+        // replay, since the pool writes one transform per frame and simulates the whole window
+        // under it, so anything that starts writing false here owns that problem.
         [FormerlySerializedAs("IsLocal")]
         public bool isLocal;
         [FormerlySerializedAs("Render")]

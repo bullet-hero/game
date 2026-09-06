@@ -9,10 +9,10 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
+using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
-using vertoker.UnityIntervalTree.Native;
 
 namespace BH.GamePlayer.Jobs
 {
@@ -23,8 +23,8 @@ namespace BH.GamePlayer.Jobs
     {
         [ReadOnly] public FrameData Data;
 
-        public NativeQuickIntervalTree<int, ObjectId> Frame2Id;
-        public NativeQuickIntervalTree<int, AudioId> Audio2Id;
+        public NativeIntervalIndex<ObjectId> Frame2Id;
+        public NativeIntervalIndex<AudioId> Audio2Id;
         [ReadOnly] public NativeHashSet<ObjectId> InframeIds;
 
         [ReadOnly] public NativeHashMap<ObjectId, ObjectType> ObjectTypes;

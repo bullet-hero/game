@@ -50,6 +50,8 @@ namespace BH.Services.Shared.Utils
         public readonly DropdownField Graphics_Resolution;
         private readonly ResolutionDropdown Graphics_Resolution_Choices;
         public readonly Slider Graphics_RenderScale;
+        public readonly DropdownField Graphics_VSync;
+        private readonly LocalizedEnumDropdown<VSyncMode> Graphics_VSync_Choices;
 
         public readonly DropdownField Graphics_AntiAliasing_Type;
         private readonly LocalizedEnumDropdown<AntiAliasingType> Graphics_AntiAliasing_Type_Choices;
@@ -201,6 +203,8 @@ namespace BH.Services.Shared.Utils
             Graphics_Resolution = root.Q<DropdownField>("graphics-resolution");
             Graphics_Resolution_Choices = new ResolutionDropdown(Graphics_Resolution);
             Graphics_RenderScale = root.Q<Slider>("graphics-render-scale");
+            Graphics_VSync = root.Q<DropdownField>("graphics-vsync");
+            Graphics_VSync_Choices = new LocalizedEnumDropdown<VSyncMode>(Graphics_VSync, text);
 
             Graphics_AntiAliasing_Type = root.Q<DropdownField>("graphics-antialiasing-type");
             Graphics_AntiAliasing_Type_Choices =
@@ -358,6 +362,8 @@ namespace BH.Services.Shared.Utils
                 .Subscribe(Graphics_WindowMode_Changed).AddTo(_disposables);
             Graphics_Resolution.SubscribeCallbackValue(Graphics_Resolution_Changed).AddTo(_disposables);
             Graphics_RenderScale.SubscribeCallbackValue(Graphics_RenderScale_Changed).AddTo(_disposables);
+            Graphics_VSync_Choices.Register().AddTo(_disposables);
+            Graphics_VSync_Choices.Value.Subscribe(Graphics_VSync_Changed).AddTo(_disposables);
 
             Graphics_AntiAliasing_Type
                 .SubscribeCallbackValue(Graphics_AntiAliasing_Type_Changed, Graphics_AntiAliasing_Type)
@@ -567,6 +573,7 @@ namespace BH.Services.Shared.Utils
             Interface_MenuBackground_Choices.Dispose();
             Interface_ScreenOrientation_Choices.Dispose();
             Graphics_WindowMode_Choices.Dispose();
+            Graphics_VSync_Choices.Dispose();
             GameEditor_TimeFormat_Choices.Dispose();
             Graphics_Textures_Compression_Choices.Dispose();
             Graphics_Textures_SizeLimit_Choices.Dispose();
@@ -592,7 +599,17 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.General.Language = CodeOfChoice(e.newValue);
             _onAnyChanged.OnNext(Unit.Default);
         }
-        // TODO bug on start, it changes on loading, also for all other enums (i guess)
+        // THE "IT CHANGES ON LOADING" BUG IS FIXED, and this note is what is left of it. Filling a
+        // control writes its value, a registered callback reads that as the player having chosen it,
+        // and the model got the widget's own default written over it. Two things closed it and both
+        // have to stay: SettingsView calls Push() BEFORE Register(), so the first fill notifies
+        // nobody, and every enum row goes through LocalizedEnumDropdown, whose push writes the text
+        // with SetValueWithoutNotify and whose value is read back by INDEX rather than by text.
+        //
+        // Re-opening the screen pushes again, this time with callbacks live - which is harmless
+        // rather than fixed by luck: UI Toolkit skips the event when the value did not move, and on
+        // the one path where it did move (something changed the model behind the screen) the
+        // callback writes back exactly what it just read.
 
         private void Interface_OpenMenuOnLose_Changed(ChangeEvent<bool> e)
         {
@@ -664,6 +681,14 @@ namespace BH.Services.Shared.Utils
         private void Graphics_RenderScale_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.Graphics.Display.RenderScale = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        // VSync outranks the framerate policy above it - Unity ignores targetFrameRate whenever
+        // vSyncCount is non-zero - so SettingsView greys those two rows out while this is not Off.
+        private void Graphics_VSync_Changed(VSyncMode value)
+        {
+            _gameData.Settings.Graphics.Display.VSync = value;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1232,6 +1257,7 @@ namespace BH.Services.Shared.Utils
                 _gameData.Settings.Graphics.Display.ResolutionWidth,
                 _gameData.Settings.Graphics.Display.ResolutionHeight);
             Graphics_RenderScale.value = _gameData.Settings.Graphics.Display.RenderScale;
+            Graphics_VSync_Choices.SetValueWithoutNotify(_gameData.Settings.Graphics.Display.VSync);
 
             Graphics_AntiAliasing_Type.index =
                 AntiAliasingModeUtils.TypeToIndex(_gameData.Settings.Graphics.AntiAliasing.Type);

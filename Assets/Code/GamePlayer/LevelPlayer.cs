@@ -266,7 +266,7 @@ namespace BH.GamePlayer
             // no apply for textures, system do it by itself
             _effectsProvider.Apply(ref LevelFrameState, data, state.Curves);
             _textsProvider.Apply(ref LevelFrameState, state.Texts);
-            _postProcessingProvider.Apply(ref LevelFrameState);
+            _postProcessingProvider.Apply(ref LevelFrameState, state.ColorCurves);
             
             if (!BHMath.Approximately(data.Time, _current.Time)
                 || !BHMath.Approximately(data.Speed, _current.Speed) || data.Play != _current.Play)

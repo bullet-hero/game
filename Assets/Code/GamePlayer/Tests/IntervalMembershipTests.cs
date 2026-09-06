@@ -1,8 +1,7 @@
-using BH.Core.Models.Groups;
+﻿using BH.Core.Models.Groups;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
 using Unity.Collections;
-using vertoker.UnityIntervalTree.Native;
 
 namespace BH.GamePlayer.Tests
 {

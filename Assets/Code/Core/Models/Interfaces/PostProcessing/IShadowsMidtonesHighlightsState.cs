@@ -1,15 +1,15 @@
-using BH.Core.Models.States;
+﻿using BH.Core.Models.States;
 
 namespace BH.Core.Models.Interfaces.PostProcessing
 {
     public interface IShadowsMidtonesHighlightsState
     {
         bool GetShadows();
-        Color4State GetShadowsColor();
+        Color3State GetShadowsColor();
         bool GetMidtones();
-        Color4State GetMidtonesColor();
+        Color3State GetMidtonesColor();
         bool GetHighlights();
-        Color4State GetHighlightsColor();
+        Color3State GetHighlightsColor();
         Vector2State GetShadowLimits();
         Vector2State GetHighlightLimits();
     }

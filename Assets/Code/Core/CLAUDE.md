@@ -147,6 +147,12 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
   `PostProcessingProvider`. Unlike Effects/Audio there's no external shader-property index table —
   these map 1:1 onto Unity's own URP `VolumeComponent` types, so a new field only needs updating
   here, `PostProcessingMath` (`GamePlayer`), and `PostProcessingProvider`.
+  **ColorCurves is the one that broke the 1:1 shape, and it had to**: its payload is eight
+  `AnimationCurve`s, so there is no `ColorCurvesState` and no `IColorCurvesState` any more — the
+  key state kept only `frame`/`time`/`ease`/`active`, and the curves live in the managed
+  `Models/Groups/ColorCurvesGroup` below. `ColorCurvesFrameData` therefore carries an ADDRESS
+  (which two keyframes bracket the playhead, and how far between) rather than values. See
+  `docs/issues/COLOR_CURVES_HISTORY.md`.
 - **Models/Interfaces/** — the `unmanaged`-constraint interfaces every `*KeyState`/`*State`
   implements (`IFloatState`, `IIntState`, `IVector2/3/4State`, `IColor3State`, `IColor4State`,
   `IColor4X4State`, `IAudioState`, `IScreenLimitState`, `IKeyframeState`, `IInstanceState`,
@@ -249,7 +255,8 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
     `Camera`/`LocalPlayer`/`PrefabRoot`/missing → contributes 0), and the `RectObject` overload works
     for an object not yet inserted into the scope (timeline rebuild loops, creation previews). It
     guards against parent cycles by object count and `BHLogger.LogWarning`s instead of hanging —
-    the SDK's `RuleParentObjectIdValid` doesn't check for cycles yet.
+    a cycle is a graph invariant (`GraphRule.ParentCycle`), and the game's own load path skips
+    validation entirely (`LevelLoaderService` defaults `LoadLevel` to `LevelValidation.Skip`).
     A third, **native** overload `(objectId, in NativeHashMap Id2ParentId, in NativeHashMap Layers)`
     is the per-frame twin used by `BuildInstancesJob` to key randomness (see "Determinism") — same
     result, bounded by `LevelRules.MaxObjectDepth` instead of by the object count, and silent rather
@@ -353,9 +360,16 @@ groups; it is a job-boundary constraint, not a statement about where the data be
   consumers.
 - `Audio` (`AudioGroup`) — one `AudioInstance` + optional `AudioEffectsInstance` per `AudioId`, plus
   keyframed volume/stereo-pan.
-- `Texts` (`TextsGroup`) and `Curves` (`CurvesGroup`) — the two **managed** groups, holding the level
+- `Texts` (`TextsGroup`), `Curves` (`CurvesGroup`) and `ColorCurves` (`ColorCurvesGroup`) — the
+  **managed** groups, holding the level
   data that cannot be `unmanaged`: a text object's display string and appearing mask
-  (`Dictionary<ObjectId, Entry>`) and an effect's curves/gradient (`Dictionary<EffectId, Entry>`).
+  (`Dictionary<ObjectId, Entry>`), an effect's curves/gradient (`Dictionary<EffectId, Entry>`), and a
+  ColorCurves keyframe's eight colour grading curves (`Dictionary<int, AnimationCurve[]>`, keyed by
+  the keyframe's own FRAME — legal because the track is `RuleCollectionUnique(Frame)` and the
+  unmanaged mirror is keyed the same way, which is also why a keyframe MOVE has to re-key this one;
+  see `GameEditor`'s `LevelKeyframeOperation.AddManaged`/`RemoveManaged`). A null curve is resolved
+  to one of two SHARED neutrals on the way IN, so nothing downstream branches on null and a level
+  with no grading allocates nothing per keyframe.
   They are groups of their own rather than fields on `TextInstances`/`EffectInstances` **because of
   the job boundary, not the data**: those groups are handed to `BuildInstancesJob` as whole fields,
   so they must stay unmanaged, while `LevelState` itself never enters a job and is therefore free to
