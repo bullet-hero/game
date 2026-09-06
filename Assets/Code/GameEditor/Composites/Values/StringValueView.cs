@@ -75,7 +75,6 @@ namespace BH.GameEditor.Composites.Values
             IsBind = true;
             Refresh(value);
         }
-
         public void Unbind()
         {
             IsBind = false;
@@ -114,12 +113,10 @@ namespace BH.GameEditor.Composites.Values
                     break;
             }
         }
-
         private void UpdatePanels()
         {
             _valueSingle.style.display = _currentType == StringType.Value ? DisplayStyle.Flex : DisplayStyle.None;
-            _panelLocalized.style.display =
-                _currentType == StringType.Localized ? DisplayStyle.Flex : DisplayStyle.None;
+            _panelLocalized.style.display = _currentType == StringType.Localized ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private string BuildSummary(StringLocalized localized)
@@ -142,9 +139,7 @@ namespace BH.GameEditor.Composites.Values
             if (newType == _currentType) return;
             if (newType == _currentType) return;
 
-            var seed = _currentType == StringType.Localized
-                ? FirstValueOrEmpty((StringLocalized)_current)
-                : _valueSingle.value;
+            var seed = _currentType == StringType.Localized ? FirstValueOrEmpty((StringLocalized)_current) : _valueSingle.value;
             IString newValue = newType switch
             {
                 StringType.Value => new StringValue(seed),
@@ -155,7 +150,6 @@ namespace BH.GameEditor.Composites.Values
             Refresh(newValue);
             _valueChanged.OnNext(newValue);
         }
-
         private static string FirstValueOrEmpty(StringLocalized localized)
             => localized.Strings.Count > 0 ? localized.Strings[0].Value : string.Empty;
 
@@ -165,7 +159,6 @@ namespace BH.GameEditor.Composites.Values
             IString value = new StringValue(_valueSingle.value);
             _valueChanged.OnNext(value);
         }
-
         private void OnEditLocalizedClicked(ClickEvent evt)
         {
             if (!IsBind) return;
