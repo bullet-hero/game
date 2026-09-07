@@ -7,6 +7,7 @@ using Unity.Mathematics;
 
 namespace BH.GamePlayer.Tests
 {
+
     // ReflexMath is where every argument about the bot lives, so this is where they are pinned. Three of
     // these tests exist because of a claim the design rests on rather than because of a bug:
     //
@@ -653,6 +654,35 @@ namespace BH.GamePlayer.Tests
 
         /// <summary> A tick in the deadband asks for nothing and must not erase which way the bot was
         /// facing - the tick after it would otherwise start its turn from scratch. </summary>
+        // A REVERSAL USED TO BE A FIXED POINT OF THIS FILTER, and it is the one angle where being
+        // stuck costs a life. Lerping the VECTOR blends towards the goal in Cartesian space, and at
+        // 180 degrees that blend stays collinear with the old heading, so normalizing it
+        // hands back the old heading and the achieved turn is EXACTLY ZERO. The bot could not turn
+        // round until noise broke the collinearity.
+
+        /// <summary> A heading asked to reverse actually reverses, and gets most of the way there in
+        /// a handful of frames rather than never. </summary>
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SmoothHeading_Reversal_IsNotAFixedPoint()
+        {
+            var heading = new float2(1f, 0f);
+            var target = new float2(-1f, 0f);
+            var alpha = ReflexMath.SmoothingAlpha(0.04f, 1f / 60f);
+
+            var first = ReflexMath.SmoothHeading(heading, target, alpha);
+            Assert.Less(math.dot(first, heading), 0.999f,
+                "a reversal has to make progress on the very first frame");
+
+            for (var i = 0; i < 12; i++) heading = ReflexMath.SmoothHeading(heading, target, alpha);
+
+            Assert.Less(math.dot(heading, new float2(1f, 0f)), -0.5f,
+                "and it has to be most of the way round within a fifth of a second");
+            Assert.AreEqual(1f, math.length(heading), 1e-4f);
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

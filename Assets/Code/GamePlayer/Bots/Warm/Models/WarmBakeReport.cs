@@ -54,10 +54,31 @@ namespace BH.GamePlayer.Bots.Warm.Models
         /// <summary> Milliseconds spent re-planning around what the replay found. </summary>
         public readonly double RepairMs;
 
+        // WHAT THE ROUTE COSTS, AS AGAINST WHAT THE FIELD HOPED FOR. PlanHits is the DP's
+        // cost-to-end at the start cell, read before the forward walk and before the refinement -
+        // so it says whether a clean line EXISTS, not whether the one built is clean. These two
+        // count the waypoints that were actually produced.
+        //
+        // StandHits are waypoints whose own cell is lethal - what the plan should already have
+        // avoided. CrossHits are LEGS: the straight line between two waypoints, which the DP never
+        // charges at all, since it costs the cell a route stands in and the cell it moves to but
+        // nothing in between. Which of the two carries the count is what separates "the field is
+        // blind about where the route stops" from "the field is blind about how it gets there".
+
+        /// <summary> Waypoints standing in a cell the plan itself calls lethal. </summary>
+        public readonly int RouteStandHits;
+
+        /// <summary> Legs whose crossing passes through a lethal cell while both of its ends are
+        /// clear - the case nothing in the cost field can see. </summary>
+        public readonly int RouteCrossHits;
+
         public WarmBakeReport(int stride, int slots, bool strideRaised, int planHits,
             int verifiedHits, int repairWindows, int repairPasses, int dashes, double sweepMs,
-            double planMs, double verifyMs, double repairMs)
+            double planMs, double verifyMs, double repairMs,
+            int routeStandHits = 0, int routeCrossHits = 0)
         {
+            RouteStandHits = routeStandHits;
+            RouteCrossHits = routeCrossHits;
             Stride = stride;
             Slots = slots;
             StrideRaised = strideRaised;
@@ -80,7 +101,8 @@ namespace BH.GamePlayer.Bots.Warm.Models
 
         public override string ToString()
             => $"stride {Stride}{(StrideRaised ? " (raised)" : string.Empty)} slots {Slots} " +
-               $"| hits plan {PlanHits} verified {VerifiedHits} " +
+               $"| hits plan {PlanHits} route {RouteStandHits}+{RouteCrossHits} " +
+               $"verified {VerifiedHits} " +
                $"| repair {RepairWindows} windows, {RepairPasses} hypotheses " +
                $"| dashes {Dashes} " +
                $"| ms sweep {SweepMs:0} plan {PlanMs:0} verify {VerifyMs:0} repair {RepairMs:0} " +

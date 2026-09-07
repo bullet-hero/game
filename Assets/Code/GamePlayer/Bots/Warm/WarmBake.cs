@@ -153,12 +153,45 @@ namespace BH.GamePlayer.Bots.Warm
         private AvatarMovement _windowBestExit;
         private int _windowsClosed;
 
-        // WHERE THE LAST FLIGHT WAS HIT, AND HOW WIDE A BERTH THE NEXT ONE MUST GIVE IT. A hypothesis
-        // that only re-ran the same planner would return the same route; this is what makes the next
-        // one a different question. Zero radius means no taboo is in force.
-        private float2 _tabooCentre;
+        // WHERE THE FLIGHTS BEFORE THIS ONE WERE HIT, AND HOW WIDE A BERTH THIS ONE MUST GIVE THEM.
+        // A hypothesis that only re-ran the same planner would return the same route; this is what
+        // makes the next one a different question.
+        //
+        // IT USED TO BE ONE MARK, WITH NO SLOT, AND THAT IS WHY MORE HYPOTHESES BOUGHT NOTHING.
+        // `MarkTaboo` sat behind `if (!_hasTaboo)`, so a window recorded exactly one point - the
+        // first hit of attempt 0 - and `ClearTaboo` ran only when the window opened or closed. So
+        // attempts 1 and 2 carried a BIT-IDENTICAL taboo and differed from each other only in how
+        // far back the anchor reached. Tripling `MaxRepairPasses` measured as doing nothing at all,
+        // on every level, and that is the mechanism: the search was not short of attempts, it was
+        // short of new questions.
+        //
+        // And it had no time coordinate, so one hit penalised that world point in EVERY slot of a
+        // window - up to `RepairSlotsBefore * MaxRepairPasses + After` = 210 slots, half a minute of
+        // level. On a level whose camera does not move that bans a corridor for its whole length
+        // rather than banning a moment in it.
+        //
+        // Now: several marks, each carrying the slot it happened on, accumulated across the
+        // hypotheses of one window and cleared with the window. A mark is still a PENALTY the size
+        // of a hit rather than a ban, for the reason the repair header already gives - a corridor
+        // the route must pass through is exactly where a hit happens, and banning it outright makes
+        // the window unsolvable rather than better.
+
+        /// <summary> How many hits one window remembers. Small on purpose: the marks exist to make
+        /// the next hypothesis a different question, not to describe the level. </summary>
+        private const int MaxTaboos = 8;
+
+        /// <summary> How many slots either side of a mark it still applies to. A hit is a moment,
+        /// and the plan's own resolution in time is the slot. </summary>
+        private const int TabooSlots = 2;
+
+        private readonly float2[] _tabooCentres = new float2[MaxTaboos];
+        private readonly int[] _tabooSlots = new int[MaxTaboos];
+        private int _tabooCount;
         private float _tabooRadius;
-        private bool _hasTaboo;
+
+        // Measured once at the end, off the finished waypoints - see MeasureRoute.
+        private int _routeStandHits;
+        private int _routeCrossHits;
 
         public WarmBake(LevelPlayerSettings playerSettings, in WarmRuntimeSettings settings,
             in WarmBakeContext context, FrameCapacities capacities)
@@ -778,6 +811,65 @@ namespace BH.GamePlayer.Bots.Warm
                 _settings.Resolution, _settings.SamplingMarginRadii * radius);
         }
 
+
+        // WHAT THE FINISHED ROUTE ACTUALLY STANDS IN AND CROSSES, measured rather than hoped for.
+        // It reads the grids that are still in memory and changes nothing; the whole point is to
+        // decide, from one corpus run, whether the plan's optimism lives in where the route STOPS
+        // or in how it GETS there - and those have entirely different fixes.
+        //
+        // A LEG IS CHARGED THE WAY THE DP DOES NOT CHARGE IT. The reach kernel is one cell
+        // diagonal, so a step is either orthogonal or diagonal; a diagonal one passes through the
+        // two cells that share its corner, and neither is read by `BestNext`, which asks only about
+        // the cell it leaves and the cell it lands on. A leg counts here when both of its ENDS are
+        // clear and one of those shared cells is not - i.e. exactly the case the cost field cannot
+        // express.
+        //
+        // Dash legs are skipped: the i-frames make a crossing free, and charging one would be
+        // counting the mechanism the route is entitled to use.
+        private void MeasureRoute()
+        {
+            _routeStandHits = 0;
+            _routeCrossHits = 0;
+
+            if (_waypoints == null || _slotCount <= 0) return;
+
+            for (var slot = 0; slot < _slotCount; slot++)
+            {
+                var here = _waypoints[slot].Position;
+                if (IsLethalCell(slot, here)) _routeStandHits++;
+
+                if (slot + 1 >= _slotCount) continue;
+                if (_waypoints[slot].Dash) continue;
+
+                var next = _waypoints[slot + 1].Position;
+                if (IsLethalCell(slot, here) || IsLethalCell(slot, next)) continue;
+
+                var from = WarmMath.WorldToCell(here, _settings.Resolution, _slots[slot].Camera);
+                var to = WarmMath.WorldToCell(next, _settings.Resolution, _slots[slot].Camera);
+                var step = to - from;
+                if (step.x == 0 || step.y == 0) continue;
+
+                // The two cells a diagonal step shares a corner with, read in the DEPARTURE slot's
+                // own camera and grid: the crossing happens inside that slot's window.
+                if (IsLethalCellIndex(slot, new int2(to.x, from.y))
+                    || IsLethalCellIndex(slot, new int2(from.x, to.y)))
+                    _routeCrossHits++;
+            }
+        }
+
+        /// <summary> Whether a cell INDEX is one the plan calls lethal, for the corner cells a leg
+        /// passes through - <see cref="IsLethalCell"/> takes a world point instead. </summary>
+        private bool IsLethalCellIndex(int slot, int2 cell)
+        {
+            var clamped = ReflexMath.ClampCell(cell, _settings.Resolution);
+            var clearance = ReflexMath.DecodeClearance(
+                _grids[slot * _settings.CellCount
+                       + ReflexMath.CellIndex(clamped, _settings.Resolution)],
+                _settings.InfluenceRadius);
+
+            return clearance - PlanRadius(slot) <= 0f;
+        }
+
         /// <summary> Whether the CELL a point falls in is one the plan calls lethal. Asked of the
         /// cell rather than of the point, because that is what the cost it forgives was built from. </summary>
         private bool IsLethalCell(int slot, float2 world)
@@ -861,7 +953,34 @@ namespace BH.GamePlayer.Bots.Warm
 
             _verifyMs += _clock.Elapsed.TotalMilliseconds;
 
-            StepReplay(slot, here);
+            // THE POSITION IS TESTED BEFORE IT IS STEPPED, BECAUSE THAT IS WHAT THE GAME DOES, and
+            // getting this backwards is why the verifier and the run disagreed in BOTH directions.
+            //
+            // The game's tick, read off LevelPlayer.Simulate and GameAvatarService.OnLevelSimulated:
+            // Simulate(N) builds the geometry of frame N and immediately calls ForceUpdateData, which
+            // collides the CircleData ALREADY STORED - and that circle was written at the end of the
+            // previous tick, by UpdateOverlap, from the position the avatar stepped to on frame N-1.
+            // Only afterwards does OnLevelSimulated drive the avatar to its frame-N position and
+            // store the new circle. So the game always tests a position against geometry ONE FRAME
+            // NEWER than it.
+            //
+            // The verifier used to build frame N, step to position N, and collide the two together -
+            // in sync, which reads like the more correct thing and is not the thing being verified.
+            // At 60 fps that is 0.167 world units of walking and 0.833 of dashing or knockback,
+            // against an avatar radius of 0.2: between one and four whole hitboxes. Every contact
+            // decided at the margin turns on which frame's geometry was asked, and the SIGN depends
+            // on whether the hazard was closing or leaving - which is exactly why the corpus showed
+            // the verifier finding MORE hits than the run took on two levels and FEWER on a third.
+            //
+            // Damage lands before the step here too, again as the game has it: AvatarController
+            // .Damage is called from inside Simulate, and the knockback it starts is spent by the
+            // step that follows in the same tick.
+            //
+            // WHAT IS STILL ONE FRAME OFF, stated rather than hidden: the game also decides the
+            // RADIUS - zero while i-framed - at the end of the previous tick, while these gates are
+            // evaluated with this frame's clock. That is a fraction of a frame at a window boundary
+            // and can only matter for a hit landing on the exact tick a dash's invulnerability opens
+            // or closes; the position error above was up to four hitboxes.
 
             // THE THREE GATES THE GAME ITSELF APPLIES, in the same order and for the same reasons.
             // A hidden avatar has no radius; a dashing one has its radius zeroed by
@@ -896,10 +1015,14 @@ namespace BH.GamePlayer.Bots.Warm
                         // flight is flown to the END regardless: a hypothesis that is hit twice is
                         // worse than one hit once, and abandoning at the first hit cannot see that.
                         _windowHits++;
-                        if (!_hasTaboo) MarkTaboo(here);
+                        MarkTaboo(slot, here);
                     }
                 }
             }
+
+            // AFTER the collision, so the position tested above was the one carried in from the
+            // previous frame and this one becomes what the NEXT frame's geometry is tested against.
+            StepReplay(slot, here);
 
             _verifyFrame += _settings.VerifyStride;
 
@@ -948,6 +1071,25 @@ namespace BH.GamePlayer.Bots.Warm
             // IT IS COUNTED PER VERIFIED FRAME, so a coarse VerifyStride counts fewer of them than
             // the game will - the plan then believes the dash returns no sooner than it really does,
             // which is the under-claiming direction this whole pass is required to fail in.
+            // THE GAME CLAMPS THE AVATAR INTO THE CAMERA EVERY FRAME AND THE REPLAY DID NOT, so the
+            // two drifted apart exactly where the drift is largest. `AvatarMovement` deliberately
+            // does not contain the clamp - its own header says so, and `BaseAvatarService
+            // .ClampToCameraView` is where it lives - which means a replay built on `AvatarMovement`
+            // has to add it back or it is simulating an avatar the game cannot produce.
+            //
+            // The scale is not cosmetic: a knockback runs at `AvatarRules.KnockoutSpeed` (50) for
+            // `DamageTime` (0.2 s), i.e. TEN world units. The game spends that against the frame
+            // border; the replay flew the whole of it, and then walked back to the route from a
+            // point the avatar could never have been at, for the whole second of `DamageTimeout`
+            // during which it asks the narrowphase nothing.
+            //
+            // The camera is THIS FRAME's, not the slot's - the game reads the frame it is on - and
+            // the radius is the REAL one rather than the i-frame zero: an untouchable avatar is
+            // still bounded by the frame, which is the same distinction GameAvatarService draws.
+            _replay = _replay.Advance(CollisionUtils.ClampCircleInRect(
+                _replay.Position, _context.RadiusAt(here),
+                _scratch.FrameInstances.CameraTransform));
+
             _replay = _replay.Observe(time, AvatarRules.DashInvulnerabilityTime);
 
             // A slot boundary is where a repair may rewind to, so the replay's own state is recorded
@@ -1155,22 +1297,28 @@ namespace BH.GamePlayer.Bots.Warm
         // going around exists and straight through when it does not, which is the same shape every
         // other cost in this file has.
 
-        private void MarkTaboo(in WarmSlot here)
+        private void MarkTaboo(int slot, in WarmSlot here)
         {
-            _tabooCentre = _replay.Position;
-
             // Wide enough to move the route off the line it was on, and it widens with each attempt
             // for the same reason the window reaches further back: a near miss and a head-on are the
             // same event to the grid, and only the wider berth separates them.
             var cell = WarmMath.CellSize(here.Camera.FullSize, _settings.Resolution);
             _tabooRadius = math.length(cell) * (1 + _windowAttempt);
-            _hasTaboo = true;
+
+            // Full is not an error and must not throw away the marks already held: the first few
+            // hits of a window are the ones the next hypothesis has to avoid, and a window that
+            // takes nine is one where the route is wrong rather than one where a point is.
+            if (_tabooCount >= MaxTaboos) return;
+
+            _tabooCentres[_tabooCount] = _replay.Position;
+            _tabooSlots[_tabooCount] = slot;
+            _tabooCount++;
         }
 
         private void ClearTaboo()
         {
             _tabooRadius = 0f;
-            _hasTaboo = false;
+            _tabooCount = 0;
         }
 
         /// <summary> The plan's cost of standing at a world point in a slot, with whatever taboo the
@@ -1180,8 +1328,19 @@ namespace BH.GamePlayer.Bots.Warm
         {
             var cost = _costs[Cell(slot, world)];
 
-            if (_hasTaboo && math.distancesq(world, _tabooCentre) < _tabooRadius * _tabooRadius)
-                cost += _settings.HitPenalty;
+            if (_tabooRadius > 0f)
+            {
+                var radiusSq = _tabooRadius * _tabooRadius;
+
+                for (var i = 0; i < _tabooCount; i++)
+                {
+                    if (math.abs(slot - _tabooSlots[i]) > TabooSlots) continue;
+                    if (math.distancesq(world, _tabooCentres[i]) >= radiusSq) continue;
+
+                    cost += _settings.HitPenalty;
+                    break;
+                }
+            }
 
             // ONE HIT'S WORTH, NOT THE WHOLE COST. The field is cost-to-END, so it may carry hits
             // from anywhere in the rest of the level; the i-frames cover the crossing being made
@@ -1318,9 +1477,11 @@ namespace BH.GamePlayer.Bots.Warm
             _phase = WarmPhase.Done;
             Progress = 1f;
 
+            MeasureRoute();
+
             var report = new WarmBakeReport(_stride, _slotCount, _strideRaised, _planHits,
                 _verifiedHits, _windowsClosed, _repairPasses, _dashes, _sweepMs, _planMs, _verifyMs,
-                _repairMs);
+                _repairMs, _routeStandHits, _routeCrossHits);
 
             // Null when the bake never got past calibration - an empty level, or one whose stride
             // resolved to nothing to plan. The driver reads that as "no route" and declines, which is

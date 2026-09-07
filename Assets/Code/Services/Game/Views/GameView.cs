@@ -30,11 +30,6 @@ namespace BH.Services.Game.Views
         // away, only its picture. GameStyle.uss carries the rule and says the same.
         private const string HiddenClass = "hud-hidden";
 
-        // A pip per life, and the class it wears once that life is spent. Read as plain class-list
-        // entries exactly as the notch classes above are.
-        private const string HealthPipClass = "health-pip";
-        private const string HealthPipLostClass = "health-pip--lost";
-
         private readonly GameData _gameData;
         private readonly KeybindingsService _keybindings;
         private readonly PlayerService _service;
@@ -46,6 +41,7 @@ namespace BH.Services.Game.Views
         private readonly VisualElement _progressContainer;
         private readonly VisualElement _progress;
         private readonly VisualElement _health;
+        private readonly VisualElement _healthFill;
         private readonly Button _pause;
 
         // Two parallel lists rather than a list of pairs: the frames are what decides which notches
@@ -54,10 +50,10 @@ namespace BH.Services.Game.Views
         private readonly List<VisualElement> _checkpointElements;
         private readonly List<int> _checkpointFrames;
 
-        // One pip per life, in the order they are spent - which is the order the list holds them
-        // in, so the row needs no state of its own beyond the elements themselves.
-        private readonly ObjectPool<VisualElement> _healthPool;
-        private readonly List<VisualElement> _healthPips;
+        // The count the run was launched with, so the fill can be a FRACTION rather than a length:
+        // GameCycleService reports how many lives are LEFT and nothing else remembers what that is
+        // out of.
+        private int _healthTotal;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -80,6 +76,7 @@ namespace BH.Services.Game.Views
             _progressContainer = root.Q<VisualElement>("progress-container");
             _progress = root.Q<VisualElement>("progress");
             _health = root.Q<VisualElement>("health");
+            _healthFill = root.Q<VisualElement>("health-fill");
             _pause = root.Q<Button>("pause");
 
             // A notch carries no inline style of its own any more - what one looks like is
@@ -90,11 +87,6 @@ namespace BH.Services.Game.Views
                 element => element.RemoveFromHierarchy());
             _checkpointElements = new List<VisualElement>();
             _checkpointFrames = new List<int>();
-
-            _healthPool = ObjectPoolFactory.CreateDefault(CreateHealthPip,
-                element => element.RemoveFromClassList(HealthPipLostClass),
-                element => element.RemoveFromHierarchy());
-            _healthPips = new List<VisualElement>();
         }
 
         // picking-mode Ignore for the same reason every on-screen control carries it: the bar sits at
@@ -104,15 +96,6 @@ namespace BH.Services.Game.Views
         {
             var element = new VisualElement { pickingMode = PickingMode.Ignore };
             element.AddToClassList(CheckpointTickClass);
-            return element;
-        }
-
-        // Ignore for the same reason, and here it matters more: the pip row is area the HUD did not
-        // occupy before, sitting directly above a bar a finger already reaches past.
-        private static VisualElement CreateHealthPip()
-        {
-            var element = new VisualElement { pickingMode = PickingMode.Ignore };
-            element.AddToClassList(HealthPipClass);
             return element;
         }
 
@@ -157,8 +140,8 @@ namespace BH.Services.Game.Views
         // THREE EVENTS, because the life count moves in three ways and no one of them implies the
         // others: a hit spends one (GameDamage), a respawn hands the whole count back
         // (CheckpointService.Respawned - which fires for the silent rewind AND for the Restart from
-        // Checkpoint button), and a new attempt rebuilds the run (LevelStarted, where the row is
-        // rebuilt rather than refreshed since the count itself may differ).
+        // Checkpoint button), and a new attempt rebuilds the run (LevelStarted, where the TOTAL is
+        // re-read rather than the fill refreshed, since the count itself may differ).
         //
         // THE REBUILD READS THE LAUNCH, NOT THE SERVICE, and that is what makes it independent of
         // subscription order rather than merely lucky in it: GameCycleService.Start() is wired to
@@ -168,41 +151,40 @@ namespace BH.Services.Game.Views
         // answer.
         //
         // NOTHING IS DRAWN UNDER IMMORTALITY (LifeCount 0, the launch screen's own first option):
-        // there is no life to spend, so an empty row is the honest picture rather than a missing one.
+        // there is no life to spend, so a permanently full rail would be a scale that never moves.
+        // `display` rather than the opacity the HUD switches above use, and for the opposite reason:
+        // this element is picking-mode Ignore either way, so nothing is taken away by removing it,
+        // and the progress bar below should close the gap up rather than sit under an empty rail.
         private void RebuildHealth()
         {
-            ReleaseHealth();
-
-            var total = _gameData.PlayerInfo.LifeCount;
-            if (total <= 0) return;
-
-            _healthPips.Capacity = total;
-            for (var i = 0; i < total; i++)
-            {
-                var pip = _healthPool.Get();
-                _healthPips.Add(pip);
-                _health.Add(pip);
-            }
+            _healthTotal = _gameData.PlayerInfo.LifeCount;
+            _health.style.display = _healthTotal > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            RefreshHealth();
         }
 
-        private void ReleaseHealth()
+        private void ResetHealth()
         {
-            foreach (var pip in _healthPips)
-                _healthPool.Release(pip);
-            _healthPips.Clear();
+            _healthTotal = 0;
+            _health.style.display = DisplayStyle.None;
         }
 
-        // Spent from the RIGHT, so the pips still lit are the ones nearest the point the progress
-        // fill grows from and the row reads left to right like the bar under it does. Clamped
-        // because the two events it answers can both arrive against a row built for another run -
-        // a stray index is a thrown exception, and this is a HUD.
+        // A FRACTION OF ONE RAIL, NOT A CELL PER LIFE, and the RANGE is what decides that rather
+        // than taste: a run is launched with whatever life count the player types - 999 in a test -
+        // and a cell per life either runs off the screen or shrinks below a pixel long before that.
+        // A fraction reads the same at 3 lives and at 999, and costs one element either way.
+        //
+        // Clamped at both ends because the two events this answers can both arrive against a total
+        // read for another run, and this is a HUD.
         private void RefreshHealth()
         {
+            if (_healthTotal <= 0) return;
+
             var alive = _cycle.LifeCount;
             if (alive < 0) alive = 0;
+            if (alive > _healthTotal) alive = _healthTotal;
 
-            for (var i = 0; i < _healthPips.Count; i++)
-                _healthPips[i].EnableInClassList(HealthPipLostClass, i >= alive);
+            var percent = 100f * alive / _healthTotal;
+            _healthFill.style.width = new StyleLength(new Length(percent, LengthUnit.Percent));
         }
 
         private void OnSettingsChanged(UserSettings _) => ApplyHud();
@@ -228,7 +210,7 @@ namespace BH.Services.Game.Views
         private void OnLevelDisposed()
         {
             ReleaseCheckpoints();
-            ReleaseHealth();
+            ResetHealth();
         }
 
         // BUILT ON LevelStarted RATHER THAN LevelInitialized, and the difference is a whole entry

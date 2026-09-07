@@ -43,6 +43,19 @@ namespace BH.Services.Game.Tests
         public int StillTicks { get; private set; }
 
         public float MinClearance { get; private set; } = float.MaxValue;
+
+        // A PERCENTAGE CANNOT TELL "OFTEN, BRIEFLY" FROM "ONCE, FOR TEN SECONDS", and those are two
+        // different defects with two different fixes. A bot that clips a hazard every few seconds is
+        // steering badly; a bot that is inside something for hundreds of consecutive ticks is STUCK
+        // - the field saturates onto its own floor inside a large collider, every reachable cell
+        // ties, and the escape is a blind drift that can as easily walk deeper. The second shows up
+        // in a report as a run of hits by ONE object at the damage timeout's own cadence, which is
+        // what the hit list already prints; this is the same fact as one number.
+
+        /// <summary> Longest unbroken run of ticks whose chosen cell was lethal. </summary>
+        public int LongestNegativeRun { get; private set; }
+
+        private int _negativeRun;
         public float Distance { get; private set; }
 
         public int DashesReach { get; private set; }
@@ -139,7 +152,14 @@ namespace BH.Services.Game.Tests
 
             if (warm) WarmTicks++;
             if (collision) CollisionTicks++;
-            if (decision.Valid && decision.Clearance < 0f) NegativeTicks++;
+            if (decision.Valid && decision.Clearance < 0f)
+            {
+                NegativeTicks++;
+                _negativeRun++;
+                LongestNegativeRun = math.max(LongestNegativeRun, _negativeRun);
+            }
+            else _negativeRun = 0;
+
             if (decision.Valid && math.lengthsq(decision.Direction) <= math.EPSILON) StillTicks++;
             if (decision.Valid) MinClearance = math.min(MinClearance, decision.Clearance);
 
@@ -226,7 +246,9 @@ namespace BH.Services.Game.Tests
             text.AppendLine($"  travelled   {Distance:0.0} world units " +
                             $"({(float)StillTicks / Ticks * 100f:0.0}% of ticks standing still)");
             text.AppendLine($"  clearance   min {MinClearance:0.000}, " +
-                            $"negative on {(float)NegativeTicks / Ticks * 100f:0.0}% of ticks");
+                            $"negative on {(float)NegativeTicks / Ticks * 100f:0.0}% of ticks, " +
+                            $"longest run {LongestNegativeRun} ticks ({LongestNegativeRun * step:0.00} s) " +
+                            "- A LONG RUN IS BEING STUCK, NOT BEING UNLUCKY");
             text.AppendLine($"  horizon     warm on {(float)WarmTicks / Ticks * 100f:0.0}% of ticks, " +
                             $"shallowest {MinHorizon} slots");
             text.AppendLine($"  dashes      {Dashes} " +

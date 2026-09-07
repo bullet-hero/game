@@ -198,7 +198,7 @@ namespace BH.Services.Game.Tests
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Extreme)]
         public IEnumerator Corpus_Level_IsClearedWithoutDamage(BotCorpusCase level, int seed,
-            BotKind bot)
+            BotCorpusBot bot)
         {
             if (level.IsEmpty)
             {
@@ -260,8 +260,12 @@ namespace BH.Services.Game.Tests
             Assert.IsNotNull(meta.Meta, $"'{level.Name}' has no readable metadata");
             gameData.SetMeta(meta);
 
-            gameData.SetPlayerInfo(new LevelPlayerInfo(false, bot, Lives, 1f, seed,
-                LaunchSource.Menu));
+            // THE LAUNCH COMES FROM THE AXIS, NOT FROM A CONSTANT, and that is the whole of the
+            // no-prediction case: ReflexBotDriver.ProfileFor reads the profile off the launch, so a
+            // case naming LaunchSource.MenuBackground plays the reflex bot exactly as the menu's own
+            // arena does - one ring slot, the live frame, no future.
+            gameData.SetPlayerInfo(new LevelPlayerInfo(false, bot.Kind, Lives, 1f, seed,
+                bot.Launch));
 
             // Nothing here changes what collides - it takes the parts of a frame that only exist to
             // be looked at and listened to out of the loop. The audio one is not just speed: an
@@ -321,6 +325,19 @@ namespace BH.Services.Game.Tests
 
                 var loaded = MemoryProbe.Take();
 
+                // THE PROFILE THE RUN ACTUALLY PLAYED UNDER, ASSERTED RATHER THAN ASSUMED. The
+                // reflex driver is built once and kept for the session, so before it re-resolved its
+                // profile every tick a corpus case inherited whichever screen asked for a bot first
+                // - and the menu's arena background asks on every boot. Every reflex number this
+                // suite produced was then the MenuArena profile: a 24x14 grid with RingSlots forced
+                // to 1, i.e. a bot with no lookahead, measured on a bar that assumes one. Nothing in
+                // the report said so, because one slot fills instantly and the horizon read WARM on
+                // 100% of ticks.
+                if (bot.Kind == BotKind.Reflex && botService.Reflex is { HasLookahead: true })
+                    Assert.AreEqual(ReflexBotDriver.ProfileFor(gameData.PlayerInfo),
+                        botService.Reflex.Profile,
+                        $"'{bot.Name}' must play the profile its launch resolves to");
+
                 var budget = Mathf.CeilToInt(playerService.SecondsDuration / Step)
                              + OverrunFrameBudget;
 
@@ -347,7 +364,7 @@ namespace BH.Services.Game.Tests
                     // of the per-tick record IS the reflex lookahead's own vocabulary (clearance, the
                     // horizon, rasterizer work) and stays empty for a warm run by construction: that
                     // bot has no per-tick decision to describe, it has a route.
-                    var avatarPosition = bot == BotKind.Warm
+                    var avatarPosition = bot.Kind == BotKind.Warm
                         ? botService.Warm?.LastAvatarPosition ?? default
                         : reflex?.LastAvatarPosition ?? default;
 
@@ -415,7 +432,7 @@ namespace BH.Services.Game.Tests
         // rasterizer bug that was not there. `SecondsToImpact` is the avatar's OWN cell, and zero on
         // it means the bot knew perfectly well and its escape was simply too slow.
 
-        private static string Report(in BotCorpusCase level, int seed, BotKind bot,
+        private static string Report(in BotCorpusCase level, int seed, BotCorpusBot bot,
             List<BotHit> hits, string firstTail, GameData gameData, PlayerService playerService,
             ReflexBotDriver reflex, WarmBotDriver warm, BotRunTrace trace)
         {
@@ -424,7 +441,7 @@ namespace BH.Services.Game.Tests
             var name = ObjectName(gameData, hit.ObjectId);
 
             var report = new StringBuilder();
-            report.AppendLine($"{bot} BOT WAS HIT {hits.Count} TIME(S) on corpus level " +
+            report.AppendLine($"{bot.Name} BOT WAS HIT {hits.Count} TIME(S) on corpus level " +
                               $"'{level.Name}'");
             report.AppendLine($"  hits      {hits.Count} over {trace.Ticks} ticks - THE NUMBER TO " +
                               "COMPARE BUILDS ON; the first-hit frame below is one sample of a " +
@@ -484,14 +501,15 @@ namespace BH.Services.Game.Tests
                     report.AppendLine($"  at impact route wanted {planned}, avatar was at " +
                                       $"{hit.AvatarPosition}");
             }
-            else if (bot == BotKind.Warm)
+            else if (bot.Kind == BotKind.Warm)
             {
                 report.AppendLine();
                 report.AppendLine("WARM ROUTE: none - the bake produced nothing, so the bot declined " +
                                   "every frame and this run measured the PLAYER's own (absent) input");
             }
 
-            report.AppendLine($"  repro     Menu -> '{level.Name}' -> Bot {bot}, seed {seed}, " +
+            report.AppendLine($"  repro     Menu -> '{level.Name}' -> Bot {bot.Name} " +
+                              $"({bot.Kind} from {bot.Launch}), seed {seed}, " +
                               $"speed 1.0; watch around frame {hit.Frame}");
 
             report.AppendLine();

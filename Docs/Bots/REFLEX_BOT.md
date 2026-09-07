@@ -96,10 +96,10 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `DecaySeconds` | 0.75 | how fast a future slot is forgiven |
 | `EdgeWeight` | 0.6 | how much the camera border counts as an obstacle. Not 1: the edge costs mobility, a bullet costs a life |
 | `ComfortRadii` | 9 | clearance that counts as "enough", in avatar radii — 3.6 world units, the field's saturation point |
-| `SamplingMarginRadii` | 12 | inflates the avatar by half a cell diagonal (3.94 units), so a cell centre's value is honest about the cell |
+| `SamplingMarginRadii` | 12 | inflates the avatar by half a cell diagonal (3.94 units), so a cell centre's value is honest about the cell. **The one large number in this table that has never been re-measured since the ring was fixed** - see §5 |
 | `ProbeDirections` | **0** | the exact narrowphase pass is OFF |
 | `AlarmRadius` | 1 | the "something is coming" check asks the avatar's cell and the eight around it |
-| `MinReachCells` / `MinHoldCells` | **0** / **0** | no floor under the candidate filter or the hysteresis radius |
+| `MinReachCells` / `MinHoldCells` | 1.5 / **1** | floors under the candidate filter and the hysteresis radius, in CELLS. **The hold floor is the one that was doing damage at 0**: `AtLeastCells` returns the radius untouched there, so `HoldRadius` was 1.5 WORLD UNITS against a cell of 2.78–5.56 — the bonus reached the cell holding the previous target and no neighbour, which is the single-cell bonus this job's own comments reject twice. The reach floor never binds at the shipped horizon (1.5 cell diagonals is 5.9–11.8 units against a walk radius of 15) and is kept as a guard rather than as a live number |
 | `ErodeCells` | 1 | a candidate is only comfortable if its neighbourhood is |
 | `SwitchMargin` | 0.1 | how much better a challenger must be before the target changes |
 | `HoldRadius` / `ArriveRadius` | 1.5 / 1.2 | hysteresis, and where it slows down instead of overshooting |
@@ -107,7 +107,7 @@ measured configuration, not an oversight, and the entries below say so where it 
 | `DashUrgency` | 0.75 | fraction of the time left it will spend walking before it dashes instead |
 | `DashLanding` | on | a dash must land somewhere the collapsed window calls safe |
 | `RecoverySeconds` | 1 | after a hit the dash is spent freely — a second collision inside `AvatarRules.DamageTimeout` costs no life, so crossing a hazard to get clear is free |
-| `SteeringResponse` / `DashSteeringResponse` | 0.04 / 0.01 | how long the heading takes to turn, walking and mid-dash |
+| `SteeringResponse` / `DashSteeringResponse` | 0.04 / **0.03** | how long the heading takes to turn, walking and mid-dash. The dash value **was 0.01**, which is not "near zero" but zero: `SmoothingAlpha` is `1 - exp(-dt / response)`, so at 60 fps that is an alpha of **0.81 per frame** - a pass-through, not a limit. It measured worse as well as looking worse (at 0.02 maze's longest unbroken lethal run was 651 ticks against 180 at 0.03) |
 | `WanderWeight` / `Period` / `Speed` | 0.05 / 2.5 / 0.35 | the drift that breaks ties between equally comfortable cells |
 | `CameraBiasWeight` / `SweetSpot` | 0.08 / 0.5 | where in the frame it would rather idle |
 | `SkipSettledCells` | on | the rasterizer skips a cell no shape can improve |
@@ -129,8 +129,25 @@ gives `D > 0.625`. A first attempt at 0.35 only halved the symptom.
 **Three profiles resolve this table, and only one of them is a run.** `ToRuntime` takes a
 `ReflexProfile` — `Game` (the table as written), `EditorPreview` (`EditorHorizonScale` applied) and
 `MenuArena` (the two rows above, plus **`RingSlots` forced to 1**). Which one a session takes is read
-off `LevelPlayerInfo.LaunchSource` by `ReflexBotDriver.ResolveProfile` and from nowhere else, so no
+off `LevelPlayerInfo.LaunchSource` by `ReflexBotDriver.ProfileFor` and from nowhere else, so no
 new state is plumbed through: a launch already says which screen it belongs to.
+
+**THE PROFILE IS RE-ASKED EVERY TICK, AND FOR A WHILE IT WAS NOT.** `BotService` keeps one driver
+per kind for the whole session, and `EnsureLookahead` resolved the profile once — on the tick it
+built its ring — so whichever screen asked for a reflex bot FIRST decided how every later one
+played. `UserSettings.Interface.MenuBackground` defaults to `Bot`, so the ordinary session is menu
+then level, and **every run inherited `MenuArena`**: a 24×14 grid, `RingSlots` 1, a menu deadband of
+a whole world unit, and no lookahead at all on the one screen whose whole design is that it has one.
+
+Nothing said so, and that is what made it expensive. A one-slot ring fills on the tick it is asked
+for, so `IsHorizonFull` read true on 100% of ticks and every diagnostic looked healthy; the bot
+simply played badly. Measured, seed 1234, five corpus levels: **maze 87, party 17, quaternions 3,
+volcano 17, weathergirl 10** — with the trace reporting `horizon 1 slots, warm True` and
+`grid 24x14` on all five. `Invalidate` could not be the hook (it fires on a level starting, whether
+or not the screen changed, and deliberately keeps the buffers), so the question is asked where the
+answer is used and the ring is rebuilt only on the ticks the answer moved. `Services.Root.Tests`'
+`ReflexProfileResolutionTests` pins the mapping; `BotCorpusTests` asserts the live profile of every
+reflex case.
 
 `RingSlots = 1` is not a tuning choice and deliberately has no field. The menu's hazards are inframe
 objects, which hold exactly one keyframe per field, so they stand in the same place in every built
@@ -177,6 +194,14 @@ shape most of the rules below share.
   loses only the ability to stop. Hence the separate, near-zero dash steering response: zero makes
   it convulse on a field that disagrees with itself between two frames, the walking value spends
   about nine world units mid-turn at dash speed.
+- **A deadband is an animation decision, and it may only be paid for out of safety the bot has.**
+  Holding still inside the deadband is what keeps a sub-cell hop from playing a whole walk cycle, and
+  it costs the dodge exactly the fraction of a second it needed the moment something is due. So the
+  deadband applies only while `settledGround` — nothing arriving at the avatar's cell or the ring
+  around it inside the horizon. In a run this changes nothing measurable (the deadband is 0.05 world
+  units); in the arena, which ships 1.0 against a reach of one cell and no future to read, it is the
+  difference between dodging and posing. A corpus run under that profile stood perfectly still on
+  24–88% of its ticks.
 - **The heading is smoothed; the throttle is not.** The response time smooths a UNIT heading, and
   the fraction of full speed comes from the decision every tick. Smoothing them together made the
   smoothing double as a brake.
@@ -274,34 +299,175 @@ shape most of the rules below share.
 
 ## 7. Where it stands
 
-> **These numbers pre-date the ring fix in §5 and are a BASELINE to beat, not a current result.**
-> They were produced by a bot whose window past slot 0 was a rotating permutation of its own grids.
-> The whole table has to be re-run before anything is concluded from a comparison against it, and
-> the verdict split below has to be re-read too: `NOWHERE TO GO` and `IT KNEW` are both read off the
-> collapsed field, which is the thing that was wrong.
+`BotCorpusTests`, shipped settings, Burst off, **seed 1234** on the five-level corpus. Everything
+here is post-ring-fix and post-profile-fix, so it is a current result rather than a baseline to beat.
 
-`BotCorpusTests`, shipped settings, Burst off:
-
-| level | seed 1234 | seed 8675309 |
+| level | Reflex | ReflexNoPredict |
 |---|---:|---:|
-| smoke | **PASS** | — |
-| volcano | 2 | 1 |
-| weathergirl | 3 | 3 |
+| maze | 12 | 75 |
+| party | 2 | 13 |
+| quaternions | **PASS** | 3 |
+| volcano | 1 | 31 |
+| weathergirl | 1 | 11 |
+| **total** | **16** | **133** |
 
-The two levels fail on different verdicts, and the distinction is what the traces are read for:
+That total is the best measured, and it is what the shipped configuration produces. A later round
+that gated the hysteresis bonus measured 22 and was reverted; see the refuted list.
 
-- **`NOWHERE TO GO`** (weathergirl) — the best REACHABLE cell was itself lethal. A complaint about
+The `ReflexNoPredict` column is older than the rest of the table and is kept for the ORDER of
+magnitude it shows, not for its digits.
+
+**Excluding maze the reflex bot takes four hits over four levels**, and one of them is clean. That is the number to watch: maze is a named wall (below) and drowns the rest.
+
+**THE PROFILE BUG IS THE HEADLINE, AND IT DWARFS EVERY TUNABLE IN THIS FILE.** The same corpus, on
+the same build, with the driver resolving `MenuArena` for a RUN because the menu had asked first:
+**134 hits**. Fixing which profile a run resolves took it to **18** on the first measurement. Every
+number below that is tuning; that one was a defect. See §3.
+
+**maze is the level nobody claims.** It is a lattice of thin corridors built for abstract reasoning
+about where a route has to be a second from now, which is the one thing a reactive bot has no
+representation for. It is in the corpus as a NAMED WALL rather than as a target, and roughly half
+of the total above is it. Excluding it the reflex bot takes twelve hits over four levels.
+
+**The verdict split is what the traces are read for:**
+
+- **`IT KNEW`** — the bot's own cell was already lethal and the escape was too slow. Four levels of
+  five report this now. A steering or dash-urgency question, not a perception one.
+- **`NOWHERE TO GO`** (weathergirl) — even the best REACHABLE cell was lethal. A complaint about
   knowing too late.
-- **`IT KNEW`** (volcano) — the bot's own cell was already lethal and the escape was too slow. A
-  longer window does not help this and can hurt it.
 
 **A longer effective horizon buys one and sells the other**, measured: at `DecaySeconds` 1.5
 weathergirl improved at both seeds and volcano collapsed at one, its escape dashes going 19 → 38 and
 its time in danger 6.1% → 8.2%. The additive slack conflates "far in time" with "less dangerous" by
 construction, and that is the deeper thing to fix if this keeps recurring.
 
-**The next honest step is more seeds, not another parameter** — see the noise floor in
-[README.md](README.md) §5.
+**THE SINGLE-SEED NOISE IS ±7 ON THE TOTAL, and that bounds what this table can settle.** Two of the
+configurations measured in one session differed on two levels by nothing at all and on a third by
+five, under changes that touch neither. Treat a move under three hits on one level as unmeasured,
+and read [README.md](README.md) §5 before concluding anything from a count that moved. **The next
+honest step is more seeds, not another parameter.**
+
+### What was tried in the same session and refuted
+
+Each of these was reasoned, implemented, measured on the corpus, and reverted. They are here so the
+reasoning is not re-run.
+
+- **Widening the clearance encoding past one influence radius.** Inside a collider thicker than 2R
+  every cell encodes to the same floor, ties on clearance AND on FirstHit, and `IsBetter` falls
+  through to the distance tie-break - which picks the cell the bot is already standing in. Giving
+  the field four radii of depth (with the horizon floored back so it was bit-identical) made it
+  WORSE: maze's longest unbroken lethal run went 180 → 778 ticks and its lethal ticks doubled. The
+  leak is that `IsBetter` compares a SCORE, and the score comes from `Eroded()`, a minimum over the
+  neighbourhood - so a safe cell beside a thick collider scored far below zero and the "either is
+  lethal" rung began firing between two safe cells. Recorded in `ReflexMath.EncodeClearance`.
+- **Requiring a dash to BUY clearance when its own ground is lethal.** Flat (always) cost maze
+  15 → 22 hits; conditional on `bestAnywhere > 0` cost maze 15 → 20 AND took the collider time the
+  wrong way, 180 → 329 ticks. In a tight section the way out is THROUGH and the i-frames are what
+  make it survivable. Recorded in `PickReflexTargetJob`.
+- **Gating the hysteresis bonus on the cell being worth holding.** `hold` is the one comfort in
+  this job that is NOT gated on anything, while the wander and the camera bias both are - and the
+  arithmetic says it should be: `Forgive` puts a lethal cell at exactly zero, `IsBetter`'s first
+  rung reads `scoreA <= 0` to decide whether to order by WHEN a cell dies, and `hold` (0.1 on the
+  incumbent's cell, ~0.03 on its orthogonal neighbours) lifts both sides above zero, so between two
+  doomed cells the rung is skipped and the incumbent beats a neighbour that lasts longer. That is
+  the same defect a survival-time term was retired for, shipped since the beginning. Gating it
+  measured 16 -> 22, maze 12 -> 15, with the collider time unchanged: the target flicker the
+  hysteresis suppresses costs more than the rung buys. Recorded in `PickReflexTargetJob`.
+- **A survival-time field.** `S[c] = min(Own[c], step + max over neighbours S[n])`, relaxed over the
+  grid - how long the bot lasts if it LEAVES from a cell, as against `FirstHit`, which says when the
+  cell dies if it STANDS there. The gap between those two is what "the escape was too slow" means,
+  so this was the best-motivated idea of the session. Measured in three forms and refuted in all
+  three: as a rung in `IsBetter` it never fired (that function compares the SCORE, which carries the
+  continuous wander and camera terms, so two cells never tie); as a score term gated on the comfort
+  ceiling it moved 24 → 25 with four levels bit-identical; ungated it stayed at 25. Worse, it BROKE
+  the lethality rung - `Forgive` puts a lethal cell at exactly 0 and any positive term lifts it
+  above, so `IsBetter` stopped comparing `FirstHit` for every cell whose hit was not immediate.
+  The reason it had nothing to say: in open space survival saturates at the horizon for nearly every
+  cell, so the plateau it was meant to break is a plateau in it too. Recorded in `ReflexMath.IsBetter`.
+- **Gating the arrival taper on settled ground.** Every other comfort in `PickReflexTargetJob` is
+  gated on nothing arriving - the deadband, the reach dash, the stroll - and the taper was not,
+  though it is the same kind of thing. And it is paid for at the worst moment: when everything in
+  reach is lethal, `IsBetter` runs out of separating power and falls through to the distance
+  tie-break, which elects the cell the bot is ALREADY IN, so `travel` becomes the distance to its own
+  cell centre and the taper's 1.2 radius covers much of it - the bot crawling into the middle of a
+  cell that is about to kill it. Collapsing the radius while `!settledGround` did exactly what it
+  promised to the numbers that describe MOVEMENT - distance travelled rose - and it made the bot
+  worse: 25 -> 28, and maze's longest unbroken lethal run went 221 -> 324 ticks, which was the
+  stated falsification. It overshoots and comes back. The luxury was buying something after all.
+- **Making `RouteStep` actually do something.** It was a NO-OP and had always been one: it walks
+  back down the route until `RouteDistance <= lookahead`, and it was handed `WalkRadius` - the same
+  number the candidate filter had just used to admit the cell, so the very first test passed and it
+  returned the destination unchanged. Two mechanisms were dead behind it: steering along the route
+  rather than at the destination (which its own header requires), and `RefineTarget`'s sub-cell
+  point, which never reached the emitted vector at all. Handing it one cell diagonal instead - a
+  real step - turned both on, and the bot played WORSE: 24 → 30 with two other fixes in the same
+  run, and 30 → 25 when this one alone was reverted, volcano 5 → 3. **The finding stands and the fix
+  does not**: the mechanism has never run in this bot's life, and switching it on is switching on
+  untested behaviour rather than repairing tested behaviour.
+
+### What stands
+
+- **The profile is re-resolved every tick** (§3). The one defect, and the one large number.
+- **The route asks WHEN a cell closes, not WHETHER it ever does**, and that was a defect rather than
+  a tuning choice. `ReflexMath.Forgive` caps a lethal cell at exactly zero - deliberately, since the
+  magnitude of a future hit means nothing and only its date does - and `RouteClearanceGridJob` used
+  to block on `Collapsed[index] <= 0f`. The ceiling of the forgiveness and the threshold of the
+  route were THE SAME NUMBER: at `DecaySeconds` 0.75 over a 1.5 s horizon the slack a far slot is
+  forgiven is 6.84 of 8, so a cell whose only problem is a hit 1.45 seconds away collapses to
+  exactly 0.0, and `0.0 <= 0.0` is true. **A cell that closed in a second and a half walled a route
+  off exactly as hard as one the avatar was standing inside.** The horizon was erased from every
+  path decision by arithmetic.
+  It is asked as a date now - `FirstHit * SecondsPerSlot <= arrival + one slot`, where the arrival
+  comes from the `Distance` the wave already carries. Only the "closes" direction is modelled, which
+  is what keeps the heap correct; the opposite ("lethal now, open by the time I arrive") needs
+  waiting as a move and is deliberately refused. Measured: 27 -> 24 overall, **12 -> 7 excluding
+  maze**, quaternions clean, and party's verdict moved from `IT KNEW` to `THOUGHT IT WAS SAFE` -
+  which is the point. The bot stopped failing to escape and started failing to be right, and those
+  two want different fixes.
+  It also explains three things the docs had recorded as mysteries: why a finer grid sees much more
+  and prevents nothing (the route threw the extra sight away), why `DecaySeconds` answers
+  non-monotonically (the slack only ever moved the positive branch), and why weathergirl reported
+  `NOWHERE TO GO` on ticks whose own `safeCells` was not zero.
+- **`SmoothHeading` turns by an ANGLE, and lerping the vector had a fixed point at the one angle
+  that matters.** The blend `current + (goal - current) * a` is, at 180 degrees, exactly
+  `(1 - 2a) * current` — collinear with the old heading, so normalising it hands the old heading
+  back and the achieved turn is ZERO. Worse, the turn rate peaked around 100–120 degrees and
+  collapsed towards 180, so the bot turned slowest when the threat came from the direction it was
+  already walking. Over a 170-degree reversal the vector lerp nets 0.045 world units of progress
+  across nine frames against 0.72 for the angle turn. The response time is unchanged for small
+  corrections — the two agree to first order — so 0.04 s still means 0.04 s.
+  `ReflexMathTests.SmoothHeading_Reversal_IsNotAFixedPoint` is what fails if it comes back.
+- **The time dash does not spend what the escape dash is about to need.** Three reasons share one
+  0.35 s cooldown and only two had any discipline about when to spend it; unfolded on the shipped
+  numbers, `dashForTime`'s test reduces to `distance > firstHit * 0.375` above a floor of one cell,
+  which holds for essentially every hit inside half a second. Measured, escape against time:
+  quaternions 1 against 24, volcano 23 against 48, weathergirl 29 against 55.
+  **The guard is a WINDOW and both edges are physical**: a hit sooner than
+  `DashInvulnerabilityTime` is COVERED by dashing now (that is an escape under another name, and
+  blocking it gutted the mechanism in a first attempt that two tests caught), and a hit later than
+  `DashCooldown` is one the cooldown returns for. Only the dead zone between them is refused.
+  Recovering is exempt, for the reason `RecoverySeconds` exists.
+- **The dash landing check runs AFTER every override of the heading**, so it judges the vector that
+  actually leaves the job rather than one the escape hatch then discards.
+- **A reach dash may not pick a DESTINATION on a cold ring either.** `dashForReach` had no
+  `IsHorizonFull` term while the press below it did, so on a refilling ring the bot chose a cell
+  beyond its walking reach - chosen precisely because a dash could cover it - and then declined to
+  dash and walked there at full speed across whatever the dash was for. The gate was true of the
+  button and false of the plan. It is the first thirty ticks after every level start, every
+  `Invalidate` and every scrub, and permanent below about 20 fps.
+  `ReflexSteeringTests.Pick_ColdRing_NeitherDashesNorAimsWhereOnlyADashReaches` used to assert the
+  defect and now asserts the fix.
+- **`MinHoldCells` ships at 1, not 0**, which is what the field's own default always said. At 0
+  `AtLeastCells` returns the radius untouched, so `HoldRadius` was 1.5 WORLD UNITS against a cell of
+  2.78-5.56 - the hysteresis bonus reached exactly the cell holding the previous target and no
+  neighbour, which is the single-cell bonus two comments in that code explicitly reject.
+- **The deadband is a luxury of a quiet moment** (§4), which is a fact about the arena rather than
+  about a run.
+- **The mid-dash circling is a continuous ramp** rather than a switch with a per-frame sign flip
+  (§4).
+- `DashSteeringResponse` **0.03**, not 0.01: the old value was an alpha of 0.81 per frame, i.e. no
+  filter at all, and it measured worse as well as looking worse - at 0.02 maze's longest lethal run
+  was 651 ticks against 180 at 0.03.
 
 ---
 

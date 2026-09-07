@@ -15,7 +15,12 @@ MonoBehaviour:
   _horizonSeconds: 1.5
   _ringSlots: 30
   _editorHorizonScale: 0.5
+  _menuHorizonSeconds: 0.35
+  _menuTargetDeadband: 1
+  _menuDashSteeringResponse: 0.12
+  _menuWanderWeight: 0
   _resolution: {x: 32, y: 18}
+  _menuResolution: {x: 24, y: 14}
   _influenceRadius: 8
   _useTriangleDistance: 0
   _decaySeconds: 0.75
@@ -36,14 +41,14 @@ MonoBehaviour:
   _probeSeconds: 0.12
   _probeHoldTicks: 8
   _alarmRadius: 1
-  _minReachCells: 0
+  _minReachCells: 1.5
   _erodeCells: 1
   _recoverySeconds: 1
   _holdRadius: 1.5
-  _minHoldCells: 0
+  _minHoldCells: 1
   _arriveRadius: 1.2
   _steeringResponse: 0.04
-  _dashSteeringResponse: 0.01
+  _dashSteeringResponse: 0.03
   _maxBuildsPerTick: 1
   _maxAdvanceSlotsPerTick: 4
   _dashLanding: 1

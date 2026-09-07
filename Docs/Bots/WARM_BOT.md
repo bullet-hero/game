@@ -372,11 +372,11 @@ hint window behind a `?` is not enough: the wait lands whether or not anyone ope
 |---|---:|---|
 | `Resolution` | 64 × 36 | the grid. Bounds the rasterizer quadratically and the memory linearly |
 | `PreferredStride` | 2 | a FLOOR, not the value. Calibration and the memory cap both raise it |
-| `SweepSubSamples` | 3 | frames rasterized into one slot's grid. Above 1 the grid is a swept minimum rather than a snapshot |
+| `SweepSubSamples` | 8 | frames rasterized into one slot's grid. Above 1 the grid is a swept minimum rather than a snapshot. **The single most valuable number in this table** - see §10 |
 | `InfluenceRadius` | 4 | past this a collider is not a consideration, and the field's saturation point |
 | `UseTriangleDistance` | off | the OBB distance is a proven lower bound, so it errs towards caution |
 | `EdgeWeight` | 0.6 | how much the camera border counts. Not 1: the edge costs mobility, a bullet costs a life |
-| `SamplingMarginRadii` | 2 | inflates the avatar when a cell centre is read. **Was 12**, where the cap always bound at half a cell diagonal — 2.17 against a real radius of 0.2, which alone accounted for 7 of the plan's 12 predicted hits on volcano |
+| `SamplingMarginRadii` | 1 | inflates the avatar when a cell centre is read. **Was 12**, where the cap always bound at half a cell diagonal — 2.17 against a real radius of 0.2, which alone accounted for 7 of the plan's 12 predicted hits on volcano. 2 → 1 took the corpus 16 → 14 and the plan's own prediction down on three levels of four |
 | `ComfortRadii` | 9 | clearance that counts as enough, in avatar radii — the field's saturation point |
 | `HitPenalty` | 100000 | what one hit costs. Must dominate a whole level of discomfort — see below |
 | `OpennessWeight` | 0.02 | per world unit of clearance beyond comfort |
@@ -466,16 +466,144 @@ one comfort unit, which `WarmMathTests` asserts as an inequality rather than tru
 
 ## 10. Where it stands
 
-Measured, on the whole corpus at seed 1234. **Two of three levels are clean; volcano is not.**
+Measured, on the whole FIVE-LEVEL corpus at seed 1234, Burst off. **One level is clean.**
 
-| case | result | plan | verified | dashes | repair | bake |
-|---|---|---|---|---|---|---|
-| `smoke@1234/Warm` | **pass, 0 hits** | 0 | 0 | 0 | none | 0.5 s |
-| `weathergirl@1234/Warm` | **pass, 0 hits** | 0 | 0 | 0 | none | 33 s |
-| `volcano@1234/Warm` | fail, **3 hits** | 5 | 4 | 3 | 3 windows, 3 hypotheses | 50 s |
+| case | result | plan | route | verified | dashes | repair | bake |
+|---|---|---|---|---|---|---|---|
+| `weathergirl@1234/Warm` | **pass, 0 hits** | 0 | 0+0 | 0 | 0 | none | 60 s |
+| `party@1234/Warm` | fail, **2 hits** | 1 | 1+6 | 2 | 0 | 3 windows, 5 hypotheses | 50 s |
+| `volcano@1234/Warm` | fail, **2 hits** | 5 | 2+0 | 2 | 5 | 3 windows, 3 hypotheses | 75 s |
+| `quaternions@1234/Warm` | fail, **3 hits** | 6 | 6+0 | 5 | 3 | 3 windows, 7 hypotheses | 23 s |
+| `maze@1234/Warm` | fail, **7 hits** | 2 | 2+1 | 10 | 4 | 3 windows, 6 hypotheses | 126 s |
 
-The bar is not the reflex bot's 2/1/3/3; it is zero, and it is met on two levels out of three. Read
+`route` is `RouteStandHits + RouteCrossHits` - see the section below for what each counts and for
+the hypothesis they killed.
+
+The bar is not the reflex bot's 16; it is zero, and it is met on one level of five. The corpus total
+came down from **20 to 14** in one session, and both halves of that are named below. Read
 [README.md](README.md) §5 on the noise floor before concluding anything from a count that moved.
+
+**Where the remaining fourteen sit is now a sharper question than it was.** Four of the five report
+`THOUGHT IT WAS SAFE` - the plan called the place roomy and the narrowphase disagreed - and maze's
+`plan 2 / route 2+1 / verified 10` says the disagreement is not about where the route STOPS and not
+about how it CROSSES, because both of those are now counted and both are small. Whatever the ten
+have in common, the cost field does not express it, and the next search should start from the hits
+themselves rather than from another way of charging the plan.
+
+**`SweepSubSamples` 3 → 8 IS THE CHANGE THAT MATTERED, and it is worth reading as a mechanism rather
+than as a number.** A slot is eight frames at the resolved stride and was sampled three times, so
+everything crossing a cell between two samples was invisible to the plan - and invisible in the one
+direction that lies, because the plan then called the line clean. What the corpus showed is exactly
+that signature reversing: the plan's OWN predicted hits went UP (maze 0 → 3, party 2 → 3, volcano
+5 → 6) while the verifier's went sharply DOWN (maze 22 → 11, volcano 4 → 2, quaternions 5 → 4). A
+plan that predicts more and is wrong less is a plan that started seeing the level. Corpus 20 → 16.
+The cost is linear and lands entirely in the sweep - maze 48 s → 109 s - and the verify phase gave
+most of it back, because there was less left to repair.
+
+**`SamplingMarginRadii` 2 → 1** took it 16 → 14, in the same direction and for the same reason: the
+plan inflates the avatar so a cell centre may stand for its cell, and at 2 radii that is three times
+the real body. The plan's prediction fell on three levels of four.
+
+### The route's own hit counts, and what they killed
+
+`PlanHits` is read off the DP's cost-to-end at the START CELL, before the forward walk and before
+the refinement - so it says whether a clean line EXISTS in the coarse field, not whether the route
+actually built is clean. That made the headline pair ambiguous: maze's `plan 2 / verified 10` was
+equally consistent with "the field is blind about where the route stops" and with "the field is
+blind about how it gets there", and the docs' own reading of the pair assumed the first.
+
+`WarmBakeReport` now carries two counts of the FINISHED waypoints, computed off the grids still in
+memory and changing nothing: **`RouteStandHits`**, waypoints whose own cell the plan calls lethal,
+and **`RouteCrossHits`**, legs whose two ends are both clear while a cell the leg's corner passes
+through is not. The second is the case the cost field cannot express at all - `PropagateWarmLayerJob
+.BestNext` charges the cell a route leaves and the cell it lands on, and nothing in between, while
+the reach kernel is one cell diagonal so most of every leg is uncharged. Dash legs are skipped,
+since i-frames make a crossing free.
+
+**It was built to decide, in ONE run and at no risk, whether to build a crossing cost - and it
+decided against.** maze came back `route 2+1` against a verifier finding 10: one corner cut in the
+whole route, where the hypothesis needed six to nine. party came back `2` actual against `route
+1+6` - six corner cuts and almost no damage from them, which is the correlation the hypothesis
+rested on, inverted. So maze's plan is not optimistic because of where the route stands (2) or how
+it crosses (1); the blindness is somewhere neither number reaches, and the next search should start
+by asking what the verifier's ten hits have in common rather than by charging the plan more.
+
+| level | plan | route stand+cross | verified | actual |
+|---|---|---|---|---|
+| maze | 2 | 2+1 | 10 | 7 |
+| party | 1 | 1+6 | 2 | 2 |
+| quaternions | 6 | 6+0 | 5 | 3 |
+| volcano | 5 | 2+0 | 2 | 2 |
+| weathergirl | 0 | 0+0 | 0 | **PASS** |
+
+### Measured neutral, kept anyway
+
+- **The replay is clamped to the camera every frame, because the game clamps it.**
+  `GameAvatarService` calls `ClampToCameraView` on every simulated frame and `AvatarMovement`
+  deliberately does not contain the clamp, so a replay built on it has to add the clamp back or it
+  is simulating an avatar the game cannot produce. The scale is not cosmetic - a knockback runs at
+  `KnockoutSpeed` (50) for `DamageTime` (0.2 s), ten world units, which the game spends against the
+  frame border and the replay used to fly whole. It moved nothing on the corpus, for the same
+  reason the frame-order fix moved nothing: the damage timeout debounces a whole second, and the
+  window in which the two disagree lies almost entirely inside it.
+- **The repair taboo is several marks, each carrying its slot.** It used to be ONE mark per window,
+  taken on attempt 0 behind `if (!_hasTaboo)`, with no time coordinate - so it penalised that world
+  point in every slot of a window up to half a minute of level, and attempts 1 and 2 carried a
+  bit-identical taboo, differing from attempt 0 only in how far back the anchor reached. That is the
+  mechanism behind "tripling `MaxRepairPasses` moved nothing": the search was not short of attempts,
+  it was short of new questions. Now up to eight marks accumulate across a window's hypotheses and
+  each applies within two slots of where it happened. Also measured neutral at seed 1234.
+
+- **`VerifyFrame` collides BEFORE it steps, which is the order the game keeps.** The game's tick is
+  `Simulate(N)` building the geometry of frame N and immediately colliding the circle ALREADY
+  STORED - written at the end of the previous tick from the position the avatar stepped to on frame
+  N-1 - and only then driving the avatar to its frame-N position. So the game always tests a
+  position against geometry ONE FRAME NEWER. The verifier built frame N, stepped to position N and
+  collided the two together: in sync, which reads like the more correct thing and is not the thing
+  being verified. At 60 fps that is 0.167 world units of walking and 0.833 of dashing or knockback
+  against an avatar radius of 0.2.
+  It moved NOTHING: every `plan / verified / actual` triple came back identical to the digit
+  (maze 2/10/7, party 1/3/2, quaternions 6/2/3, volcano 5/2/2). The reason is the damage timeout -
+  hits are debounced over a whole second and most verified hits are frames of sitting inside a
+  hazard rather than grazes, so a one-frame shift changes WHICH frame registers and not how many do.
+  Kept because the verifier's whole purpose is to reproduce the game's tick, and recorded as neutral
+  rather than as a win.
+
+- **`WarmBotDriver.ConsumeDash` asks `CanDash` before spending the index.** It used to write
+  `_dashedIndex = index` and return true without asking, and `AvatarController.Dash` SWALLOWS a
+  press that fails the gate while saying nothing about it - so a dash refused on the first frame of
+  its slot was thrown away for good, every later frame of that slot being refused as a repeat. The
+  bake's own verifier does not behave that way: it presses on the first frame where
+  `!InDash && CanDash`, i.e. it WAITS for the window. The driver asked once, at the moment a
+  cooldown started by the previous dash is most likely to still be running.
+  It moved nothing on the corpus at seed 1234 - the same 14 hits, the same per-level split, the same
+  dash counts in every bake - so the cooldown never actually landed on a slot boundary here. It is
+  kept because it removes a real disagreement between the driver and the thing that verifies it, and
+  recorded as neutral rather than as a win.
+
+### What was tried in the same session and refuted
+
+- **More repair.** `MaxRepairPasses` 3 → 8, `RepairSlotsBeforeMax` 360 → 720, `RepairWindowMs`
+  2000 → 8000. Hypotheses went 11 → 28 on maze, 8 → 26 on party, 2 → 8 on volcano - and **the
+  verified count did not move by one on any level**, nor did the actual. The re-planner reads the
+  same grid the plan did, so more attempts at a blind stretch find the same answer more times. This
+  is what pointed at `SweepSubSamples`: the constraint was never the search, it was what the search
+  could see. `MaxRepairWindows` (64) has never bound either - maze opens three windows for ten
+  verified hits, because one window is thirty slots wide and a cluster of hits falls inside it.
+- **Shaving the sampling margin a second time.** 2 -> 1 was a real gain (16 -> 14); 1 -> 0.5 is not
+  merely a smaller one, it is PATHOLOGICAL. weathergirl - the one level that bakes clean and plays
+  clean - stopped terminating: 24 minutes and counting on a case that takes 3.9, against a 30-minute
+  per-case timeout. The shape is the one this design warns about in its own repair header: a plan
+  optimistic enough that the verifier keeps rejecting it, feeding a repair loop that keeps proposing
+  it. One radius of inflation is doing real work, and it is the floor.
+- **A finer plan grid.** `Resolution` 64×36 → 96×54, which is the change §9 names as the obvious one
+  and which the memory cap does NOT block (131 MB of a 192 MB budget on the longest level). It cost
+  party 2 → 5 and volcano 3 → 8, and it failed in BOTH directions at once: volcano's plan went from
+  predicting 5 hits to predicting **27**, i.e. at stride 5 it could no longer find a clean line at
+  all - and on party and volcano the verified count fell BELOW the actual, which is the follower
+  signature. A route with waypoints every five frames instead of eight is one the live avatar's own
+  chase cannot fly. Same verdict 128×72 already earned, now with the mechanism attached: **question
+  3 in §10 is answered, and the answer is no.**
 
 **Weathergirl is the interesting pass, not smoke.** It is the longer level of the two (15537 frames
 against volcano's 14193) and the plan found a clean line through all of it **first try** — no repair

@@ -232,13 +232,13 @@ namespace BH.Services.Root.Services.Bots
             if (!_route.TryGetPosition(frame, out var position)) return true;
 
             LastRouteTarget = position;
-            input = AvatarInput.FromTarget(position, ConsumeDash(frame));
+            input = AvatarInput.FromTarget(position, ConsumeDash(controller, frame));
             return true;
         }
 
         /// <summary> Whether the dash is pressed on this frame - true once per slot the route dashes
         /// across, however many times this frame is asked about. </summary>
-        private bool ConsumeDash(int frame)
+        private bool ConsumeDash(AvatarController controller, int frame)
         {
             // A REWIND IS NOT A FRAME ALREADY ANSWERED, and nothing above this line can tell the two
             // apart. CheckpointService rewinds a run that is still going through PlayerService
@@ -256,6 +256,25 @@ namespace BH.Services.Root.Services.Bots
 
             var index = _route.IndexOfFrame(frame);
             if (index == _dashedIndex) return false;
+
+            // A PRESS IS ONLY SPENT WHEN THE AVATAR CAN ACTUALLY TAKE IT. AvatarController.Dash
+            // SWALLOWS a press that fails CanDash and says nothing about it, so marking the index
+            // answered before asking threw the dash away for good: the slot is then "already
+            // dashed", every later frame of it is refused as a repeat, and the route walks into the
+            // thing the dash existed to cross.
+            //
+            // It is not a rare race. The bake's own verifier presses on the first frame of the slot
+            // where `!InDash && CanDash`, i.e. it WAITS for the window; the driver asked once, on
+            // the first frame of the slot, which is exactly where a cooldown started by the previous
+            // dash is most likely to still be running. AvatarMovement.CanDash is two questions, not
+            // one - 0.35 s from the last launch AND a frame observed while touchable - so the driver
+            // could also lose the press to a window that had not opened yet even with the cooldown
+            // spent.
+            //
+            // Measured signature on the corpus: quaternions baked 3 dashes, verified 2 hits and took
+            // 3 - the route was flown without a dash the plan had counted on. Asking first makes the
+            // driver retry on the next frame of the same slot, which is what the verifier does.
+            if (!controller.CanDash) return false;
 
             _dashedIndex = index;
             return true;

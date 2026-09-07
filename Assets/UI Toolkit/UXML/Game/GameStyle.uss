@@ -205,9 +205,9 @@
    HUD
    ============================================================ */
 
-/* THE GEOMETRY MOVED UP HERE FROM `.hud-progress`, and that is what makes the health pips part of
+/* THE GEOMETRY MOVED UP HERE FROM `.hud-progress`, and that is what makes the health rail part of
    the bar rather than a second widget parked above it: one element carries the position, the width
-   and the portrait override, and everything inside it inherits that alignment for free. A pip row
+   and the portrait override, and everything inside it inherits that alignment for free. A rail
    given its own `left`/`right` would be a second copy of these numbers, free to drift from them.
 
    The bar was `left: 25%; right: 25%` - half the screen. That is a readable length across a
@@ -240,46 +240,48 @@
     height: 16px;
 }
 
-/* One pip per life the run was launched with, built by GameView. The row is left-aligned rather
-   than centred so the first pip sits over the point the progress fill grows from - the two read as
-   one scale that way, which is the whole reason they share a container. */
+/* ONE RAIL RATHER THAN A CELL PER LIFE, and it is the RANGE that decides that rather than taste: a
+   run is launched with whatever life count the player types - 999 in a test - and a cell per life
+   either runs off the screen or shrinks below a pixel long before that. The fill is a fraction, so
+   it reads the same at 3 lives and at 999 and costs one element either way.
+
+   It grows from the same edge the progress fill below it does, which is what makes the two read as
+   one scale - the whole reason they share a container. `--radius-small` is the rung the checkpoint
+   notches sit on, so everything on this block agrees; at 8px tall it is also half the height, so
+   the ends are round. */
 .hud-health {
-    flex-direction: row;
+    height: 8px;
     flex-grow: 0;
     flex-shrink: 0;
-    align-items: flex-end;
     margin-bottom: 4px;
+    border-radius: var(--radius-small);
+    background-color: var(--color-background-plate);
+    overflow: hidden;
 }
 
-/* The transition is the damage feedback and there is no code behind it: a pip losing its class
-   fades and shrinks over ~0.2s, which is long enough to be seen and short enough not to lag the
-   hit. `--radius-small` is the rung the checkpoint notches sit on, so the two agree. */
-.health-pip {
-    width: 10px;
-    height: 10px;
-    margin-right: 4px;
-    flex-grow: 0;
-    flex-shrink: 0;
-    border-radius: var(--radius-small);
-    background-color: var(--color-foreground3);
-    transition-property: background-color, opacity, scale;
+/* TRANSLUCENT AND DIM ON PURPOSE: this lies over a level being played and must never compete with
+   the content it is drawn on top of - which is also why the whole block above it is a plate rather
+   than an opaque strip. `--color-error` is the project's one red and it is already a soft one, so
+   what is left is the opacity.
+
+   The transition is the damage feedback and there is no code behind it: a hit slides the edge over
+   ~0.2s, long enough to be seen and short enough not to lag the hit. Only the WIDTH is GameView's. */
+.health-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: var(--color-error);
+    opacity: 0.45;
+    transition-property: width;
     transition-duration: 0.2s;
 }
 
-/* Spent. Dimmed AND shrunk rather than removed: a row that got shorter would move the pips still
-   left, so a glance could not tell three of five from three of three. */
-.health-pip--lost {
-    background-color: var(--color-foreground1);
-    opacity: 0.35;
-    scale: 0.7 0.7;
-}
-
-/* Bigger in portrait for the same reason the bar is: the physical distance the same fraction of
-   screen buys is much shorter there. 16 lives still fit - 16 x 19px against a bar 84% wide. */
-.portrait .health-pip {
-    width: 14px;
-    height: 14px;
-    margin-right: 5px;
+/* Bigger in portrait for the same reason the progress bar is: the physical distance the same
+   fraction of screen buys is much shorter there. */
+.portrait .hud-health {
+    height: 12px;
 }
 
 /* Bigger in portrait for the same reason the progress bar is wider - it is a touch target on a

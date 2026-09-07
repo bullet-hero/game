@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using BH.Core.Utils;
 using BH.GamePlayer.Bots.Reflex;
+using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Settings;
 using NUnit.Framework;
@@ -81,19 +82,38 @@ namespace BH.Services.Game.Tests
         /// <summary> The seeds every level is played at. Any values; they only have to be fixed. </summary>
         public static readonly int[] Seeds = { 1234, 8675309, 20260826 };
 
-        // THE BOT IS THE THIRD AXIS, AND BOTH OF THEM RUN. The harness was never reflex-specific -
-        // a case is a level, a seed and a bot, and the pass criterion is one hit - and the two are
+        // THE BOT IS THE THIRD AXIS, AND ALL THREE RUN. The harness was never reflex-specific - a
+        // case is a level, a seed and a bot, and the pass criterion is one hit - and all of them are
         // judged against the same bar even though only one of them promises to clear it.
         //
-        // WHAT IT COSTS IS WORTH SAYING OUT LOUD, because it is not a doubling. A corpus run is
-        // `5_extreme` and CANNOT BE INTERRUPTED once started; a warm case additionally BAKES, which
-        // is two more passes over the whole level (one to sweep it, one to verify the route) before a
-        // single frame of it is played. Budget a warm case at several times a reflex one, and read
-        // Docs/Bots/README.md section 5 on the noise floor before concluding anything from a count
-        // that moved.
+        // THE THIRD ENTRY IS NOT A THIRD BotKind, AND THAT DISTINCTION IS THE POINT. There are two
+        // bots and there will not be a third; what varies here is which PROFILE the reflex bot
+        // resolves its tunables from, and a profile is read off the launch (ReflexBotDriver
+        // .ProfileFor) rather than off the kind. So the axis carries a LAUNCH beside the kind, and
+        // "Reflex without prediction" is the ordinary reflex bot under the launch the menu's arena
+        // makes: RingSlots forced to 1, i.e. the live frame and no future at all.
+        //
+        // WHY THAT DESERVES A CASE OF ITS OWN. It is what the menu's background actually plays, on
+        // every session, by default - and until now nothing measured it, because the arena's own
+        // content is emitted a frame at a time and cannot be replayed. Running it against the corpus
+        // does not reproduce the arena, but it does answer the one question the arena raises: how
+        // much of this bot's play is the lookahead. Nothing else in the run differs - LaunchSource
+        // .MenuBackground reaches only the profile, the pause/result buttons and whether statistics
+        // are recorded, and a test records none.
+        //
+        // WHAT IT COSTS IS WORTH SAYING OUT LOUD. A corpus run is `5_extreme` and CANNOT BE
+        // INTERRUPTED once started; a warm case additionally BAKES, which is two more passes over
+        // the whole level (one to sweep it, one to verify the route) before a single frame of it is
+        // played. Budget a warm case at several times a reflex one, and read Docs/Bots/README.md
+        // section 5 on the noise floor before concluding anything from a count that moved.
 
         /// <summary> The bots every level is played by. </summary>
-        public static readonly BotKind[] Bots = { BotKind.Reflex, BotKind.Warm };
+        public static readonly BotCorpusBot[] Bots =
+        {
+            new(BotKind.Reflex, LaunchSource.Menu, "Reflex"),
+            new(BotKind.Reflex, LaunchSource.MenuBackground, "ReflexNoPredict"),
+            new(BotKind.Warm, LaunchSource.Menu, "Warm"),
+        };
 
         /// <summary> One case per level folder and seed, or a single sentinel while the corpus is
         /// empty. For anything that plays the level; see <see cref="Levels"/> for anything that only
@@ -115,7 +135,7 @@ namespace BH.Services.Game.Tests
                 yield return new TestCaseData(new BotCorpusCase(level.Name, level.FullName), seed, bot)
                     .SetName(Bots.Length == 1
                         ? $"{level.Name}@{seed}"
-                        : $"{level.Name}@{seed}/{bot}")
+                        : $"{level.Name}@{seed}/{bot.Name}")
                     .Returns(null);
         }
 
@@ -211,5 +231,27 @@ namespace BH.Services.Game.Tests
         public bool IsEmpty => string.IsNullOrEmpty(Name);
 
         public override string ToString() => IsEmpty ? "(empty)" : Name;
+    }
+
+    // A KIND AND A LAUNCH, BECAUSE THE KIND ALONE DOES NOT SAY HOW THE BOT IS CONFIGURED. The reflex
+    // bot reads its tunables from a ReflexProfile, and the profile is resolved from the launch - so
+    // two cases can name the same BotKind and play very differently. The NAME is carried rather than
+    // derived: it is what the test case is called, and a filter selects on it.
+
+    /// <summary> One entry of the corpus' bot axis: which bot plays, and under which launch. </summary>
+    public readonly struct BotCorpusBot
+    {
+        public readonly BotKind Kind;
+        public readonly LaunchSource Launch;
+        public readonly string Name;
+
+        public BotCorpusBot(BotKind kind, LaunchSource launch, string name)
+        {
+            Kind = kind;
+            Launch = launch;
+            Name = name;
+        }
+
+        public override string ToString() => Name;
     }
 }

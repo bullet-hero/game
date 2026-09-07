@@ -1,6 +1,7 @@
 ﻿using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Reflex.Models;
 using BH.GamePlayer.Utils;
+using BH.SDK.Rules;
 using BH.SDK.Transforms;
 using Unity.Collections;
 using Unity.Jobs;
@@ -294,6 +295,19 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
                 var clearance = Collapsed[index];
                 var roomy = ErodeCells > 0 ? Eroded(index) : clearance;
+                // NOT GATED ON THE CELL BEING WORTH HOLDING, AND THAT WAS TRIED. The reasoning is
+                // sound and is the same one that retired a survival-time term: `Forgive` puts a
+                // lethal cell at EXACTLY zero, `IsBetter`'s first rung reads `scoreA <= 0` to decide
+                // whether to order by WHEN a cell dies, and `hold` - 0.1 on the cell holding the
+                // previous target, about 0.03 on its orthogonal neighbours - lifts both sides above
+                // zero, so between two doomed cells that rung is skipped and the incumbent wins over
+                // a neighbour that survives longer.
+                //
+                // Gating it on `roomy > 0f`, exactly as the wander and the framing below are gated,
+                // measured WORSE: the corpus went 16 -> 22 at seed 1234, maze 12 -> 15 and party
+                // 2 -> 3, with the time spent inside colliders unchanged. Whatever the rung buys
+                // when it fires, the target flicker the hysteresis suppresses costs more - the same
+                // lesson the arrival-taper gate taught. The analysis stands; the change does not.
                 var hold = hasHold
                     ? SwitchMargin * math.saturate(1f - math.distance(point, PreviousTarget) / HoldRadius)
                     : 0f;
@@ -333,7 +347,8 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
                 // is for. Without i-frames it is not, and the dash obeys the same check as walking.
                 if (straight <= dashReach && (cornered || DashInvulnerability > 0f || !blocked))
                 {
-                    var burst = new Candidate(true, point, clearance, score, FirstHit[index], straight);
+                    var burst = new Candidate(true, point, clearance, score, FirstHit[index],
+                        straight);
                     if (burst.IsBetterThan(dash)) dash = burst;
                 }
 
@@ -350,7 +365,8 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
 
                 if (straight <= dashReach)
                 {
-                    var last = new Candidate(true, point, clearance, score, FirstHit[index], straight);
+                    var last = new Candidate(true, point, clearance, score, FirstHit[index],
+                        straight);
                     if (last.IsBetterThan(desperate)) desperate = last;
                 }
             }
@@ -370,7 +386,18 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // So the luxury waits for a quiet moment, and "quiet" means what it means everywhere else
             // here: nothing is due to arrive at the cell the bot is standing in inside the horizon.
             var settledGround = avatarFirstHit == int.MaxValue;
-            var dashForReach = CanDash && (settledGround || Recovering) && dash.Valid && walk.Valid
+            // `IsHorizonFull` GATES THE DESTINATION, NOT ONLY THE BUTTON. It used to gate only
+            // `dashPressed` further down, so on a ring that was still refilling the bot would pick
+            // the dash candidate as its TARGET - a cell beyond its walking reach, chosen precisely
+            // because a dash could get there - and then decline to dash, walking towards it at full
+            // speed across whatever the dash was meant to cross. The header's claim that a dash is
+            // never taken on a refilling ring was true of the press and false of the plan.
+            //
+            // It is not a rare window: the ring refills at `MaxBuildsPerTick` (1), so it is the first
+            // thirty ticks after every level start, every Invalidate and every scrub - and it is
+            // permanent below about 20 fps, where the playhead consumes slots faster than one a tick.
+            var dashForReach = CanDash && IsHorizonFull && (settledGround || Recovering)
+                               && dash.Valid && walk.Valid
                                && dash.Distance > ReachRadius
                                && dash.Score > walk.Score + DashGainThreshold;
 
@@ -419,7 +446,41 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // rest of dashTime, so the arrival taper - the whole mechanism that puts the bot ON a
             // target instead of through it - is disabled exactly where it was needed. volcano's frame
             // 6798 is that, and the hit is fourteen ticks later.
-            var dashForTime = CanDash
+            // AND IT MAY NOT SPEND THE DASH THE ESCAPE IS ABOUT TO NEED. These three reasons share
+            // ONE cooldown - 0.35 s, twenty-one ticks - and only two of them have any discipline
+            // about when to spend it: the reach dash waits for a quiet moment, the escape dash waits
+            // for the last moment. This one waited for nothing, and on the shipped numbers it is
+            // true almost whenever anything is in the horizon at all: unfolded, its test reduces to
+            // `distance > firstHit * 0.375` above a floor of 3.75 world units, which holds for every
+            // hit inside half a second once the target is a little over one cell away.
+            //
+            // So it took the dash first and the escape found the cooldown running. Measured across
+            // the corpus, escape against time: quaternions 1 against 24, volcano 23 against 48,
+            // weathergirl 29 against 55, party 47 against 79. The one reason that needs the i-frames
+            // to exist was starved by the one that does not.
+            //
+            // THE WINDOW IS NARROW AND BOTH OF ITS EDGES ARE PHYSICAL. A dash always grants
+            // i-frames from the moment it launches, so a hit sooner than DashInvulnerabilityTime is
+            // COVERED by dashing now - that is an escape wearing another name, and blocking it was
+            // the first version of this guard, which gutted the mechanism instead of disciplining it.
+            // And a hit later than DashCooldown is one the cooldown will have returned for. What is
+            // left between the two is the dead zone: the i-frames spent now expire before the hit
+            // lands, and the cooldown has not come back by the time it does. A dash spent there buys
+            // nothing and costs the one the escape was going to need.
+            //
+            // Both numbers are AvatarRules constants - the same ones AvatarMovement gates on - so
+            // this adds no second source of truth and no plumbing. Recovering is exempt for the
+            // reason RecoverySeconds exists at all: inside the damage timeout a second hit costs no
+            // life, so the dash is spent freely there.
+            var secondsToHit = avatarFirstHit == int.MaxValue
+                ? float.PositiveInfinity
+                : avatarFirstHit * SecondsPerSlot;
+
+            var escapeIsDue = !Recovering
+                              && secondsToHit > AvatarRules.DashInvulnerabilityTime
+                              && secondsToHit <= AvatarRules.DashCooldown;
+
+            var dashForTime = CanDash && !escapeIsDue
                               && secondsToWalk > secondsToImpact * (Recovering ? 1f : DashUrgency)
                               && (Recovering || chosen.Distance >= DashTravel * 0.5f);
 
@@ -446,6 +507,21 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // The point taken is the one about a full step down the route, which is far enough not to
             // read as a staircase on a diagonal and near enough to actually follow a corner.
             // A dash is aimed straight at what it is dashing at; only walking follows a route.
+            //
+            // THE LOOKAHEAD IS `WalkRadius`, WHICH MAKES THIS A NO-OP, AND THAT IS DELIBERATE AS OF
+            // A MEASUREMENT RATHER THAN AS OF A DESIGN. `ReachRadius` is `AtLeastCells(WalkRadius,
+            // .., MinReachCells)` and the floor never binds at the shipped horizon (1.5 cell
+            // diagonals is 5.9-11.8 world units against a walk radius of 15), so ReachRadius IS
+            // WalkRadius - the walk candidate was admitted by `route <= ReachRadius` and the walk
+            // back down the route stops on its first test. It returns the destination unchanged.
+            //
+            // So route-following steering has never run, and neither has `RefineTarget`'s sub-cell
+            // point, which reaches `decision.Target` but not the emitted vector. Handing this one
+            // cell diagonal instead turns both on, and it was tried: the corpus went 25 -> 30 with
+            // two other fixes in the same run and 30 -> 25 when this one alone was reverted, volcano
+            // 5 -> 3. Switching on a mechanism that has never run is switching on untested
+            // behaviour, and the measurement says it is worse than the no-op it replaces.
+
             var steer = hasRoutes && !dashForReach
                 ? RouteStep(chosen.Point, WalkRadius, target)
                 : target;
@@ -456,47 +532,6 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             var travel = chosen.Distance;
             var bearing = math.length(toSteer);
             var unit = bearing > math.EPSILON ? toSteer / bearing : float2.zero;
-
-            // A DASH HAS TO GO SOMEWHERE, AND UNTIL NOW NOTHING ASKED WHERE. The cell that was chosen
-            // supplies the BEARING only, and the field's opinion of that cell says nothing about the
-            // point a dash-length along it. Measured on volcano: of eighteen hits in a run, the
-            // repeated shape was a dash whose invulnerability expired with the bot still inside
-            // something - it had crossed the danger it dashed away from and landed in the next one.
-            //
-            // WHAT THE PROBE POINT ACTUALLY IS, since the first version of this comment got it wrong
-            // and the error is worth keeping visible: a dash is NOT a fixed burst the bot commits to.
-            // AvatarController re-reads `direction` every frame of it, so the bot steers throughout
-            // and loses only the ability to STOP. `AvatarPosition + unit * DashTravel` is therefore
-            // not where it lands - it is where it would land if it held this bearing, i.e. the
-            // furthest the commitment can carry it in the direction it is choosing right now. That is
-            // still the right thing to ask about, because the part it cannot take back is the SPEED,
-            // and re-measured on its own it is still worth having.
-            //
-            // The window is a MIN over the horizon, so this reads as "a bearing that stays safe",
-            // which is the right question for a direction the bot picks up speed along and cannot
-            // shed for a tenth of a second.
-            //
-            // Cornered used to WAIVE it outright, on the reasoning that with the bot's own ground
-            // already lethal there is no safe landing to hold out for. Sound, and the conclusion was
-            // still wrong: at dash speed a corridor narrower than the burst is crossed whole, so the
-            // dash ends on the far side of whatever the corridor was between. Watched by the author:
-            // a segment whose whole idea is standing still between two lasers, with room to do it,
-            // and the bot dashing out of the gap and into one.
-            //
-            // So cornered RELAXES it instead. A dash out of somewhere lethal only has to aim somewhere
-            // no worse than where it started, which keeps every crossing move the exemption existed
-            // for and removes the one it never meant to allow.
-            if (DashLanding && dashPressed && bearing > math.EPSILON)
-            {
-                var landing = SampleCollapsed(AvatarPosition + unit * DashTravel);
-                var standing = Collapsed[AvatarIndex()];
-
-                if (landing < (cornered || Recovering ? standing : 0f))
-                {
-                    dashPressed = false;
-                    reason = ReflexDashReason.None;
-                }
-            }
 
             // NEVER STAND STILL INSIDE SOMETHING. The distance tie-break exists so the bot does not
             // cross the screen for an identical cell, and that reasoning holds only while the cell is
@@ -530,13 +565,47 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // to the current heading keeps the speed, keeps the bot near the point it wants, and
             // converges the moment the dash ends and the taper comes back. The side is chosen by
             // whichever perpendicular still points at the target, so it curves in rather than away.
+            // AND IT IS A RAMP, NOT A SWITCH, WHICH IS THE HALF THE FIRST VERSION GOT WRONG. Taking
+            // the tangent OUTRIGHT the moment `bearing` crosses ArriveRadius put a hard 90-degree
+            // step in the heading at a boundary the bot wanders back and forth across, and the side
+            // was re-decided every frame from `dot(tangent, unit)` - which IS `cross(Heading, unit)`
+            // and therefore crosses zero exactly when the target is straight ahead or straight
+            // behind. Straight ahead it produced a 90-degree swing over a correction that was not
+            // needed at all; straight behind, a 180-degree one, alternating per frame. That is the
+            // "jerks in place like mad" the author watched: the bot circling a point it was already
+            // on, flipping which way round every sixteen milliseconds.
+            //
+            // Two continuous factors instead, multiplied, so every edge of this is smooth:
+            //
+            // - CLOSENESS ramps in over ArriveRadius, so nothing happens at the boundary and the
+            //   tangent only takes over as the overshoot becomes unavoidable.
+            // - OVERSHOOT is how much the target is BEHIND the current heading. At zero the bot is
+            //   already pointed at it and circling would be a swerve over nothing - which is also
+            //   precisely where the side is undecidable, so the term that removes the jitter and the
+            //   term that removes the ambiguity are the same term.
+            //
+            // What is left ambiguous - the target exactly behind - is the case where circling is
+            // genuinely needed and either side is genuinely right, and the heading smoothing above
+            // the driver is what keeps a late change of mind from arriving as a snap.
             if (InDash && bearing > math.EPSILON && bearing < ArriveRadius
                        && math.lengthsq(Heading) > math.EPSILON)
             {
-                var tangent = new float2(-Heading.y, Heading.x);
+                var heading = math.normalize(Heading);
+                var tangent = new float2(-heading.y, heading.x);
                 if (math.dot(tangent, unit) < 0f) tangent = -tangent;
 
-                unit = math.normalize(tangent);
+                // Quadratic rather than linear: zero AT the boundary, so there is no step there,
+                // and already three quarters of the way in by half the radius - where the overshoot
+                // is real and a half-hearted tangent would just spread the same two-cycle over more
+                // ticks. The shape is what makes it continuous; the curvature is what keeps it
+                // decisive.
+                var reached = math.saturate(bearing / ArriveRadius);
+                var closeness = 1f - reached * reached;
+                var overshoot = math.saturate(-math.dot(heading, unit));
+                var turn = closeness * overshoot;
+
+                var blended = math.lerp(unit, tangent, turn);
+                if (math.lengthsq(blended) > math.EPSILON) unit = math.normalize(blended);
             }
 
             // NOTHING TO STEER TOWARDS IS STILL NOT A REASON TO EMIT NOTHING. Sitting on the target
@@ -552,7 +621,102 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // at all, fires off along whatever idle angle the avatar happens to be facing. Both read
             // as the bot dashing uncontrollably while standing still, which is what it was doing.
             // A dash the bot is not going anywhere with is simply not taken.
-            var wantsToTravel = escaping || (travel > Deadband && math.lengthsq(unit) > 0f);
+            // A DEADBAND IS AN ANIMATION DECISION, AND IT MAY ONLY BE PAID FOR OUT OF SAFETY THE BOT
+            // ACTUALLY HAS. What it buys is the LOOK: AvatarController calls the avatar travelling -
+            // trail, squish, eyes, heading - at a fifth of walking speed, so a target that hops by
+            // less than a cell plays a whole walk cycle over a step nobody can see, and the field
+            // never settles while hazards cross it. That is worth holding still for, and only while
+            // holding still costs nothing.
+            //
+            // IT COSTS EVERYTHING THE MOMENT SOMETHING IS DUE. `settledGround` is read off FirstHit
+            // over the alarm neighbourhood, i.e. "nothing arrives at me or the cells around me
+            // inside the horizon" - so dropping the deadband when it is false is exactly "stop
+            // posing, start dodging". Watched on the menu's arena, which is where this bites: that
+            // profile ships a deadband of a whole world unit (MenuTargetDeadband) against a reach of
+            // one cell and NO future to read, so the bot spent long runs of ticks emitting a zero
+            // vector with a hazard closing on it, and read as walking into things. A corpus run of
+            // party under the same profile stood perfectly still for 21 consecutive ticks.
+            //
+            // In a RUN it changes nothing measurable - the Game profile's deadband is 0.05 world
+            // units - and that asymmetry is the point: this is a rule about when the luxury applies,
+            // not a retune of what it is worth.
+            var stillness = settledGround ? Deadband : 0f;
+
+            // A DASH HAS TO GO SOMEWHERE, AND THE BEARING IT IS ASKED ABOUT HAS TO BE THE ONE IT
+            // FLIES. The cell that was chosen supplies the BEARING only, and the field's opinion of
+            // that cell says nothing about the point a dash-length along it. Measured on volcano: of
+            // eighteen hits in a run, the repeated shape was a dash whose invulnerability expired
+            // with the bot still inside something - it had crossed the danger it dashed away from
+            // and landed in the next one.
+            //
+            // IT USED TO RUN BEFORE THE THREE OVERRIDES ABOVE IT, AND SO CLEARED A HEADING THE
+            // BOT THEN DISCARDED. `escaping` replaces `unit` with the drift outright, and it fires
+            // exactly where a dash is most dangerous - cornered, in a tight space, with nowhere the
+            // field can name - so the dash was validated against the cell it wanted and launched
+            // down a drift nobody had checked. The author watched the result and named it: most of
+            // the damage is landing after a dash on top of a collider. Asked here instead, after
+            // `escaping`, after the mid-dash tangent and after the zero-vector fallback, the
+            // question is about the vector that actually leaves this function.
+            //
+            // WHAT THE PROBE POINT ACTUALLY IS, since an earlier version of this comment got it
+            // wrong and the error is worth keeping visible: a dash is NOT a fixed burst the bot
+            // commits to. AvatarController re-reads `direction` every frame of it, so the bot steers
+            // throughout and loses only the ability to STOP. `AvatarPosition + unit * DashTravel` is
+            // therefore not where it lands - it is where it would land if it held this bearing, i.e.
+            // the furthest the commitment can carry it in the direction it is choosing right now.
+            // That is still the right thing to ask about, because the part it cannot take back is
+            // the SPEED.
+            //
+            // The window is a MIN over the horizon, so this reads as "a bearing that stays safe",
+            // which is the right question for a direction the bot picks up speed along and cannot
+            // shed for a tenth of a second.
+            //
+            // CORNERED RELAXES THE BAR RATHER THAN WAIVING IT. Waiving the check outright was tried
+            // and was wrong: at dash speed a corridor narrower than the burst is crossed whole, so
+            // the dash ends on the far side of whatever the corridor was between - a segment whose
+            // whole idea is standing still between two lasers, with room to do it, and the bot
+            // dashing out of the gap and into one.
+            //
+            // RAISING THE BAR ABOVE "NO WORSE" WAS TRIED TWICE AND IS REFUTED BOTH WAYS. The idea is
+            // sound on its face: while standing is already lethal, "no worse than where I stand" is
+            // every direction at once, so the bot can hop from one bad cell to an equally bad one,
+            // spend the cooldown, and still be inside something when the i-frames run out.
+            //
+            //   FLAT - always require the landing to buy DashGainThreshold. maze 15 -> 22 hits,
+            //   volcano 2 -> 3, party 6 -> 4. It did halve the time spent inside colliders (maze's
+            //   longest lethal run 180 -> 139 ticks), and that is the whole of what it bought.
+            //
+            //   CONDITIONAL - require the gain only while `bestAnywhere > 0`, i.e. only when the
+            //   scan actually saw a non-lethal landing within a dash. maze 20, and the collider time
+            //   went the WRONG way, 180 -> 329 ticks. The condition is nearly always true: a safe
+            //   cell is usually visible and merely unreachable, which is a different complaint from
+            //   the one this rule was built for.
+            //
+            // What both measured is that in a tight section the way out is THROUGH, the i-frames are
+            // what make that survivable, and a dash refused there is a walk into the same band at a
+            // fifth of the speed. The exemption is doing the job it was written for; what was
+            // actually broken was only WHICH BEARING it was asked about, and that is fixed above.
+            //
+            // AND CORNERED RELAXES THE BAR, IT MAY NOT REMOVE THE FLOOR. `landing < standing` is the
+            // right shape while standing is SAFE - it stops a dash trading room away. While standing
+            // is already lethal it degrades into "anywhere no worse than here", and in a tight
+            // section that is every direction: the bot hops from one bad cell to an equally bad one,
+            // spends the cooldown, and is still inside something when the i-frames run out. A dash
+            // out of somewhere lethal has to BUY something, and DashGainThreshold is already the
+            // name of what a dash must buy to be worth spending.
+            if (DashLanding && dashPressed && bearing > math.EPSILON)
+            {
+                var landing = SampleCollapsed(AvatarPosition + unit * DashTravel);
+                var standing = Collapsed[AvatarIndex()];
+
+                if (landing < (cornered || Recovering ? standing : 0f))
+                {
+                    dashPressed = false;
+                    reason = ReflexDashReason.None;
+                }
+            }
+
+            var wantsToTravel = escaping || (travel > stillness && math.lengthsq(unit) > 0f);
             dashPressed &= wantsToTravel;
 
             // LENGTH IS MEANINGFUL. AvatarController integrates position += direction * moveSpeed * dt
@@ -567,7 +731,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // the steering.
             var speed = dashPressed || escaping || InDash
                 ? 1f
-                : ReflexMath.ArrivalMagnitude(travel, ArriveRadius, Deadband);
+                : ReflexMath.ArrivalMagnitude(travel, ArriveRadius, stillness);
 
             // Strolling rather than sprinting whenever there is nothing to run from. Without this the
             // wander turns every safe stretch into the bot crossing the screen at full speed for no
@@ -578,8 +742,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // fifty milliseconds from lethal at 35% of its speed, because the roomy cell it was walking
             // towards cleared the comfort bar. A stroll is what the bot does when its own ground is
             // safe for the whole horizon; anything arriving cancels it.
-            var settled = avatarFirstHit == int.MaxValue;
-            if (!dashPressed && settled && chosen.Clearance >= Comfort)
+            if (!dashPressed && settledGround && chosen.Clearance >= Comfort)
                 speed = math.min(speed, WanderSpeed);
 
             var direction = unit * speed;

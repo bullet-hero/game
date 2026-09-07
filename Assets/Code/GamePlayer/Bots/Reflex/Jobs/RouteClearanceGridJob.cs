@@ -66,6 +66,18 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
         /// <summary> World size of one cell, so a route's length comes back in world units. </summary>
         [ReadOnly] public float2 CellSize;
 
+        // THE TWO NUMBERS THAT TURN A ROUTE'S LENGTH INTO A DATE. Everything else here is geometry;
+        // these are what let the block test ask WHEN rather than WHETHER. See the relaxation below.
+
+        /// <summary> World units the avatar covers in a second of walking. Zero disables the timing
+        /// entirely and the test degrades to "lethal anywhere in the window", which is what this job
+        /// did before. </summary>
+        [ReadOnly] public float WalkSpeed;
+
+        /// <summary> How far apart two ring slots are, in REAL seconds - the unit FirstHit counts
+        /// in. </summary>
+        [ReadOnly] public float SecondsPerSlot;
+
         /// <summary> Where the wave starts - the cell the avatar occupies. </summary>
         [ReadOnly] public int2 Origin;
 
@@ -136,7 +148,44 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
                     // The step is charged by where it LANDS, never by where it left: a cell is entered
                     // once and its danger is a property of standing in it.
                     var step = dx == 0 ? orthogonal.y : dy == 0 ? orthogonal.x : diagonal;
-                    var lethal = Collapsed[index] <= 0f && FirstHit[index] != int.MaxValue;
+
+                    // A CELL IS A WALL WHEN IT CLOSES BEFORE THE AVATAR COULD GET THERE, AND NOT
+                    // MERELY WHEN IT CLOSES. What this test used to read was
+                    // `Collapsed[index] <= 0f`, and that erased the horizon from the route entirely -
+                    // by arithmetic rather than by judgement.
+                    //
+                    // ReflexMath.Forgive caps a lethal cell AT ZERO, deliberately (see its header:
+                    // the magnitude of a future hit means nothing, only its date does). The slack a
+                    // far slot is forgiven is `(1 - e^(-t/DecaySeconds)) * InfluenceRadius`, which at
+                    // the end of a 1.5 s horizon with DecaySeconds 0.75 is 6.84 of 8 - so a cell whose
+                    // ONLY problem is a hit 1.45 seconds away collapses to exactly 0.0. And
+                    // `0.0 <= 0.0` is true. The ceiling of the forgiveness and the threshold of the
+                    // route were the same number, so a cell that closes in a second and a half blocked
+                    // a route exactly as hard as one the avatar is standing inside right now.
+                    //
+                    // That is why the horizon kept failing to pay for itself in ways the docs record
+                    // as mysteries: a finer grid sees more and the route threw the extra sight away;
+                    // DecaySeconds answered non-monotonically because the slack only ever moved the
+                    // positive branch; and weathergirl reported NOWHERE TO GO on ticks whose own
+                    // `safeCells` was not zero.
+                    //
+                    // The date is read off FirstHit, which is written from the obstacle term alone -
+                    // the same reason PickReflexTargetJob reads `cornered` off it rather than off the
+                    // clearance, so a moving camera cannot make every cell a wall. The margin is one
+                    // slot, rounded against the avatar.
+                    //
+                    // ONLY THE "CLOSES" DIRECTION IS MODELLED, and that is what keeps Dijkstra
+                    // correct: a later arrival can only ever add walls, so the cost stays
+                    // non-decreasing in the distance already walked. The opposite - a cell lethal now
+                    // that OPENS by the time the avatar reaches it - needs waiting as a move and
+                    // breaks the FIFO property this heap relies on. It is deliberately not modelled.
+                    var arrival = WalkSpeed > 0f
+                        ? (distance + step) / WalkSpeed
+                        : 0f;
+
+                    var lethal = FirstHit[index] != int.MaxValue
+                                 && FirstHit[index] * SecondsPerSlot <= arrival + SecondsPerSlot;
+
                     var candidate = cost + step + (lethal ? BlockCost : 0f);
                     if (candidate >= Cost[index]) continue;
 

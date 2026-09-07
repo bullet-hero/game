@@ -195,15 +195,31 @@ assembly). One question: **does the bot get through this level without being tou
   editor felt like would test a different, weaker bot on every machine.
 - **Category `5_extreme`**, deliberately outside the default cheap run: a level takes as many ticks
   to play as it takes frames to hold.
-- **Every bot runs every case.** `BotCorpus.Bots` is the third axis beside the level and the seed, so
-  a case is a level, a seed AND a bot, and both are judged against the same bar even though only one
-  of them promises to clear it. The cost is not a doubling: a warm case also BAKES first, which is two
-  more passes over the whole level before a frame of it is played.
+- **Every bot runs every case, and there are THREE of them against two kinds.** `BotCorpus.Bots` is
+  the third axis beside the level and the seed, so a case is a level, a seed AND a bot, and all of
+  them are judged against the same bar even though only one promises to clear it. The third entry is
+  **`ReflexNoPredict`** - the ordinary reflex bot under `LaunchSource.MenuBackground`, i.e. the
+  `MenuArena` profile: `RingSlots` forced to 1, the live frame and no future at all. It is not a
+  third `BotKind` and must not become one; what varies is the PROFILE, and a profile is read off the
+  launch. It earns a case because it is what the menu's background plays on every session by default
+  and nothing measured it, and because the pair with `Reflex` is the only honest answer to "how much
+  of this bot's play is the lookahead". The cost is not a doubling: a warm case also BAKES first,
+  which is two more passes over the whole level before a frame of it is played.
 - **A failure report is written for the bot that produced it.** A warm run's reflex columns are zeros
   and say nothing, so the report adds the pair that does: **plan hits against verified hits against
   actual**. Verified below actual means the FOLLOWER drifted off a route the bake had already flown
   clean; verified at or above it means the PLAN never had a clean line and knew it. The two have
   opposite fixes and nothing else separates them.
+
+- **The harness asserts which PROFILE a reflex case actually played under**, because for a while
+  the answer was "whichever screen asked for a bot first". `BotService` keeps one driver per kind for
+  the session and `ReflexBotDriver` resolved its profile once, on the tick it built its ring - so
+  with the menu's arena background on by default, the ordinary path (menu, then a level) handed every
+  RUN the arena's tunables: a 24x14 grid with one ring slot, a bot with no lookahead, measured on a
+  bar that assumes one. Nothing reported it, because a one-slot ring fills on the tick it is asked
+  for and the horizon therefore read WARM on 100% of ticks. The driver re-resolves every tick now and
+  rebuilds only when the answer moved; `Services.Root.Tests`' `ReflexProfileResolutionTests` pins the
+  mapping, and the corpus pins the end-to-end fact.
 
 **Two facts about running it, both learned the hard way:**
 
@@ -213,12 +229,64 @@ assembly). One question: **does the bot get through this level without being tou
 - **Run it in a ParrelSync clone**, not in the editor being worked in. Both instances resolve the
   same `levels/__bot_*` staging folder, so never run the corpus in both at once.
 
-**The noise floor is the limit on tuning, and it is measured.** A corpus run is deterministic by
-construction — same build plus same seed gives the same number — so repeats are worthless and the
-only axis is SEEDS. With the three currently in `BotCorpus.Seeds`, a level's hit count moves by 1–3
-under changes that are provably neutral. **A count that moved is not a defect that was seen**: a
-conclusion stands when the trace shows a MECHANISM, not when a number improved once. Eight to ten
-seeds is the prerequisite for the next tuning pass.
+**The noise floor is the limit on tuning.** With the three seeds currently in `BotCorpus.Seeds`, a
+level's hit count moves by 1-3 under changes that are provably neutral, and the total over five
+levels by up to about 7. **A count that moved is not a defect that was seen**: a conclusion stands
+when the trace shows a MECHANISM, not when a number improved once. Eight to ten seeds is the
+prerequisite for the next tuning pass.
+
+### A repeat IS reproducible - measured, at last - but four races are still in the code
+
+**The experiment this section used to ask for has been run.** `quaternions@1234/Reflex`, twice in a
+row on one build: the trace fingerprint matched on all six checkpoints to the last digit
+(`@2400(-33,250,-0,113)`), distance travelled matched to 1239.5 world units, the dash split matched
+per reason (14 = 3 reach / 4 escape / 7 time), and so did the hit count, the minimum clearance and
+the longest lethal run. Over 13 365 ticks that cannot be luck: **on this case the races below do not
+fire.**
+
+So the old claim - "deterministic by construction, so repeats are worthless" - lands in the right
+place for the wrong reason, and the four races are real defects rather than measurement hazards.
+They are listed because each is still worth fixing and because a case with more simultaneous
+overlaps may well trip the first of them.
+
+**What this does NOT license.** A repeat being identical says nothing about how far a run moves
+under a CHANGE. The run is chaotic: two builds that differ in one comparison diverge within
+seconds, so a difference of 1-3 hits on one level between two DIFFERENT configurations is still
+uninterpretable, and the seed-to-seed spread is unchanged. What was bought is that a repeat is not
+a source of noise - the difference between two configurations is the configurations.
+
+- **The avatar's clock is a free-running accumulator that is never rebased on a level.**
+  `PlayerService.ProcessTime` does `timeInframe += deltaTime` and nothing resets it, so its value
+  when a level starts carries however many frames the menu and the LOAD took - and a 16 MB level
+  does not take the same number of frames on two runs. Every window in `AvatarRules` is an exact
+  multiple of 1/60 (dash 9 frames, i-frames 12, cooldown 21, damage timeout 60) and `1/60f` is not
+  representable, so `elapsed < DashTime` after the ninth frame is decided by accumulated rounding -
+  whose size is the ULP of the absolute clock. A dash lasts 9 or 10 frames depending on how long the
+  level took to load. This is the same defect already found and fixed for a DIFFERENT consumer:
+  `ReflexLookahead` rebases the wander's phase for exactly this reason and says so in its own header.
+- **`CollisionCircleShapeJob` reports whichever collider a worker reached first.**
+  `if (Interlocked.Increment(ref HitCounter) == 1)` inside an `IJobParallelFor`: when the avatar
+  overlaps two or more colliders on one frame, both the `ObjectId` and the `CollisionPoint` are the
+  thread scheduler's answer - and the collision point is what aims the knockback, so the trajectory
+  after a hit differs between runs of one build.
+- **The rasterizer's `SkipSettledCells` read is deliberately racy** and its comparison is not
+  bit-exact (its own header says so). Whether a cell is skipped depends on whether another worker
+  had already lowered it.
+- **The warm bake spends a WALL-CLOCK budget.** `RepairWindowMs` (2000) bounds a repair window in
+  real milliseconds, so how many hypotheses a window gets is a function of machine speed and load.
+  **A warm route is therefore not a function of (build, seed)**, and comparisons of warm
+  configurations are not measurements until that is a work counter instead.
+
+**Read these two statistics carefully.** `LongestNegativeRun` is largely a property of the LEVEL -
+the length of the section in which every reachable cell is lethal - so two configurations agreeing
+on it is weak evidence that they made the same decisions. And `FormatSummary` prints the rasterizer
+counters as "DETERMINISTIC, compare builds on these"; `RasterCells`, `RasterSolves` and
+`RasterRetries` are all counted downstream of the racy skip, so that line overstates them.
+
+**The fingerprint covers the first 2400 ticks of a 13 000-tick level**, i.e. under a fifth of it, so
+"the fingerprints matched" is weaker evidence than it looks. A rolling hash of the avatar's position
+over the whole run would be a few lines in `BotRunTrace` and would localise a divergence to sixty
+ticks anywhere in the level rather than only near its start.
 
 ---
 

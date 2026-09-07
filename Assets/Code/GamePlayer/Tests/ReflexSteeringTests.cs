@@ -1562,21 +1562,31 @@ namespace BH.GamePlayer.Tests
             }
         }
 
+        // AND IT DOES NOT AIM WHERE ONLY A DASH COULD GET IT EITHER. This test used to assert the
+        // opposite - that the cold ring still targeted the far cell - and that was pinning a defect:
+        // the reach dash had no IsHorizonFull term, so the bot picked a destination BEYOND its
+        // walking reach, chosen precisely because a dash could cover it, and then declined to dash
+        // and walked there at full speed across whatever the dash was meant to cross. The gate was
+        // on the button alone, which made the header true of the press and false of the plan.
+
         /// <summary> A dash is a blind commitment for its whole length, so it is never taken on a ring
-        /// that is still refilling - which is what makes a scrub in the editor safe. </summary>
+        /// that is still refilling - and neither is the destination that only a dash could reach.
+        /// This is what makes a scrub in the editor safe. </summary>
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Pick_ColdRing_NeverDashes()
+        public void Pick_ColdRing_NeitherDashesNorAimsWhereOnlyADashReaches()
         {
             var grid = Grid.Uniform(1f).Set(6, 4, 20f);
             try
             {
                 var decision = Decide(grid, dashRadius: 6f, canDash: true, isHorizonFull: false,
                     dashGainThreshold: 1f);
-                AssertTarget(decision, 6, 4);
+
                 Assert.IsFalse(decision.DashPressed, "a cold horizon may steer, but not commit");
+                Assert.AreNotEqual(CellPoint(6, 4), decision.Target,
+                    "nor may it walk towards a cell it chose because a dash could reach it");
             }
             finally
             {

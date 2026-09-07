@@ -265,9 +265,20 @@ namespace BH.GamePlayer.Bots.Reflex
         // NOT ZERO, AND NOT THE WALKING NUMBER EITHER - see BotService for the whole argument. Turning
         // instantly mid-dash makes the bot jitter; turning at the walking rate spends about nine world
         // units mid-turn at dash speed, which is the unresponsiveness that was watched.
+        //
+        // THE SHIPPED 0.01 WAS NOT "NEAR ZERO", IT WAS ZERO, and the arithmetic says so plainly:
+        // SmoothingAlpha is `1 - exp(-dt / response)`, so at 60 fps a response of 0.01 s is an alpha
+        // of 0.81 - four fifths of whatever the field said this frame, in one frame. That is not a
+        // limit, it is a pass-through, and the paragraph above describes a filter that was not there.
+        // The author watched the consequence directly: mid-dash the bot "jerks in place like mad"
+        // while still clearing the level, i.e. steering that works and looks broken.
+        //
+        // 0.03 is alpha 0.43 - a turn lands about three frames in, which at dash speed is a third of
+        // the burst spent turning and two thirds spent going where it decided. That is the trade the
+        // author asked for in words: keep the manoeuvrability, lose the twitch.
 
         /// <summary> The same, for the frames of a dash. </summary>
-        [SerializeField, Min(0f)] private float _dashSteeringResponse = 0.02f;
+        [SerializeField, Min(0f)] private float _dashSteeringResponse = 0.03f;
 
         [Header("Budget")]
         /// <summary> Future frames built per tick while the ring refills after a discontinuity. Small

@@ -48,6 +48,7 @@ namespace BH.Services.Root.Services.Bots
 
         private ReflexLookahead _lookahead;
         private ReflexRuntimeSettings _runtime;
+        private ReflexProfile _profile;
         private int _levelVersion;
 
         // The heading, kept ACROSS frames and always unit length. The clearance field can change
@@ -82,6 +83,10 @@ namespace BH.Services.Root.Services.Bots
         /// <summary> Whether the lookahead exists at all. False until the bot is first switched on -
         /// a session that never autoplays allocates nothing. </summary>
         public bool HasLookahead => _lookahead != null;
+
+        /// <summary> Which profile the live lookahead was built for. Meaningless while
+        /// <see cref="HasLookahead"/> is false. </summary>
+        public ReflexProfile Profile => _profile;
 
         /// <summary> The window's own state, for the editor's debug overlay. Null until first use. </summary>
         public ReflexLookahead Lookahead => _lookahead;
@@ -217,11 +222,35 @@ namespace BH.Services.Root.Services.Bots
             _diagnosticsWorstMs = 0d;
         }
 
+        // THE PROFILE IS RE-ASKED EVERY TICK, AND THE REASON IS THAT THIS DRIVER OUTLIVES THE SCREEN
+        // THAT BUILT IT. BotService keeps one driver per kind for the whole session, so whichever
+        // screen asked for a reflex bot FIRST used to decide how every later one played - and the
+        // menu's arena background is on by default, so the ordinary session is menu then level and
+        // the RUN inherited MenuArena: a 24x14 grid with RingSlots forced to 1, i.e. no lookahead at
+        // all, on the one screen whose whole design is that it has one.
+        //
+        // Nothing said so, which is what made it expensive. One slot fills on the tick it is asked
+        // for, so the horizon reported WARM on 100% of ticks and every diagnostic read healthy; the
+        // level simply played badly. A corpus run of maze took 87 hits this way.
+        //
+        // Invalidate is not the hook. It fires on a level starting, which happens whether or not the
+        // screen changed, and it deliberately keeps the buffers - so the question is asked where the
+        // answer is used instead, and the ring is rebuilt only on the ticks it actually moved.
+
         private void EnsureLookahead()
         {
-            if (_lookahead != null) return;
+            var profile = ResolveProfile();
 
-            _runtime = _settings.ToRuntime(ResolveProfile());
+            if (_lookahead != null)
+            {
+                if (profile == _profile) return;
+
+                _lookahead.Dispose();
+                _lookahead = null;
+            }
+
+            _profile = profile;
+            _runtime = _settings.ToRuntime(profile);
             _lookahead = new ReflexLookahead(_playerSettings, _runtime, _player.Capacities);
         }
 
@@ -233,11 +262,15 @@ namespace BH.Services.Root.Services.Bots
         // straight into the editor never went through a launch screen - and Game is the right answer
         // for it: the full ring is the only one that is correct everywhere.
 
-        private ReflexProfile ResolveProfile()
-        {
-            if (!_gameData.PlayerInfo.Initialized) return ReflexProfile.Game;
+        private ReflexProfile ResolveProfile() => ProfileFor(_gameData.PlayerInfo);
 
-            return _gameData.PlayerInfo.LaunchSource switch
+        /// <summary> Which profile a launch resolves to. Static so the mapping is checkable without
+        /// the level, the camera and the volume a driver needs to tick. </summary>
+        public static ReflexProfile ProfileFor(in LevelPlayerInfo info)
+        {
+            if (!info.Initialized) return ReflexProfile.Game;
+
+            return info.LaunchSource switch
             {
                 LaunchSource.Editor => ReflexProfile.EditorPreview,
                 LaunchSource.MenuBackground => ReflexProfile.MenuArena,

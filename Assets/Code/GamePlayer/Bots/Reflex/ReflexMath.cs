@@ -275,6 +275,26 @@ namespace BH.GamePlayer.Bots.Reflex
             return math.min(math.length(cell) * 0.5f, cap);
         }
 
+        // WIDENING THE FLOOR PAST -R WAS TRIED AND IS REFUTED - do not re-open it without reading
+        // this. The reasoning was good: inside a collider thicker than 2R every cell encodes to the
+        // same 0, so they tie on clearance AND on FirstHit (0 for the whole interior), IsBetter falls
+        // through to the DISTANCE tie-break, the nearest cell is the one the bot already stands in,
+        // and the escape hatch is then left steering by a 2.5 s drift. BotRunTrace's own instrument
+        // showed the symptom: runs of 121-180 consecutive ticks with the chosen cell lethal.
+        //
+        // Offsetting by four radii instead - keeping the depth, and flooring every slot but the head
+        // back onto -R so the horizon stayed bit-identical - made it WORSE, on the level it was aimed
+        // at: maze's longest lethal run went 180 -> 778 ticks (13 seconds) and its lethal ticks
+        // doubled, 4.4% -> 8.8%, for 25 -> 26 hits across the corpus at seed 1234.
+        //
+        // THE LEAK IS THAT IsBetter COMPARES A SCORE, NOT A CLEARANCE. PickReflexTargetJob's Score is
+        // built from Eroded(), a MINIMUM over the neighbourhood, so with a deep field a perfectly
+        // SAFE cell beside a thick collider scores far below zero - and IsBetter's first rung
+        // ("either is lethal, so the earlier FirstHit loses") then fires between two safe cells,
+        // where the clearance comparison used to decide. Restoring the depth restored information
+        // the ordering was never built to carry, which is the same shape as Forgive's own refuted
+        // experiment one page down.
+
         /// <summary> Packs a signed clearance into the int the ring stores. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int EncodeClearance(float clearance, float influenceRadius)
@@ -536,20 +556,46 @@ namespace BH.GamePlayer.Bots.Reflex
 
         /// <summary> Turns the held heading towards what the decision asks for. Always unit length,
         /// or zero before the first decision. </summary>
+        // IT TURNS BY AN ANGLE, AND LERPING THE VECTOR INSTEAD HAD A FIXED POINT AT THE ONE ANGLE
+        // THAT MATTERS. The first version was `blended = current + (goal - current) * alpha`,
+        // normalized - which sounds like the same thing and is not. The angle it actually achieves
+        // in one step is `atan2(a*sin(t), (1-a) + a*cos(t))`, and at `t = 180 degrees` that is
+        // EXACTLY ZERO: `blended` comes out as `(1 - 2a) * current`, collinear with the old heading,
+        // and normalizing it returns the old heading unchanged. A reversal was a fixed point of the
+        // filter - the bot could not turn round at all until noise broke the collinearity.
+        //
+        // It is worst exactly where it costs most. At the shipped `SteeringResponse` of 0.04 s the
+        // per-frame alpha is 0.341, and the turn rate PEAKS around 100-120 degrees and collapses
+        // towards 180 - so the bot turned slowest when the threat came from the direction it was
+        // already walking. Simulated over a 170-degree reversal, the vector lerp nets 0.045 world
+        // units of progress towards the goal across nine frames against 0.72 for the angle turn:
+        // most of a cell, spent going nowhere, at the moment its own cell is lethal.
+        //
+        // THE RESPONSE TIME IS UNCHANGED FOR SMALL CORRECTIONS, which is what makes this a defect
+        // fix rather than a retune: for small angles the two agree to first order, so 0.04 still
+        // means 0.04. Only large turns move, and only towards what the constant already promised.
+
+        /// <summary> Turns the held heading towards what the decision asks for. Always unit length,
+        /// or zero before the first decision. </summary>
         public static float2 SmoothHeading(float2 current, float2 desired, float alpha)
         {
             var speed = math.length(desired);
             if (speed <= math.EPSILON) return current;
 
             var goal = desired / speed;
-            if (math.lengthsq(current) <= math.EPSILON) return goal;
 
-            var blended = current + (goal - current) * math.saturate(alpha);
+            var held = math.length(current);
+            if (held <= math.EPSILON) return goal;
 
-            // Only reachable on a turn of very nearly 180 degrees, where the blend lands on the
-            // origin. There is no heading to keep there, so the decision's own is taken outright.
-            var length = math.length(blended);
-            return length <= math.EPSILON ? goal : blended / length;
+            var from = current / held;
+
+            // The signed angle between the two, so the turn keeps its direction - a 2D cross product
+            // against the dot is what atan2 needs to cover the whole circle rather than half of it.
+            var turn = math.atan2(from.x * goal.y - from.y * goal.x, math.dot(from, goal))
+                       * math.saturate(alpha);
+
+            math.sincos(turn, out var sin, out var cos);
+            return new float2(from.x * cos - from.y * sin, from.x * sin + from.y * cos);
         }
 
         #endregion
@@ -678,6 +724,27 @@ namespace BH.GamePlayer.Bots.Reflex
             if (clearanceA != clearanceB) return clearanceA > clearanceB;
             return distanceA < distanceB;
         }
+
+        // A SURVIVAL-TIME RUNG WAS TRIED HERE AND IS REFUTED, in three forms, and the reasoning is
+        // worth keeping because it is good reasoning that measurement disagreed with. The idea: in
+        // open space every free cell's clearance saturates, so this comparison falls through to
+        // "which is nearer" - which takes the cell closest to whatever the bot was avoiding. How
+        // long a cell LASTS if you leave from it is the one quantity with resolution left there, and
+        // a job computed it (`S[c] = min(Own[c], step + max over neighbours S[n])`, relaxed).
+        //
+        // As a rung here it never fired: what this function compares is not the clearance but the
+        // SCORE, which already carries the wander and the camera bias, and those are continuous - two
+        // cells essentially never tie to the bit. Four corpus levels of five did not move at all.
+        //
+        // As a term in the score it fired and did not help (25 hits against 24), and it broke
+        // something: `Forgive` puts a lethal cell at EXACTLY zero, which is what the `<= 0` test
+        // below is reading, and adding any positive term lifts it above zero - so the lethality rung
+        // stopped firing for every cell whose hit was not immediate, and a cell that dies in a second
+        // could outrank one that never dies. The mechanism that was supposed to help disabled the
+        // mechanism that was working.
+        //
+        // The deeper reason it had nothing to say: in open space survival saturates at the horizon
+        // for nearly every cell, so the plateau it was meant to break is a plateau in it too.
 
         #endregion
     }

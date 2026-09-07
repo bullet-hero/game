@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: GamePlayer::BH.GamePlayer.Bots.Warm.WarmBotSettings
   _resolution: {x: 64, y: 36}
   _preferredStride: 2
-  _sweepSubSamples: 3
+  _sweepSubSamples: 8
   _influenceRadius: 4
   _useTriangleDistance: 0
   _edgeWeight: 0.6
-  _samplingMarginRadii: 2
+  _samplingMarginRadii: 1
   _comfortRadii: 9
   _hitPenalty: 100000
   _planWithDash: 1

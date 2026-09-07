@@ -316,6 +316,8 @@ namespace BH.GamePlayer.Bots.Reflex
                 CellSize = math.abs(_headCamera.FullSize) /
                            math.max((float2)_settings.Resolution, 1f),
                 Origin = avatarCell,
+                WalkSpeed = frame.WalkSpeed,
+                SecondsPerSlot = _secondsPerSlot,
                 RouteCost = _routeCost,
                 RouteDistance = _routeDistance,
                 RouteFrom = _routeFrom,
