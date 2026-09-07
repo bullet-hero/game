@@ -377,7 +377,7 @@ hint window behind a `?` is not enough: the wait lands whether or not anyone ope
 | `UseTriangleDistance` | off | the OBB distance is a proven lower bound, so it errs towards caution |
 | `EdgeWeight` | 0.6 | how much the camera border counts. Not 1: the edge costs mobility, a bullet costs a life |
 | `SamplingMarginRadii` | 1 | inflates the avatar when a cell centre is read. **Was 12**, where the cap always bound at half a cell diagonal — 2.17 against a real radius of 0.2, which alone accounted for 7 of the plan's 12 predicted hits on volcano. 2 → 1 took the corpus 16 → 14 and the plan's own prediction down on three levels of four |
-| `ComfortRadii` | 9 | clearance that counts as enough, in avatar radii — the field's saturation point |
+| `ComfortRadii` | **8** | clearance that counts as enough, in avatar radii — the field's saturation point. **Was 9, which put comfort ABOVE the saturation and broke the ceiling entirely**: with an avatar radius of 0.4 (every corpus level authors Player Size 2) the sampling margin's cap binds at `1 x 0.4`, so `PlanRadius` is 0.8 and the obstacle term saturates at `InfluenceRadius(4) - 0.8 = 3.2` — while comfort was `9 x 0.4 = 3.6`. `CellCost` returns `max(comfort - clearance, 0)`, so no cell could ever reach zero and the plan was permanently in the state its own header warns about: "without the ceiling the plan spends the level migrating towards whatever the roomiest corner happens to be, and oscillates on the boundary wherever the migration is blocked". At 8 the ceiling lands exactly on the saturation, and on a level authoring Size 1 it lands below it, which is the safe direction. **Measured: the mechanism responded exactly as predicted and the hit count did not** - the plan's own prediction fell by one on every level that had one (maze 2 to 1, party 1 to 0, quaternions 6 to 5, volcano 5 to 4), which is the signature of a ceiling that binds where it used to bind nowhere, while the corpus went 14 to 15 and weathergirl held its PASS. Kept as a correctness fix with a confirmed mechanism and a neutral outcome, not as a win |
 | `HitPenalty` | 100000 | what one hit costs. Must dominate a whole level of discomfort — see below |
 | `OpennessWeight` | 0.02 | per world unit of clearance beyond comfort |
 | `CameraBiasWeight` / `SweetSpot` | 0.15 / 0.5 | where in the frame it would rather idle |
@@ -471,16 +471,16 @@ Measured, on the whole FIVE-LEVEL corpus at seed 1234, Burst off. **One level is
 | case | result | plan | route | verified | dashes | repair | bake |
 |---|---|---|---|---|---|---|---|
 | `weathergirl@1234/Warm` | **pass, 0 hits** | 0 | 0+0 | 0 | 0 | none | 60 s |
-| `party@1234/Warm` | fail, **2 hits** | 1 | 1+6 | 2 | 0 | 3 windows, 5 hypotheses | 50 s |
-| `volcano@1234/Warm` | fail, **2 hits** | 5 | 2+0 | 2 | 5 | 3 windows, 3 hypotheses | 75 s |
-| `quaternions@1234/Warm` | fail, **3 hits** | 6 | 6+0 | 5 | 3 | 3 windows, 7 hypotheses | 23 s |
-| `maze@1234/Warm` | fail, **7 hits** | 2 | 2+1 | 10 | 4 | 3 windows, 6 hypotheses | 126 s |
+| `party@1234/Warm` | fail, **2 hits** | 0 | 1+7 | 4 | 1 | 3 windows, 8 hypotheses | 52 s |
+| `volcano@1234/Warm` | fail, **3 hits** | 4 | 1+0 | 3 | 5 | 3 windows, 3 hypotheses | 74 s |
+| `quaternions@1234/Warm` | fail, **3 hits** | 5 | 6+0 | 5 | 3 | 3 windows, 7 hypotheses | 24 s |
+| `maze@1234/Warm` | fail, **7 hits** | 1 | 2+4 | 8 | 3 | 3 windows, 6 hypotheses | 127 s |
 
 `route` is `RouteStandHits + RouteCrossHits` - see the section below for what each counts and for
 the hypothesis they killed.
 
 The bar is not the reflex bot's 16; it is zero, and it is met on one level of five. The corpus total
-came down from **20 to 14** in one session, and both halves of that are named below. Read
+came down from **20 to 15** in one session, and both halves of that are named below. Read
 [README.md](README.md) §5 on the noise floor before concluding anything from a count that moved.
 
 **Where the remaining fourteen sit is now a sharper question than it was.** Four of the five report

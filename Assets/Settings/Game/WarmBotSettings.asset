@@ -19,7 +19,7 @@ MonoBehaviour:
   _useTriangleDistance: 0
   _edgeWeight: 0.6
   _samplingMarginRadii: 1
-  _comfortRadii: 9
+  _comfortRadii: 8
   _hitPenalty: 100000
   _planWithDash: 1
   _smoothPasses: 6
