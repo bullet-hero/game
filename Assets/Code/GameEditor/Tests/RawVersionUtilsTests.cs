@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // [DataVersion] marks an aggregate ROOT - a boundary that gets its own {"version", "value"}
+    // [ModelGeneration] marks an aggregate ROOT - a boundary that gets its own {"g", "v"}
     // envelope on disk and migrates as one unit. The Raw tree is the only surface in the editor where
     // that shape is visible at all, so these pin both halves: the label's format, and that it is
     // resolved from the value's RUNTIME type rather than the declaration it sits behind.
@@ -17,11 +17,11 @@ namespace BH.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void Resolve_FormatsTheAttributeAsVMajorMinor()
+        public void Resolve_FormatsTheAttributeAsVGeneration()
         {
-            Assert.AreEqual("v1.0", RawVersionUtils.Resolve(typeof(Level)));
-            Assert.AreEqual("v1.0", RawVersionUtils.Resolve(typeof(LevelMeta)));
-            Assert.AreEqual("v1.0", RawVersionUtils.Resolve(typeof(Prefab)));
+            Assert.AreEqual("v1", RawVersionUtils.Resolve(typeof(Level)));
+            Assert.AreEqual("v1", RawVersionUtils.Resolve(typeof(LevelMeta)));
+            Assert.AreEqual("v1", RawVersionUtils.Resolve(typeof(Prefab)));
         }
 
         [Test]
@@ -57,14 +57,14 @@ namespace BH.GameEditor.Tests
             var root = builder.BuildRoot(RawRules.LevelRootName, RawRules.LevelRootPath, new Level());
             builder.ExpandChunk(root, RawRules.ChildrenChunk);
 
-            Assert.AreEqual("v1.0", root.Version, "Level is an aggregate root");
+            Assert.AreEqual("v1", root.Version, "Level is an aggregate root");
 
             // Level -> GameLevel -> GameEvents: three envelopes deep, and the tree shows all three.
             var game = Find(root, "Game");
-            Assert.AreEqual("v1.0", game.Version);
+            Assert.AreEqual("v1", game.Version);
 
             builder.ExpandChunk(game, RawRules.ChildrenChunk);
-            Assert.AreEqual("v1.0", Find(game, "Events").Version);
+            Assert.AreEqual("v1", Find(game, "Events").Version);
             Assert.IsNull(Find(game, "Objects").Version, "a dictionary is not an aggregate root");
         }
 
@@ -81,7 +81,7 @@ namespace BH.GameEditor.Tests
             var prefab = new Prefab();
             var node = builder.BuildRoot("scope", "scope", prefab);
 
-            Assert.AreEqual("v1.0", node.Version);
+            Assert.AreEqual("v1", node.Version);
         }
 
         private static RawNode Find(RawNode parent, string name)

@@ -202,7 +202,7 @@ damage flash. It is a row of pips now, one per life, sitting directly on top of 
 `UserSettings.Interface.ShowGameProgress` / `ShowGamePause` / `ShowGameInterface` (SDK), all
 **true by default** so a settings file written before them reads back as the HUD the game
 already had — the same additive shape `MenuBackgroundKind.Bot` has, and the reason neither
-`DataVersion` moved.
+model generation moved.
 
 - **Zero opacity, never `display` or `visibility`.** Both of those also stop an element being
   picked, and the promise these settings make is that hiding the HUD takes away its picture and

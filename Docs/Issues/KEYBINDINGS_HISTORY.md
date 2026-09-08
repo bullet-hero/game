@@ -191,7 +191,7 @@ equality. `ShortcutBinding.TryParse`/`ToString` is the only place the grammar ex
 - `Models/SettingGroups/KeybindingsSettings.cs` — `Dictionary<string, string> Overrides`, plus
   `IModel`/`IMoveable` (`Reset`/`Copy`/`Pull`/`Equals`) like every other group.
 - `Models/Names.cs` — `Keybindings = "keys"`.
-- `Models/UserSettings.cs` — a seventh property. **Additive, no `[DataVersion]` bump**, on the same
+- `Models/UserSettings.cs` — a seventh property. **Additive, no `[ModelGeneration]` bump**, on the same
   argument `InterfaceSettings` already records: a file written before the group existed has no `keys`
   key and Newtonsoft leaves the constructor default in place.
 - `Rules/KeybindingsRules.cs` + a `RuleShortcutBinding` attribute — every value parses, every id is

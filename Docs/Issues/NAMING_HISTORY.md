@@ -49,10 +49,12 @@ reproducible instead of a matter of taste, and it is why the frequency column be
 **One break, not a staged one**, and **no migration for it** — root `CLAUDE.md` Rule 11: the game is
 in development, nothing on anyone's disk is worth preserving, so the format changes in place and no
 `[DataVersion]` moves. Every domain stays exactly where it was (`UserSettings` 2.0,
-`PostProcessingEvents` 1.1, everything else 1.0).
+`PostProcessingEvents` 1.1, everything else 1.0). Those two-part numbers are what the format used at
+the time; a generation is one integer now (`[ModelGeneration]`,
+`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`), and every domain reads generation 1.
 
 That decision is worth recording with its alternative, because the alternative was built and then
-thrown away. **A `[DataVersion]` snapshot cannot express a rename below a root**: a snapshot restates
+thrown away. **A versioned snapshot cannot express a rename below a root**: a snapshot restates
 the ROOT's own properties and types everything beneath it with the CURRENT class (`Versions/
 README.md` states that as a rule), so a renamed key on `RectObject` or `Keyframe` — neither of which
 is a root — would be read by the current reader, find nothing and fall back to a default. Carrying

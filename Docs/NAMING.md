@@ -127,7 +127,7 @@ here").
 
 ## When a key changes
 
-Pre-release: change it in place. No snapshot, no migrator, no `[DataVersion]` bump — root
+Pre-release: change it in place. No snapshot, no migrator, no `[ModelGeneration]` bump — root
 `CLAUDE.md` Rule 11. The cost is that older files read back with defaults where a key moved, silently,
 so re-save whatever local content matters (`TestLevels/BotCorpus` included).
 

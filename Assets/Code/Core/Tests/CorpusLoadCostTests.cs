@@ -180,7 +180,7 @@ namespace BH.Core.Tests
             var json = File.ReadAllBytes(file.FullName);
 
             var blobSerializer = serializer.GetDataSerializer(SerializationType.Blob);
-            var attribute = typeof(Level).GetCustomAttribute<DataVersionAttribute>();
+            var attribute = typeof(Level).GetCustomAttribute<ModelGenerationAttribute>();
 
             var watch = new Stopwatch();
 
@@ -204,7 +204,7 @@ namespace BH.Core.Tests
             {
                 watch.Restart();
                 blob = blobSerializer.SerializeEnvelope(attribute.Domain,
-                    new EnvelopeData(attribute.Version, level));
+                    new EnvelopeData(attribute.Generation, level));
                 watch.Stop();
                 writeMs = Math.Min(writeMs, watch.Elapsed.TotalMilliseconds);
             }

@@ -21,6 +21,7 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74730647842816)"/>
                 </Bindings>
             </ui:Label>
+            <ui:Label text="gv 0.0.0, sv 0.0.0, mg 0" name="version" tooltip="Click to copy" class="text1 runtime-text settings-version"/>
         </ui:VisualElement>
         <ui:TabView name="" class="tabview1 settings-tabs">
             <ui:Tab label="General">

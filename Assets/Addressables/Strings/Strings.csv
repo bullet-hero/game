@@ -32,6 +32,7 @@
 "game_result-window_restart-btn",65740979302400,"","Restart","","Рестарт",""
 "settings_common_title",74730647842816,"","Settings","","Настройки",""
 "settings_common_back",74684187537408,"","Back","","Назад",""
+"settings_common_version-copied",30131445539794944,"","Copied to clipboard","","Скопировано в буфер обмена",""
 "settings_general_title",82159204823040,"","General","","Общее",""
 "settings_general_resource-parallel-load-count",71510642913280,"","Resource Parallel Load Count","","Количество параллельных загрузок ресурсов",""
 "settings_general_resource-web-timeout",71607652970496,"","Resource Web Timeout","","Максимальное время для загрузки ресурса",""

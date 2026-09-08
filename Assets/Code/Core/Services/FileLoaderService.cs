@@ -302,7 +302,7 @@ namespace BH.Core.Services
 
         // Envelope (versioned, format-agnostic) read/write - used for anything that needs Blob
         // support and/or migration, unlike Load/Save above which are JSON-only plain text. TValue
-        // must carry a [DataVersion] attribute (every aggregate root - Level, LevelMeta, ThemeData,
+        // must carry a [ModelGeneration] attribute (every aggregate root - Level, LevelMeta, ThemeData,
         // EffectData, ... - already does); this is the first real caller of
         // IDataSerializer.SerializeEnvelope/DeserializeEnvelope in the app, wiring up serializer
         // machinery that previously only existed in the SDK unused by Core.
@@ -385,10 +385,10 @@ namespace BH.Core.Services
         public async UniTask SaveEnvelope<TValue>(DirectoryInfo directory, string baseFileName, TValue value,
             SerializationType format, CancellationToken token = default)
         {
-            var attribute = typeof(TValue).GetCustomAttribute<DataVersionAttribute>();
+            var attribute = typeof(TValue).GetCustomAttribute<ModelGenerationAttribute>();
             if (attribute == null)
                 throw new InvalidOperationException(
-                    $"{typeof(TValue).Name} has no [DataVersion] attribute, can't be saved as an envelope.");
+                    $"{typeof(TValue).Name} has no [ModelGeneration] attribute, can't be saved as an envelope.");
 
             var bytes = await SerializePayload(attribute, value, format, token);
 
@@ -499,10 +499,10 @@ namespace BH.Core.Services
                 return;
             }
 
-            var attribute = typeof(TValue).GetCustomAttribute<DataVersionAttribute>();
+            var attribute = typeof(TValue).GetCustomAttribute<ModelGenerationAttribute>();
             if (attribute == null)
                 throw new InvalidOperationException(
-                    $"{typeof(TValue).Name} has no [DataVersion] attribute, can't be saved as an envelope.");
+                    $"{typeof(TValue).Name} has no [ModelGeneration] attribute, can't be saved as an envelope.");
 
             var bytes = await SerializePayload(attribute, value, format, token);
 
@@ -601,11 +601,11 @@ namespace BH.Core.Services
         }
 
         /// <summary> Serializes a value into an envelope's bytes off the main thread. </summary>
-        private async UniTask<byte[]> SerializePayload<TValue>(DataVersionAttribute attribute, TValue value,
+        private async UniTask<byte[]> SerializePayload<TValue>(ModelGenerationAttribute attribute, TValue value,
             SerializationType format, CancellationToken token)
         {
             var serializer = _serializationService.GetDataSerializer(format);
-            var envelope = new EnvelopeData(attribute.Version, value);
+            var envelope = new EnvelopeData(attribute.Generation, value);
 
             return await UniTask.RunOnThreadPool(() =>
             {

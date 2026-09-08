@@ -11959,6 +11959,10 @@ MonoBehaviour:
     m_Localized: Scan again
     m_Metadata:
       m_Items: []
+  - m_Id: 30131445539794944
+    m_Localized: Copied to clipboard
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

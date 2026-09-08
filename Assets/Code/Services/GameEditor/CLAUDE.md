@@ -1295,7 +1295,7 @@ being affordable. **Two draw paths therefore share one drawer.**
 Every timeline ruler and both playhead readouts spell a frame the way one setting asks -
 `UserSettings.GameEditor.Timeline.TimeFormat` (SDK `TimelineTimeFormat`: `Frames`/`Timecode`/
 `TimecodeFrames`/`BarsBeats`), default **`Frames`**, which is what the rulers always printed. It is
-additive with a zero default, so no `DataVersion` moved and no migrator exists.
+additive with a zero default, so no model generation moved and no migrator exists.
 
 - **A format names the MAXIMUM detail a label may carry, never its exact text.** `Shared`'s
   `TimeTextFormatter` prints only the components that can differ between two neighbouring labels at

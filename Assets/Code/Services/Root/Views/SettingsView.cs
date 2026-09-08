@@ -18,6 +18,8 @@ using BH.Services.Shared.Utils;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Utils;
+using UnityEngine;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -44,6 +46,12 @@ namespace BH.Services.Root.Views
         // why these two and not the other five.
         private const string ConfirmResetControlsKey = "settings_controls_confirm-reset";
         private const string ConfirmResetAllKey = "settings_other_confirm-reset";
+
+        // The confirmation is the label itself for a second and a bit, the way ErrorView answers a
+        // copy - a screen whose whole job is fields has no other free surface, and a toast for one
+        // click would be a second overlay to own.
+        private const string VersionCopiedKey = "settings_common_version-copied";
+        private const float VersionCopiedSeconds = 1.5f;
 
         private readonly KeybindingsService _keybindings;
         private readonly GameData _gameData;
@@ -74,6 +82,12 @@ namespace BH.Services.Root.Views
         private readonly Button _resetGraphics;
         private readonly Button _resetInterface;
         private readonly Button _resetGameEditor;
+
+        // THE THREE VERSIONS ARE READ ONCE, not per show: none of them can change while the process
+        // is running. What the Tick below drives is only the confirmation going away again.
+        private readonly Label _version;
+        private readonly string _versionText;
+        private float _versionCopiedUntil;
 
         private readonly SettingsValues _values;
 
@@ -118,6 +132,9 @@ namespace BH.Services.Root.Views
             _resetInterface = Root.Q<Button>("interface-reset");
             _resetGameEditor = Root.Q<Button>("game-editor-reset");
 
+            _version = Root.Q<Label>("version");
+            _versionText = VersionText.Current();
+
             _values = new SettingsValues(gameData, _loc, Root);
 
             _controlsActive = controlsActive;
@@ -159,6 +176,8 @@ namespace BH.Services.Root.Views
             _resetGraphics.SubscribeCallback<ClickEvent>(ResetGraphics).AddTo(_disposables);
             _resetInterface.SubscribeCallback<ClickEvent>(ResetInterface).AddTo(_disposables);
             _resetGameEditor.SubscribeCallback<ClickEvent>(ResetGameEditor).AddTo(_disposables);
+            _version.SubscribeCallback<ClickEvent>(CopyVersion).AddTo(_disposables);
+            _version.text = _versionText;
 
             _values.Push();
             _values.Register();
@@ -225,6 +244,12 @@ namespace BH.Services.Root.Views
             base.ShowImpl();
 
             PushAll();
+
+            // Tick only runs while this screen is visible, so a confirmation left standing when it
+            // closed would still be there on the way back in.
+            _versionCopiedUntil = 0f;
+            _version.text = _versionText;
+
             _cancelDisposable = _keybindings.SubscribeCancel(Close);
         }
 
@@ -238,6 +263,23 @@ namespace BH.Services.Root.Views
         {
             if (!IsVisible) return;
             _controlsActive.Tick();
+
+            // UNSCALED, because this is a real second in front of a person rather than a second of
+            // anything the game is simulating - and the settings screen opens over a running level.
+            if (_versionCopiedUntil > 0f && Time.unscaledTime >= _versionCopiedUntil)
+            {
+                _versionCopiedUntil = 0f;
+                _version.text = _versionText;
+            }
+        }
+
+        // A bug report starts with these three numbers, and reading them off a screen by hand is
+        // where the transcription errors come from.
+        private void CopyVersion(ClickEvent e)
+        {
+            GUIUtility.systemCopyBuffer = _versionText;
+            _version.text = _loc.Get(VersionCopiedKey);
+            _versionCopiedUntil = Time.unscaledTime + VersionCopiedSeconds;
         }
 
         private void Close()

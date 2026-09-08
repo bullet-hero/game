@@ -101,7 +101,7 @@ baker written here became one. Had either been authored anywhere, the hole would
 call: a value read back under a different name is data silently changing meaning, which no migration
 can detect after the fact.
 
-No `DataVersion` moved.
+No model generation moved.
 
 What it touches, and the list is short because nothing was ever built on it:
 
@@ -147,7 +147,7 @@ Assets/StreamingAssets/levels/
   beside a `level.bson` is ordinary authored data. They are words rather than the enum's numbers: the
   file is written by a baker and read by a person in a diff.
 - **The catalogue is read PLAINLY, not through `SerializationService`.** That path is for versioned
-  documents and refuses a type carrying no `[DataVersion]` outright - which this deliberately has
+  documents and refuses a type carrying no `[ModelGeneration]` outright - which this deliberately has
   none of, an envelope being the wrong shape for a hand-readable list. `BuiltinLevelIndex.Parse`
   owns it, so a catalogue that is not JSON at all costs the builtin levels and nothing else.
 - **A slug names a level, never its `LevelId`.** A `SerializableGuid` is unreadable in a build, in a
@@ -263,7 +263,7 @@ discovery.
 1. **`ResourceContext` carries the level's base location**, and `ResourceManager` resolves
    `LevelPath` against it instead of the hard-coded `persistentData/levels/<folder name>`. Purely
    runtime: `ResourceKey.Uri` is untouched, no format change, no
-   migration, no `DataVersion` move. It also fixes the workshop source, which is broken today for
+   migration, no generation move. It also fixes the workshop source, which is broken today for
    exactly this reason - such a level finds `level.json` and none of its images. **This is what makes
    a builtin `level.json` identical to a player's.**
 2. **`ResourceManager`'s `StreamingAssets` branch must stop consuming `context.IdentifierDirectory`**

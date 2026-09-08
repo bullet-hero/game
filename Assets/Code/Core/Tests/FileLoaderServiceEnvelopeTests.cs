@@ -18,7 +18,7 @@ namespace BH.Core.Tests
     // IDataSerializer.SerializeEnvelope/DeserializeEnvelope (previously only exercised by the SDK's
     // own SerializationTests.TestDataSerializerRoundTrip) - this round-trips through actual disk
     // files for both formats to make sure the Core-side wiring (path/extension resolution,
-    // [DataVersion] reflection, byte file IO) is correct end to end.
+    // [ModelGeneration] reflection, byte file IO) is correct end to end.
     public class FileLoaderServiceEnvelopeTests
     {
         private DirectoryInfo _tempDirectory;

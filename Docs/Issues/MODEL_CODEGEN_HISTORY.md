@@ -135,7 +135,7 @@ method names. Inventing a second numbering would give the two formats two discri
 drift; reusing this one means a renumbered member moves both at once. `0xFF` is reserved for null,
 which is why no discriminator in this format may reach 255 (`BHS1007`).
 
-**Per-domain version tags are WRITTEN but not yet migratable.** Every `[DataVersion]` aggregate's
+**Per-domain generation tags are WRITTEN but not yet migratable.** Every `[ModelGeneration]` aggregate's
 blob envelope carries its domain, major, minor and a byte length. An older generation is refused
 rather than migrated, and that is honest rather than a gap: no build has ever written a `.blob`, so
 none of an older generation can exist. The tags are there so the day a domain bumps there is

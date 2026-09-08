@@ -76,7 +76,7 @@ it made the verdict format-only.
 
 The first version shipped ONE field on the author's side and THREE on the player's, which is the
 thinnest form of the split that works at all. Four gaps closed here, every one additive with a zero
-default, so no `DataVersion` moved and no migrator exists.
+default, so no model generation moved and no migrator exists.
 
 **A tiling texture was inexpressible.** `TextureResourceUV`'s tiling half has always reached the
 shader as `_BaseMap_ST`, and `TextureDecoder` hard-coded `TextureWrapMode.Clamp` - the single write

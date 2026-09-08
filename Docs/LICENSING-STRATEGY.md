@@ -54,7 +54,7 @@ That is the only boundary, and it is expressed in code as `PublishProfile` + `Pu
 
 The central design decision. Every service asks the same handful of questions and answers them
 differently, and those answers change over the years while the code does not. So a policy is a
-**file**: `PublishProfile`, a serialized SDK model with its own `[DataVersion]`.
+**file**: `PublishProfile`, a serialized SDK model with its own `[ModelGeneration]`.
 
 ```
 PublishProfile

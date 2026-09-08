@@ -47,7 +47,7 @@ namespace BH.Services.GameEditor.Services
         // `PlayerPrefs` RATHER THAN `UserSettings`, deliberately. Nothing about Android's grants is
         // stored in the settings file - the system is the only source of truth for them - so putting
         // one flag about them there would be the first thing in it the SDK has no business carrying,
-        // and would move a `DataVersion` for a bool the game could recompute by asking.
+        // and would move a model generation for a bool the game could recompute by asking.
         //
         // It gates the PICKERS ONLY. `CanPickFile` and friends stay true either way: what the player
         // declines is this attempt, not the feature, and a greyed button afterwards would be a

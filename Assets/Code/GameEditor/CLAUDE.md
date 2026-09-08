@@ -420,8 +420,8 @@ policy lives with the thing that owns a frame, and every decision in it is testa
   the first time a subtype is added. Known limit, surfaced in the picker rather than hidden — a type
   reachable here is not automatically one the converter knows how to WRITE, and inserting one it does
   not know succeeds and then throws on save.
-- **`RawVersionUtils` surfaces the `[DataVersion]` boundaries**, resolved from the value's RUNTIME
-  type and cached per type. `[DataVersion]` marks an aggregate ROOT — a slice that gets its own
+- **`RawVersionUtils` surfaces the `[ModelGeneration]` boundaries**, resolved from the value's RUNTIME
+  type and cached per type. `[ModelGeneration]` marks an aggregate ROOT — a slice that gets its own
   `{"version", "value"}` envelope on disk and migrates as one unit — and the Raw tree is the only place
   in the editor where that shape is visible at all: eighteen types carry it, nested three deep
   (`Level` → `GameLevel` → `GameEvents`). Resolved from the runtime type because a slot declared as an

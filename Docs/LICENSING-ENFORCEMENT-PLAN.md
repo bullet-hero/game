@@ -17,7 +17,7 @@ Shipped in this pass, all inside `Assets/Plugins/BulletHeroSDK`:
 | `PermissionGrant` + `PermissionScope` (Option B, storable) | `Models/Meta/`, `Models/Enum/Meta/` |
 | `ResourceMeta.ResourcePermissions` / `.ResourceHashes` | `Models/Meta/ResourceMeta.cs` |
 | Caps for both, plus proof-text length | `Rules/ResourceRules.cs` |
-| `PublishProfile` (`[DataVersion]`, three presets) | `Publishing/PublishProfile.cs` |
+| `PublishProfile` (`[ModelGeneration]`, three presets) | `Publishing/PublishProfile.cs` |
 | `TrustedSource` / `SourceTrust` / `TrustedSourceCatalog` | `Publishing/` |
 | `PublishRule` / `PublishIssue` / `PublishReadinessReport` | `Publishing/` |
 | `PublishReadinessAnalyzer` (meta-only and full passes) | `Publishing/PublishReadinessAnalyzer.cs` |

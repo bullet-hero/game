@@ -85,7 +85,7 @@ and with it the whole editor's ability to take a file in or hand one out.
 - **No storage permission is declared anywhere, and none is needed.** SAF has no runtime permission on
   Android 11+: the system picker IS the consent, and `takePersistableUriPermission` is what makes it
   survive a restart. The grants are the system's own state (`getPersistedUriPermissions`), so nothing
-  about them is stored in `UserSettings` and no `DataVersion` moved.
+  about them is stored in `UserSettings` and no model generation moved.
 - **What replaces a permission dialog is TWO screens, and they are two because giving and taking
   back are different acts.** `Services.Shared`'s `StorageConsentView` explains the ask ONCE per
   install, before the first system picker (`FileSystemService.ConsentedAsync`, flagged in
@@ -190,7 +190,7 @@ outside - the game only reports it. `Core`'s `OrientationMath` owns both answers
   the same discipline `InputPlatformRules.SetMode` keeps between `ControlMode` and the device modes.
 - **`Horizontal` is the default of both despite not being the zero value**, and that is what makes
   the fields additive AND safe: every level and settings file written before them reads back as the
-  behaviour the game already had, so neither `DataVersion` moved and no migrator exists.
+  behaviour the game already had, so neither domain's generation moved and no migrator exists.
 - **The editor scope is locked horizontal**, preview player included. Which context is live is STATE
   pushed by each screen's `RootChildService` (`Shell`/`Level`/`Editor`), exactly as `ShortcutContext`
   is - but sourced from a `protected virtual` property on `RootChildLifetimeScope` rather than a
@@ -301,7 +301,7 @@ guards focus against); **which screen is live is state, not a constructor argume
   `KeybindingsView`), whose rows are built from the catalog rather than laid out in `.uxml`. Capture
   runs inside the service, since it is the only thing that can stop every other shortcut from firing
   at the key being captured.
-- `UserSettings`' `DataVersion` did **not** bump for the new group — the same additive call
+- `UserSettings`' model generation did **not** bump for the new group — the same additive call
   `InterfaceSettings` and `AntiAliasingGraphicsSettings` made.
 
 ### Control devices
@@ -597,16 +597,18 @@ a member with no `[JsonProperty]` is still serialized, under its C# name.
 **The game is in development and has no players, so there is no file on anyone's disk worth
 preserving.** A change to the on-disk format is therefore made *in place*: change the model, change
 the key, done. Do **not** write a `VX_Y/` snapshot, a migrator, a compatibility shim or a key-rewrite
-pass for it, and do not bump a `[DataVersion]` to mark it — every domain stays at the version it is
+pass for it, and do not bump a `[ModelGeneration]` to mark it — every domain stays at the generation it is
 on until the game ships. The author's own levels are re-saved or regenerated, which costs one action
 and is the whole reason this rule is cheaper than the machinery it replaces.
 
-What this does NOT mean: **the versioning MACHINERY stays** — `[DataVersion]`,
-`VersionedTypeRegistry`, `IMigration` and the `Versions/V0_0` scaffold that exercises them end to
-end. What went is every snapshot written for a real change: `Versions/V1_0/` and the two bumps that
-needed it, so **all 20 domains now read `(1, 0)`**. The rule describes a temporary state of the
+What this does NOT mean: **the versioning MACHINERY stays** — `[ModelGeneration]`,
+`VersionedTypeRegistry`, `IMigration` and the `Versions/V0` scaffold that exercises them end to
+end. What went is every snapshot written for a real change, along with the two bumps that
+needed it, so **all 20 domains now read generation 1** (`ModelGenerations.Release`). A generation is
+ONE integer — `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` is the record of that and of the
+other five versions this project carries. The rule describes a temporary state of the
 project — the day a build reaches players, the first format change after it needs the full snapshot
-plus migrator that `Assets/Plugins/BulletHeroSDK/Versions/README.md` describes, and `V0_0` is what
+plus migrator that `Assets/Plugins/BulletHeroSDK/Versions/README.md` describes, and `V0` is what
 proves that path still works in the meantime.
 
 The cost is stated so it is not a surprise: **a level, `settings.json` or a statistics file written

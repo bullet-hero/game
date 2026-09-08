@@ -19,7 +19,7 @@ namespace BH.Services.Root.Views
     // Composition root / Services.Shared's SettingsView note) - one instance per screen, all fed
     // by the single app-wide ErrorReportService living in RootScope. Shows the latest report and
     // lets the player copy it or save it to disk to send to the developer (no backend/upload yet -
-    // see VERSION-UPDATE-adjacent discussion, this is the local-report MVP).
+    // no backend yet by decision, not by omission - this is the local-report MVP).
     public class ErrorView : View
     {
         private readonly ErrorReportService _errorReportService;

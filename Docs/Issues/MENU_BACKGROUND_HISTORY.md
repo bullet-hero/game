@@ -17,7 +17,7 @@ Three modes, one dropdown, in Settings → Interface.
 
 `MenuBackgroundKind` (SDK, `Models/Enums/Settings/`) — `None = 0`, `Shapes = 1`, `Bot = 2`, stored on
 `InterfaceSettings.MenuBackground` under a new `Names.MenuBackground` key. `UserSettings`'
-`DataVersion` does **not** bump: the same additive call `InterfaceSettings` and
+The model generation does **not** bump: the same additive call `InterfaceSettings` and
 `AntiAliasingGraphicsSettings` already made.
 
 **The default is `Bot`, and the zero value is not it — which costs nothing.** That looks like it

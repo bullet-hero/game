@@ -31,7 +31,7 @@ namespace BH.Core.Models.Levels
         public List<BuiltinLevelEntry> Levels { get; set; } = new();
 
         // READ PLAINLY, NOT THROUGH SerializationService. That path is for VERSIONED documents and
-        // refuses a type with no [DataVersion] attribute outright - which this deliberately has
+        // refuses a type with no [ModelGeneration] attribute outright - which this deliberately has
         // none of: an envelope would wrap the catalogue in {"version":...,"value":...}, and this is
         // a file a baker writes and a person reads in a diff. Parsing lives here rather than in the
         // source so it can be tested without an assembly reference to the json library.

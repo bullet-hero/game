@@ -9,7 +9,7 @@ The design below shipped in full: SDK settings tree, platform rules, the six dri
 `AvatarInput`, the in-world cursor, the Controls UI, and the on-screen controls that replaced the
 temporary touch layer. Five things differ from what is written further down, and each is deliberate:
 
-1. **`DataVersion(UserSettings)` is NOT bumped.** The plan said to bump without a migration, but
+1. **`UserSettings`' generation is NOT bumped.** The plan said to bump without a migration, but
    `VersionedTypeRegistry.UpgradeToLatest` throws when a step is missing, so every existing
    `settings.json` would fail to load. Removing `ClassicControlsType` needs no bump at all — the
    contract is `MemberSerialization.OptIn`, so an unknown key is skipped on read.
@@ -75,7 +75,7 @@ supersedes what is written further down:
    its `Names` key, its UI row and the driver's `Cursor.lockState`/`Cursor.visible` code. Relative is
    Absolute with the mouse's delta instead of its position: the player pushes the in-world cursor with
    the OS one, which stays visible and usable for the pause button and every menu. Removing it needs no
-   `DataVersion` bump for the same reason `ClassicControlsType` didn't (§0.1): `MemberSerialization
+   generation bump for the same reason `ClassicControlsType` didn't (§0.1): `MemberSerialization
    .OptIn` skips an unknown key on read. The cost is accepted, not overlooked - the OS pointer stops at
    the screen edge and reports no further delta, so the in-world cursor stops with it, which is the very
    thing §8's original note said the lock existed to avoid. "Like Absolute" is taken literally, so
@@ -440,7 +440,7 @@ a mode can be dropped from one device without touching the rest, and a device-un
 in one place. `Mode` therefore lives on each concrete group, not on the base.
 
 `ControlsSettings.ClassicControlsType` is **removed** (no gameplay consumer, role fully superseded)
-and `DataVersion(DataDomains.UserSettings)` bumped. No migration is written: the settings file is
+and the `UserSettings` generation bumped. No migration is written: the settings file is
 local device state, not player content. `UserSettings.Reset()`/`Copy()`/`Pull()` must cover every
 new group or `SettingsView`'s Reset button silently leaves them untouched.
 

@@ -74,7 +74,7 @@ not the same type.
 
 This is what makes the change additive **and** safe at once. Every level and every settings file
 written before the fields existed reads back as `Horizontal`, which is how the game already played
-them - so no `DataVersion` moved, no migrator exists, and nothing was silently opted into a portrait
+them - so no model generation moved, no migrator exists, and nothing was silently opted into a portrait
 screen its content was never composed for. A `NotSpecified`/`Unlock` default would have done exactly
 that to every level in existence.
 

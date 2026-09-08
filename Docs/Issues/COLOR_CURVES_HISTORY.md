@@ -85,6 +85,10 @@ what the two scalars meant is still the reasoning behind the eight curves.
 the **first migrator in this repo carrying real data** — the `V0_0` ones are placeholders returning
 fresh defaults.
 
+(Those two-part numbers are what the format used at the time. A generation is ONE integer now, so
+the same move would be "generation 1 → 2" and the folder would be `V1/`; see
+`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`. Nothing about what happened changes.)
+
 The migration turns a moved scalar into the flat curve it always described, and an **untouched** one
 (sitting exactly on the neutral) into **null** rather than into a flat neutral curve. Both are the
 same picture; null is what the editor reads as "untouched", and a level should not look edited

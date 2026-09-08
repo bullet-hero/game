@@ -14,7 +14,7 @@ literally:
   (`GameEditorSettings.Autosave` / `AutosaveRate`), and
 - anything else the feature needed was to be a setting in the same group — it needed exactly one,
   `MaxAutosaveFiles`, which was already there too. **No new setting was added**, and
-  `UserSettings.DataVersion` did not move.
+  `UserSettings`' model generation did not move.
 
 One thing that was NOT in the brief and is a change: the `AutosaveRate` hint read
 `Minutes between automatic copies` while the model's own doc comment read `Seconds between
