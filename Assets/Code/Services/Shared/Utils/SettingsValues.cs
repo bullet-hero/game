@@ -1364,6 +1364,17 @@ namespace BH.Services.Shared.Utils
         }
 
 
+        // ONE ROW, for the one thing that changes this model from OUTSIDE this screen: F11
+        // (FullscreenToggleService). A full Push() would be wrong here rather than merely
+        // wasteful - it walks every control on the screen, including a text field the player may
+        // be typing into at that moment - and the dropdown is written with SetValueWithoutNotify,
+        // so this cannot be read back as the player having chosen anything.
+        public void PushWindowMode()
+        {
+            Graphics_WindowMode_Choices.SetValueWithoutNotify(
+                _gameData.Settings.Graphics.Display.WindowMode);
+        }
+
         public void Push()
         {
             General_ShowAllFoundContent.value = _gameData.Settings.General.ShowAllFoundContent;

@@ -77,6 +77,18 @@ namespace BH.Services.Shared.Keybindings
 
         #endregion
 
+        #region Window
+
+        // THE ONE SHORTCUT THAT IS NOT ABOUT THE GAME AT ALL. It belongs to the window the game is
+        // drawn in, which is why it is Global rather than owned by a screen and why it is the only
+        // entry whose id carries no screen in it - the same gesture on the menu, in a run and in
+        // the editor, because the thing it acts on is the same in all three.
+
+        /// <summary>Desktop only - a phone has one window and it is the screen.</summary>
+        public const string ToggleFullscreen = "window.toggle_fullscreen";
+
+        #endregion
+
         #region Navigation
 
         // One family for every list-shaped surface - the timelines, the frame hierarchy, the raw

@@ -16,10 +16,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     // import of a real level produces a dozen notes, the log is where routine chatter also goes, and
     // the lines are the converter's own English rather than anything localizable.
     //
-    // So the log gets ONE line - a count and the worst severity - and this window gets the rest,
-    // grouped worst-first. Rows are built in code because a row is a label stack, not an arrangement
-    // worth laying out in UXML, and because the count is per-conversion; the elements are pooled for
-    // the same reason ContextMenuView pools its buttons.
+    // So the log gets ONE line - a count and the worst severity - and this window gets the rest.
+    //
+    // IT IS A LISTVIEW OVER A SORTED SOURCE, not a hand-built stack inside a ScrollView, and the
+    // difference is what a real level's report costs: a five-level workshop import produces a dozen
+    // findings, each of which now carries up to thirty-two places it was hit, so the window builds
+    // rows for content it is not showing. A ListView pools and virtualizes; the old code pooled by
+    // hand and virtualized nothing. Sorting the SOURCE rather than looping the severities in
+    // descending order is the other half - the loop ran five times over every issue to produce the
+    // order a comparison produces once.
+    //
+    // Rows are still built in makeItem rather than from a UXML template. A row here is three labels
+    // in a column; the Rules tab uses a template because its row has a button, a fixed-width key
+    // column and a value line, which is an arrangement worth laying out. Severity is a class swap on
+    // the row, exactly as .rule-row--* is, and every class comes off before the new one goes on
+    // because the ListView REUSES the element.
     //
     // Generic on purpose: it holds no reference to Afterbeat or to whatever format comes next. A
     // caller hands it a report and a name for what produced it.
@@ -27,14 +38,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
     /// <summary> Everything a conversion had to give up, in one window. </summary>
     public class InteropReportView : View
     {
+        private const int HeadFontSize = 22;
+        private const int DetailFontSize = 18;
+
         private readonly Label _title;
         private readonly Label _summary;
-        private readonly ScrollView _list;
+        private readonly ListView _list;
         private readonly Button _copy;
         private readonly Button _ok;
         private readonly Button _close;
 
-        private readonly List<VisualElement> _rows = new();
+        // ListView needs an IList it can index; a report owns an IReadOnlyList, and this one is
+        // sorted worst-first besides - so the window keeps its own.
+        private readonly List<InteropIssue> _issues = new();
         private readonly CompositeDisposable _disposables = new(3);
 
         private string _plainText = string.Empty;
@@ -43,10 +59,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             _title = Root.Q<Label>("interop-report-title");
             _summary = Root.Q<Label>("interop-report-summary");
-            _list = Root.Q<ScrollView>("interop-report-list");
+            _list = Root.Q<ListView>("interop-report-list");
             _copy = Root.Q<Button>("interop-report-copy");
             _ok = Root.Q<Button>("interop-report-ok");
             _close = Root.Q<Button>("close");
+
+            _list.itemsSource = _issues;
+            _list.makeItem = MakeItem;
+            _list.bindItem = BindItem;
         }
 
         protected override void InitializeImpl()
@@ -57,15 +77,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
             _plainText = string.Empty;
+            _issues.Clear();
+            _list.RefreshItems();
         }
 
         /// <summary> Shows one report. A clean one opens nothing - there is no reason to interrupt an
@@ -78,66 +102,91 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _summary.text = InteropTextService.Summary(report, what);
             _plainText = InteropTextService.ToPlainText(report);
 
-            Build(report);
+            // Worst first: an author reading three lines of a twelve-line report has to be reading
+            // the three that cost them something. Ties keep the order the conversion hit them in,
+            // which is the order the source document is laid out in - so a stable sort, not any
+            // sort. List<T>.Sort is NOT stable, hence the index tie-break.
+            _issues.Clear();
+            _issues.AddRange(report.Issues);
+            _issues.Sort(CompareWorstFirst(report));
+
+            _list.RefreshItems();
+            _list.ScrollToItem(0);
             Show();
         }
 
-        // Worst first: an author reading three lines of a twelve-line report has to be reading the
-        // three that cost them something.
-        private void Build(InteropReport report)
+        private static System.Comparison<InteropIssue> CompareWorstFirst(InteropReport report)
         {
-            var used = 0;
-            for (var severity = InteropSeverity.Failed; ; severity--)
-            {
-                foreach (var issue in report.Issues)
-                {
-                    if (issue.Severity != severity) continue;
-                    Fill(Row(used++), issue);
-                }
+            var order = new Dictionary<InteropIssue, int>(report.Issues.Count);
+            for (var i = 0; i < report.Issues.Count; i++) order[report.Issues[i]] = i;
 
-                if (severity == InteropSeverity.Info) break;
-            }
-
-            for (var i = used; i < _rows.Count; i++) _rows[i].style.display = DisplayStyle.None;
+            return (left, right) => left.Severity != right.Severity
+                ? right.Severity.CompareTo(left.Severity)
+                : order[left].CompareTo(order[right]);
         }
 
-        private VisualElement Row(int index)
+        private static VisualElement MakeItem()
         {
-            if (index < _rows.Count)
-            {
-                _rows[index].style.display = DisplayStyle.Flex;
-                return _rows[index];
-            }
-
             var row = new VisualElement();
-            row.style.marginBottom = 8;
-            row.Add(new Label { name = "head" });
-            row.Add(new Label { name = "detail" });
+            row.AddToClassList("interop-row");
 
-            row.Q<Label>("head").AddToClassList("text1");
-            row.Q<Label>("detail").AddToClassList("text1");
+            var head = new Label { name = "head" };
+            head.AddToClassList("text1");
+            head.style.fontSize = HeadFontSize;
+            head.style.whiteSpace = WhiteSpace.Normal;
+            row.Add(head);
 
-            _list.Add(row);
-            _rows.Add(row);
+            var detail = new Label { name = "detail" };
+            detail.AddToClassList("text1");
+            detail.style.fontSize = DetailFontSize;
+            detail.style.whiteSpace = WhiteSpace.Normal;
+            detail.style.opacity = 0.75f;
+            row.Add(detail);
+
+            var paths = new Label { name = "paths" };
+            paths.AddToClassList("text1");
+            paths.AddToClassList("interop-row__paths");
+            row.Add(paths);
+
             return row;
         }
 
-        private static void Fill(VisualElement row, InteropIssue issue)
+        private void BindItem(VisualElement element, int index)
         {
-            var head = row.Q<Label>("head");
-            var detail = row.Q<Label>("detail");
+            if (index < 0 || index >= _issues.Count) return;
+            var issue = _issues[index];
 
-            var origin = InteropTextService.IssueOrigin(issue);
-            head.text = string.IsNullOrEmpty(origin)
-                ? $"[{InteropTextService.SeverityLabel(issue.Severity)}] {InteropTextService.IssueLabel(issue)}"
-                : $"[{InteropTextService.SeverityLabel(issue.Severity)}] {InteropTextService.IssueLabel(issue)}  ({origin})";
-            head.style.fontSize = 22;
+            var head = element.Q<Label>("head");
+            var detail = element.Q<Label>("detail");
+            var paths = element.Q<Label>("paths");
 
+            head.text = $"[{InteropTextService.SeverityLabel(issue.Severity)}] " +
+                        InteropTextService.IssueLabel(issue);
             detail.text = InteropTextService.IssueDetail(issue);
-            detail.style.fontSize = 18;
-            detail.style.whiteSpace = WhiteSpace.Normal;
-            detail.style.opacity = 0.75f;
+
+            var where = InteropTextService.IssuePaths(issue);
+            paths.text = where;
+            paths.style.display = string.IsNullOrEmpty(where) ? DisplayStyle.None : DisplayStyle.Flex;
+
+            // The row is REUSED by the ListView, so every severity class has to come off before the
+            // new one goes on - the same rule LevelRulesView's own header states.
+            element.RemoveFromClassList("interop-row--failed");
+            element.RemoveFromClassList("interop-row--dropped");
+            element.RemoveFromClassList("interop-row--deferred");
+            element.RemoveFromClassList("interop-row--approximated");
+
+            var severityClass = SeverityClass(issue.Severity);
+            if (severityClass != null) element.AddToClassList(severityClass);
         }
+
+        private static string SeverityClass(InteropSeverity severity) => severity switch
+        {
+            InteropSeverity.Failed => "interop-row--failed",
+            InteropSeverity.Dropped => "interop-row--dropped",
+            InteropSeverity.Deferred => "interop-row--deferred",
+            InteropSeverity.Approximated => "interop-row--approximated",
+            _ => null,
+        };
 
         // The system clipboard, so the text survives leaving the game - which is the whole reason a
         // copy button exists on a window whose text is already on screen.

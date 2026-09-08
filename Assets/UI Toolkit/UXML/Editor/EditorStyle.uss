@@ -677,3 +677,48 @@
     height: 24%;
     min-height: 280px;
 }
+
+/* THE INTEROP REPORT'S SEVERITY TINT, and it is deliberately the same device as the Rules tab's
+   .rule-row--* rather than a second one invented here: both surfaces answer "what is wrong with
+   this level and how badly", so a reader who has learnt one has learnt the other. A LEFT BORDER
+   rather than a background, for that tab's own reason - the row already carries a ground, and
+   tinting it would fight the ListView's hover and selection states.
+
+   Five severities against three colour tokens is not a shortfall: what the tint has to say is how
+   much was LOST, and the five collapse onto three answers. Failed and Dropped both lost content and
+   differ in whether anything was read at all, so they take the two halves of the error/warning pair
+   the tokens already name; Deferred and Approximated both produced a playable level that is not
+   quite the source, so they share the neutral one; Info cost nothing and is marked by not being
+   pointed at. The row's own label still names the exact severity. */
+.interop-row {
+    border-left-width: 3px;
+    border-left-color: var(--color-transparent);
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.interop-row--failed {
+    border-left-color: var(--color-error);
+}
+
+.interop-row--dropped {
+    border-left-color: var(--color-warning);
+}
+
+.interop-row--deferred {
+    border-left-color: var(--color-foreground1);
+}
+
+.interop-row--approximated {
+    border-left-color: var(--color-foreground1);
+}
+
+/* The places a finding was hit, under its sentence. Dimmer than the sentence for the same reason
+   the sentence is dimmer than the label: it is the third thing a reader wants, not the first. */
+.interop-row__paths {
+    font-size: 16px;
+    opacity: 0.55;
+    white-space: normal;
+}

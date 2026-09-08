@@ -348,6 +348,13 @@ namespace BH.Services.Root
 
             builder.Register<SettingsApplier>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // F11, and it is registered HERE rather than in a screen for the reason KeybindingsService
+            // itself is: the window is what it acts on, and the window outlives every screen swap. It
+            // needs its own Initialize/Dispose (unlike the three appliers above) because what it owns
+            // is a SUBSCRIPTION rather than a moment - and it subscribes to nothing at all on a
+            // platform with no window to toggle.
+            builder.Register<FullscreenToggleService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             // Plain singleton, no interfaces, same call as AntiAliasingApplier above: it owns no
             // lifecycle, it answers a question. App-wide rather than per screen because the answer
             // does not change with the screen and the missing-key warnings it dedupes should be one

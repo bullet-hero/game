@@ -52,6 +52,7 @@ namespace BH.Services.Root.Views
         private readonly ControlService _controls;
         private readonly OrientationService _orientation;
         private readonly DangerousActionView _dangerousAction;
+        private readonly FullscreenToggleService _fullscreen;
 
         private readonly Button _back;
         private readonly Button _reset;
@@ -95,10 +96,12 @@ namespace BH.Services.Root.Views
             ControlsPriorityView controlsPriority, ControlsUnsupportedView controlsUnsupported,
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
             ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
-            DangerousActionView dangerousAction, VisualElement root) : base(root)
+            DangerousActionView dangerousAction, FullscreenToggleService fullscreen,
+            VisualElement root) : base(root)
         {
             _loc = loc;
             _dangerousAction = dangerousAction;
+            _fullscreen = fullscreen;
             _keybindings = keybindings;
             _gameData = gameData;
             _fileLoader = fileLoader;
@@ -201,6 +204,12 @@ namespace BH.Services.Root.Views
             // breakpoint while the screen is open, which no settings event reports.
             if (!honoursOrientation)
                 _orientation.PortraitChanged.Subscribe(_ => PushOrientation()).AddTo(_disposables);
+
+            // F11 IS THE ONE THING THAT MOVES A SETTING WITHOUT THIS SCREEN, and it is reachable
+            // while this screen is the thing on top - it is Global on purpose. Without this the
+            // window would change under a dropdown still naming the mode it left. One row rather
+            // than PushAll: see SettingsValues.PushWindowMode.
+            _fullscreen.Toggled.Subscribe(_ => _values.PushWindowMode()).AddTo(_disposables);
         }
 
         protected override void DisposeImpl()

@@ -93,6 +93,7 @@ namespace BH.Services.Shared.Keybindings
             public const string Gizmos = "Gizmos";
             public const string Timeline = "Timeline";
             public const string Navigation = "Navigation";
+            public const string Window = "Window";
         }
 
         private static readonly ShortcutEntry[] EntriesArray =
@@ -143,6 +144,12 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.GizmoAnchors, Category.Gizmos, "Gizmo: Anchors", "digit6"),
             Press(ShortcutId.GizmoPivot, Category.Gizmos, "Gizmo: Pivot", "digit7"),
 
+            // F11 BECAUSE EVERY OTHER WINDOW ON THE DESKTOP USES IT, and nothing in this game
+            // competes for it - it is the one shortcut a player arrives already knowing. Global,
+            // so it answers on every screen; whether it does anything at all is the consumer's
+            // question, and the answer is "on desktop", where a window exists to be resized.
+            Global(ShortcutId.ToggleFullscreen, Category.Window, "Toggle Fullscreen", "f11"),
+
             Nav(ShortcutId.NavigateUp, "Navigate Up", "up_arrow"),
             Nav(ShortcutId.NavigateDown, "Navigate Down", "down_arrow"),
             Nav(ShortcutId.NavigateLeft, "Navigate Left", "left_arrow"),
@@ -173,6 +180,9 @@ namespace BH.Services.Shared.Keybindings
 
         private static ShortcutEntry Nav(string id, string label, string binding)
             => new(id, Category.Navigation, label, ShortcutContext.Global, ShortcutKind.Press, binding);
+
+        private static ShortcutEntry Global(string id, string category, string label, string binding)
+            => new(id, category, label, ShortcutContext.Global, ShortcutKind.Press, binding);
 
         private static Dictionary<string, ShortcutEntry> BuildIndex()
         {

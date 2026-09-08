@@ -499,7 +499,10 @@ What crosses: `song.title` → `LevelName`, `song.description` → `LevelDescrip
 ### 3.10 Editor-block enums (read, mapped to nothing)
 
 `editor.general.test_mode` (0 Zen / 1 Normal), `outline_mode` (0 Standard / 1 Reduced / 2 None),
-`triggers[].event_trigger` (0–5), `triggers[].event_type` (0–11), gradient `overlay mode` (0–3).
+`triggers[].event_trigger` (0–6), `triggers[].event_type` (0–16, sparse — 10, 14 and 16 are real),
+gradient `overlay mode` (0–3). The two trigger ranges were transcribed from the wiki as 0–5 and
+0–11 and are wider than that in real levels; nothing consumes them, so this is a documentation
+correction rather than a behaviour one.
 Transcribed so a round trip does not drop them; nothing here consumes them.
 
 ---
@@ -547,7 +550,7 @@ Ordered by how much an author will notice. Every row has a report code and appea
 | **Player force** (`events[13]`) | `event_player_force` | **DEFERRED, not dropped, and no longer skipped**: the track is imported onto `PlayerEvents.Velocities`, which the format now carries (`Velocity`, a `Vector2` force per keyframe, zero meaning "leave them alone"). The player does not apply it yet, so the level arrives complete and plays as if the track were not there. `VelocityPoints` — the radial half — has no Afterbeat counterpart in either direction. |
 | **Per-axis parent inheritance** (`p_t`, e.g. `"100"` = position only) | `parent_channel_mask` | this format inherits position, scale and rotation together |
 | **Parent time offsets** (`p_o[3]`, seconds) | `parent_time_offset` | a child cannot lag its parent here |
-| **Radial gradient** (`gt` 3, 4) | `gradient_radial` | falls back to the flat start colour |
+| **Radial gradient** (`gt` 3, 4) | `gradient_radial` | fills flat with the ramp sampled at the box's own corner distance, which is NOT always the start colour — measured over five workshop levels' 445 radial gradients, 59% land on the start colour, 29% on the end colour and 12% between the two, where `ABOptions.BakeGradientCorners` decides whether they bake or snap |
 | **Depth of field** on the background | `parallax_depth_of_field` | |
 
 ### 5.2 Partial conversions
@@ -956,10 +959,17 @@ so a parent's scale reached its children *not at all*, and the importer was corr
 where no scale is inherited anywhere. Over a two-level chain it scored 1 of 4 mask combinations in
 every geometry regime; the field-choice rule scores 4 of 4 except under shear.
 
-Measured over the corpus: of 888 parents, 348 have children that all inherit, 496 have children that
-all do not, and 44 are mixed. A mixed parent takes the majority field and the minority children are
-divided or multiplied by the parent's own scale — exact while that scale is constant, which 40 of the
-44 are; the other 4 are reported.
+Measured when this was written, over a one-level corpus: of 888 parents, 348 have children that all
+inherit, 496 have children that all do not, and 44 are mixed. A mixed parent takes the majority field
+and the minority children are divided or multiplied by the parent's own scale — exact while that
+scale is constant, which 40 of the 44 were; the other 4 were reported.
+
+**Re-measured over the five-level workshop corpus, the affected population is an order of magnitude
+larger and the mechanism is unchanged**: `3744731550` alone has 3 891 parents with children, of which
+271 are mixed — 185 fixable by compensating against a constant parent scale, and **86 unfixable**
+because the parent animates its own scale, which are reported and nothing more. `3378679400` adds 9
+mixed, 8 of them fixable. The design is not in question; the numbers above simply described one
+level.
 
 Four smaller ones fell out of the same analysis:
 
@@ -1255,3 +1265,138 @@ a circle is the whole visual difference.
 decompiled source assigns it, and the prefab itself is inside the game's bundles rather than in
 `AB_Dump`. If it were `0.5`, every imported circle emitter would be twice the right size — which is
 the one thing to look for on a fresh import.
+
+---
+
+## 11. The five-level corpus pass
+
+§10 was measured against one workshop level and its autosaves. The author has since downloaded
+**five** (`.../workshop/content/440310/`: 3209265116, 3378679400, 3726035214, 3744731550 "volcano",
+3781241588 "weathergirl" — 366 KB to 11 MB, March 2024 to August 2026), and a scripted sweep over
+all of them — **20 415 root objects and 4 774 template objects** — found ten more losses a player
+can see, five of them silent.
+
+The pattern that produced every one of them is the same one §10 names: **both directions agreed, so
+the level survived a conversion and did not survive playing.** A round trip cannot see a value that
+was never read.
+
+### 11.1 What was wrong
+
+| What | How much of the corpus | Where |
+|---|---|---|
+| Rotation randomization was read as a plain value — `ABValueMap.ImportFloat` had **no production caller at all** | **41 039 of 61 406** rotation keyframes carry `r != 0` (66.8%); volcano 71.8%, on 1 334 objects | `ABObjectImporter.ImportRotations` |
+| A shake keyframe is FOUR numbers and only the first was read | 276 of 305 keyframes carry four; 18% are directional and came out circular; 73% carry a speed blend that was ignored | `ABEventsImporter` |
+| The synthetic Camera Scale node was capped at the OBJECT key limit while the camera it mirrors is capped at the CAMERA one | volcano loses 124 of 156 zoom keys — camera-parented objects freeze at t≈103 s of 229 s while the camera keeps zooming; 3378679400 loses 25 of 57 | `ABLevelImporter.ReadCameraScale` |
+| Bloom clamped to 10 while URP's own field is unbounded and the source writes into it raw | 136 of 345 keyframes (39%), authored up to 50 | `ABPostProcessingMap` |
+| Zoom clamped at 100 — reached at half the number a reader expects, since an imported zoom is doubled | 51 of 247 (21%), raw 51–71 → 102–142 | `ABEventsImporter.ImportZoomValue` |
+| The prefab cap dropped whole content sections | weathergirl: 72 templates → 63 placements → **524 of 3 690 materialized objects, 14.2%** | `LevelRules.MaxPrefabs` |
+| The object key cap froze long tracks mid-choreography | 1 948 tracks over cap; worst carries 189 keys over 123 s and kept 32, covering 19 s | `LevelRules.MaxObjectKeys` |
+| Marker colours arrived white although `Marker.Color4` existed | 43 markers across 6 of the 7 editor colours, on weathergirl | `ABEventsImporter` |
+| `CompositeShapes` were added with no cap check and no report — the overflow surfaced later as a validation failure with nothing connecting it to the import | volcano 132/256, weathergirl 157/256; 85% of 2 742 `csp` objects synthesize rather than landing on the built-in library | `ABShapeMap` |
+| `ABGradientMap.IsExact` was **dead code** — the commonest gradient loss went unreported | its condition is false for 451 of 664 (68%) real linear gradients | `ABGradientMap` |
+
+Also silent: an out-of-range editor BPM produced an empty beat grid with nothing said; five colour
+index reads truncated instead of rounding, which picks the ADJACENT theme colour; and text
+truncation cut UTF-16 code units, so a non-BMP character at the boundary left half a character and
+an unterminated tag drew its own source.
+
+### 11.2 Three limits were raised, and two couplings had to break with them
+
+`MaxObjectKeys` 32 → **512** (matching `MaxCameraKeys`/`MaxPlayerKeys`), `MaxZoom` 100 → **200**,
+`Bloom.IntensityMax` 10 → **50**, `MaxPrefabs` 64 → **256**. All four are pure data ceilings: nothing
+sizes a buffer, a native collection or a blob field by any of them (a blob count is always an
+`Int32`), `Assets/Code/GamePlayer` references none of them, no editor UI hardcodes them, and no test
+pinned their values.
+
+Two places derived a **behavioural budget** from a **format ceiling**, so raising the ceiling would
+have changed them silently, and both now own their number:
+
+- `BulletHomingGenerator.MaxSteps` was `MaxObjectKeys - 2`. That reads as the same thing at 32 and is
+  not: the ceiling says how many keyframes a track may STORE, this says how many one bullet should
+  COST, and a burst multiplies it. It is `30`.
+- `ABOptions.MaxParallaxLoopKeys` defaulted to `MaxObjectKeys`. A parallax loop is a repeating cycle;
+  past a few dozen keyframes the extra cycles are indistinguishable and only cost load time. It is
+  `ABOptions.MaxParallaxLoopKeysCap`, 32.
+
+### 11.3 The marker palette came out of the game's own scene data
+
+A marker's `c` is an index into `EditorManager.GridColors`, the editor's chrome palette — **not** into
+any theme, so `ABColorMap` is the wrong road for it. The list is Inspector-authored, so the decompile
+declares the field and never its contents; it was read out of `Afterbeat_Data/level6` (the editor
+scene), the `MonoBehaviour` whose script resolves to `EditorManager`, and is **seven** colours. Three
+of the seven match colours recovered independently for `AB-DEFAULT-THEMES.md`, which is the
+cross-check that the decode landed where it claimed. `ABEditorColors` is the table.
+
+### 11.4 Two 2024 keys are DEAD IN AFTERBEAT and are deliberately not imported
+
+The oldest corpus level (`3209265116`, March 2024) carries two keys the models did not know:
+`ct` on all 1 836 of its `prefab_objects[].e[]` values, and `er` on 438 of its 648 level-global event
+keyframes — the latter with no companion `r` anywhere. Both are absent from the four newer levels.
+
+Neither is vestigial data the game ignores by accident; **the game does not read them in those
+positions at all**, and importing them would make our playback differ from the source rather than
+match it:
+
+- `EventKeyframe` (`DataManager.cs:2475`) is ONE class shared by object keyframes, the fourteen
+  global tracks and a placement's per-instance overrides, so `ct`/`er` deserialize everywhere.
+- A placement's overrides are consumed by `ObjectManager.cs:1214-1241`, which computes **one static**
+  position/scale/rotation offset for the whole placement and never reads `CurveType`. A curve over a
+  single value describes nothing.
+- `EventManager.cs` contains **zero** references to `.Random`, `RandVals` or the two randomization
+  helpers `ObjectHelpers.RandomVector2Parser`/`RandomFloatParser`. Those are called only from
+  `ObjectManager` — for object keyframes and for the placement offset. Randomization in Afterbeat is
+  object-only; the global tracks never resolve a range.
+- `UpdateBeatmap`/`UpdateBeatmapDirectly` migrate or strip neither.
+
+They round-trip through `[JsonExtensionData]` as they always did.
+
+### 11.5 `LevelId` is the one id that is NOT derived, and that is deliberate
+
+§4 derives theme, prefab and shape ids from their Afterbeat source ids so references inside one
+document resolve. `LevelMeta.LevelId` is a fresh `Guid` on every import, and deriving it from
+`beatmap.workshop_id` was considered and rejected:
+
+- The derived ids exist because they must **resolve against references inside the same document**. A
+  level id resolves against nothing; it is an identity the device assigns.
+- `LevelId` keys `levels/<LevelId>/` and `backups/<LevelId>/` (`Core/Utils/PathUtils.cs`), not only
+  `stats/<LevelId>.json`. A derivation therefore creates a folder collision that cannot happen today
+  — two imports of one workshop item would land in one folder, the second overwriting the first
+  together with any local edits.
+- The benefit it buys is carrying records across a chart that changed, which is the case records are
+  least meaningful in. Statistics are already partitioned by `RunProfile` precisely because
+  incomparable runs must not merge, and a changed chart is a bigger break than a changed speed.
+
+### 11.6 Parallax carries five shape fields, and four of them are reported rather than implemented
+
+`VgdParallaxShape` modelled `s` and `so`; the source game's `ParallaxObject.ShapeData` declares
+`csp`, `gt`, `gr`, `gs` and its own `t` (text, under `t` rather than the `text` a gameplay object
+uses), and `ParallaxObjectShapeAdapter` feeds `HasGradient`/`HasLinearGradient` off them — so
+parallax gradients are a live feature, not vestigial.
+
+All five are modelled now, so they survive a round trip instead of resting in the extension data. The
+four the importer cannot apply are **reported**, not implemented, because the corpus exercises none
+of them: across five levels there is no `gt` key on a parallax object at all, and all 28 `gr`/`gs`
+values sit on their own neutral defaults (0 and 1). Building a gradient, text or polygon path for the
+background would be a second implementation of each, written against nothing that runs it.
+
+### 11.7 The report learned WHERE, not just how many
+
+`InteropIssue` kept one path and a count, which is what made a report unusable at the size a real
+level produces: a code firing on thousands of objects surfaced one example, so an author could not
+tell a harmless finding from a dominant one and could reach exactly one of the objects it named.
+
+It now keeps up to `InteropIssue.MaxTrackedPaths` (32) **distinct** places and says when it was cut.
+Paths rather than object ids, deliberately: an id would have to be threaded through every call site,
+and it is the wrong address twice over — ids are minted per scope, so the same number means different
+objects inside a prefab template and at level scope, and an id is not what an author opens. A path is
+the source document's own address and is already passed to every report call.
+
+The two truncations mean different things and are reported separately: the **count** can exceed the
+paths because one place was hit repeatedly, and the **paths** can be cut because more distinct places
+were reached than the list keeps.
+
+`InteropReportView` is a `ListView` over a source sorted worst-first, with the severity as a
+left-border tint on the same device the Rules tab's `.rule-row--*` uses. Five severities map onto the
+three colour tokens because what the tint says is how much was lost: Failed and Dropped took the
+error/warning pair, Deferred and Approximated share the neutral one, and Info is marked by not being
+pointed at. The row's own label still names the exact severity.

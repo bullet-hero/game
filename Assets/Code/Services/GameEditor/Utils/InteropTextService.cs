@@ -24,15 +24,33 @@ namespace BH.Services.GameEditor.Utils
         /// verbatim in a bug report even once the label above it is translated. </summary>
         public static string IssueDetail(InteropIssue issue) => issue?.Message ?? string.Empty;
 
-        /// <summary> Where the first occurrence was, in the source document's own terms, with the
-        /// count when there was more than one. </summary>
-        public static string IssueOrigin(InteropIssue issue)
-        {
-            if (issue == null) return string.Empty;
+        // A count on its own answers "how bad", never "where", and where is the half an author has
+        // to act on: a finding that fired 8 000 times used to surface one example, so the other
+        // 7 999 objects were unreachable. An issue now remembers up to InteropIssue.MaxTrackedPaths
+        // distinct places, and this is how they read - the count first, because it is what says
+        // whether the list below it is the whole story or a sample of it.
 
-            var hasPath = !string.IsNullOrEmpty(issue.FirstPath);
-            if (issue.Count <= 1) return hasPath ? issue.FirstPath : string.Empty;
-            return hasPath ? $"x{issue.Count}, first at {issue.FirstPath}" : $"x{issue.Count}";
+        /// <summary> The places a finding was hit, as one line under its sentence. </summary>
+        public static string IssuePaths(InteropIssue issue)
+        {
+            if (issue == null || issue.Paths.Count == 0) return string.Empty;
+
+            var builder = new StringBuilder();
+            if (issue.Count > 1) builder.Append(issue.Count).Append(" times, at ");
+            else builder.Append("at ");
+
+            for (var i = 0; i < issue.Paths.Count; i++)
+            {
+                if (i > 0) builder.Append(", ");
+                builder.Append(issue.Paths[i]);
+            }
+
+            // Two different truncations, and conflating them would misinform: the paths list can be
+            // full while the count is higher (the same place hit repeatedly), and it can be cut
+            // because more DISTINCT places were reached than it keeps.
+            if (issue.HasMorePaths) builder.Append(", and elsewhere");
+
+            return builder.ToString();
         }
 
         public static string SeverityLabel(InteropSeverity severity) => severity switch
@@ -65,11 +83,15 @@ namespace BH.Services.GameEditor.Utils
                 builder.Append('[').Append(SeverityLabel(issue.Severity)).Append("] ")
                     .Append(issue.Code);
 
-                var origin = IssueOrigin(issue);
-                if (!string.IsNullOrEmpty(origin)) builder.Append(" (").Append(origin).Append(')');
-
                 builder.AppendLine().Append("    ").AppendLine(issue.Message);
+
+                // The copy button exists so a report can leave the game and land in a bug report,
+                // which is exactly where the list of places is worth more than on screen - a reader
+                // there cannot go and look for themselves.
+                var where = IssuePaths(issue);
+                if (!string.IsNullOrEmpty(where)) builder.Append("    ").AppendLine(where);
             }
+
             return builder.ToString();
         }
 
@@ -88,9 +110,11 @@ namespace BH.Services.GameEditor.Utils
                     capitalize = true;
                     continue;
                 }
+
                 builder.Append(capitalize ? char.ToUpperInvariant(symbol) : symbol);
                 capitalize = false;
             }
+
             return builder.ToString();
         }
     }

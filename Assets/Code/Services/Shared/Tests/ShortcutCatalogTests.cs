@@ -113,6 +113,26 @@ namespace BH.Services.Shared.Tests
                 ShortcutResolver.Resolve(new KeybindingsSettings())[id]);
         }
 
+        // F11 IS THE ONE SHORTCUT A PLAYER ARRIVES ALREADY KNOWING, so it is pinned by key rather
+        // than left to the catalog: moving it is a deliberate edit here as well. Global rather than
+        // Editor because the window it toggles is the same window on every screen - whether the
+        // platform HAS one to toggle is FullscreenToggleService's question, not the catalog's.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Catalog_FullscreenIsGlobalF11()
+        {
+            var entry = Entry(ShortcutId.ToggleFullscreen);
+
+            Assert.AreEqual(ShortcutKind.Press, entry.Kind);
+            Assert.AreEqual(ShortcutContext.Global, entry.Contexts);
+
+            CollectionAssert.AreEqual(
+                new[] { new ShortcutBinding(Key.F11, ShortcutModifiers.None) },
+                ShortcutResolver.Resolve(new KeybindingsSettings())[ShortcutId.ToggleFullscreen]);
+        }
+
         // Two held modifiers on the same key is the design, not a collision:        // Two held modifiers on the same key is the design, not a collision: holding Ctrl is not an
         // event anyone claims, so multi-select and the timeline's pan modifier both ship on it.
         [Test]

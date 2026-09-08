@@ -21,22 +21,34 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual("Theme Key Unreadable", InteropTextService.IssueLabel(issue));
         }
 
-        // One occurrence needs no count, and a count with nowhere to look is still worth showing.
+        // One occurrence needs no count, and the places are what an author acts on - a count alone
+        // answers "how bad" and never "where".
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void IssueOrigin_ShowsTheCountOnlyWhenThereIsOne()
+        public void IssuePaths_NamesEveryPlaceAndCountsThemWhenThereIsMoreThanOne()
         {
             var once = new InteropIssue(InteropSeverity.Dropped, "triggers", "…", "objects[17]");
-            Assert.AreEqual("objects[17]", InteropTextService.IssueOrigin(once));
+            Assert.AreEqual("at objects[17]", InteropTextService.IssuePaths(once));
 
             var report = new InteropReport();
             report.Dropped("triggers", "…", "objects[17]");
             report.Dropped("triggers", "…", "objects[42]");
             var twice = report.Issues[0];
 
-            Assert.AreEqual("x2, first at objects[17]", InteropTextService.IssueOrigin(twice));
+            Assert.AreEqual("2 times, at objects[17], objects[42]", InteropTextService.IssuePaths(twice));
+        }
+
+        // A finding with nowhere to look still counts, and must not invent a place.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void IssuePaths_WithNoPlaceAtAll_IsEmpty()
+        {
+            var issue = new InteropIssue(InteropSeverity.Dropped, "triggers", "…", null);
+            Assert.IsEmpty(InteropTextService.IssuePaths(issue));
         }
 
         [Test]
