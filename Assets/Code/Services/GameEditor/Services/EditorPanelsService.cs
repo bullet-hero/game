@@ -156,6 +156,9 @@ namespace BH.Services.GameEditor.Services
         public bool IsLevelTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Level;
         public bool IsPrefabTimelineActive => BottomPanelOpen.Value && BottomTab.Value == BottomPanelTab.Prefab;
 
+        /// <summary> EditorStyle.uss class that holds an open left panel's handle off its edge. </summary>
+        private const string HandleInsetClass = "panel-handle--inset";
+
         public EditorPanelsService(GameData gameData, PlayData playData, EditorSettings editorSettings,
             SelectionService objectSelection, KeySelectionService keySelection, AudioSelectionService audioSelection,
             LevelSettingsView levelSettingsView, EditorSettingsView editorSettingsView, VisualElement root)
@@ -598,7 +601,18 @@ namespace BH.Services.GameEditor.Services
             // the timeline strip, which rides on top of the bottom panel. The left panel's edge is
             // interior to top-panel, so it takes the share PanelLayoutMath just resolved.
             if (_leftPanel.Handle != null)
+            {
                 _leftPanel.Handle.style.left = Length.Percent(layout.LeftWidth);
+
+                // ...and it is the only one that then needs a gap written for it too. The right
+                // handle rides main-panel's own edge, so the right panel's 4px margin is what
+                // separates the two; the left handle is written to a boundary INTERIOR to
+                // top-panel, and the left panel's margin lies on the far side of it, so nothing
+                // separates the handle from the panel it belongs to and the two read as fused.
+                // Only while the panel is OPEN: closed, the handle rides the screen edge and an
+                // inset there would be a gap against nothing.
+                _leftPanel.Handle.EnableInClassList(HandleInsetClass, layout.LeftWidth > 0f);
+            }
 
             _leftPanel.ApplyChrome(_editorSettings.Panels.Left);
             _rightPanel.ApplyChrome(_editorSettings.Panels.Right);

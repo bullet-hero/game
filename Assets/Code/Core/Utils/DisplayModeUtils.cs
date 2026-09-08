@@ -45,6 +45,18 @@ namespace BH.Core.Utils
         /// change the game's own aspect and with it the orientation everything lays out for. </summary>
         public static bool IsResizable(WindowMode mode) => mode == WindowMode.Windowed;
 
+        // WHAT "NATIVE" MEANS DEPENDS ON THE MODE, which is the one question this answers. A mode
+        // that covers the display has a size the player never chose - the display's own - while a
+        // windowed one has no such answer at all and the window's current size is the honest one.
+        // MaximizedWindow is deliberately NOT covering: it fills the work area, which is the desktop
+        // minus whatever the system keeps on screen, so the display's resolution is the wrong number
+        // to ask a backbuffer for.
+
+        /// <summary> Whether this mode makes the window cover the whole display, i.e. whether an
+        /// unauthored resolution resolves to the display's own rather than the window's. </summary>
+        public static bool CoversDisplay(WindowMode mode) =>
+            mode is WindowMode.ExclusiveFullScreen or WindowMode.FullScreenWindow;
+
         // The mirror image of OrientationMath.IsHonoured, and deliberately not its negation: a
         // console has neither a settable orientation nor a settable window, so both answer false for
         // it. Takes the kind as an argument and reads no Application, the same contract

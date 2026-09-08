@@ -24,7 +24,7 @@
             </ui:VisualElement>
             <!-- The size is the shared close cross class in Style.uss, carried in the class
                  attribute below. `btn-icon1` alone is 40px, which is a toolbar icon. -->
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

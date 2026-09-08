@@ -247,6 +247,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private void RefreshBrowser()
             => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf, _levelsCache.ConfidenceOf);
 
+        // THE CACHE IS DROPPED FIRST, and that is the whole difference between this and the fetch
+        // ShowImpl runs. LevelsExplorer.Fetch only ADDS - a level whose folder is gone stays listed
+        // forever otherwise - so a scan meant to answer "what is actually there now" starts from
+        // nothing. It is `Clear(MetaInfo)` rather than `Clear()` for the reason HideImpl already
+        // uses that overload: the level the game currently holds keeps its loaded meta, so nothing
+        // on screen is left pointing at a texture this call disposed. With no valid meta the
+        // overload IS Clear().
+        private void Rescan()
+        {
+            _levelsCache.Clear(_gameData.MetaInfo);
+            _levelsExplorerFetchRunner.CallAsync();
+        }
+
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
@@ -257,6 +270,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _browser.Register(ids).AddTo(_disposables);
 
             _browser.RefreshRequested += RefreshBrowser;
+            _browser.RescanRequested += Rescan;
             _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
             _orientation.PortraitChanged.Subscribe(_browser.SetPortrait).AddTo(_disposables);
 
@@ -283,6 +297,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             base.DisposeImpl();
 
             _browser.RefreshRequested -= RefreshBrowser;
+            _browser.RescanRequested -= Rescan;
             _browser.Dispose();
             _passphrase.Dispose();
             _disposables.Dispose();
@@ -299,7 +314,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             base.ShowImpl();
 
             _browser.SetPortrait(_orientation.IsPortrait);
-            _levelsExplorerFetchRunner.CallAsync();
+
+            // A RESCAN RATHER THAN A FETCH, and this is the one host that needs it: the levels in
+            // this list are the ones being EDITED, so between two openings of this panel a level
+            // has been saved under a new name, copied, imported from a package or deleted from
+            // Level Settings > Dangerous Zone - none of which a fetch that only adds would show.
+            // Doing it here rather than subscribing to each of those is what keeps one answer:
+            // whatever happened while the panel was closed, what it opens with is what is on disk.
+            Rescan();
         }
 
         protected override void HideImpl()

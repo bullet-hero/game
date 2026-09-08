@@ -181,15 +181,19 @@
    in the project, and this sheet loads after it - a size restated here would beat the shared one on
    rule order and put this window back out of step, which is what 56px was.
 
+   The SIDE is restated because this window's cross is not laid out by the shared class' own
+   `top`/`left` - it carries its own 8px corner - and the side has to follow it there, or the one
+   window that offsets itself would be the one still opening on the right.
+
    The PADDING is this sheet's own, and it is the second half of that size rather than a decoration:
    this is one of the four `icon-image` buttons, whose picture is a child element filling what
-   padding leaves, so 75 - 2x11 = a 53px cross - the same glyph `background-size: 70%` draws on every
+   padding leaves, so 54 - 2x8 = a 38px cross - the same glyph `background-size: 70%` draws on every
    cross that supplies its picture as a background instead. */
 .pause-close {
     position: absolute;
     top: 8px;
-    right: 8px;
-    padding: 11px;
+    left: 8px;
+    padding: 8px;
     margin: 0;
 }
 

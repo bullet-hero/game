@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.SDK.Models.SettingGroups;
 using BH.Services.Shared;
 using BH.Services.Shared.Keybindings;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using SimpleUITK;
@@ -37,6 +38,9 @@ namespace BH.Services.Root.Views.Keybindings
         /// <summary>What a slot shows when the shortcut has no binding in it.</summary>
         private const string EmptySlot = "—";
 
+        /// <summary>Message the whole-tab reset asks with.</summary>
+        private const string ConfirmResetKey = "settings_keybindings_confirm-reset";
+
 
         private readonly GameData _gameData;
         private readonly KeybindingsService _keybindings;
@@ -55,14 +59,16 @@ namespace BH.Services.Root.Views.Keybindings
         private int _capturingSlot;
 
         private readonly ILocalizedText _text;
+        private readonly DangerousActionView _dangerousAction;
 
         public KeybindingsView(GameData gameData, KeybindingsService keybindings,
-            ILocalizedText text, VisualElement root)
+            ILocalizedText text, DangerousActionView dangerousAction, VisualElement root)
             : base(root)
         {
             _text = text;
             _gameData = gameData;
             _keybindings = keybindings;
+            _dangerousAction = dangerousAction;
 
             _rows = Root.Q<VisualElement>("keybindings-rows");
             _reset = Root.Q<Button>("keybindings-reset");
@@ -299,12 +305,19 @@ namespace BH.Services.Root.Views.Keybindings
             Changed();
         }
 
+        // ASKED FOR, and the emptiness check comes FIRST: a player with nothing rebound would
+        // otherwise be asked to confirm a no-op. Every rebind at once is not something the tab can
+        // put back, which is what separates this from the per-row reset beside each shortcut - that
+        // one restores one default and is left un-gated.
         private void ResetAll()
         {
             if (Settings.Overrides.Count == 0) return;
 
-            Settings.Reset();
-            Changed();
+            _dangerousAction.Open(_text.Get(ConfirmResetKey), () =>
+            {
+                Settings.Reset();
+                Changed();
+            });
         }
 
         private void Changed()

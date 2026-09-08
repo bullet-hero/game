@@ -72,6 +72,32 @@
     transition-property: color, background-color, border-color;
 }
 
+/* THE GAP AN OPEN LEFT PANEL'S HANDLE NEEDS, written by EditorPanelsService and by nothing else.
+   The right handle sits on main-panel's own edge and the right panel's 4px margin is what holds
+   the two apart; the left handle is written to a boundary INTERIOR to top-panel, with the left
+   panel's margin on the far side of it, so it ends up flush against the panel it belongs to. This
+   is the same 4px the panels already keep from each other, and it is a MARGIN rather than a change
+   to the written `left` so the two numbers stay independent - one says where the panel edge is,
+   this says how far off it the handle rides. */
+#container .panel-handle--inset {
+    margin-left: 4px;
+}
+
+/* A RESOURCE SELECTOR: the button that says which shape, texture, font, collider, effect, audio or
+   prefab a field currently holds, and opens the picker for it. Its text is DATA - a resource's own
+   name, of any length an author cares to type - sitting in a docked panel whose width is also the
+   author's, so there is no size at which the longest of them fits. At the authored 26px the long
+   ones simply ran off the end of the button.
+
+   `best-fit` is UI Toolkit's own answer and needs the advanced text generator to do anything at
+   all; the pair is what `time-label` and `speed-label` in the transport already use. The floor is
+   16px rather than lower - below that a resource name stops being readable at arm's length on a
+   phone, and a name that still does not fit at 16px is one no size would have saved. */
+.picker-btn {
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 26px;
+}
+
 .unity-tab-view__content-container {
     flex-grow: 1;
 }

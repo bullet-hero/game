@@ -31,6 +31,11 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264327184387)"/>
                     </Bindings>
                 </ui:Button>
+                <ui:Button text="Publication" name="publication" icon-image="project://database/Assets/Art/Sprites/Vector/Community.svg?fileID=7388822144124034973&amp;guid=6ac2c0728737b9149956a498377d51db&amp;type=3#Community" class="btn-check1">
+                    <Bindings>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30059616057946114)"/>
+                    </Bindings>
+                </ui:Button>
                 <ui:VisualElement name="border-horizontal1" class="border-horizontal1">
                     <ui:VisualElement name="border-line-horizontal4" class="border-line-horizontal1"/>
                 </ui:VisualElement>
@@ -571,6 +576,27 @@
                         </ui:Button>
                     </ui:VisualElement>
                 </ui:ScrollView>
+            </ui:VisualElement>
+            <!-- A PLACEHOLDER THAT SAYS SO. Publishing a level is not built yet, and the tab exists
+                 ahead of it deliberately: it is where the feature will land, and an author who goes
+                 looking for it finds an answer instead of nothing. No view class and no C# - the tab
+                 button is bound to this element through ButtonMaskGroupWrapper's by-name overload,
+                 which is what the editor settings screen's own static panels already use. -->
+            <ui:VisualElement name="publication-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+                <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
+                    <ui:Label text="Publication" class="text1" style="-unity-text-align: middle-center; flex-grow: 1;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30059616057946114)"/>
+                        </Bindings>
+                    </ui:Label>
+                </ui:VisualElement>
+                <ui:VisualElement style="flex-grow: 1; justify-content: center; align-items: center;">
+                    <ui:Label text="In development" class="text1" style="font-size: 36px; -unity-text-align: middle-center; white-space: normal;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30059616057946115)"/>
+                        </Bindings>
+                    </ui:Label>
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="textures-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
                 <ui:VisualElement style="flex-direction: row; height: 75px; flex-shrink: 0;">
@@ -1115,7 +1141,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="theme-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1163,7 +1189,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="effect-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1410,7 +1436,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="theme-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1436,7 +1462,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="effect-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1462,7 +1488,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="shape-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1488,7 +1514,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="prefab-library-browser-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1514,7 +1540,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="resource-meta-editor-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1698,7 +1724,7 @@
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="raw-add-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1753,7 +1779,7 @@
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="backups-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1800,7 +1826,7 @@
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="safe-area-bleed" name="backups-confirm-window" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.2); display: none;">
@@ -1830,7 +1856,7 @@
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
             </ui:VisualElement>
-            <ui:Button text="" name="backups-confirm-close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+            <ui:Button text="" name="backups-confirm-close" class="btn-icon1 btn-icon--close" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

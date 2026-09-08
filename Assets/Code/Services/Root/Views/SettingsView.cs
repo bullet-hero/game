@@ -15,6 +15,7 @@ using BH.Services.Shared;
 using BH.Shared.Localization;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Utils;
+using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
@@ -39,17 +40,39 @@ namespace BH.Services.Root.Views
 
     public class SettingsView : ViewParent, ITickable
     {
+        // The two resets on this screen that ask before they run - see ResetControls/Reset below for
+        // why these two and not the other five.
+        private const string ConfirmResetControlsKey = "settings_controls_confirm-reset";
+        private const string ConfirmResetAllKey = "settings_other_confirm-reset";
+
         private readonly KeybindingsService _keybindings;
         private readonly GameData _gameData;
         private readonly ILocalizedText _loc;
         private readonly FileLoaderService _fileLoader;
         private readonly ControlService _controls;
         private readonly OrientationService _orientation;
+        private readonly DangerousActionView _dangerousAction;
 
         private readonly Button _back;
         private readonly Button _reset;
         private readonly Button _openFolder;
         private readonly Button _resetControls;
+
+        // ONE RESET PER TAB, resetting that tab's own group of UserSettings and nothing else. The
+        // whole-screen reset stays where it was (Other), because a button that throws away every
+        // setting at once is a different act from putting one tab back: a player fixing a graphics
+        // choice they cannot undo should not have to lose their keybindings to do it.
+        //
+        // Controls and Keybindings keep their own handlers - the first resets per PLATFORM rather
+        // than to the SDK's neutral defaults, and the second lives in KeybindingsView because a
+        // rebind is not a field - and they are also the two that left this corner again: they now
+        // sit at the foot of their own tab, red, behind a confirmation, beside the whole-screen
+        // reset in Other. Five icons here, three red buttons there, split by what a press costs.
+        private readonly Button _resetGeneral;
+        private readonly Button _resetAudio;
+        private readonly Button _resetGraphics;
+        private readonly Button _resetInterface;
+        private readonly Button _resetGameEditor;
 
         private readonly SettingsValues _values;
 
@@ -72,9 +95,10 @@ namespace BH.Services.Root.Views
             ControlsPriorityView controlsPriority, ControlsUnsupportedView controlsUnsupported,
             ControlsDeviceView controlsDevice, KeybindingsView keybindingsView,
             ProfileView profileView, CacheCleanupView cacheCleanupView, ILocalizedText loc,
-            VisualElement root) : base(root)
+            DangerousActionView dangerousAction, VisualElement root) : base(root)
         {
             _loc = loc;
+            _dangerousAction = dangerousAction;
             _keybindings = keybindings;
             _gameData = gameData;
             _fileLoader = fileLoader;
@@ -85,6 +109,11 @@ namespace BH.Services.Root.Views
             _reset = Root.Q<Button>("reset");
             _openFolder = Root.Q<Button>("general-open-folder");
             _resetControls = Root.Q<Button>("controls-reset");
+            _resetGeneral = Root.Q<Button>("general-reset");
+            _resetAudio = Root.Q<Button>("audio-reset");
+            _resetGraphics = Root.Q<Button>("graphics-reset");
+            _resetInterface = Root.Q<Button>("interface-reset");
+            _resetGameEditor = Root.Q<Button>("game-editor-reset");
 
             _values = new SettingsValues(gameData, _loc, Root);
 
@@ -122,12 +151,18 @@ namespace BH.Services.Root.Views
             _reset.SubscribeCallback<ClickEvent>(Reset).AddTo(_disposables);
             _openFolder.SubscribeCallback<ClickEvent>(OpenFolder).AddTo(_disposables);
             _resetControls.SubscribeCallback<ClickEvent>(ResetControls).AddTo(_disposables);
+            _resetGeneral.SubscribeCallback<ClickEvent>(ResetGeneral).AddTo(_disposables);
+            _resetAudio.SubscribeCallback<ClickEvent>(ResetAudio).AddTo(_disposables);
+            _resetGraphics.SubscribeCallback<ClickEvent>(ResetGraphics).AddTo(_disposables);
+            _resetInterface.SubscribeCallback<ClickEvent>(ResetInterface).AddTo(_disposables);
+            _resetGameEditor.SubscribeCallback<ClickEvent>(ResetGameEditor).AddTo(_disposables);
 
             _values.Push();
             _values.Register();
             _values.AddTo(_disposables);
             _values.OnAnyChanged.Subscribe(_ =>
             {
+                _values.PushEnabled();
                 PushFramerateEnabled();
                 _anyChangedRunner.CallAsync();
             }).AddTo(_disposables);
@@ -167,6 +202,7 @@ namespace BH.Services.Root.Views
             if (!honoursOrientation)
                 _orientation.PortraitChanged.Subscribe(_ => PushOrientation()).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -174,6 +210,7 @@ namespace BH.Services.Root.Views
         }
 
         private IDisposable _cancelDisposable;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
@@ -181,6 +218,7 @@ namespace BH.Services.Root.Views
             PushAll();
             _cancelDisposable = _keybindings.SubscribeCancel(Close);
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -197,6 +235,7 @@ namespace BH.Services.Root.Views
         {
             Manager.Back();
         }
+
         private void Close(ClickEvent e)
         {
             Manager.Back();
@@ -210,21 +249,61 @@ namespace BH.Services.Root.Views
             PathUtils.OpenFolder(PathUtils.GetSaveRootDirectoryInfo().FullName);
         }
 
+        // THE THREE RESETS THAT ASK. This one and ResetControls below are two of them; the third is
+        // KeybindingsView's, which owns its own button for the reason that view's header gives. They
+        // are the resets a player cannot undo by hand: every setting at once, a platform's whole
+        // control setup, every rebind. The five per-tab resets put back a page of ordinary fields
+        // whose defaults are one glance away and are deliberately left un-gated - a confirmation on
+        // every one of them is a confirmation nobody reads.
+        //
+        // The modal is app-wide (RootScope registers it unmanaged), so it is INJECTED and never
+        // adopted: AddChild would have this screen dispose a view it does not own - see
+        // Services.Shared's CLAUDE.md on why the editor's adoption of it was removed.
         private void Reset(ClickEvent e)
         {
-            _gameData.Settings.Reset();
+            _dangerousAction.Open(_loc.Get(ConfirmResetAllKey), () =>
+            {
+                _gameData.Settings.Reset();
+                PushAll();
+            });
+        }
+
+        // ONE GROUP AT A TIME. Every settings group is an [GenerateModel] model, so `Reset()` is
+        // generated and restores exactly what its constructor sets - there is no second table of
+        // defaults here that could drift from the SDK's.
+        //
+        // Each of these SAVES EXPLICITLY rather than leaning on the field callbacks Push() sets off:
+        // half of the controls on this screen are written with SetValueWithoutNotify (every
+        // LocalizedEnumDropdown, every ordered enum), so a reset that trusted the callbacks would
+        // persist the rows that happen to raise events and silently drop the rest on the next save.
+        // ResetControls already worked this way; the whole-screen Reset above is the one that still
+        // does not, and it is left alone here rather than fixed in passing.
+        private void ResetGeneral(ClickEvent e) => ResetGroup(() => _gameData.Settings.General.Reset());
+        private void ResetAudio(ClickEvent e) => ResetGroup(() => _gameData.Settings.Audio.Reset());
+        private void ResetGraphics(ClickEvent e) => ResetGroup(() => _gameData.Settings.Graphics.Reset());
+        private void ResetInterface(ClickEvent e) => ResetGroup(() => _gameData.Settings.Interface.Reset());
+        private void ResetGameEditor(ClickEvent e) => ResetGroup(() => _gameData.Settings.GameEditor.Reset());
+
+        private void ResetGroup(Action reset)
+        {
+            reset();
+
             PushAll();
+            _anyChangedRunner.CallAsync();
         }
 
         // Platform defaults rather than the SDK's neutral ones: a reset that left a desktop on the
         // touchscreen's own defaults would be a reset into an unplayable state.
         private void ResetControls(ClickEvent e)
         {
-            _gameData.Settings.Controls = InputPlatformRules.BuildDefaultControls(_controls.Platform);
-            _controls.ResetSession();
+            _dangerousAction.Open(_loc.Get(ConfirmResetControlsKey), () =>
+            {
+                _gameData.Settings.Controls = InputPlatformRules.BuildDefaultControls(_controls.Platform);
+                _controls.ResetSession();
 
-            PushControls();
-            _anyChangedRunner.CallAsync();
+                PushControls();
+                _anyChangedRunner.CallAsync();
+            });
         }
 
         private void PushAll()
@@ -253,7 +332,13 @@ namespace BH.Services.Root.Views
             var live = _gameData.Settings.Graphics.Display.VSync == VSyncMode.Off;
 
             _values.Graphics_FramerateTarget.SetEnabled(live);
-            _values.Graphics_FixedFramerate.SetEnabled(live);
+
+            // TWO gates on one row, and they answer different questions: vsync decides whether the
+            // engine reads a cap at all, the target above decides whether this particular number is
+            // the cap. Both live here rather than one of them in PushEnabled, because a row written
+            // by two places is a row whose state depends on call order.
+            _values.Graphics_FixedFramerate.SetEnabled(
+                live && _gameData.Settings.Graphics.FpsTarget == FramerateTarget.Fixed);
         }
 
         // AFTER Push(), never instead of it: Push writes the STORED value, and on a platform

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.SettingGroups.Graphics;
@@ -42,6 +43,15 @@ namespace BH.Services.Shared.Utils
         public readonly Slider Audio_Volume;
         public readonly Slider Audio_Game;
         public readonly Slider Audio_UI;
+
+        // THE THREE AUDIO SLIDERS ARE THE ONLY ONES THAT SHOW A NUMBER, and it is a Label this class
+        // writes rather than UI Toolkit's own `show-input-field`. That field formats with a plain
+        // ToString, so a level of 0.5 draws as "0.5" and 0.75 as "0.75" - the digits stop lining up
+        // under each other, which is exactly what the number was added to fix. Two decimals, always,
+        // invariant culture: the same form the launch options' speed slider already reads in.
+        private readonly Label Audio_Volume_Value;
+        private readonly Label Audio_Game_Value;
+        private readonly Label Audio_UI_Value;
 
         public readonly DropdownField Graphics_FramerateTarget;
         private readonly LocalizedEnumDropdown<FramerateTarget> Graphics_FramerateTarget_Choices;
@@ -119,6 +129,11 @@ namespace BH.Services.Shared.Utils
         // exactly one place.
         private readonly AlignmentPresetGridWrapper _statsAlignmentPresets;
 
+        // The grid's own container, held only so the nine buttons go dead together with the two
+        // alignment fields beside them when the overlay is off. The wrapper above owns the buttons
+        // and answers about the PICKED preset, which is a different question.
+        private readonly VisualElement _statsAlignmentPresetsRoot;
+
         public readonly Toggle GameEditor_Autosave;
         public readonly FloatField GameEditor_AutosaveRate;
         public readonly IntegerField GameEditor_MaxAutosaveFiles;
@@ -186,6 +201,9 @@ namespace BH.Services.Shared.Utils
             Audio_Volume = root.Q<Slider>("audio-volume");
             Audio_Game = root.Q<Slider>("audio-game");
             Audio_UI = root.Q<Slider>("audio-ui");
+            Audio_Volume_Value = root.Q<Label>("audio-volume-value");
+            Audio_Game_Value = root.Q<Label>("audio-game-value");
+            Audio_UI_Value = root.Q<Label>("audio-ui-value");
 
             Graphics_FramerateTarget = root.Q<DropdownField>("graphics-framerate-target");
 
@@ -290,6 +308,7 @@ namespace BH.Services.Shared.Utils
             Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
             Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
             _statsAlignmentPresets = new AlignmentPresetGridWrapper(root, "interface-stats-preset");
+            _statsAlignmentPresetsRoot = root.Q<VisualElement>("interface-stats-presets");
 
             GameEditor_Autosave = root.Q<Toggle>("game-editor-autosave");
             GameEditor_AutosaveRate = root.Q<FloatField>("game-editor-autosave-rate");
@@ -740,19 +759,114 @@ namespace BH.Services.Shared.Utils
         private void Audio_Volume_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.Audio.Volume = e.newValue;
+            PushAudioReadouts();
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void Audio_Game_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.Audio.Game = e.newValue;
+            PushAudioReadouts();
             _onAnyChanged.OnNext(Unit.Default);
         }
 
         private void Audio_UI_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.Audio.UI = e.newValue;
+            PushAudioReadouts();
             _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        // A ROW THAT CANNOT DO ANYTHING GOES DEAD, and the indent under its parent (SettingsStyle.uss'
+        // `.settings-child`) is the same statement made in layout: `Fixed Framerate` is a number the
+        // engine never reads unless the target above it says Fixed, the twelve post-processing
+        // effects are not consulted while post-processing is off, and a bot's debug draws describe a
+        // bot that is not steering. Offering them anyway is how a player concludes a setting is
+        // broken.
+        //
+        // READ FROM THE MODEL, not from the controls, and re-evaluated WHOLE on every change rather
+        // than per row: a reset writes the whole model at once and half of these controls are pushed
+        // with SetValueWithoutNotify, so a gate hanging off its parent's own callback would miss
+        // exactly the paths that move several of them. It is called from Push() and from every
+        // change (SettingsView), which is the same discipline PushFramerateEnabled already keeps.
+        //
+        // What is NOT here: the framerate rows under vsync, and the orientation/display rows on the
+        // wrong platform. Both are gated on something outside UserSettings - an engine rule and the
+        // device - and both live in SettingsView with the reasoning that goes with them.
+        public void PushEnabled()
+        {
+            var graphics = _gameData.Settings.Graphics;
+
+            Graphics_AntiAliasing_Msaa.SetEnabled(graphics.AntiAliasing.Type == AntiAliasingType.Msaa);
+
+            // Auto is left LIVE: it resolves per platform, and a desktop resolving it to "no
+            // compression" is not the player having chosen that here.
+            Graphics_Textures_CompressionQuality.SetEnabled(
+                graphics.Textures.Compression != TextureCompressionMode.Off);
+
+            var audio = graphics.Audio.Render;
+            Graphics_Audio_RenderEffects.SetEnabled(audio);
+            Graphics_Audio_ResyncJumpTime.SetEnabled(audio);
+            Graphics_Audio_SyncDeadZone.SetEnabled(audio);
+            Graphics_Audio_PitchCorrection.SetEnabled(audio);
+            Graphics_Audio_UseScrub.SetEnabled(audio);
+            Graphics_Audio_ScrubTime.SetEnabled(audio && graphics.Audio.UseScrub);
+
+            var effects = graphics.Effects.Render;
+            Graphics_Effects_FramerateTarget.SetEnabled(effects);
+            Graphics_Effects_FixedFramerate.SetEnabled(
+                effects && graphics.Effects.FpsTarget == FramerateTarget.Fixed);
+            Graphics_Effects_MaxScrubTime.SetEnabled(effects);
+            Graphics_Effects_ReplayStepBudget.SetEnabled(effects);
+            Graphics_Effects_FrameStepBudget.SetEnabled(effects);
+
+            var post = graphics.PostProcessing.Render;
+            Graphics_PostProcessing_RenderBloom.SetEnabled(post);
+            Graphics_PostProcessing_RenderChroma.SetEnabled(post);
+            Graphics_PostProcessing_RenderVignette.SetEnabled(post);
+            Graphics_PostProcessing_RenderLens.SetEnabled(post);
+            Graphics_PostProcessing_RenderGrain.SetEnabled(post);
+            Graphics_PostProcessing_RenderMotionBlur.SetEnabled(post);
+            Graphics_PostProcessing_RenderColorCurves.SetEnabled(post);
+            Graphics_PostProcessing_RenderLiftGammaGain.SetEnabled(post);
+            Graphics_PostProcessing_RenderShadowsMidtonesHighlights.SetEnabled(post);
+            Graphics_PostProcessing_RenderWhiteBalance.SetEnabled(post);
+            Graphics_PostProcessing_RenderAnalogGlitch.SetEnabled(post);
+            Graphics_PostProcessing_RenderDigitalGlitch.SetEnabled(post);
+
+            var stats = _gameData.Settings.Interface.StatsActive;
+            Interface_StatsAlignmentX.SetEnabled(stats);
+            Interface_StatsAlignmentY.SetEnabled(stats);
+            _statsAlignmentPresetsRoot?.SetEnabled(stats);
+
+            var editor = _gameData.Settings.GameEditor;
+
+            GameEditor_AutosaveRate.SetEnabled(editor.Savings.Autosave);
+            GameEditor_MaxAutosaveFiles.SetEnabled(editor.Savings.Autosave);
+
+            var bot = editor.Player.BotControl;
+            GameEditor_Player_BotDebug.SetEnabled(bot);
+            GameEditor_Player_BotDebugGrid.SetEnabled(bot && editor.Player.BotDebug);
+            GameEditor_Player_BotDebugTarget.SetEnabled(bot && editor.Player.BotDebug);
+            GameEditor_Player_BotDebugReach.SetEnabled(bot && editor.Player.BotDebug);
+
+            GameEditor_GridSize.SetEnabled(editor.Grid.ActiveDefault);
+            GameEditor_GridOpacity.SetEnabled(editor.Grid.ActiveDefault);
+
+            // Only the SELECTION fill follows this toggle. The other opacity is the viewport's own
+            // collider-view button, which is a different switch and not on this screen at all.
+            GameEditor_Selection_ColliderOpacity.SetEnabled(editor.Selection.PreviewColliderOnSelect);
+        }
+
+        // All three at once from the SLIDERS rather than one from the event that fired: a reset or a
+        // settings file loaded under the open screen moves every one of them and raises no event at
+        // all, so a readout following its own callback would go stale exactly there. Reading the
+        // slider rather than the model is what keeps it honest while a drag is in flight.
+        private void PushAudioReadouts()
+        {
+            Audio_Volume_Value.text = Audio_Volume.value.ToString("0.00", CultureInfo.InvariantCulture);
+            Audio_Game_Value.text = Audio_Game.value.ToString("0.00", CultureInfo.InvariantCulture);
+            Audio_UI_Value.text = Audio_UI.value.ToString("0.00", CultureInfo.InvariantCulture);
         }
 
         private void Graphics_FramerateTarget_Changed(ChangeEvent<string> e, DropdownField field)
@@ -1260,6 +1374,8 @@ namespace BH.Services.Shared.Utils
             Audio_Volume.value = _gameData.Settings.Audio.Volume;
             Audio_Game.value = _gameData.Settings.Audio.Game;
             Audio_UI.value = _gameData.Settings.Audio.UI;
+            PushAudioReadouts();
+            PushEnabled();
 
             Graphics_FramerateTarget.index = (int)_gameData.Settings.Graphics.FpsTarget;
             Graphics_FixedFramerate.value = _gameData.Settings.Graphics.FpsFixed;

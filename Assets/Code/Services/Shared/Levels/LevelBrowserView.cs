@@ -99,6 +99,7 @@ namespace BH.Services.Shared.Levels
 
         private readonly VisualElement _root;
         private readonly TextField _search;
+        private readonly Button _refreshButton;
         private readonly VisualElement _sourceChips;
         private readonly VisualElement _tagChips;
         private readonly Button _layoutToggle;
@@ -174,6 +175,7 @@ namespace BH.Services.Shared.Levels
             _sourceChips = root.Q<VisualElement>("browser-sources");
             _layoutToggle = root.Q<Button>("browser-layout");
             _sortButton = root.Q<Button>("browser-sort");
+            _refreshButton = root.Q<Button>("browser-refresh");
             _grid = root.Q<ScrollView>("browser-results");
             _empty = root.Q<Label>("browser-empty");
             _tagChips = root.Q<VisualElement>("browser-tags");
@@ -239,6 +241,10 @@ namespace BH.Services.Shared.Levels
                 _sortButton.SubscribeCallback<ClickEvent>(_ => OpenSortMenu()).AddTo(disposables);
                 RefreshSortButton();
             }
+
+            if (_refreshButton != null)
+                _refreshButton.SubscribeCallback<ClickEvent>(_ => RescanRequested?.Invoke())
+                    .AddTo(disposables);
 
             BuildSourceChips(sourceIds);
 
@@ -589,6 +595,15 @@ namespace BH.Services.Shared.Levels
         /// <summary> Raised when the query or a filter moved and the host should call Refresh. The
         /// view does not hold the level list itself - the cache that owns it does. </summary>
         public event Action RefreshRequested;
+
+        // TWO EVENTS, AND THE DIFFERENCE IS WHAT THEY COST. RefreshRequested is a redraw of levels
+        // already in hand and fires on every keystroke; this one sends the host back to its level
+        // sources, which walks folders and reads a metadata file per level. Folding them together
+        // would rescan the disk while somebody types.
+
+        /// <summary> Raised by the Scan again button. The host owns what a rescan means - the cache
+        /// it has to drop first, and the sources it walks - so this view only asks for one. </summary>
+        public event Action RescanRequested;
 
         // ORDERING IS ONE COMPARATOR RATHER THAN FOUR SORTS, because every order but Relevance
         // still has to break its own ties, and the title is what breaks all of them - so the

@@ -312,11 +312,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 85869465169920
-    m_Localized: Graphics Audio
+    m_Localized: Audio
     m_Metadata:
       m_Items: []
   - m_Id: 85935756144640
-    m_Localized: Graphics Effects
+    m_Localized: Effects
     m_Metadata:
       m_Items: []
   - m_Id: 23596229546991616
@@ -1054,7 +1054,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 73112971898880
-    m_Localized: Graphics Post Processing
+    m_Localized: Post Processing
     m_Metadata:
       m_Items: []
   - m_Id: 23637247000567809
@@ -11909,6 +11909,54 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 29987480018612231
     m_Localized: Revoke access to '{0}'? Nothing in the folder is deleted - the game simply stops being able to read and write it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946012147712
+    m_Localized: Reset General
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946175725568
+    m_Localized: Reset Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946179919872
+    m_Localized: Reset Graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946179919873
+    m_Localized: Reset Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946179919874
+    m_Localized: Reset Editor Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30055739929653248
+    m_Localized: Framerate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616020197376
+    m_Localized: Every control setting goes back to this platform's defaults - every device, mode and tuning. Continue?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946112
+    m_Localized: Every keyboard shortcut goes back to its shipped default. Every rebinding you have made is lost. Continue?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946113
+    m_Localized: Every setting goes back to its default - controls, keybindings, graphics and the editor's own options. Continue?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946114
+    m_Localized: Publication
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946115
+    m_Localized: In development
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946116
+    m_Localized: Scan again
     m_Metadata:
       m_Items: []
   references:

@@ -89,6 +89,191 @@
     min-width: 120px;
 }
 
+/* ============================================================
+   section headers
+   ============================================================ */
+
+/* THE CLASS EXISTED AND STYLED NOTHING. Twenty labels carried `.header` and no sheet in the project
+   ever declared it, so a section title was `.text1` - the same 30px and the same --color-foreground1
+   as the field labels under it - plus an inline `-unity-font-style: bold` repeated at each of the
+   twenty. Bold alone is not a level of hierarchy: on a tab holding forty controls the eye finds no
+   edge, which is what made this screen unreadable rather than merely long.
+
+   Three things separate a header from a row here, and it takes all three: SIZE (a rung above the
+   30px every control label sits on, and below the 40px screen title), COLOUR (--color-foreground3,
+   the brightest of the three, against the rows' --color-foreground1) and SPACE ABOVE - 28px, more
+   than four times the gap between two rows, so the group reads as belonging to the title over it.
+   The rule under it closes the shape: a section starts at a line and runs to the next one.
+
+   `.text1.header` rather than `.header` - two classes beat one, so this wins over `.text1` no matter
+   what order the four stylesheets are attached in. */
+.text1.header {
+    font-size: 36px;
+    color: var(--color-foreground3);
+    -unity-font-style: bold;
+    margin-top: 28px;
+    margin-bottom: 2px;
+    padding-bottom: 6px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--color-background3);
+}
+
+.portrait .text1.header {
+    font-size: 30px;
+    margin-top: 20px;
+}
+
+/* ============================================================
+   collapsible sections (Graphics, Editor)
+   ============================================================ */
+
+/* TWO TABS HOLD HALF THE SCREEN'S CONTROLS - Graphics 40 in six sections, Editor 43 in ten - and a
+   flat scroll that long has no landmarks: a player looking for `Textures` scrolls past everything
+   between it and the top, every time, with nothing on screen saying how much is left. Collapsed
+   sections turn each of those tabs into a six- or ten-line table of contents that opens one part at
+   a time.
+
+   `.foldout1` is the project's own foldout, unchanged - the same control the editor's inspector is
+   built out of, so this borrows its behaviour rather than inventing a second kind of section. What
+   `.settings-section` adds is only the header's own weight, which has to match the plain `.header`
+   labels the shorter tabs still use.
+
+   The other seven tabs keep those plain headers on purpose: General has four controls and Audio
+   three, and a foldout over three rows hides them behind a click to save nothing.
+
+   THE FIRST SECTION OF EACH TAB SHIPS OPEN (`value="true"`), every other one closed. A tab of
+   nothing but closed rows reads as a menu rather than as settings, and it says nothing about what is
+   inside them; one open section shows the shape of a row - caption, control, `?` - so the rest are
+   obviously the same thing folded up. The state is the panel's, so it survives closing and reopening
+   Settings within a session and resets on the next launch - a player who opened Textures once should
+   not have to close it again tomorrow. */
+.settings-section {
+    margin-top: 8px;
+}
+
+.settings-section > .unity-foldout__toggle > .unity-foldout__input > .unity-foldout__text {
+    font-size: 34px;
+    color: var(--color-foreground3);
+    -unity-font-style: bold;
+}
+
+.portrait .settings-section > .unity-foldout__toggle > .unity-foldout__input > .unity-foldout__text {
+    font-size: 28px;
+}
+
+/* UI Toolkit indents a foldout's content by 15px of its own, which is fine for a hierarchy and
+   wrong for this: the rows inside are full-width controls whose label column is already half the
+   row, and the indent comes out of the CONTROL. The 4px that replaces it is breathing room, not
+   structure - what says a row belongs to something is `.settings-child`, further down. */
+.settings-section > .unity-foldout__content {
+    margin-left: 0;
+    padding-left: 4px;
+    padding-right: 4px;
+    padding-bottom: 4px;
+}
+
+/* ============================================================
+   dependent parameters
+   ============================================================ */
+
+/* A ROW THAT ONLY MEANS SOMETHING WHILE THE TOGGLE ABOVE IT IS ON is indented under it, so the
+   dependency is visible without reading either label. The bar down the left edge is what carries it:
+   an indent alone reads as an accident once the row above has scrolled off the top, while a line
+   the rows share says they are one block that begins somewhere above.
+
+   The indent is deliberately small (16px + a 16px gutter). A row's own control column already
+   starts at 50% of the width, so anything larger is taken out of the control rather than out of the
+   whitespace - see the label-column block above.
+
+   Two levels exist because two of them are real: Post Processing's effects hang off `Render
+   Post Processing`, and the bot's four debug draws hang off `Draw Bot Debug`, which itself hangs off
+   `Bot Control`. Nothing needs a third. */
+.settings-child {
+    margin-left: 16px;
+    padding-left: 16px;
+    border-left-width: 2px;
+    border-left-color: var(--color-background3);
+}
+
+.settings-child2 {
+    margin-left: 48px;
+    padding-left: 16px;
+    border-left-width: 2px;
+    border-left-color: var(--color-background3);
+}
+
+/* A header can be the dependent thing too - Interface's `Alignment` block is meaningless with the
+   statistics overlay off - and it must not then draw its own rule across the indent bar. */
+.text1.header.settings-child {
+    margin-left: 16px;
+    padding-left: 16px;
+}
+
+/* ============================================================
+   slider readouts
+   ============================================================ */
+
+/* THE VALUE IS SHOWN, NOT OFFERED FOR EDITING. UI Toolkit's own `show-input-field` was the obvious
+   route and cannot do this: BaseSlider formats its input field with a plain ToString, so 0.5 draws
+   as "0.5" and 0.75 as "0.75" - the digits move under each other and the column stops being
+   readable, which is the whole reason a number was asked for. A Label the view formats itself is
+   fixed at two decimals.
+
+   It takes the readout share of the row (--size-slider-readout-width), so the three audio rows
+   line their numbers up with each other and with the sliders elsewhere in the project that put
+   their value in the label (`.slider-readout1`). */
+.settings-slider-value {
+    width: var(--size-slider-readout-width);
+    flex-shrink: 0;
+    -unity-text-align: middle-right;
+    color: var(--color-foreground2);
+}
+
+/* ============================================================
+   per-tab reset
+   ============================================================ */
+
+/* ONE RESET PER TAB, over the tab's own scroll, beside its `?`. It resets that tab's own group of
+   UserSettings and nothing else.
+
+   FIVE TABS CARRY ONE, not seven. Controls and Keybindings gave theirs up to `.settings-reset-all`
+   below, and so did the whole-screen reset in Other: those three are the ones that throw away work
+   a player cannot get back by hand - a platform's whole control setup, every rebind, every setting
+   at once - so they ask first, and a corner glyph is the wrong shape for a button that opens a
+   confirmation. What is left here resets a page of ordinary fields whose defaults are one glance
+   away.
+
+   No text: the glyph is Restart.svg through `.btn-icon--reset`, which is already what "put this
+   back" is drawn as everywhere else in this project (the editor's inspector rows, the timeline).
+   The label it would otherwise carry is on the tooltip instead.
+
+   Absolutely positioned for the same reason the hint button beside it is: the tab's content is a
+   ScrollView filling the tab, and a row above it would either scroll away or eat a fixed strip of
+   every tab. `right` clears that button's 44px plus its own margin. */
+.settings-tab-reset {
+    position: absolute;
+    bottom: 100%;
+    right: 56px;
+    width: 44px;
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+}
+
+/* THE THREE RESETS THAT ASK FIRST - Controls, Keybindings, and the whole of Settings. Each is the
+   LAST thing in its own tab's scroll, deliberately: a destructive button reached by scrolling past
+   everything it would destroy is one nobody presses by accident, and all three read the same way in
+   three different tabs because they are one gesture. Red is `.btn-dangerous1`; this only says where
+   it sits and how far it stands off the content above it.
+
+   NO WIDTH: a scroll view's content container is a column and stretches its children, so the button
+   already spans it. `width: 100%` would resolve against the container and then be pushed out of it
+   by the margins below - the same arithmetic the safe-area walk records in the root CLAUDE.md. */
+.settings-reset-all {
+    flex-shrink: 0;
+    margin: 24px 6px 6px 6px;
+}
+
 /* The tab strip is the one part of the screen that cannot shrink to fit: nine tabs at 32px do not
    fit a phone's width at any size, so it scrolls horizontally instead - which is what the strip
    already does, it just needs the labels small enough that three or four are visible at once and

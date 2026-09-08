@@ -211,6 +211,11 @@ namespace BH.Services.GameEditor.Views
             _buttonGroupWrapper.Add(Root, "play", _levelView);
             _buttonGroupWrapper.Add(Root, "core", _coreView);
             _buttonGroupWrapper.Add(Root, "metadata", _metadataView);
+
+            // NO VIEW CLASS: the Publication tab is a placeholder saying the feature is not built
+            // yet, so it is bound to its element by name - the same by-name overload the editor
+            // settings screen's static panels use. It gets one when there is something to publish.
+            _buttonGroupWrapper.Add(Root, "publication", "publication-view");
             _buttonGroupWrapper.Add(Root, "textures", _texturesView);
             _buttonGroupWrapper.Add(Root, "fonts", _fontsView);
             _buttonGroupWrapper.Add(Root, "audios", _audiosView);

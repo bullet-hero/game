@@ -62,5 +62,36 @@ namespace BH.Core.Tests
             Assert.IsFalse(DisplayModeUtils.IsResizable(WindowMode.FullScreenWindow));
             Assert.IsFalse(DisplayModeUtils.IsResizable(WindowMode.MaximizedWindow));
         }
+
+        // What an unauthored resolution resolves to hangs off this: a covering mode answers with the
+        // display's own size, everything else with the window's. MaximizedWindow is the member worth
+        // pinning - it looks full screen and fills the work area instead.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void OnlyTheFullScreenModesCoverTheDisplay()
+        {
+            Assert.IsTrue(DisplayModeUtils.CoversDisplay(WindowMode.ExclusiveFullScreen));
+            Assert.IsTrue(DisplayModeUtils.CoversDisplay(WindowMode.FullScreenWindow));
+            Assert.IsFalse(DisplayModeUtils.CoversDisplay(WindowMode.MaximizedWindow));
+            Assert.IsFalse(DisplayModeUtils.CoversDisplay(WindowMode.Windowed));
+        }
+
+        // The two answers are exclusive by construction rather than by coincidence: a window the
+        // player can resize has no display-sized answer to give, and one covering the display cannot
+        // be resized. A mode that ever answered true to both would make "native" ambiguous.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void NoModeIsBothResizableAndCovering()
+        {
+            foreach (WindowMode mode in Enum.GetValues(typeof(WindowMode)))
+            {
+                Assert.IsFalse(DisplayModeUtils.IsResizable(mode) && DisplayModeUtils.CoversDisplay(mode),
+                    $"{mode} claims to cover the display and to be resizable at once");
+            }
+        }
     }
 }

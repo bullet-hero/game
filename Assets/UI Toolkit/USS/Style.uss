@@ -62,6 +62,13 @@
     --color-btn-background-hovered: rgb(58, 58, 58);
     --color-btn-background-dangerous: rgb(60, 37, 38);
     --color-btn-background-dangerous-hovered: rgb(80, 58, 58);
+    /* The mirror image of the pair above, built the same way: the plain button ground with its
+       green channel lifted by the same amount the dangerous one lifts red, so the two read as one
+       family at a glance and neither shouts. It means "this is the answer that keeps your work" -
+       today the Save in the unsaved-changes window, where the red Discard beside it is exactly
+       what it has to be told apart from. */
+    --color-btn-background-safe: rgb(37, 60, 38);
+    --color-btn-background-safe-hovered: rgb(58, 80, 58);
     --color-btn-background-focused: rgb(55, 93, 138);
     --color-btn-foreground: rgb(154, 160, 174);
     --color-btn-foreground-highlighted: rgb(204, 211, 218);
@@ -109,10 +116,14 @@
        than --size-image-width, which is a TOOLBAR icon (40px) and half of what a window corner
        needs; the two were never the same number, they were the same token by accident.
 
-       It equals EditorStyle.uss' --size-editor-tool today and is deliberately NOT the same token:
-       the editor's nine panel crosses are tool buttons in a grid of tool buttons and follow that
-       grid, a modal's cross follows the other modals. Two rungs that agree, not one restated. */
-    --size-btn-close: 75px;
+       It USED to be 75px, which is EditorStyle.uss' --size-editor-tool, and that was the defect:
+       a cross the size of a tool button is larger than every control it shares a window header
+       with, so it overlapped the `?` hint button and whatever else the corner held. 54px is the
+       --size-field-min-height rung - still a comfortable touch target on a phone, and small enough
+       that nothing has to be laid out around it. Deliberately NOT the editor's tool token: the
+       editor's panel crosses follow a grid of tool buttons, a modal's cross follows the other
+       modals. Two rungs that agree, not one restated. */
+    --size-btn-close: 54px;
     --size-btngroup-min-height: 36px;
     --size-checkbox-min-height: 54px;
     --size-checkmark: 32px;
@@ -431,6 +442,44 @@
     border-color: var(--color-btn-background-focused);
 }
 
+/* THE OTHER END OF THE SAME AXIS, and it exists because a window with two irreversible answers
+   needs the safe one to be as findable as the destructive one. Everything but the ground is
+   `.btn-dangerous1`'s - it is deliberately a copy rather than a shared base class: USS has no
+   inheritance, and a `.btn1.btn-safe1` pairing would make every call site carry two classes and
+   tie on specificity with the plain rule.
+
+   Reach for it ONLY where a red button sits beside it. On its own, green is a decoration, and a
+   screen where several buttons are coloured is a screen where none of them mean anything. */
+.btn-safe1 {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground1);
+    background-color: var(--color-btn-background-safe);
+    border-color: var(--color-btn-background-safe);
+    border-width: 4px;
+    border-radius: var(--radius-control);
+    font-size: var(--size-text-min);
+    margin: 2px;
+    padding: 10px;
+}
+.btn-safe1:enabled:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-safe-hovered);
+    border-color: var(--color-btn-background-safe-hovered);
+}
+.btn-safe1:enabled:focus {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-safe);
+    border-color: var(--color-btn-background-focused);
+}
+.btn-safe1:enabled:focus:hover {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-safe-hovered);
+    border-color: var(--color-btn-background-focused);
+}
+
 /* ============================================================
    btn-check
    ============================================================ */
@@ -638,14 +687,24 @@
 
    WIDTH ONLY, height from `aspect-ratio` - the same bargain `.btn-icon--field` and the editor's
    `.editor-tool--auto` already make, and here it is a requirement rather than a preference: every
-   one of these buttons is `position: absolute` against its window's own `top`/`right`, and a height
-   of its own would fight that.
+   one of these buttons is `position: absolute` against its window's own corner, and a height of its
+   own would fight that.
+
+   THE CORNER IS THE TOP LEFT, and the position lives here rather than inline at every call site -
+   the same argument the size above already won. It moved off the right because the right corner of
+   a window header is where the `?` hint button sits and where a header's own controls end up; the
+   left corner holds nothing anywhere, and every title in this project is centred. The two
+   per-screen crosses that carry their own offsets (`.pause-close`, `.quit-close`) restate the side
+   and nothing else.
 
    It sits AFTER `.btn-icon1`, which it has to beat on the shared width token and ties with on
    specificity. A sheet that loads later still wins, so a per-screen stylesheet must not restate a
    width for one of these - `.pause-close` and `.quit-close` carry position and padding alone for
    exactly that reason. */
 .btn-icon--close {
+    position: absolute;
+    top: 5px;
+    left: 5px;
     width: var(--size-btn-close);
     height: auto;
     aspect-ratio: 1;

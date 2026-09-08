@@ -26,9 +26,23 @@ namespace BH.Services.Root.Services
     // would be the game fighting them. Both are desktop-only - a phone has one window and it is the
     // screen - and DisplayModeUtils.HonoursWindowSettings is the one place that is decided.
     //
-    // Resolution is written LAST and only when authored, because Screen.SetResolution recreates the
-    // swapchain: an unauthored resolution (the zero sentinel) must set the mode alone and leave the
-    // display's own size in place, or a fresh install would resize the window it was just given.
+    // THE WINDOW IS COMPARED AGAINST THE WINDOW, never against what this class last wrote.
+    // `resizableWindow` and `allowFullscreenSwitch` are both on in ProjectSettings, so the player
+    // moves the window without asking us - a drag of its corner, Alt+Enter - and a cache of our own
+    // writes then describes a window that no longer exists. Applying the same setting afterwards did
+    // nothing at all, which is what "the resolution setting does not work" was: the setting was
+    // right and the comparison was against a stale memory of it.
+    //
+    // The memory is still needed for the case where the write does not LAND: Screen reports the old
+    // size until the frame after SetResolution, and the Editor ignores the call outright. So a
+    // request is repeated only once the window has actually MOVED since it was made - hence two
+    // triples rather than one, what was asked for and what the window looked like when it was asked.
+    //
+    // AN UNAUTHORED RESOLUTION IS THE DISPLAY'S OWN, and only a mode that covers the display can
+    // answer it (DisplayModeUtils.CoversDisplay). Reading Screen.width instead answers with the size
+    // of the window at that moment, so switching a small window to full screen with nothing authored
+    // asked for a small backbuffer stretched over the whole display - the player picked "Native" and
+    // got an upscaled, blurry frame.
 
     // VSYNC IS WRITTEN ON EVERY PLATFORM, unlike the window, and that is not an oversight: Unity
     // ignores vSyncCount on Android and iOS entirely, so a phone reads the player's Off default and
@@ -51,9 +65,12 @@ namespace BH.Services.Root.Services
         private float _renderScaleWritten;
 
         private bool _windowApplied;
-        private FullScreenMode _windowModeWritten;
-        private int _widthWritten;
-        private int _heightWritten;
+        private FullScreenMode _modeRequested;
+        private int _widthRequested;
+        private int _heightRequested;
+        private FullScreenMode _modeSeen;
+        private int _widthSeen;
+        private int _heightSeen;
 
         public DisplayApplier(LevelPlayerSettings playerSettings)
         {
@@ -120,37 +137,74 @@ namespace BH.Services.Root.Services
         private void ApplyWindow(DisplayGraphicsSettings settings)
         {
             var mode = DisplayModeUtils.ToUnity(settings.WindowMode);
+            ResolveSize(settings, out var width, out var height);
 
-            var width = settings.HasResolution() ? settings.ResolutionWidth : Screen.width;
-            var height = settings.HasResolution() ? settings.ResolutionHeight : Screen.height;
-
-            if (_windowApplied
-                && mode == _windowModeWritten
-                && width == _widthWritten
-                && height == _heightWritten) return;
-
-            // Nothing to do at boot when the window already is what the settings ask for - and at
-            // boot it usually is, since the mode's default is what ProjectSettings itself ships.
-            if (!_windowApplied
-                && mode == Screen.fullScreenMode
-                && width == Screen.width
-                && height == Screen.height)
+            // Nothing to do while the window already is what the settings ask for - and at boot it
+            // usually is, since the mode's default is what ProjectSettings itself ships.
+            if (mode == Screen.fullScreenMode && width == Screen.width && height == Screen.height)
             {
-                _windowApplied = true;
-                _windowModeWritten = mode;
-                _widthWritten = width;
-                _heightWritten = height;
+                Remember(mode, width, height);
                 return;
             }
 
-            Screen.SetResolution(width, height, mode);
+            // Asked for exactly this, and the window has not moved since: either Screen has not
+            // caught up yet, or the call cannot land here at all. Repeating it would recreate the
+            // swapchain on every unrelated settings change, for nothing.
+            if (_windowApplied
+                && mode == _modeRequested
+                && width == _widthRequested
+                && height == _heightRequested
+                && Screen.fullScreenMode == _modeSeen
+                && Screen.width == _widthSeen
+                && Screen.height == _heightSeen) return;
 
-            _windowApplied = true;
-            _windowModeWritten = mode;
-            _widthWritten = width;
-            _heightWritten = height;
+            Screen.SetResolution(width, height, mode);
+            Remember(mode, width, height);
 
             BHLogger.Log<DisplayApplier>($"Set window: {width}x{height} {mode}");
+        }
+
+        // An unauthored resolution (the zero sentinel) is the display's own size in a mode that
+        // covers the display, and the window's own in a mode that does not - see the header. A
+        // display reporting nothing, which happens while a mode switch is in flight, must not become
+        // a 0x0 request: the window's own size is the fallback, exactly as it was before.
+        private static void ResolveSize(DisplayGraphicsSettings settings, out int width, out int height)
+        {
+            if (settings.HasResolution())
+            {
+                width = settings.ResolutionWidth;
+                height = settings.ResolutionHeight;
+                return;
+            }
+
+            if (DisplayModeUtils.CoversDisplay(settings.WindowMode))
+            {
+                var display = Screen.currentResolution;
+                if (display.width > 0 && display.height > 0)
+                {
+                    width = display.width;
+                    height = display.height;
+                    return;
+                }
+            }
+
+            width = Screen.width;
+            height = Screen.height;
+        }
+
+        // Both halves move together: what was asked for, and what the window looked like when it was
+        // asked. Screen is read here rather than after SetResolution has landed on purpose - the
+        // call takes effect a frame later, so this really is the "before" state, and it is what
+        // tells a window the player moved apart from one that has simply not caught up yet.
+        private void Remember(FullScreenMode mode, int width, int height)
+        {
+            _windowApplied = true;
+            _modeRequested = mode;
+            _widthRequested = width;
+            _heightRequested = height;
+            _modeSeen = Screen.fullScreenMode;
+            _widthSeen = Screen.width;
+            _heightSeen = Screen.height;
         }
     }
 }

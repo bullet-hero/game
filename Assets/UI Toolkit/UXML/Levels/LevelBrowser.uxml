@@ -18,6 +18,15 @@
                 </Bindings>
             </ui:Button>
             <ui:Button name="browser-sort" icon-image="project://database/Assets/Art/Sprites/Vector/Sort.svg?fileID=7388822144124034973&amp;guid=0992b37cb6547c74a95fafce243b10a1&amp;type=3#Sort" class="btn1 browser-sort"/>
+            <!-- SCAN AGAIN, not redraw. Every other control in this row filters what has already
+                 been found; this one sends the host back to its level sources. The editor needs it
+                 because a level folder changes under this list - saved, copied, renamed, deleted -
+                 and the menu because a level can arrive from outside the game entirely. -->
+            <ui:Button name="browser-refresh" icon-image="project://database/Assets/Art/Sprites/Vector/Restart.svg?fileID=7388822144124034973&amp;guid=28351f08074caab4c966c42cb0bf1f1a&amp;type=3#Restart" class="btn1 browser-sort">
+                <Bindings>
+                    <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30059616057946116)"/>
+                </Bindings>
+            </ui:Button>
             <ui:VisualElement name="browser-sources" class="browser-sources" style="flex-grow: 1;"/>
             <ui:VisualElement name="browser-tags" class="browser-tags"/>
         </ui:VisualElement>

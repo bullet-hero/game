@@ -124,6 +124,7 @@ namespace BH.Services.Menu.Views
             _browser.Register(ids).AddTo(_disposables);
 
             _browser.RefreshRequested += RefreshBrowser;
+            _browser.RescanRequested += Rescan;
             _browser.Chosen.Subscribe(info => _loadLevelRunner.CallAsync(info)).AddTo(_disposables);
 
             // WRITABILITY IS THE WHOLE RULE HERE, unlike in the editor, which additionally refuses
@@ -154,6 +155,7 @@ namespace BH.Services.Menu.Views
             base.DisposeImpl();
 
             _browser.RefreshRequested -= RefreshBrowser;
+            _browser.RescanRequested -= Rescan;
             _browser.Dispose();
             _disposables.Dispose();
         }
@@ -217,6 +219,19 @@ namespace BH.Services.Menu.Views
 
         private void RefreshBrowser()
             => _browser.Refresh(_levelsCache.List, _levelsCache.SourceOf, _levelsCache.ConfidenceOf);
+
+        // THE CACHE IS DROPPED FIRST, and that is the whole difference between this and the fetch
+        // ShowImpl runs. LevelsExplorer.Fetch only ADDS - a level whose folder is gone stays listed
+        // forever otherwise - so a scan meant to answer "what is actually there now" starts from
+        // nothing. It is `Clear(MetaInfo)` rather than `Clear()` for the reason HideImpl already
+        // uses that overload: the level the game currently holds keeps its loaded meta, so nothing
+        // on screen is left pointing at a texture this call disposed. With no valid meta the
+        // overload IS Clear().
+        private void Rescan()
+        {
+            _levelsCache.Clear(_gameData.MetaInfo);
+            _levelsExplorerFetchRunner.CallAsync();
+        }
 
         // ASKED HERE, BEFORE THE SCOPE SWITCH, which is the whole point of prompting from the
         // browser: by the time the game scope starts loading, the passphrase is already cached and

@@ -245,8 +245,8 @@ namespace BH.Core.Utils
             }
         }
 
-        // Two things here are the fix for "it opens the parent and highlights the folder instead of
-        // opening it", and both look like details until one of them is wrong:
+        // Four things here are the fix for a specific wrong behaviour each, and every one of them
+        // looks like a detail until it is missing:
         //
         // - EditorUtility.RevealInFinder REVEALS - it selects the target inside its parent, which is
         //   right for a file and wrong for every caller here, since all of them mean "show me what is
@@ -255,8 +255,18 @@ namespace BH.Core.Utils
         // - explorer.exe does not accept forward slashes. Unity's own paths (Application
         //   .persistentDataPath) are forward-slashed, and handing one over silently opens the user's
         //   Documents folder rather than failing, so the separators are normalized first.
+        // - `UseShellExecute` IS OFF, and that is what stopped a shipped Windows build from throwing
+        //   `Win32Exception: Success` out of the Settings screen's Open Folder button. The two-string
+        //   `Process.Start(file, args)` overload leaves it ON, which routes through `ShellExecuteEx`;
+        //   that call failed in the player while reporting a last-error of 0, which is where the
+        //   nonsense message comes from. Nothing here needs shell semantics - every branch launches a
+        //   REAL executable with arguments - so `CreateProcess` is both sufficient and reliable.
+        // - IT CANNOT THROW. This is a convenience: the folder is already open in a file manager the
+        //   player could have reached themselves, and an OS that declines to launch one must not
+        //   surface as an unhandled exception in a UI callback. The only honest report is a log line.
 
-        /// <summary> Opens a folder in the OS file explorer (Explorer/Finder/xdg-open). </summary>
+        /// <summary> Opens a folder in the OS file explorer (Explorer/Finder/xdg-open). Never throws;
+        /// a failure is logged and nothing else happens. </summary>
         public static void OpenFolder(string path)
         {
             if (!CanOpenFolder)
@@ -274,12 +284,38 @@ namespace BH.Core.Utils
             var fullPath = Path.GetFullPath(path);
 
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
-            System.Diagnostics.Process.Start("explorer.exe", $"\"{fullPath.Replace('/', '\\')}\"");
+            // The absolute path rather than the bare name: without a shell there is no PATH search
+            // beyond what CreateProcess does, and %WINDIR% is where this always is.
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var opener = string.IsNullOrEmpty(windows) ? "explorer.exe" : Path.Combine(windows, "explorer.exe");
+            Launch(opener, $"\"{fullPath.Replace('/', '\\')}\"", fullPath);
 #elif UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
-            System.Diagnostics.Process.Start("open", $"\"{fullPath}\"");
+            Launch("open", $"\"{fullPath}\"", fullPath);
 #elif UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX
-            System.Diagnostics.Process.Start("xdg-open", $"\"{fullPath}\"");
+            Launch("xdg-open", $"\"{fullPath}\"", fullPath);
 #endif
+        }
+
+        // `Exception` rather than a list of them, and that width is the point: this is a best-effort
+        // convenience, and every way an OS can decline to open a file manager - a missing executable,
+        // a policy block, a broken shell association - has to end the same way. Catching only
+        // `Win32Exception` would have left the next platform's own failure unhandled.
+        private static void Launch(string fileName, string arguments, string folder)
+        {
+            try
+            {
+                var info = new System.Diagnostics.ProcessStartInfo(fileName, arguments)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+
+                using (System.Diagnostics.Process.Start(info)) { }
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogWarning($"Can't open folder '{folder}': {exception.Message}");
+            }
         }
     }
 }

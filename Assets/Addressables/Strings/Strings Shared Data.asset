@@ -9715,6 +9715,54 @@ MonoBehaviour:
     m_Key: settings_other_storage-confirm-revoke
     m_Metadata:
       m_Items: []
+  - m_Id: 30050946012147712
+    m_Key: settings_general_reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946175725568
+    m_Key: settings_audio_reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946179919872
+    m_Key: settings_graphics_reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946179919873
+    m_Key: settings_interface_reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30050946179919874
+    m_Key: settings_game-editor_reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30055739929653248
+    m_Key: settings_graphics_framerate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616020197376
+    m_Key: settings_controls_confirm-reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946112
+    m_Key: settings_keybindings_confirm-reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946113
+    m_Key: settings_other_confirm-reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946114
+    m_Key: settings_level-settings_publication
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946115
+    m_Key: settings_level-settings_publication-wip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30059616057946116
+    m_Key: root_level-browser_refresh
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

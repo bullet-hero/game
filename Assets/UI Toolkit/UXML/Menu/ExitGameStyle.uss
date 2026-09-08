@@ -97,11 +97,12 @@
 /* Its own square in the corner of the WINDOW - unlike the menu's quit button this one is inside the
    safe area, because the window it belongs to already is. */
 /* Size from `.btn-icon--close` (Style.uss) and deliberately not restated here - see `.pause-close`
-   in GameStyle.uss for why a per-screen sheet must not, and for where the 11px comes from. */
+   in GameStyle.uss for why a per-screen sheet must not, for where the 8px padding comes from, and
+   for why the side is restated when the corner offset is. */
 .quit-close {
     position: absolute;
     top: 8px;
-    right: 8px;
-    padding: 11px;
+    left: 8px;
+    padding: 8px;
     margin: 0;
 }
