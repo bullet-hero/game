@@ -118,10 +118,25 @@ follows.
 commit that introduced it, so the library genuinely had no version to tag. `sv0.5.5` and `sv0.6.0`
 are the two that exist.
 
-**What the broken submodule link costs is a different thing entirely**, and it is worth stating so it
-is not confused with tagging: the main repo currently pins no SDK commit (see below), so nothing
-records which `sv` a given `gv` was built against. Tagging works regardless; correlating the two axes
-does not.
+**Correlating the two axes is a different mechanism entirely**, and it is worth stating so it is not
+confused with tagging: what records which `sv` a given `gv` shipped against is the SUBMODULE POINTER,
+not any tag. The main repo pins one SDK commit per commit of its own, so `gv0.6.0` answers "which
+SDK" by itself.
+
+That pointer is easy to destroy by accident, and has been once: staging a file that lives INSIDE
+`Assets/Plugins/BulletHeroSDK` from the outer repo replaces the pointer with loose files, because a
+gitlink cannot coexist with tracked files under its own path. The symptom is that GitHub renders the
+folder as an ordinary directory while `.gitmodules` still lists it, and the other two submodules
+still resolve. The repair, from the project root:
+
+```
+git rm --cached -r Assets/Plugins/BulletHeroSDK   # index only, the disk is untouched
+git add Assets/Plugins/BulletHeroSDK              # writes the 160000 gitlink back
+```
+
+Commit the SDK and push it FIRST — the pointer records whatever commit is checked out, and a commit
+that is not on the SDK's origin makes the link unclonable. Verify with
+`git ls-files -s Assets/Plugins/BulletHeroSDK`, which must print one line starting `160000`.
 
 ---
 
