@@ -1,0 +1,203 @@
+    Three numbers in this project are versions someone deliberately raises: the client (`gv`), the SDK as
+a library (`sv`) and the model format's generation (`mg`). This file is the procedure for each — every
+file to touch, in order, and how to know it worked.
+
+It is not the design record. `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` says what each axis
+means, why `mg` is one integer, and which three OTHER numbers in this codebase look like versions and
+are not. Read that if the question is "which number is this"; read this one if the question is "I want
+to raise it, what do I do".
+
+### Which axis am I raising?
+
+| I changed… | Axis | Typical part |
+|---|---|---|
+| anything a player will see or run — features, fixes, content | `gv` | minor for features, patch for a hotfix |
+| the SDK's public API — a type, a signature, a member's meaning | `sv` | major breaks, minor adds, patch fixes |
+| the on-disk SHAPE of a model — a key renamed, a member moved or removed | `mg` | see the pre-release rule below |
+
+They are independent. A release usually moves `gv` alone. An SDK refactor moves `sv` alone. `mg`
+moves on its own schedule and, before release, does not move at all.
+
+---
+
+## `gv` — the client
+
+### 1. Raise it in the Editor, not in the file
+
+**Project Settings > Player**, the `Version` field (`PlayerSettings.bundleVersion`). Do NOT
+hand-edit `bundleVersion` in `ProjectSettings/ProjectSettings.asset` while the Editor is open: it
+holds that asset in memory and the next `SaveAssets` writes the old value back over yours.
+
+### 2. Raise the Android version code — ALWAYS, in the same edit
+
+**`PlayerSettings.Android.bundleVersionCode` goes up by one every time `gv` moves.** Not "when an
+Android build is planned" — always, in the same edit, so the two can never be out of step.
+
+It is a single integer shared by Google Play, RuStore and the free Android build, it must strictly
+increase, and a number that has been uploaded once can never be reused. Deciding per release whether
+this is "an Android build" is exactly how it gets forgotten, and the failure surfaces at upload time
+against a store that has already seen that number — long after the commit it belonged to. An unused
+integer costs nothing; a burnt one costs a re-tag.
+
+### 3. Apple build numbers, before an App Store upload
+
+| Channel | Field | API |
+|---|---|---|
+| App Store (iOS) | Build | `PlayerSettings.iOS.buildNumber` |
+| App Store (macOS) — `Spec_MACOS_APPSTORE` is a real channel | Build | `PlayerSettings.macOS.buildNumber` |
+
+These are **separate from the version string** too, but unlike Android's they are monotonic only
+WITHIN one version string — a new `gv` may start over from the same number. So they move when an
+upload is actually being prepared, not on every bump. Steam, VK Play and the independent builds need
+none of these.
+
+### 4. Commit, then tag
+
+The tag goes on the commit where the new value **first appears**, and is lightweight:
+
+```
+git tag gv0.6.1 <sha>
+```
+
+Fifteen historical tags already exist, `gv0.0.0` through `gv0.5.5`; `gv0.6.0` is due as soon as its
+commit lands. Pushing them is the author's call, and nothing automated pushes tags.
+
+### 5. Verify
+
+- The Settings screen's top-right line reads `gv 0.6.1, sv …, mg …` (clicking it copies the line).
+- `Services.Shared.Tests`' `SdkVersionAgreementTests` compares `Application.version` against
+  `bundleVersion` and fails when the asset was edited behind the Editor.
+- `PlayerSettings.Android.bundleVersionCode` went up. Nothing checks this for you.
+
+---
+
+## `sv` — the SDK as a library
+
+Semver over the **public API of `BH.SDK`** — what the site, the server, external tools and modders
+compile against. It is not about the file format, and it is not about the game.
+
+### 1. Change all three copies to the same string
+
+None of the three can see the others, so all three move together:
+
+| File | What it feeds |
+|---|---|
+| `Assets/Plugins/BulletHeroSDK/SdkVersion.cs` | `SdkVersion.Value`, read at runtime |
+| `Assets/Plugins/BulletHeroSDK/package.json` | a package manager |
+| `Assets/Plugins/BulletHeroSDK/BH.SDK.csproj` — `<Version>` | the DLL a `dotnet build` stamps |
+
+`SdkVersion.Value` stays **`static readonly`, never `const`** — a `const` is inlined into each
+consumer at its own compile time, so a tool built against the old number would keep reporting it
+after being handed a newer DLL.
+
+### 2. Verify
+
+`SdkVersionAgreementTests` fails the moment one of the three moves alone. Run it:
+
+```
+run_tests(mode: "EditMode", test_names: ["BH.Services.Shared.Tests.SdkVersionAgreementTests"])
+```
+
+### 3. Tags
+
+`sv` tags are **blocked** and this is not an oversight: the SDK submodule's gitlink was dropped from
+the main repository's index, so from `0.5.1` onward there is no pinned SDK commit to tag at all.
+Once the submodule is restored, tag the SDK repo's own commits `sv<X.Y.Z>`.
+
+---
+
+## `mg` — the model format's generation
+
+### Before release: DO NOT raise it
+
+Root `CLAUDE.md` Rule 11 is the standing rule and it is the whole procedure while the game is
+unreleased: **change the model in place**. No snapshot, no migrator, no generation bump. Nothing on
+anyone's disk is worth preserving, and the machinery is exercised by `Versions/V0` instead.
+
+The cost is real and silent, so pay it deliberately: a file written before the change reads back with
+**defaults** wherever a key moved, and nothing throws. So after an in-place format change:
+
+1. Re-save whatever local content matters — the author's own levels in
+   `AppData/LocalLow/LiMiDyFy/Bullet Hero/Levels`.
+2. Re-save `TestLevels/BotCorpus` — it is not in git, so nothing restores it. `ValidationParityTests`
+   WILL go red afterwards, because its baseline pins a finding count against the old content; it
+   cannot tell "the corpus lost data" from "the corpus was updated", so read the diff before
+   regenerating the baseline (delete `Docs/validation-baselines/<level>.txt` and re-run).
+3. Re-bake the builtin levels (`Core/Editor/Builtin/BuiltinLevelBaker`), which carry envelopes.
+
+### After release: the full procedure
+
+**First, decide whether the domain you are moving is a ROOT or a NESTED one, because today they
+behave differently.** A root domain's envelope is read by `VersionedEnvelopeConverter`, which resolves
+the old generation to its snapshot and migrates. A nested one is read by the generated codec, which
+**refuses** anything but the current generation — it cannot migrate, for the reasons
+`VERSIONING.md` gives.
+
+| | Domains |
+|---|---|
+| **Root** (migrates) | `Level`, `LevelMeta`, `UserSettings`, `GameStatistics`, `LevelStatistics`, `ClipboardData`, `PublishProfile` — plus `ThemeData`, `EffectData`, `CompositeShape`, `Prefab` when they are a library file of their own |
+| **Nested** (refused) | `LevelSettings`, `GameLevel`, `AudioLevel`, `LevelResources`, `LevelHints` inside `Level`; `GameEvents`, `CameraEvents`, `PostProcessingEvents`, `PlayerEvents` inside `GameLevel`; and `ThemeData`/`EffectData`/`CompositeShape`/`Prefab` **again**, as entries of `LevelResources` |
+
+Those last four are both at once: bumping `ThemeData` migrates the theme library file and refuses
+every level that embeds a theme. **So bumping a nested domain needs the nested-migration work done
+first** — `VERSIONING.md` lists the three options. Do not discover this after shipping the bump.
+
+Then, for the domain that is moving:
+
+1. **Pick the next free generation for that domain alone.** Generations are assigned forward and
+   never reused; other domains stay where they are.
+2. **Name it** in `Assets/Plugins/BulletHeroSDK/Versions/ModelGenerations.cs` — a new constant, and
+   move `Current` onto it. No attribute may carry a bare digit.
+3. **Freeze the old shape** as `Versions/V<old>/<Domain>V<old>.cs`, carrying
+   `[ModelGeneration(ModelDomains.X, <old>)]` — its own old number, not the new one. Read
+   `Versions/README.md` first: a nested property inside a snapshot stays typed as the **current**
+   class, and a snapshot skips the `IModel<T>` contract.
+4. **Write the migrator** at `Versions/V<old>/Migrations/<Domain>V<old>ToV<new>.cs`, deriving from
+   `ModelMigration<From, To>`. One class, one `Migrate`.
+5. **Raise the live type's attribute** to the new constant.
+6. **Re-bake and re-save** as in the pre-release list above — migration handles files that exist, but
+   builtin levels and the corpus are better regenerated than migrated on every load.
+
+### Verify
+
+```
+run_tests(mode: "EditMode",
+  test_names: ["BH.SDK.Tests.ModelGenerationsTests",
+               "BH.SDK.Tests.VersionedTypeRegistryTests",
+               "BH.SDK.Tests.EnvelopeShapeTests"])
+```
+
+- `ModelGenerationsTests` checks that `Current` really is the newest, that every domain is named once,
+  and that no two types claim the same (domain, generation).
+- `VersionedTypeRegistryTests` checks that the new generation resolves to its type and that the chain
+  walks.
+- Then the heavy fixtures, because a format change is exactly what they cover:
+  `run_tests(assembly_names: ["BH.SDK.Tests", "Core.Tests"], category_names: ["5_extreme"])`.
+- Open a level written at the OLD generation and confirm it still opens. Nothing else proves a
+  migrator ran.
+
+### What does NOT need a bump
+
+Adding a member with a constructor default. An older file simply reads that default, which is the
+behaviour the game already had — that is why every domain sat at generation 1 through dozens of
+additive changes. Removing or renaming a key is the opposite: that is a shape change.
+
+---
+
+## Three numbers that are NOT these three
+
+Raising them by analogy is the mistake this section exists to prevent.
+
+- **`LevelMeta.LevelVersion`** (key `vrs`, a `System.Version`) — the **author's** version of their
+  own level, not the format's. The game never RAISES it, but it does read it: every statistics record
+  copies the value the level carried when the run happened, which is why `BestRun` and
+  `LevelStatistics` carry the same field under the same key. Today nothing writes it either - no
+  editor field exposes it and it stays at the constructor's `1.0` - so a level author has no way to
+  raise it yet. That is a gap in the editor, not a version to bump here.
+- **`BlobFormat.Generation`** — the `.blob` CODEC's byte layout, currently 2. Raise it when the
+  encoding itself changes shape, never because a domain moved. It seeds the payload hash, so raising
+  it invalidates every `.blob` immediately, which is the intent.
+- **`ReflexRingKey.LevelVersion`** — an `int` the HOST raises whenever a level's content changed
+  under a playhead that did not move (an edit, an undo, a history jump, a reseed), so the reflex bot
+  drops its lookahead cache. The bot only reads it. Nothing on disk, and nothing to do with a
+  release.

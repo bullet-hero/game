@@ -342,6 +342,34 @@ How the avatar is steered, and the one subsystem a bot substitutes into. `Servic
   computation used twice).
 
 
+### Versions
+
+**Three numbers are raised deliberately, and `Docs/VERSION-BUMP.md` is the procedure for each** —
+which files to touch, in order, and how to know it worked. Read it before raising any of them; the
+steps are not guessable (the Android version code moves with every `gv` and is separate from it,
+`sv` lives in three files that cannot see each other, and a `mg` bump behaves differently for a
+nested domain than for a root one).
+
+- **`gv X.Y.Z`** — the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
+  commit where each value first appeared; fifteen historical tags exist. **The Android version code
+  (`PlayerSettings.Android.bundleVersionCode`) goes up by one in the SAME edit, every time, whether
+  or not an Android build is planned** - it is one strictly increasing integer shared by every
+  Android channel, a number already uploaded can never be reused, and deciding per release is how it
+  gets forgotten.
+- **`sv X.Y.Z`** — `BH.SDK` as a library, semver over its public API, for the site, the server, tools
+  and modders. Started at 0.5.5 by duplicating `gv` once; free to diverge.
+- **`mg N`** — the model format's generation, ONE integer per domain, `[ModelGeneration]` on each
+  aggregate root. **Not raised at all before release** (Rule 11).
+
+The game shows all three on one line in Settings (`gv 0.6.0, sv 0.6.0, mg 1`, clicking copies it) —
+`BH.Shared.Utils.VersionText` is the only place that formats it.
+
+**What each axis MEANS, as opposed to how to raise it, is
+`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`** — including the three other numbers here that
+look like versions and are not (`LevelMeta.LevelVersion`, `BlobFormat.Generation`,
+`ReflexRingKey.LevelVersion`), and why a nested domain at another generation is refused rather than
+migrated.
+
 ### Build specifications
 
 `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` is the specification: five platforms, six
@@ -609,7 +637,8 @@ ONE integer — `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` is the record 
 other five versions this project carries. The rule describes a temporary state of the
 project — the day a build reaches players, the first format change after it needs the full snapshot
 plus migrator that `Assets/Plugins/BulletHeroSDK/Versions/README.md` describes, and `V0` is what
-proves that path still works in the meantime.
+proves that path still works in the meantime. `Docs/VERSION-BUMP.md` is the step-by-step for that day,
+and for the two other version axes that ARE raised in the meantime.
 
 The cost is stated so it is not a surprise: **a level, `settings.json` or a statistics file written
 before such a change reads back with defaults where the change landed, silently** — nothing throws,
