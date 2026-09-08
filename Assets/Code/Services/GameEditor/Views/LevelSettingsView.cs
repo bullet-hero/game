@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
@@ -202,6 +202,11 @@ namespace BH.Services.GameEditor.Views
             _saveBusy.Register().AddTo(_disposables);
             _quitBusy.Register().AddTo(_disposables);
             _openLevelFolder.SubscribeCallback<ClickEvent>(OnOpenLevelFolderClicked).AddTo(_disposables);
+
+            // There is no Storage Access Framework equivalent of "show me this folder", so on
+            // Android this one is off - the same answer `EditorSettingsView` already gives its own
+            // Open Game Folder button through `PathUtils.CanOpenFolder`.
+            _openLevelFolder.SetEnabled(_fileSystem.CanRevealFolder);
 
             _buttonGroupWrapper.Add(Root, "play", _levelView);
             _buttonGroupWrapper.Add(Root, "core", _coreView);

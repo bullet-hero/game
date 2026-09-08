@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BH.SDK.Interop;
 using BH.SDK.Interop.AfterBeat;
@@ -208,11 +208,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private const string PrefabImportName = "Afterbeat prefab import";
         private const string PrefabExportName = "Afterbeat prefab export";
 
-        private void OnImportABClicked(ClickEvent evt)
+        private async void OnImportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
 
-            var json = _afterBeatFolders.PickAndReadDocument("Select an Afterbeat prefab (.vgp)", "vgp");
+            var json = await _afterBeatFolders.PickAndReadDocumentAsync("Select an Afterbeat prefab (.vgp)", "vgp");
             if (string.IsNullOrEmpty(json)) return;
 
             var report = new InteropReport();
@@ -245,7 +245,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         // Every prefab of the level at once, into a folder the author picks - Afterbeat keeps
         // prefabs in a library of its own, one file each.
-        private void OnExportABClicked(ClickEvent evt)
+        private async void OnExportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
             if (_gameData.Level.Resources.Prefabs.Count == 0)
@@ -254,7 +254,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            var folder = _afterBeatFolders.PickFolder("Choose where to write the .vgp files");
+            var folder = await _afterBeatFolders.PickFolderAsync("Choose where to write the .vgp files");
             if (string.IsNullOrEmpty(folder)) return;
 
             var report = new InteropReport();

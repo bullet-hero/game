@@ -17,18 +17,13 @@ MonoBehaviour:
   systemFont: {fileID: 11400000, guid: 9675d07db041e044b8f6306fb0c53991, type: 2}
   systemFontDisabled: 0
   emojiDisabled: 0
-  requiredShaders:
-  - {fileID: 4800000, guid: 567890678a2f1414aa440979beca4f4f, type: 3}
-  - {fileID: 4800000, guid: 16b648530a7c6024892dc64ceae434fb, type: 3}
-  - {fileID: 4800000, guid: ced7fa7465780b943a78d42718518e18, type: 3}
-  - {fileID: 4800000, guid: c108c980333655c469293ae994e2afc8, type: 3}
-  includeLitShaders: 1
   textPrefab: {fileID: 7347632301909959781, guid: 3357c46ae609379439e5e538d3cb34b9, type: 3}
   worldTextPrefab: {fileID: 9001889984876896436, guid: 1a4f28a2f78e5fc4e84653e2d2551f02, type: 3}
   buttonPrefab: {fileID: 1641471697769085268, guid: a915cb75c4e8b804cbe48dc84241cd20, type: 3}
   selectableTextPrefab: {fileID: 5101000000000000001, guid: e5bd41a19f0b4726b66dce5d94580fb7, type: 3}
   editableTextPrefab: {fileID: 5201000000000000001, guid: 3f898de98f0f4f05adad6728882eb5bf, type: 3}
   inputFieldPrefab: {fileID: 6741274880356977373, guid: 0f909df3837544743b43b7efc961b14e, type: 3}
+  documentViewPrefab: {fileID: 3653572053454288371, guid: 5d81d574644336d40be3af9bcd3a71a8, type: 3}
   dictionaries:
     items: []
   caretBlinkTimeout: 0

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using BH.Core.Utils;
 using BH.SDK.Generators.External;
 using BH.SDK.Interop;
@@ -8,6 +8,7 @@ using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Resources;
 using BH.Shared.Logging;
+using Cysharp.Threading.Tasks;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -61,15 +62,26 @@ namespace BH.Services.GameEditor.Services
             _fileSystem = fileSystem;
         }
 
-        public bool IsSupported => _fileSystem.IsSupported;
+        // `CanUseRawPaths`, NOT `CanPickFile`. Everything below reads and writes an Afterbeat
+        // folder with `Directory.EnumerateFiles`, `File.ReadAllText`, `File.WriteAllText` and
+        // `File.Copy` - the SDK's `Interop/AfterBeat` deliberately reads no files, so probing an
+        // undocumented folder layout is this side's job and it is expressed in paths throughout.
+        // On Android a picker answers with a document uri and none of that works, so the honest
+        // answer is that this whole interop is unavailable there until it is rewritten against
+        // `IContentStore` - which is a rewrite of the class, not a patch.
+
+        /// <summary> False wherever a picked location is not a real path - Android, iOS, WebGL. </summary>
+        public bool IsSupported => _fileSystem.CanUseRawPaths;
 
         #region Reading
 
         /// <summary> Opens a folder picker and fills the generator's input from what it finds.
         /// Returns false when the author cancelled or the folder held no level document. </summary>
-        public bool TryPickAndRead(IABLevelInput input)
+        public async UniTask<bool> TryPickAndReadAsync(IABLevelInput input)
         {
-            var folder = _fileSystem.PickFolder("Select an Afterbeat level folder");
+            if (!IsSupported) return false;
+
+            var folder = await _fileSystem.PickFolderAsync("Select an Afterbeat level folder");
             return !string.IsNullOrEmpty(folder) && TryRead(folder, input);
         }
 
@@ -134,16 +146,40 @@ namespace BH.Services.GameEditor.Services
 
         #region Writing
 
+        /// <summary> What an Afterbeat folder export amounted to: where it landed, and what the
+        /// mapping had to say about it. <see cref="Folder"/> is null when nothing was written. </summary>
+        public readonly struct ABWriteOutcome
+        {
+            /// <summary> The folder written to, or null when the author cancelled or it failed. </summary>
+            public readonly string Folder;
+
+            /// <summary> What crossed and what did not. Null when nothing was attempted. </summary>
+            public readonly InteropReport Report;
+
+            public ABWriteOutcome(string folder, InteropReport report)
+            {
+                Folder = folder;
+                Report = report;
+            }
+
+            /// <summary> Whether anything landed on disk. </summary>
+            public bool Written => !string.IsNullOrEmpty(Folder);
+        }
+
         /// <summary> Opens a folder picker and writes the level into it. Returns the folder written
         /// to, or null when the author cancelled. </summary>
-        public string PickAndWrite(Level level, LevelMeta meta, out InteropReport report)
+        public async UniTask<ABWriteOutcome> PickAndWriteAsync(Level level, LevelMeta meta)
         {
-            report = null;
+            if (!IsSupported) return default;
 
-            var folder = _fileSystem.PickFolder("Choose where to write the Afterbeat level folder");
-            if (string.IsNullOrEmpty(folder)) return null;
+            var folder = await _fileSystem.PickFolderAsync("Choose where to write the Afterbeat level folder");
+            if (string.IsNullOrEmpty(folder)) return default;
 
-            return Write(folder, level, meta, out report) ? folder : null;
+            // An `out` parameter cannot cross an `await`, which is what turned this into a value:
+            // the picker is asynchronous now, so the report has to travel back rather than out.
+            return Write(folder, level, meta, out var report)
+                ? new ABWriteOutcome(folder, report)
+                : new ABWriteOutcome(null, report);
         }
 
         /// <summary> Writes both documents into an existing folder. The song is NOT copied - this
@@ -201,14 +237,17 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> Opens a file picker for one standalone Afterbeat document and hands back its
         /// text. Themes and prefabs are shared as single files there, outside any level folder. </summary>
-        public string PickAndReadDocument(string title, string extensionWithoutDot)
+        public async UniTask<string> PickAndReadDocumentAsync(string title, string extensionWithoutDot)
         {
-            var path = _fileSystem.OpenFile(title, extensionWithoutDot);
+            if (!IsSupported) return null;
+
+            var path = await _fileSystem.OpenFileAsync(title, extensionWithoutDot);
             return string.IsNullOrEmpty(path) ? null : ReadOrEmpty(path);
         }
 
         /// <summary> Picks a folder to write standalone documents into. </summary>
-        public string PickFolder(string title) => _fileSystem.PickFolder(title);
+        public async UniTask<string> PickFolderAsync(string title)
+            => IsSupported ? await _fileSystem.PickFolderAsync(title) : null;
 
         #endregion
 

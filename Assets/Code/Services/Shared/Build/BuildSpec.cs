@@ -1,5 +1,4 @@
 using System;
-using BH.Services.Shared.Steam;
 using UnityEngine;
 
 namespace BH.Services.Shared.Build
@@ -25,6 +24,15 @@ namespace BH.Services.Shared.Build
     [CreateAssetMenu(menuName = "Game/Build/" + nameof(BuildSpec), fileName = nameof(BuildSpec))]
     public class BuildSpec : ScriptableObject
     {
+        // IT LIVES HERE RATHER THAN BESIDE THE WORKSHOP PATH MATH, and the move is what let that math
+        // out of this assembly at all: `Specifics.Shared` sits ABOVE `Services.Shared`, so a constant
+        // a serialized field here defaults to cannot be owned up there. It also reads better where it
+        // is - "this spec names no Steam app" is a fact about a spec, not about a folder layout.
+
+        /// <summary> App id meaning "nobody authored one". Zero is not a valid Steam app id, so it
+        /// doubles as the unset marker everywhere this number is carried. </summary>
+        public const uint NoSteamAppId = 0;
+
         [SerializeField] private GamePlatform _platform;
         [SerializeField] private GameDistributionChannel _channel;
 
@@ -33,7 +41,7 @@ namespace BH.Services.Shared.Build
         [SerializeField] private BuildSpecAssetEntry[] _assets = Array.Empty<BuildSpecAssetEntry>();
         [SerializeField] private LevelSourceAsset[] _levelSources = Array.Empty<LevelSourceAsset>();
 
-        [Space] [SerializeField] private uint _steamAppId = SteamWorkshopPath.NoAppId;
+        [Space] [SerializeField] private uint _steamAppId = NoSteamAppId;
 
         /// <summary> The platform half of the pair this spec describes. </summary>
         public GamePlatform Platform => _platform;
@@ -73,8 +81,8 @@ namespace BH.Services.Shared.Build
         // three Steam specs carry a non-zero one, and nothing else can read theirs - a build points
         // at exactly one spec.
 
-        /// <summary> Steam application id, or <see cref="SteamWorkshopPath.NoAppId"/> when this
-        /// build is not a Steam build - which is every build but three. </summary>
+        /// <summary> Steam application id, or <see cref="NoSteamAppId"/> when this build is
+        /// not a Steam build - which is every build but three. </summary>
         public uint SteamAppId => _steamAppId;
 
         /// <summary> True when this spec is the one a build with these specifications must use. </summary>

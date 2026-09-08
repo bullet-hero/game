@@ -9679,6 +9679,42 @@ MonoBehaviour:
     m_Key: hint_settings_general-show-all-found-content
     m_Metadata:
       m_Items: []
+  - m_Id: 29987479980863488
+    m_Key: root_storage-consent_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612224
+    m_Key: root_storage-consent_message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612225
+    m_Key: root_storage-consent_confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612226
+    m_Key: root_storage-consent_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612227
+    m_Key: settings_other_storage-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612228
+    m_Key: settings_other_storage-hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612229
+    m_Key: settings_other_storage-empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612230
+    m_Key: settings_other_storage-revoke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612231
+    m_Key: settings_other_storage-confirm-revoke
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

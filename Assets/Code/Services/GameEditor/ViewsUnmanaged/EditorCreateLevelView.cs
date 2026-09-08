@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using BH.SDK.Generators;
 using BH.SDK.Generators.External;
@@ -17,10 +18,12 @@ using BH.Shared.Localization;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
+using BH.Services.Shared.Storage;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
+using UnityEngine;
 using UniRx;
 using UnityEngine.UIElements;
 
@@ -55,6 +58,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly DropdownField _metadataFormat;
 
         private readonly UnsavedChangesGuard _unsavedChanges;
+        private readonly ExternalInputSlot _externalInputs;
 
         private readonly AsyncRunner<ClickEvent> _createLevelRunner;
         private readonly BusyButtonView _createLevelBusy;
@@ -98,6 +102,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _createLevel = root.Q<Button>("create-level");
             _levelFormat = root.Q<DropdownField>("create-level-format");
             _metadataFormat = root.Q<DropdownField>("create-metadata-format");
+
+            _externalInputs = new ExternalInputSlot(_parameters);
 
             _createLevelRunner = new AsyncRunner<ClickEvent>(OnCreateLevel);
 
@@ -168,6 +174,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             }
 
             _form = _formBuilder.Build(generator, parameters, _parameters);
+
+            // After Build, because Build CLEARS the container - and into the slot, because the file
+            // or folder the level is made FROM outranks every value describing it.
+            _externalInputs.Reset();
             AddExternalInputControls(parameters);
             RefreshPresetHighlight();
         }
@@ -185,7 +195,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             AddPackageControl(parameters);
 
             if (parameters is not IAudioFileInput audio) return;
-            if (!_fileSystem.IsSupported) return;
+            if (!_fileSystem.CanPickFile) return;
 
             var row = new VisualElement { style = { flexGrow = 1 } };
             row.AddToClassList("inspector-fields");
@@ -196,10 +206,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var button = new Button { text = "Choose Audio File..." };
             button.AddToClassList("btn1");
-            button.clicked += () =>
+            button.clicked += async () =>
             {
-                var path = _fileSystem.OpenFile("Select audio file", "ogg,mp3,wav");
+                var path = await _fileSystem.OpenFileAsync("Select audio file", "ogg,mp3,wav");
                 if (string.IsNullOrEmpty(path)) return;
+
+                // A PICKED SONG IS STAGED WHEN IT IS NOT A REAL PATH. `gen_level_audio_file` takes a
+                // path and the level it creates keeps it as an `AbsolutePath` resource, which a
+                // `content://` document cannot be: the grant `ACTION_OPEN_DOCUMENT` hands out lasts
+                // until the device restarts, so the level would play once and then be silent. So the
+                // bytes are copied out immediately, and `CommitStagedAudio` moves that staged file
+                // into the level's own folder as a `LevelPath` resource once the folder exists.
+                if (!_fileSystem.CanUseRawPaths)
+                {
+                    path = StageAudio(path);
+                    if (string.IsNullOrEmpty(path)) return;
+                }
 
                 audio.AudioPath = path;
                 audio.UriType = ResourceUriType.AbsolutePath;
@@ -208,11 +230,63 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             row.Add(label);
             row.Add(button);
-            _parameters.Add(row);
+            _externalInputs.Add(row);
         }
 
         private static string AudioLabel(IAudioFileInput audio)
             => string.IsNullOrEmpty(audio.AudioPath) ? "No audio file chosen" : audio.AudioPath;
+
+        // STAGING IS ONLY FOR PLATFORMS WHERE A PICKER'S ANSWER IS NOT A PATH. On desktop the
+        // author's own file is referenced where it lies, exactly as it always was, and neither of
+        // these two methods does anything.
+
+        /// <summary> Copies a picked document into the OS cache and returns the local path, so a
+        /// generator that takes a path has one. Null when the copy failed. </summary>
+        private string StageAudio(string location)
+        {
+            var fileName = PickedLocationStores.DisplayName(location);
+            if (string.IsNullOrEmpty(fileName)) return null;
+
+            var staged = Path.Combine(Application.temporaryCachePath, "import", fileName);
+            if (!PickedLocationStores.CopyToFile(location, staged))
+            {
+                _userLogger.Error($"Could not read the chosen audio file: {location}");
+                return null;
+            }
+
+            return staged;
+        }
+
+        /// <summary> Moves a staged song into the level's own folder and repoints the resource at
+        /// it. Does nothing for a song that was never staged. </summary>
+        private void CommitStagedAudio(object parameters, BH.SDK.Models.LevelMeta meta)
+        {
+            if (parameters is not IAudioFileInput audio) return;
+            if (string.IsNullOrEmpty(audio.AudioPath)) return;
+            if (audio.UriType != ResourceUriType.AbsolutePath) return;
+
+            var stagingRoot = Path.Combine(Application.temporaryCachePath, "import");
+            if (!audio.AudioPath.StartsWith(stagingRoot, System.StringComparison.Ordinal)) return;
+
+            var levelDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
+            var fileName = Path.GetFileName(audio.AudioPath);
+            var destination = Path.Combine(levelDirectory.FullName, fileName);
+
+            try
+            {
+                levelDirectory.Create();
+                File.Copy(audio.AudioPath, destination, overwrite: true);
+                File.Delete(audio.AudioPath);
+            }
+            catch (System.IO.IOException exception)
+            {
+                _userLogger.Error($"Could not move the imported song into the level folder: {exception.Message}");
+                return;
+            }
+
+            audio.AudioPath = fileName;
+            audio.UriType = ResourceUriType.LevelPath;
+        }
 
         // The Afterbeat import's own external input: a whole FOLDER rather than a file, because the
         // level, its metadata and its song are three separate files that only mean anything
@@ -220,6 +294,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // Afterbeat folder holds is the host's question to answer.
         private void AddABFolderControl(object parameters)
         {
+            // Afterbeat folders are read and written with `Directory.EnumerateFiles` and
+            // `File.ReadAllText` throughout, so the whole interop needs a real path. The row is
+            // absent rather than disabled where there is none - there is nothing to explain on a
+            // screen the author reached by choosing a different generator.
             if (parameters is not IABLevelInput afterBeat) return;
             if (!_afterBeatFolders.IsSupported) return;
 
@@ -232,16 +310,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var button = new Button { text = "Choose Afterbeat Level Folder..." };
             button.AddToClassList("btn1");
-            button.clicked += () =>
+            button.clicked += async () =>
             {
-                if (!_afterBeatFolders.TryPickAndRead(afterBeat)) return;
+                if (!await _afterBeatFolders.TryPickAndReadAsync(afterBeat)) return;
                 label.text = ABLabel(afterBeat);
                 RefreshEstimate();
             };
 
             row.Add(label);
             row.Add(button);
-            _parameters.Add(row);
+            _externalInputs.Add(row);
         }
 
         private static string ABLabel(IABLevelInput input)
@@ -282,8 +360,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             row.Add(passphrase);
             row.Add(button);
-            _parameters.Add(row);
-            _parameters.Add(label);
+            _externalInputs.Add(row);
+            _externalInputs.Add(label);
         }
 
         private async UniTaskVoid PickPackage(ILevelPackageInput package, TextField passphrase, Label label)
@@ -366,6 +444,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // generator pointed at is already on disk when the loader goes looking for it.
             if (parameters is IABLevelInput afterBeat && !string.IsNullOrEmpty(afterBeat.SourceFolder))
                 _afterBeatFolders.CopyResources(afterBeat.SourceFolder, meta);
+
+            // Same ordering, third reason: a staged song lives in the OS cache and the OS is free to
+            // clear that whenever it likes, so it moves into the level's own folder the moment there
+            // is one - and stops being an `AbsolutePath` at the same time, since that is what a
+            // resource pointing outside the level folder means and this one no longer does.
+            CommitStagedAudio(parameters, meta);
 
             // Same ordering, same reason: the package's own files land in the folder the new level
             // is about to be written into, before anything goes looking for them.

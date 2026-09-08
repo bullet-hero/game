@@ -18,6 +18,7 @@ using BH.SDK.Models.Resources;
 using BH.SDK.Rules;
 using BH.SDK.Utils;
 using BH.Shared.Logging;
+using BH.Services.Shared.Storage;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
 using Cysharp.Threading.Tasks;
@@ -318,6 +319,12 @@ namespace BH.Services.GameEditor.Services
         // (always under a fresh, non-colliding name — no same-content detection, this is meant
         // to be basic) and the uri becomes the copied file's relative path. AbsolutePath/DirectUrl
         // pass through untouched — nothing is ever copied for those.
+        //
+        // WHAT ARRIVES MAY NOT BE A PATH AT ALL. On Android the Browse button fills the field with a
+        // `content://` document uri, so the copy goes through `PickedLocationStores` rather than
+        // `File.Copy`. Only the SOURCE can be one: the DESTINATION is the level's own folder under
+        // `persistentDataPath`, which is an ordinary path on every platform - which is also why the
+        // "already inside the level folder" shortcut is asked of a path and skipped for a uri.
         private string ResolveUri(ResourceUriType uriType, string uri)
         {
             if (uriType != ResourceUriType.LevelPath) return uri;
@@ -327,15 +334,27 @@ namespace BH.Services.GameEditor.Services
             // going through CombineUri because this service only ever runs on an open, EDITABLE
             // level - one the editor could not have opened without a real folder behind it.
             var levelDirectory = Path.GetFullPath(_gameData.ResourceContext.LevelBase);
-            var sourcePath = Path.GetFullPath(uri);
+            var isPath = PickedLocation.IsPath(uri);
 
-            if (sourcePath.StartsWith(levelDirectory, StringComparison.OrdinalIgnoreCase))
-                return Path.GetRelativePath(levelDirectory, sourcePath);
+            string fileName;
+            if (isPath)
+            {
+                var sourcePath = Path.GetFullPath(uri);
+                if (sourcePath.StartsWith(levelDirectory, StringComparison.OrdinalIgnoreCase))
+                    return Path.GetRelativePath(levelDirectory, sourcePath);
 
-            if (!File.Exists(sourcePath)) return null;
+                if (!File.Exists(sourcePath)) return null;
+                fileName = Path.GetFileName(sourcePath);
+            }
+            else
+            {
+                // A document uri carries no file name a path API can read, so the display name is
+                // asked of whoever owns the location. Without one there is nothing to call the copy.
+                fileName = PickedLocationStores.DisplayName(uri);
+                if (string.IsNullOrEmpty(fileName)) return null;
+            }
 
             Directory.CreateDirectory(levelDirectory);
-            var fileName = Path.GetFileName(sourcePath);
             var destPath = Path.Combine(levelDirectory, fileName);
             if (File.Exists(destPath))
             {
@@ -349,7 +368,7 @@ namespace BH.Services.GameEditor.Services
                 } while (File.Exists(destPath));
             }
 
-            File.Copy(sourcePath, destPath);
+            if (!PickedLocationStores.CopyToFile(uri, destPath)) return null;
 
             return Path.GetFileName(destPath);
         }

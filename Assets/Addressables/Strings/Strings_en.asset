@@ -11875,6 +11875,42 @@ MonoBehaviour:
     m_Localized: Also list content a source found but cannot confirm is yours - the files of an unsubscribed workshop item, or a folder copied in by hand. Such levels are marked on their card. Off, a source lists only what it vouches for
     m_Metadata:
       m_Items: []
+  - m_Id: 29987479980863488
+    m_Localized: Folder access
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612224
+    m_Localized: Android will ask you to choose a folder. Bullet Hero can only see the folder you pick - nothing else on the device. You can take that access back at any time in Settings, Other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612225
+    m_Localized: Choose a folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612226
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612227
+    m_Localized: Folder access
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612228
+    m_Localized: Folders you have given Bullet Hero access to. Revoking one deletes nothing inside it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612229
+    m_Localized: No folders have been granted yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612230
+    m_Localized: Revoke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29987480018612231
+    m_Localized: Revoke access to '{0}'? Nothing in the folder is deleted - the game simply stops being able to read and write it
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

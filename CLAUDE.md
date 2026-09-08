@@ -1,4 +1,4 @@
-﻿# CLAUDE.md
+# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -46,6 +46,58 @@ Main philosophy: no legacy — only Unity-native APIs that are new *and* proven 
 - **UI**: UI Toolkit — performs better than the alternatives for complex screens like the level editor. **The UI is not a screen-space overlay panel: it renders into its own render texture, which a renderer feature composites over the finished frame.** UI Toolkit's rendering is broken in the presence of URP post-processing, Bloom most sharply, and *neither* way of drawing an overlay panel survives it: drawn by URP (`DrawScreenSpaceUIPass`) its stencil-based clipping silently fails, so a `ScrollView` or an open dropdown is laid out and clickable but invisible or unclipped (only once the camera needs an intermediate texture — i.e. only with post-processing on, which is why the menu was fine and Game/Editor were not); drawn by the engine instead, clipping works but Bloom scales the whole UI into a corner by exactly its `Downscale` factor. Owning the target removes the question: the stencil lives in our own texture and no pipeline state decides where the UI lands. `Services.Root`'s `OverlayUIPanelService` owns the texture and the panel wiring (including the screen-to-panel input mapping an offscreen panel needs), `Shared`'s `OverlayUICompositeFeature` + `OverlayUIComposite.shader` composite it; those two headers record every alternative that was measured and rejected. Costs: one full-screen RGBA + depth-stencil target and one composite pass per frame.
 
   **The composite pass owns its viewport and paints the letterbox bars.** It runs at `AfterRendering`, which URP records after `FinalBlitPass` — so it inherits that blit's viewport, `camera.pixelRect`, and on a letterboxed screen (`GameCameraService` writes `camera.rect` every frame for `ScreenLimit`) render graph merged the two and squeezed the UI into the game frame while the panel's layout and hit-testing stayed full-screen. **Camera bounds letterbox the LEVEL, never the UI** — the HUD, Settings and the loading screen all span the whole screen, which is also the only shape that works while a modal covers a still-running game. The bars are painted by the same pass because nothing else clears them: URP imports the backbuffer with `clearOnFirstUse` off, so the region outside the frame is never resolved on a tile-based mobile GPU and flickers with old frames. `Shared`'s `LetterboxRects` is the decomposition.
+
+### Reaching the file system on Android
+
+A file picker on Android 10+ answers with a `content://` document uri, **not a path**, so `System.IO`
+cannot open what the player chose. That is why `FileSystemService` was a no-op on mobile for so long,
+and with it the whole editor's ability to take a file in or hand one out.
+
+- **`MANAGE_EXTERNAL_STORAGE` is not the answer and never will be here.** It would hand back real
+  paths and every existing line would work, but Google Play allows it only to file managers, backups,
+  antivirus and document-management apps, and `Spec_ANDROID_GOOGLEPLAY` exists. It stays available as
+  a possible later addition for the FREE and RUSTORE specs; it is not the foundation.
+- **`SafContentStore` is the THIRD `IContentStore`**, after the SDK's directory and memory ones — which
+  is exactly what that interface's own header promised would be possible. Everything above it
+  (`LevelPackageBuilder`, `LevelPackageWriter`, `LevelPackageReader`, `TarGzService`) reaches Android
+  with no Android in it, and **the SDK gains nothing at all**: it stays `noEngineReferences` and stays
+  shippable as a server DLL. The store lives in `Specifics.Shared`, written against `ISafNative`, so
+  all of it is covered by EditMode tests against a fake with no device attached.
+- **`Services.Shared`'s `Storage/` is the seam.** `PickedLocation` answers "is this string a path or a
+  uri" (a REAL scheme test — `C:\Levels` carries a colon exactly where a scheme's would be), and
+  `PickedLocationStores` is **the only thing allowed to open a picked location**. That exclusivity is
+  what lets `FileSystemService` keep returning a bare `string`: the string can lie about being a path,
+  and one funnel is the guard.
+- **`FileSystemService` answers FOUR capabilities, not one bool** — `CanPickFile`/`CanPickFolder`/
+  `CanSaveFile`, `CanRevealFolder` and `CanUseRawPaths`. Android has the pickers and neither of the
+  other two, and a button greyed on the wrong one either hides a feature that works or offers one that
+  silently fails. **`CanUseRawPaths` is what gates a FEATURE rather than a button**: Afterbeat folder
+  interop is `Directory.EnumerateFiles`/`File.ReadAllText` throughout and is honestly unavailable there
+  until it is rewritten against `IContentStore`.
+- **The pickers are `UniTask` now**, on every platform: SAF answers through an Activity result, frames
+  later. The desktop path completes inside the returned task, so no desktop gesture changed.
+- **Bytes cross JNI once per FILE, through a staged temporary file.** That is also what hands
+  `LevelPackageReader` the SEEKABLE stream it requires and a content provider cannot give, and it makes
+  `OpenWriteAsync`'s "complete once the stream is disposed" contract literally true — the commit IS the
+  dispose. The store's methods run on a THREAD-POOL thread (`LevelPackageService` drives the pipeline
+  through `UniTask.RunOnThreadPool`), so `SafNative` attaches the calling thread to the JVM and never
+  detaches; the pickers are the opposite and must be awaited on the main thread.
+- **No storage permission is declared anywhere, and none is needed.** SAF has no runtime permission on
+  Android 11+: the system picker IS the consent, and `takePersistableUriPermission` is what makes it
+  survive a restart. The grants are the system's own state (`getPersistedUriPermissions`), so nothing
+  about them is stored in `UserSettings` and no `DataVersion` moved.
+- **What replaces a permission dialog is TWO screens, and they are two because giving and taking
+  back are different acts.** `Services.Shared`'s `StorageConsentView` explains the ask ONCE per
+  install, before the first system picker (`FileSystemService.ConsentedAsync`, flagged in
+  `PlayerPrefs` — a bool about the system's own grants has no business in `settings.json`), and the
+  flag is written only on ACCEPT, so backing out asks again rather than locking the player out.
+  `Services.Root`'s `StorageAccessView` — Settings > Other, beside the cache sweeps — lists the
+  grants the system still holds and gives one back. It is **absent** rather than empty on desktop,
+  it caches nothing (a folder can be deleted or revoked from Android's own settings without the
+  game hearing), and revoking goes through `DangerousActionView` while consenting does not: taking
+  access back loses something the picker has to grant again.
+- The Java side is three plain `.java` files in `Assets/Plugins/Android/`, compiled by Gradle with no
+  `.aar` to build. `Assets/Code/Specifics/CLAUDE.md` is the record.
 
 ### Safe area
 
@@ -310,11 +362,11 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   `LevelsExplorer` builds it directly). Generic collections rather than a field per store, which is
   the shape this refuses. The one scalar beside them is `SteamAppId`, below.
 - **A Steam build reads the workshop TWO WAYS, and what the player sees is a setting.**
-  `Services.Steam`'s `SteamWorkshopLevelSource` is a real `ILevelSource`. It QUERIES the player's
+  `Specifics.Steam`'s `SteamWorkshopLevelSource` is a real `ILevelSource`. It QUERIES the player's
   subscribed items (`Ugc.Query.WhereUserSubscribed`) and appends one entry per installed item's own
   `Item.Directory` — which is what makes it independent of whether the game was INSTALLED through
   Steam at all, the case every development build is in. It also READS THE DISK, through
-  `Services.Shared`'s `SteamWorkshopPath` (`<install>/../../workshop/content/<appid>`, off
+  `Specifics.Shared`'s `SteamWorkshopPath` (`<install>/../../workshop/content/<appid>`, off
   `SteamApps.AppInstallDir`) and, when the app is not installed and that answers nothing,
   `SteamInstallLocations` + `SteamLibraryFolders` — the client's likely roots and the libraries its
   `libraryfolders.vdf` names.
@@ -342,7 +394,7 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   **The app id is `BuildSpec.SteamAppId`** — 4546060, `store.steampowered.com/app/4546060`. It sits
   on the spec rather than on the level source that first needed it, because initializing the client
   is a second consumer and one number with two homes is two answers.
-  **`Services.Steam` reaches UP rather than being called down into**: it compiles only under
+  **`Specifics.Steam` reaches UP rather than being called down into**: it compiles only under
   `BH_BUILD_STEAM`, so `RootScope` cannot name it — `SteamWorkshopSourceProvider` holds a delegate
   that `SteamWorkshopInstaller` installs on `BeforeSceneLoad`, the same inversion
   `BuildSpecResolver.EditorResolver` makes for `Services.Editor`. What `RootScope` decides is only
@@ -357,10 +409,10 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   serve a call that happens when a browser opens. `ResetForSession` on `SubsystemRegistration` is
   load-bearing — with Enter Play Mode's domain reload disabled the one-shot guard would span
   sessions, and every run after the first would fail **silently**.
-  **Nothing in `Services.Steam` is covered by a test and none of it can be** — it is
+  **Nothing in `Specifics.Steam` is covered by a test and none of it can be** — it is
   `Steamworks.ItemState` and a live client throughout, and mirroring those flags to make it testable
   is what `KeyBindingMask`'s header rejects as a second source of truth against the engine's own. The
-  pure pieces are all in `Services.Shared`'s `Steam/` and are tested there. The assembly does not
+  pure pieces are all in `Specifics.Shared`'s `Steam/` and are tested there. The assembly does not
   even compile without a Steam Build Profile active, which is also why a NATIVE plugin imported
   mid-session needs an Editor restart before `Init` can succeed at all.
 - **The scene references exactly ONE spec, never a registry of them**, and that is the whole asset
@@ -543,6 +595,8 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 
 - **Services.\*** (depends on Core, GamePlayer, GameEditor, Shared as needed) — the composition/UI layer, one assembly per screen. See "Composition root" below.
   - `Services.Shared` — utilities shared by all `Services` assemblies: `Views`, `Utils`, and screen-independent services.
+
+- **Specifics.\*** (`Assets/Code/Specifics/`, depends on `Services` and never the reverse) — everything a build has because of WHERE it ships or WHAT it runs on, one assembly per integration. `Specifics.Shared` is the pure, tested half (Steam's workshop-path math; the Storage Access Framework store); `Specifics.Steam` (`defineConstraints: BH_BUILD_STEAM`) and `Specifics.Android` (`defineConstraints: UNITY_ANDROID`) are the native halves, and neither has or can have a test assembly. **Sitting above `Services`, they answer downwards only through a static delegate the lower layer owns** — `SteamWorkshopSourceProvider` and `NativeStorageProvider`, each installed on `BeforeSceneLoad`. Read `Assets/Code/Specifics/CLAUDE.md` before adding one.
 
 - `Assets/Code/Architecture/` is **not source code** — it's a set of ScriptableObject `.asset` files consumed by the third-party `com.vertoker.assemblybuilder` package to manage asmdef references visually in the Editor. Don't confuse it with dependency injection.
 

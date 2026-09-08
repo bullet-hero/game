@@ -13,6 +13,7 @@ using BH.SDK.Models.Resources;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Storage;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using UniRx;
@@ -57,8 +58,8 @@ namespace BH.Services.GameEditor.Services
         // LevelMeta.LevelLogo somewhere else is recognizable as needing a reload.
         private ResourceKey _loadedKey;
 
-        /// <summary> False on platforms with no native file picker (mobile/WebGL). </summary>
-        public bool CanBrowse => _fileSystem.IsSupported;
+        /// <summary> False on platforms with no native file picker at all (iOS, WebGL). </summary>
+        public bool CanBrowse => _fileSystem.CanPickFile;
 
         public LevelLogoService(GameData gameData, ResourceManager resourceManager, LevelsCache levelsCache,
             LevelEditor levelEditor, OperationPool operationPool, FileSystemService fileSystem)
@@ -81,15 +82,16 @@ namespace BH.Services.GameEditor.Services
             _changed.Dispose();
         }
 
-        /// <summary> Opens the OS picker, returning the chosen absolute path or null. </summary>
-        public string PickFile() => _fileSystem.OpenFile(BrowseTitle, BrowseExtensions);
+        /// <summary> Opens the OS picker, returning the chosen location or null. On Android that
+        /// is a document uri rather than a path - only <see cref="SetFromFile"/> may open it. </summary>
+        public UniTask<string> PickFileAsync() => _fileSystem.OpenFileAsync(BrowseTitle, BrowseExtensions);
 
         /// <summary> Copies <paramref name="sourcePath"/> into the level folder as logo.png, points
         /// the level's metadata at it, and reloads the preview texture. </summary>
         public async UniTask<bool> SetFromFile(string sourcePath, CancellationToken token = default)
         {
             if (!_gameData.ValidLevel || _gameData.MetaInfo.IsNotValid()) return false;
-            if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath)) return false;
+            if (string.IsNullOrWhiteSpace(sourcePath)) return false;
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             var destination = Path.Combine(levelDirectory.FullName, FileNames.LogoFileNamePng);
@@ -99,7 +101,16 @@ namespace BH.Services.GameEditor.Services
 
                 // Overwrite rather than pick a free name like LevelResourcesService does: a level has
                 // exactly one logo, so a logo_1.png would be a file nothing ever reads.
-                File.Copy(sourcePath, destination, overwrite: true);
+                //
+                // THROUGH `PickedLocationStores`, NOT `File.Copy`, and that one substitution is the
+                // whole of this method's Android support: the SOURCE is whatever a picker handed
+                // back (a path on desktop, a `content://` document on Android) while the DESTINATION
+                // is the level's own folder under `persistentDataPath`, an ordinary path everywhere.
+                if (!PickedLocationStores.CopyToFile(sourcePath, destination))
+                {
+                    BHLogger.LogError<LevelLogoService>($"Can't read a logo from {sourcePath}.");
+                    return false;
+                }
             }
             catch (Exception exception)
             {

@@ -257,7 +257,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // header records - the two would overwrite each other in both directions.
         private async void OnLogoBrowseClicked(ClickEvent evt)
         {
-            var path = _logoService.PickFile();
+            var path = await _logoService.PickFileAsync();
             if (string.IsNullOrEmpty(path)) return;
 
             if (!_busy.TryEnter(out var slot)) return;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using BH.Core;
@@ -469,6 +469,12 @@ namespace BH.Services.Root
             // The Other tab's storage rows, adopted by SettingsView exactly as the two above are.
             builder.RegisterViewUnmanaged<CacheCleanupView>(root, "cache-cleanup-panel");
 
+            // The second half of "explicit permission" on Android: `StorageConsentView`
+            // explains the ask before the system picker opens, this gives the answer back.
+            // Both are app-wide for `ContextMenuView`'s reason - the editor is not the only
+            // screen that can reach a picker, and Settings is shared by all three.
+            builder.RegisterViewUnmanaged<StorageAccessView>(root, "storage-access-panel");
+
             builder.RegisterView<SettingsView>(root, "settings-screen");
             builder.RegisterView<ErrorView>(root, "error-screen");
 
@@ -495,6 +501,7 @@ namespace BH.Services.Root
             // LevelSettingsScreen.uxml, which meant the level currently open was deleted by a
             // different question - and a different set of consequences - than every other level.
             builder.RegisterViewUnmanaged<LevelDeleteView>(root, "level-delete-view");
+            builder.RegisterViewUnmanaged<StorageConsentView>(root, "storage-consent-view");
             builder.RegisterViewUnmanaged<HintWindowView>(root, "hint-window-view");
             builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
             builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

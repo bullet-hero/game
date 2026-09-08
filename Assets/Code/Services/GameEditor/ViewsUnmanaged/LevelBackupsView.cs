@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using BH.Core.Services;
@@ -183,10 +183,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _empty.style.display = new StyleEnum<DisplayStyle>(any ? DisplayStyle.None : DisplayStyle.Flex);
             _list.style.display = new StyleEnum<DisplayStyle>(any ? DisplayStyle.Flex : DisplayStyle.None);
 
-            // Two separate reasons to be unavailable, and both are real: no native file browser at all
-            // (mobile, and `FileSystemService` is a no-op there), or a level that has never been
-            // backed up, whose folder does not exist yet.
-            _openFolder.SetEnabled(_fileSystem.IsSupported && directory is { Exists: true });
+            // Two separate reasons to be unavailable, and both are real: no way to reveal a folder
+            // in an OS file browser (Android has no Storage Access Framework equivalent of "show me
+            // this folder"), or a level that has never been backed up, whose folder does not exist.
+            _openFolder.SetEnabled(_fileSystem.CanRevealFolder && directory is { Exists: true });
         }
 
         // A row IS the button, rather than a label with a button beside it: the row has exactly one

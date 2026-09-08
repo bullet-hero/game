@@ -1,0 +1,32 @@
+﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <!-- Style.uss is imported HERE and not in Root.uxml - see ContextMenu.uxml for why. -->
+    <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
+
+    <!-- WHAT ANDROID'S STORAGE ACCESS FRAMEWORK HAS INSTEAD OF A PERMISSION DIALOG. There is no
+         runtime permission to request on Android 11+ - the system folder picker IS the consent - so
+         the only thing the game can honestly do is explain what it is about to ask for, once, before
+         the picker opens. This is that explanation.
+
+         It is NOT DangerousActionView: that one is titled "Dangerous Action" and confirms with a red
+         button, which is the wrong thing to say about a folder the player is choosing to share.
+
+         Every label is filled from C# and therefore carries `runtime-text` - see
+         Assets/Addressables/CLAUDE.md, section 11. -->
+    <ui:VisualElement name="storage-consent-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 22%; bottom: 25%; left: 22%;">
+            <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
+                <ui:Label text="Folder access" name="storage-consent-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="content" style="flex-grow: 1; justify-content: center; padding-top: 4px; padding-right: 16px; padding-bottom: 4px; padding-left: 16px;">
+                <ui:Label text="" name="storage-consent-message" class="text1 runtime-text" style="flex-shrink: 1; font-size: 26px; white-space: normal; -unity-text-align: middle-center;"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
+                <ui:Button text="Cancel" name="storage-consent-cancel" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px;"/>
+                <ui:Button text="Continue" name="storage-consent-confirm" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px;"/>
+            </ui:VisualElement>
+            <!-- The size is the shared close cross class in Style.uss, carried in the class
+                 attribute below. `btn-icon1` alone is 40px, which is a toolbar icon. -->
+            <ui:Button text="" name="close" class="btn-icon1 btn-icon--close" style="position: absolute; top: 5px; right: 5px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear&quot;);"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

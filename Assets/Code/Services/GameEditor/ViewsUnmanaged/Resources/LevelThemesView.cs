@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BH.SDK.Interop;
 using BH.SDK.Interop.AfterBeat;
@@ -159,11 +159,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private const string ThemeImportName = "Afterbeat theme import";
         private const string ThemeExportName = "Afterbeat theme export";
 
-        private void OnImportABClicked(ClickEvent evt)
+        private async void OnImportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
 
-            var json = _afterBeatFolders.PickAndReadDocument("Select an Afterbeat theme (.vgt)", "vgt");
+            var json = await _afterBeatFolders.PickAndReadDocumentAsync("Select an Afterbeat theme (.vgt)", "vgt");
             if (string.IsNullOrEmpty(json)) return;
 
             var report = new InteropReport();
@@ -182,7 +182,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         // Every theme of the level at once, into a folder the author picks: Afterbeat keeps themes
         // in a library of its own, so one file each is the shape it expects.
-        private void OnExportABClicked(ClickEvent evt)
+        private async void OnExportABClicked(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
             if (_gameData.Level.Resources.Themes.Count == 0)
@@ -191,7 +191,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 return;
             }
 
-            var folder = _afterBeatFolders.PickFolder("Choose where to write the .vgt files");
+            var folder = await _afterBeatFolders.PickFolderAsync("Choose where to write the .vgt files");
             if (string.IsNullOrEmpty(folder)) return;
 
             var written = 0;

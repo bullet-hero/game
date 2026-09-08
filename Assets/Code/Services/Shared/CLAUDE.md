@@ -82,21 +82,27 @@ gets its own instance:
   the other eleven specs stay out of the build. Its second constructor takes the pair explicitly and
   exists for the tests alone: a scripting symbol cannot be varied inside a test run. See root
   CLAUDE.md, "Build specifications".
-- **`Steam/`** — everything about the Steam workshop that can live in an assembly with no Steam
-  dependency at all, which is deliberately most of it: `SteamWorkshopSourceProvider` (the
-  `Func<string, uint, GeneralSettings, ILevelSource>` that `Services.Steam` installs into on
-  startup), `SteamWorkshopPath` (`<install>/../../workshop/content/<appid>`), `SteamInstallLocations`
-  (where a client is likely installed, a per-platform TABLE rather than branching) and
-  `SteamWorkshopMerge` (reconciling what Steam listed with what is on disk — the query wins ties,
-  disk-only folders are kept and marked). All four are pure, and that is the point: nothing in
-  `Services.Steam` is testable, so anything decidable without a client was pushed down here and is
-  covered by `Tests/SteamWorkshopPathTests`, `Tests/SteamWorkshopDiscoveryTests` and
-  `Tests/SteamWorkshopMergeTests`.
-  The inversion is why the provider exists at all: `Services.Steam` compiles only under
-  `BH_BUILD_STEAM`, so nothing outside it may name its types — same shape as
-  `BuildSpecResolver.EditorResolver`. It hands back an `ILevelSource` rather than a path because
-  Steam answers per item and answers asynchronously; a string would have forced the caller to invent
-  a root Steam never named. See root CLAUDE.md, "Build specifications".
+- **`Steam/` HOLDS ONE FILE NOW** — `SteamWorkshopSourceProvider`, the
+  `Func<string, uint, GeneralSettings, ILevelSource>` that `Specifics.Steam` installs into on
+  startup. **It is the SEAM and cannot move**: `Services/Root/RootScope.cs` reads it while building
+  the container, and `Specifics` sits ABOVE `Services`, so this is the one channel by which that
+  layer answers downwards. It hands back an `ILevelSource` rather than a path because Steam answers
+  per item and answers asynchronously; a string would have forced the caller to invent a root Steam
+  never named. Same shape as `BuildSpecResolver.EditorResolver`.
+  **The pure half moved UP, to `Specifics.Shared/Steam/`** — `SteamWorkshopPath`,
+  `SteamInstallLocations`, `SteamLibraryFolders` and `SteamWorkshopMerge`, with their three test
+  fixtures. They are still pure and still tested; they simply stopped being this assembly's
+  business. `BuildSpec.NoSteamAppId` is what stayed behind when they went: a serialized field's own
+  default cannot be owned by a layer above the field. See `Assets/Code/Specifics/CLAUDE.md`.
+
+- **`Storage/`** — the second seam, and the same shape as the first: `INativeStorage` (what a
+  platform offers beyond `System.IO` — pickers, grants, a store and two streams, all spoken in
+  `string`/`Stream`/`IContentStore` and nothing about Android), `NativeStorageProvider` (the field
+  `Specifics.Android` installs into), `PickedLocation` (is this string a path or a uri — a REAL
+  scheme test, since `C:\Levels` carries a colon where a scheme's would be) and
+  `PickedLocationStores` (**the only thing allowed to open a picked location**, which is what lets
+  `FileSystemService` keep returning a bare `string` at all). Covered by `Tests/PickedLocationTests`.
+  See root CLAUDE.md, "Reaching the file system on Android".
 - **`GameCycleService.cs`** — life/damage/death state machine for whichever screen owns gameplay
   simulation (`Services.Game` today). Subscribes to `LevelPlayer.OverlapDetectionProvider.IsCollided`;
   exposes `GameAlive`/`GameDamage`/`GameDeath` as UniRx `Subject`s (this one *does* follow the

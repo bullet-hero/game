@@ -10,6 +10,7 @@ using BH.SDK.Models;
 using BH.SDK.Serialization;
 using BH.SDK.Services.Content;
 using BH.SDK.Services.Package;
+using BH.Services.Shared.Storage;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 
@@ -41,8 +42,13 @@ namespace BH.Services.GameEditor.Services
             _serialization = serialization;
         }
 
-        /// <summary> False where no native picker exists - Android, iOS, WebGL. </summary>
-        public bool IsSupported => _fileSystem.IsSupported;
+        // WHAT GATES AN EXPORT IS THE PICKER, NOT A REAL PATH. Everything below writes through
+        // `IContentStore` and `Stream`, both of which `PickedLocationStores` supplies for a
+        // `content://` location as readily as for a path - so Android needs only somewhere to put
+        // the result, which is exactly what `CanSaveFile`/`CanPickFolder` answer.
+
+        /// <summary> False where no native picker exists at all - iOS, WebGL. </summary>
+        public bool IsSupported => _fileSystem.CanSaveFile && _fileSystem.CanPickFolder;
 
         /// <summary> Picks a destination and writes the level to it. </summary>
         public async UniTask<LevelExportOutcome> ExportAsync(Level level, LevelMetaInfo info,
@@ -51,7 +57,7 @@ namespace BH.Services.GameEditor.Services
             if (level == null || info.IsNotValid()) return LevelExportOutcome.Cancelled();
             if (!IsSupported) return LevelExportOutcome.Cancelled();
 
-            var destination = Pick(mode, info);
+            var destination = await PickAsync(mode, info);
             if (string.IsNullOrEmpty(destination)) return LevelExportOutcome.Cancelled();
 
             // The formats the level is ALREADY written in, not a fresh choice: an export is a copy
@@ -92,15 +98,19 @@ namespace BH.Services.GameEditor.Services
 
             if (mode.IsArchive())
             {
-                using var file = new FileStream(destination, FileMode.Create, FileAccess.Write,
-                    FileShare.None, 81920, useAsync: true);
+                using var file = PickedLocationStores.OpenWriteStream(destination);
+                if (file == null)
+                    throw new IOException($"Could not write to '{destination}'.");
 
                 await LevelPackageWriter.WriteArchiveAsync(plan, source, file, _serialization, options,
                     archivePassphrase, token);
             }
             else
             {
-                var target = new DirectoryContentStore(destination, "package");
+                var target = PickedLocationStores.OpenFolderStore(destination, "package");
+                if (target == null)
+                    throw new IOException($"Could not open '{destination}' as a folder.");
+
                 await LevelPackageWriter.WriteFolderAsync(plan, source, target, _serialization, options,
                     documentPassphrase, token);
             }
@@ -111,21 +121,21 @@ namespace BH.Services.GameEditor.Services
         // A ".tar.gz" is two extensions, and a save dialog filters on one - so the compound name is
         // built by offering "<level>.tar" and letting the dialog append the ".gz" it is filtering
         // for. The protected form gets the same treatment one layer out.
-        private string Pick(LevelExportMode mode, LevelMetaInfo info)
+        private UniTask<string> PickAsync(LevelExportMode mode, LevelMetaInfo info)
         {
             var name = SuggestName(info);
 
             switch (mode)
             {
                 case LevelExportMode.Archive:
-                    return _fileSystem.SaveFile("Export level package", name + ".tar", "gz");
+                    return _fileSystem.SaveFileAsync("Export level package", name + ".tar", "gz");
 
                 case LevelExportMode.ArchiveProtected:
-                    return _fileSystem.SaveFile("Export protected level package",
+                    return _fileSystem.SaveFileAsync("Export protected level package",
                         name + FileNames.PackageExtension, "gpg");
 
                 default:
-                    return _fileSystem.PickFolder("Select a folder to export the level into");
+                    return _fileSystem.PickFolderAsync("Select a folder to export the level into");
             }
         }
 
@@ -148,9 +158,9 @@ namespace BH.Services.GameEditor.Services
         public async UniTask<LevelImportOutcome> PickAndReadAsync(ILevelPackageInput input,
             char[] passphrase, CancellationToken token = default)
         {
-            if (input == null || !IsSupported) return LevelImportOutcome.Cancelled();
+            if (input == null || !_fileSystem.CanPickFile) return LevelImportOutcome.Cancelled();
 
-            var path = _fileSystem.OpenFile("Select a level package", PackageExtensions);
+            var path = await _fileSystem.OpenFileAsync("Select a level package", PackageExtensions);
             if (string.IsNullOrEmpty(path)) return LevelImportOutcome.Cancelled();
 
             return await ReadAsync(input, path, passphrase, token);
@@ -194,14 +204,21 @@ namespace BH.Services.GameEditor.Services
         private static async UniTask<LevelPackageContent> OpenAsync(string path, char[] passphrase,
             CancellationToken token)
         {
-            // A folder is a package too - it is exactly what the folder export writes - so a path
-            // naming one is read as one rather than refused for not being an archive.
-            if (Directory.Exists(path))
-                return await LevelPackageReader.ReadAsync(new DirectoryContentStore(path, "package"),
-                    passphrase, token);
+            // A folder is a package too - it is exactly what the folder export writes - so a
+            // location naming one is read as one rather than refused for not being an archive.
+            if (PickedLocationStores.IsFolder(path))
+            {
+                var folder = PickedLocationStores.OpenFolderStore(path, "package");
+                if (folder == null) return LevelPackageContent.Failed(LevelPackageOpenResult.NotAPackage);
 
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-                81920, useAsync: true);
+                return await LevelPackageReader.ReadAsync(folder, passphrase, token);
+            }
+
+            // SEEKABLE is a hard requirement of the stream overload, and it is why a picked document
+            // is staged into a real file rather than read through a content provider: those streams
+            // are forward-only, and the reader sniffs the format before it types the payload.
+            using var file = PickedLocationStores.OpenReadStream(path);
+            if (file == null) return LevelPackageContent.Failed(LevelPackageOpenResult.NotAPackage);
 
             return await LevelPackageReader.ReadAsync(file, passphrase, token: token);
         }

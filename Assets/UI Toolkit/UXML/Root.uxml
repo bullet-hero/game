@@ -1,4 +1,4 @@
-﻿<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <ui:Template name="SettingsScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/SettingsScreen.uxml?fileID=9197481963319205126&amp;guid=94efc4eb51fa0ee41b456d2768ccf743&amp;type=3#SettingsScreen"/>
     <ui:Template name="ErrorScreen" src="project://database/Assets/UI%20Toolkit/UXML/Root/ErrorScreen.uxml?fileID=9197481963319205126&amp;guid=fde02f0932c18de438de7fd3079568bb&amp;type=3#ErrorScreen"/>
     <ui:Template name="StatsOverlay" src="project://database/Assets/UI%20Toolkit/UXML/Root/StatsOverlay.uxml"/>
@@ -9,6 +9,7 @@
     <ui:Template name="DangerousAction" src="project://database/Assets/UI%20Toolkit/UXML/Root/DangerousAction.uxml"/>
     <ui:Template name="ContextMenu" src="project://database/Assets/UI%20Toolkit/UXML/Root/ContextMenu.uxml"/>
     <ui:Template name="LevelDeleteWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelDeleteWindow.uxml"/>
+    <ui:Template name="StorageConsent" src="project://database/Assets/UI%20Toolkit/UXML/Root/StorageConsent.uxml"/>
     <ui:VisualElement name="screen-host" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
     </ui:VisualElement>
     <ui:VisualElement name="overlay-host" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
@@ -20,6 +21,7 @@
         <!-- Beside it and for the same reason: one delete window for the whole game, reachable from
              both level browsers and from the editor's Dangerous Zone. -->
         <ui:Instance template="LevelDeleteWindow" name="level-delete-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
+        <ui:Instance template="StorageConsent" name="storage-consent-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="HintWindow" name="hint-window-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="HintTooltip" name="hint-tooltip-container" picking-mode="Ignore" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <!-- A menu is opened ON something, so it sits over every screen and over the modal above -

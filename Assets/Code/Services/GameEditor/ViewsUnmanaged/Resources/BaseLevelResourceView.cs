@@ -85,7 +85,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _list.unbindItem = UnbindItem;
             _list.selectionType = SelectionType.None;
 
-            _browse.SetEnabled(_fileSystem.IsSupported); // Windows/Mac/Linux (+Editor) only — see FileSystemService
+            _browse.SetEnabled(_fileSystem.CanPickFile); // see FileSystemService's capabilities
 
             _addRunner = new AsyncRunner<ClickEvent>(OnAddClicked);
         }
@@ -245,12 +245,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // the game itself ships — not a valid target for a user-added level resource.
         private ResourceUriType GetUriType() => (ResourceUriType)(_uriType.index + 1);
 
-        private void OnBrowseClicked(ClickEvent evt)
+        // ANDROID PUTS A `content://` URI IN THIS FIELD, and that is legal for `LevelPath` and
+        // nothing else: `LevelResourcesService.ResolveUri` COPIES a LevelPath resource into the
+        // level folder, so the uri only has to survive until that copy. `AbsolutePath` keeps the
+        // string forever and a document grant does not, which is why the picker is offered for one
+        // and not the other where paths are not real.
+        private async void OnBrowseClicked(ClickEvent evt)
         {
             var uriType = GetUriType();
             if (uriType != ResourceUriType.LevelPath && uriType != ResourceUriType.AbsolutePath) return; // nothing to browse for a URL
+            if (uriType == ResourceUriType.AbsolutePath && !_fileSystem.CanUseRawPaths) return;
 
-            var picked = _fileSystem.OpenFile(BrowseTitle, BrowseExtensions);
+            var picked = await _fileSystem.OpenFileAsync(BrowseTitle, BrowseExtensions);
             if (!string.IsNullOrEmpty(picked))
                 _uri.value = picked;
         }

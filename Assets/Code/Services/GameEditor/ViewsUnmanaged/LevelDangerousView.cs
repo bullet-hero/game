@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using BH.Core.Services;
 using BH.Core.Utils;
 using BH.SDK.Services.Package;
@@ -451,19 +451,21 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // while a save is already running through any path that does not go near it. The whole write
         // is synchronous, so the slot is held for exactly as long as the native picker and the write
         // take - what it buys is the other direction, a save that cannot start underneath an export.
-        private void ExportToAfterBeat(ClickEvent evt)
+        private async void ExportToAfterBeat(ClickEvent evt)
         {
             if (!_gameData.ValidLevel) return;
             if (!_busy.TryEnter(out var slot)) return;
             using var _ = slot;
 
-            var folder = _afterBeatFolders.PickAndWrite(_gameData.Level, _gameData.MetaInfo.Meta, out var report);
-            if (string.IsNullOrEmpty(folder))
+            var outcome = await _afterBeatFolders.PickAndWriteAsync(_gameData.Level, _gameData.MetaInfo.Meta);
+            var report = outcome.Report;
+            if (!outcome.Written)
             {
                 _afterBeatExportStatus.text = _loc.Get("editor_afterbeat_export-cancelled");
                 return;
             }
 
+            var folder = outcome.Folder;
             _afterBeatExportStatus.text = folder;
             _userLogger.InfoKey("editor_afterbeat_exported", folder);
 
