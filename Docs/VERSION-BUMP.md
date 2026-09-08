@@ -98,11 +98,30 @@ after being handed a newer DLL.
 run_tests(mode: "EditMode", test_names: ["BH.Services.Shared.Tests.SdkVersionAgreementTests"])
 ```
 
-### 3. Tags
+### 3. Tags — in the SDK's OWN repository
 
-`sv` tags are **blocked** and this is not an oversight: the SDK submodule's gitlink was dropped from
-the main repository's index, so from `0.5.1` onward there is no pinned SDK commit to tag at all.
-Once the submodule is restored, tag the SDK repo's own commits `sv<X.Y.Z>`.
+The SDK is its own git repository (`github.com/vertoker/bullet-hero-sdk`) checked out at
+`Assets/Plugins/BulletHeroSDK`. Its tags live there and are pushed from there — the main repo's own
+`gv*` tags have nothing to do with them, which is why "push all tags" from the project root never
+produces any:
+
+```
+cd Assets/Plugins/BulletHeroSDK
+git tag sv0.6.1 <sha>
+git push origin sv0.6.1
+```
+
+The commit to tag is the one where that value first appears in `SdkVersion.cs`, the same rule `gv`
+follows.
+
+**`sv` starts at 0.5.5 and there is no history before it** — `SdkVersion.cs` did not exist until the
+commit that introduced it, so the library genuinely had no version to tag. `sv0.5.5` and `sv0.6.0`
+are the two that exist.
+
+**What the broken submodule link costs is a different thing entirely**, and it is worth stating so it
+is not confused with tagging: the main repo currently pins no SDK commit (see below), so nothing
+records which `sv` a given `gv` was built against. Tagging works regardless; correlating the two axes
+does not.
 
 ---
 
