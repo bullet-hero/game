@@ -476,6 +476,42 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   actually use). Generation has no menu item on purpose — it acts on the settings asset an author is
   looking at.
 
+### Launch arguments
+
+What a client can be told before it opens anything, and `Docs/LAUNCH-ARGUMENTS.md` is the full
+reference. Two axes and no third: `--menu`/`--editor`/`--game` say WHERE, `--level <LevelId or
+folder>` says WHAT, and the five run options (`--speed`, `--lives`, `--seed`, `--bot`,
+`--checkpoints`/`--no-checkpoints`) belong to `--game` alone.
+
+- **The game owns `--` and Unity owns `-`.** Unity's own switches are single-dashed and a launcher
+  appends bare tokens of its own, so both are skipped in SILENCE while an unrecognized `--` token is
+  reported — there is nobody else it could have been meant for. Nothing here reimplements what Unity
+  already answers (resolution, fullscreen, the log file).
+- **Nothing can stop the boot.** Two screens at once, `--game` with no level, an out-of-range speed,
+  a level nothing matches: each is dropped with one line in the player log and the client opens its
+  usual screen. Same discipline `KeybindingsService` keeps for a key name nothing recognizes.
+- **A run option can never produce a run a player could not set up by hand** — the arguments seed the
+  level screen's own controls and then press its Play, so there is one launch path and not two. A
+  command-line run IS a `LaunchSource.Menu` run: it records statistics like any other.
+- **A passphrase is never an argument** (the process list is world-readable); a protected level asks
+  on screen exactly as it always does, and plays once it is answered.
+- **A level is named by its `LevelId` or by its folder, never by its title** — a title is localized,
+  duplicated and edited, so "first one with this name" would silently open the wrong level. A target
+  that parses as a Guid is an id and is never also tried as a path (`LaunchTargetMatcher`).
+- **The boot only picks the first screen; a BROWSER resolves the target.** Turning `--level` into a
+  level means scanning every source, reading metadata and possibly unlocking it, and both level
+  browsers already do all three — so `ScopeManager.Boot(key)` is all the command line touches, and
+  the browser that opens spends the request (once — `LaunchArgsService` hands each out one time, or
+  a walk back into the menu would re-launch the level forever).
+- **In the Editor the process's own command line is NEVER read** — it describes Unity, and it would
+  need a restart to change. `LaunchArgsResolver` is the seam (the shape `BuildSpecResolver` already
+  uses) and `Services.Editor`'s `LaunchArgsScriptable` is the Editor's answer: one asset, found
+  rather than referenced, with its own on/off toggle. A project with none behaves as an ordinary
+  launch. On Android and iOS there is no command line and nothing branches on the platform — the
+  list simply comes back empty.
+- The pure half is `Services.Shared`'s `Launch/`, covered by `LaunchArgsParserTests` and
+  `LaunchTargetMatcherTests`.
+
 ## Rules
 
 ### 1. Code and text first; other files only in small, reported edits

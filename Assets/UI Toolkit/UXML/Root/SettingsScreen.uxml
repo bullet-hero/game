@@ -30,7 +30,7 @@
                     </Bindings>
                 </ui:Button>
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView name="" class="scrollview1">
+                <ui:ScrollView name="" horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Toggle style="flex-grow: 1;" label="Show All Found Content" name="general-show-all-found-content" value="false" class="toggle1">
                             <Bindings>
@@ -80,7 +80,7 @@
                     </Bindings>
                 </ui:Button>
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView class="scrollview1">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Slider style="flex-grow: 1;" label="Master Audio" value="42" high-value="1" name="audio-volume" class="slider1">
                             <Bindings>
@@ -115,7 +115,7 @@
             </ui:Tab>
             <ui:Tab label="Controls">
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_controls" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView class="scrollview1">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Instance template="ControlsActivePanel" name="controls-active-summary"/>
                     <ui:Instance template="ControlsCommonPanel" name="controls-common"/>
                     <ui:Instance template="ControlsPriorityPanel" name="controls-priority"/>
@@ -136,7 +136,7 @@
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264734031873)"/>
                 </Bindings>
                 <ui:VisualElement name="keybindings-panel" style="flex-grow: 1;">
-                    <ui:ScrollView class="scrollview1">
+                    <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                         <ui:VisualElement name="keybindings-rows"/>
                         <ui:Button text="Reset Keybindings" name="keybindings-reset" class="btn-dangerous1 settings-reset-all">
                             <Bindings>
@@ -164,7 +164,7 @@
                     </Bindings>
                 </ui:Button>
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_graphics" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView class="scrollview1">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Foldout text="Framerate" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30055739929653248)"/>
@@ -547,7 +547,7 @@
                     </Bindings>
                 </ui:Button>
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView class="scrollview1">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Label text="Gameplay" class="header text1">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(25830499770425344)"/>
@@ -675,7 +675,7 @@
                     </Bindings>
                 </ui:Button>
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_game-editor" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView class="scrollview1">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Foldout text="Saving" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24986342030041088)"/>
@@ -1087,13 +1087,13 @@
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739190792192)"/>
                 </Bindings>
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_profile" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView class="scrollview1">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Instance template="ProfilePanel" name="profile-panel"/>
                 </ui:ScrollView>
             </ui:Tab>
             <ui:Tab label="Other">
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_other" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
-                <ui:ScrollView class="scrollview1">
+                <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <!-- STATISTICS AND BACKUPS OUTLIVE THE LEVEL THEY BELONG TO, on purpose: both
                          live outside the level folder so they survive it being zipped, shared and
                          deleted. This is what collects what is left behind. Every label here is

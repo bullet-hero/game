@@ -236,6 +236,61 @@ namespace BH.Services.Shared.Tests
             StringAssert.Contains(key, File.ReadAllText(source));
         }
 
+        // NOTHING ON THIS SCREEN SCROLLS SIDEWAYS. A settings list is a column, and a horizontal
+        // scroller there is always a layout defect showing through rather than a way to reach
+        // content: the row it would scroll is one whose control refused to give the `?` button its
+        // 54px back (see the min-width note over `.field1` in Style.uss). Hiding the scroller is the
+        // second half of that fix and not a substitute for it - with `min-width: 0` on the four
+        // control classes nothing overflows, and with this nothing can quietly start to.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void EveryScroll_HidesItsHorizontalScroller()
+        {
+            var loose = XDocument.Load(Uxml).Descendants()
+                .Where(e => e.Name.LocalName == "ScrollView")
+                .Where(e => e.Attribute("horizontal-scroller-visibility")?.Value != "Hidden")
+                .Select(e => e.Attribute("name")?.Value ?? "<unnamed>")
+                .ToArray();
+
+            Assert.IsEmpty(loose,
+                "settings scrolls that can scroll sideways: " + string.Join(", ", loose));
+        }
+
+        // ONE CONTROL PER ROW TAKES THE SLACK. The row is `flex-direction: row` holding a control
+        // and a fixed 54px `?`; if the control does not grow, the row's width is whatever its
+        // contents happen to measure and the two stop lining up with every other row on the screen.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void EveryHintRow_HasExactlyOneGrowingControl()
+        {
+            var document = XDocument.Load(Uxml);
+
+            var broken = new List<string>();
+            foreach (var hint in document.Descendants()
+                         .Where(e => e.Name.LocalName.EndsWith("Button")
+                                     && Classes(e).Contains("hint-btn--field")))
+            {
+                var row = hint.Parent;
+                if (row == null) continue;
+
+                var growing = row.Elements()
+                    .Where(e => e.Attribute("style")?.Value.Contains("flex-grow: 1") == true)
+                    .ToArray();
+
+                if (growing.Length != 1)
+                    broken.Add((row.Elements().Select(e => e.Attribute("name")?.Value)
+                                   .FirstOrDefault(n => !string.IsNullOrEmpty(n)) ?? "<unnamed row>")
+                               + $" ({growing.Length} growing)");
+            }
+
+            Assert.IsEmpty(broken,
+                "rows whose control does not take the slack beside the `?`: " + string.Join(", ", broken));
+        }
+
         // Element names, not C# field names: PushEnabled writes fields, the markup names elements,
         // and the constructor's own Q<T>("...") is the only place the two are tied together.
         private static IReadOnlyList<string> GatedElementNames()

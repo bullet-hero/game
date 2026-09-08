@@ -1,4 +1,4 @@
-:root {
+﻿:root {
     /* The one place the project's typeface is named. It sits here rather than on each element
        because -unity-font-definition INHERITS and the theme imports this sheet after
        unity-theme://default: :root therefore beats the built-in face and every panel, screen and
@@ -1185,6 +1185,7 @@
     transition-duration: var(--transition-duration);
     min-height: var(--size-checkbox-min-height);
     font-size: var(--size-text-min);
+    min-width: 0;
 }
 
 .toggle1 > .unity-toggle__label {
@@ -1279,6 +1280,7 @@
 .slider1 {
     min-height: var(--size-slider-min-height);
     font-size: var(--size-text-min);
+    min-width: 0;
 }
 
 .slider1 .unity-base-slider__label {
@@ -1310,11 +1312,13 @@
 .slider1 .unity-base-slider__input {
     flex-grow: 1;
     flex-shrink: 1;
+    min-width: 0;
 }
 
 .slider1 .unity-base-slider__drag-container {
     flex-grow: 1;
     flex-shrink: 1;
+    min-width: 0;
 }
 
 .slider1 .unity-base-slider__text-field {
@@ -1668,9 +1672,24 @@
    field
    ============================================================ */
 
+/* `min-width: 0` IS WHAT LETS A ROW FIT, and it is needed on all four control classes for one
+   reason: a flex item's default `min-width` is `auto`, i.e. its own min-content, so a control
+   sitting beside a `?` button REFUSES to shrink past the width of its contents no matter how much
+   `flex-shrink` it has. The hint button is 54px plus 8px of margin and carries `flex-shrink: 0`
+   (it is a fixed glyph and must stay round), so on a narrow window the row's minimum becomes
+   `62px + the control's min-content` - wider than the panel, which is exactly how a settings list
+   ends up scrolling sideways.
+
+   The `?` is NOT what grows: it is the same 62px at every width. What grows is the control that
+   cannot give those 62px back.
+
+   `.dropdown2` has carried this since it was written (`min-width: 0` on itself and on its input) -
+   these three are the same fix applied to the other three, and the inner input/slider containers
+   need it as well, since a min-content floor anywhere down the chain propagates back up. */
 .field1 {
     min-height: var(--size-field-min-height);
     font-size: var(--size-text-min);
+    min-width: 0;
 }
 
 .field1 .unity-base-text-field__label {
@@ -1697,6 +1716,7 @@
 }
 
 .field1 .unity-base-text-field__input {
+    min-width: 0;
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-background);

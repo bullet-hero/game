@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Core.Models.Controls;
 using BH.Core.Services;
@@ -23,13 +23,14 @@ namespace BH.Services.Root
         private readonly FileLoaderService _fileLoader;
         private readonly ControlService _controls;
         private readonly StatisticsService _statistics;
+        private readonly LaunchArgsService _launchArgs;
         private readonly UserLogger _logger;
 
         private readonly CompositeDisposable _disposables = new();
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
-            StatisticsService statistics, UserLogger logger)
+            StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger)
         {
             _gameData = gameData;
             _scopeManager = scopeManager;
@@ -37,6 +38,7 @@ namespace BH.Services.Root
             _fileLoader = fileLoader;
             _controls = controls;
             _statistics = statistics;
+            _launchArgs = launchArgs;
             _logger = logger;
         }
 
@@ -58,7 +60,11 @@ namespace BH.Services.Root
 
             _playerService.InitGame();
             _gameData.RootEnabled = true;
-            _scopeManager.Boot();
+            // THE COMMAND LINE ONLY EVER PICKS THE FIRST SCREEN. Everything else it asked for -
+            // which level, whether to play it - is resolved by that screen, since only a browser
+            // can turn a name into a level. An argument that named nothing bootable resolves to
+            // null here and the ordinary boot key applies.
+            _scopeManager.Boot(_launchArgs.BootScopeKey);
         }
 
         public void Dispose()

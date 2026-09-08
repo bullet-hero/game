@@ -315,6 +315,11 @@ namespace BH.Services.Root
 
             ConfigureSharedUI(builder, _panel.Root);
 
+            // AsSelf only, and no interfaces to pick up: it reads the command line in its
+            // constructor and answers questions afterwards, so an Initialize would be a second
+            // moment at which the arguments could be read.
+            builder.Register<LaunchArgsService>(Lifetime.Singleton).AsSelf();
+
             builder.Register<ScopeManager>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
             builder.Register<CameraColorService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 

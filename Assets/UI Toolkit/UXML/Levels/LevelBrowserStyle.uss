@@ -59,6 +59,19 @@
     font-size: 22px;
 }
 
+/* THE SAME FOOTPRINT AS THE TOGGLE BESIDE IT, and it takes it from `.btn-icon1`'s width plus this
+   padding rather than by naming one: the two sit side by side at the head of the row and a rescan
+   button half a toggle tall reads as a different KIND of control. It carries no text at all, so
+   what a hovering player and a screen reader get is the bound tooltip. */
+.browser-refresh {
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 60px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin: 0;
+}
+
 /* THE ONE CONTROL ROW: the layout toggle, then the source chips, then the tag chips. It wraps
    rather than scrolling, since on a desktop it is one line and on a phone it is two.
    
@@ -87,8 +100,9 @@
     min-height: 60px;
 }
 
-/* The layout toggle leads the row and never gives way - it is the one control here that is always
-   present, so it is what the chips flow after. */
+/* The rescan button and the layout toggle lead the row and never give way - they are the two
+   controls here that are always present, so they are what the chips flow after. */
+.browser-filters > .browser-refresh,
 .browser-filters > .browser-layout {
     flex-shrink: 0;
     margin-right: 12px;
@@ -201,12 +215,26 @@
 }
 
 /* Every number on the row is the editor's own times 1.5, floors of the best-fit ranges included -
-   a range whose ceiling moves without its floor just makes the shrink steeper. */
+   a range whose ceiling moves without its floor just makes the shrink steeper.
+
+   THE ELLIPSIS IS THIS SHEET'S AND NOT SearchStyle.uss', which gives it to the grid title and the
+   subtitle but leaves a list title free to wrap. That is right for the editor - a picker's list is
+   thirty rows of names the author has to read in full - and wrong here: a level's name is whatever
+   its author typed, so one long one made a two- or three-line row and the browser grew a whole
+   screenful. Shrinking to 21px comes first and the ellipsis is the floor under it. It needs the
+   `flex-shrink: 1; min-width: 0` SearchStyle.uss already puts on a title inside its row, or there
+   is nothing definite for the text to overflow. */
 .browser .search-cell--list .search-cell__title {
     font-size: 42px;
     -unity-text-auto-size: best-fit 21px 42px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
 }
 
+/* The description. `.search-cell__subtitle` already ellipsizes, so all this restates is the size -
+   what makes the rule work on a level's text at all is LevelBrowserView.Flatten, since a line break
+   inside the description is honoured whatever `white-space` says. */
 .browser .search-cell--list .search-cell__subtitle {
     font-size: 27px;
     -unity-text-auto-size: best-fit 15px 27px;
@@ -292,6 +320,12 @@
     min-width: 144px;
     min-height: 84px;
     font-size: 30px;
+}
+
+/* No min-width beside it: the toggle carries a WORD in portrait and this carries a glyph, so it
+   takes the height and lets `.btn-icon1` keep deciding the rest. */
+.portrait .browser-refresh {
+    min-height: 84px;
 }
 
 /* Two columns rather than however many fit: a phone is wide enough for two of these cells and a

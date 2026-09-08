@@ -63,6 +63,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly LevelDeleteService _levelDeleteService;
         private readonly AsyncRunner<LevelMetaInfo> _deleteLevelRunner;
 
+        private readonly LaunchArgsService _launchArgs;
+
         private readonly CompositeDisposable _disposables;
 
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
@@ -71,9 +73,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             UnsavedChangesGuard unsavedChanges, ILocalizedText text, OrientationService orientation,
             CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
-            IFieldInputOpener fieldInput, VisualElement root)
+            IFieldInputOpener fieldInput, LaunchArgsService launchArgs, VisualElement root)
             : base(root)
         {
+            _launchArgs = launchArgs;
             _levelDelete = levelDelete;
             _levelDeleteService = levelDeleteService;
             _deleteLevelRunner = new AsyncRunner<LevelMetaInfo>(DeleteLevel);
@@ -242,6 +245,19 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             else _loadingImageView.Hide();
 
             RefreshBrowser();
+            TryOpenLaunchTarget();
+        }
+
+        // `--editor --level x` lands here rather than in the menu's browser, and this is the one
+        // place it can: the editor opens on this very tab, and opening a level for EDITING is a
+        // different operation from playing it - it goes through EditorService, which owns the busy
+        // slot and the unsaved-changes guard the load runner below already respects.
+        private void TryOpenLaunchTarget()
+        {
+            if (!IsVisible) return;
+            if (!_launchArgs.TryTakeLevel(_levelsCache.List, out var info)) return;
+
+            _loadLevelRunner.CallAsync(info);
         }
 
         private void RefreshBrowser()

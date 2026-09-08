@@ -1,0 +1,339 @@
+using System.Globalization;
+using System.Threading;
+using BH.GamePlayer.Models;
+using BH.SDK.Models.Enums.Settings;
+using BH.Services.Shared.Launch;
+using NUnit.Framework;
+
+namespace BH.Services.Shared.Tests
+{
+    // EVERY CASE HERE IS ALSO A STATEMENT THAT THE GAME STILL LAUNCHES. A launcher, a store client
+    // and Unity itself all append arguments of their own, so the parser's contract is that nothing
+    // it fails to understand can stop the boot - which is why the assertions are about what was
+    // IGNORED and REPORTED as much as about what was read.
+
+    /// <summary> The command-line grammar and what each argument resolves to. </summary>
+    public class LaunchArgsParserTests
+    {
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithNoArguments_SelectsNoScreenAndNoTarget()
+        {
+            var args = LaunchArgsParser.Parse(new string[0]);
+
+            Assert.AreEqual(LaunchScreen.NotSpecified, args.Screen);
+            Assert.IsFalse(args.HasLevelTarget);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [TestCase("--menu", LaunchScreen.Menu)]
+        [TestCase("--editor", LaunchScreen.Editor)]
+        [TestCase("--MENU", LaunchScreen.Menu)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithOneScreenFlag_SelectsThatScreen(string flag, LaunchScreen expected)
+        {
+            var args = LaunchArgsParser.Parse(new[] { "game.exe", flag });
+
+            Assert.AreEqual(expected, args.Screen);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithTwoDifferentScreenFlags_SelectsNoneAndReports()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--menu", "--editor" });
+
+            Assert.AreEqual(LaunchScreen.NotSpecified, args.Screen);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithTheSameScreenFlagTwice_IsNotAConflict()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--editor", "--editor" });
+
+            Assert.AreEqual(LaunchScreen.Editor, args.Screen);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [TestCase("--level", "5f2b0e6a-1c3d-4b5e-8a9f-0d1e2f3a4b5c")]
+        [TestCase("--level=5f2b0e6a-1c3d-4b5e-8a9f-0d1e2f3a4b5c", null)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithLevel_TakesTheValueInBothForms(string first, string second)
+        {
+            var tokens = second == null ? new[] { first } : new[] { first, second };
+
+            var args = LaunchArgsParser.Parse(tokens);
+
+            Assert.IsTrue(args.HasLevelTarget);
+            Assert.AreEqual("5f2b0e6a-1c3d-4b5e-8a9f-0d1e2f3a4b5c", args.LevelTarget);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithLevelPathContainingSpaces_KeepsItWhole()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--level", @"C:\My Levels\Volcano" });
+
+            Assert.AreEqual(@"C:\My Levels\Volcano", args.LevelTarget);
+        }
+
+        [TestCase("--level")]
+        [TestCase("--level=")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithLevelMissingItsValue_TakesNoTargetAndReports(string token)
+        {
+            var args = LaunchArgsParser.Parse(new[] { token });
+
+            Assert.IsFalse(args.HasLevelTarget);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithLevelFollowedByAnotherFlag_DoesNotEatThatFlag()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--level", "--editor" });
+
+            Assert.IsFalse(args.HasLevelTarget);
+            Assert.AreEqual(LaunchScreen.Editor, args.Screen);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithUnknownDoubleDashArgument_IgnoresItAndReports()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--menu", "--nonsense", "value" });
+
+            Assert.AreEqual(LaunchScreen.Menu, args.Screen);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        // Unity owns the single dash and a launcher owns the bare tokens. Both arrive on every real
+        // launch, so reporting them would make the log useless on exactly the builds that matter.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithUnityAndLauncherArguments_StaysSilent()
+        {
+            var args = LaunchArgsParser.Parse(new[]
+            {
+                @"C:\Games\BulletHero.exe", "-screen-width", "1920", "-batchmode", "steam://run",
+            });
+
+            Assert.AreEqual(LaunchScreen.NotSpecified, args.Screen);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithGameButNoLevel_SelectsNoScreenAndReports()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--game" });
+
+            Assert.AreEqual(LaunchScreen.NotSpecified, args.Screen);
+            Assert.IsFalse(args.AutoPlay);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithGameAndLevel_AutoPlays()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--game", "--level", "volcano" });
+
+            Assert.AreEqual(LaunchScreen.Game, args.Screen);
+            Assert.IsTrue(args.AutoPlay);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Parse_WithEveryRunOption_ReadsThemAll()
+        {
+            var args = LaunchArgsParser.Parse(new[]
+            {
+                "--game", "--level", "volcano", "--speed", "1.5", "--lives", "1",
+                "--seed", "12345", "--bot", "reflex", "--no-checkpoints",
+            });
+
+            Assert.AreEqual(1.5f, args.Speed);
+            Assert.AreEqual(1, args.LifeCount);
+            Assert.AreEqual(12345, args.Seed);
+            Assert.AreEqual(BotKind.Reflex, args.Bot);
+            Assert.AreEqual(false, args.UseCheckpoints);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithCheckpointsFlag_TurnsThemOn()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--game", "--level", "x", "--checkpoints" });
+
+            Assert.AreEqual(true, args.UseCheckpoints);
+        }
+
+        // A number typed on a command line is the same text on every machine, so it is read the same
+        // way on every machine. Reading it under the current culture makes `--speed 1.5` a parse
+        // error on a Russian or German system and nowhere else - the worst kind of platform bug.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Parse_ReadsNumbersInvariantOfTheCurrentCulture()
+        {
+            var previous = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("ru-RU");
+
+                var args = LaunchArgsParser.Parse(new[] { "--game", "--level", "x", "--speed", "1.5" });
+
+                Assert.AreEqual(1.5f, args.Speed);
+                Assert.IsEmpty(args.Diagnostics);
+            }
+            finally
+            {
+                Thread.CurrentThread.CurrentCulture = previous;
+            }
+        }
+
+        [TestCase("--speed", "0")]
+        [TestCase("--speed", "3")]
+        [TestCase("--speed", "-1")]
+        [TestCase("--speed", "fast")]
+        [TestCase("--lives", "-1")]
+        [TestCase("--lives", "17")]
+        [TestCase("--lives", "many")]
+        [TestCase("--seed", "-5")]
+        [TestCase("--bot", "cheater")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Parse_WithAnUnusableRunOption_LeavesItUnsetAndReports(string key, string value)
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--game", "--level", "x", key, value });
+
+            Assert.IsTrue(args.AutoPlay, "an unusable option must not cancel the launch");
+            Assert.IsNull(args.Speed);
+            Assert.IsNull(args.LifeCount);
+            Assert.IsNull(args.Seed);
+            Assert.IsNull(args.Bot);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        // Zero lives IS the immortality option on the level screen, and zero seed IS "unpinned" -
+        // both are ordinary values a player can pick, so neither may be rejected as out of range.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_TakesTheZeroThatMeansSomething()
+        {
+            var args = LaunchArgsParser.Parse(new[]
+                { "--game", "--level", "x", "--lives", "0", "--seed", "0" });
+
+            Assert.AreEqual(0, args.LifeCount);
+            Assert.AreEqual(0, args.Seed);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithRunOptionsButNoGame_IgnoresThemAndReports()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--level", "x", "--speed", "1.5" });
+
+            Assert.IsNull(args.Speed);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        // The Editor override arrives as ONE line an author typed, where the OS has not already
+        // split anything - so the quotes have to survive, or no path with a space in it can be
+        // tested without building the game.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Split_KeepsAQuotedValueWhole()
+        {
+            var tokens = LaunchArgsParser.Split("--game --level \"C:\\My Levels\\Volcano\" --lives 1");
+
+            Assert.AreEqual(new[] { "--game", "--level", @"C:\My Levels\Volcano", "--lives", "1" },
+                tokens);
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("    ")]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Split_WithNothingTyped_ProducesNoTokens(string line)
+        {
+            Assert.IsEmpty(LaunchArgsParser.Split(line));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Split_CollapsesRepeatedWhitespace()
+        {
+            Assert.AreEqual(new[] { "--menu" }, LaunchArgsParser.Split("   --menu\t "));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ToPlayerInfo_FillsEveryAbsentOptionFromTheDefaultLaunch()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--game", "--level", "x", "--lives", "1" });
+            var expected = LevelPlayerInfo.Default;
+
+            var info = args.ToPlayerInfo(LaunchSource.Menu);
+
+            Assert.AreEqual(1, info.LifeCount);
+            Assert.AreEqual(expected.Speed, info.Speed);
+            Assert.AreEqual(expected.Seed, info.Seed);
+            Assert.AreEqual(expected.Bot, info.Bot);
+            Assert.AreEqual(expected.UseCheckpoints, info.UseCheckpoints);
+            Assert.AreEqual(LaunchSource.Menu, info.LaunchSource);
+        }
+    }
+}

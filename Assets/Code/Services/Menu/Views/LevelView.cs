@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -75,13 +75,15 @@ namespace BH.Services.Menu.Views
         private readonly ILocalizedText _text;
         private readonly StatisticsService _statistics;
         private readonly LevelsCache _levelsCache;
+        private readonly LaunchArgsService _launchArgs;
 
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
             LocalizationService localization, ILocalizedText text, StatisticsService statistics,
-            LevelsCache levelsCache, VisualElement root) : base(root)
+            LevelsCache levelsCache, LaunchArgsService launchArgs, VisualElement root) : base(root)
         {
             _levelsCache = levelsCache;
+            _launchArgs = launchArgs;
             _statistics = statistics;
             _text = text;
             _localization = localization;
@@ -244,7 +246,13 @@ namespace BH.Services.Menu.Views
             _authorsLine.text = BuildAuthorsLine(meta);
             _identityLine.text = BuildIdentityLine(_gameData.MetaInfo);
 
-            _playerInfo = LevelPlayerInfo.Default;
+            // THE COMMAND LINE SEEDS THE CONTROLS AND THEN PRESSES THE BUTTON, rather than
+            // building a launch of its own beside them: whatever `--speed`/`--lives`/`--bot`/
+            // `--seed` asked for is visible on this card for the instant it is up, and the run that
+            // starts is provably the one those controls describe - there is one Play path, not two.
+            var autoPlay = _launchArgs.TryTakeAutoPlay();
+
+            _playerInfo = autoPlay ? _launchArgs.PlayerInfo : LevelPlayerInfo.Default;
             _lifeOptionsView.Initialize();
             _lifeOptionsView.SetValueWithoutNotify(_playerInfo.LifeCount);
             _speedOptionsView.Initialize();
@@ -255,6 +263,8 @@ namespace BH.Services.Menu.Views
             _seed.value = _playerInfo.Seed;
 
             RefreshRecord();
+
+            if (autoPlay) StartPlay();
         }
         protected override void HideImpl()
         {
@@ -356,7 +366,9 @@ namespace BH.Services.Menu.Views
             _authorsView.Hide();
             _licensesView.Hide();
         }
-        private void Play(ClickEvent e)
+        private void Play(ClickEvent e) => StartPlay();
+
+        private void StartPlay()
         {
             CloseModals();
 

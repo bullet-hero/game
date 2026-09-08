@@ -55,6 +55,7 @@ namespace BH.Services.Menu.Views
         private readonly OrientationService _orientation;
 
         private readonly StatisticsService _statistics;
+        private readonly LaunchArgsService _launchArgs;
         private readonly List<LevelId> _prefetchIds = new();
 
         // The delete pair: the window that asks, and the service that carries it out. Both are
@@ -70,10 +71,11 @@ namespace BH.Services.Menu.Views
             LocalizationService localization, ILocalizedText text, OrientationService orientation,
             StatisticsService statistics, ContextMenuView contextMenu, LevelDeleteView levelDelete,
             LevelDeleteService levelDeleteService, IFieldInputOpener fieldInput,
-            VisualElement root)
+            LaunchArgsService launchArgs, VisualElement root)
             : base(root)
         {
             _statistics = statistics;
+            _launchArgs = launchArgs;
             _levelDelete = levelDelete;
             _levelDeleteService = levelDeleteService;
             _deleteLevelRunner = new AsyncRunner<LevelMetaInfo>(DeleteLevel);
@@ -200,6 +202,19 @@ namespace BH.Services.Menu.Views
 
             PrefetchProgress();
             RefreshBrowser();
+            TryOpenLaunchTarget();
+        }
+
+        // ASKED ON EVERY SCAN UPDATE, because a scan produces its levels one at a time and the one
+        // `--level` named may be the last to arrive. The service takes the request only on a match,
+        // so a target nothing answers for leaves the player standing in the browser with the search
+        // field already in front of them - which is the only useful place to be left.
+        private void TryOpenLaunchTarget()
+        {
+            if (!IsVisible) return;
+            if (!_launchArgs.TryTakeLevel(_levelsCache.List, out var info)) return;
+
+            _loadLevelRunner.CallAsync(info);
         }
 
         // Reads the statistics of whatever the scan has found so far. Cheap by construction: a level

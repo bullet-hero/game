@@ -136,8 +136,23 @@ namespace BH.Services.Root.Services
         // Building the first screen directly also skips the frame wait `Load` takes, which would
         // otherwise be added to the boot for no one to see.
 
-        /// <summary> Builds the first screen. </summary>
-        public void Boot() => Open(_bootKey);
+        // THE KEY IS AN ARGUMENT AND AN UNKNOWN ONE IS NOT AN ERROR. The only caller that passes one
+        // is the command line (`--editor`), and a key nothing binds has to leave the game opening
+        // its usual screen: `_scopePrefabs[key]` would throw here, on the one code path that has no
+        // screen to report an exception on and nothing to fall back to.
+
+        /// <summary> Builds the first screen - <paramref name="key"/>, or the boot key when it is
+        /// null or bound to nothing. </summary>
+        public void Boot(string key = null)
+        {
+            if (!string.IsNullOrEmpty(key) && !_scopePrefabs.ContainsKey(key))
+            {
+                BHLogger.LogWarning<ScopeManager>($"No scope is bound to '{key}'; booting '{_bootKey}'");
+                key = null;
+            }
+
+            Open(string.IsNullOrEmpty(key) ? _bootKey : key);
+        }
 
         // EVERY screen swap raises the loading screen, and the INCOMING screen's entry point is what
         // lowers it (`LoadingScreenService.EndScreenLoad`) - see that method for why the pair is named

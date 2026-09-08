@@ -325,13 +325,14 @@ namespace BH.Services.Shared.Levels
         {
             cell.SetLayout(_layout);
 
-            var title = _localization.Resolve(info.Meta.LevelName);
+            var title = Flatten(_localization.Resolve(info.Meta.LevelName));
             cell.SetTitle(title, match.Ranges);
 
-            // The description is the subtitle in a list and nothing in a grid: a 180px cell cannot
-            // show a sentence, and a truncated one reads as damage rather than as a summary.
+            // The description is the subtitle in a list and nothing in a grid: a 270px cell cannot
+            // show a sentence, and a truncated one reads as damage rather than as a summary. In a
+            // list it is one line ending in an ellipsis - the width decides how much of it fits.
             cell.SetSubtitle(_layout == SearchCellLayout.List
-                ? _localization.Resolve(info.Meta.LevelDescription)
+                ? Flatten(_localization.Resolve(info.Meta.LevelDescription))
                 : null);
 
             cell.SetTag(DescribeSource(info));
@@ -568,6 +569,39 @@ namespace BH.Services.Shared.Levels
         // only when there are any.
 
         /// <summary> A level's length as m:ss, or h:mm:ss past an hour. Null when unknown. </summary>
+        // ONE LINE, ON THE WAY TO THE SCREEN AND NOWHERE ELSE. A name and a description are the
+        // author's own text and may carry newlines and tabs; `white-space: nowrap` stops UI Toolkit
+        // from WRAPPING a line but still honours a break that is really in the string, so a
+        // three-line description made a three-line row, the list grew by however much the author
+        // typed, and the ellipsis never appeared because nothing had overflowed horizontally.
+        //
+        // LENGTH-PRESERVING, one character in for one out, which is a requirement rather than a
+        // detail: SearchMatcher scored the ORIGINAL string and SearchHighlight marks the matched
+        // characters by index into it, so collapsing runs of whitespace here would move the marks
+        // onto the wrong letters. Nothing is trimmed by count either - the cell's width decides how
+        // much shows, and says so with an ellipsis; the level screen shows the text as written.
+        //
+        // Allocates only when there is something to flatten, which for most levels is never.
+
+        /// <summary> The same string with every line break and tab turned into a space, so a cell
+        /// draws it on one line. </summary>
+        public static string Flatten(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+
+            char[] buffer = null;
+            for (var i = 0; i < text.Length; i++)
+            {
+                var c = text[i];
+                if (c != '\n' && c != '\r' && c != '\t') continue;
+
+                buffer ??= text.ToCharArray();
+                buffer[i] = ' ';
+            }
+
+            return buffer == null ? text : new string(buffer);
+        }
+
         public static string FormatDuration(float seconds)
         {
             if (seconds <= 0f || float.IsNaN(seconds) || float.IsInfinity(seconds)) return null;
