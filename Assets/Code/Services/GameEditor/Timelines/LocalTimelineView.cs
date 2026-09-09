@@ -54,17 +54,20 @@ namespace BH.Services.GameEditor.Timelines
             KeyTrack.Position, KeyTrack.Rotation, KeyTrack.Scale, KeyTrack.Size,
             KeyTrack.AnchorMin, KeyTrack.AnchorMax, KeyTrack.Pivot,
         };
+
         private static readonly KeyTrack[] ShapeTracks =
         {
             KeyTrack.Position, KeyTrack.Rotation, KeyTrack.Scale, KeyTrack.Size,
             KeyTrack.AnchorMin, KeyTrack.AnchorMax, KeyTrack.Pivot, KeyTrack.Color, KeyTrack.UV,
         };
+
         private static readonly KeyTrack[] TextTracks =
         {
             KeyTrack.Position, KeyTrack.Rotation, KeyTrack.Scale, KeyTrack.Size,
             KeyTrack.AnchorMin, KeyTrack.AnchorMax, KeyTrack.Pivot, KeyTrack.Color, KeyTrack.FontSize,
             KeyTrack.Fillment, KeyTrack.Appearing,
         };
+
         private static readonly KeyTrack[] AudioTracks =
         {
             KeyTrack.Volume, KeyTrack.StereoPan,
@@ -80,6 +83,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly PlayData _playData;
         private readonly PlayerService _playerService;
         private readonly MultiSelectModeService _multiSelectMode;
+        private readonly EditorPanelsService _panels;
 
         private readonly FrameLinesDrawer _frameLinesDrawer;
         private readonly LaneLinesDrawer _laneLinesDrawer;
@@ -106,14 +110,18 @@ namespace BH.Services.GameEditor.Timelines
         private ObjectId _boundObjectId = ObjectId.Null;
         private RectObject _boundObject;
         private AudioId _boundAudioId = AudioId.Null;
+
         private LevelTrack _boundAudioTrack;
+
         // RectObject and LevelTrack both implement IFrameBounds (one FrameSpan) - this is
         // the one bound-thing-agnostic reference used for frame-range math (GetBoundDurationFrames,
         // the time-arrow<->PlayData conversion), so that math doesn't need its own IsAudioBound
         // branch on top of the ones already needed for track lists/keyframe collection/CRUD.
         private IFrameBounds _boundBounds;
         private KeyTrack[] _activeTracks = Array.Empty<KeyTrack>();
+
         private int _dataVersion;
+
         // Per-LANE (not per-object) "prefab-related" flag, recomputed every RebuildTracks - drives
         // GetItemTint. Tint means "this track is still exactly what the template says" (inherited),
         // NOT "this track has been overridden" - the same sense as point 1's clip-level tint (a
@@ -141,15 +149,18 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
         public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
+
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public LocalTimelineView(GameData gameData, KeySelectionService keySelection, SelectionService selection,
-            AudioSelectionService audioSelection, EditorSettings settings, KeybindingsService keybindings, MultiSelectModeService multiSelectMode,
+            AudioSelectionService audioSelection, EditorSettings settings, KeybindingsService keybindings,
+            MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
             PlayData playData, PlayerService playerService, ContextMenuView contextMenu,
-            EditorAvatarService avatar, VisualElement root)
+            EditorAvatarService avatar, EditorPanelsService panels, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
-                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
+                gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _keySelection = keySelection;
@@ -161,6 +172,7 @@ namespace BH.Services.GameEditor.Timelines
             _playData = playData;
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
+            _panels = panels;
 
             // Rebased into the bound thing's own span, exactly like the markers above it: a beat the
             // selection cannot reach does not exist on this timeline.
@@ -257,6 +269,7 @@ namespace BH.Services.GameEditor.Timelines
 
             BindObjectImpl(objectId, obj);
         }
+
         private void OnObjectDeselected(ObjectId objectId)
         {
             if (objectId != _boundObjectId) return;
@@ -269,6 +282,7 @@ namespace BH.Services.GameEditor.Timelines
         /// <summary> Direct entry point for PrefabTimelineView - bypasses SelectionService entirely
         /// (Prefab Mode never shares selection with the rest of the editor). </summary>
         public void BindPrefabObject(RectObject obj) => BindObjectImpl(obj.ObjectId, obj);
+
         public void UnbindPrefabObject()
         {
             _boundObjectId = ObjectId.Null;
@@ -313,6 +327,7 @@ namespace BH.Services.GameEditor.Timelines
             var path = KeyTrackModificationPaths.Get(track);
             return path != null && !ModificationRecorder.TryFind(scope, _boundObjectId, path, out _, out _, out _);
         }
+
         private void RecomputeLaneTints()
         {
             if (_laneIsPrefabRelated.Length != _activeTracks.Length)
@@ -337,6 +352,7 @@ namespace BH.Services.GameEditor.Timelines
             RebuildTracks();
             UpdateBoundVisibility();
         }
+
         private void OnAudioTrackDeselected(AudioId audioId)
         {
             if (audioId != _boundAudioId) return;
@@ -358,7 +374,10 @@ namespace BH.Services.GameEditor.Timelines
             _keyIdToTimelineId.Clear();
             _markers.Clear();
             _beats.Clear();
-            unchecked { _dataVersion++; }
+            unchecked
+            {
+                _dataVersion++;
+            }
 
             SetLaneRange(0, 1);
             _timeArrowDrawer.MaxFrame = 0;
@@ -460,7 +479,11 @@ namespace BH.Services.GameEditor.Timelines
             {
                 _markers.Clear();
                 _beats.Clear();
-                unchecked { _dataVersion++; }
+                unchecked
+                {
+                    _dataVersion++;
+                }
+
                 return;
             }
 
@@ -492,7 +515,9 @@ namespace BH.Services.GameEditor.Timelines
                 {
                     var id = nextId++;
                     var item = new TimelineItem(id, frame - PointWidthFrames * 0.5f, PointWidthFrames, lane);
-                    var keyId = IsAudioBound ? new KeyId(_boundAudioId, track, frame) : new KeyId(_boundObjectId, track, frame);
+                    var keyId = IsAudioBound
+                        ? new KeyId(_boundAudioId, track, frame)
+                        : new KeyId(_boundObjectId, track, frame);
                     _items[id] = item;
                     BindItem(id, keyId);
 
@@ -512,7 +537,10 @@ namespace BH.Services.GameEditor.Timelines
 
             RebuildTimeline(_items.Values);
 
-            unchecked { _dataVersion++; }
+            unchecked
+            {
+                _dataVersion++;
+            }
         }
 
         private void CollectFramesForTrack(KeyTrack track, List<int> buffer)
@@ -525,9 +553,11 @@ namespace BH.Services.GameEditor.Timelines
                 switch (track)
                 {
                     case KeyTrack.Volume: CollectFrames(levelState.Audio.VolumeStates, _boundAudioId, buffer); break;
-                    case KeyTrack.StereoPan: CollectFrames(levelState.Audio.StereoPanStates, _boundAudioId, buffer); break;
+                    case KeyTrack.StereoPan:
+                        CollectFrames(levelState.Audio.StereoPanStates, _boundAudioId, buffer); break;
                     default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
                 }
+
                 return;
             }
 
@@ -547,25 +577,36 @@ namespace BH.Services.GameEditor.Timelines
             ref var levelStateInstances = ref _gameData.LevelState;
             switch (track)
             {
-                case KeyTrack.Position: CollectFrames(levelStateInstances.Instances.Positions, _boundObjectId, buffer); break;
-                case KeyTrack.Rotation: CollectFrames(levelStateInstances.Instances.Rotations, _boundObjectId, buffer); break;
+                case KeyTrack.Position:
+                    CollectFrames(levelStateInstances.Instances.Positions, _boundObjectId, buffer); break;
+                case KeyTrack.Rotation:
+                    CollectFrames(levelStateInstances.Instances.Rotations, _boundObjectId, buffer); break;
                 case KeyTrack.Scale: CollectFrames(levelStateInstances.Instances.Scales, _boundObjectId, buffer); break;
                 case KeyTrack.Size: CollectFrames(levelStateInstances.Instances.Sizes, _boundObjectId, buffer); break;
-                case KeyTrack.AnchorMin: CollectFrames(levelStateInstances.Instances.AnchorsMin, _boundObjectId, buffer); break;
-                case KeyTrack.AnchorMax: CollectFrames(levelStateInstances.Instances.AnchorsMax, _boundObjectId, buffer); break;
+                case KeyTrack.AnchorMin:
+                    CollectFrames(levelStateInstances.Instances.AnchorsMin, _boundObjectId, buffer); break;
+                case KeyTrack.AnchorMax:
+                    CollectFrames(levelStateInstances.Instances.AnchorsMax, _boundObjectId, buffer); break;
                 case KeyTrack.Pivot: CollectFrames(levelStateInstances.Instances.Pivots, _boundObjectId, buffer); break;
                 case KeyTrack.Color:
-                    if (_boundObject is ShapeObject) CollectFrames(levelStateInstances.ShapeInstances.ColorStates, _boundObjectId, buffer);
+                    if (_boundObject is ShapeObject)
+                        CollectFrames(levelStateInstances.ShapeInstances.ColorStates, _boundObjectId, buffer);
                     else CollectFrames(levelStateInstances.TextInstances.ClrStates, _boundObjectId, buffer);
                     break;
-                case KeyTrack.UV: CollectFrames(levelStateInstances.ShapeInstances.UVStates, _boundObjectId, buffer); break;
-                case KeyTrack.FontSize: CollectFrames(levelStateInstances.TextInstances.FontSizeStates, _boundObjectId, buffer); break;
-                case KeyTrack.Fillment: CollectFrames(levelStateInstances.TextInstances.FillmentStates, _boundObjectId, buffer); break;
-                case KeyTrack.Appearing: CollectFrames(levelStateInstances.TextInstances.AppearingStates, _boundObjectId, buffer); break;
+                case KeyTrack.UV:
+                    CollectFrames(levelStateInstances.ShapeInstances.UVStates, _boundObjectId, buffer); break;
+                case KeyTrack.FontSize:
+                    CollectFrames(levelStateInstances.TextInstances.FontSizeStates, _boundObjectId, buffer); break;
+                case KeyTrack.Fillment:
+                    CollectFrames(levelStateInstances.TextInstances.FillmentStates, _boundObjectId, buffer); break;
+                case KeyTrack.Appearing:
+                    CollectFrames(levelStateInstances.TextInstances.AppearingStates, _boundObjectId, buffer); break;
                 default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
             }
         }
-        private static void CollectFrames<TKey, TKeyState>(NativeListedHashMap<TKey, TKeyState> group, TKey key, List<int> buffer)
+
+        private static void CollectFrames<TKey, TKeyState>(NativeListedHashMap<TKey, TKeyState> group, TKey key,
+            List<int> buffer)
             where TKey : unmanaged, IEquatable<TKey>
             where TKeyState : unmanaged, BH.Core.Models.Interfaces.IKeyframeState
         {
@@ -604,7 +645,9 @@ namespace BH.Services.GameEditor.Timelines
                 default: throw new ArgumentOutOfRangeException(nameof(track), track, null);
             }
         }
-        private static void CollectFramesList<TKeyframe>(List<TKeyframe> list, List<int> buffer) where TKeyframe : IFrame
+
+        private static void CollectFramesList<TKeyframe>(List<TKeyframe> list, List<int> buffer)
+            where TKeyframe : IFrame
         {
             foreach (var keyframe in list)
                 buffer.Add(keyframe.Frame);
@@ -640,7 +683,8 @@ namespace BH.Services.GameEditor.Timelines
             // The moves are collected first because MoveSkipped ("target frame already occupied")
             // is only knowable once the batch has run, and a skipped key must keep its old KeyId.
             using var group = _levelEditor.BeginGroup(_operationPool, _gameData);
-            var moves = new List<(IKeyframeOperation objectOp, IAudioKeyframeOperation audioOp, KeyId oldId, KeyId newId)>();
+            var moves =
+                new List<(IKeyframeOperation objectOp, IAudioKeyframeOperation audioOp, KeyId oldId, KeyId newId)>();
 
             foreach (var id in drag.ids)
             {
@@ -651,7 +695,8 @@ namespace BH.Services.GameEditor.Timelines
 
                 if (keyId.IsAudioKey)
                 {
-                    var audioOperation = (IAudioKeyframeOperation)group.Add(AudioKeyOperationTypes.GetStructural((KeyTrack)keyId.Track));
+                    var audioOperation =
+                        (IAudioKeyframeOperation)group.Add(AudioKeyOperationTypes.GetStructural((KeyTrack)keyId.Track));
                     audioOperation.InitMove(keyId.AsAudioId, keyId.Frame, newFrame);
                     moves.Add((null, audioOperation, keyId, new KeyId(keyId.AsAudioId, keyId.Track, newFrame)));
                     continue;
@@ -659,7 +704,8 @@ namespace BH.Services.GameEditor.Timelines
 
                 // KeyId is (ObjectId, Track, Frame) - moving the frame changes identity, so
                 // re-select the moved key at its new KeyId (mirrors InspectorKeyView.OnFrameChanged).
-                var operation = (IKeyframeOperation)group.Add(KeyOperationTypes.GetStructural((KeyTrack)keyId.Track, _boundObject));
+                var operation =
+                    (IKeyframeOperation)group.Add(KeyOperationTypes.GetStructural((KeyTrack)keyId.Track, _boundObject));
                 operation.InitMove(keyId.AsObjectId, keyId.Frame, newFrame);
                 moves.Add((operation, null, keyId, new KeyId(keyId.AsObjectId, keyId.Track, newFrame)));
             }
@@ -681,9 +727,17 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override bool IsOverItem(float2 contentPosition)
             => _itemsDrawer.TryGetItemAt(contentPosition, out _);
+
         private void OnPointClicked(int id)
         {
             if (!_bindings.TryGet(id, out var keyId)) return;
+
+            // Picking a key opens its own inspector - the Keyframe tab is only available while a key
+            // is selected, so a click that only highlighted the clip left the author to find the tab
+            // themselves. A gesture aimed AT the panel, like EventsTimelineView's identical line and
+            // unlike KeySelectionService.OnAdd, which EditorPanelsService routes through
+            // SelectionAutoOpenActive so that prev/next in the inspector reopens nothing.
+            _panels.SetRightPanelTab(RightPanelTab.Keyframe);
 
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
@@ -703,6 +757,7 @@ namespace BH.Services.GameEditor.Timelines
                 _keySelection.Select(keyId);
             }
         }
+
         // Click on empty lane space -> add a new keyframe at that (frame, track), then select it.
         private void OnEmptyLaneClicked((float frame, int lane) click)
         {
@@ -723,6 +778,7 @@ namespace BH.Services.GameEditor.Timelines
             if (_keyIdToTimelineId.TryGetValue(key, out var id))
                 _itemsDrawer.SetItemSelected(id, true);
         }
+
         private void OnKeySelectionRemove(KeyId key)
         {
             if (_keyIdToTimelineId.TryGetValue(key, out var id))
@@ -739,6 +795,7 @@ namespace BH.Services.GameEditor.Timelines
             foreach (var pair in _items)
                 buffer.Add(pair.Value);
         }
+
         protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
         {
             foreach (var key in _keySelection.SelectedKeys)
@@ -749,6 +806,7 @@ namespace BH.Services.GameEditor.Timelines
                     buffer.Add(item);
             }
         }
+
         protected override void NavigateToItem(int id)
         {
             if (!_bindings.TryGet(id, out var keyId)) return;
@@ -776,6 +834,7 @@ namespace BH.Services.GameEditor.Timelines
             ((IKeyframeOperation)operation).InitAdd(_boundObjectId, frame);
             _levelEditor.ExecuteAndSelectKey(operation, _gameData, _keySelection, keyId);
         }
+
         private void ExecuteRemove(KeyTrack track, int frame)
         {
             if (IsAudioBound)
@@ -824,6 +883,7 @@ namespace BH.Services.GameEditor.Timelines
             var globalFrame = _boundBounds.Span.ToGlobalFrame(localFrame);
             _playData.timeLevel = globalFrame / (float)framerate;
         }
+
         private void SyncArrowFromPlayData()
         {
             // See OnArrowFrameChanged's own comment - same reasoning in the opposite direction.
@@ -858,13 +918,17 @@ namespace BH.Services.GameEditor.Timelines
         int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
         bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
         string ITimelineItemsSource.GetItemText(int id) => string.Empty; // points don't show inline text in this pass
+
         Color? ITimelineItemsSource.GetItemTint(int id) =>
-            _items.TryGetValue(id, out var item) && item.Lane < _laneIsPrefabRelated.Length && _laneIsPrefabRelated[item.Lane]
-                ? _editorSettings.Timeline.PrefabItemTintColor : null;
+            _items.TryGetValue(id, out var item) && item.Lane < _laneIsPrefabRelated.Length &&
+            _laneIsPrefabRelated[item.Lane]
+                ? _editorSettings.Timeline.PrefabItemTintColor
+                : null;
 
         // ==================== ITimelineLaneSource ====================
 
         int ITimelineLaneSource.Version => _dataVersion;
+
         string ITimelineLaneSource.GetLaneText(int lane)
             => lane >= 0 && lane < _activeTracks.Length ? _activeTracks[lane].ToString() : string.Empty;
 
@@ -873,7 +937,8 @@ namespace BH.Services.GameEditor.Timelines
         public bool TryGetNeighborKey(KeyId current, int direction, out KeyId neighbor)
         {
             neighbor = default;
-            if (!_keyIdToTimelineId.TryGetValue(current, out var currentId) || !_items.TryGetValue(currentId, out var currentItem))
+            if (!_keyIdToTimelineId.TryGetValue(current, out var currentId) ||
+                !_items.TryGetValue(currentId, out var currentItem))
                 return false;
 
             var currentFrame = currentItem.StartX + PointWidthFrames * 0.5f;

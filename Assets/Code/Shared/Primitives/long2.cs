@@ -947,8 +947,14 @@ namespace BH.Shared
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint hash(long2 v)
         {
-            // Convert to Unity.Mathematics.long2 and use its hash function
-            return BHMath.hash(new long2(v.x, v.y));
+            // Reinterpreted rather than converted, and delegated to the unsigned twin rather than
+            // given constants of its own. The body this replaced read `hash(new long2(v.x, v.y))`
+            // under a comment claiming it converted to "Unity.Mathematics.long2" - a type that does
+            // not exist, which is the whole reason this file does. So it called itself, and every
+            // GetHashCode() on a long2 overflowed the stack and took the process with it.
+            // Delegating also makes a signed and an unsigned vector holding the same bits hash the
+            // same, which is the behaviour a reinterpreting cast should have.
+            return BHMath.hash(new ulong2(unchecked((ulong)v.x), unchecked((ulong)v.y)));
         }
 
         /// <summary>
@@ -961,7 +967,12 @@ namespace BH.Shared
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint2 hashwide(long2 v)
         {
-            return BHMath.hashwide(new long2(v.x, v.y));
+            // Same recursion, same fix as hash above. The wide result is narrowed to uint2 because
+            // that is what every hashwide in Unity.Mathematics returns - the unsigned twin's ulong2
+            // is the odd one out, and widening this to match it would change a public signature to
+            // chase the wrong side.
+            var wide = BHMath.hashwide(new ulong2(unchecked((ulong)v.x), unchecked((ulong)v.y)));
+            return new uint2((uint)wide.x, (uint)wide.y);
         }
 
         /// <summary>Returns the result of specified shuffling of the components from two long2 vectors into a long value.</summary>

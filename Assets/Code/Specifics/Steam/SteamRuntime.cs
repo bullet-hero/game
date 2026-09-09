@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using BH.Services.Shared.Build;
@@ -16,10 +16,15 @@ namespace BH.Specifics.Steam
     // real decision instead of a default. It is written as one small type so that day changes one
     // file rather than finding a `SteamClient.Init` scattered through a screen.
     //
-    // `asyncCallbacks: false` FOR THAT SAME REASON. Facepunch's `true` spawns a dispatcher that
-    // pumps callbacks on its own; paying for a pump that nothing subscribes to would be a cost with
-    // no reader, and leaving it on would hide the day someone adds an async call and forgets the
-    // tick - with it off, that call simply never completes and says so loudly.
+    // `asyncCallbacks: false` AND THE PUMP THAT OWES IT. Facepunch's `true` spawns a dispatcher of
+    // its own on a background thread, which would resume a workshop query off the main thread; ours
+    // is a per-frame `RunCallbacks` on the player loop instead, so every continuation lands where
+    // Unity APIs are legal. It runs for the WHOLE session rather than only while a query is in
+    // flight: the queue it drains is not only ours - Steam puts its own housekeeping through it,
+    // and a queue nobody reads between two browser openings is a client being ignored by a game it
+    // believes is talking to it. It used to run inside `AwaitPumped` alone, on the argument that
+    // nothing subscribes to a callback; that argument was about OUR subscriptions and never about
+    // Steam's own traffic.
     //
     // IT IS INITIALIZED LAZILY, ON THE FIRST QUESTION, and that is ordering rather than taste:
     // `RootScope.BuildLevelSources` needs the workshop folder while the container is still being
@@ -47,6 +52,7 @@ namespace BH.Specifics.Steam
     {
         private static bool _attempted;
         private static bool _initialized;
+        private static CancellationTokenSource _pump;
 
         // SubsystemRegistration rather than BeforeSceneLoad: it is the first hook of a Play session
         // and runs before `SteamWorkshopFolder.Install`, so the guard is already correct by the time
@@ -57,6 +63,33 @@ namespace BH.Specifics.Steam
         {
             _initialized = SteamClient.IsValid;
             _attempted = _initialized;
+
+            // SUBSCRIBED HERE RATHER THAN AFTER A SUCCESSFUL Init, AND UNCONDITIONALLY, because
+            // `Application.quitting` is an ordinary multicast delegate: an exception thrown by an
+            // earlier handler abandons the rest of the list, and subscribing lazily - on the first
+            // question, i.e. when a level browser first opens - put this LAST behind ScopeManager
+            // tearing a whole screen down and StatisticsService writing to disk. Shutdown itself is
+            // a no-op while `_initialized` is false, so being early costs a returned call and
+            // guarantees the one teardown a player build ever performs actually happens.
+            //
+            // `-=` first: with Enter Play Mode's domain reload disabled these statics outlive a Play
+            // session, so a plain `+=` would stack one subscription per run.
+            Application.quitting -= Shutdown;
+            Application.quitting += Shutdown;
+
+            // THE PUMP IS RESTARTED, NOT MERELY STOPPED, and the asymmetry is the same one the two
+            // flags above have: in the Editor the client legitimately SURVIVES a Play session (only
+            // the Editor quitting shuts it down), so `EnsureInitialized` takes its early exit next
+            // run and never reaches StartPump. Meanwhile the previous session's loop is dead - its
+            // player loop went with the session - so a client that is still up would go unpumped
+            // from the second run onwards, which is precisely the state that is hard to reproduce.
+            if (_initialized) StartPump();
+            else
+            {
+                _pump?.Cancel();
+                _pump?.Dispose();
+                _pump = null;
+            }
         }
 
         /// <summary> Whether Steam is up and still answering. False is an ordinary state: the player
@@ -96,32 +129,60 @@ namespace BH.Specifics.Steam
 
             _initialized = true;
 
-            // Registered only after a successful Init, so a failed one leaves nothing behind to
-            // shut down. Quitting is the only teardown a player build ever performs.
-            Application.quitting += Shutdown;
+            // THE SUCCESS IS LOGGED, not only the failures, and that is a diagnosis cost paid once.
+            // Every branch above says why it gave up, so silence used to mean either "it worked" or
+            // "nothing ever asked" - two states that look identical in a player log and take a read
+            // of the call graph to tell apart. It is one line per session.
+            BHLogger.Log($"Steam client initialized for app {appId}.", null, nameof(SteamRuntime));
+
+            StartPump();
             return true;
         }
 
-        // WHOEVER DECIDED `asyncCallbacks: false` OWES THE PUMP, which is why this lives here and
-        // not beside the one query that needs it. Facepunch's `true` spawns a dispatcher of its own
-        // and `RunCallbacks` must then NOT be called; the two answers have to come from one place or
-        // they drift into either a silent double pump or an await that never completes.
+        // ONE `RunCallbacks` PER FRAME FOR AS LONG AS THE CLIENT IS UP - see the header for why it is
+        // not `asyncCallbacks: true` and not scoped to a query. It is a `UniTask` loop rather than an
+        // `ITickable` or a GameObject because this assembly is reached by nothing: `RootScope` cannot
+        // name a type that exists in one build of twelve, so there is no container to register into.
         //
-        // IT PUMPS ONLY WHILE SOMETHING IS WAITING, rather than every frame forever. Nothing in this
-        // build subscribes to a Steam callback; the only asynchronous call is the workshop query, and
-        // it happens when a level browser opens. A permanent per-frame pump would cost every frame of
-        // every session to serve that, and it would need a GameObject or a PlayerLoop insertion to
-        // exist at all.
+        // The token is the session's, cancelled by both ends - `Shutdown` and `ResetForSession` - so
+        // a loop can never outlive the client it pumps, which under a disabled domain reload would
+        // mean calling into a shut-down native library.
+        private static void StartPump()
+        {
+            _pump?.Cancel();
+            _pump?.Dispose();
+            _pump = new CancellationTokenSource();
 
-        /// <summary> Awaits a Steamworks task, driving Steam's callbacks until it completes.
-        /// Cancellation is the caller's token, and a faulted task throws as it normally would. </summary>
+            PumpAsync(_pump.Token).Forget();
+        }
+
+        private static async UniTaskVoid PumpAsync(CancellationToken token)
+        {
+            // SuppressCancellationThrow rather than a catch: leaving Play mode cancels this while it
+            // is suspended, and an OperationCanceledException out of a forgotten task is logged by
+            // UniTask as an unhandled one.
+            while (_initialized && !token.IsCancellationRequested)
+            {
+                SteamClient.RunCallbacks();
+                if (await UniTask.Yield(PlayerLoopTiming.Update, token).SuppressCancellationThrow()) return;
+            }
+        }
+
+        // IT NO LONGER PUMPS ANYTHING ITSELF - `PumpAsync` does, every frame, for the whole session.
+        // Calling `RunCallbacks` here as well would drain the same queue twice in one frame, which is
+        // harmless and is exactly the "two answers to one question" the header refuses. What is left
+        // is a plain await on the player loop, kept as its own method because the caller's contract -
+        // one Steamworks `Task`, the caller's token, a faulted task throwing as it normally would -
+        // is worth naming, and because a Steamworks task completes on Steam's schedule rather than on
+        // an awaiter Unity understands.
+
+        /// <summary> Awaits a Steamworks task on the player loop, while Steam's callbacks are being
+        /// pumped. Cancellation is the caller's token, and a faulted task throws as it normally
+        /// would. </summary>
         public static async UniTask<T> AwaitPumped<T>(Task<T> task, CancellationToken token)
         {
             while (!task.IsCompleted)
-            {
-                SteamClient.RunCallbacks();
                 await UniTask.Yield(PlayerLoopTiming.Update, token);
-            }
 
             return await task;
         }
@@ -132,7 +193,14 @@ namespace BH.Specifics.Steam
             if (!_initialized) return;
 
             _initialized = false;
+
+            // Before the native shutdown, or the loop's next tick calls into a library that is gone.
+            _pump?.Cancel();
+            _pump?.Dispose();
+            _pump = null;
+
             SteamClient.Shutdown();
+            BHLogger.Log("Steam client shut down.", null, nameof(SteamRuntime));
         }
     }
 }

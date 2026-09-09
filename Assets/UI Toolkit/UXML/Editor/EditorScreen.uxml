@@ -130,8 +130,8 @@
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="" style="flex-grow: 1; flex-direction: row;">
-                                    <ui:Button text="Not editing a Prefab" name="prefab-mode-status" class="btn1 runtime-text editor-tool-row" style="font-size: 24px;"/>
-                                    <ui:Button text="No Selection" name="multi-select-status" class="btn1 runtime-text editor-tool-row" style="font-size: 24px;"/>
+                                    <ui:Button text="Not editing a Prefab" name="prefab-mode-status" class="btn1 runtime-text editor-tool-row" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;"/>
+                                    <ui:Button text="No Selection" name="multi-select-status" class="btn1 runtime-text editor-tool-row" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;"/>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement name="viewport-tools-right" style="flex-grow: 1; position: absolute; top: 0; right: 0;">
@@ -466,7 +466,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement name="prefab-timeline-breadcrumb" class="bg3" style="height: 60px; flex-grow: 0; flex-shrink: 0; flex-direction: row; align-items: center; padding-left: 8px; padding-right: 8px;">
                             <ui:Label text="Editing Prefab &apos;...&apos;" name="prefab-timeline-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 26px;"/>
-                            <ui:Button text="Save &amp; Close" name="prefab-timeline-close" class="btn1" style="font-size: 22px;">
+                            <ui:Button text="Save &amp; Close" name="prefab-timeline-close" class="btn1" style="font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263526072320)"/>
                                 </Bindings>
@@ -522,7 +522,7 @@
                                     </Bindings>
                                 </ui:Toggle>
                                 <ui:Button name="inspector-select-parent" class="btn1" style="flex-shrink: 0; aspect-ratio: 1; height: 100%; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/SelectParent.svg?fileID=7388822144124034973&amp;guid=eb3f19ca9814ea5498ac9e7eb8f9c2ae&amp;type=3#SelectParent&quot;); background-size: 55% 55%; -unity-background-image-tint-color: var(--color-foreground1);"/>
-                                <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;">
+                                <ui:Button text="No Parent" name="inspector-parent-btn" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263534460928)"/>
                                     </Bindings>
@@ -544,7 +544,7 @@
                                 </ui:TextField>
                                 <ui:Toggle name="inspector-name-override" class="override-toggle"/>
                             </ui:VisualElement>
-                            <ui:Button text="Open Parent Prefab" name="inspector-open-parent-prefab" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px;">
+                            <ui:Button text="Open Parent Prefab" name="inspector-open-parent-prefab" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263534460930)"/>
                                 </Bindings>
@@ -578,7 +578,7 @@
                             </Bindings>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="" name="inspector-shape-link" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Content%20Copy.svg?fileID=7388822144124034973&amp;guid=f62af9761cd74504da1c20bd92d25b95&amp;type=3#Content%20Copy&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
-                                <ui:Button text="Shape" name="inspector-shape-id" class="btn1 picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;">
+                                <ui:Button text="Shape" name="inspector-shape-id" class="btn1 picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263538655235)"/>
                                     </Bindings>
@@ -588,13 +588,13 @@
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector_shape-id" class="hint-btn--field"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="TextureId=1" name="inspector-texture-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px;"/>
+                                <ui:Button text="TextureId=1" name="inspector-texture-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                 <ui:Image name="inspector-texture-preview" source="project://database/Assets/Art/Sprites/Vector/Bit.svg?fileID=7388822144124034973&amp;guid=131b9592bb905d646bbcddc2fd848159&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
                                 <ui:Toggle name="inspector-texture-id-override" class="override-toggle"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Button text="" name="inspector-collision" class="btn-check1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/CollisionOff.svg?fileID=7388822144124034973&amp;guid=fc8766b3f3199fc429160188817007bc&amp;type=3#CollisionOff&quot;); padding-top: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; margin-top: 1px; margin-right: 1px; margin-bottom: 1px; margin-left: 1px; aspect-ratio: 1; height: 100%; background-size: 70% 70%; display: flex; -unity-background-image-tint-color: rgb(200, 200, 200);"/>
-                                <ui:Button text="CollisionId=1" name="inspector-collision-id" class="btn1 runtime-text picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;"/>
+                                <ui:Button text="CollisionId=1" name="inspector-collision-id" class="btn1 runtime-text picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                 <ui:VisualElement name="inspector-collision-preview" class="img1 editor-tool--auto"/>
                                 <ui:Toggle name="inspector-collision-id-override" class="override-toggle"/>
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector_collider-id" class="hint-btn--field"/>
@@ -617,7 +617,7 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263555432449)"/>
                             </Bindings>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="EffectId=0" name="inspector-effect-effect-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px;"/>
+                                <ui:Button text="EffectId=0" name="inspector-effect-effect-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                 <ui:Toggle name="inspector-effect-effect-id-override" class="override-toggle"/>
                             </ui:VisualElement>
                             <ui:TextField label="Name" placeholder-text="Enter name..." name="inspector-effect-name" class="field1 inspector-fields" style="flex-grow: 1;">
@@ -636,7 +636,7 @@
                                 </Bindings>
                             </ui:IntegerField>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="Shape" name="inspector-effect-shape-id" class="btn1 picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;">
+                                <ui:Button text="Shape" name="inspector-effect-shape-id" class="btn1 picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263559626756)"/>
                                     </Bindings>
@@ -644,10 +644,10 @@
                                 <ui:VisualElement name="inspector-effect-shape-preview" class="img1 editor-tool--auto"/>
                             </ui:VisualElement>
                             <ui:VisualElement name="" class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="TextureId=1" name="inspector-effect-texture-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px;"/>
+                                <ui:Button text="TextureId=1" name="inspector-effect-texture-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                 <ui:Image name="inspector-effect-texture-preview" source="project://database/Assets/Art/Sprites/Vector/Bit.svg?fileID=7388822144124034973&amp;guid=131b9592bb905d646bbcddc2fd848159&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
                             </ui:VisualElement>
-                            <ui:Button text="Parameters" name="inspector-effect-parameters" class="btn1" style="flex-grow: 1; font-size: 26px;">
+                            <ui:Button text="Parameters" name="inspector-effect-parameters" class="btn1" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263572209664)"/>
                                 </Bindings>
@@ -666,7 +666,7 @@
                                 </ui:TextField>
                                 <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
                                     <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1;"/>
-                                    <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;">
+                                    <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                                         <Bindings>
                                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263576403970)"/>
                                         </Bindings>
@@ -677,7 +677,7 @@
                                 <ui:Toggle name="inspector-text-override" class="override-toggle"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="FontId=0" name="inspector-font-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px;"/>
+                                <ui:Button text="FontId=0" name="inspector-font-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                 <ui:Toggle name="inspector-font-id-override" class="override-toggle"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
@@ -727,18 +727,18 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263588986881)"/>
                             </Bindings>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="Select prefab object" name="inspector-prefab-id" class="btn1 picker-btn" style="flex-grow: 1; font-size: 26px;">
+                                <ui:Button text="Select prefab object" name="inspector-prefab-id" class="btn1 picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263593181184)"/>
                                     </Bindings>
                                 </ui:Button>
                             </ui:VisualElement>
-                            <ui:Button text="Edit Prefab" name="inspector-prefab-edit" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px;">
+                            <ui:Button text="Edit Prefab" name="inspector-prefab-edit" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263593181185)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="Save &amp; Close Prefab" name="inspector-prefab-save-close" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; display: none;">
+                            <ui:Button text="Save &amp; Close Prefab" name="inspector-prefab-save-close" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px; display: none;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263601569792)"/>
                                 </Bindings>
@@ -753,7 +753,7 @@
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263605764096)"/>
                                 </Bindings>
-                                <ui:Button text="Clear All" name="inspector-prefab-modifications-clear" class="btn1" style="font-size: 20px;">
+                                <ui:Button text="Clear All" name="inspector-prefab-modifications-clear" class="btn1" style="font-size: 20px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 20px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263605764097)"/>
                                     </Bindings>
@@ -1236,7 +1236,7 @@
                         <ui:VisualElement name="effect-core" style="flex-grow: 1;">
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:Label text="id=12 · &quot;Sparks&quot;" name="brief-info" class="text1 runtime-text" style="flex-grow: 1; -unity-text-align: middle-left;"/>
-                                <ui:Button text="To Object" name="effect-to-object" class="btn1" style="font-size: 24px;">
+                                <ui:Button text="To Object" name="effect-to-object" class="btn1" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263811284992)"/>
                                     </Bindings>
@@ -1305,11 +1305,11 @@
                                     <ui:VisualElement name="effect-core-particle-pivot" style="flex-grow: 1;"/>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                    <ui:Button text="Shape" name="effect-core-shape-id" class="btn1 runtime-text picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;"/>
+                                    <ui:Button text="Shape" name="effect-core-shape-id" class="btn1 runtime-text picker-btn" style="flex-shrink: 1; flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                     <ui:VisualElement name="effect-core-shape-preview" class="img1 editor-tool--auto"/>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                    <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px;"/>
+                                    <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                     <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/Vector/Bit.svg?fileID=7388822144124034973&amp;guid=131b9592bb905d646bbcddc2fd848159&amp;type=3#Bit" class="img1 editor-tool--auto" style="-unity-background-image-tint-color: rgb(255, 255, 255);"/>
                                 </ui:VisualElement>
                                 <ui:VisualElement name="effect-core-actions" class="foldout-actions">
@@ -1479,7 +1479,7 @@
                                 <ui:VisualElement name="inspector-audio-span" style="flex-grow: 1;"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="Fit Frames" name="inspector-audio-span-fit" class="btn1" style="flex-grow: 1; font-size: 26px;">
+                                <ui:Button text="Fit Frames" name="inspector-audio-span-fit" class="btn1" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263899365376)"/>
                                     </Bindings>
@@ -1516,7 +1516,7 @@
                                 </ui:IntegerField>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                                <ui:Button text="AudioResourceId=0" name="inspector-audio-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px;"/>
+                                <ui:Button text="AudioResourceId=0" name="inspector-audio-id" class="btn1 runtime-text picker-btn" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                                 <ui:Button text="" name="inspector-audio-preview-play" class="btn-icon1" style="aspect-ratio: 1; height: 100%; background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play&quot;);"/>
                             </ui:VisualElement>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
@@ -1641,7 +1641,7 @@
                         <ui:VisualElement name="prefab-mode-core" style="flex-grow: 1;">
                             <ui:Label text="&quot;Spikes&quot; · 12 objects" name="brief-info" class="text1 inspector-fields runtime-text" style="-unity-text-align: middle-left;"/>
                             <ui:VisualElement class="inspector-fields editor-tool-row--min" style="flex-direction: row; flex-shrink: 0;">
-                                <ui:Button text="Exit Prefab Mode" name="prefab-mode-exit" class="btn1" style="flex-grow: 1; font-size: 26px;">
+                                <ui:Button text="Exit Prefab Mode" name="prefab-mode-exit" class="btn1" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263953891328)"/>
                                     </Bindings>
@@ -1686,7 +1686,7 @@
                             <ui:Label text="start=120 - 128 BPM - 4/bar" name="brief-info" class="text1 inspector-fields runtime-text" style="-unity-text-align: middle-left;"/>
                             <ui:Label text="status" name="brief-status" class="text2 inspector-fields runtime-text brief-status" style="display: none;"/>
                             <ui:VisualElement class="inspector-fields" style="flex-direction: row; flex-shrink: 0;">
-                                <ui:Button text="Open Beat window" name="inspector-beat-open" class="btn1" style="flex-grow: 1; font-size: 22px;">
+                                <ui:Button text="Open Beat window" name="inspector-beat-open" class="btn1" style="flex-grow: 1; font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28688535501398022)"/>
                                     </Bindings>
@@ -1777,7 +1777,7 @@
                                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264029388800)"/>
                                     </Bindings>
                                 </ui:IntegerField>
-                                <ui:Button text="Random" name="generators-seed-random" class="btn1" style="flex-shrink: 0; font-size: 24px;">
+                                <ui:Button text="Random" name="generators-seed-random" class="btn1" style="flex-shrink: 0; font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                                     <Bindings>
                                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264033583104)"/>
                                     </Bindings>
@@ -1801,17 +1801,17 @@
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 90px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:Label text="" name="generators-estimate" class="text1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; -unity-text-align: middle-left;"/>
-                <ui:Button text="Reset" name="generators-reset" class="btn1" style="flex-shrink: 0; font-size: 30px;">
+                <ui:Button text="Reset" name="generators-reset" class="btn1" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264046166016)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Generate" name="generators-run" class="btn1" style="flex-shrink: 0; font-size: 30px;">
+                <ui:Button text="Generate" name="generators-run" class="btn1" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264050360320)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264050360321)"/>
                     </Bindings>
@@ -1892,13 +1892,13 @@
                         </Bindings>
                     </ui:Label>
                     <ui:VisualElement class="container1 beat-row" style="flex-shrink: 0;">
-                        <ui:Button text="New segment" name="beat-create" tooltip="Create a beat segment at the playhead" class="btn1" style="flex-grow: 1; font-size: 22px;">
+                        <ui:Button text="New segment" name="beat-create" tooltip="Create a beat segment at the playhead" class="btn1" style="flex-grow: 1; font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157762)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157763)"/>
                             </Bindings>
                         </ui:Button>
-                        <ui:Button text="Clear all" name="beat-clear" tooltip="Remove every beat segment" class="btn1" style="flex-grow: 1; font-size: 22px;">
+                        <ui:Button text="Clear all" name="beat-clear" tooltip="Remove every beat segment" class="btn1" style="flex-grow: 1; font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157764)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157765)"/>
@@ -1907,7 +1907,7 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:ScrollView name="beat-editor-scroll" class="scrollview1" style="flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0;">
-                    <ui:Button text="TAP  (T)" name="beat-tap" tooltip="Tap along with the track (hotkey: T) - every tap is recorded at the playhead" class="btn1" style="min-height: 80px; font-size: 34px;">
+                    <ui:Button text="TAP  (T)" name="beat-tap" tooltip="Tap along with the track (hotkey: T) - every tap is recorded at the playhead" class="btn1" style="min-height: 80px; font-size: 34px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 20px 34px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963461)"/>
                             <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963462)"/>
@@ -1915,22 +1915,22 @@
                     </ui:Button>
                     <ui:Label text="No taps yet" name="beat-tap-preview" class="text1 runtime-text" style="-unity-text-align: middle-center; font-size: 22px;"/>
                     <ui:VisualElement class="container1 beat-row" style="flex-shrink: 0;">
-                        <ui:Button text="Create from taps" name="beat-tap-commit" tooltip="Turn the taps into one beat segment: their tempo and phase, spanning from the first tap to the last" class="btn1" style="flex-grow: 1; font-size: 22px;">
+                        <ui:Button text="Create from taps" name="beat-tap-commit" tooltip="Turn the taps into one beat segment: their tempo and phase, spanning from the first tap to the last" class="btn1" style="flex-grow: 1; font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963464)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963465)"/>
                             </Bindings>
                         </ui:Button>
-                        <ui:Button text="Apply to selected" name="beat-tap-apply" class="btn1 runtime-text" style="flex-grow: 1; font-size: 22px;"/>
+                        <ui:Button text="Apply to selected" name="beat-tap-apply" class="btn1 runtime-text" style="flex-grow: 1; font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;"/>
                     </ui:VisualElement>
                     <ui:VisualElement class="container1 beat-row" style="flex-shrink: 0;">
-                        <ui:Button text="Undo tap" name="beat-tap-undo" tooltip="Drop the last tap" class="btn1" style="flex-grow: 1; font-size: 22px;">
+                        <ui:Button text="Undo tap" name="beat-tap-undo" tooltip="Drop the last tap" class="btn1" style="flex-grow: 1; font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963466)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263458963467)"/>
                             </Bindings>
                         </ui:Button>
-                        <ui:Button text="Cancel" name="beat-tap-cancel" tooltip="Clear every tap" class="btn1" style="flex-grow: 1; font-size: 22px;">
+                        <ui:Button text="Cancel" name="beat-tap-cancel" tooltip="Clear every tap" class="btn1" style="flex-grow: 1; font-size: 22px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 22px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157760)"/>
                                 <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263463157761)"/>
@@ -2073,18 +2073,18 @@
                 <ui:Label text="" name="clipboard-result" class="text2" style="white-space: normal;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Clear" name="clipboard-clear" class="btn-dangerous1" style="font-size: 30px;">
+                <ui:Button text="Clear" name="clipboard-clear" class="btn-dangerous1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264096497664)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Serialize Copy" name="clipboard-serialize-copy" tooltip="Serialize every buffer into the system clipboard as text" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Serialize Copy" name="clipboard-serialize-copy" tooltip="Serialize every buffer into the system clipboard as text" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264104886272)"/>
                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264109080576)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Deserialize Paste" name="clipboard-deserialize-paste" tooltip="Read the system clipboard back into the buffers - nothing is written into the level" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Deserialize Paste" name="clipboard-deserialize-paste" tooltip="Read the system clipboard back into the buffers - nothing is written into the level" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264109080577)"/>
                         <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264113274880)"/>
@@ -2104,7 +2104,7 @@
                 <ui:VisualElement name="curve-editor-content" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264121663488)"/>
                     </Bindings>
@@ -2123,7 +2123,7 @@
                 <ui:VisualElement name="gradient-editor-content" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264130052096)"/>
                     </Bindings>
@@ -2145,7 +2145,7 @@
                 <ui:Label text="" name="search-picker-chip" class="text1 search-chip"/>
             </ui:VisualElement>
             <ui:VisualElement name="body" class="search-body">
-                <ui:Button text="Create New" name="search-picker-create" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 24px; display: none;"/>
+                <ui:Button text="Create New" name="search-picker-create" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px; display: none;"/>
                 <ui:VisualElement name="search-picker-fixed" class="search-fixed"/>
                 <ui:ListView name="search-picker-grid" virtualization-method="DynamicHeight" class="scrollview1 search-grid"/>
                 <ui:ListView name="search-picker-list" virtualization-method="DynamicHeight" class="scrollview1 search-list"/>
@@ -2161,7 +2161,7 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264151023616)"/>
                     </Bindings>
                 </ui:Label>
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 24px;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264155217920)"/>
                     </Bindings>
@@ -2205,12 +2205,12 @@
                 <ui:ListView name="interop-report-list" virtualization-method="DynamicHeight" fixed-item-height="80" selection-type="None" class="scrollview1" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 70px; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Copy All" name="interop-report-copy" class="btn1" style="flex-shrink: 0; font-size: 26px;">
+                <ui:Button text="Copy All" name="interop-report-copy" class="btn1" style="flex-shrink: 0; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264171995136)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="OK" name="interop-report-ok" class="btn1" style="flex-shrink: 0; font-size: 26px;">
+                <ui:Button text="OK" name="interop-report-ok" class="btn1" style="flex-shrink: 0; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264171995137)"/>
                     </Bindings>

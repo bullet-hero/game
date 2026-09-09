@@ -7,6 +7,8 @@ using BH.SDK.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Services.Shared.Controls;
+using BH.Shared.Logging;
+using BH.Shared.Utils;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
@@ -44,6 +46,12 @@ namespace BH.Services.Root
 
         public async UniTask StartAsync(CancellationToken cancellation = new())
         {
+            // THE FIRST LINE OF EVERY SESSION'S LOG, and the same line the Settings screen shows -
+            // one formatter, so a player quoting the screen and a log file attached to a report can
+            // never name two different builds. It is here rather than in a static constructor
+            // because a player log is read from the top and this is where the game's own start is.
+            BHLogger.Log<RootEntryPoint>(VersionText.Current());
+
             // Multi-finger tracking (a second finger as dash, one finger per on-screen control) needs
             // EnhancedTouch, and nothing else in the project enables it. Enabled before the first screen
             // loads, so the very first level already has working touch input.

@@ -1,4 +1,4 @@
-using BH.Core.Models;
+﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
@@ -19,6 +19,13 @@ namespace BH.GamePlayer.Jobs
         public CameraGroup Camera;
         public SettingsGroup Settings;
 
+        // SAMPLED WHERE THIS JOB IS SCHEDULED, never inside Execute: Screen is main-thread-only and,
+        // under BH_USE_BURST, a managed static call is not compilable at all - so reading it here used
+        // to cost a release build Burst on the whole job. Scheduling is provably the main thread, and
+        // it is the same frame GameCameraService reads for its own half of the letterbox, which is
+        // what keeps a ScreenLimitType.None frame from boxing itself in. See CameraMath.GetGameAspect.
+        public float RealAspect;
+
         public InstancesFrameGroup FrameInstances;
 
         public void Execute()
@@ -31,7 +38,7 @@ namespace BH.GamePlayer.Jobs
             var pivot = FrameMath.GetFloat2(Data.Frame, Data.Time, ref Camera.Pivots, src, RandomTracks.Camera_Pivot, defaults.pivot);
             var shake = FrameMath.GetShake(Data.Frame, Data.Time, ref Camera.Shakes, src, defaults.shake);
             
-            var targetAspect = FrameMath.GetScreenLimit(Data.Frame, Data.Time, ref Camera.ScreenLimits);
+            var targetAspect = FrameMath.GetScreenLimit(Data.Frame, Data.Time, ref Camera.ScreenLimits, RealAspect);
             var screenSize = new float2(targetAspect * zoom, zoom);
 
             FrameInstances.CameraTransform = new RectTransform2D(position + shake, defaults.layer, rotation,

@@ -14,30 +14,34 @@ namespace BH.Core.Utils
     public static class CameraMath
     {
         public static float2 DefaultCameraSize => new(defaults.cameraZoom * GetRealAspect(), defaults.cameraZoom);
-        public static RectTransform2D DefaultCameraTransform => new(defaults.position, defaults.layer, defaults.rotation,
+
+        public static RectTransform2D DefaultCameraTransform => new(defaults.position, defaults.layer,
+            defaults.rotation,
             DefaultCameraSize, defaults.scale, defaults.anchor_min, defaults.anchor_max, defaults.pivot);
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 GetCameraSize(this Camera camera)
         {
             var size = camera.orthographicSize * 2f; // orthographicSize is half from rect.size of camera
             return new float2(size * camera.aspect, size);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 GetCameraHalfSize(this Camera camera)
         {
             var size = camera.orthographicSize; // orthographicSize is half from rect.size of camera
             return new float2(size * camera.aspect, size);
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 GetScreenRealSize() => new(Screen.width, Screen.height);
 
         private static readonly float2 BoundsMinMult = new(-1f, 1f);
         private static readonly float2 BoundsMaxMult = new(1f, -1f);
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 ScreenToLocal2D(this Camera camera, PanelSettings panelSettings, float2 worldScreenPosition)
+        public static float2 ScreenToLocal2D(this Camera camera, PanelSettings panelSettings,
+            float2 worldScreenPosition)
         {
             var resolutionUI = panelSettings.GetResolutionUI();
             var cameraSize = camera.GetCameraHalfSize();
@@ -45,14 +49,16 @@ namespace BH.Core.Utils
                 resolutionUI, cameraSize * BoundsMinMult, cameraSize * BoundsMaxMult);
             return localCameraWorld;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static float2 ScreenToWorld2D(this Camera camera, PanelSettings panelSettings, float2 worldScreenPosition)
+        public static float2 ScreenToWorld2D(this Camera camera, PanelSettings panelSettings,
+            float2 worldScreenPosition)
         {
             var localCameraWorld = camera.ScreenToLocal2D(panelSettings, worldScreenPosition);
             var position = camera.transform.position;
             return new float2(position.x, position.y) + localCameraWorld;
         }
-        
+
         // ScreenToLocal2D above spans the WHOLE screen, and that is wrong for anything reading a
         // gameplay pointer: GameCameraService.Tick sets camera.rect to CalculateCameraTargetRect(...)
         // every frame, so the camera draws into a letterboxed sub-rect and everything outside it is
@@ -134,13 +140,13 @@ namespace BH.Core.Utils
             var width = targetAspect / realAspect;
             return new Rect((1f - width) * 0.5f, 0f, width, 1f);
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float2 CalculateTargetRect(float realAspect, float targetAspect, float zoom)
         {
             if (targetAspect <= realAspect)
                 return math.float2(targetAspect * zoom, zoom);
-            
+
             // x * aspect / aspect * realAspect => x * realAspect, y => y * realAspect / aspect
             return math.float2(realAspect * zoom, realAspect / targetAspect * zoom);
         }
@@ -200,15 +206,31 @@ namespace BH.Core.Utils
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float GetRealAspect() => Screen.width / (float)Screen.height;
-        
-        public static float GetGameAspect<TScreenLimitState>(this TScreenLimitState state)
+
+        // THE REAL ASPECT ARRIVES AS AN ARGUMENT, and both halves of that are load-bearing.
+        //
+        // It is not read here because the only caller is FrameMath.GetScreenLimit, which runs inside
+        // BuildCameraJob on a WORKER THREAD - Screen is main-thread-only, and under BH_USE_BURST a
+        // managed static call is not compilable at all, so a release build silently loses Burst on
+        // that job. The sample is taken where the job is SCHEDULED instead, which is provably the
+        // main thread (Unity refuses to schedule from anywhere else).
+        //
+        // And it is ONE sample rather than two, which is the correctness half: whatever this resolves
+        // to is divided by the real aspect again in CalculateCameraTargetRect, on the main thread, one
+        // step later. Two independent reads of Screen can disagree across a resize, and a
+        // ScreenLimitType.None frame then letterboxes itself - a level that asked for no bars gets the
+        // picture boxed into the middle of the window.
+
+        /// <summary> The aspect this screen-limit state asks the camera to frame,
+        /// <paramref name="realAspect"/> being the screen's own for the states that defer to it. </summary>
+        public static float GetGameAspect<TScreenLimitState>(this TScreenLimitState state, float realAspect)
             where TScreenLimitState : unmanaged, IScreenLimitState
         {
             switch (state.GetStateType())
             {
                 case ScreenLimitType.None:
                 {
-                    return GetRealAspect();
+                    return realAspect;
                 }
                 case ScreenLimitType.Fixed:
                 {
@@ -216,9 +238,7 @@ namespace BH.Core.Utils
                 }
                 case ScreenLimitType.Bounds:
                 {
-                    var aspect = GetRealAspect();
-                    aspect = math.clamp(aspect, state.GetValue1(), state.GetValue2());
-                    return aspect;
+                    return math.clamp(realAspect, state.GetValue1(), state.GetValue2());
                 }
                 default: throw new ArgumentOutOfRangeException();
             }

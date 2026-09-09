@@ -21,6 +21,8 @@
     margin-top: 10px;
     margin-bottom: 10px;
     font-size: 44px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 26px 44px;
 }
 
 /* Portrait is narrower than 520px on every phone once the safe-area inset is taken, so the fixed
@@ -30,6 +32,8 @@
     width: 86%;
     min-height: 112px;
     font-size: 40px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 24px 40px;
 }
 
 /* THE HIT AREA AND THE GLYPH ARE TWO DIFFERENT RECTANGLES, and that is the whole design of this

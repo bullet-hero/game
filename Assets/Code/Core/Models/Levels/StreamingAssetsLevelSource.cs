@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading;
 using BH.Core.Utils;
 using BH.SDK.Models;
@@ -50,13 +50,19 @@ namespace BH.Core.Models.Levels
         public async UniTask CollectAsync(List<LevelSourceEntry> output, CancellationToken token)
         {
             var indexPath = FileNames.LevelDirectory + "/" + IndexFileName;
+            // `logFailures: false` is what makes the silence below TRUE. It was not: a missing index
+            // is a 404 to UnityWebRequest, and WebRequestUtils logged the whole exception object for
+            // it once per level browser opening - five times in one session of an ordinary build.
+            // Only this caller can say that nothing here is a fault, so only this caller says it.
             var json = await WebRequestUtils.LoadText(
-                PathUtils.GetPath(BasePathType.StreamingAssets, indexPath), Timeout, token);
+                PathUtils.GetPath(BasePathType.StreamingAssets, indexPath), Timeout, token,
+                logFailures: false);
             var index = BuiltinLevelIndex.Parse(json);
 
             // No index is the ordinary state of a build that ships no levels, not a fault - so it is
             // silent. A build that DOES ship them cannot lose them this way either: the baker writes
-            // this file as part of the same Sync that writes the folders.
+            // this file as part of the same Sync that writes the folders. An index that EXISTS and is
+            // broken is the opposite case and still reports, from BuiltinLevelIndex.Parse.
             if (index?.Levels == null) return;
 
             var root = PathUtils.GetPath(BasePathType.StreamingAssets, FileNames.LevelDirectory);

@@ -19,13 +19,15 @@ namespace BH.Services.GameEditor.Utils
     // (every other `Tab` is `display: none`), so whichever overlay reports a geometry is the one
     // covering the header right now, which is what makes one measurement enough.
     //
-    // THE TABS SCROLL. UI Toolkit's own answer is a pair of RepeatButtons that step the strip along
-    // (`unity-tab-view__next-button`), and they are exactly what the tool buttons were covering -
-    // and a 24px arrow is not a phone target either way. A real ScrollView in their place gives the
-    // strip the drag this project's every other list already has, so `Style.uss` hides that pair for
-    // `.tabview1` and this wraps the header container instead. Unity's own scrolling is not fought
-    // for it: with the buttons hidden nothing ever calls the transform it moves, and it stays at
-    // zero (measured).
+    // THE TABS SCROLL, and this adds a SECOND way of doing it rather than replacing the first. UI
+    // Toolkit's own answer is a pair of RepeatButtons that step the strip along
+    // (`unity-tab-view__next-button`); this wraps the header container in a real ScrollView, which
+    // gives the strip the drag this project's every other list already has. `Style.uss` used to say
+    // it hid the pair and could not: `TabView.UpdateButtons` writes their `display` INLINE whenever
+    // the strip overflows, which beats every USS rule, so the arrows are always there on a strip
+    // this narrow. They are styled rather than fought (see the tabview block in `Style.uss`), and
+    // Unity's own scrolling is not fought either - the transform the pair animates and the
+    // ScrollView's own offset are two independent things and neither undoes the other.
     //
     // The header container is REPARENTED rather than rebuilt, since TabView holds the reference and
     // adds every tab header to it; Dispose puts it back.

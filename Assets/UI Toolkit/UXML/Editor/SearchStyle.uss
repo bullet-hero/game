@@ -374,6 +374,8 @@
    own fact. The length keeps the meta size - it is a number, and a number is legible small. */
 .search-cell--list .search-cell__title-row > .search-cell__tag {
     font-size: 28px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 17px 28px;
 }
 
 .search-preview {
@@ -423,6 +425,8 @@
    idea, and look it. */
 .search-cell__tag {
     font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
     padding-top: 1px;
     padding-bottom: 1px;
     padding-left: 6px;
@@ -461,6 +465,8 @@
 .search-cell__badge {
     flex-shrink: 0;
     font-size: 16px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 16px;
     opacity: 0.5;
 }
 
@@ -469,6 +475,8 @@
 .search-cell__action-label {
     flex-shrink: 0;
     font-size: 20px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 20px;
     opacity: 0.75;
     margin-left: 10px;
     margin-right: 6px;

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Services;
@@ -13,6 +14,7 @@ using BH.Services.Shared.Progress;
 using BH.Services.Shared.UI;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
+using BH.Shared.Logging;
 using BH.Shared.Primitives;
 using SimpleUITK;
 using UniRx;
@@ -206,7 +208,7 @@ namespace BH.Services.GameEditor.Views
             // There is no Storage Access Framework equivalent of "show me this folder", so on
             // Android this one is off - the same answer `EditorSettingsView` already gives its own
             // Open Game Folder button through `PathUtils.CanOpenFolder`.
-            _openLevelFolder.SetEnabled(_fileSystem.CanRevealFolder);
+            PushOpenLevelFolderEnabled();
 
             _buttonGroupWrapper.Add(Root, "play", _levelView);
             _buttonGroupWrapper.Add(Root, "core", _coreView);
@@ -278,6 +280,10 @@ namespace BH.Services.GameEditor.Views
         {
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancel(Close);
+
+            // Pushed on every open rather than once at build: this screen outlives the level it
+            // describes, and whether that level has a folder at all is the level's answer.
+            PushOpenLevelFolderEnabled();
         }
 
         protected override void HideImpl()
@@ -314,13 +320,35 @@ namespace BH.Services.GameEditor.Views
             await _editor.Save();
         }
 
+        // A LEVEL NEED NOT HAVE A FOLDER, and that is legal data rather than an error state: a
+        // level the game ships is read through URIs and carries a NULL LevelDirectory (Core's
+        // LevelMetaInfo spells the contract out). The two lines this replaced threw on exactly that
+        // - AssertMeta raises a NullReferenceException of its own, and `.FullName` on a null
+        // directory raises the real one - and a throw inside a ClickEvent callback is swallowed by
+        // UI Toolkit into "the button does nothing", which is the one failure mode a convenience
+        // button must not have. The answer is the same one PathUtils.OpenFolder already gives for a
+        // folder that is not there: one log line and nothing else.
+
+        /// <summary> The open level's own folder, or null when it has none. </summary>
+        private DirectoryInfo LevelFolder =>
+            _gameData.MetaInfo.IsValid() ? _gameData.MetaInfo.LevelDirectory : null;
+
+        private void PushOpenLevelFolderEnabled()
+            => _openLevelFolder.SetEnabled(_fileSystem.CanRevealFolder && LevelFolder is { Exists: true });
+
         // The level's OWN folder, not the save root: this screen is scoped to one level, and its
         // resources (images, audio) sit next to level.json rather than anywhere above it - the save
         // root is one click up from here and is what Settings' "Open Game Folder" answers instead.
         private void OnOpenLevelFolderClicked(ClickEvent evt)
         {
-            _gameData.AssertMeta();
-            _fileSystem.OpenFolder(_gameData.MetaInfo.LevelDirectory.FullName);
+            var directory = LevelFolder;
+            if (directory is not { Exists: true })
+            {
+                BHLogger.LogWarning<LevelSettingsView>("This level has no folder on disk to open.");
+                return;
+            }
+
+            _fileSystem.OpenFolder(directory.FullName);
         }
     }
 }

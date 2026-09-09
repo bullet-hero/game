@@ -44,6 +44,8 @@
    lists are the only controls in the project that stack a caption under a name. */
 .guidelines-row__summary {
     font-size: 24px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 24px;
     white-space: normal;
     -unity-text-align: middle-left;
 }
@@ -75,11 +77,15 @@
    nothing else in the project stacks three sizes inside one control. */
 .community-card__description {
     font-size: 24px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 24px;
     white-space: normal;
     -unity-text-align: middle-left;
 }
 .community-card__url {
     font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
     -unity-text-align: middle-left;
 }
 

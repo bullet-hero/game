@@ -410,7 +410,7 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155905)"/>
                                 </Bindings>
                             </ui:Label>
-                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;">
+                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155906)"/>
                                 </Bindings>
@@ -435,7 +435,7 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155909)"/>
                                 </Bindings>
                             </ui:Label>
-                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;">
+                            <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264348155910)"/>
                                 </Bindings>
@@ -1272,7 +1272,7 @@
                             <ui:VisualElement name="effect-core-particle-pivot" style="flex-grow: 1;"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button text="Shape" name="effect-core-shape-id" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px;">
+                            <ui:Button text="Shape" name="effect-core-shape-id" class="btn1" style="flex-shrink: 1; flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264465596417)"/>
                                 </Bindings>
@@ -1280,7 +1280,7 @@
                             <ui:VisualElement name="effect-core-shape-preview" class="img1" style="aspect-ratio: 1; width: 75px; height: auto;"/>
                         </ui:VisualElement>
                         <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
-                            <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px;">
+                            <ui:Button text="TextureId=1" name="effect-core-texture-id" class="btn1 runtime-text" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
                             </ui:Button>
                             <ui:Image name="effect-core-texture-preview" source="project://database/Assets/Art/Sprites/Vector/Bit.svg?fileID=7388822144124034973&amp;guid=131b9592bb905d646bbcddc2fd848159&amp;type=3#Bit" class="img1" style="aspect-ratio: 1; width: 75px; height: auto; -unity-background-image-tint-color: rgb(255, 255, 255);"/>
                         </ui:VisualElement>
@@ -1569,7 +1569,7 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264511733762)"/>
                             </Bindings>
                         </ui:Label>
-                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;">
+                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264511733763)"/>
                             </Bindings>
@@ -1594,7 +1594,7 @@
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264520122370)"/>
                             </Bindings>
                         </ui:Label>
-                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;">
+                        <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264524316672)"/>
                             </Bindings>
@@ -1766,13 +1766,13 @@
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 15%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Insert" name="raw-add-insert" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Insert" name="raw-add-insert" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264570454016)"/>
                     </Bindings>
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Cancel" name="raw-add-cancel" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Cancel" name="raw-add-cancel" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264570454017)"/>
                     </Bindings>
@@ -1807,19 +1807,19 @@
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 15%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Open Folder" name="backups-open-folder" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Open Folder" name="backups-open-folder" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24596642236719104)"/>
                     </Bindings>
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Refresh" name="backups-refresh" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Refresh" name="backups-refresh" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276162)"/>
                     </Bindings>
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276163)"/>
                     </Bindings>
@@ -1843,13 +1843,13 @@
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 25%; flex-direction: row; justify-content: center; align-items: center;">
                 <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Restore" name="backups-confirm" class="btn-dangerous1" style="font-size: 36px;">
+                <ui:Button text="Restore" name="backups-confirm" class="btn-dangerous1" style="font-size: 36px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 22px 36px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276166)"/>
                     </Bindings>
                 </ui:Button>
                 <ui:VisualElement style="flex-grow: 1;"/>
-                <ui:Button text="Cancel" name="backups-confirm-cancel" class="btn1" style="font-size: 36px;">
+                <ui:Button text="Cancel" name="backups-confirm-cancel" class="btn1" style="font-size: 36px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 22px 36px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24590575549276167)"/>
                     </Bindings>

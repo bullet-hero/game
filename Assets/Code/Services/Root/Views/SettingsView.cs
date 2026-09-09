@@ -14,6 +14,7 @@ using BH.Services.Root.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared.Localization;
 using BH.Services.Shared.Controls;
+using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
 using BH.Services.Shared.ViewsUnmanaged;
 using BH.Shared.Async;
@@ -91,6 +92,33 @@ namespace BH.Services.Root.Views
 
         private readonly SettingsValues _values;
 
+        /// <summary> `.btn-icon1` is the shared icon-button ground; `.settings-mute` (SettingsStyle
+        /// .uss) carries the glyph and the gap it sits in. </summary>
+        private static readonly string[] MuteButtonClasses = { "btn-icon1", "settings-mute" };
+
+        // THE PER-TAB RESET AND `?` LIVE IN THE HEADER, one authored group per tab and exactly one
+        // of them displayed - see the `per-tab actions` block in SettingsStyle.uss for why they
+        // moved out of the tabs and why there are nine groups rather than one rebound pair. The
+        // order here IS the tab order in SettingsScreen.uxml, which is what makes the index the
+        // TabView reports enough to pick one.
+        private static readonly string[] TabActionNames =
+        {
+            "tab-actions-general", "tab-actions-audio", "tab-actions-controls",
+            "tab-actions-keybindings", "tab-actions-graphics", "tab-actions-interface",
+            "tab-actions-game-editor", "tab-actions-profile", "tab-actions-other",
+        };
+
+        private readonly TabView _tabs;
+        private readonly VisualElement[] _tabActions;
+
+        // ONE PER AUDIO CHANNEL, and they are built here rather than authored into
+        // SettingsScreen.uxml because the place they belong to is INSIDE the slider - the gap
+        // between the caption column and the track, which no sibling in the row can reach. See
+        // SliderMuteButton for why a mute stores no flag of its own.
+        private readonly SliderMuteButton _audioVolumeMute;
+        private readonly SliderMuteButton _audioGameMute;
+        private readonly SliderMuteButton _audioUIMute;
+
         private readonly ControlsActiveView _controlsActive;
         private readonly ControlsCommonView _controlsCommon;
         private readonly ControlsPriorityView _controlsPriority;
@@ -137,6 +165,15 @@ namespace BH.Services.Root.Views
 
             _values = new SettingsValues(gameData, _loc, Root);
 
+            _audioVolumeMute = new SliderMuteButton(_values.Audio_Volume, MuteButtonClasses);
+            _audioGameMute = new SliderMuteButton(_values.Audio_Game, MuteButtonClasses);
+            _audioUIMute = new SliderMuteButton(_values.Audio_UI, MuteButtonClasses);
+
+            _tabs = Root.Q<TabView>(className: "settings-tabs");
+            _tabActions = new VisualElement[TabActionNames.Length];
+            for (var i = 0; i < TabActionNames.Length; i++)
+                _tabActions[i] = Root.Q<VisualElement>(TabActionNames[i]);
+
             _controlsActive = controlsActive;
             _controlsCommon = controlsCommon;
             _controlsPriority = controlsPriority;
@@ -182,6 +219,23 @@ namespace BH.Services.Root.Views
             _values.Push();
             _values.Register();
             _values.AddTo(_disposables);
+
+            // AFTER the push above, so each glyph starts on the value the settings file actually
+            // holds; the buttons then follow the slider's own ChangeEvent and need nothing else.
+            _audioVolumeMute.Register();
+            _audioGameMute.Register();
+            _audioUIMute.Register();
+            _audioVolumeMute.AddTo(_disposables);
+            _audioGameMute.AddTo(_disposables);
+            _audioUIMute.AddTo(_disposables);
+
+            if (_tabs != null)
+            {
+                _tabs.activeTabChanged += OnActiveTabChanged;
+                Disposable.Create(() => _tabs.activeTabChanged -= OnActiveTabChanged).AddTo(_disposables);
+            }
+
+            PushTabActions();
             _values.OnAnyChanged.Subscribe(_ =>
             {
                 _values.PushEnabled();
@@ -357,9 +411,26 @@ namespace BH.Services.Root.Views
             });
         }
 
+        private void OnActiveTabChanged(Tab previous, Tab current) => PushTabActions();
+
+        // The header's reset + `?` pair belongs to whichever tab is on screen, so exactly one of the
+        // nine authored groups is displayed and the other eight are not. Driven off the TabView's
+        // own index rather than off `current`, which is null while the screen is being built - and
+        // the index is what the authored order of the groups is kept in step with.
+        private void PushTabActions()
+        {
+            var index = _tabs?.selectedTabIndex ?? -1;
+            for (var i = 0; i < _tabActions.Length; i++)
+            {
+                if (_tabActions[i] == null) continue;
+                _tabActions[i].style.display = i == index ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
         private void PushAll()
         {
             _values.Push();
+            PushTabActions();
             PushOrientation();
             PushFramerateEnabled();
             PushControls();

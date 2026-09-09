@@ -74,6 +74,8 @@
     width: 70%;
     min-height: 72px;
     font-size: 30px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 18px 30px;
 }
 
 .portrait .loading-stage {

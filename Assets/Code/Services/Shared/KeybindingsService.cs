@@ -62,6 +62,9 @@ namespace BH.Services.Shared
         private Dictionary<string, ShortcutBinding[]> _resolved;
         private bool _capturing;
 
+        // Bumped by every Rebuild, read by Tick across a dispatch - see the guard there.
+        private int _revision;
+
         public KeybindingsService(GameData gameData, ShortcutContext context, VisualElement uiRoot)
         {
             _gameData = gameData;
@@ -196,6 +199,8 @@ namespace BH.Services.Shared
                 if ((entry.Contexts & _context) == 0) continue;
                 _pressEntries.Add(entry);
             }
+
+            _revision++;
         }
 
         #endregion
@@ -261,13 +266,42 @@ namespace BH.Services.Shared
             }
 
             var held = ReadModifiers(keyboard);
+            DispatchPress(id => IsPressed(keyboard, id, held));
+        }
+
+        // SPLIT OFF TICK SO THE GUARD BELOW CAN BE TESTED WITHOUT A KEYBOARD. Everything above this
+        // line is the engine's - a device, its per-frame edges, a modifier read - and none of it can
+        // be produced in EditMode without the Input System's own test framework and a reference to
+        // it. What is worth pinning is not "does f11 arrive" but "what happens when a handler
+        // changes the world mid-dispatch", and that needs a predicate, not a device.
+        internal void DispatchPress(Func<string, bool> isPressed)
+        {
+            // A HANDLER MAY REBUILD THIS LIST WHILE IT IS BEING WALKED, and everything about that is
+            // legitimate: a shortcut that writes a setting raises OnSettingsChanged, one that opens
+            // another screen has its RootChildService push a ShortcutContext, and both end in
+            // Rebuild - which Clears the very list this foreach holds an enumerator over. F11 is the
+            // shipped example (FullscreenToggleService writes UserSettings.Graphics.Display), and it
+            // threw `Collection was modified` out of Tick on every press, once per frame, taking the
+            // whole keyboard down with it - nothing after the throw dispatches, including the Escape
+            // that would close the error window it raises.
+            //
+            // A SNAPSHOT WOULD BE THE WRONG FIX rather than a costlier one: the entries after the
+            // rebuild belong to the state that no longer exists - the old screen's context, the old
+            // bindings - so firing them is exactly what must not happen. Stopping is the correct
+            // answer, and it costs at most one dropped shortcut in the frame where another one
+            // changed the world underneath it.
+            var revision = _revision;
 
             foreach (var entry in _pressEntries)
             {
                 if (!_subjects.TryGetValue(entry.Id, out var subject)) continue;
-                if (!IsPressed(keyboard, entry.Id, held)) continue;
+                if (!isPressed(entry.Id)) continue;
 
                 subject.OnNext(Unit.Default);
+
+                // Returns BEFORE the enumerator's next MoveNext, which is what makes this a guard
+                // rather than a report: the list may already have been cleared and refilled.
+                if (_revision != revision) return;
             }
         }
 

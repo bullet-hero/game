@@ -1,5 +1,9 @@
+using System;
+using System.Linq;
+using System.Reflection;
 using BH.GameEditor.Utils;
 using BH.SDK.Models;
+using BH.SDK.Models.Audio;
 using BH.SDK.Models.Enums.Meta;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -64,6 +68,60 @@ namespace BH.GameEditor.Tests
 
             Assert.AreEqual(120, target.Settings.Fps);
             Assert.AreEqual("new", target.Game.Objects[new ObjectId(1)].Name);
+        }
+
+        // THE ONE THAT CATCHES A FORGOTTEN AGGREGATE. Apply is a hand-written field list, so the
+        // failure mode is silent by construction: a new aggregate on Level that nobody adds here is
+        // simply never restored, and OpLevelFixRules' Undo gives back a level with that half of it
+        // still holding whatever the fix wrote. Hints was exactly that for as long as it existed -
+        // Level's fifth aggregate, compared by the generated Level.Equals, copied by nothing here.
+        //
+        // The count assertion is the other half and is not decoration: this test can only notice a
+        // missing aggregate if the fixture below gives that aggregate a distinguishing value, so a
+        // sixth one appearing on Level has to fail HERE, pointing at this file, rather than pass
+        // vacuously because nobody thought to seed it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void TestApplyLevelCarriesEveryAggregate()
+        {
+            var aggregates = typeof(Level)
+                .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(property => property.CanRead && property.CanWrite)
+                .ToList();
+
+            Assert.AreEqual(5, aggregates.Count,
+                "Level's aggregate count moved. Seed the new one in Populate below and add it to " +
+                "LevelSnapshotUtils.Apply, or an editor Undo silently stops restoring it: " +
+                string.Join(", ", aggregates.Select(property => property.Name)));
+
+            var source = Populate();
+            var target = new Level();
+
+            LevelSnapshotUtils.Apply(target, source);
+
+            // The generated Level.Equals walks the whole graph, so one comparison covers all five.
+            Assert.AreEqual(source, target);
+
+            foreach (var property in aggregates)
+            {
+                Assert.AreNotSame(property.GetValue(source), property.GetValue(target),
+                    $"Level.{property.Name} was handed the source's own instance instead of a copy");
+            }
+        }
+
+        /// <summary> A level whose every aggregate differs from a fresh one - without that, an
+        /// aggregate Apply forgets is indistinguishable from one it copied. </summary>
+        private static Level Populate()
+        {
+            var level = CreateLevel(120, "populated");
+
+            level.Audio.Tracks.Add(new AudioId(1), new LevelTrack());
+            level.Resources.Prefabs.Add(new PrefabId(Guid.NewGuid()), new Prefab());
+            level.Hints.Limits.Instances = 42;
+
+            return level;
         }
 
         [Test]

@@ -25,6 +25,7 @@ namespace BH.Services.Root.Views
         private readonly ErrorReportService _errorReportService;
         private readonly ILocalizedText _loc;
         private readonly KeybindingsService _keybindings;
+        private readonly GameData _gameData;
 
         private readonly Label _message;
         private readonly TextField _report;
@@ -39,11 +40,12 @@ namespace BH.Services.Root.Views
         private ErrorReport _current;
 
         public ErrorView(ErrorReportService errorReportService, KeybindingsService keybindings, ILocalizedText loc,
-            VisualElement root) : base(root)
+            GameData gameData, VisualElement root) : base(root)
         {
             _loc = loc;
             _errorReportService = errorReportService;
             _keybindings = keybindings;
+            _gameData = gameData;
 
             _message = Root.Q<Label>("message");
             _report = Root.Q<TextField>("report");
@@ -68,6 +70,7 @@ namespace BH.Services.Root.Views
             _openReportsFolder.SubscribeCallback<ClickEvent>(OpenReportsFolder).AddTo(_disposables);
             _continue.SubscribeCallback<ClickEvent>(Close).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -75,11 +78,13 @@ namespace BH.Services.Root.Views
         }
 
         private IDisposable _cancelDisposable;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancel(Close);
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -88,6 +93,16 @@ namespace BH.Services.Root.Views
 
         private void OnErrorReported(ErrorReport report)
         {
+            // THE REPORT IS BUILT AND LOGGED EITHER WAY - what this setting decides is only
+            // whether the window is raised over whatever is on screen. Checked here rather than in
+            // ErrorReportService for exactly that reason: turning it off must not be able to hide an
+            // error from a bug report, only from a player who is mid-run.
+            //
+            // The settings object outlives every screen, but an exception raised before it is built
+            // has to be answerable too, so a missing one alerts - the default the model ships.
+            var settings = _gameData?.Settings?.Interface;
+            if (settings != null && !settings.AlertOnException) return;
+
             // Don't interrupt/overwrite a report the player is currently reading - the ring
             // buffer inside the report text already carries earlier log entries anyway.
             if (IsVisible) return;
@@ -114,6 +129,7 @@ namespace BH.Services.Root.Views
             GUIUtility.systemCopyBuffer = _current.FullText;
             _status.text = _loc.Get("root_error_copied");
         }
+
         private void SaveToFile(ClickEvent e)
         {
             var directory = PathUtils.GetPath(BasePathType.PersistentData, FileNames.ReportsDirectory);
@@ -125,6 +141,7 @@ namespace BH.Services.Root.Views
 
             _status.text = $"Saved to {path}";
         }
+
         private void OpenReportsFolder(ClickEvent e)
         {
             var directory = PathUtils.GetPath(BasePathType.PersistentData, FileNames.ReportsDirectory);

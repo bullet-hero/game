@@ -361,7 +361,7 @@ nested domain than for a root one).
 - **`mg N`** — the model format's generation, ONE integer per domain, `[ModelGeneration]` on each
   aggregate root. **Not raised at all before release** (Rule 11).
 
-The game shows all three on one line in Settings (`gv 0.6.0, sv 0.6.0, mg 1`, clicking copies it) —
+The game shows all three on one line in Settings (`gv 0.6.1, sv 0.6.1, mg 1`, clicking copies it) —
 `BH.Shared.Utils.VersionText` is the only place that formats it.
 
 **What each axis MEANS, as opposed to how to raise it, is
@@ -1307,7 +1307,7 @@ keys, resolved through `BH.Core.Services.LocalizationService`. That file explain
 
 ## Testing
 
-- Structured project-owned test assemblies exist per-layer, all NUnit and all `defineConstraints: UNITY_INCLUDE_TESTS`: `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`), `Assets/Code/Services/Root/Tests` (`Services.Root.Tests.asmdef`). All of those are **EditMode**; `Assets/Code/Services/Game/Tests` (`Services.Game.Tests.asmdef`) is the one **PlayMode** assembly in the project — the bot corpus, see "Bots" above and that folder's own `README.md`. Copying an EditMode asmdef to make a PlayMode one silently loses `[UnityTest]`. `Services.Menu` is the only assembly with no test project — per Rule 5, write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`. **A `Tests/` folder without its own `.asmdef` compiles INTO the assembly above it**, which drags NUnit into a runtime assembly and breaks the build — so that ask blocks the file rather than merely delaying it.
+- Structured project-owned test assemblies exist per-layer, all NUnit and all `defineConstraints: UNITY_INCLUDE_TESTS`: `Assets/Code/Shared/Tests` (`Shared.Tests.asmdef`), `Assets/Code/Core/Tests` (`Core.Tests.asmdef`), `Assets/Code/GamePlayer/Tests` (`GamePlayer.Tests.asmdef`), `Assets/Code/GameEditor/Tests` (`GameEditor.Tests.asmdef`), `Assets/Code/Services/Shared/Tests` (`Services.Shared.Tests.asmdef`), `Assets/Code/Services/GameEditor/Tests` (`Services.GameEditor.Tests.asmdef`), `Assets/Code/Services/Root/Tests` (`Services.Root.Tests.asmdef`), `Assets/Code/Services/Menu/Tests` (`Services.Menu.Tests.asmdef`), `Assets/Code/Specifics/Shared/Tests` (`Specifics.Shared.Tests.asmdef`), plus the SDK's own `Assets/Plugins/BulletHeroSDK/Tests` (`BH.SDK.Tests.asmdef`) and `Assets/Plugins/BulletHeroSDK/UnityExtensions/Tests` (`BH.SDK.UnityExtensions.Tests.asmdef`). All of those are **EditMode**; `Assets/Code/Services/Game/Tests` (`Services.Game.Tests.asmdef`) is the one **PlayMode** assembly in the project — the bot corpus, see "Bots" above and that folder's own `README.md`. Copying an EditMode asmdef to make a PlayMode one silently loses `[UnityTest]`. **Four assemblies have no test project of their own and three of them need none**: `Core.Editor` is already referenced by `Core.Tests` and `Services.Editor` by `Services.Shared.Tests`, so their tests go there rather than into a new assembly; `Specifics.Android`/`Specifics.Steam` cannot be tested at all (live client and JNI — their pure halves are in `Specifics.Shared.Tests`); only `Shared.Editor` (three `PropertyDrawer`s) is reachable from nothing. Where a genuinely new assembly IS needed, per Rule 5 write the test file in a local `Tests/` folder anyway and ask the author to add the `.asmdef`. **A `Tests/` folder without its own `.asmdef` compiles INTO the assembly above it**, which drags NUnit into a runtime assembly and breaks the build — so that ask blocks the file rather than merely delaying it.
 - **`Services.Shared.Tests` also carries the project-wide localization locks**, which is worth knowing before adding a reference to it: `LocalizationCoverageTests` reads files only, `LocalizationTableTests` opens the string table and calls `Services.Editor`'s own audits. That assembly is `includePlatforms: ["Editor"]` and references `Unity.Localization`/`Unity.Localization.Editor`/`Services.Editor` for exactly that — added through the AssemblyBuilder asset, never by hand. See `Assets/Code/Services/Shared/CLAUDE.md` and `Assets/Addressables/CLAUDE.md`.
 - `Assets/Code/Test/` contains ad-hoc manual/PlayMode test scripts (no asmdef, compiled into the default assembly) — not an automated suite.
 - Submodule plugins ship their own tests (`BH.SDK.Tests`, `vertoker.UnityIntervalTree.Tests`, `vertoker.CollisionDetection2D.Tests`).
@@ -1338,6 +1338,8 @@ public void Foo_DoesBar() { }
 - `[Category(Metadata.Category.<difficulty>)]` — exactly one difficulty, never two, never none.
 
 Order matters for readability, not for NUnit: `[Test]`/`[TestCase]`/`[TestCaseSource]`/`[UnityTest]` stay on top (adjacent to nothing in particular), the three metadata attributes sit directly above the signature. Parameterized tests get one set for the whole method, not one per `[TestCase]`.
+
+**A parameterized method carries `[TestCase]` ALONE — never `[Test]` as well.** NUnit reads the bare `[Test]` as a case with no arguments and errors on the method, so the two together do not merely read oddly, they fail to run. `Services.Shared.Tests`' `AvatarDashInvulnerabilityTests` is the shape to copy.
 
 **Difficulty scale** — runtime cost first, setup weight second:
 
@@ -1389,9 +1391,11 @@ run_tests(mode: "EditMode",
 four categories. **`5_extreme` stays out even here — unless the session WROTE one**, in which case
 that test is pinpoint work and runs by `test_names` whatever its category says.
 
-**Broad** is the same category list over all eight project assemblies: `Shared.Tests`, `Core.Tests`,
-`GamePlayer.Tests`, `GameEditor.Tests`, `Services.Shared.Tests`, `Services.GameEditor.Tests`,
-`Services.Root.Tests`, `BH.SDK.Tests` — the ones whose `Self` category is `BH.`-prefixed, which is
+**Broad** is the same category list over all eleven EditMode project assemblies: `Shared.Tests`,
+`Core.Tests`, `GamePlayer.Tests`, `GameEditor.Tests`, `Services.Shared.Tests`,
+`Services.GameEditor.Tests`, `Services.Root.Tests`, `Services.Menu.Tests`,
+`Specifics.Shared.Tests`, `BH.SDK.Tests`, `BH.SDK.UnityExtensions.Tests` — the ones whose `Self`
+category is `BH.`-prefixed, which is
 the same set expressed as a layer filter instead of an assembly one. Take it when a change
 plausibly reaches past the assemblies it was made in: a model, a rule, a shared service, an SDK
 contract. That call is Claude's and needs no permission, only a reason to state.

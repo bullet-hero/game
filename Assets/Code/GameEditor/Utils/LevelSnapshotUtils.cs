@@ -17,12 +17,15 @@ namespace BH.GameEditor.Utils
     /// <summary> Replaces every field of a level aggregate with a deep copy of another's. </summary>
     public static class LevelSnapshotUtils
     {
+        /// <summary> Mirrors Level aggregate for aggregate - a new one on Level has to be added here
+        /// too, or a rule fix landing on it would be silently dropped on commit. </summary>
         public static void Apply(Level target, Level source)
         {
             target.Settings = source.Settings.Copy();
             target.Game = source.Game.Copy();
             target.Audio = source.Audio.Copy();
             target.Resources = source.Resources.Copy();
+            target.Hints = source.Hints.Copy();
         }
 
         /// <summary> Mirrors LevelMeta field for field - a new property on LevelMeta has to be added

@@ -3989,8 +3989,10 @@ namespace BH.Shared
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint hash(long4 v)
         {
-            // Convert to Unity.Mathematics.long4 and use its hash function
-            return BHMath.hash(new long4(v.x, v.y, v.z, v.w));
+            // See long2.hash: the body this replaced called itself, so every GetHashCode() on a
+            // long4 overflowed the stack.
+            return BHMath.hash(new ulong4(unchecked((ulong)v.x), unchecked((ulong)v.y),
+                unchecked((ulong)v.z), unchecked((ulong)v.w)));
         }
 
         /// <summary>
@@ -4003,7 +4005,9 @@ namespace BH.Shared
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint4 hashwide(long4 v)
         {
-            return BHMath.hashwide(new long4(v.x, v.y, v.z, v.w));
+            var wide = BHMath.hashwide(new ulong4(unchecked((ulong)v.x), unchecked((ulong)v.y),
+                unchecked((ulong)v.z), unchecked((ulong)v.w)));
+            return new uint4((uint)wide.x, (uint)wide.y, (uint)wide.z, (uint)wide.w);
         }
 
         /// <summary>Returns the result of specified shuffling of the components from two long4 vectors into a long value.</summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UniRx;
 using UnityEngine.UIElements;
@@ -26,7 +26,7 @@ namespace BH.Shared.Localization
         private readonly ILocalizedText _text;
         private readonly TEnum[] _values;
 
-        private readonly ReactiveProperty<TEnum> _value = new();
+        private readonly SilentReactiveProperty _value = new();
         private IDisposable _languageSubscription;
         private bool _registered;
 
@@ -65,13 +65,29 @@ namespace BH.Shared.Localization
             _languageSubscription = null;
         }
 
-        /// <summary> Moves the dropdown without reporting a change - for pushing model state in. </summary>
+        // IT DID NOTIFY, AND THE WHOLE PROJECT BELIEVED OTHERWISE. `_value.Value = ` raises on every
+        // distinct write - UniRx's ReactiveProperty has no silent setter - so "without notify" only
+        // ever covered the DropdownField, while every subscriber of `Value` was told the player had
+        // just chosen something. Eighteen pushes in SettingsValues are written against the opposite
+        // belief and say so in their own comments ("this cannot be read back as the player having
+        // chosen anything"), and each of them therefore wrote the model back and saved the file on
+        // every Push - harmless where the pushed value IS the stored one, and a corruption where it
+        // is not: `ShowScreenOrientation` displays the window's MEASURED shape on desktop, so
+        // dragging a window across 1:1 wrote a screen orientation the player never picked, saved it,
+        // raised OnSettingsChanged, and had DisplayApplier re-apply the window mid-drag.
+        //
+        // `SetValue` is protected on ReactiveProperty for exactly this, and a late subscriber still
+        // gets the current value: a ReactiveProperty publishes on Subscribe whether or not anything
+        // was ever raised.
+
+        /// <summary> Moves the dropdown without reporting a change - for pushing model state in.
+        /// Neither the field's callbacks nor <see cref="Value"/>'s subscribers hear it. </summary>
         public void SetValueWithoutNotify(TEnum value)
         {
             var index = IndexOf(value);
             if (index < 0) return;
 
-            _value.Value = value;
+            _value.SetWithoutNotify(value);
             _field.SetValueWithoutNotify(_field.choices.Count > index ? _field.choices[index] : null);
             _field.index = index;
         }
@@ -80,6 +96,11 @@ namespace BH.Shared.Localization
         {
             Unregister();
             _value.Dispose();
+        }
+
+        private sealed class SilentReactiveProperty : ReactiveProperty<TEnum>
+        {
+            public void SetWithoutNotify(TEnum value) => SetValue(value);
         }
 
         private void RebuildChoices()

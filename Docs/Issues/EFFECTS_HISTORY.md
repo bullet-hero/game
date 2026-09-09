@@ -154,6 +154,46 @@ killed by the `alive` wiring, and that says nothing whatever about steady-state 
 line in this section is about to veto a change, check what section 1 of the investigation that wrote
 it was actually describing.
 
+## 5b. 2026-09-09 — every graph imported EMPTY, and no particle was drawn anywhere
+
+Not a device failure and not content: the game simply drew no particles at all, in the Editor and in
+every build made from that Library, avatar effects included.
+
+**Measured.** `VisualEffectAsset.GetExposedProperties` answered **0** and `GetEvents` **0** for
+`UniversalVFX_Local.vfx` and `UniversalVFX_World.vfx` — and for the four `Art/VisualEffects/Test`
+graphs and the VFX Graph package's OWN templates, which is what proved it was the import artifact
+rather than anything the author wrote. `LoadAllAssetsAtPath` returned **one** sub-asset per file
+where a compiled graph carries six. The `.vfx` on disk were untouched and perfect: 51
+`m_ExposedName` entries, `m_Exposed: 1` on every one of them, the two files differing only in
+`m_Space` and node positions.
+
+**The symptom in the console is `EffectMath.GetSupportedMask`** — exactly 51 warnings, one per
+property, "not exposed by graph UniversalVFX_World under that type - skipped, and never applied".
+That message was written for a table/graph mismatch and it named a real one, so it reads as a
+content bug; here every property was missing, which no edit can produce. **51 of 51 means the
+artifact, not the table.** `EffectsProvider` then cached that empty mask per asset
+(`_assetSupportBuilt`), so nothing was pushed for the rest of the session, and with no `OnPlay`
+event on the asset at all nothing spawned either.
+
+**The fix is a reimport** — `AssetDatabase.ImportAsset(path, ForceUpdate)` restored 51 properties,
+2 events and 6 sub-assets on both graphs, with no source change and no setting touched. A plain
+`ForceUpdate` is enough; `ForceSynchronousImport` makes no difference, so **the import-worker
+process is NOT the culprit** (tested on `Test/SimpleVFX.vfx`, which came back with its events and
+sub-assets under both).
+
+**What produced the empty artifacts in the first place is not recoverable from the logs** — the
+Editor log for this project had already been taken over by a second Unity instance. Both known
+candidates stay open: the 6000.6 upgrade (2026-09-03) reimporting everything before the VFX editor
+half could compile, and a build/platform round trip on 2026-09-08. It cost a day precisely because
+nothing reports it — no import error, no console entry, and both `EffectGraphCapacityTests` and
+`EffectGraphDefaultTextureTests` read the `.vfx` as TEXT and therefore pass against a perfect file
+while the game loads an empty asset.
+
+**`EffectGraphCompiledTests` is the canary** (`GamePlayer.Tests`): it asks the COMPILED asset what
+it exposes and fails when that set is empty or misses anything `EffectGameStatic` pushes. It is the
+only test in the project that can see this class of failure. **If particles vanish everywhere at
+once, run it before reading a single line of effect code.**
+
 ## 6. Method that actually worked (rebuild it if this recurs)
 
 Two throwaway mechanisms, both since removed, both cheap to reinstate:

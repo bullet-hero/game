@@ -9767,6 +9767,22 @@ MonoBehaviour:
     m_Key: root_level-browser_refresh
     m_Metadata:
       m_Items: []
+  - m_Id: 30315626374885376
+    m_Key: settings_interface_errors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30315626517491712
+    m_Key: settings_interface_alert-on-exception
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30315626525880320
+    m_Key: settings_interface-alert-on-exception_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30315626525880321
+    m_Key: hint_settings_interface-alert-on-exception
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

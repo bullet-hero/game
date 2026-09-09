@@ -120,6 +120,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Interface_ShowGameProgress;
         public readonly Toggle Interface_ShowGamePause;
         public readonly Toggle Interface_ShowGameInterface;
+        public readonly Toggle Interface_AlertOnException;
         public readonly Toggle Interface_StatsActive;
         public readonly FloatField Interface_StatsAlignmentX;
         public readonly FloatField Interface_StatsAlignmentY;
@@ -304,6 +305,7 @@ namespace BH.Services.Shared.Utils
             Interface_ShowGameProgress = root.Q<Toggle>("interface-show-game-progress");
             Interface_ShowGamePause = root.Q<Toggle>("interface-show-game-pause");
             Interface_ShowGameInterface = root.Q<Toggle>("interface-show-game-interface");
+            Interface_AlertOnException = root.Q<Toggle>("interface-alert-on-exception");
             Interface_StatsActive = root.Q<Toggle>("interface-stats-active");
             Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
             Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
@@ -478,6 +480,8 @@ namespace BH.Services.Shared.Utils
                 .SubscribeCallbackValue(Interface_ShowGamePause_Changed).AddTo(_disposables);
             Interface_ShowGameInterface
                 .SubscribeCallbackValue(Interface_ShowGameInterface_Changed).AddTo(_disposables);
+            Interface_AlertOnException
+                .SubscribeCallbackValue(Interface_AlertOnException_Changed).AddTo(_disposables);
             Interface_StatsActive.SubscribeCallbackValue(Interface_StatsActive_Changed).AddTo(_disposables);
             Interface_StatsAlignmentX.SubscribeCallbackValue(Interface_StatsAlignmentX_Changed).AddTo(_disposables);
             Interface_StatsAlignmentY.SubscribeCallbackValue(Interface_StatsAlignmentY_Changed).AddTo(_disposables);
@@ -661,6 +665,12 @@ namespace BH.Services.Shared.Utils
         private void Interface_ShowGameInterface_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.Interface.ShowGameInterface = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_AlertOnException_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.AlertOnException = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1457,6 +1467,7 @@ namespace BH.Services.Shared.Utils
             Interface_ShowGameProgress.value = _gameData.Settings.Interface.ShowGameProgress;
             Interface_ShowGamePause.value = _gameData.Settings.Interface.ShowGamePause;
             Interface_ShowGameInterface.value = _gameData.Settings.Interface.ShowGameInterface;
+            Interface_AlertOnException.value = _gameData.Settings.Interface.AlertOnException;
             Interface_StatsActive.value = _gameData.Settings.Interface.StatsActive;
             Interface_StatsAlignmentX.value = _gameData.Settings.Interface.StatsAlignmentX;
             Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;
@@ -1588,6 +1599,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Interface.ShowGameProgress = Interface_ShowGameProgress.value;
             _gameData.Settings.Interface.ShowGamePause = Interface_ShowGamePause.value;
             _gameData.Settings.Interface.ShowGameInterface = Interface_ShowGameInterface.value;
+            _gameData.Settings.Interface.AlertOnException = Interface_AlertOnException.value;
             _gameData.Settings.Interface.StatsActive = Interface_StatsActive.value;
             _gameData.Settings.Interface.StatsAlignmentX = Interface_StatsAlignmentX.value;
             _gameData.Settings.Interface.StatsAlignmentY = Interface_StatsAlignmentY.value;

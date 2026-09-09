@@ -16,7 +16,7 @@
             <ui:VisualElement name="inspector-text-localized-panel" style="flex-direction: row; align-items: center; display: none;">
                 <ui:Label text="No languages yet" name="inspector-text-localized-summary" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1;">
                 </ui:Label>
-                <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px;">
+                <ui:Button text="Edit Localized Text..." name="inspector-text-localized-edit" class="btn1" style="font-size: 24px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 24px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264910192643)"/>
                     </Bindings>

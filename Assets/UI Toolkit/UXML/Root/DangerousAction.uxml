@@ -18,12 +18,12 @@
                 <ui:Label text="" name="dangerous-action-message" class="text1" style="flex-shrink: 1; font-size: 26px; white-space: normal; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;">
+                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264138440704)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="I Understand, Continue" name="dangerous-action-confirm" class="btn-dangerous1" style="flex-shrink: 0; font-size: 30px;">
+                <ui:Button text="I Understand, Continue" name="dangerous-action-confirm" class="btn-dangerous1" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264142635008)"/>
                     </Bindings>

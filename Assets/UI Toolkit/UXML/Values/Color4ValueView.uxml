@@ -11,7 +11,7 @@
                 <ui:VisualElement name="wheel-container" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="panel-themeref" style="flex-grow: 1; width: 100%; flex-direction: row; align-items: center;">
-                <ui:Button text="0" name="themeref-button" class="btn1" style="flex-grow: 1; font-size: 26px;"/>
+                <ui:Button text="0" name="themeref-button" class="btn1" style="flex-grow: 1; font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                 <ui:VisualElement name="themeref-swatch" class="img1" style="width: 32px; height: 32px; margin-left: 4px;"/>
             </ui:VisualElement>
             <ui:VisualElement name="panel-randomminmax" style="flex-grow: 1; width: 100%;">

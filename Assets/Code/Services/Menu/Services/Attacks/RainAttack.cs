@@ -32,6 +32,10 @@ namespace BH.Services.Menu.Services.Attacks
 
         public void Emit(IHazardSpawner spawner, in MenuAttackContext context)
         {
+            // See VolleyAttack's own copy of this guard: FitAcross' "at least one" is an answer
+            // about the SPAN and cannot double as the capacity check.
+            if (context.FreeCapacity <= 0) return;
+
             var random = context.CreateRandom();
             var half = context.Camera.HalfFullSize;
 

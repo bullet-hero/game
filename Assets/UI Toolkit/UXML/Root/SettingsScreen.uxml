@@ -22,15 +22,62 @@
                 </Bindings>
             </ui:Label>
             <ui:Label text="gv 0.0.0, sv 0.0.0, mg 0" name="version" tooltip="Click to copy" class="text1 runtime-text settings-version"/>
+            <ui:VisualElement name="tab-actions" class="settings-tab-actions">
+                <ui:VisualElement name="tab-actions-general" class="settings-tab-actions-group">
+                    <ui:Button name="general-reset" tooltip="Reset General" class="btn-icon1 btn-icon--reset settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946012147712)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general" class="settings-tab-action"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-audio" class="settings-tab-actions-group">
+                    <ui:Button name="audio-reset" tooltip="Reset Audio" class="btn-icon1 btn-icon--reset settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946175725568)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio" class="settings-tab-action"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-controls" class="settings-tab-actions-group">
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_controls" class="settings-tab-action"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-keybindings" class="settings-tab-actions-group">
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-graphics" class="settings-tab-actions-group">
+                    <ui:Button name="graphics-reset" tooltip="Reset Graphics" class="btn-icon1 btn-icon--reset settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919872)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_graphics" class="settings-tab-action"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-interface" class="settings-tab-actions-group">
+                    <ui:Button name="interface-reset" tooltip="Reset Interface" class="btn-icon1 btn-icon--reset settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919873)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface" class="settings-tab-action"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-game-editor" class="settings-tab-actions-group">
+                    <ui:Button name="game-editor-reset" tooltip="Reset Editor Settings" class="btn-icon1 btn-icon--reset settings-tab-action">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919874)"/>
+                        </Bindings>
+                    </ui:Button>
+                    <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_game-editor" class="settings-tab-action"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-profile" class="settings-tab-actions-group">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_profile" class="settings-tab-action"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="tab-actions-other" class="settings-tab-actions-group">
+                    <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_other" class="settings-tab-action"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:TabView name="" class="tabview1 settings-tabs">
             <ui:Tab label="General">
-                <ui:Button name="general-reset" tooltip="Reset General" class="btn-icon1 btn-icon--reset settings-tab-reset">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946012147712)"/>
-                    </Bindings>
-                </ui:Button>
-                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_general" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView name="" horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Toggle style="flex-grow: 1;" label="Show All Found Content" name="general-show-all-found-content" value="false" class="toggle1">
@@ -75,12 +122,6 @@
                 </Bindings>
             </ui:Tab>
             <ui:Tab label="Audio">
-                <ui:Button name="audio-reset" tooltip="Reset Audio" class="btn-icon1 btn-icon--reset settings-tab-reset">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946175725568)"/>
-                    </Bindings>
-                </ui:Button>
-                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:VisualElement style="flex-direction: row;">
                         <ui:Slider style="flex-grow: 1;" label="Master Audio" value="42" high-value="1" name="audio-volume" class="slider1">
@@ -115,7 +156,6 @@
                 </Bindings>
             </ui:Tab>
             <ui:Tab label="Controls">
-                <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_controls" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Instance template="ControlsActivePanel" name="controls-active-summary"/>
                     <ui:Instance template="ControlsCommonPanel" name="controls-common"/>
@@ -159,12 +199,6 @@
                 </ui:VisualElement>
             </ui:Tab>
             <ui:Tab label="Graphics">
-                <ui:Button name="graphics-reset" tooltip="Reset Graphics" class="btn-icon1 btn-icon--reset settings-tab-reset">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919872)"/>
-                    </Bindings>
-                </ui:Button>
-                <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_graphics" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Foldout text="Framerate" value="true" class="foldout1 settings-section">
                         <Bindings>
@@ -542,12 +576,6 @@
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264742420483)"/>
                 </Bindings>
-                <ui:Button name="interface-reset" tooltip="Reset Interface" class="btn-icon1 btn-icon--reset settings-tab-reset">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919873)"/>
-                    </Bindings>
-                </ui:Button>
-                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Label text="Gameplay" class="header text1">
                         <Bindings>
@@ -667,15 +695,23 @@
                         </ui:FloatField>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-alignment-y" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:Label text="Errors" class="header text1">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626374885376)"/>
+                        </Bindings>
+                    </ui:Label>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Alert on Exception" name="interface-alert-on-exception" value="true" tooltip="On, an uncaught error opens the report window over whatever is on screen. Off, it is only written to the log - the report itself is built either way" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626517491712)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30315626525880320)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-alert-on-exception" class="hint-btn--field"/>
+                    </ui:VisualElement>
                 </ui:ScrollView>
             </ui:Tab>
             <ui:Tab label="Game Editor">
-                <ui:Button name="game-editor-reset" tooltip="Reset Editor Settings" class="btn-icon1 btn-icon--reset settings-tab-reset">
-                    <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30050946179919874)"/>
-                    </Bindings>
-                </ui:Button>
-                <BH.Services.Shared.Elements.HintWindowButton key="hint_settings_game-editor" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Foldout text="Saving" value="true" class="foldout1 settings-section">
                         <Bindings>
@@ -1087,13 +1123,11 @@
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26168739190792192)"/>
                 </Bindings>
-                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_profile" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <ui:Instance template="ProfilePanel" name="profile-panel"/>
                 </ui:ScrollView>
             </ui:Tab>
             <ui:Tab label="Other">
-                <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_other" style="position: absolute; bottom: 100%; right: 4px; width: 44px;"/>
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
                     <!-- STATISTICS AND BACKUPS OUTLIVE THE LEVEL THEY BELONG TO, on purpose: both
                          live outside the level folder so they survive it being zipped, shared and

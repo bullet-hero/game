@@ -180,11 +180,28 @@ namespace BH.Shared.Rendering
                 var info = renderGraph.GetRenderTargetInfo(target);
                 var viewport = new Rect(0f, 0f, info.width, info.height);
 
+                // BOTH RECTS ARE MEASURED AGAINST THE SAME TARGET, and that is a correctness
+                // requirement rather than tidiness. `camera.pixelRect` is NOT a snapshot: its getter
+                // multiplies the normalized `camera.rect` by Screen.width/height as they are RIGHT NOW,
+                // while `info` describes the backbuffer this frame was set up against. A window resized
+                // between the two states the frame in new pixels and the target in old ones, so the
+                // bars are the difference of two rects that never described the same surface - and they
+                // are painted over pixels the camera really drew into. Nothing repaints them
+                // afterwards: the backbuffer is imported with `clearOnFirstUse` off, which is the whole
+                // reason this pass paints bars at all, so one wrong frame survives every later one and
+                // the picture stays boxed in the middle of the window until something else covers it.
+                // That is what a fast drag of the window's corner produces. The normalized rect is
+                // dimensionless and therefore cannot disagree with the target it is scaled by; the
+                // residual disagreement with URP's own rounding is sub-pixel and dies in MinBarSize.
+                //
                 // Resolved BEFORE the builder exists, so that "nothing to draw" costs no pass at all: a
                 // builder disposed without a render function is still a pass render graph reasons about.
-                // The rect comes off the camera rather than off `cameraData.pixelRect` - URP's own final
-                // blit reads the latter, but it is `internal`, and the camera is where URP copied it from.
-                var barCount = LetterboxRects.Calculate(viewport, cameraData.camera.pixelRect, _bars);
+                var cameraRect = cameraData.camera.rect;
+                var frame = new Rect(
+                    cameraRect.x * info.width, cameraRect.y * info.height,
+                    cameraRect.width * info.width, cameraRect.height * info.height);
+
+                var barCount = LetterboxRects.Calculate(viewport, frame, _bars);
                 if (_source == null && barCount == 0) return;
 
                 using var builder = renderGraph.AddRasterRenderPass<PassData>(

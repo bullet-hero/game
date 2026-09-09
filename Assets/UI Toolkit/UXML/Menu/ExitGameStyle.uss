@@ -65,6 +65,8 @@
     min-height: 76px;
     margin: 8px;
     font-size: 36px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 22px 36px;
 }
 
 /* PORTRAIT PUTS THE BUTTONS IN A COLUMN, and puts the destructive one at the BOTTOM. Side by side

@@ -38,7 +38,7 @@
                 <ui:VisualElement name="container1" class="container1" style="flex-grow: 1; position: absolute; top: 15px; left: 15px; flex-direction: row;">
                     <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
                     <ui:Button name="btn-icon1" class="btn-core-icon btn-icon1" style="background-image: url(&quot;project://database/Assets/Art/Sprites/Vector/Bot.svg?fileID=7388822144124034973&amp;guid=a2bc7f65e2aa08e42bf2080fa563dc4f&amp;type=3#Bot&quot;); aspect-ratio: 1;"/>
-                    <ui:Button text="Edit" name="btn-text1" class="btn-text1" style="font-size: 26px;"/>
+                    <ui:Button text="Edit" name="btn-text1" class="btn-text1" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;"/>
                     <ui:VisualElement name="border1" class="border1">
                         <ui:VisualElement name="border-line1" class="border-line1"/>
                     </ui:VisualElement>

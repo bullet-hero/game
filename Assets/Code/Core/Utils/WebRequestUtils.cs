@@ -38,7 +38,21 @@ namespace BH.Core.Utils
 
             return request.downloadHandler.data;
         }
-        public static async UniTask<string> LoadText(string uri, int timeout = 3, CancellationToken token = default)
+        // ABSENCE IS AN ANSWER FOR SOME CALLERS, which is what `logFailures` is for and the only
+        // reason it exists. A missing file reaches this method as a 404 exception exactly like a
+        // broken one, so the decision "is nothing here a fault" cannot be made here - only the
+        // caller knows. `StreamingAssetsLevelSource` is the case: a build that ships no builtin
+        // levels has no index by design, and its own header promised the ask was silent while this
+        // line logged the whole exception object on every level browser opening. Everything else
+        // keeps the warning by defaulting to true.
+        //
+        // The result check below is UNREACHABLE on the UniTask path - `SendWebRequest().ToUniTask()`
+        // throws `UnityWebRequestException` for every non-success result rather than returning one -
+        // and it is kept rather than deleted because it is the correct handling if this is ever
+        // rewritten onto a plain awaiter, and because deleting it would move the failure into the
+        // `downloadHandler` read below.
+        public static async UniTask<string> LoadText(string uri, int timeout = 3,
+            CancellationToken token = default, bool logFailures = true)
         {
             using var request = UnityWebRequest.Get(ResourceUtils.ToFileUri(uri));
             request.timeout = timeout;
@@ -53,13 +67,15 @@ namespace BH.Core.Utils
             }
             catch (Exception e)
             {
-                BHLogger.LogWarning($"Exception while loading text by uri {uri} ({e})", null, nameof(WebRequestUtils));
+                if (logFailures)
+                    BHLogger.LogWarning($"Exception while loading text by uri {uri} ({e})", null, nameof(WebRequestUtils));
                 return null;
             }
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                BHLogger.LogWarning($"Can't load resource by url {uri} ({request.result})", null, nameof(WebRequestUtils));
+                if (logFailures)
+                    BHLogger.LogWarning($"Can't load resource by url {uri} ({request.result})", null, nameof(WebRequestUtils));
                 return null;
             }
 

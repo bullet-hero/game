@@ -1,3 +1,4 @@
+using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Services;
 using BH.Services.Root.Models;
 using Unity.Mathematics;
@@ -41,9 +42,22 @@ namespace BH.Services.GameEditor.Utils
             if (!prefabMode.IsActive) return playData.frameLevel;
             if (prefabMode.ActivePlacement is not { } placement) return 0;
 
-            var clampedGlobalFrame = math.max(playData.frameLevel, placement.Span.StartFrame);
-            return math.clamp(placement.Span.ToLocalFrame(clampedGlobalFrame),
-                0, placement.Span.FrameDuration - 1);
+            return ToLocalFrame(placement.Span, playData.frameLevel);
+        }
+
+        // THE ARITHMETIC IS ITS OWN METHOD BECAUSE THE TWO ABOVE ARE OUT OF REACH: both read
+        // EditorPanelsService and PrefabModeService, which need the whole editor service graph and a
+        // live panel, so nothing about them can be exercised in EditMode. What CAN be got wrong here
+        // is the conversion itself, and getting it wrong is silent - an object dropped past the
+        // template's own FrameDuration, or onto a negative frame, is legal-looking data that simply
+        // never plays.
+
+        /// <summary> A level-global frame converted into a placement's own local frames, clamped
+        /// into the span at both ends. </summary>
+        public static int ToLocalFrame(FrameSpan span, int globalFrame)
+        {
+            var clampedGlobalFrame = math.max(globalFrame, span.StartFrame);
+            return math.clamp(span.ToLocalFrame(clampedGlobalFrame), 0, span.FrameDuration - 1);
         }
     }
 }

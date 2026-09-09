@@ -21,8 +21,8 @@
                 <ui:Label text="" name="storage-consent-message" class="text1 runtime-text" style="flex-shrink: 1; font-size: 26px; white-space: normal; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="storage-consent-cancel" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px;"/>
-                <ui:Button text="Continue" name="storage-consent-confirm" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px;"/>
+                <ui:Button text="Cancel" name="storage-consent-cancel" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
+                <ui:Button text="Continue" name="storage-consent-confirm" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
             </ui:VisualElement>
             <!-- The size is the shared close cross class in Style.uss, carried in the class
                  attribute below. `btn-icon1` alone is 40px, which is a toolbar icon. -->

@@ -30,6 +30,12 @@ namespace BH.Services.Menu.Services.Attacks
 
         public void Emit(IHazardSpawner spawner, in MenuAttackContext context)
         {
+            // The same guard the four single-hazard presets open with, and it cannot be left to the
+            // count below: FitAcross promises AT LEAST ONE - which is the right answer to "how many
+            // fit across this span" and the wrong one to "how many may be spawned", so a free
+            // capacity of zero came back out of it as one.
+            if (context.FreeCapacity <= 0) return;
+
             var random = context.CreateRandom();
             var half = context.Camera.HalfFullSize;
 

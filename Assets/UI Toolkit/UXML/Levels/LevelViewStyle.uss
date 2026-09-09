@@ -226,6 +226,8 @@
     min-height: 56px;
     margin: 4px;
     font-size: 24px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 24px;
 }
 
 /* ============================================================
@@ -250,6 +252,8 @@
 .level-player .btngroup1 .unity-button-group__button {
     min-height: 72px;
     font-size: var(--size-text-min);
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit var(--size-text-autofit-min) var(--size-text-min);
 }
 
 /* ============================================================
@@ -265,6 +269,8 @@
     margin: 0;
     margin-top: 10px;
     font-size: 40px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 24px 40px;
     -unity-font-style: bold;
 }
 
@@ -315,6 +321,8 @@
 .portrait .level-play {
     min-height: 80px;
     font-size: 34px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 20px 34px;
 }
 
 /* The record sits with the facts rather than with the launch options it depends on, because it is a

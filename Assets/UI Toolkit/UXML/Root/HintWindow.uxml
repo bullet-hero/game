@@ -15,7 +15,7 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 18%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Close" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px;">
+                <ui:Button text="Close" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264666923008)"/>
                     </Bindings>

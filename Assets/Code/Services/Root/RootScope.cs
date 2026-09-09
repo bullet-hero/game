@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using BH.Core;
@@ -332,6 +332,11 @@ namespace BH.Services.Root
             // writer of the URP asset's render scale - LevelPlayerSettings' per-device value and the
             // player's own compose inside it.
             builder.Register<DisplayApplier>(Lifetime.Singleton).AsSelf();
+
+            // The reader to that writer, and it needs its interfaces: it ticks. It records the size
+            // of a window the player dragged so DisplayApplier stops putting the stored one back -
+            // and it writes the SETTING, never Screen, so the two never fight over the window.
+            builder.Register<WindowSizeRecorder>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
             // Third of the same shape. It owns the two volumes that reach an engine API at all -
             // AudioListener.volume and the level tracks' multiplier - which is what UserSettings

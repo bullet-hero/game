@@ -246,34 +246,101 @@
 }
 
 /* ============================================================
-   per-tab reset
+   audio mute
    ============================================================ */
 
-/* ONE RESET PER TAB, over the tab's own scroll, beside its `?`. It resets that tab's own group of
-   UserSettings and nothing else.
+/* THE THREE AUDIO ROWS ARE THE ONLY SLIDERS IN THE PROJECT A PLAYER TURNS ALL THE WAY DOWN AND
+   BACK UP AGAIN, and doing it by dragging loses the level they had. The button is inserted into
+   the slider by SliderMuteButton (Services.Shared), between the caption column and the track -
+   the one part of the row that is empty at every width, since the caption takes a fixed 50% share
+   and the words in it are short.
 
-   FIVE TABS CARRY ONE, not seven. Controls and Keybindings gave theirs up to `.settings-reset-all`
-   below, and so did the whole-screen reset in Other: those three are the ones that throw away work
-   a player cannot get back by hand - a platform's whole control setup, every rebind, every setting
-   at once - so they ask first, and a corner glyph is the wrong shape for a button that opens a
-   confirmation. What is left here resets a page of ordinary fields whose defaults are one glance
-   away.
+   TWO CLASSES, NOT `:checked`. `.btn-icon1` already paints the accent background for `:checked`,
+   which means "this mode is on"; a muted channel is a VALUE the slider is already showing, so the
+   state says itself with the glyph alone. The two pictures are the editor's own mute pair
+   (EditorSettings' `_editorMuteEnable`/`_editorMuteDisable`), reached here through the stylesheet
+   rather than through a VectorImage field, because the settings screen has no asset of its own to
+   hang two more references on.
 
-   No text: the glyph is Restart.svg through `.btn-icon--reset`, which is already what "put this
-   back" is drawn as everywhere else in this project (the editor's inspector rows, the timeline).
-   The label it would otherwise carry is on the tooltip instead.
-
-   Absolutely positioned for the same reason the hint button beside it is: the tab's content is a
-   ScrollView filling the tab, and a row above it would either scroll away or eat a fixed strip of
-   every tab. `right` clears that button's 44px plus its own margin. */
-.settings-tab-reset {
-    position: absolute;
-    bottom: 100%;
-    right: 56px;
+   Width plus `aspect-ratio` and no height, the bargain `.btn-icon--field` and `.btn-icon--close`
+   already make: the row's height is the slider's and this has to sit inside it, not set it. */
+.settings-mute {
     width: 44px;
     height: auto;
     aspect-ratio: 1;
-    margin: 0;
+    flex-shrink: 0;
+    margin: 0 8px 0 0;
+    background-image: url("project://database/Assets/Art/Sprites/Vector/Sound.svg?fileID=7388822144124034973&guid=0cd6d092a54280e4fb9259580418fd08&type=3#Sound");
+}
+
+/* Amber because three sliders in a column need the muted one findable without reading each glyph,
+   and `--color-warning` is exactly "choosing that will cost you" rather than "this is broken". The
+   hover rule beside it is not a duplicate: `.btn-icon1:enabled:hover` retints every icon button,
+   at a specificity this one line has to match to survive the pointer passing over it. */
+.settings-mute--muted {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/SoundMute.svg?fileID=7388822144124034973&guid=f6050ba7fb2ce9947a186121602bae2f&type=3#SoundMute");
+    -unity-background-image-tint-color: var(--color-warning);
+}
+
+.settings-mute--muted:enabled:hover {
+    -unity-background-image-tint-color: var(--color-warning);
+}
+
+/* ============================================================
+   per-tab actions (reset + hint)
+   ============================================================ */
+
+/* ONE RESET AND ONE `?` PER TAB, and they live in the SCREEN HEADER rather than in the tab.
+
+   They used to be absolutely positioned at `bottom: 100%` inside each tab, i.e. laid over the right
+   end of the tab strip - which was fine until the strip had something of its own there. It does:
+   `TabView` shows its own scroll arrows whenever the headers do not fit, which on a phone is always
+   (nine tabs), and it writes their `display` INLINE so no stylesheet can move them out of the way
+   (see the tabview block in Style.uss). The two buttons sat on top of the right arrow, so the one
+   control that reaches the last three tabs was the one thing covered.
+
+   Moving them into the header answers that for good rather than by finding a gap: the header is the
+   screen's own row and owns its whole width, so nothing the TabView decides can reach them.
+
+   ONE GROUP PER TAB, ALL NINE AUTHORED, exactly one shown - rather than one pair whose target is
+   rebound on every tab change. Each `?` carries its own key AND its own TYPE (a tooltip hint and a
+   window hint are two element classes on purpose, see HintTooltipButton), and each reset is already
+   a named button this screen binds by name; a single slot would have had to rewrite both, and the
+   type it cannot rewrite at all. Keybindings' group is deliberately empty - that tab's reset is the
+   red one at the foot of its own scroll, and it has no hint.
+
+   FIVE TABS CARRY A RESET, not nine. Controls, Keybindings and the whole-screen reset in Other are
+   `.settings-reset-all` below: those three throw away work a player cannot get back by hand - a
+   platform's whole control setup, every rebind, every setting at once - so they ask first, and a
+   corner glyph is the wrong shape for a button that opens a confirmation.
+
+   No text on either: the reset glyph is Restart.svg through `.btn-icon--reset`, which is already
+   what "put this back" is drawn as everywhere else in this project. The label it would otherwise
+   carry is on the tooltip instead. */
+.settings-tab-actions {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: 12px;
+}
+
+/* The eight inactive groups are `display: none` (written by SettingsView on every tab change), so
+   this only has to say how the one visible group lays its own children out. */
+.settings-tab-actions-group {
+    flex-direction: row;
+    align-items: center;
+}
+
+.settings-tab-action {
+    width: 44px;
+    height: auto;
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    margin: 0 0 0 4px;
+}
+
+.portrait .settings-tab-action {
+    width: 36px;
 }
 
 /* THE THREE RESETS THAT ASK FIRST - Controls, Keybindings, and the whole of Settings. Each is the

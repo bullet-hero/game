@@ -46,7 +46,8 @@ namespace BH.Services.GameEditor.Timelines
     /// through it (LaneLinesDrawer skips any lane IsHeaderLane reports true for). Purely a visual
     /// grouping aid - no collapse/expand, every track lane is always shown.
     /// </summary>
-    public class EventsTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource, ITimelineKeyNavigation
+    public class EventsTimelineView : BaseTimelineView, ITimelineItemsSource, ITimelineLaneSource,
+        ITimelineKeyNavigation
     {
         // Visual width of a point marker, in frame-units - see LocalTimelineView.PointWidthFrames.
         private const float PointWidthFrames = 1f;
@@ -65,6 +66,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             public readonly string Name;
             public readonly KeyTrack[] Tracks;
+
             public GroupDef(string name, KeyTrack[] tracks)
             {
                 Name = name;
@@ -113,6 +115,7 @@ namespace BH.Services.GameEditor.Timelines
                 Track = track;
                 IsBeatLane = isBeatLane;
             }
+
             public bool IsHeader => Track == null && !IsBeatLane;
         }
 
@@ -157,6 +160,7 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> Current playhead frame. See TimeArrowDrawer.CurrentFrame/SetFrame. </summary>
         public int CurrentFrame => _timeArrowDrawer.CurrentFrame;
+
         public void SetCurrentFrame(int frame) => _timeArrowDrawer.SetFrame(frame);
 
         public EventsTimelineView(GameData gameData, PlayData playData, KeySelectionService keySelection,
@@ -166,7 +170,8 @@ namespace BH.Services.GameEditor.Timelines
             OperationPool operationPool, PlayerService playerService, ContextMenuView contextMenu,
             EditorAvatarService avatar, VisualElement root)
             : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.EventsConfig,
-                gameData.Settings.GameEditor.Timeline.SnapThresholdPx, gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
+                gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
+                gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
             _gameData = gameData;
             _playData = playData;
@@ -247,12 +252,17 @@ namespace BH.Services.GameEditor.Timelines
             SetLaneRange(0, _lanes.Count);
             // +1 start pad mirrors PointWidthFrames so a point sitting exactly on frame 0 isn't
             // half-clipped by the ScrollView's own left edge (see BaseTimelineView.StartPadFrames).
-            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: Mathf.CeilToInt(PointWidthFrames));
+            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration,
+                startPadFrames: Mathf.CeilToInt(PointWidthFrames));
             _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
 
             _beatLane = -1;
             for (var lane = 0; lane < _lanes.Count; lane++)
-                if (_lanes[lane].IsBeatLane) { _beatLane = lane; break; }
+                if (_lanes[lane].IsBeatLane)
+                {
+                    _beatLane = lane;
+                    break;
+                }
 
             RebuildBeatItems();
             _beats.RebuildGlobal();
@@ -284,7 +294,10 @@ namespace BH.Services.GameEditor.Timelines
             // replaced from it once, here.
             RebuildTimeline(_items.Values);
 
-            unchecked { _dataVersion++; }
+            unchecked
+            {
+                _dataVersion++;
+            }
         }
 
         // Beat segments, unlike every other item here, are CLIPS: a real span, drawn at its own
@@ -362,6 +375,7 @@ namespace BH.Services.GameEditor.Timelines
                             ? Color.white
                             : new Color(color4.R, color4.G, color4.B, color4.A);
                     }
+
                     break;
                 case KeyTrack.Checkpoint: CollectKeys(levelState.Player.Checkpoints, buffer); break;
                 case KeyTrack.ScreenLimit: CollectKeys(levelState.Camera.ScreenLimits, buffer); break;
@@ -382,7 +396,8 @@ namespace BH.Services.GameEditor.Timelines
                 case KeyTrack.MotionBlur: CollectKeys(levelState.PostProcessing.MotionBlurs, buffer); break;
                 case KeyTrack.ColorCurves: CollectKeys(levelState.PostProcessing.ColorCurveses, buffer); break;
                 case KeyTrack.LiftGammaGain: CollectKeys(levelState.PostProcessing.LiftGammaGains, buffer); break;
-                case KeyTrack.ShadowsMidtonesHighlights: CollectKeys(levelState.PostProcessing.ShadowsMidtonesHighlightses, buffer); break;
+                case KeyTrack.ShadowsMidtonesHighlights:
+                    CollectKeys(levelState.PostProcessing.ShadowsMidtonesHighlightses, buffer); break;
                 case KeyTrack.WhiteBalance: CollectKeys(levelState.PostProcessing.WhiteBalances, buffer); break;
                 case KeyTrack.AnalogGlitch: CollectKeys(levelState.PostProcessing.AnalogGlitches, buffer); break;
                 case KeyTrack.DigitalGlitch: CollectKeys(levelState.PostProcessing.DigitalGlitches, buffer); break;
@@ -492,11 +507,13 @@ namespace BH.Services.GameEditor.Timelines
             _keySelection.OnAdd.Subscribe(OnKeySelectionAdd).AddTo(Disposables);
             _keySelection.OnRemove.Subscribe(OnKeySelectionRemove).AddTo(Disposables);
         }
+
         private void OnKeySelectionAdd(KeyId key)
         {
             if (_keyIdToTimelineId.TryGetValue(key, out var id))
                 _itemsDrawer.SetItemSelected(id, true);
         }
+
         private void OnKeySelectionRemove(KeyId key)
         {
             if (_keyIdToTimelineId.TryGetValue(key, out var id))
@@ -514,6 +531,7 @@ namespace BH.Services.GameEditor.Timelines
             foreach (var pair in _items)
                 buffer.Add(pair.Value);
         }
+
         protected override void CollectNavigationOrigins(List<TimelineItem> buffer)
         {
             foreach (var key in _keySelection.SelectedKeys)
@@ -528,6 +546,7 @@ namespace BH.Services.GameEditor.Timelines
                     buffer.Add(item);
             }
         }
+
         protected override void NavigateToItem(int id)
         {
             if (IsBeatItem(id))
@@ -593,6 +612,14 @@ namespace BH.Services.GameEditor.Timelines
             // objects and keyframes already have.
             _beatSelection.DeselectAll();
 
+            // And picking a KEY opens its own inspector, for the reason SelectBeat below states for
+            // a segment: the Keyframe tab is only available while a key is selected, so a click that
+            // only highlighted the clip left the author to find the tab themselves. This is a
+            // gesture aimed AT the panel, exactly like the beat click and unlike KeySelectionService
+            // .OnAdd (which EditorPanelsService routes through SelectionAutoOpenActive) - a key
+            // reached by the inspector's own prev/next buttons must not reopen anything.
+            _panels.SetRightPanelTab(RightPanelTab.Keyframe);
+
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
             if (EditorInputRoles.ResolveSelectionClick(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
@@ -611,6 +638,7 @@ namespace BH.Services.GameEditor.Timelines
                 _keySelection.Select(keyId);
             }
         }
+
         // Neither a keyframe nor a beat segment carries a menu of its own - see
         // BaseTimelineView.OpenContextMenu. Both are drag targets, and the segments additionally take
         // Trim and Blade, so a press competing for them competes with the gesture.
@@ -637,6 +665,7 @@ namespace BH.Services.GameEditor.Timelines
                 _beatSelection.ToggleSelect(startFrame);
                 return;
             }
+
             if (_beatSelection.IsSelected(startFrame))
             {
                 _beatSelection.Deselect(startFrame);
@@ -646,6 +675,7 @@ namespace BH.Services.GameEditor.Timelines
             _beatSelection.DeselectAll();
             _beatSelection.Select(startFrame);
         }
+
         // Click on empty lane space -> add a new keyframe at that (frame, track), then select it.
         private void OnEmptyLaneClicked((float frame, int lane) click)
         {
@@ -653,11 +683,17 @@ namespace BH.Services.GameEditor.Timelines
             if (click.lane < 0 || click.lane >= _lanes.Count) return;
 
             var info = _lanes[click.lane];
-            if (info.IsBeatLane) { CreateBeatAt(click.frame); return; }
+            if (info.IsBeatLane)
+            {
+                CreateBeatAt(click.frame);
+                return;
+            }
+
             if (info.IsHeader) return;
 
             var track = info.Track.Value;
-            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame, _gameData.Level.Settings.FrameDuration - 1);
+            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame,
+                _gameData.Level.Settings.FrameDuration - 1);
             var keyId = KeyId.Event((int)track, frame);
 
             if (_keyIdToTimelineId.ContainsKey(keyId)) return; // already a key there
@@ -754,7 +790,12 @@ namespace BH.Services.GameEditor.Timelines
         {
             var touched = false;
             for (var i = 0; i < ids.Length; i++)
-                if (IsBeatItem(ids[i])) { touched = true; break; }
+                if (IsBeatItem(ids[i]))
+                {
+                    touched = true;
+                    break;
+                }
+
             if (!touched) return false;
 
             using var group = _levelEditor.BeginGroup(_operationPool, _gameData, "op_level_beat_span");
@@ -844,6 +885,7 @@ namespace BH.Services.GameEditor.Timelines
             _levelEditor.Execute(operation, _gameData);
             return true;
         }
+
         private void ExecuteRemove(KeyTrack track, int frame)
         {
             var operation = _operationPool.Get(LevelKeyOperationTypes.GetStructural(track));
@@ -872,6 +914,7 @@ namespace BH.Services.GameEditor.Timelines
             var framerate = _gameData.Level.Settings.Fps;
             _playData.timeLevel = frame / (float)framerate;
         }
+
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
@@ -889,7 +932,9 @@ namespace BH.Services.GameEditor.Timelines
         // ==================== ITimelineItemsSource ====================
 
         int ITimelineItemsSource.Version => unchecked(_dataVersion + _bindings.Version);
+
         bool ITimelineItemsSource.TryGetItem(int id, out TimelineItem item) => _items.TryGetValue(id, out item);
+
         // Points show nothing (same as LocalTimelineView); a beat segment shows what it is, since it
         // is wide enough to read and its tempo is the one number an author scans this lane for.
         string ITimelineItemsSource.GetItemText(int id) =>
@@ -926,6 +971,7 @@ namespace BH.Services.GameEditor.Timelines
             if (info.IsBeatLane) return "Beat";
             return info.IsHeader ? Groups[info.GroupIndex].Name : GetTrackDisplayName(info.Track.Value);
         }
+
         bool ITimelineLaneSource.IsHeaderLane(int lane) => lane >= 0 && lane < _lanes.Count && _lanes[lane].IsHeader;
 
         // ==================== ITimelineKeyNavigation (InspectorKeyView's prev/next keyframe buttons) ====================
@@ -933,7 +979,8 @@ namespace BH.Services.GameEditor.Timelines
         public bool TryGetNeighborKey(KeyId current, int direction, out KeyId neighbor)
         {
             neighbor = default;
-            if (!_keyIdToTimelineId.TryGetValue(current, out var currentId) || !_items.TryGetValue(currentId, out var currentItem))
+            if (!_keyIdToTimelineId.TryGetValue(current, out var currentId) ||
+                !_items.TryGetValue(currentId, out var currentItem))
                 return false;
 
             var currentFrame = currentItem.StartX + PointWidthFrames * 0.5f;

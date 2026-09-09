@@ -109,6 +109,8 @@
     margin: 8px;
     padding: 8px;
     font-size: 32px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 19px 32px;
     white-space: normal;
 }
 
@@ -134,6 +136,8 @@
     margin-top: 6px;
     margin-bottom: 6px;
     font-size: 28px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 17px 28px;
 }
 
 /* ============================================================
@@ -174,6 +178,8 @@
     margin-top: 6px;
     margin-bottom: 6px;
     font-size: 30px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 18px 30px;
     white-space: normal;
 }
 

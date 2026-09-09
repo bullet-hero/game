@@ -110,6 +110,15 @@
     --radius-small: 4px;
 
     --size-text-min: 30px;
+    /* THE FLOOR OF THE RUNG ABOVE, and it exists because a button's label is the one piece of text
+       in this project whose LENGTH nobody controls: it is localized, and "Open Game Folder" is
+       "Открыть папку игры" in one language and longer in the next, inside a button whose width was
+       decided by the layout around it. 60% of --size-text-min - a label that still does not fit at
+       18px is one no size would have saved, and anything lower stops being readable at arm's length
+       on a phone (the same reasoning EditorStyle.uss' .picker-btn wrote down for its own 16px).
+       Read by the shared button classes alone; a screen with its own type scale states its own pair
+       beside its own font-size. */
+    --size-text-autofit-min: 18px;
     --size-image-width: 40px;
     --size-btn-icon-inline: 34px;
     /* The close cross in the corner of a window - see .btn-icon--close. A rung of its own rather
@@ -566,6 +575,41 @@
     color: var(--color-foreground3);
     background-color: var(--color-btn-background-focused);
     border-color: var(--color-btn-background-focused);
+}
+
+/* ============================================================
+   btn text autofit
+   ============================================================ */
+
+/* EVERY BUTTON'S LABEL SHRINKS RATHER THAN OVERFLOWS, and this is the one place the six shared
+   button classes are named together, because it is the one thing all six share that none of them
+   decides on its own.
+
+   `best-fit` NEVER GROWS TEXT HERE: the maximum is the exact `font-size` each of those classes
+   already declares, so a button with room to spare is unchanged to the pixel and only a label that
+   does not fit moves at all. That is the whole contract - the layout is what it was, plus a floor
+   under it - and it is why the pair is stated per rung rather than once for every element: a
+   maximum that is not the element's own authored size is a silent resize of everything it reaches.
+   A screen whose buttons carry their own type scale (`.menu-btn`, `.result-btn`, an inline
+   `font-size` in a .uxml) therefore states its own pair beside that size, and does not inherit
+   this one.
+
+   `-unity-text-generator: advanced` is not optional decoration: `UITKTextHandle` reads
+   `-unity-text-auto-size` only on the advanced path (`ConvertUssToNativeTextGenerationSettings`)
+   and the standard one answers a non-`none` value with a console warning and nothing else. The
+   pair therefore always travels together - the same pairing `.picker-btn`, `.copy-level-btn` and
+   the search cells already write.
+
+   Both properties INHERIT, so they also reach a label a button holds as a child; that is harmless
+   (the child has the button's own font-size) and is why nothing here has to be repeated on one. */
+.btn-text1,
+.btn1,
+.btn-dangerous1,
+.btn-safe1,
+.btn-check1,
+.btn-check-dangerous1 {
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit var(--size-text-autofit-min) var(--size-text-min);
 }
 
 /* ============================================================
@@ -1897,16 +1941,50 @@
    tabview
    ============================================================ */
 
-/* THE TAB STRIP SCROLLS, and this is the half of that which is styling - `TabHeaderScroll`
-   (Services.GameEditor) is the half that builds it. UI Toolkit's own overflow answer for a header
-   too wide for its TabView is these two RepeatButtons, 24px arrows pinned to the ends of the strip;
-   they are hidden because a real ScrollView replaces them, which drags on a phone the way every
-   other list here does and leaves the ends of the strip free for the tool buttons the editor lays
-   over them. Nothing else moves: with the pair never clicked, the transform they animate stays at
-   zero and the ScrollView is the only thing scrolling the strip. */
+/* THE TAB STRIP SCROLLS TWO WAYS, and only one of them is ours. `TabHeaderScroll`
+   (Services.GameEditor) wraps the header container in a real ScrollView, which drags on a phone the
+   way every other list here does; UI Toolkit's own answer for a header too wide for its TabView is
+   this pair of RepeatButtons at the ends of the strip. The two coexist, and the Settings screen -
+   which builds no TabHeaderScroll of its own - has nothing BUT the pair, so on a phone they are the
+   only way to reach the ninth tab.
+
+   THEY CANNOT BE HIDDEN FROM A STYLESHEET, and this rule used to try: `TabView.UpdateButtons`
+   writes `style.display` INLINE on both of them whenever the strip overflows, and an inline
+   declaration beats every USS rule there is. So `display: none` here was dead the moment a strip
+   was too narrow - which is exactly the case it was written for - and what shipped was a pair of
+   unstyled 24px theme arrows appearing on every narrow tab strip in the project. This styles them
+   instead.
+
+   SIZED OFF THE STRIP, not off a number: no height at all, so the flex row stretches them to the
+   tab headers' own height at whatever type scale that screen is using. The width is the icon rung,
+   which is a thumb-sized target on a phone rather than the theme's 24px. */
 .tabview1 .unity-tab-view__next-button,
 .tabview1 .unity-tab-view__previous-button {
-    display: none;
+    transition-duration: var(--transition-duration);
+    width: var(--size-image-width);
+    height: auto;
+    align-self: stretch;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: var(--radius-small);
+    background-color: var(--color-background3);
+    background-size: 45%;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground1);
+}
+.tabview1 .unity-tab-view__previous-button {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ChevronLeft.svg?fileID=7388822144124034973&guid=24fe62e8469d87f41809180180f599df&type=3#ChevronLeft");
+}
+.tabview1 .unity-tab-view__next-button {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/ChevronRight.svg?fileID=7388822144124034973&guid=19627cdacce1ced4ea84901beced1dc6&type=3#ChevronRight");
+}
+.tabview1 .unity-tab-view__next-button:enabled:hover,
+.tabview1 .unity-tab-view__previous-button:enabled:hover {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-hovered);
+    -unity-background-image-tint-color: var(--color-foreground2);
 }
 
 /* The ScrollView TabHeaderScroll wraps the header container in. It stands in for a plain

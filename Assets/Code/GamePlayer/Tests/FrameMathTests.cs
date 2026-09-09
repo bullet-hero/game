@@ -1,4 +1,4 @@
-using BH.Core.Models;
+﻿using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
@@ -41,6 +41,10 @@ namespace BH.GamePlayer.Tests
     {
         private const int Framerate = 60;
         private const float Tolerance = 1e-4f;
+
+        // An arbitrary 16:9, standing in for what BuildCameraJob is handed at schedule time - the
+        // point of every test below is that the number comes from the caller and not from Screen.
+        private const float RealAspect = 16f / 9f;
 
         private static RandomSource Source => RandomSource.Global(1u);
         private const int Track = 0x0101;
@@ -639,7 +643,77 @@ namespace BH.GamePlayer.Tests
                     value1 = 2f, frame = 60, time = 1f, ease = EaseType.Linear, type = ScreenLimitType.Fixed,
                 });
 
-                Assert.AreEqual(1.5f, FrameMath.GetScreenLimit(30, 0.5f, ref list), Tolerance);
+                Assert.AreEqual(1.5f, FrameMath.GetScreenLimit(30, 0.5f, ref list, RealAspect), Tolerance);
+            }
+            finally
+            {
+                list.Dispose();
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void GetScreenLimit_NoKeyframes_ReturnsTheSuppliedRealAspect()
+        {
+            var list = new NativeSortedList<int, ScreenLimitKeyState>(1, Allocator.Temp);
+            try
+            {
+                Assert.AreEqual(RealAspect, FrameMath.GetScreenLimit(0, 0f, ref list, RealAspect), Tolerance);
+            }
+            finally
+            {
+                list.Dispose();
+            }
+        }
+
+        // The whole point of passing the aspect in rather than reading Screen: a None state must
+        // answer with EXACTLY the number the caller measured, or GameCameraService divides one
+        // reading of the screen by another and letterboxes a level that asked for no bars.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void GetScreenLimit_NoneState_ReturnsTheSuppliedRealAspectExactly()
+        {
+            var list = new NativeSortedList<int, ScreenLimitKeyState>(1, Allocator.Temp);
+            try
+            {
+                list.Add(0, new ScreenLimitKeyState
+                {
+                    value1 = 3f, value2 = 4f, frame = 0, time = 0f,
+                    ease = EaseType.Linear, type = ScreenLimitType.None,
+                });
+
+                Assert.AreEqual(RealAspect, FrameMath.GetScreenLimit(0, 0f, ref list, RealAspect));
+            }
+            finally
+            {
+                list.Dispose();
+            }
+        }
+
+        [TestCase(1f, 2f, 1.5f)]
+        [TestCase(3f, 2f, 2f)]
+        [TestCase(1.7f, 1.7f, 1.7f)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void GetScreenLimit_BoundsState_ClampsTheSuppliedRealAspect(
+            float realAspect, float max, float expected)
+        {
+            var list = new NativeSortedList<int, ScreenLimitKeyState>(1, Allocator.Temp);
+            try
+            {
+                list.Add(0, new ScreenLimitKeyState
+                {
+                    value1 = 1.5f, value2 = max, frame = 0, time = 0f,
+                    ease = EaseType.Linear, type = ScreenLimitType.Bounds,
+                });
+
+                Assert.AreEqual(expected, FrameMath.GetScreenLimit(0, 0f, ref list, realAspect), Tolerance);
             }
             finally
             {

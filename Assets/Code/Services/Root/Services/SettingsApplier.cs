@@ -44,21 +44,23 @@ namespace BH.Services.Root.Services
         {
             _gameData.OnSettingsChanged += OnSettingsChanged;
 
-            // Applied at boot as well as on change, for the same reason anti-aliasing is: settings
-            // are read from disk before this runs and raise no event for it. It owns the render
-            // scale outright now - LevelPlayerSettings' per-device value and the player's own
-            // multiply inside it, and two writers of one shared URP asset is the desync that file's
-            // own header warns about.
-            ApplyDisplay();
-
-            // Applied at boot as well as on change, unlike everything else here: settings are read
-            // from disk before this runs and never raise OnSettingsChanged for it, so a player who
-            // chose anything other than the default would boot rendering with the default.
+            // NOTHING HERE HAS SEEN settings.json YET, and every line below has to be read with
+            // that in mind. VContainer dispatches IInitializable before IAsyncStartable, so this
+            // runs BEFORE RootEntryPoint.LoadSettings - and GameData.Settings is a `new()` that is
+            // never null, so the `?.` guards below never fire and what is pushed here is the
+            // MODEL'S DEFAULTS. The player's own values arrive one step later through
+            // OnSettingsChanged, which PullSettings raises on both of LoadSettings' branches. The
+            // comments that used to sit here claimed the opposite order and were simply wrong.
+            //
+            // Pushing the defaults is still worth doing for these two: each compares before it
+            // writes, so the real settings correct them a step later at the cost of one compare,
+            // and it is what leaves a session with SOMETHING applied if the load ever throws.
+            //
+            // THE DISPLAY IS THE EXCEPTION AND IS DELIBERATELY NOT PUSHED HERE - see ApplyDisplay.
             _antiAliasing.Apply(_gameData.Settings?.Graphics?.AntiAliasing);
 
-            // At boot for the same reason as the two above, and it matters more here: nothing
-            // read UserSettings.Audio at all until this line existed, so a player who had turned
-            // the master volume down found it back at full every session.
+            // Nothing read UserSettings.Audio at all until this line existed, so a player who had
+            // turned the master volume down found it back at full every session.
             _audio.Apply(_gameData.Settings?.Audio);
 
             // Boot order matters here: settings are loaded before any level, so this only pins the
@@ -79,6 +81,19 @@ namespace BH.Services.Root.Services
             _antiAliasing.Restore();
             _audio.Restore();
         }
+
+        // CALLED ON CHANGE ONLY, never at boot, and that is the whole of a bug that made an
+        // authored window impossible to keep. Screen.SetResolution is applied at the END of the
+        // frame while Screen.* keeps reporting the old window until then, so a boot write of the
+        // defaults - FullScreenWindow at the display's own size - was still in flight when the real
+        // settings arrived; DisplayApplier compared them against a window that had not moved,
+        // decided nothing needed doing, and the queued full screen landed with nothing left to undo
+        // it. The player log showed both writes in order and the wrong one winning: "Set window:
+        // 1920x1080 FullScreenWindow" at boot, "Set window: 640x480 ..." a moment later.
+        //
+        // It owns the render scale outright - LevelPlayerSettings' per-device value and the
+        // player's own multiply inside it, and two writers of one shared URP asset is the desync
+        // that file's own header warns about - so the render scale waits for the settings too.
 
         /// <summary> Pushes the resolved render scale, window mode and window resolution out. </summary>
         private void ApplyDisplay()

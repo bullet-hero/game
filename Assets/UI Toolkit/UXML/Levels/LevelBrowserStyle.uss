@@ -41,6 +41,8 @@
     flex-grow: 1;
     flex-shrink: 1;
     font-size: 48px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 29px 48px;
     margin: 0;
     margin-right: 8px;
 }
@@ -57,6 +59,8 @@
     padding-right: 16px;
     margin: 0;
     font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
 }
 
 /* THE SAME FOOTPRINT AS THE TOGGLE BESIDE IT, and it takes it from `.btn-icon1`'s width plus this
@@ -112,6 +116,8 @@
 .browser-tag {
     min-height: 60px;
     font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
 }
 
 /* NO BORDER AND NO FOCUS RING ON A CHIP, in any state. A chip carries its whole meaning in its own
@@ -247,6 +253,8 @@
 
 .browser .search-cell--list .search-cell__badge {
     font-size: 24px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 24px;
 }
 
 /* --- grid: the same 1.5 ---------------------------------------------------------------------- */
@@ -280,6 +288,8 @@
     -unity-text-align: middle-center;
     -unity-font-style: italic;
     font-size: 24px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 24px;
     opacity: 0.7;
     margin-top: 16px;
     margin-bottom: 16px;
@@ -296,6 +306,8 @@
 
 .browser-tag {
     font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
 }
 
 /* Unknown is a readout, not a control: it says the level's length was never recorded and refuses to
@@ -314,12 +326,16 @@
    What gives way instead is the layout button, which is a two-state toggle and reads small. */
 .portrait .browser-search {
     font-size: 39px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 23px 39px;
 }
 
 .portrait .browser-layout {
     min-width: 144px;
     min-height: 84px;
     font-size: 30px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 18px 30px;
 }
 
 /* No min-width beside it: the toggle carries a WORD in portrait and this carries a glyph, so it
@@ -356,6 +372,8 @@
    player scans a list for rather than a hint about what a row does. */
 .browser .search-cell__action-label {
     font-size: 24px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 24px;
     opacity: 1;
     color: var(--color-foreground3);
 }
@@ -364,6 +382,8 @@
    two points back rather than competing with them. */
 .browser .search-cell--grid .search-cell__action-label {
     font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
 }
 
 /* ============================================================
@@ -428,4 +448,6 @@
     margin: 0;
     margin-right: 12px;
     font-size: 22px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 22px;
 }

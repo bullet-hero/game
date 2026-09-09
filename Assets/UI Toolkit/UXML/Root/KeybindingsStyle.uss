@@ -14,6 +14,8 @@
 
 .keybindings-section-title {
     font-size: 28px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 17px 28px;
     -unity-font-style: bold;
     margin-bottom: 6px;
 }

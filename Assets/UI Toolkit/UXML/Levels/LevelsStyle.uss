@@ -38,6 +38,8 @@
     margin: 0;
     margin-right: 8px;
     font-size: 45px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 27px 45px;
 }
 
 .levels-browser {
@@ -99,6 +101,8 @@
     min-height: 72px;
     margin: 6px;
     font-size: 32px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 19px 32px;
 }
 
 .portrait .levels-screen {
@@ -108,6 +112,8 @@
 .portrait .levels-back {
     min-width: 162px;
     font-size: 36px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 22px 36px;
 }
 
 .portrait .passphrase-buttons {

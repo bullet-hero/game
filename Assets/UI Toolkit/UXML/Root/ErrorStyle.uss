@@ -23,6 +23,8 @@
     margin-top: 4px;
     margin-bottom: 4px;
     font-size: 26px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 26px;
     white-space: normal;
 }
 

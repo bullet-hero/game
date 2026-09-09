@@ -5,6 +5,8 @@
     border-width: 0;
     border-radius: var(--radius-small);
     font-size: var(--size-text-min);
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit var(--size-text-autofit-min) var(--size-text-min);
     margin: 2px;
     padding: 10px;
 }
@@ -354,6 +356,8 @@
 #container .brief-status,
 #beat-view .brief-status {
     font-size: 24px;
+    -unity-text-generator: advanced;
+    -unity-text-auto-size: best-fit 16px 24px;
     flex-shrink: 0;
 }
 

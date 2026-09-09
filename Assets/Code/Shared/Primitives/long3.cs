@@ -1821,8 +1821,10 @@ namespace BH.Shared
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint hash(long3 v)
         {
-            // Convert to Unity.Mathematics.long3 and use its hash function
-            return BHMath.hash(new long3(v.x, v.y, v.z));
+            // See long2.hash: the body this replaced called itself, so every GetHashCode() on a
+            // long3 overflowed the stack.
+            return BHMath.hash(new ulong3(unchecked((ulong)v.x), unchecked((ulong)v.y),
+                unchecked((ulong)v.z)));
         }
 
         /// <summary>
@@ -1835,7 +1837,9 @@ namespace BH.Shared
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static uint3 hashwide(long3 v)
         {
-            return BHMath.hashwide(new long3(v.x, v.y, v.z));
+            var wide = BHMath.hashwide(new ulong3(unchecked((ulong)v.x), unchecked((ulong)v.y),
+                unchecked((ulong)v.z)));
+            return new uint3((uint)wide.x, (uint)wide.y, (uint)wide.z);
         }
 
         /// <summary>Returns the result of specified shuffling of the components from two long3 vectors into a long value.</summary>
