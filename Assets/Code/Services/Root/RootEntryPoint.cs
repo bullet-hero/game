@@ -6,6 +6,8 @@ using BH.Core.Utils;
 using BH.SDK.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
+using BH.Services.Shared.Steam;
+using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
 using BH.Shared.Logging;
 using BH.Shared.Utils;
@@ -27,12 +29,14 @@ namespace BH.Services.Root
         private readonly StatisticsService _statistics;
         private readonly LaunchArgsService _launchArgs;
         private readonly UserLogger _logger;
+        private readonly BuildSpecService _buildSpec;
 
         private readonly CompositeDisposable _disposables = new();
 
         public RootEntryPoint(GameData gameData, ScopeManager scopeManager,
             PlayerService playerService, FileLoaderService fileLoader, ControlService controls,
-            StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger)
+            StatisticsService statistics, LaunchArgsService launchArgs, UserLogger logger,
+            BuildSpecService buildSpec)
         {
             _gameData = gameData;
             _scopeManager = scopeManager;
@@ -42,6 +46,7 @@ namespace BH.Services.Root
             _statistics = statistics;
             _launchArgs = launchArgs;
             _logger = logger;
+            _buildSpec = buildSpec;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation = new())
@@ -51,6 +56,22 @@ namespace BH.Services.Root
             // never name two different builds. It is here rather than in a static constructor
             // because a player log is read from the top and this is where the game's own start is.
             BHLogger.Log<RootEntryPoint>(VersionText.Current());
+
+            // BEFORE EVERYTHING ELSE THIS METHOD DOES, and deliberately NOT awaited. Steam decides
+            // what a session IS within a second of launching the process - its own log runs
+            // LaunchApp -> Game process added -> WaitingGameWindow -> Completed and is finished
+            // before the menu exists - so a game that identifies itself minutes later, when a level
+            // browser first scans, or never at all, is a process the client launched and never
+            // heard from. Every other title calls SteamAPI_Init within a second of starting and
+            // Steamworks asks for it "as early as possible"; this used to be the outlier.
+            //
+            // NOT AWAITED, because nothing in this boot needs an answer from it: the workshop
+            // source asks the same question again when a browser scans and takes the same one-shot
+            // early exit. A native call into a client that happens to be busy therefore delays
+            // nothing here. It still runs on the MAIN THREAD - the Steam pipe belongs to the thread
+            // that opened it, and Shutdown has to come from the same one - which is why it is a
+            // forgotten UniTask rather than anything that touches the thread pool.
+            InitializeSteam().Forget();
 
             // Multi-finger tracking (a second finger as dash, one finger per on-screen control) needs
             // EnhancedTouch, and nothing else in the project enables it. Enabled before the first screen
@@ -118,6 +139,16 @@ namespace BH.Services.Root
             }
 
             _gameData.PullSettings(settings);
+        }
+
+        // One frame, so the container finishes building before a native call can hold anything up,
+        // and no more than one - the whole point is to be inside the window Steam is still deciding
+        // in. PlayerLoopTiming.Initialization is the earliest resume point of the next frame.
+        private async UniTaskVoid InitializeSteam()
+        {
+            await UniTask.Yield(PlayerLoopTiming.Initialization);
+
+            SteamWorkshopSourceProvider.EnsureInitialized(_buildSpec.Spec.SteamAppId);
         }
 
         private void OnControlFallback(ControlFallbackReport report)

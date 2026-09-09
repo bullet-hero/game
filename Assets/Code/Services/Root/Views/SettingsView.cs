@@ -101,7 +101,8 @@ namespace BH.Services.Root.Views
         // of them displayed - see the `per-tab actions` block in SettingsStyle.uss for why they
         // moved out of the tabs and why there are nine groups rather than one rebound pair. The
         // order here IS the tab order in SettingsScreen.uxml, which is what makes the index the
-        // TabView reports enough to pick one.
+        // TabView reports enough to pick one - and it is the order `SettingsTab`'s members are
+        // declared in as well, since `--settings <tab>` picks a page by that ordinal.
         private static readonly string[] TabActionNames =
         {
             "tab-actions-general", "tab-actions-audio", "tab-actions-controls",
@@ -438,6 +439,22 @@ namespace BH.Services.Root.Views
                 PushControls();
                 _anyChangedRunner.CallAsync();
             });
+        }
+
+        // SELECTING IS NOT SHOWING, and keeping them apart is what stops a second Show from running
+        // over the manager's own bookkeeping: whoever opens this screen opens it through
+        // ViewManager, and this only moves the page underneath. An ordinal nothing is authored at is
+        // dropped rather than clamped - landing on a neighbouring page would be a different request
+        // answered silently.
+
+        /// <summary> Opens one page of the screen. </summary>
+        public void SelectTab(SettingsTab tab)
+        {
+            var index = (int)tab;
+            if (_tabs == null || index >= _tabActions.Length) return;
+
+            _tabs.selectedTabIndex = index;
+            PushTabActions();
         }
 
         private void OnActiveTabChanged(Tab previous, Tab current) => PushTabActions();

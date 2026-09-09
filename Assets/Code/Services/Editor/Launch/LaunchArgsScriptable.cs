@@ -21,12 +21,14 @@ namespace BH.Services.Editor.Launch
         fileName = nameof(LaunchArgsScriptable))]
     public class LaunchArgsScriptable : ScriptableObject
     {
-        [Tooltip("Apply the line below to Play mode. Off means this session has no launch arguments.")]
-        [SerializeField] private bool _enabled;
+        [Tooltip("Apply the line below to Play mode. Off means this session has no launch arguments.")] [SerializeField]
+        private bool _enabled;
 
         [Tooltip("Exactly what would follow the executable's name. Quote a path that has spaces in it.\n" +
-                 "--menu | --editor | --game, --level <LevelId or folder>, --speed, --lives, --seed, --bot, --checkpoints")]
-        [SerializeField] [TextArea(2, 4)] private string _arguments = "--menu";
+                 "--menu | --editor | --game | --settings [tab], --level <LevelId or folder>, --speed, --lives, --seed, --bot, --checkpoints")]
+        [SerializeField]
+        [TextArea(2, 4)]
+        private string _arguments = "--menu";
 
         /// <summary> Whether the line applies at all. </summary>
         public bool Enabled => _enabled;

@@ -1,6 +1,7 @@
 using BH.Core.Utils;
 using BH.Services.Menu.Views;
 using BH.Services.Root.Services;
+using BH.Services.Root.Views;
 using BH.Services.Shared.Progress;
 using SimpleUITK;
 using UnityEngine;
@@ -34,6 +35,15 @@ namespace BH.Services.Menu
             // to, so leaving it has to land somewhere. The browser itself is what turns `--level` into
             // a level - it is the thing that scans the sources - so all that happens here is opening it.
             if (_launchArgs.HasPendingLevel) _viewManager.Show<LevelsView>();
+
+            // LAST, because settings is an overlay rather than a screen: it goes over whatever the
+            // menu has just put up - the start menu, or the browser a `--level` asked for - and
+            // closing it lands there instead of on nothing.
+            if (_launchArgs.TryTakeSettings(out var tab))
+            {
+                var settings = _viewManager.Show<SettingsView>();
+                if (tab.HasValue) settings.SelectTab(tab.Value);
+            }
 
             // The menu loads nothing, so it closes the swap's loading screen the moment it is up - the
             // app's own boot goes through here too (`RootEntryPoint.Boot` -> `ScopeManager.Load`).

@@ -418,8 +418,14 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   On the way OUT of the app, `Dispose` alone is too late for a different reason: it runs from
   `LifetimeScope.OnDestroy`, by which point Unity may already have destroyed the screen's own
   `PanelRenderer` object, so the ordering above has nothing left to order. `Application.quitting`
-  fires before any `OnApplicationQuit`/`OnDisable`/`OnDestroy`, so the screen unloads against a live
-  tree there; `Unload` is idempotent, so the `Dispose` that follows finds nothing to do. `ErrorView`
+  fires before any `OnDisable`/`OnDestroy`, so the screen unloads against a live tree there;
+  `Unload` is idempotent, so the `Dispose` that follows finds nothing to do.
+  **It does NOT fire before `OnApplicationQuit` - that one runs FIRST**, which this file claimed the
+  other way round until a build was instrumented and measured it (`OnApplicationQuit` at .122,
+  `Application.quitting` at .126 of the same second). Nothing here depended on the wrong half, but
+  something else did: `QuitProcessTerminator` was placed in `OnApplicationQuit` precisely to run
+  after the disk writes and would have run before them. `Application.quitting` is the LAST hook
+  before teardown, which is exactly why `StatisticsStore.FlushBlocking` belongs there. `ErrorView`
   additionally ignores a report whose panel is already gone — reports keep arriving from the log
   callback during teardown, and writing to a released element raised a second exception inside the
   handler for the first.

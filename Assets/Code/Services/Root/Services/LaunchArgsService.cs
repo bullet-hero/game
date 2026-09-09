@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Core.Models;
 using BH.GamePlayer.Models;
 using BH.Services.Shared.Launch;
+using BH.Services.Shared.UI;
 using BH.Shared.Logging;
 
 namespace BH.Services.Root.Services
@@ -29,6 +30,7 @@ namespace BH.Services.Root.Services
 
         private string _pendingLevelTarget;
         private bool _pendingAutoPlay;
+        private bool _pendingSettings;
 
         public LaunchArgsService()
         {
@@ -36,6 +38,7 @@ namespace BH.Services.Root.Services
 
             _pendingLevelTarget = Args.LevelTarget;
             _pendingAutoPlay = Args.AutoPlay;
+            _pendingSettings = Args.Screen == LaunchScreen.Settings;
 
             Report();
         }
@@ -52,7 +55,10 @@ namespace BH.Services.Root.Services
             if (Args.Screen == LaunchScreen.NotSpecified && !Args.HasLevelTarget) return;
 
             BHLogger.Log<LaunchArgsService>($"Launch arguments: screen {Args.Screen}" +
-                                            (Args.HasLevelTarget ? $", level '{Args.LevelTarget}'" : string.Empty));
+                                            (Args.HasLevelTarget ? $", level '{Args.LevelTarget}'" : string.Empty) +
+                                            (Args.Tab.HasValue
+                                                ? $", tab '{SettingsTabs.NameOf(Args.Tab.Value)}'"
+                                                : string.Empty));
         }
 
         /// <summary> The scope key to boot into, or null for the scope manager's own. </summary>
@@ -86,6 +92,23 @@ namespace BH.Services.Root.Services
             }
 
             return false;
+        }
+
+        // SPENT LIKE EVERY OTHER REQUEST, for the reason the level target is: the menu is a screen
+        // the player walks back INTO - out of the editor, out of a run - and a settings screen that
+        // reopened itself every time would be a launch argument the player cannot get out from
+        // under without quitting.
+
+        /// <summary> Whether the menu should open the settings screen over itself, and on which page
+        /// - null being the one it was last left on. Spends the request. </summary>
+        public bool TryTakeSettings(out SettingsTab? tab)
+        {
+            tab = null;
+            if (!_pendingSettings) return false;
+
+            _pendingSettings = false;
+            tab = Args.Tab;
+            return true;
         }
 
         /// <summary> Whether the level just opened should start playing by itself. Spends the

@@ -10,12 +10,17 @@ How a client is told what to open. The reasoning behind the rules is in root `CL
 | `--menu` | — | Main menu. Same as passing nothing. |
 | `--editor` | — | Level editor. |
 | `--game` | — | Play the level `--level` names, skipping its screen. |
+| `--settings` | tab name, optional | The menu, with the settings screen opened over it. |
 | `--level` | LevelId, or a path to a level folder | Which level. |
 | `--speed` | `(0, 2]` | Playback speed. |
 | `--lives` | `[0, 16]` | Lives. `0` = immortality. |
 | `--seed` | `0` or a positive int | Pins randomness. `0` = unpinned. |
 | `--bot` | `none`, `reflex`, `warm` | Which bot plays. |
 | `--checkpoints` / `--no-checkpoints` | — | Whether a death rewinds to a checkpoint. |
+
+`--settings` names one of `general`, `audio`, `controls`, `keybindings`, `graphics`,
+`interface`, `game-editor`, `profile`, `other` — or nothing, which keeps the page the screen was
+last left on. A name nothing matches is dropped with a warning and the screen still opens.
 
 `--key value` and `--key=value` both work. Keys are case-insensitive. Numbers are read
 locale-independently (`--speed 1.5`, never `1,5`). Quote a value containing spaces.
@@ -28,6 +33,8 @@ Exactly one screen argument. The five run options apply to `--game` only.
 |---|---|
 | *(nothing)* / `--menu` | The menu. |
 | `--editor` | The editor, no level open. |
+| `--settings` | The menu, settings open on the page it was last left on. |
+| `--settings graphics` | The same, opened on the Graphics page. |
 | `--level X` | The menu, on level X's screen, waiting for Play. |
 | `--level X --game` | Level X, playing. |
 | `--level X --editor` | The editor, with level X open. |
@@ -45,6 +52,11 @@ BulletHero.exe --level "C:\Users\me\AppData\LocalLow\BH\levels\Volcano" --editor
 
 - **Nothing here can stop the boot.** An unusable argument is dropped, logged, and the client opens
   its usual screen.
+- **`--settings` is not a scope.** Settings is an overlay, so it boots exactly what `--menu` boots
+  and the menu opens it over whatever it has just put up — the start menu, or the browser a
+  `--level` asked for. It is spent once, so walking back into the menu later does not reopen it.
+- **A tab is named, never numbered.** The names come from `SettingsTab`'s own members, so a page
+  added to the settings screen is addressable without a second list to update.
 - **Unknown arguments are ignored.** The game reads `--` only; Unity's own `-screen-width` and a
   launcher's own tokens pass through untouched. Use Unity's arguments for resolution and fullscreen.
 - **A level is named by its LevelId or its folder, never by its title.** A target that parses as a
@@ -68,6 +80,8 @@ exactly one such asset in the project; nothing references it, so do not point a 
 - `Services.Shared/Launch/` — `LaunchScreen`, `LaunchArgs`, `LaunchArgsParser`,
   `LaunchTargetMatcher`, `LaunchArgsResolver`. Tests: `Services.Shared.Tests`'
   `LaunchArgsParserTests`, `LaunchTargetMatcherTests`.
+- `Services.Shared/UI/SettingsTab.cs` — the tabs and their names. Its ordinals are the settings
+  screen's authored page order, pinned by `Services.Root.Tests`' `SettingsTabLayoutTests`.
 - `Services.Root/Services/LaunchArgsService.cs` — reads the line once, hands out each request once.
 - `Services.Editor/Launch/` — the override asset and its resolver.
 

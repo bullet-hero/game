@@ -23,5 +23,13 @@ namespace BH.Services.Shared.Launch
 
         /// <summary> Play the level `--level` names, without stopping on its screen. </summary>
         Game = 3,
+
+        // Settings is no more a scope than Game is: it is an overlay drawn over whatever screen is
+        // live, and the screen it is opened over here is the menu - the one a player would have
+        // reached it from. So this boots exactly what `--menu` boots and the menu opens it, which
+        // is what keeps Back working: closing it lands on the start menu rather than on nothing.
+
+        /// <summary> The main menu, with the settings screen opened over it. </summary>
+        Settings = 4,
     }
 }

@@ -3,6 +3,7 @@ using System.Threading;
 using BH.GamePlayer.Models;
 using BH.SDK.Models.Enums.Settings;
 using BH.Services.Shared.Launch;
+using BH.Services.Shared.UI;
 using NUnit.Framework;
 
 namespace BH.Services.Shared.Tests
@@ -30,6 +31,7 @@ namespace BH.Services.Shared.Tests
 
         [TestCase("--menu", LaunchScreen.Menu)]
         [TestCase("--editor", LaunchScreen.Editor)]
+        [TestCase("--settings", LaunchScreen.Settings)]
         [TestCase("--MENU", LaunchScreen.Menu)]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -116,6 +118,114 @@ namespace BH.Services.Shared.Tests
 
             Assert.IsFalse(args.HasLevelTarget);
             Assert.AreEqual(LaunchScreen.Editor, args.Screen);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        // Settings is an overlay over the menu rather than a screen of its own, so a level named
+        // beside it is still the menu's to resolve - the browser opens under it and Back lands
+        // there. The two are not a conflict and neither costs the other anything.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSettingsAndALevel_KeepsBoth()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--settings", "--level", "Volcano" });
+
+            Assert.AreEqual(LaunchScreen.Settings, args.Screen);
+            Assert.AreEqual("Volcano", args.LevelTarget);
+            Assert.IsFalse(args.AutoPlay);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [TestCase("--settings", "graphics", SettingsTab.Graphics)]
+        [TestCase("--settings", "game-editor", SettingsTab.GameEditor)]
+        [TestCase("--settings", "OTHER", SettingsTab.Other)]
+        [TestCase("--settings=keybindings", null, SettingsTab.Keybindings)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSettingsAndATab_SelectsThatTab(string flag, string value, SettingsTab expected)
+        {
+            var args = value == null
+                ? LaunchArgsParser.Parse(new[] { flag })
+                : LaunchArgsParser.Parse(new[] { flag, value });
+
+            Assert.AreEqual(LaunchScreen.Settings, args.Screen);
+            Assert.AreEqual(expected, args.Tab);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        // A BARE `--settings` IS A COMPLETE REQUEST, not a flag left half-typed, so the value is the
+        // one on the command line that may be absent in silence - `--level` with nothing after it is
+        // reported and this is not.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSettingsAndNoTab_NamesNoTabAndStaysSilent()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "game.exe", "--settings" });
+
+            Assert.AreEqual(LaunchScreen.Settings, args.Screen);
+            Assert.IsNull(args.Tab);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSettingsAndAnUnknownTab_OpensTheScreenAnywayAndReports()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--settings", "nonsense" });
+
+            Assert.AreEqual(LaunchScreen.Settings, args.Screen);
+            Assert.IsNull(args.Tab);
+            Assert.IsNotEmpty(args.Diagnostics);
+        }
+
+        // The tab is taken only when the next token is not an argument itself, exactly as `--level`
+        // does - `--settings --level x` must not eat the flag the player did type.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSettingsFollowedByAnotherFlag_DoesNotEatThatFlag()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--settings", "--level", "Volcano" });
+
+            Assert.AreEqual(LaunchScreen.Settings, args.Screen);
+            Assert.IsNull(args.Tab);
+            Assert.AreEqual("Volcano", args.LevelTarget);
+            Assert.IsEmpty(args.Diagnostics);
+        }
+
+        // The conflict has already said the screen was refused; a second line about the tab would
+        // describe one typo twice.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithATabButNoSettingsScreen_DropsTheTab()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--settings", "audio", "--editor" });
+
+            Assert.AreEqual(LaunchScreen.NotSpecified, args.Screen);
+            Assert.IsNull(args.Tab);
+            Assert.AreEqual(1, args.Diagnostics.Count);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void Parse_WithSettingsAndARunOption_DropsTheOptionAndReports()
+        {
+            var args = LaunchArgsParser.Parse(new[] { "--settings", "--lives", "1" });
+
+            Assert.AreEqual(LaunchScreen.Settings, args.Screen);
+            Assert.IsNull(args.LifeCount);
             Assert.IsNotEmpty(args.Diagnostics);
         }
 

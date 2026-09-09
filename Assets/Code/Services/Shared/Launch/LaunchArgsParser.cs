@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
+using BH.Services.Shared.UI;
 using BH.Shared.Utils;
 
 namespace BH.Services.Shared.Launch
@@ -81,6 +82,7 @@ namespace BH.Services.Shared.Launch
             var screenConflict = false;
 
             string level = null;
+            SettingsTab? tab = null;
             bool? checkpoints = null;
             BotKind? bot = null;
             int? lives = null;
@@ -116,6 +118,11 @@ namespace BH.Services.Shared.Launch
                         break;
                     case "game":
                         SetScreen(LaunchScreen.Game);
+                        break;
+                    case "settings":
+                        SetScreen(LaunchScreen.Settings);
+                        if (TakeOptionalValue(inline, ref i, out var tabText))
+                            tab = ReadSettingsTab(token, tabText);
                         break;
 
                     case "checkpoints":
@@ -184,7 +191,12 @@ namespace BH.Services.Shared.Launch
                 seed = null;
             }
 
-            return new LaunchArgs(screen, level, checkpoints, bot, lives, speed, seed, diagnostics);
+            // The only way to name a tab and not end on the settings screen is the conflict above,
+            // which has already said so. A second line about the tab would describe the same typo
+            // twice.
+            if (screen != LaunchScreen.Settings) tab = null;
+
+            return new LaunchArgs(screen, level, tab, checkpoints, bot, lives, speed, seed, diagnostics);
 
             void SetScreen(LaunchScreen value)
             {
@@ -220,6 +232,42 @@ namespace BH.Services.Shared.Launch
                 diagnostics.Add($"'{flag}' was given no value and was ignored");
                 value = null;
                 return false;
+            }
+
+            // `--settings` NAMES A TAB OR NOTHING, which is why it cannot go through TakeValue: that
+            // one reports a flag left without a value, and a bare `--settings` is a complete request
+            // rather than half of one. So an absent value is SILENCE here, and only a value nothing
+            // recognizes is reported. The index moves only once a token has actually been taken.
+            bool TakeOptionalValue(string inlineValue, ref int index, out string value)
+            {
+                if (inlineValue != null)
+                {
+                    value = inlineValue.Trim();
+                    return value.Length != 0;
+                }
+
+                var next = index + 1;
+                if (next < tokens.Count && !string.IsNullOrEmpty(tokens[next]) &&
+                    !tokens[next].StartsWith(Prefix, StringComparison.Ordinal))
+                {
+                    value = tokens[next].Trim();
+                    if (value.Length != 0)
+                    {
+                        index = next;
+                        return true;
+                    }
+                }
+
+                value = null;
+                return false;
+            }
+
+            SettingsTab? ReadSettingsTab(string flag, string text)
+            {
+                if (SettingsTabs.TryParse(text, out var value)) return value;
+
+                diagnostics.Add($"'{flag} {text}' names no settings tab ({SettingsTabs.List}) and was ignored");
+                return null;
             }
 
             // EVERY NUMBER IS READ INVARIANT OF THE CULTURE. A command line is the same text on

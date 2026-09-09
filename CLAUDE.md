@@ -516,9 +516,14 @@ the binary. There is no all-in-one build, so nothing here may assume one.
 ### Launch arguments
 
 What a client can be told before it opens anything, and `Docs/LAUNCH-ARGUMENTS.md` is the full
-reference. Two axes and no third: `--menu`/`--editor`/`--game` say WHERE, `--level <LevelId or
-folder>` says WHAT, and the five run options (`--speed`, `--lives`, `--seed`, `--bot`,
-`--checkpoints`/`--no-checkpoints`) belong to `--game` alone.
+reference. Two axes and no third: `--menu`/`--editor`/`--game`/`--settings` say WHERE, `--level
+<LevelId or folder>` says WHAT, and the five run options (`--speed`, `--lives`, `--seed`, `--bot`,
+`--checkpoints`/`--no-checkpoints`) belong to `--game` alone. **`--settings` is not a scope, any
+more than `--game` is**: settings is an overlay, so it boots what `--menu` boots and the menu opens
+it over whatever it has just put up — which is also what keeps Back working. It takes an OPTIONAL
+page (`--settings graphics`), the one value on the command line that may be absent in silence —
+`Services.Shared`'s `SettingsTab`, whose ordinals ARE the screen's authored tab order and whose
+command-line names are derived from its members rather than listed a second time.
 
 - **The game owns `--` and Unity owns `-`.** Unity's own switches are single-dashed and a launcher
   appends bare tokens of its own, so both are skipped in SILENCE while an unrecognized `--` token is

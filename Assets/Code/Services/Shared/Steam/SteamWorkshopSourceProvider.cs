@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core.Models.Levels;
 using BH.SDK.Models.SettingGroups;
 
@@ -40,5 +40,31 @@ namespace BH.Services.Shared.Steam
         /// running - that is its own business, not a reason to have no source. </summary>
         public static ILevelSource Create(string id, uint appId, GeneralSettings settings)
             => Provider?.Invoke(id, appId, settings);
+
+        // WHY THE CLIENT COMES UP AT BOOT RATHER THAN ON THE FIRST QUESTION, which is what it used
+        // to do. Steam decides what a session IS in the first second: its own log runs
+        // LaunchApp -> CreatingProcess -> Game process added -> WaitingGameWindow -> Completed and
+        // is done before the menu is drawn. A game that identifies itself to the client minutes
+        // later - when a level browser first scans - or never at all, which is the ordinary session
+        // here, is a process Steam launched and never heard from. Every other title on the machine
+        // calls SteamAPI_Init within a second of starting, and Steamworks' own documentation asks
+        // for it "as early as possible"; we were the outlier, and the symptom was a client that
+        // never took the game out of "Stopping" after it exited.
+        //
+        // IT IS STILL NOT EARLIER THAN THE APP ID EXISTS. SteamWorkshopInstaller runs at
+        // BeforeSceneLoad and cannot do this: the id is BuildSpec.SteamAppId, and the spec arrives
+        // with the scene. RootScope resolving that spec is the first moment the question can be
+        // answered at all, which is where this is called from.
+        //
+        // A SECOND CALL COSTS NOTHING: SteamRuntime tries exactly once per session and every later
+        // caller - the workshop scan among them - takes its early exit.
+
+        /// <summary> Installed by `Specifics.Steam` alongside <see cref="Provider"/>. Null in every
+        /// build shipping no Steam integration. </summary>
+        public static Action<uint> Initializer;
+
+        /// <summary> Brings the Steam client up for this app, in the builds that have one. Does
+        /// nothing anywhere else, and never throws. </summary>
+        public static void EnsureInitialized(uint appId) => Initializer?.Invoke(appId);
     }
 }

@@ -6,6 +6,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
 using BH.Services.Root.Services;
 using BH.Services.Shared.Launch;
+using BH.Services.Shared.UI;
 using NUnit.Framework;
 
 namespace BH.Services.Root.Tests
@@ -167,6 +168,45 @@ namespace BH.Services.Root.Tests
 
             Assert.IsTrue(service.TryTakeAutoPlay(), "--game did not ask for a run");
             Assert.IsFalse(service.TryTakeAutoPlay(), "the run request was spent twice");
+        }
+
+        // The menu is a screen the player walks back INTO - out of the editor, out of a run - so a
+        // settings request that survived would reopen itself every time and the argument would be
+        // one the player cannot get out from under without quitting.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void TryTakeSettings_IsTrueExactlyOnce()
+        {
+            var service = WithArguments("--settings");
+
+            Assert.IsNull(service.BootScopeKey, "--settings booted something other than the menu");
+            Assert.IsTrue(service.TryTakeSettings(out var tab), "--settings did not ask for the settings screen");
+            Assert.IsNull(tab, "no tab was named, so the screen keeps the page it was left on");
+            Assert.IsFalse(service.TryTakeSettings(out _), "the settings request was spent twice");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void TryTakeSettings_CarriesTheTabThatWasNamed()
+        {
+            var service = WithArguments("--settings", "graphics");
+
+            Assert.IsTrue(service.TryTakeSettings(out var tab));
+            Assert.AreEqual(SettingsTab.Graphics, tab);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void WithoutTheSettingsScreen_NothingOpensSettings()
+        {
+            Assert.IsFalse(WithArguments("--menu").TryTakeSettings(out _));
+            Assert.IsFalse(WithArguments().TryTakeSettings(out _));
         }
 
         [Test]

@@ -1,4 +1,4 @@
-using BH.Services.Shared.Steam;
+﻿using BH.Services.Shared.Steam;
 using UnityEngine;
 
 namespace BH.Specifics.Steam
@@ -13,16 +13,20 @@ namespace BH.Specifics.Steam
     // is `Awake` on the first scene - the latest hook that still runs before it. `SteamRuntime`'s own
     // reset runs earlier still, on `SubsystemRegistration`.
     //
-    // IT CONSTRUCTS NOTHING BUT THE SOURCE. Steam is not touched here: the client comes up on the
-    // first question the source is actually asked, which is when a level browser opens rather than
-    // when the game boots.
+    // IT CONSTRUCTS NOTHING AND INITIALIZES NOTHING HERE, and that is a limit rather than a policy:
+    // bringing the client up needs BuildSpec.SteamAppId, and the spec arrives with the scene. So
+    // this installs BOTH delegates and RootScope calls the second one the moment it has resolved the
+    // spec - see SteamWorkshopSourceProvider.EnsureInitialized for why that moment matters.
 
     /// <summary> Makes the Steam workshop available as a level source. </summary>
     public static class SteamWorkshopInstaller
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Install()
-            => SteamWorkshopSourceProvider.Provider = Create;
+        {
+            SteamWorkshopSourceProvider.Provider = Create;
+            SteamWorkshopSourceProvider.Initializer = appId => SteamRuntime.EnsureInitialized(appId);
+        }
 
         private static Core.Models.Levels.ILevelSource Create(string id, uint appId,
             BH.SDK.Models.SettingGroups.GeneralSettings settings)

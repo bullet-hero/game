@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BH.GamePlayer.Models;
 using BH.SDK.Models.Enums.Settings;
+using BH.Services.Shared.UI;
 
 namespace BH.Services.Shared.Launch
 {
@@ -19,6 +20,10 @@ namespace BH.Services.Shared.Launch
 
         /// <summary> The level `--level` named: a LevelId or a folder, verbatim. Null when absent. </summary>
         public readonly string LevelTarget;
+
+        /// <summary> The settings page `--settings` named, or null for the one the screen was last
+        /// left on. </summary>
+        public readonly SettingsTab? Tab;
 
         /// <summary> Run checkpoints, or null for the default. </summary>
         public readonly bool? UseCheckpoints;
@@ -54,11 +59,12 @@ namespace BH.Services.Shared.Launch
         /// <summary> An empty command line. </summary>
         public static LaunchArgs None => default;
 
-        public LaunchArgs(LaunchScreen screen, string levelTarget, bool? useCheckpoints, BotKind? bot,
-            int? lifeCount, float? speed, int? seed, IReadOnlyList<string> diagnostics)
+        public LaunchArgs(LaunchScreen screen, string levelTarget, SettingsTab? tab, bool? useCheckpoints,
+            BotKind? bot, int? lifeCount, float? speed, int? seed, IReadOnlyList<string> diagnostics)
         {
             Screen = screen;
             LevelTarget = levelTarget;
+            Tab = tab;
             UseCheckpoints = useCheckpoints;
             Bot = bot;
             LifeCount = lifeCount;
