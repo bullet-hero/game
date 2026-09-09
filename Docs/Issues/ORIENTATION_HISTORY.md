@@ -1,4 +1,4 @@
-# Screen orientation
+﻿# Screen orientation
 
 The design record for the orientation subsystem. What shipped is described in the root `CLAUDE.md`
 under "Screen orientation"; this file is why it has the shape it has, including the alternatives
@@ -70,13 +70,30 @@ not the same type.
   "their values line up at 0/1/2 by design" is worth writing down rather than relying on.
   `OrientationMath.FromLevel` is this feature's equivalent, and nothing else converts.
 
-## Why `Horizontal` is the default of both, despite not being zero
+## Why `Horizontal` was the default of both, despite not being zero
 
-This is what makes the change additive **and** safe at once. Every level and every settings file
+This is what made the change additive **and** safe at once. Every level and every settings file
 written before the fields existed reads back as `Horizontal`, which is how the game already played
 them - so no model generation moved, no migrator exists, and nothing was silently opted into a portrait
 screen its content was never composed for. A `NotSpecified`/`Unlock` default would have done exactly
 that to every level in existence.
+
+### The player's half was reversed afterwards
+
+`InterfaceSettings.ScreenOrientation` defaults to **`Unlock`** now. The argument above was about
+screens with no portrait layout, and it stopped being true once every screen laid itself out from
+`.portrait`: a phone the player turns over is expected to follow, and that is the whole point of the
+feature. The safety half of the argument survives intact, because **the level's default did not
+move**: `LevelSettings.Orientation` is still `Horizontal`, still outranks the player, and therefore
+still holds every existing level on the axis it was composed for. The measured portrait cost below
+is reachable only by authoring `NotSpecified` on purpose.
+
+The two defaults now say one rule that neither of them states alone - free everywhere except a
+running level that declared an axis, and except the editor - so it is pinned as a test rather than
+as a comment (`OrientationMathTests
+.ResolveLock_WithTheShippedDefaults_FreesEverythingButTheLevelAndTheEditor`). Six stylesheets still
+carry no `.portrait` rules and are listed in the root `CLAUDE.md` follow-up; until they do, those
+screens rotate but do not re-lay-out.
 
 ## What was NOT done to the camera, and why
 

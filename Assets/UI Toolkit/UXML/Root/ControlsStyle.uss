@@ -1,4 +1,4 @@
-.controls-section {
+﻿.controls-section {
     margin-top: 8px;
     margin-right: 8px;
     margin-bottom: 8px;
@@ -201,4 +201,46 @@
 .controls-icon-row {
     flex-direction: row;
     align-items: center;
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+/* WHAT A TOKEN COULD NOT SAY. The type scale and the field label column come from `.portrait` in
+   Style.uss and reach this screen without a rule; what is left is the two things that are this
+   screen's own shape, plus the pictures, which are sized in points here rather than by a token.
+
+   THE MASK GRID IS THE ONE THING THAT ACTUALLY BREAKS. `.controls-mask-toggle` is a fixed 480px so
+   that the number per row follows the panel's real width - correct in landscape, and in portrait the
+   panel is narrower than one cell, so the row would overflow rather than wrap. One per row is the
+   honest portrait answer, and the margin goes with it or the 100% overflows by exactly that margin.
+
+   The pictures come DOWN for the same reason the type does: a portrait panel resolves fewer points
+   across, so a point is physically larger and a 40px icon drawn in it is bigger than the 40px icon
+   beside it in landscape. The touch targets are deliberately left alone - `.controls-priority-move`
+   is 44px in both, which is already the larger of the two on screen. */
+
+.portrait .controls-section-title {
+    font-size: 24px;
+}
+
+.portrait .controls-mask-toggle {
+    width: 100%;
+    margin-right: 0;
+}
+
+.portrait .controls-device-icon {
+    width: 34px;
+    height: 34px;
+}
+
+.portrait .controls-mode-icon {
+    width: 30px;
+    height: 30px;
+}
+
+.portrait .controls-priority-row .controls-device-icon {
+    width: 28px;
+    height: 28px;
 }

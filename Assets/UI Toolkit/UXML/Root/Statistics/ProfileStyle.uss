@@ -1,4 +1,4 @@
-/* This tab is a READOUT, not a settings form: every row is a label and a number, nothing here takes
+﻿/* This tab is a READOUT, not a settings form: every row is a label and a number, nothing here takes
    a value from the player. That is why it borrows none of the field classes the other tabs use -
    there is no control to align to, so the number simply sits at the end of its row. */
 
@@ -42,4 +42,26 @@
     -unity-font-style: bold;
     flex-shrink: 0;
     margin-left: 16px;
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+/* TYPE ONLY, because the layout is already shape-agnostic: a row of a label and a number, with the
+   label allowed to wrap and the number never shrinking, reads the same at any aspect - which is why
+   this file borrows none of the field classes in the first place. Its three sizes are its own
+   literals rather than tokens, so the portrait scale in Style.uss cannot reach them and they are
+   restated here at the same ratio. */
+
+.portrait .profile-group-title {
+    font-size: 26px;
+}
+
+.portrait .profile-row-label {
+    font-size: 20px;
+}
+
+.portrait .profile-row-value {
+    font-size: 22px;
 }

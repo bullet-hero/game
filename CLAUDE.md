@@ -1,4 +1,4 @@
-# CLAUDE.md
+﻿# CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -176,7 +176,9 @@ outside - the game only reports it. `Core`'s `OrientationMath` owns both answers
 `Services.Root`'s `OrientationService` is the only thing that writes either.
 
 - **The player's setting is `UserSettings.Interface.ScreenOrientation`** (SDK
-  `ScreenOrientationLock`: `Unlock`/`Horizontal`/`Vertical`), default **`Horizontal`**. **Honoured on
+  `ScreenOrientationLock`: `Unlock`/`Horizontal`/`Vertical`), default **`Unlock`** - a phone the
+  player turns over follows, which is what the setting is for. It was `Horizontal` while no screen
+  had a portrait layout; screens lay themselves out from `.portrait` now. **Honoured on
   phones only** - on desktop the settings row is DISABLED and shows the window's measured shape
   instead, without touching the stored value, so a choice made on a phone survives the same file
   being opened on a PC.
@@ -188,9 +190,20 @@ outside - the game only reports it. `Core`'s `OrientationMath` owns both answers
 - **Two separate enums on purpose**: `Unlock` is a choice and a real answer, `NotSpecified` is the
   absence of one and can never be an answer. `OrientationMath.FromLevel` is the single conversion,
   the same discipline `InputPlatformRules.SetMode` keeps between `ControlMode` and the device modes.
-- **`Horizontal` is the default of both despite not being the zero value**, and that is what makes
-  the fields additive AND safe: every level and settings file written before them reads back as the
-  behaviour the game already had, so neither domain's generation moved and no migrator exists.
+- **THE TWO DEFAULTS COMPOSE INTO THE SHIPPED RULE, and neither says it alone**: the player is
+  `Unlock` and a level is `Horizontal`, so the game rotates freely everywhere EXCEPT a running level
+  that declared an axis - which every level does by default - and except the editor, which answers
+  to neither. `OrientationMathTests
+  .ResolveLock_WithTheShippedDefaults_FreesEverythingButTheLevelAndTheEditor` is where that sentence
+  is pinned, because it spans two assemblies and no single file states it.
+- **A level's `Horizontal` default is not the zero value, and that is still load-bearing**: a level
+  written before the field reads back as the behaviour it already had, so neither domain's
+  generation moved and no migrator exists. The player's default IS the zero value now, which costs
+  nothing for the same reason - an absent key is never written, so the constructor's value survives.
+- **What this did NOT change is the camera.** A level that declares an axis keeps it, so nothing
+  reframes; the portrait cost recorded in `docs/issues/ORIENTATION_HISTORY.md` (a 31-42% bar on a
+  horizontal level held in portrait) is only reachable by authoring `NotSpecified`, which stays an
+  explicit act.
 - **The editor scope is locked horizontal**, preview player included. Which context is live is STATE
   pushed by each screen's `RootChildService` (`Shell`/`Level`/`Editor`), exactly as `ShortcutContext`
   is - but sourced from a `protected virtual` property on `RootChildLifetimeScope` rather than a

@@ -1,7 +1,8 @@
-using BH.Core.Models;
+﻿using BH.Core.Models;
 using BH.Core.Models.Controls;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.SettingGroups;
 using NUnit.Framework;
 
 namespace BH.Core.Tests
@@ -103,6 +104,39 @@ namespace BH.Core.Tests
             Assert.AreEqual(ScreenOrientationLock.Unlock,
                 OrientationMath.ResolveLock(OrientationContext.Level,
                     ScreenOrientationLock.Unlock, LevelOrientation.NotSpecified));
+        }
+
+        // THE SHIPPED ANSWER, COMPOSED FROM TWO DEFAULTS IN TWO ASSEMBLIES, which is why it is a
+        // test rather than a comment: the rule players actually get is "free everywhere except the
+        // editor, and except a level that locked itself" - and no single file says that. It is
+        // InterfaceSettings' default (Unlock, moved there deliberately) meeting LevelSettings'
+        // default (Horizontal, deliberately left) inside ResolveLock. Move either and this fails,
+        // which is the point: the pair IS the feature.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void ResolveLock_WithTheShippedDefaults_FreesEverythingButTheLevelAndTheEditor()
+        {
+            var player = new InterfaceSettings().ScreenOrientation;
+            var level = new LevelSettings().Orientation;
+
+            Assert.AreEqual(ScreenOrientationLock.Unlock, player,
+                "The player's default is what frees the menu, the browser and the settings screens.");
+            Assert.AreEqual(LevelOrientation.Horizontal, level,
+                "A level's default is still a claim, which is what keeps a running level on its axis.");
+
+            Assert.AreEqual(ScreenOrientationLock.Unlock,
+                OrientationMath.ResolveLock(OrientationContext.Shell, player, level),
+                "Outside a level nothing may hold the phone.");
+
+            Assert.AreEqual(ScreenOrientationLock.Horizontal,
+                OrientationMath.ResolveLock(OrientationContext.Level, player, level),
+                "A level that declares an axis keeps it, whatever the player's own setting says.");
+
+            Assert.AreEqual(ScreenOrientationLock.Horizontal,
+                OrientationMath.ResolveLock(OrientationContext.Editor, player, level),
+                "The editor answers to neither.");
         }
 
         [Test]

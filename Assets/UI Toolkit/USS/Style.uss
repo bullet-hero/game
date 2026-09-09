@@ -2143,6 +2143,31 @@
    Nothing in the project redefines a token outside `:root` yet; this is the place to, since the
    classes live on the root of everything. */
 
+/* THE PORTRAIT SCALE, AND IT IS A RETUNE RATHER THAN A LIST OF OVERRIDES - the tool the block above
+   recommends, finally used. Three tokens carry almost all of the difference between the two shapes,
+   and every screen inherits them without writing a rule of its own.
+
+   WHY TYPE GETS SMALLER ON THE SMALLER AXIS, which reads backwards until the panel is accounted
+   for: PanelSettings scales with the screen, so a portrait window resolves FEWER panel points across
+   its width and everything drawn in them comes out physically LARGER. Text that is comfortable in
+   landscape is oversized in portrait, and 40/36/30 became 32/30/26 in the one screen that was tuned
+   by hand (SettingsStyle.uss). That is a consistent 0.85 give or take, so it is expressed once here
+   instead of per rule - and the hand-written rules that predate this stay, agreeing with it.
+
+   AND THE LABEL COLUMN GETS WIDER, which does not: a field's label is text of a fixed length beside
+   a control that can shrink, so the narrower the frame the LARGER a share the label needs. 38% is
+   SettingsStyle's own hand-tuned answer, hoisted so Controls, Keybindings and every input window get
+   it without repeating it.
+
+   What is deliberately NOT here is anything structural. A row that must become a column in portrait
+   is a decision about one screen and belongs in that screen's own sheet; a token cannot express it
+   and should not try. */
+.portrait {
+    --size-text-min: 26px;
+    --size-field-label-width: 38%;
+    --size-slider-label-width: 38%;
+}
+
 /* ============================================================
    context menu rows
    ============================================================ */

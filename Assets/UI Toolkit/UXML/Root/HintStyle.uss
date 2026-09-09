@@ -1,4 +1,4 @@
-/* Geometry of the two hint surfaces. The `?` BUTTON itself is not here - it is a control every
+﻿/* Geometry of the two hint surfaces. The `?` BUTTON itself is not here - it is a control every
    screen shares, so it lives in Style.uss beside .btn-icon1, which is the same split
    StatsStyle.uss makes against the shared classes its overlay reuses. */
 
@@ -85,4 +85,29 @@
 .hint-window-title:active {
     color: var(--color-foreground1);
     background-color: var(--color-transparent);
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+/* THE TOOLTIP'S CAP HAS TO STOP BEING A NUMBER. `max-width: 720px` is what keeps a tooltip from
+   growing into a paragraph-wide banner on a desktop; on a portrait panel 720 points can exceed the
+   panel itself, so the cap stops capping and starts overflowing. A percentage is the same intent
+   expressed against the surface it actually has to fit inside.
+
+   The two body sizes and the window title are literals in this file rather than tokens, so the
+   portrait scale in Style.uss does not reach them either. */
+
+.portrait .hint-tooltip {
+    max-width: 88%;
+}
+
+.portrait .hint-tooltip-text,
+.portrait .hint-window-body {
+    font-size: 22px;
+}
+
+.portrait .hint-window-title {
+    font-size: 30px;
 }

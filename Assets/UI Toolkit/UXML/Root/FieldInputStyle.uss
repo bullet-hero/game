@@ -1,4 +1,4 @@
-/* Geometry of the on-phone field input bar. Nothing here is shared - every control it draws is a
+﻿/* Geometry of the on-phone field input bar. Nothing here is shared - every control it draws is a
    .btn1 / .field1 / .bg1 from Style.uss, and what this file adds is only WHERE they sit. */
 
 /* ============================================================
@@ -143,4 +143,50 @@
 #field-input-step-up {
     background-size: 44% 44%;
     -unity-background-image-tint-color: var(--color-foreground1);
+}
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+/* IT STAYS ONE ROW, AND THAT IS THE WHOLE DECISION. The bar was three stacked rows once and was
+   flattened deliberately - see the note above: every one of its nine controls is sized for a thumb,
+   so stacking bought height and nothing else, and height is exactly what the soft keyboard is
+   already taking. Letting it wrap in portrait would put it straight back into that shape by another
+   name.
+
+   So the row is kept and made to FIT instead: every fixed width and every type size comes down by
+   roughly the same ratio the panel's own scale gains in portrait, and the title - the only part with
+   a percentage cap - gives up the most, because it is the one thing here that is merely a label.
+   The minimum heights come down with them and stay a thumb target at the size they are drawn. */
+
+.portrait .field-input-title {
+    max-width: 22%;
+    font-size: 26px;
+}
+
+.portrait .field-input-nav {
+    width: 52px;
+    min-height: 60px;
+    font-size: 28px;
+    -unity-text-auto-size: best-fit 16px 28px;
+}
+
+.portrait .field-input-value {
+    min-height: 60px;
+    font-size: 30px;
+}
+
+.portrait .field-input-side {
+    width: 64px;
+    min-height: 60px;
+    font-size: 28px;
+    -unity-text-auto-size: best-fit 16px 28px;
+}
+
+.portrait .field-input-action {
+    min-width: 110px;
+    min-height: 60px;
+    font-size: 26px;
+    -unity-text-auto-size: best-fit 15px 26px;
 }

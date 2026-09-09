@@ -1,4 +1,4 @@
-/* Diagnostics readout drawn over every screen. Deliberately its own translucent black plate rather
+﻿/* Diagnostics readout drawn over every screen. Deliberately its own translucent black plate rather
    than one of Style.uss' bg classes: this sits on top of arbitrary level content in arbitrary
    themes, so it needs a ground of its own that neither theme can turn unreadable. */
 
@@ -20,3 +20,13 @@
     padding: 0;
     white-space: normal;
 }
+
+/* ============================================================
+   portrait
+   ============================================================ */
+
+/* NOTHING, AND THAT IS THE ENTRY. Every label in StatsOverlay.uxml carries `.text1` beside its own
+   class, and `.text1` reads `--size-text-min` - which `.portrait` in Style.uss already retunes. The
+   panel itself has no fixed width, no row and no cap, so there is nothing left for this screen to
+   say about a narrow frame. Written down so the next reader does not add rules that would only
+   restate the token. */
