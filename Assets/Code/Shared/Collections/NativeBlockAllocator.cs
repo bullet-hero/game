@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using BH.Shared.Primitives;
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.Shared.Collections
@@ -31,6 +32,8 @@ namespace BH.Shared.Collections
     // its memory) can never invalidate something a caller is holding onto. Dereference a handle
     // through GetSlice/Get/Set, which read the CURRENT backing storage fresh every call.
     [DebuggerDisplay("Allocated = {Allocated}, Capacity = {Capacity}, FreeBlocks = {FreeBlocksCount}")]
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct NativeBlockAllocator<T> : IDisposable where T : unmanaged
     {
         internal struct FreeBlock

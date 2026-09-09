@@ -15,11 +15,14 @@ using BH.Shared.Extensions;
 using BH.Shared.Logging;
 using BH.Shared.Primitives;
 using BH.Shared.Utils;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 using UnityEngine.VFX;
 
 namespace BH.GamePlayer.Utils
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class EffectMath
     {
         // A graph is not obliged to expose the properties this table describes - UniversalVFX does,

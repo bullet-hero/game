@@ -2,10 +2,13 @@
 using BH.SDK.Models.Enums;
 using BH.Shared;
 using BH.Shared.Utils;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.Core.Utils
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class Easings
     {
         private const float HalfPI = math.PI * 0.5f;

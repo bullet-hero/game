@@ -1,6 +1,7 @@
 using BH.Core.Models;
 using BH.Core.Models.Controls;
 using BH.SDK.Models.Enums.Settings;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -28,6 +29,8 @@ namespace BH.Core.Utils
     /// Resolves which way round the game is held: the lock a device is told to take, and the
     /// portrait breakpoint every screen lays itself out against.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class OrientationMath
     {
         // A ~10% dead band around the author's "about 1:1". Without it a PC window dragged across

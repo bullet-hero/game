@@ -1,5 +1,6 @@
 using System;
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Collections
 {
@@ -18,6 +19,8 @@ namespace BH.Shared.Collections
 
     // No-op policy for when a pool just needs to recycle plain default-constructed values -
     // Create() returns default(T), and the Get/Release/Destroy hooks do nothing.
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct DefaultPolicy<T> : INativePoolPolicy<T> where T : unmanaged
     {
         public T Create() => default;
@@ -30,6 +33,8 @@ namespace BH.Shared.Collections
     // UnityEngine.Pool.ObjectPool<T>, backed by one NativeList<T> (the inactive stack) instead of
     // a managed Stack<T>, and a generic TPolicy struct (see INativePoolPolicy<T>) instead of the
     // 4 create/get/release/destroy delegates.
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct NativePool<T, TPolicy> : IDisposable
         where T : unmanaged
         where TPolicy : unmanaged, INativePoolPolicy<T>

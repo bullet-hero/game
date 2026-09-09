@@ -16,12 +16,14 @@ using BH.Shared.Logging;
 using BH.Shared.Primitives;
 using Cysharp.Threading.Tasks;
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 using UnityEngine.Audio;
 using Object = UnityEngine.Object;
 
 namespace BH.GamePlayer.Providers
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
     public class AudioProvider : IDisposable
     {
         private readonly AudioRegistry _audioRegistry;

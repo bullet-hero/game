@@ -751,6 +751,20 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   playhead when there is no placement to convert through — the level's clock means nothing in a
   template's own time, and handing it over dropped created/pasted objects past the template's own
   `FrameDuration`.
+- `PrefabFlattenService` — **the only place a placement is flattened from**, and the reason is that
+  three surfaces offer it: the inspector's "Flatten Prefab" button, the hierarchy row's context menu
+  and the command palette's `cmd_editor_flatten-prefab`. Each asks the same three questions — is this
+  a placement the author may flatten, how many objects lose the link, did they confirm — and three
+  copies of that answer is three chances for one to offer a flatten `OpLevelObjectPrefabFlatten` then
+  refuses. `CanFlatten` excludes a placement that is itself another placement's materialized copy
+  (`PrefabMaterializer.TryFindOwningPlacement`), matching the operation's own refusal.
+  **The confirmation is not because flattening is destructive** — it deletes nothing, keeps the
+  template and is one undo step — **but because it is invisible**: the level looks pixel-identical
+  afterwards, so an accidental press is discovered much later, when a template edit stops reaching a
+  placement that no longer exists. It goes through the app-wide `DangerousActionView`, which must
+  never be `AddChild`ed (see `EditorView`'s own header). A multi-selection is ONE confirmation and
+  one `ExecuteForEach` group, which is why the inspector button does not use `ExecuteForAll` like
+  every other button on that view.
 - `RawEditService` — the **Raw** tab's session, and deliberately `LevelRulesService`'s shape exactly
   (read that one first; every trap it documents applies here). Three states: `ReadOnly` (the tree reads
   the live model, nothing here has touched it), `Preparing` (a draft copy is being taken off the main

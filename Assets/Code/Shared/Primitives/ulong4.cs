@@ -485,25 +485,3151 @@ namespace BH.Shared
         public static ulong4 operator ^ (ulong lhs, ulong4 rhs) { return new ulong4 (lhs ^ rhs.x, lhs ^ rhs.y, lhs ^ rhs.z, lhs ^ rhs.w); }
 
 
-        // Swizzle properties returning ulong4, ulong3, ulong2 (omitted for brevity but must be included as per original).
-        // Due to the large size, only a sample of the swizzle properties are shown; they follow the same pattern as uint4 but with ulong types.
-        // In the final file, all swizzle combinations from the original must be replicated.
-        // Example:
-        /*
-        public ulong4 xxxx { get { return new ulong4(x, x, x, x); } }
-        ...
-        public ulong3 xxx { get { return new ulong3(x, x, x); } }
-        ...
-        public ulong2 xx { get { return new ulong2(x, x); } }
-        */
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, x, x); }
+        }
 
-        // For full compatibility, include all swizzle properties exactly as in the uint4 structure, substituting uint4/uint3/uint2 with ulong4/ulong3/ulong2.
 
-        // Placeholder for swizzle block — in actual code, paste the entire swizzle region from uint4 and replace types.
-        // (Due to length constraints, not all swizzles are expanded here.)
-        // See the full implementation below.
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, x, y); }
+        }
 
-        // Indexer, Equals, GetHashCode, ToString, DebuggerProxy identical to uint4 but with ulong types.
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xxww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, x, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, z, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; y = value.y; z = value.z; w = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xywx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xywy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xywz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, w, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; y = value.y; w = value.z; z = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xyww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, y, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, y, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; z = value.y; y = value.z; w = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, w, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; z = value.y; w = value.z; y = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xzww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, z, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, y, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; w = value.y; y = value.z; z = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, z, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; w = value.y; z = value.z; y = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 xwww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(x, w, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, z, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; x = value.y; z = value.z; w = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, w, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; x = value.y; w = value.z; z = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yxww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, x, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yywx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yywy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yywz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yyww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, y, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, x, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; z = value.y; x = value.z; w = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, w, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; z = value.y; w = value.z; x = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 yzww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, z, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, x, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; w = value.y; x = value.z; z = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, z, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; w = value.y; z = value.z; x = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 ywww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(y, w, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, y, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; x = value.y; y = value.z; w = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, w, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; x = value.y; w = value.z; y = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zxww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, x, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, x, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; y = value.y; x = value.z; w = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zywx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, w, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; y = value.y; w = value.z; x = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zywy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zywz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zyww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, y, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zzww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, z, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, x, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; w = value.y; x = value.z; y = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, y, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; w = value.y; y = value.z; x = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 zwww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(z, w, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, y, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; x = value.y; y = value.z; z = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, z, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; x = value.y; z = value.z; y = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wxww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, x, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, x, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; y = value.y; x = value.z; z = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, z, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; y = value.y; z = value.z; x = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wywx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wywy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wywz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wyww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, y, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, x, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; z = value.y; x = value.z; y = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, y, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; z = value.y; y = value.z; x = value.w; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wzww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, z, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong4 wwww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong4(w, w, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, y, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; y = value.y; z = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, y, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; y = value.y; w = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, z, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; z = value.y; y = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, z, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; z = value.y; w = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, w, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; w = value.y; y = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, w, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; w = value.y; z = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 xww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(x, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, x, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, x, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; x = value.y; z = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, x, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; x = value.y; w = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, y, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, z, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; z = value.y; x = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, z, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; z = value.y; w = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 ywx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, w, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; w = value.y; x = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 ywy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 ywz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, w, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; w = value.y; z = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 yww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(y, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, x, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; x = value.y; y = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, x, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, x, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; x = value.y; w = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, y, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; y = value.y; x = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, y, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, y, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; y = value.y; w = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, z, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, z, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, w, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; w = value.y; x = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, w, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; w = value.y; y = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 zww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(z, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wxx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wxy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, x, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; x = value.y; y = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wxz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, x, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; x = value.y; z = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wxw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, x, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wyx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, y, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; y = value.y; x = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wyy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wyz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, y, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; y = value.y; z = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wyw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, y, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wzx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, z, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; z = value.y; x = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wzy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, z, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; z = value.y; y = value.z; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wzz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wzw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, z, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wwx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, w, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wwy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, w, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 wwz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, w, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong3 www
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong3(w, w, w); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 xx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(x, x); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 xy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(x, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; y = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 xz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(x, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; z = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 xw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(x, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { x = value.x; w = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 yx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(y, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; x = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 yy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(y, y); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 yz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(y, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; z = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 yw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(y, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { y = value.x; w = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 zx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(z, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; x = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 zy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(z, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; y = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 zz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(z, z); }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 zw
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(z, w); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { z = value.x; w = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 wx
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(w, x); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; x = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 wy
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(w, y); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; y = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 wz
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(w, z); }
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            set { w = value.x; z = value.y; }
+        }
+
+
+        /// <summary>Swizzles the vector.</summary>
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        public ulong2 ww
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get { return new ulong2(w, w); }
+        }
+
+
+
         /// <summary>Returns the ulong element at a specified index.</summary>
         unsafe public ulong this[int index]
         {

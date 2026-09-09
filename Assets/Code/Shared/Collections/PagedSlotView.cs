@@ -1,5 +1,6 @@
 using System;
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Collections
 {
@@ -17,6 +18,8 @@ namespace BH.Shared.Collections
     /// Fixed-size-slot addressing over a PagedBufferManaged's pinned pages, as an unmanaged struct
     /// a job can hold.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public readonly struct PagedSlotView<T> where T : unmanaged
     {
         /// <summary> Base address of every page, in page order. Never written by a job. </summary>

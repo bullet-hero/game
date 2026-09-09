@@ -6,10 +6,13 @@ using BH.Shared;
 using BH.SDK.Transforms;
 using BH.Shared.Utils;
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Utils
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class CollisionUtils
     {
         public static AABB2D GetAABB(float2 center, float radius)

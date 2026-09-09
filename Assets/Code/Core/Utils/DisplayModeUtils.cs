@@ -1,4 +1,4 @@
-using BH.Core.Models.Controls;
+﻿using BH.Core.Models.Controls;
 using BH.SDK.Models.Enums.Settings;
 using UnityEngine;
 
@@ -25,7 +25,6 @@ namespace BH.Core.Utils
         {
             WindowMode.ExclusiveFullScreen => FullScreenMode.ExclusiveFullScreen,
             WindowMode.FullScreenWindow => FullScreenMode.FullScreenWindow,
-            WindowMode.MaximizedWindow => FullScreenMode.MaximizedWindow,
             WindowMode.Windowed => FullScreenMode.Windowed,
             _ => FullScreenMode.FullScreenWindow,
         };
@@ -36,7 +35,11 @@ namespace BH.Core.Utils
         {
             FullScreenMode.ExclusiveFullScreen => WindowMode.ExclusiveFullScreen,
             FullScreenMode.FullScreenWindow => WindowMode.FullScreenWindow,
-            FullScreenMode.MaximizedWindow => WindowMode.MaximizedWindow,
+            // The OS maximizes a windowed window whenever it likes - a title-bar drag to the top of
+            // the screen, the maximize button - and the setting has no member for it any more. It is
+            // still a WINDOW, so that is what it reports; the size it reports with is the one the OS
+            // gave it, which is exactly what a player who maximized their window wants remembered.
+            FullScreenMode.MaximizedWindow => WindowMode.Windowed,
             FullScreenMode.Windowed => WindowMode.Windowed,
             _ => WindowMode.FullScreenWindow,
         };
@@ -48,9 +51,9 @@ namespace BH.Core.Utils
         // WHAT "NATIVE" MEANS DEPENDS ON THE MODE, which is the one question this answers. A mode
         // that covers the display has a size the player never chose - the display's own - while a
         // windowed one has no such answer at all and the window's current size is the honest one.
-        // MaximizedWindow is deliberately NOT covering: it fills the work area, which is the desktop
-        // minus whatever the system keeps on screen, so the display's resolution is the wrong number
-        // to ask a backbuffer for.
+        // A maximized window is on the WINDOWED side of that line even though it fills the screen:
+        // it fills the WORK AREA, which is the desktop minus whatever the system keeps on top of it,
+        // so the display's resolution is the wrong number to ask a backbuffer for.
 
         /// <summary> Whether this mode makes the window cover the whole display, i.e. whether an
         /// unauthored resolution resolves to the display's own rather than the window's. </summary>

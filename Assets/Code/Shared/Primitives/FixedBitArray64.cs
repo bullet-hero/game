@@ -2,12 +2,15 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 
 namespace BH.Shared.Primitives
 {
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct FixedBitArray64 : IEquatable<FixedBitArray64>
     {
         [SerializeField] private ulong _data;

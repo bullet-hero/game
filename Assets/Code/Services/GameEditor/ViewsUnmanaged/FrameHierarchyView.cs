@@ -61,6 +61,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly KeybindingsService _keybindings;
         private readonly ContextMenuView _contextMenu;
         private readonly SelectionSummaryService _selectionSummary;
+        private readonly PrefabFlattenService _prefabFlatten;
         private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
         private readonly ILocalizedText _text;
@@ -124,6 +125,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             LevelPlayerSettings playerSettings, EditorSettings editorSettings,
             MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
+            PrefabFlattenService prefabFlatten,
             EditorCommandRegistry commands, KeybindingsService keybindings, ILocalizedText text,
             VisualElement root) : base(root)
         {
@@ -131,6 +133,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _keybindings = keybindings;
             _contextMenu = contextMenu;
             _selectionSummary = selectionSummary;
+            _prefabFlatten = prefabFlatten;
             _selectionReveal = selectionReveal;
             _commands = commands;
             _playerService = playerService;
@@ -281,6 +284,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _rowMenuItems.Add(ContextMenuItem.Of(obj.Active ? "Deactivate" : "Activate",
                 () => SetRowActive(objectId, !obj.Active),
                 iconClass: obj.Active ? "ctx-icon--hidden" : "ctx-icon--visible"));
+            // Offered on the row rather than on the selection, unlike the command palette entry: the
+            // author right-clicked one placement. PrefabFlattenService decides whether it is one at
+            // all - a materialized copy of another placement is not the author's to unlink.
+            if (_prefabFlatten.CanFlatten(objectId))
+                _rowMenuItems.Add(ContextMenuItem.Of("Flatten Prefab",
+                    () => _prefabFlatten.RequestFlatten(objectId),
+                    iconClass: "ctx-icon--prefab"));
+
             _rowMenuItems.Add(ContextMenuItem.Of("Delete", () => DeleteRow(objectId),
                 shortcut: _keybindings.GetDisplay(ShortcutId.EditorDelete),
                 iconClass: "ctx-icon--delete"));

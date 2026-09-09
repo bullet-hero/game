@@ -5227,3 +5227,13 @@ A phone presents on its own schedule and this does nothing there","","Ждать
 "settings_interface_alert-on-exception",30315626517491712,"","Alert on Exception","","Сообщать об ошибках",""
 "settings_interface-alert-on-exception_tooltip",30315626525880320,"","On, an uncaught error opens the report window over whatever is on screen. Off, it is only written to the log - the report itself is built either way","","Включено - непойманная ошибка открывает окно отчёта поверх всего, что на экране. Выключено - она только пишется в лог, а сам отчёт собирается в любом случае",""
 "hint_settings_interface-alert-on-exception",30315626525880321,"","Whether an uncaught error raises the report window. The report is built, logged and kept either way - what this decides is only whether you are interrupted by it, which matters most of all mid-run. With it off, the last report is still in the player log and under <b>Save Report</b> in the reports folder","","Поднимать ли окно отчёта при непойманной ошибке. Отчёт собирается, пишется в лог и сохраняется в любом случае - настройка решает лишь, прерывают ли вас, а это важнее всего посреди забега. Если выключено, последний отчёт всё равно есть в логе игры и под кнопкой <b>Сохранить отчёт</b> в папке отчётов",""
+"op_level_object_prefab_flatten",30372273453527040,"","Prefab Flatten","","Сплющивание префаба",""
+"cmd_editor_flatten-prefab",30372273671630848,"","Flatten Prefab","","Сплющить префаб",""
+"mod_prefab_flatten",30372273671630849,"","Prefab Flatten","","Сплющивание префабов",""
+"editor_inspector-prefab_flatten",30372273671630850,"","Flatten Prefab","","Сплющить префаб",""
+"hint_mod_prefab_flatten_header",30375069175246848,"","Flatten Prefabs","","Сплющивание префабов",""
+"hint_mod_prefab_flatten_body",30375069317853184,"","Turns every prefab placement in this scope into an ordinary object: the link to the template goes, the objects it created stay exactly where they are
+
+<color=#B48CE0><b>Worth knowing:</b></color> the level looks identical afterwards - a flatten deletes nothing and moves nothing. Per-placement overrides are already written onto those objects, so none of them is lost. The templates themselves stay in the level unless you ask for them to be swept","","Превращает каждый placement префаба в этой области в обычный объект: связь с шаблоном исчезает, созданные им объекты остаются ровно там, где были
+
+<color=#B48CE0><b>Интересно:</b></color> после прогона уровень выглядит точно так же - сплющивание ничего не удаляет и не двигает. Правки конкретного placement'а уже записаны в сами объекты, поэтому ничего из них не теряется. Сами шаблоны остаются в уровне, если не попросить их вычистить",""

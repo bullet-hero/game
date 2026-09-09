@@ -190,6 +190,10 @@ namespace BH.Services.GameEditor.Utils
             [typeof(OpLevelRemovePrefabResource)] = SearchDomainMask.Prefab | SearchDomainMask.Object,
             [typeof(OpLevelUpdatePrefabResource)] = SearchDomainMask.Prefab | SearchDomainMask.Object,
 
+            // Flattening changes what objects ARE, never which templates exist - the prefab library
+            // is untouched by design, so the prefab domain stays valid.
+            [typeof(OpLevelObjectPrefabFlatten)] = SearchDomainMask.Object,
+
             // Not a resource edit, listed for the same reason: a paste has no single target (it
             // deliberately implements neither marker), so without a row it would fall through to
             // rebuilding every content domain over an edit that only ever adds objects.

@@ -732,13 +732,6 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (!_bindings.TryGet(id, out var keyId)) return;
 
-            // Picking a key opens its own inspector - the Keyframe tab is only available while a key
-            // is selected, so a click that only highlighted the clip left the author to find the tab
-            // themselves. A gesture aimed AT the panel, like EventsTimelineView's identical line and
-            // unlike KeySelectionService.OnAdd, which EditorPanelsService routes through
-            // SelectionAutoOpenActive so that prev/next in the inspector reopens nothing.
-            _panels.SetRightPanelTab(RightPanelTab.Keyframe);
-
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
             if (EditorInputRoles.ResolveSelectionClick(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
@@ -756,6 +749,20 @@ namespace BH.Services.GameEditor.Timelines
                 _keySelection.DeselectAll();
                 _keySelection.Select(keyId);
             }
+
+            // AFTER the selection, never before, and that ordering is the whole of it: the Keyframe
+            // tab is hidden while its own placeholder is up, and EditorPanelsService polls that and
+            // moves the selection off a hidden tab. Asking for the tab before the inspector has been
+            // told there is a key therefore landed on whatever tab was available instead - which is
+            // why the FIRST click of a session opened the panel on the wrong tab and every later one
+            // looked correct. Gated on the key actually being selected, so the click that toggles a
+            // key OFF opens nothing.
+            //
+            // A gesture aimed AT the panel, like EventsTimelineView's identical line and unlike
+            // KeySelectionService.OnAdd, which EditorPanelsService routes through
+            // SelectionAutoOpenActive so that prev/next in the inspector reopens nothing.
+            if (_keySelection.IsSelected(keyId))
+                _panels.SetRightPanelTab(RightPanelTab.Keyframe);
         }
 
         // Click on empty lane space -> add a new keyframe at that (frame, track), then select it.

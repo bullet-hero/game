@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BH.GameEditor.Composites.Fields;
 using BH.GameEditor;
 using BH.GameEditor.Base;
@@ -35,6 +36,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly SelectionService _selection;
         private readonly ReferenceNameService _names;
         private readonly LevelPrefabsService _prefabs;
+        private readonly PrefabFlattenService _prefabFlatten;
         private readonly UserLogger _logger;
 
         private readonly Foldout _foldout;
@@ -44,15 +46,18 @@ namespace BH.Services.GameEditor.Inspector
         private readonly VisualElement _objectIdsList;
         private readonly VisualElement _modificationsList;
         private readonly Button _modificationsClear;
+        private readonly Button _flatten;
 
         public InspectorPrefabView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SearchPickerView picker, PrefabModeService prefabModeService,
             SelectionService selection, ReferenceNameService names,
-            LevelPrefabsService prefabs, UserLogger logger, VisualElement root)
+            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten, UserLogger logger,
+            VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _picker = picker;
             _prefabs = prefabs;
+            _prefabFlatten = prefabFlatten;
             _logger = logger;
             _prefabModeService = prefabModeService;
             _selection = selection;
@@ -62,6 +67,7 @@ namespace BH.Services.GameEditor.Inspector
             _prefabId = root.Q<Button>("inspector-prefab-id");
             _editPrefab = root.Q<Button>("inspector-prefab-edit");
             _saveClosePrefab = root.Q<Button>("inspector-prefab-save-close");
+            _flatten = root.Q<Button>("inspector-prefab-flatten");
             _objectIdsList = root.Q<VisualElement>("inspector-prefab-object-ids");
             _modificationsList = root.Q<VisualElement>("inspector-prefab-modifications");
             _modificationsClear = root.Q<Button>("inspector-prefab-modifications-clear");
@@ -76,6 +82,7 @@ namespace BH.Services.GameEditor.Inspector
             _editPrefab.SubscribeCallback<ClickEvent>(OnEditPrefabClicked).AddTo(BindDisposables);
             _saveClosePrefab.SubscribeCallback<ClickEvent>(OnSaveClosePrefabClicked).AddTo(BindDisposables);
             _modificationsClear.SubscribeCallback<ClickEvent>(OnClearModificationsClicked).AddTo(BindDisposables);
+            _flatten.SubscribeCallback<ClickEvent>(OnFlattenClicked).AddTo(BindDisposables);
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
             _prefabModeService.ModeChanged.Subscribe(_ => RefreshFields()).AddTo(BindDisposables);
         }
@@ -124,6 +131,14 @@ namespace BH.Services.GameEditor.Inspector
             _editPrefab.style.display = isEditingThis ? DisplayStyle.None : DisplayStyle.Flex;
             _editPrefab.SetEnabled(!IsMulti && template != null && !_prefabModeService.IsActive);
             _saveClosePrefab.style.display = isEditingThis ? DisplayStyle.Flex : DisplayStyle.None;
+
+            // Enabled on the whole binding rather than per object, since one press is one confirmed
+            // decision (see OnFlattenClicked): if nothing bound can be flattened there is nothing to
+            // confirm. PrefabFlattenService, not this view, is what "can be" means.
+            var anyFlattenable = false;
+            for (var i = 0; i < objects.Count && !anyFlattenable; i++)
+                anyFlattenable = _prefabFlatten.CanFlatten(objects[i].ObjectId);
+            _flatten.SetEnabled(anyFlattenable);
 
             // The two lists below are inherently per-placement - an id map and an override list read
             // as one placement's contents, and interleaving several would be unreadable. With more
@@ -206,6 +221,21 @@ namespace BH.Services.GameEditor.Inspector
         private void OnSaveClosePrefabClicked(ClickEvent evt)
         {
             _prefabModeService.ExitPrefabMode();
+        }
+
+        // NOT ExecuteForAll, unlike every other button here: the confirmation is what turns a
+        // multi-selection into ONE decision, so the whole set is handed over at once and
+        // PrefabFlattenService groups the operations behind that single answer. Running the dialog
+        // per object would ask the same question N times.
+
+        private void OnFlattenClicked(ClickEvent evt)
+        {
+            var objects = Objects;
+            var ids = new List<ObjectId>(objects.Count);
+            for (var i = 0; i < objects.Count; i++)
+                ids.Add(objects[i].ObjectId);
+
+            _prefabFlatten.RequestFlatten(ids);
         }
 
         private void OnClearModificationsClicked(ClickEvent evt)

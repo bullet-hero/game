@@ -129,6 +129,10 @@ namespace BH.Services.GameEditor.Services
         private Panel _pendingFocusPanel;
         private TabView _pendingFocusTabView;
 
+        /// <summary> The tab a caller asked for, held until that tab can answer for itself -
+        /// <see cref="PanelTabRequest"/>'s own header is why it has to be. </summary>
+        private readonly PanelTabRequest _rightTabRequest = new(grace: 2);
+
         public ReactiveProperty<bool> LeftPanelOpen { get; } = new();
         public ReactiveProperty<bool> RightPanelOpen { get; } = new();
         public ReactiveProperty<bool> BottomPanelOpen { get; } = new();
@@ -270,6 +274,7 @@ namespace BH.Services.GameEditor.Services
                 return;
             }
 
+            _rightTabRequest.Request((int)tab);
             _rightTabView.selectedTabIndex = (int)tab;
         }
 
@@ -512,7 +517,11 @@ namespace BH.Services.GameEditor.Services
         // ==================== Tabs ====================
 
         public void SetLeftPanelTab(LeftPanelTab tab) => SetTab(_leftTabView, _leftPanel, (int)tab);
-        public void SetRightPanelTab(RightPanelTab tab) => SetTab(_rightTabView, _rightPanel, (int)tab);
+        public void SetRightPanelTab(RightPanelTab tab)
+        {
+            _rightTabRequest.Request((int)tab);
+            SetTab(_rightTabView, _rightPanel, (int)tab);
+        }
         public void SetBottomPanelTab(BottomPanelTab tab) => SetTab(_bottomTabView, _bottomPanel, (int)tab);
 
         private void SetTab(TabView tabView, Panel panel, int index)
@@ -538,6 +547,10 @@ namespace BH.Services.GameEditor.Services
                 headers[i].style.display = _rightTabAvailable[i] ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
+            var request = _rightTabRequest.Poll(_rightTabAvailable, out var requested);
+            if (request == PanelTabRequestState.Apply)
+                _rightTabView.selectedTabIndex = requested;
+
             // The selected tab going unavailable is the ordinary case (deselecting an object), not an
             // edge one - land on the first tab that has something rather than on a hidden header.
             var target = PanelTabMath.ResolveSelection(_rightTabAvailable, _rightTabView.selectedTabIndex);
@@ -547,7 +560,8 @@ namespace BH.Services.GameEditor.Services
             if (_rightPanelPlaceholder != null)
                 _rightPanelPlaceholder.style.display = anyAvailable ? DisplayStyle.None : DisplayStyle.Flex;
 
-            if (anyAvailable && target != _rightTabView.selectedTabIndex)
+            if (request != PanelTabRequestState.Hold
+                && anyAvailable && target != _rightTabView.selectedTabIndex)
                 _rightTabView.selectedTabIndex = target;
         }
 

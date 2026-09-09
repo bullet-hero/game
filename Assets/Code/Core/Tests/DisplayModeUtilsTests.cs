@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using BH.Core.Utils;
 using BH.SDK.Models.Enums.Settings;
 using NUnit.Framework;
@@ -34,6 +34,20 @@ namespace BH.Core.Tests
         {
             foreach (FullScreenMode mode in Enum.GetValues(typeof(FullScreenMode)))
             {
+                // THE ONE ENGINE MODE THE SETTING DOES NOT MIRROR, and it is a decision rather than
+                // drift: WindowMode has no maximized member any more, because maximizing is
+                // something the OS does TO a window rather than a mode a player picks - it earned
+                // nothing Windowed does not, and cost a third state for the window, the setting and
+                // the stored size to disagree about. So it folds into Windowed here, and the SIZE it
+                // folds in with is the one the OS gave it, which is what a player who maximized
+                // their window wants remembered.
+                if (mode == FullScreenMode.MaximizedWindow)
+                {
+                    Assert.AreEqual(WindowMode.Windowed, DisplayModeUtils.FromUnity(mode),
+                        "A maximized window is still a window, so the setting must read as one");
+                    continue;
+                }
+
                 Assert.AreEqual(mode, DisplayModeUtils.ToUnity(DisplayModeUtils.FromUnity(mode)),
                     $"{mode} has no distinct WindowMode - the mirror has drifted");
             }
@@ -60,11 +74,10 @@ namespace BH.Core.Tests
             Assert.IsTrue(DisplayModeUtils.IsResizable(WindowMode.Windowed));
             Assert.IsFalse(DisplayModeUtils.IsResizable(WindowMode.ExclusiveFullScreen));
             Assert.IsFalse(DisplayModeUtils.IsResizable(WindowMode.FullScreenWindow));
-            Assert.IsFalse(DisplayModeUtils.IsResizable(WindowMode.MaximizedWindow));
         }
 
         // What an unauthored resolution resolves to hangs off this: a covering mode answers with the
-        // display's own size, everything else with the window's. MaximizedWindow is the member worth
+        // display's own size, everything else with the window's. A maximized window is the case worth
         // pinning - it looks full screen and fills the work area instead.
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -74,7 +87,6 @@ namespace BH.Core.Tests
         {
             Assert.IsTrue(DisplayModeUtils.CoversDisplay(WindowMode.ExclusiveFullScreen));
             Assert.IsTrue(DisplayModeUtils.CoversDisplay(WindowMode.FullScreenWindow));
-            Assert.IsFalse(DisplayModeUtils.CoversDisplay(WindowMode.MaximizedWindow));
             Assert.IsFalse(DisplayModeUtils.CoversDisplay(WindowMode.Windowed));
         }
 

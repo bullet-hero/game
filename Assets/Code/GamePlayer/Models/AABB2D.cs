@@ -1,9 +1,12 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Models
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct AABB2D : IEquatable<AABB2D>
     {
         /// <summary>

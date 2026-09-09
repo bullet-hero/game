@@ -743,6 +743,11 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263601569792)"/>
                                 </Bindings>
                             </ui:Button>
+                            <ui:Button text="Flatten Prefab" name="inspector-prefab-flatten" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30372273671630850)"/>
+                                </Bindings>
+                            </ui:Button>
                             <ui:Foldout text="Object Ids" value="true" class="foldout1" style="margin-top: 6px;">
                                 <Bindings>
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263601569793)"/>

@@ -612,14 +612,6 @@ namespace BH.Services.GameEditor.Timelines
             // objects and keyframes already have.
             _beatSelection.DeselectAll();
 
-            // And picking a KEY opens its own inspector, for the reason SelectBeat below states for
-            // a segment: the Keyframe tab is only available while a key is selected, so a click that
-            // only highlighted the clip left the author to find the tab themselves. This is a
-            // gesture aimed AT the panel, exactly like the beat click and unlike KeySelectionService
-            // .OnAdd (which EditorPanelsService routes through SelectionAutoOpenActive) - a key
-            // reached by the inspector's own prev/next buttons must not reopen anything.
-            _panels.SetRightPanelTab(RightPanelTab.Keyframe);
-
             if (_multiSelectMode.ModifierHeld) _multiSelectMode.Enter();
 
             if (EditorInputRoles.ResolveSelectionClick(_multiSelectMode.AdditiveClick) == SelectionClickAction.Toggle)
@@ -637,6 +629,15 @@ namespace BH.Services.GameEditor.Timelines
                 _keySelection.DeselectAll();
                 _keySelection.Select(keyId);
             }
+
+            // And picking a KEY opens its own inspector, for the reason SelectBeat below states for
+            // a segment. AFTER the selection, never before: the Keyframe tab is hidden while its own
+            // placeholder is up and EditorPanelsService moves the selection off a hidden tab, so
+            // asking first landed on whatever tab happened to be available - the first click of a
+            // session opened the panel on the wrong tab. Gated on the key actually being selected,
+            // so the click that toggles one OFF opens nothing.
+            if (_keySelection.IsSelected(keyId))
+                _panels.SetRightPanelTab(RightPanelTab.Keyframe);
         }
 
         // Neither a keyframe nor a beat segment carries a menu of its own - see

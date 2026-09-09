@@ -38,11 +38,13 @@ namespace BH.Services.Root.Services
     // request is repeated only once the window has actually MOVED since it was made - hence two
     // triples rather than one, what was asked for and what the window looked like when it was asked.
     //
-    // AN UNAUTHORED RESOLUTION IS THE DISPLAY'S OWN, and only a mode that covers the display can
-    // answer it (DisplayModeUtils.CoversDisplay). Reading Screen.width instead answers with the size
-    // of the window at that moment, so switching a small window to full screen with nothing authored
-    // asked for a small backbuffer stretched over the whole display - the player picked "Native" and
-    // got an upscaled, blurry frame.
+    // A MODE THAT COVERS THE DISPLAY IS ALWAYS THE DISPLAY'S OWN RESOLUTION, authored or not
+    // (DisplayModeUtils.CoversDisplay) - the stored pair describes a WINDOW, and such a mode has no
+    // window to describe. Reading Screen.width instead answers with the size of the window at that
+    // moment, so switching a small window to full screen asked for a small backbuffer stretched over
+    // the whole display; reading the AUTHORED pair there did the same thing on purpose, which is
+    // what left F11 on a letterboxed 640x480. Fewer pixels on a full screen is RenderScale's
+    // question, and it is answered a few lines below. See ResolveSize.
 
     // VSYNC IS WRITTEN ON EVERY PLATFORM, unlike the window, and that is not an oversight: Unity
     // ignores vSyncCount on Android and iOS entirely, so a phone reads the player's Off default and
@@ -63,6 +65,13 @@ namespace BH.Services.Root.Services
         private bool _renderScaleApplied;
         private float _renderScaleBefore;
         private float _renderScaleWritten;
+
+        // EVERY WRITE OF THE WINDOW BUMPS THIS, and it exists for one reader: WindowSizeRecorder,
+        // which has to tell a window the PLAYER moved from one this class just moved. The call lands
+        // a frame later, so a reader comparing sizes alone would see our own write settle and store
+        // it as a choice - which is how leaving full screen once taught the game that the player's
+        // window was the size of their display.
+        public int WriteRevision { get; private set; }
 
         private bool _windowApplied;
         private FullScreenMode _modeRequested;
@@ -108,9 +117,7 @@ namespace BH.Services.Root.Services
         {
             if (!_renderScaleApplied && !RenderScaleUtils.TryGet(out _renderScaleBefore)) return;
 
-            var renderScale = Mathf.Clamp(
-                _playerSettings.RenderScale * settings.RenderScale,
-                LevelPlayerSettings.MinRenderScale, LevelPlayerSettings.MaxRenderScale);
+            var renderScale = RenderScaleUtils.Compose(_playerSettings.RenderScale, settings.RenderScale);
 
             if (_renderScaleApplied && Mathf.Approximately(renderScale, _renderScaleWritten)) return;
             if (!_renderScaleApplied && Mathf.Approximately(renderScale, _renderScaleBefore)) return;
@@ -160,23 +167,27 @@ namespace BH.Services.Root.Services
 
             Screen.SetResolution(width, height, mode);
             Remember(mode, width, height);
+            WriteRevision++;
 
             BHLogger.Log<DisplayApplier>($"Set window: {width}x{height} {mode}");
         }
 
-        // An unauthored resolution (the zero sentinel) is the display's own size in a mode that
-        // covers the display, and the window's own in a mode that does not - see the header. A
-        // display reporting nothing, which happens while a mode switch is in flight, must not become
-        // a 0x0 request: the window's own size is the fallback, exactly as it was before.
+        // THE MODE IS ASKED FIRST, AND THE AUTHORED SIZE SECOND, which is the reverse of what this
+        // did. The stored resolution describes A WINDOW - it is what the player dragged the window
+        // to, or picked for it - and a mode that COVERS THE DISPLAY has no window to size: its
+        // resolution is the display's, and nothing else is a legal answer. Reading the authored pair
+        // there is what put a 640x480 backbuffer on a full screen, which is the letterboxed, blurry
+        // frame that F11 produced and which no amount of leaving and re-entering could clear.
+        //
+        // The player is not losing a control by this: rendering a full screen at fewer pixels is
+        // UserSettings.Graphics.Display.RenderScale, which this same class owns and which composes
+        // with the device's own - see the header. A resolution and a render scale are two different
+        // questions and only one of them is about the window.
+        //
+        // A display reporting nothing, which happens while a mode switch is in flight, must not
+        // become a 0x0 request: the window's own size is the fallback, exactly as it was before.
         private static void ResolveSize(DisplayGraphicsSettings settings, out int width, out int height)
         {
-            if (settings.HasResolution())
-            {
-                width = settings.ResolutionWidth;
-                height = settings.ResolutionHeight;
-                return;
-            }
-
             if (DisplayModeUtils.CoversDisplay(settings.WindowMode))
             {
                 var display = Screen.currentResolution;
@@ -186,6 +197,13 @@ namespace BH.Services.Root.Services
                     height = display.height;
                     return;
                 }
+            }
+
+            if (settings.HasResolution())
+            {
+                width = settings.ResolutionWidth;
+                height = settings.ResolutionHeight;
+                return;
             }
 
             width = Screen.width;

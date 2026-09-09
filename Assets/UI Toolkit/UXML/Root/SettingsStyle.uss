@@ -235,12 +235,18 @@
    readable, which is the whole reason a number was asked for. A Label the view formats itself is
    fixed at two decimals.
 
-   It takes the readout share of the row (--size-slider-readout-width), so the three audio rows
-   line their numbers up with each other and with the sliders elsewhere in the project that put
-   their value in the label (`.slider-readout1`). */
+   IT IS SIZED BY ITS OWN TEXT, not by the readout share of the row. It used to take
+   `--size-slider-readout-width` (15%), which is a COLUMN width - right for a slider that puts its
+   value in its own label and lines up with the sliders beside it, wrong here, where the number is
+   the last thing in the row and the share it did not need opened a finger-wide hole between the
+   end of the track and the digits. The project font is monospaced, so every value this formats is
+   exactly four characters wide and the three rows line up on their own without a column to sit in;
+   the margin is what keeps the number off the track rather than a share of the row. */
 .settings-slider-value {
-    width: var(--size-slider-readout-width);
+    width: auto;
+    min-width: auto;
     flex-shrink: 0;
+    margin-left: 12px;
     -unity-text-align: middle-right;
     color: var(--color-foreground2);
 }

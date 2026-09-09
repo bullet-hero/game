@@ -1,4 +1,5 @@
 using BH.Shared.Logging;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -13,6 +14,8 @@ namespace BH.GamePlayer.Utils
 
     /// <summary> Reads and writes the active render pipeline's render scale. Both methods are a
     /// no-op returning false when the active pipeline is not URP, so callers need no guard. </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class RenderScaleUtils
     {
         /// <summary> Current render scale of the active URP asset, 1 when there is none. </summary>
@@ -27,6 +30,20 @@ namespace BH.GamePlayer.Utils
             renderScale = 1f;
             return false;
         }
+
+        // THE TWO SCALES COMPOSE, THEY DO NOT COMPETE, and this is the one place that says so.
+        // LevelPlayerSettings authors what a CLASS OF DEVICE can take - a phone lower than a desktop
+        // - while UserSettings.Graphics.Display.RenderScale is what the player wants on top of that.
+        // Multiplying keeps both meaningful and makes the shipped player default of 1.0 change
+        // nothing at all, which is what let the player-facing control ship without re-tuning either
+        // platform. Taking the smaller of the two, or letting either win outright, would have made
+        // one of them a lie on some device.
+
+        /// <summary> The device's authored scale and the player's own, composed and clamped into the
+        /// range URP accepts. </summary>
+        public static float Compose(float device, float player)
+            => Mathf.Clamp(device * player,
+                LevelPlayerSettings.MinRenderScale, LevelPlayerSettings.MaxRenderScale);
 
         /// <summary> Writes the render scale, clamped into the range URP itself accepts. </summary>
         public static bool TrySet(float renderScale)

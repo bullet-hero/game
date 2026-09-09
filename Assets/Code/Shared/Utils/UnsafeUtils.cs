@@ -1,9 +1,12 @@
 ﻿using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Utils
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static unsafe class UnsafeUtils
     {
         public static bool Equals<T>(NativeArray<T> src, int srcCount,

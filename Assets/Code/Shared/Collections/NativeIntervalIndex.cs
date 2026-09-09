@@ -1,5 +1,6 @@
 ﻿using System;
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Collections
 {
@@ -51,6 +52,8 @@ namespace BH.Shared.Collections
     /// Maps a point on a timeline to every value whose half-open span was registered as covering it.
     /// Cheap to query, cheap to edit, and Burst-friendly - all storage is native.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct NativeIntervalIndex<TValue> : IDisposable
         where TValue : unmanaged, IEquatable<TValue>
     {

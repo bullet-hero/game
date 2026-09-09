@@ -1,5 +1,6 @@
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -32,6 +33,8 @@ namespace BH.Core.Utils
     /// divides, and where each keyframe ends up. Free of Level/LevelState so the whole decision is
     /// testable without either (see Tests/ObjectSplitMathTests).
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class ObjectSplitMath
     {
         /// <summary> Which side of <paramref name="cutFrame"/> a span falls on. Judge this on the

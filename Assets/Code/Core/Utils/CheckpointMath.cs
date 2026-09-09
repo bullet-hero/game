@@ -7,6 +7,7 @@ using BH.Core.Models.States;
 using BH.Core.Extensions;
 using BH.Shared;
 using BH.SDK.Transforms;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.Core.Utils
@@ -25,6 +26,8 @@ namespace BH.Core.Utils
     /// <summary>
     /// Which checkpoint a run rewinds to, and where that puts the player.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class CheckpointMath
     {
         /// <summary> The active checkpoint a run at <paramref name="frame"/> would rewind to - the

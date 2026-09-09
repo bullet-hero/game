@@ -1955,16 +1955,39 @@
    unstyled 24px theme arrows appearing on every narrow tab strip in the project. This styles them
    instead.
 
-   SIZED OFF THE STRIP, not off a number: no height at all, so the flex row stretches them to the
-   tab headers' own height at whatever type scale that screen is using. The width is the icon rung,
-   which is a thumb-sized target on a phone rather than the theme's 24px. */
-.tabview1 .unity-tab-view__next-button,
-.tabview1 .unity-tab-view__previous-button {
+   ABSOLUTE, AND THE VIEWPORT IS WHY. Measured hierarchy of a live TabView:
+
+     TabView
+       |- unity-tab-view__content-viewport      <- the header BAND, and nothing else
+       |    |- unity-tab-view__header-container
+       |    |- unity-tab-view__next-button
+       |    '- unity-tab-view__previous-button
+       '- unity-tab-view__content-container     <- the tab bodies, a SIBLING of the band
+
+   Both arrows are the LAST children of that band yet one of them draws on its left, so the theme
+   positions them absolutely - and an earlier version of this rule, written for a flex row, gave
+   them `height: auto` plus `align-self: stretch`. Absolute plus auto plus no top/bottom pair is a
+   height of ZERO (a background image contributes no layout size), so the strip lost the only way
+   it had to scroll on a narrow screen. `top`/`bottom` are what size them off the strip instead of
+   off a number: the band's height IS the tab headers' height, at whatever type scale the screen
+   is using, because the content is not in it. The width is the icon rung, which is a thumb-sized
+   target on a phone rather than the theme's 24px.
+
+   FOUR CLASSES DEEP, and that is not decoration either: the runtime theme claims these two class
+   names at a HIGHER specificity than the obvious `.tabview1 .unity-tab-view__next-button`, so the
+   first version of this block lost every base declaration and won only the `:hover` one - a strip
+   whose arrows were the theme's own until the pointer touched them, and ours after. The viewport
+   class and `:enabled` are what put every state on the same rung the hover rule already reached.
+   `:enabled` costs nothing here: `TabView.UpdateButtons` only ever toggles their `display`, so
+   neither arrow is ever disabled. */
+.tabview1 .unity-tab-view__content-viewport .unity-tab-view__next-button:enabled,
+.tabview1 .unity-tab-view__content-viewport .unity-tab-view__previous-button:enabled {
     transition-duration: var(--transition-duration);
+    position: absolute;
+    top: 0;
+    bottom: 0;
     width: var(--size-image-width);
     height: auto;
-    align-self: stretch;
-    flex-shrink: 0;
     margin: 0;
     padding: 0;
     border-width: 0;
@@ -1974,14 +1997,16 @@
     -unity-background-scale-mode: scale-to-fit;
     -unity-background-image-tint-color: var(--color-foreground1);
 }
-.tabview1 .unity-tab-view__previous-button {
+.tabview1 .unity-tab-view__content-viewport .unity-tab-view__previous-button:enabled {
+    left: 0;
     background-image: url("project://database/Assets/Art/Sprites/Vector/ChevronLeft.svg?fileID=7388822144124034973&guid=24fe62e8469d87f41809180180f599df&type=3#ChevronLeft");
 }
-.tabview1 .unity-tab-view__next-button {
+.tabview1 .unity-tab-view__content-viewport .unity-tab-view__next-button:enabled {
+    right: 0;
     background-image: url("project://database/Assets/Art/Sprites/Vector/ChevronRight.svg?fileID=7388822144124034973&guid=19627cdacce1ced4ea84901beced1dc6&type=3#ChevronRight");
 }
-.tabview1 .unity-tab-view__next-button:enabled:hover,
-.tabview1 .unity-tab-view__previous-button:enabled:hover {
+.tabview1 .unity-tab-view__content-viewport .unity-tab-view__next-button:enabled:hover,
+.tabview1 .unity-tab-view__content-viewport .unity-tab-view__previous-button:enabled:hover {
     transition-duration: var(--transition-duration);
     background-color: var(--color-btn-background-hovered);
     -unity-background-image-tint-color: var(--color-foreground2);

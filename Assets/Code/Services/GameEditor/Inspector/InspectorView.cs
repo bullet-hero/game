@@ -70,13 +70,15 @@ namespace BH.Services.GameEditor.Inspector
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             FrameSpanContextService spanContext, ReferenceNameService names, LevelEffectsService effects,
             ILocalizedText text, FileLoaderService fileLoader,
-            LevelPrefabsService prefabs, UserLogger logger, VisualElement root) : base(root)
+            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten,
+            UserLogger logger, VisualElement root) : base(root)
         {
             _gameData = gameData;
             _selection = selection;
             _disposables = new CompositeDisposable(8);
 
-            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker, prefabModeService, panels, spanContext, text, root);
+            _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker,
+                prefabModeService, panels, spanContext, text, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, picker, names, fileLoader, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,
@@ -84,7 +86,7 @@ namespace BH.Services.GameEditor.Inspector
             _textView = new InspectorTextView(editor, operationPool, editorSettings, gameData,
                 stringLocalizedEditorView, picker, names, root, text);
             _prefabView = new InspectorPrefabView(editor, operationPool, editorSettings, gameData,
-                picker, prefabModeService, selection, names, prefabs, logger, root);
+                picker, prefabModeService, selection, names, prefabs, prefabFlatten, logger, root);
             _resolvedView = new InspectorResolvedView(editor, operationPool, editorSettings, gameData,
                 playData, playerService, player, keySelection, navigation, panels, prefabModeService,
                 text, root);
@@ -114,6 +116,7 @@ namespace BH.Services.GameEditor.Inspector
 
             Rebind(); // a selection can already exist by the time this view initializes
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -182,6 +185,7 @@ namespace BH.Services.GameEditor.Inspector
             SelectionBuckets.Split(_gameData.ActiveObjectScope, _selectedIds, _all, _byType);
             BindBuckets();
         }
+
         public void UnbindPrefabObject()
         {
             _pendingRebind?.Pause();

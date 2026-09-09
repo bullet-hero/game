@@ -677,7 +677,7 @@ Each top-level folder is its own asmdef, layered bottom-up (rootNamespace `BH` e
 - Three concrete screens derive from it, each its own asmdef: `Services/Menu/MenuScope.cs`, `Services/Game/GameScope.cs`, `Services/GameEditor/EditorScope.cs`. Each registers its own services and UI Toolkit views via `builder.RegisterView<T>(root, "element-name")` / `RegisterViewUnmanaged<T>(...)` (from the vendored `SimpleUITK` plugin).
 - `Services/Root/Services/ScopeManager.cs` swaps the active child scope at runtime by key, using prefab bindings defined on a `ScopeManagerSettings` asset (`BootKey` + `Key -> LifetimeScope prefab` map). This is how the game transitions between Menu / Game / in-game Editor.
 - `Services/Shared` holds cross-screen singletons/views used by more than one scope (`GameData`, `GameSettings`, `GameCycleService`, `KeybindingsService`, shared `SettingsView`).
-- `Services/Editor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`, `AudioResourceGeneratorScriptable`, `ThemeMatrixPresetScriptableEditor`, `HintKeyValidator`, and the whole `Localization/` folder) — unrelated to the in-game level editor. It has its own `Services.Editor.asmdef`, `includePlatforms: ["Editor"]`, which is what lets it reference `Unity.Localization.Editor` and open the string table; read `Assets/Addressables/CLAUDE.md` before touching anything under `Localization/`. Two of its checks are also asserted by `Services.Shared.Tests` (`Audit Keys`, `Validate Hint Keys`) — the tests CALL these tools rather than restating their rules. The one exception to "Editor tooling lives here" is `Assets/Code/Core/Editor` (`Shapes/ShapePresetGenerator` + `ShapeIdCodeEmitter` + the settings asset that drives them), which needs `Core`'s own types and therefore has a real `Core.Editor.asmdef`.
+- `Services/Editor` is genuine **Unity Editor** tooling (`StyleGenerator`, `PlayerPrefsViewer`, `ThemeMatrixPresetScriptableEditor`, `HintKeyValidator`, and the whole `Localization/` folder) — unrelated to the in-game level editor. It has its own `Services.Editor.asmdef`, `includePlatforms: ["Editor"]`, which is what lets it reference `Unity.Localization.Editor` and open the string table; read `Assets/Addressables/CLAUDE.md` before touching anything under `Localization/`. Two of its checks are also asserted by `Services.Shared.Tests` (`Audit Keys`, `Validate Hint Keys`) — the tests CALL these tools rather than restating their rules. The one exception to "Editor tooling lives here" is `Assets/Code/Core/Editor` (`Shapes/ShapePresetGenerator` + `ShapeIdCodeEmitter` + the settings asset that drives them), which needs `Core`'s own types and therefore has a real `Core.Editor.asmdef`.
 
 ### In-game level editor vs. Unity Editor
 
@@ -1194,6 +1194,30 @@ through the operation/undo-redo layer, and `Services.GameEditor`'s CLAUDE.md for
 (`InspectorPrefabView`, `PrefabTimelineView`, `LevelPrefabsService`, the device-wide
 `PrefabLibraryService` in `Services.Root`). Nested Prefab Mode (editing a nested placement's own
 template while already inside another Prefab Mode session) isn't supported yet.
+
+**Flattening is the inverse of placing, and it is bookkeeping removal rather than a rebuild.** The
+link to the template goes, every object the placement materialized stays exactly where it is as an
+ordinary object, and the templates stay in `Level.Resources.Prefabs`. It costs nothing to do because
+materialization is not lazy — the copies are already permanent, positively-id'd objects, and a
+placement's `Modifications` are applied ONTO them, so dropping the table loses no authored value. The
+placement itself becomes a plain `RectObject` under the same `ObjectId`, which is what keeps its
+children parented and its transform composing. **Nothing about the level looks different afterwards**,
+which is exactly why every surface confirms first.
+
+**A flatten always takes the placement's whole CHAIN of `PrefabObject`s, and that is correctness, not
+a convenience.** A template holding a nested placement materializes FLAT, so the nested placement
+arrives in the host as an ordinary entry that is still `PrefabObject`-typed while its `ObjectIds`
+names ids in the template's own scope; `PrefabMaterializer.FindPlacements` skips it only because its
+id appears as a value in the outer placement's table. Break that and the next resync writes over
+unrelated host objects, silently.
+
+Three pieces: `BH.SDK.Utils.PrefabFlattenUtils` (the pure half — which objects one flatten touches,
+and what a flattened placement becomes), `GameEditor`'s `OpLevelObjectPrefabFlatten` (one placement,
+undoable, never calling the materializer), and the SDK generator **`mod_prefab_flatten`** (the whole
+scope at once, with opt-in switches for the level's own templates and for sweeping templates nothing
+references any more — both level-scope only, both off by default). `Services.GameEditor`'s
+`PrefabFlattenService` is the one place the editor flattens from, shared by the inspector button, the
+hierarchy's context menu and the command palette, and it owns the confirmation all three show.
 
 ### Level packages: import, export and password protection
 

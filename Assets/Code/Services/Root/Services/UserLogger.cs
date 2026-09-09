@@ -219,12 +219,23 @@ namespace BH.Services.Root.Services
                 _index = -1;
             }
 
+            // THE OFFSET IS `_index + 1`, AND `^_index` WAS THE BUG. `^k` on a collection carrying a
+            // Count resolves to `Count - k`, so `^0` addresses one PAST the newest entry - the very
+            // first MoveNext read out of range, on an empty buffer and a full one alike. It went
+            // unnoticed because nothing enumerates a logger today: both surfaces subscribe to
+            // OnLogged instead, and the crash report keeps a buffer of its own. In a player the
+            // bounds assert is compiled out, so it would have read a neighbouring slot rather than
+            // throwing - a console showing one wrong line, and no way to tell.
+            //
+            // The bounds check also has to come BEFORE the index: asking the buffer for an element
+            // and only then deciding whether it exists is the same defect written the other way up.
+
             public bool MoveNext()
             {
                 _index++;
-                var entry = _entries[^_index];
-                if (entry.Time < _startLimit) return false;
-                return _index < _entries.Count;
+                if (_index >= _entries.Count) return false;
+
+                return _entries[^(_index + 1)].Time >= _startLimit;
             }
 
             public void Reset()
@@ -237,7 +248,7 @@ namespace BH.Services.Root.Services
                 Reset();
             }
 
-            public string Current => _entries[^_index].GetNotifyText(_settings, _text);
+            public string Current => _entries[^(_index + 1)].GetNotifyText(_settings, _text);
             object IEnumerator.Current => Current;
         }
     }

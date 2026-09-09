@@ -1,5 +1,6 @@
 using System;
 using BH.SDK.Models.Hints;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Models
@@ -11,6 +12,8 @@ namespace BH.GamePlayer.Models
     /// in lockstep with the instance count would instantiate thousands of objects nobody needs.
     /// </summary>
     [Serializable]
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct FrameCapacities : IEquatable<FrameCapacities>
     {
         public int Instances;

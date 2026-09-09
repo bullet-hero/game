@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Collections
 {
@@ -27,6 +28,8 @@ namespace BH.Shared.Collections
     /// readable from a job through <see cref="View"/> and from managed code through
     /// <see cref="GetPage"/>.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public class PagedBufferManaged<T> : IDisposable where T : unmanaged
     {
         private readonly List<T[]> _pages = new();

@@ -2,6 +2,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -14,6 +15,8 @@ namespace BH.Core.Utils
     //
     // Two questions, deliberately kept apart: IsActiveSelf is the authored flag, IsActiveInHierarchy
     // is what the level does with it, and only the second walks anything.
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class ActiveMath
     {
         /// <summary> False when <paramref name="obj"/> itself, or any ancestor of it, is inactive. </summary>

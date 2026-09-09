@@ -1,9 +1,12 @@
 ﻿using System.Runtime.CompilerServices;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Shared.Extensions
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class MathExtensions
     {
         // int2, int3, int4

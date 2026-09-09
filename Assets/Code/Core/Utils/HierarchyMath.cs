@@ -2,6 +2,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -18,6 +19,8 @@ namespace BH.Core.Utils
 
     /// <summary> Parent-chain depth math over an IObjectScope, shared by every edit that can make a
     /// chain deeper. </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class HierarchyMath
     {
         // Node count, not ancestor count, because that is what the callers need: an object parented

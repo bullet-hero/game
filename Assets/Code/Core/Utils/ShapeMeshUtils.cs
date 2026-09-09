@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BH.Core.Models.States;
 using BH.SDK.Models.Values;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -10,6 +11,8 @@ namespace BH.Core.Utils
     /// Converts a shape's authored geometry between the two layouts its two consumers want:
     /// indexed vertices for rendering, flat triangle triples for collision.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class ShapeMeshUtils
     {
         // Rendering and collision genuinely disagree about layout, so the asset stores one form and

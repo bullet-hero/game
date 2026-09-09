@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using BH.GamePlayer.Bots.Reflex;
 using BH.SDK.Transforms;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Warm
@@ -16,6 +17,8 @@ namespace BH.GamePlayer.Bots.Warm
     // that costs, and what one cell is worth to a plan that must not be hit.
 
     /// <summary> Pure math for the warm bot's bake. </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class WarmMath
     {
         /// <summary> Bytes one cell costs for the whole bake: the clearance grid it is rasterized

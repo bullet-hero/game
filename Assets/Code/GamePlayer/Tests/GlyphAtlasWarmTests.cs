@@ -133,6 +133,105 @@ namespace BH.GamePlayer.Tests
             return drawn;
         }
 
+        // TEMPORARY DIAGNOSTIC - remove.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Diag_DumpKeys()
+        {
+            var before = AtlasKeys();
+            CreateWarmSlot(Sample);
+            var afterWarm = AtlasKeys();
+            CreateDrawnText(Sample);
+            var afterDrawn = AtlasKeys();
+
+            var fieldNames = new System.Text.StringBuilder();
+            foreach (var f in EntriesObject().GetType()
+                .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
+                fieldNames.Append($"{f.FieldType.Name} {f.Name}; ");
+            Debug.Log($"[DIAG] fields: {fieldNames}");
+            Debug.Log($"[DIAG] entriesType={EntriesTypeName()} before={before.Count} warm={afterWarm.Count} drawn={afterDrawn.Count}");
+            Debug.Log($"[DIAG] warmAdded: {Describe(afterWarm, before)}");
+            Debug.Log($"[DIAG] drawnAdded: {Describe(afterDrawn, afterWarm)}");
+            Debug.Log($"[DIAG] drawnLost: {Describe(afterWarm, afterDrawn)}");
+        }
+
+        private static string Describe(System.Collections.Generic.HashSet<long> a,
+            System.Collections.Generic.HashSet<long> b)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var key in a)
+            {
+                if (b.Contains(key)) continue;
+                sb.Append($"(v=0x{key >> 16:X}, g={key & 0xFFFF}) ");
+            }
+            return sb.Length == 0 ? "<none>" : sb.ToString();
+        }
+
+        private static object EntriesObject()
+        {
+            var atlas = GlyphAtlas.GetInstance(UniTextRenderMode.SDF);
+            var entriesField = atlas.GetType().BaseType
+                .GetField("entries", BindingFlags.Instance | BindingFlags.NonPublic);
+            return entriesField?.GetValue(atlas);
+        }
+
+        private static string EntriesTypeName() => EntriesObject()?.GetType().FullName ?? "<null>";
+
+        private static System.Collections.Generic.HashSet<long> AtlasKeys()
+        {
+            var set = new System.Collections.Generic.HashSet<long>();
+            var entries = EntriesObject();
+            if (entries == null) return set;
+
+            var type = entries.GetType();
+            var keysField = type.GetField("keys", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? type.GetField("keys", BindingFlags.Instance | BindingFlags.Public);
+            var usedField = type.GetField("used", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? type.GetField("states", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? type.GetField("occupied", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (keysField?.GetValue(entries) is long[] keyArray)
+            {
+                var flags = usedField?.GetValue(entries) as System.Array;
+                for (var i = 0; i < keyArray.Length; i++)
+                {
+                    if (flags != null)
+                    {
+                        var flag = flags.GetValue(i);
+                        if (System.Convert.ToInt64(flag) == 0) continue;
+                    }
+                    else if (keyArray[i] == 0) continue;
+                    set.Add(keyArray[i]);
+                }
+                return set;
+            }
+
+            var keysProperty = type.GetProperty("Keys");
+            if (keysProperty?.GetValue(entries) is System.Collections.IEnumerable keys)
+            {
+                foreach (var key in keys) set.Add(System.Convert.ToInt64(key));
+                return set;
+            }
+
+            if (entries is System.Collections.IEnumerable pairs)
+            {
+                foreach (var pair in pairs)
+                {
+                    var keyMember = pair.GetType().GetProperty("Key") ?? (System.Reflection.MemberInfo)
+                        pair.GetType().GetField("Key");
+                    var value = keyMember switch
+                    {
+                        System.Reflection.PropertyInfo property => property.GetValue(pair),
+                        System.Reflection.FieldInfo field => field.GetValue(pair),
+                        _ => null,
+                    };
+                    if (value != null) set.Add(System.Convert.ToInt64(value));
+                }
+            }
+            return set;
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

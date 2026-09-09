@@ -9783,6 +9783,30 @@ MonoBehaviour:
     m_Key: hint_settings_interface-alert-on-exception
     m_Metadata:
       m_Items: []
+  - m_Id: 30372273453527040
+    m_Key: op_level_object_prefab_flatten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30372273671630848
+    m_Key: cmd_editor_flatten-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30372273671630849
+    m_Key: mod_prefab_flatten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30372273671630850
+    m_Key: editor_inspector-prefab_flatten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30375069175246848
+    m_Key: hint_mod_prefab_flatten_header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30375069317853184
+    m_Key: hint_mod_prefab_flatten_body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

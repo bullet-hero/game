@@ -87,6 +87,7 @@ namespace BH.Services.Root.Views
         // THE THREE VERSIONS ARE READ ONCE, not per show: none of them can change while the process
         // is running. What the Tick below drives is only the confirmation going away again.
         private readonly Label _version;
+        private readonly Label _resolutionCurrent;
         private readonly string _versionText;
         private float _versionCopiedUntil;
 
@@ -161,6 +162,7 @@ namespace BH.Services.Root.Views
             _resetGameEditor = Root.Q<Button>("game-editor-reset");
 
             _version = Root.Q<Label>("version");
+            _resolutionCurrent = Root.Q<Label>("graphics-resolution-current");
             _versionText = VersionText.Current();
 
             _values = new SettingsValues(gameData, _loc, Root);
@@ -293,6 +295,9 @@ namespace BH.Services.Root.Views
 
         private IDisposable _cancelDisposable;
 
+        private int _resolutionShownWidth;
+        private int _resolutionShownHeight;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
@@ -325,6 +330,30 @@ namespace BH.Services.Root.Views
                 _versionCopiedUntil = 0f;
                 _version.text = _versionText;
             }
+
+            PushCurrentResolution();
+        }
+
+        // WHAT THE WINDOW IS, BESIDE WHAT WAS ASKED FOR, and the two genuinely differ: the dropdown
+        // lists the modes the DISPLAY reports, so a window dragged to a size no display mode names
+        // falls back to showing the native row (ResolutionDropdown's own header says why it must),
+        // and a mode that covers the display ignores the stored pair outright. Neither is a defect
+        // and neither is legible without this line.
+        //
+        // Written from Tick rather than pushed at, because nothing raises an event for a window the
+        // player is dragging - and Tick already runs only while this screen is up. The string is
+        // rebuilt only when it changes, so a settled screen allocates nothing.
+        private void PushCurrentResolution()
+        {
+            if (_resolutionCurrent == null) return;
+
+            var width = Screen.width;
+            var height = Screen.height;
+            if (width == _resolutionShownWidth && height == _resolutionShownHeight) return;
+
+            _resolutionShownWidth = width;
+            _resolutionShownHeight = height;
+            _resolutionCurrent.text = width + " x " + height;
         }
 
         // A bug report starts with these three numbers, and reading them off a screen by hand is

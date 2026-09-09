@@ -1,3 +1,5 @@
+using Unity.IL2CPP.CompilerServices;
+
 namespace BH.GamePlayer.Models
 {
     // One dense index space holds both shape pools, partitioned rather than shared: opaque slots
@@ -16,6 +18,8 @@ namespace BH.GamePlayer.Models
     /// The partition of the shared shape index space into an opaque and a transparent pool. Plain
     /// blittable data so a job can carry it.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public readonly struct ShapeIndexSpace
     {
         /// <summary> One past the last live opaque slot. </summary>

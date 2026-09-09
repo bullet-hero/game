@@ -43,6 +43,8 @@ namespace BH.Core.Models.Levels
             _settings = settings;
         }
 
+        private bool _reportedMissingIndex;
+
         public string Id => LevelSourceIds.Builtin;
 
         public bool IsWritable => false;
@@ -50,20 +52,33 @@ namespace BH.Core.Models.Levels
         public async UniTask CollectAsync(List<LevelSourceEntry> output, CancellationToken token)
         {
             var indexPath = FileNames.LevelDirectory + "/" + IndexFileName;
-            // `logFailures: false` is what makes the silence below TRUE. It was not: a missing index
+
+            // `logFailures: false` SUPPRESSES THE TRANSPORT'S REPORT, NOT THE FACT. A missing index
             // is a 404 to UnityWebRequest, and WebRequestUtils logged the whole exception object for
-            // it once per level browser opening - five times in one session of an ordinary build.
-            // Only this caller can say that nothing here is a fault, so only this caller says it.
+            // it - a stack trace, once per level browser opening, five times in an ordinary session,
+            // for a file whose absence is a sentence. The sentence is below; only this caller knows
+            // enough to write it, which is why the layer underneath is told to keep quiet.
             var json = await WebRequestUtils.LoadText(
                 PathUtils.GetPath(BasePathType.StreamingAssets, indexPath), Timeout, token,
                 logFailures: false);
             var index = BuiltinLevelIndex.Parse(json);
 
-            // No index is the ordinary state of a build that ships no levels, not a fault - so it is
-            // silent. A build that DOES ship them cannot lose them this way either: the baker writes
-            // this file as part of the same Sync that writes the folders. An index that EXISTS and is
-            // broken is the opposite case and still reports, from BuiltinLevelIndex.Parse.
-            if (index?.Levels == null) return;
+            // ONCE PER SESSION, because the message is about the BUILD rather than about this scan:
+            // "this build ships no builtin levels" cannot become true or false between two openings
+            // of the level browser, so saying it five times says it four times too many. An index
+            // that EXISTS and is broken is the opposite case and reports every time, from
+            // BuiltinLevelIndex.Parse - a file that cannot be read is a fault, a file that is not
+            // there is a fact about what was packed.
+            if (index?.Levels == null)
+            {
+                if (_reportedMissingIndex) return;
+                _reportedMissingIndex = true;
+
+                BHLogger.LogWarning($"No builtin level index at {indexPath} - this build ships no " +
+                                    "builtin levels. Bake them from BuiltinLevelsSettingsScriptable " +
+                                    "if it should.", null, nameof(StreamingAssetsLevelSource));
+                return;
+            }
 
             var root = PathUtils.GetPath(BasePathType.StreamingAssets, FileNames.LevelDirectory);
 

@@ -83,6 +83,7 @@ namespace BH.Services.GameEditor.Views
         private readonly PingSelectionService _pingSelection;
         private readonly SearchPickerView _searchPicker;
         private readonly LevelPrefabsService _prefabs;
+        private readonly PrefabFlattenService _prefabFlatten;
         private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
         private readonly List<ContextMenuItem> _addMenuItems = new(8);
 
@@ -204,7 +205,7 @@ namespace BH.Services.GameEditor.Views
             EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
             EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
             PrefabModeService prefabModeService, ControlService controls,
-            LevelPrefabsService prefabs,
+            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten,
             AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
             ClipboardService clipboard, ClipboardView clipboardView,
             ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
@@ -228,6 +229,7 @@ namespace BH.Services.GameEditor.Views
             _pingSelection = pingSelection;
             _searchPicker = searchPickerView;
             _prefabs = prefabs;
+            _prefabFlatten = prefabFlatten;
             _readOnly = readOnly;
             _controls = controls;
             _gameData = gameData;
@@ -845,6 +847,12 @@ namespace BH.Services.GameEditor.Views
                 EditorCommandIds.Category.Create);
             _commands.Register(EditorCommandIds.PlacePrefab, "Place Prefab…", () => PlacePrefab(null),
                 EditorCommandIds.Category.Create);
+            // Edit rather than Create: it adds nothing, it takes a link away. The availability
+            // predicate is what keeps it out of the palette on a selection holding no placement -
+            // PrefabFlattenService is the only thing that answers that, here and in the two menus.
+            _commands.Register(EditorCommandIds.FlattenPrefab, "Flatten Prefab",
+                () => _prefabFlatten.RequestFlattenSelection(), EditorCommandIds.Category.Edit,
+                canExecute: () => _prefabFlatten.HasFlattenableSelection);
             _commands.Register(EditorCommandIds.AddAudio, "Add Audio Track", () => OnAddAudio(null),
                 EditorCommandIds.Category.Create);
 
@@ -1195,12 +1203,16 @@ namespace BH.Services.GameEditor.Views
 
             _addMenuItems.Clear();
             _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect, "ctx-icon--rect"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape, "ctx-icon--shape"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect, "ctx-icon--effect"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape,
+                "ctx-icon--shape"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect,
+                "ctx-icon--effect"));
             _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText, "ctx-icon--text"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab, "ctx-icon--prefab"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab,
+                "ctx-icon--prefab"));
             _addMenuItems.Add(ContextMenuItem.Separator());
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddAudio, "ctx-icon--audio"));
+            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddAudio,
+                "ctx-icon--audio"));
 
             // Anchored under the button rather than at the press, so it drops like a dropdown and
             // opens in the same place wherever inside the button the author happened to click. The

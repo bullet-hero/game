@@ -174,6 +174,7 @@ namespace BH.Services.GameEditor
             builder.Register<LevelCopyService>(Lifetime.Singleton).AsSelf();
 
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<PrefabFlattenService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorReadOnlyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationHistoryJumpService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelRulesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

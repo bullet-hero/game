@@ -3,11 +3,14 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Shared.Utils
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class FrameUtils
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

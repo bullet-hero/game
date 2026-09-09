@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Core.Models.Controls;
 using BH.Core.Services;
@@ -33,18 +33,26 @@ namespace BH.Services.Root.Services
     //   ApplyWindow, FullscreenToggleService and the settings rows use. A phone has one window and
     //   it is the screen, so without this every rotation would write the screen's size into
     //   settings.json and save it.
-    // - The MODE, read off the ENGINE rather than off the setting: only a Windowed window has a size
-    //   the player owns. Maximized and both full-screen modes are sized by the OS, and recording
-    //   that would turn "I maximized it once" into a stored resolution. Reading the engine is what
-    //   catches the OS doing it behind the setting's back - Windows maximizes on a title-bar drag to
-    //   the top of the screen, and the setting knows nothing about it.
+    // - The MODE, read off the ENGINE rather than off the setting: only a window has a size the
+    //   player owns, and neither full-screen mode does - theirs is the display's. A MAXIMIZED window
+    //   counts as a window here, because the setting has no maximized member any more (see
+    //   WindowMode) and DisplayModeUtils.FromUnity reports it as Windowed: maximizing IS how a
+    //   player asks for a window the size of their work area, and that is a size worth keeping.
     // - STILLNESS: a drag of a window corner produces a new size every frame, and a write per frame
     //   would be a save per frame. The size has to stop moving first.
     //
-    // WHAT IT DELIBERATELY DOES NOT RECORD IS THE MODE. A window restored from maximized by dragging
-    // it off the top has an engine mode the setting disagrees with, and quietly rewriting the
-    // setting from it would fight both the dropdown and F11's own memory of the pair. Which of the
-    // two is the player's intent is not knowable from a drag.
+    // IT NEVER WRITES THE MODE, and with the maximized member gone there is nothing left for it to
+    // write: dragging can only ever produce a window, and a window is what the setting already says.
+    // Full screen is reached from the dropdown or from F11, both of which write the setting
+    // themselves (FullscreenToggleService), and a mode switch is in flight for several frames during
+    // which the engine reports Windowed - so a recorder that wrote modes would cancel the very F11
+    // the player just pressed.
+    //
+    // AND IT IGNORES ITS OWN SIDE OF THE CONVERSATION. DisplayApplier.WriteRevision moves on every
+    // Screen.SetResolution, and that resets the stillness timer here: the call lands a frame later,
+    // so a recorder watching sizes alone would watch OUR write settle and store it as a choice.
+    // Leaving full screen once was enough to teach the game that the player's window was the size of
+    // their display.
 
     /// <summary> Stores the size of a window the player resized by hand, so it survives the next
     /// time the display settings are applied. Desktop only. </summary>
@@ -57,19 +65,23 @@ namespace BH.Services.Root.Services
         private readonly GameData _gameData;
         private readonly ControlService _controls;
         private readonly FileLoaderService _fileLoader;
+        private readonly DisplayApplier _display;
 
         private readonly AsyncRunner _saveRunner;
 
         private bool _honours;
         private int _width;
         private int _height;
+        private int _revision;
         private float _still;
 
-        public WindowSizeRecorder(GameData gameData, ControlService controls, FileLoaderService fileLoader)
+        public WindowSizeRecorder(GameData gameData, ControlService controls, FileLoaderService fileLoader,
+            DisplayApplier display)
         {
             _gameData = gameData;
             _controls = controls;
             _fileLoader = fileLoader;
+            _display = display;
 
             _saveRunner = new AsyncRunner(Save);
         }
@@ -109,11 +121,13 @@ namespace BH.Services.Root.Services
 
             var width = Screen.width;
             var height = Screen.height;
+            var revision = _display.WriteRevision;
 
-            if (width != _width || height != _height)
+            if (width != _width || height != _height || revision != _revision)
             {
                 _width = width;
                 _height = height;
+                _revision = revision;
                 _still = 0f;
                 return;
             }

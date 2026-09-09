@@ -1,7 +1,10 @@
 using Unity.Collections;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Collections
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class NativeArrayUtils
     {
         /// <summary>

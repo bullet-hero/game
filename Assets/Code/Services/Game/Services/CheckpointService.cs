@@ -1,4 +1,5 @@
 using System;
+using BH.Core.Models;
 using BH.Core.Utils;
 using BH.SDK.Models.Events;
 using BH.SDK.Rules;
@@ -7,7 +8,6 @@ using BH.Services.Root.Services;
 using BH.Services.Shared;
 using BH.Shared.Logging;
 using UniRx;
-using Unity.Mathematics;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -50,11 +50,9 @@ namespace BH.Services.Game.Services
         private readonly GameCycleService _cycle;
         private readonly GameAvatarService _avatar;
 
-        private enum Phase : byte { None, SlowingDown, SpeedingUp }
-
-        private Phase _phase;
-        private float _rampTime;
-        private float _baseSpeed = 1f;
+        // The ramp itself is Core's CheckpointRamp - a pure value, so the one piece of arithmetic
+        // in this feature is exercised in EditMode rather than only by the bot corpus.
+        private CheckpointRamp _ramp;
 
         private Checkpoint _reached;
 
@@ -80,7 +78,7 @@ namespace BH.Services.Game.Services
         public bool HasReached => _reached != null;
 
         /// <summary> Whether the level clock is currently being eased down or back up. </summary>
-        public bool IsRespawning => _phase != Phase.None;
+        public bool IsRespawning => _ramp.IsRunning;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -115,31 +113,17 @@ namespace BH.Services.Game.Services
 
             TrackReached();
 
-            if (_phase == Phase.None) return;
+            if (!_ramp.IsRunning) return;
 
             // A paused level pauses the ramp with it. The alternative - a ramp that runs on while the
             // pause menu is open - lands the respawn behind a window the player is still reading.
             if (!_player.IsStarted || !_playData.playLevel) return;
 
-            _rampTime += Time.deltaTime;
-            var t = math.saturate(_rampTime / RampSeconds);
+            if (!_ramp.Step(Time.deltaTime, RampSeconds, out var speedModifier, out var respawn)) return;
 
-            if (_phase == Phase.SlowingDown)
-            {
-                _playData.speedModifier = math.lerp(_baseSpeed, 0f, t);
-                if (t < 1f) return;
-
-                Respawn();
-                _phase = Phase.SpeedingUp;
-                _rampTime = 0f;
-                return;
-            }
-
-            _playData.speedModifier = math.lerp(0f, _baseSpeed, t);
-            if (t < 1f) return;
-
-            _playData.speedModifier = _baseSpeed;
-            _phase = Phase.None;
+            // Written BEFORE the seek, exactly as it was: the respawn happens on a stopped clock.
+            _playData.speedModifier = speedModifier;
+            if (respawn) Respawn();
         }
 
         // Called instead of the unconditional PlayerService.Stop() the death used to be wired to -
@@ -154,9 +138,7 @@ namespace BH.Services.Game.Services
                 return;
             }
 
-            CaptureBaseSpeed();
-            _phase = Phase.SlowingDown;
-            _rampTime = 0f;
+            _ramp.BeginSlowdown(_playData.speedModifier);
 
             BHLogger.Log<CheckpointService>($"Death, rewinding to frame {ResolveRespawnFrame()}");
         }
@@ -172,15 +154,13 @@ namespace BH.Services.Game.Services
             var checkpoint = _reached;
             var frame = ResolveRespawnFrame();
 
-            CaptureBaseSpeed();
+            _ramp.BeginSpeedUp(_playData.speedModifier);
             _player.RestartFrom(frame);
 
             _cycle.BlockDamage(RampSeconds);
             _avatar.Respawn(checkpoint);
 
             _playData.speedModifier = 0f;
-            _phase = Phase.SpeedingUp;
-            _rampTime = 0f;
 
             _respawned.OnNext(checkpoint);
         }
@@ -211,22 +191,13 @@ namespace BH.Services.Game.Services
             return CheckpointMath.ResolveFrame(_reached, _player.FrameDuration);
         }
 
-        // Read off PlayData rather than off PlayerInfo.Speed, and only while no ramp is running: a
-        // second death inside a ramp must return to the run's own speed, not to whatever the ramp
-        // happened to have reached.
-        private void CaptureBaseSpeed()
-        {
-            if (_phase != Phase.None) return;
-            _baseSpeed = _playData.speedModifier;
-        }
+        // The base speed is read off PlayData rather than off PlayerInfo.Speed, and the ramp keeps
+        // the first one it was given for the whole sequence - see CheckpointRamp's own header.
 
         private void CancelRamp()
         {
-            if (_phase == Phase.None) return;
-
-            _playData.speedModifier = _baseSpeed;
-            _phase = Phase.None;
-            _rampTime = 0f;
+            if (_ramp.Cancel(out var speedModifier))
+                _playData.speedModifier = speedModifier;
         }
 
         private void TrackReached()

@@ -1,4 +1,4 @@
-using BH.Core.Models.Controls;
+﻿using BH.Core.Models.Controls;
 using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
 using NUnit.Framework;
@@ -39,9 +39,9 @@ namespace BH.Services.Root.Tests
                 1280, 720, StoredWidth, StoredHeight));
         }
 
-        // Every mode but Windowed is sized by the OS, so its size describes what the OS did rather
-        // than what the player chose.
-        [TestCase(WindowMode.MaximizedWindow)]
+        // Neither full-screen mode has a size the player chose - theirs is the display's. A
+        // maximized window is not in this list: the setting has no such member any more and
+        // DisplayModeUtils.FromUnity reports one as Windowed, which is the point of that mapping.
         [TestCase(WindowMode.FullScreenWindow)]
         [TestCase(WindowMode.ExclusiveFullScreen)]
         [Author(Metadata.Author.Vertoker)]

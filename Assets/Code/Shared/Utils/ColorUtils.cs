@@ -1,7 +1,10 @@
-﻿using Unity.Mathematics;
+﻿using Unity.IL2CPP.CompilerServices;
+using Unity.Mathematics;
 
 namespace BH.Shared.Utils
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class ColorUtils
     {
         public static float4 InverseRGBA(this float4 color) => new(1f - color.x, 1f - color.y, 1f - color.z, 1f - color.w);

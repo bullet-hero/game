@@ -1,4 +1,5 @@
 using System;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Primitives
 {
@@ -7,6 +8,8 @@ namespace BH.Shared.Primitives
     // dereferencing itself; the owner of the buffer (e.g. NativeBlockAllocator) is the only thing
     // that knows how to turn this back into actual data, which is what keeps it valid across any
     // reallocation of that buffer.
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public readonly struct SegmentHandle : IEquatable<SegmentHandle>
     {
         public readonly int Offset;

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using BH.SDK.Models.Values;
+using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Utils
 {
@@ -9,6 +10,8 @@ namespace BH.Shared.Utils
     /// preview line). WeightedMode/TangentMode are ignored (every key is treated as plain
     /// Free-tangent) since no UI edits those yet - see ValueRules.MaxCurveKeys.
     /// </summary>
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class CurveMath
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

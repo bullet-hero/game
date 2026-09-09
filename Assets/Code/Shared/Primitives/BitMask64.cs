@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -10,6 +11,8 @@ namespace BH.Shared.Primitives
 {
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public struct BitMask64 : IEnumerable<bool>
     {
         [SerializeField] private ulong _data;

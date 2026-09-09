@@ -245,28 +245,47 @@ namespace BH.Core.Utils
             }
         }
 
-        // Four things here are the fix for a specific wrong behaviour each, and every one of them
-        // looks like a detail until it is missing:
+        // IT DOES NOT GO THROUGH System.Diagnostics.Process, AND THAT IS THE WHOLE POINT OF THIS
+        // METHOD. Two versions did, and both failed in a PLAYER while working perfectly in the
+        // Editor - explorer.exe launched with `UseShellExecute` on, and then the same call with it
+        // off, which the comment this replaced claimed had fixed it. Measured, out of a shipped
+        // Windows build's own log:
         //
-        // - EditorUtility.RevealInFinder REVEALS - it selects the target inside its parent, which is
-        //   right for a file and wrong for every caller here, since all of them mean "show me what is
-        //   inside". The Editor branch is gone entirely; the Editor takes the same OS call a build
-        //   does, picked by the *_EDITOR_* platform defines.
-        // - explorer.exe does not accept forward slashes. Unity's own paths (Application
-        //   .persistentDataPath) are forward-slashed, and handing one over silently opens the user's
-        //   Documents folder rather than failing, so the separators are normalized first.
-        // - `UseShellExecute` IS OFF, and that is what stopped a shipped Windows build from throwing
-        //   `Win32Exception: Success` out of the Settings screen's Open Folder button. The two-string
-        //   `Process.Start(file, args)` overload leaves it ON, which routes through `ShellExecuteEx`;
-        //   that call failed in the player while reporting a last-error of 0, which is where the
-        //   nonsense message comes from. Nothing here needs shell semantics - every branch launches a
-        //   REAL executable with arguments - so `CreateProcess` is both sufficient and reliable.
-        // - IT CANNOT THROW. This is a convenience: the folder is already open in a file manager the
-        //   player could have reached themselves, and an OS that declines to launch one must not
-        //   surface as an unhandled exception in a UI callback. The only honest report is a log line.
+        //   [Launch]: Can't open folder 'C:/Users/.../Bullet Hero':
+        //   ApplicationName='C:/Windows/explorer.exe', CommandLine='"C:/Users/.../Bullet Hero"',
+        //   CurrentDirectory='', Native error= Success
+        //
+        // A Win32Exception whose native error is `Success` is Mono failing to map a CreateProcess
+        // failure at all, and that is the shape `System.Diagnostics.Process` has in an IL2CPP player
+        // under this project's `NET_Standard_2_0` profile - the same profile that leaves
+        // `Microsoft.Win32.Registry` unreachable (root CLAUDE.md, "Build specifications"). Whether
+        // the shell is used, which executable is named and how the argument is quoted are all
+        // downstream of that: the type is not usable here, so nothing may be built on it.
+        //
+        // `Application.OpenURL` is Unity's own per-platform implementation of exactly this call -
+        // ShellExecute on Windows, NSWorkspace on macOS, xdg-open on Linux - so the three platform
+        // branches this replaced are gone along with the process they were written around, and so is
+        // the Editor's separate answer: the Editor takes the same call a build does.
+        //
+        // WINDOWS TAKES THE RAW PATH AND EVERYONE ELSE TAKES A `file://` URI, which is the one
+        // branch left and the one that has to stay. Unity's Windows implementation hands the string
+        // to `ShellExecuteW(NULL, "open", ...)`, whose argument is a FILE rather than a command
+        // line - so a path with a space in it (every `Application.persistentDataPath` here:
+        // ".../LocalLow/vertoker/Bullet Hero") needs no quoting and no escaping, and Explorer is
+        // what the shell resolves a folder to. A `file://` URI works there too, but only as long as
+        // nothing has taken the `file:` protocol over, and a browser opening the level folder is a
+        // failure nobody would attribute to this line. macOS is the opposite case and is what makes
+        // the URI necessary at all: Unity passes the string to `NSURL URLWithString:`, which answers
+        // null for a bare POSIX path. `Uri.AbsoluteUri` is the conversion that escapes it correctly.
+        //
+        // IT STILL CANNOT THROW, for the reason it never could: the folder is one the player could
+        // have reached themselves, and an OS declining to open a file manager must not surface as an
+        // unhandled exception out of a UI callback. `Application.OpenURL` REPORTS NOTHING AT ALL -
+        // it returns void and swallows a refusal - so a failure past this point is silent by
+        // construction, and the two checks in front of it are the only ones that can still speak.
 
         /// <summary> Opens a folder in the OS file explorer (Explorer/Finder/xdg-open). Never throws;
-        /// a failure is logged and nothing else happens. </summary>
+        /// a refusal before the call is logged, and the call itself reports nothing. </summary>
         public static void OpenFolder(string path)
         {
             if (!CanOpenFolder)
@@ -284,38 +303,22 @@ namespace BH.Core.Utils
             var fullPath = Path.GetFullPath(path);
 
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
-            // The absolute path rather than the bare name: without a shell there is no PATH search
-            // beyond what CreateProcess does, and %WINDIR% is where this always is.
-            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            var opener = string.IsNullOrEmpty(windows) ? "explorer.exe" : Path.Combine(windows, "explorer.exe");
-            Launch(opener, $"\"{fullPath.Replace('/', '\\')}\"", fullPath);
-#elif UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
-            Launch("open", $"\"{fullPath}\"", fullPath);
-#elif UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX
-            Launch("xdg-open", $"\"{fullPath}\"", fullPath);
-#endif
-        }
-
-        // `Exception` rather than a list of them, and that width is the point: this is a best-effort
-        // convenience, and every way an OS can decline to open a file manager - a missing executable,
-        // a policy block, a broken shell association - has to end the same way. Catching only
-        // `Win32Exception` would have left the next platform's own failure unhandled.
-        private static void Launch(string fileName, string arguments, string folder)
-        {
+            Application.OpenURL(fullPath.Replace('/', '\\'));
+#else
+            string url;
             try
             {
-                var info = new System.Diagnostics.ProcessStartInfo(fileName, arguments)
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-
-                using (System.Diagnostics.Process.Start(info)) { }
+                url = new Uri(fullPath).AbsoluteUri;
             }
             catch (Exception exception)
             {
-                BHLogger.LogWarning($"Can't open folder '{folder}': {exception.Message}");
+                // Only a path `Uri` refuses to describe reaches this - it is not the launch failing.
+                BHLogger.LogWarning($"Can't address folder '{path}': {exception.Message}");
+                return;
             }
+
+            Application.OpenURL(url);
+#endif
         }
     }
 }

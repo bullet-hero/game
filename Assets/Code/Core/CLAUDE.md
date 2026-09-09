@@ -169,7 +169,14 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
   build them inline in jobs.
 - **Models/Scriptables/** — author-configured `ScriptableObject` presets consumed by `GameResources`:
   `FontResourceScriptable`/`AudioResourceScriptable`/`AudioResourceGroupScriptable` (game-defined
-  resource + its `*ResourceId`), `ShapePresetLibraryScriptable` (**one asset for all 497 built-in
+  resource + its `*ResourceId`. **Those ids are FROZEN and authored by hand — there is no generator
+  and no setter.** A positive `AudioResourceId`/`FontResourceId` is written into level files and
+  covered by a `GameResourceMetaScriptable` id RANGE, so renumbering one changes what an old level
+  plays and who it credits; the assets used to be emitted by a tool that cleared the folder and
+  renumbered from 1 in list order, which is the 78-shape defect all over again. `Core.Tests`'
+  `GamePresetCatalog` is the frozen record — id, asset, target, pack — and `GamePresetCatalogTests`
+  is what makes a renumbering, an unlisted asset, a null reference or a licence gap loud. Adding a
+  preset means a new asset, a new row at the next unused id, and never reusing a retired one), `ShapePresetLibraryScriptable` (**one asset for all 497 built-in
   shapes**: a list of `ShapePresetEntry`, each carrying its `ShapeId`, its catalogue name, the
   geometry in **indexed** form — `float2 Vertices` + `int Indices` — and its own baked `Mesh` as a
   sub-asset of the same file, plus the union `Bounds` every render prototype gets. It replaced 78

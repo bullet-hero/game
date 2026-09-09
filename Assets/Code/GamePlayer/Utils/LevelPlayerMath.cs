@@ -3,11 +3,14 @@ using BH.Core.Models.Interfaces;
 using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 using UnityEngine.Assertions;
 
 namespace BH.GamePlayer.Utils
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public static class LevelPlayerMath
     {
         public static void FindBoundIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,

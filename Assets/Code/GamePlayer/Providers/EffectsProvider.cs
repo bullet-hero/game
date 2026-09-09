@@ -17,6 +17,7 @@ using BH.Shared.Collections;
 using BH.Shared.Primitives;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.IL2CPP.CompilerServices;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Jobs;
@@ -25,6 +26,7 @@ using Object = UnityEngine.Object;
 
 namespace BH.GamePlayer.Providers
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
     public class EffectsProvider : IDisposable
     {
         private readonly VisualEffectAsset[] _effectAssets;

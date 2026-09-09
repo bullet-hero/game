@@ -1,4 +1,4 @@
-using BH.SDK.Models.Enums.Settings;
+﻿using BH.SDK.Models.Enums.Settings;
 using BH.Services.Root.Services;
 using NUnit.Framework;
 
@@ -33,8 +33,6 @@ namespace BH.Services.Root.Tests
         // gets exclusive full screen back, not the borderless one the game happens to default to.
         [TestCase(WindowMode.ExclusiveFullScreen, WindowMode.Windowed)]
         [TestCase(WindowMode.FullScreenWindow, WindowMode.Windowed)]
-        [TestCase(WindowMode.ExclusiveFullScreen, WindowMode.MaximizedWindow)]
-        [TestCase(WindowMode.FullScreenWindow, WindowMode.MaximizedWindow)]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
@@ -51,7 +49,7 @@ namespace BH.Services.Root.Tests
             Assert.AreEqual(covering, Next(windowedMode, ref full, ref windowed));
         }
 
-        // MaximizedWindow is on the windowed side of the line, which is DisplayModeUtils.CoversDisplay's
+        // Windowed is the whole windowed side of the line now, which is DisplayModeUtils.CoversDisplay's
         // answer and not this type's: it fills the work area rather than the display.
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -63,8 +61,8 @@ namespace BH.Services.Root.Tests
             var windowed = WindowMode.Windowed;
 
             Assert.AreEqual(WindowMode.ExclusiveFullScreen,
-                Next(WindowMode.MaximizedWindow, ref full, ref windowed));
-            Assert.AreEqual(WindowMode.MaximizedWindow, windowed,
+                Next(WindowMode.Windowed, ref full, ref windowed));
+            Assert.AreEqual(WindowMode.Windowed, windowed,
                 "the maximised window is what F11 has to come back to");
         }
 

@@ -2,10 +2,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine.Assertions;
 
 namespace BH.Shared.Collections
 {
+    [Il2CppSetOption(Option.NullChecks, false)]
+    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
     public class CircularBuffer<T> : IEnumerable<T>
     {
         private readonly T[] _buffer;
