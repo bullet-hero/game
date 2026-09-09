@@ -488,8 +488,17 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   `m_PlatformBuildProfile.m_Development`, reached through the managed reference by `SerializedObject`.
 - **The variant is not a third data axis** — `BuildProfileVariant` lives in `Services.Editor` alone
   and there is no fourth symbol, because `Debug.isDebugBuild` already answers it. Release defines
-  `BH_USE_BURST` and is not a development build; Debug is the inverse. See BUILD_CLIENT.md's "Build
-  variants".
+  `BH_USE_BURST` **and `BH_NO_CHECKS`** and is not a development build; Debug is the inverse. See
+  BUILD_CLIENT.md's "Build variants".
+- **`BH_NO_CHECKS` is the managed half of the same decision as Burst**, and it is written by the
+  same Release-only branch of `BuildProfileGenerator.Defines`. Every `[Il2CppSetOption]` in the
+  project sits behind it, so a Release build drops il2cpp's null and array-bounds checks on the
+  types that opted in while a Debug build of the same pair keeps them — which is how a
+  Release-only crash is reproduced without editing a line. It means nothing outside IL2CPP, so no
+  test can observe it and none tries; `BuildProfileAuditTests` pins only which profiles carry it.
+  Which types opted in, and the rule that keeps a parser of player-supplied bytes out of that set,
+  is `docs/issues/IL2CPP_CHECKS.md`. The attribute itself is the project's own
+  (`Shared/Utils/Il2CppSetOptionAttribute.cs`) because Unity's copy is `internal`.
 - **Which spec the Editor plays with is RESOLVED, not assigned.** `Services.Shared`'s
   `BuildSpecResolver` holds a `#if UNITY_EDITOR` delegate that `Services.Editor`'s
   `BuildSpecEditorResolver` installs on every domain load; it answers from the active build target

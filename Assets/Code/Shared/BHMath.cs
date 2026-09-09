@@ -1,13 +1,14 @@
 ﻿using System.Runtime.CompilerServices;
 using BH.SDK;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine;
 
 namespace BH.Shared
 {
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static partial class BHMath
     {
         public const float MaxDegrees = 360f;

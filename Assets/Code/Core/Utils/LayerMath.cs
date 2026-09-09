@@ -5,15 +5,16 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.Shared.Logging;
 using Unity.Collections;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
     // Layer is local to an object's immediate parent everywhere (editor and runtime alike) - this
     // is the edit-time (RectObject/IObjectScope) equivalent of what RectTransform2D.Apply already
     // does for the runtime NativeArray<RectTransform2D> pipeline (layer += parent.layer).
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class LayerMath
     {
         // Looks up objectId itself first - lets callers holding only a ParentObjectId (which may be

@@ -1,5 +1,4 @@
 using System;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.GamePlayer.Models
 {
@@ -20,8 +19,10 @@ namespace BH.GamePlayer.Models
     /// One shape's place in the draw order: what it draws with, and which frame index it occupies.
     /// Sorting an array of these groups the frame's shapes into instanceable runs.
     /// </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public readonly struct ShapeBatchOrder : IComparable<ShapeBatchOrder>
     {
         /// <summary> Material id in the high 32 bits, mesh id in the low 32. </summary>

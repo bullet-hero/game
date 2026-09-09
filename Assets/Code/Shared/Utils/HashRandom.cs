@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.Shared.Utils
@@ -23,8 +22,10 @@ namespace BH.Shared.Utils
     /// <summary>
     /// Stateless deterministic hash used to resolve every random-tagged value at playback time.
     /// </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class HashRandom
     {
         private const uint Prime1 = 2654435761u;

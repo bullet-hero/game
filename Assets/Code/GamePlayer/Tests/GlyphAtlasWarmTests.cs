@@ -98,6 +98,19 @@ namespace BH.GamePlayer.Tests
         // issued before the Reset settles is silently replaced by the placeholder and every delta
         // below would measure the placeholder's glyphs. Play mode instantiates a prefab and runs no
         // Reset, so TextCharacterCache's own SetText is unaffected.
+        //
+        // The FONT, by contrast, is assigned BEFORE that first tick, and the order is what makes
+        // this test measure anything at all: a Font set on a component that has already been
+        // through one canvas update is silently ignored - the component goes on shaping with
+        // UniText's default font for the rest of its life, and neither re-assigning the same font
+        // nor clearing it to null and back recovers it. Nothing about that is visible in the
+        // component: Font reports the asset it was given. It surfaces in the atlas instead,
+        // because a key is (varHash48, glyphIndex) and varHash48 is DefaultVarHash(FontDataHash) -
+        // a PROCESS-UNIQUE RUNTIME ID (UniTextFont.Core.AllocateRuntimeFontId), not a hash of the
+        // font's bytes - so two fonts can never share a key and a warm-up done under the wrong one
+        // is indistinguishable from no warm-up at all. Measured with the assignment after the
+        // pump: the slot warmed Play-Regular, the drawn text rasterized the same seven characters
+        // into the default font's key space, +7 entries on a 7-character sample.
         private UniTextWorld CreateWarmSlot(string text)
         {
             _slot = new GameObject("WarmSlot", typeof(RectTransform));
@@ -107,15 +120,17 @@ namespace BH.GamePlayer.Tests
             var slot = _slot.AddComponent<UniTextWorld>();
             slot.color = new Color(1f, 1f, 1f, 0f);
             slot.RaycastTarget = false;
-            Pump();
-
             slot.Font = _font;
             slot.FontSize = 1f;
+            Pump();
+
             slot.Text = text;
             Pump();
             return slot;
         }
 
+        // Same font-before-the-first-pump rule as CreateWarmSlot, and here it is what the whole
+        // reuse assertion rests on.
         private UniTextWorld CreateDrawnText(string text)
         {
             _drawn = new GameObject("DrawnText", typeof(RectTransform));
@@ -123,113 +138,14 @@ namespace BH.GamePlayer.Tests
             ((RectTransform)_drawn.transform).sizeDelta = new Vector2(4000f, 400f);
 
             var drawn = _drawn.AddComponent<UniTextWorld>();
-            Pump();
-
             drawn.Font = _font;
             drawn.FontSize = 48f;
             drawn.WordWrap = false;
+            Pump();
+
             drawn.Text = text;
             Pump();
             return drawn;
-        }
-
-        // TEMPORARY DIAGNOSTIC - remove.
-        [Test]
-        [Author(Metadata.Author.Vertoker)]
-        [Category(Metadata.Category.Self)]
-        [Category(Metadata.Category.Normal)]
-        public void Diag_DumpKeys()
-        {
-            var before = AtlasKeys();
-            CreateWarmSlot(Sample);
-            var afterWarm = AtlasKeys();
-            CreateDrawnText(Sample);
-            var afterDrawn = AtlasKeys();
-
-            var fieldNames = new System.Text.StringBuilder();
-            foreach (var f in EntriesObject().GetType()
-                .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
-                fieldNames.Append($"{f.FieldType.Name} {f.Name}; ");
-            Debug.Log($"[DIAG] fields: {fieldNames}");
-            Debug.Log($"[DIAG] entriesType={EntriesTypeName()} before={before.Count} warm={afterWarm.Count} drawn={afterDrawn.Count}");
-            Debug.Log($"[DIAG] warmAdded: {Describe(afterWarm, before)}");
-            Debug.Log($"[DIAG] drawnAdded: {Describe(afterDrawn, afterWarm)}");
-            Debug.Log($"[DIAG] drawnLost: {Describe(afterWarm, afterDrawn)}");
-        }
-
-        private static string Describe(System.Collections.Generic.HashSet<long> a,
-            System.Collections.Generic.HashSet<long> b)
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (var key in a)
-            {
-                if (b.Contains(key)) continue;
-                sb.Append($"(v=0x{key >> 16:X}, g={key & 0xFFFF}) ");
-            }
-            return sb.Length == 0 ? "<none>" : sb.ToString();
-        }
-
-        private static object EntriesObject()
-        {
-            var atlas = GlyphAtlas.GetInstance(UniTextRenderMode.SDF);
-            var entriesField = atlas.GetType().BaseType
-                .GetField("entries", BindingFlags.Instance | BindingFlags.NonPublic);
-            return entriesField?.GetValue(atlas);
-        }
-
-        private static string EntriesTypeName() => EntriesObject()?.GetType().FullName ?? "<null>";
-
-        private static System.Collections.Generic.HashSet<long> AtlasKeys()
-        {
-            var set = new System.Collections.Generic.HashSet<long>();
-            var entries = EntriesObject();
-            if (entries == null) return set;
-
-            var type = entries.GetType();
-            var keysField = type.GetField("keys", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? type.GetField("keys", BindingFlags.Instance | BindingFlags.Public);
-            var usedField = type.GetField("used", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? type.GetField("states", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? type.GetField("occupied", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (keysField?.GetValue(entries) is long[] keyArray)
-            {
-                var flags = usedField?.GetValue(entries) as System.Array;
-                for (var i = 0; i < keyArray.Length; i++)
-                {
-                    if (flags != null)
-                    {
-                        var flag = flags.GetValue(i);
-                        if (System.Convert.ToInt64(flag) == 0) continue;
-                    }
-                    else if (keyArray[i] == 0) continue;
-                    set.Add(keyArray[i]);
-                }
-                return set;
-            }
-
-            var keysProperty = type.GetProperty("Keys");
-            if (keysProperty?.GetValue(entries) is System.Collections.IEnumerable keys)
-            {
-                foreach (var key in keys) set.Add(System.Convert.ToInt64(key));
-                return set;
-            }
-
-            if (entries is System.Collections.IEnumerable pairs)
-            {
-                foreach (var pair in pairs)
-                {
-                    var keyMember = pair.GetType().GetProperty("Key") ?? (System.Reflection.MemberInfo)
-                        pair.GetType().GetField("Key");
-                    var value = keyMember switch
-                    {
-                        System.Reflection.PropertyInfo property => property.GetValue(pair),
-                        System.Reflection.FieldInfo field => field.GetValue(pair),
-                        _ => null,
-                    };
-                    if (value != null) set.Add(System.Convert.ToInt64(value));
-                }
-            }
-            return set;
         }
 
         [Test]

@@ -13,7 +13,6 @@ using BH.Shared.Extensions;
 using BH.Shared.Logging;
 using LightSide;
 using Unity.Collections;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -21,7 +20,9 @@ using Object = UnityEngine.Object;
 
 namespace BH.GamePlayer.Providers
 {
-    [Il2CppSetOption(Option.NullChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+#endif
     public class TextsProvider : IDisposable
     {
         private readonly FontRegistry _fontRegistry;

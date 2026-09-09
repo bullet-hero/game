@@ -11,6 +11,12 @@ using System;
 // its own copy public, this one collides (CS0433) and the fix is to delete this file, not to rename
 // anything. An assembly that cannot reference Shared - BH.SDK, which is `noEngineReferences` - needs
 // its own `internal` copy instead, or the two public names become ambiguous in whoever sees both.
+//
+// THE TYPE IS COMPILED UNCONDITIONALLY AND EVERY USE OF IT SITS BEHIND `BH_NO_CHECKS`, which the
+// Release build profiles define and nothing else does - the same arrangement `BH_USE_BURST` has, for
+// the same reason: a Debug build of the same pair is how a Release-only crash is reproduced, and the
+// checks have to come back without a source change. Gating the declaration too would only mean the
+// symbol could not be turned on by hand for one session.
 
 namespace Unity.IL2CPP.CompilerServices
 {

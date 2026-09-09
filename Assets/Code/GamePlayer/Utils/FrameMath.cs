@@ -10,13 +10,14 @@ using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Utils;
 using Unity.Collections;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Utils
 {
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class FrameMath
     {
         // Every resolver takes the (src, track) pair rather than a shared noise generator: src is

@@ -5,7 +5,6 @@ using BH.GamePlayer.Models.PostProcessing;
 using BH.SDK.Models.Enums;
 using BH.SDK.Rules;
 using BH.Shared.Extensions;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -18,7 +17,9 @@ namespace BH.GamePlayer.Providers
     /// scene Volume - mirrors EffectsProvider/AudioProvider's role (turn per-frame data into real Unity
     /// objects), just for UnityEngine.Rendering.Volume instead of VisualEffect/AudioSource. Every managed
     /// VolumeComponent parameter is force-overridden once at construction; only .value is written per frame. </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+#endif
     public class PostProcessingProvider : IDisposable
     {
         // URP'S OWN NEUTRAL for lift/gamma/gain and shadows/midtones/highlights: the colour is

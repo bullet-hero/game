@@ -2,15 +2,16 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 
 namespace BH.Shared.Primitives
 {
     [Serializable]
     [StructLayout(LayoutKind.Sequential, Size = ByteSize)]
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public struct FixedBitArray32 : IEquatable<FixedBitArray32>
     {
         [SerializeField] private uint _data;

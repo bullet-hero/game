@@ -1,13 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using Unity.Collections;
-using Unity.IL2CPP.CompilerServices;
 using UnityEngine.Assertions;
 
 namespace BH.Shared.Collections
 {
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public struct TimelineItem
     {
         public int Id;
@@ -29,8 +30,10 @@ namespace BH.Shared.Collections
         public float EndX => StartX + Width;
     }
 
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public struct TimelineViewport
     {
         public float StartX;
@@ -59,8 +62,10 @@ namespace BH.Shared.Collections
     /// Uses a flattened list of lists (NativeFlattenedList) to avoid nested containers.
     /// Supports fast add, remove and viewport query. All NativeCollections, Burst‑ready.
     /// </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public struct TimelineSegmentTree : IDisposable
     {
         // Single contiguous storage for all lanes. Each lane is a sublist inside this flattened list.

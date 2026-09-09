@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Unity.Collections;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Collections
 {
@@ -20,8 +19,10 @@ namespace BH.Shared.Collections
     /// keyframe payload - see root CLAUDE.md's "empty keyframe collections are valid data" note.
     /// </summary>
     [DebuggerDisplay("Length = {Length}")]
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public struct NativeSortedList<TKey, TValue> : IEnumerable<NativeSortedList<TKey, TValue>.Entry>, IDisposable
         where TKey : unmanaged, IComparable<TKey> where TValue : unmanaged
     {

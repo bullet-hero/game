@@ -1,4 +1,3 @@
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.GamePlayer.Models
 {
@@ -18,8 +17,10 @@ namespace BH.GamePlayer.Models
     /// The partition of the shared shape index space into an opaque and a transparent pool. Plain
     /// blittable data so a job can carry it.
     /// </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public readonly struct ShapeIndexSpace
     {
         /// <summary> One past the last live opaque slot. </summary>

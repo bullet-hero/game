@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Rules;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -22,8 +21,10 @@ namespace BH.Core.Utils
     /// computing the shortest length that still contains every piece of level content (objects, audio
     /// tracks, level-global event keyframes). Used by the editor's "Match Content" action.
     /// </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class FrameDurationMath
     {
         /// <summary> Clamps into [FrameRules.MinFrameDuration, FrameRules.MaxFrameDuration]. </summary>

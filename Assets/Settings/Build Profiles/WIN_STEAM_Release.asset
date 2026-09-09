@@ -30,6 +30,7 @@ MonoBehaviour:
   - BH_BUILD_STEAM
   - BH_BUILD_WIN_STEAM
   - BH_USE_BURST
+  - BH_NO_CHECKS
   m_PlayerSettingsYaml:
     m_Settings: []
   requiredComponents: []

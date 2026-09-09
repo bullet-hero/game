@@ -53,6 +53,26 @@ namespace BH.GamePlayer.Tests
 
         private static int Index(int x, int y) => ReflexMath.CellIndex(new int2(x, y), Resolution);
 
+        // The rasterizer's tally is diagnostics and nothing here reads it, but Unity's safety system
+        // does not know that: every NativeContainer field must be constructed before a job is
+        // scheduled (leaving it default fails to SCHEDULE rather than to assert), and Temp memory is
+        // rejected outright for a scheduled job. So the fixture owns ONE buffer and hands it to every
+        // rasterizer it builds. Allocating one per call - as this did, with TempJob and no Dispose -
+        // leaves the allocation alive past the four frames Unity allows a TempJob one, which is a
+        // "JobTempAlloc has allocations that are more than the maximum lifespan of 4 frames old"
+        // exception during the run and a "Leak Detected : TempJob allocates N" warning at the next
+        // domain reload. N was exactly the number of Rasterizer calls a full run makes: 34.
+        //
+        // Persistent rather than TempJob because a buffer that lives for a whole test IS what TempJob
+        // forbids; the four-frame rule does not apply to it, and TearDown is what frees it.
+        private static NativeArray<long> _work;
+
+        [SetUp]
+        public void SetUp() => _work = new NativeArray<long>(4, Allocator.Persistent);
+
+        [TearDown]
+        public void TearDown() => _work.Dispose();
+
         #region Rasterizing
 
         private sealed class Shapes
@@ -114,16 +134,11 @@ namespace BH.GamePlayer.Tests
             return cells;
         }
 
-        // ALLOCATED PER CALL AND NEVER READ, AS TempJob RATHER THAN Temp. The tally is diagnostics,
-        // but Unity's safety system does not know that: every NativeContainer field must be
-        // constructed before a job is scheduled (leaving it default fails to SCHEDULE rather than to
-        // assert), and Temp memory is rejected outright for a scheduled job. It leaks a couple of
-        // longs per fixture call, which is what a TempJob allocation in a test is for.
         private static RasterizeClearanceGridJob Rasterizer(Shapes shapes, NativeArray<int> cells,
             RectTransform2D camera, bool useTriangles = false)
             => new()
             {
-                Work = new NativeArray<long>(4, Allocator.TempJob),
+                Work = _work,
                 ShapeSpace = new ShapeIndexSpace(shapes.ColliderIds.Length, shapes.ColliderIds.Length,
                     shapes.ColliderIds.Length),
                 ShapeIndex2Index = shapes.ShapeIndex2Index,

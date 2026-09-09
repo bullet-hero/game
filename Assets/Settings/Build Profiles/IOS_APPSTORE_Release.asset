@@ -30,6 +30,7 @@ MonoBehaviour:
   - BH_BUILD_APPSTORE
   - BH_BUILD_IOS_APPSTORE
   - BH_USE_BURST
+  - BH_NO_CHECKS
   m_PlayerSettingsYaml:
     m_Settings: []
   requiredComponents: []

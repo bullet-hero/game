@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Shared.Collections
 {
@@ -11,8 +10,10 @@ namespace BH.Shared.Collections
     /// </summary>
     /// <typeparam name="TFirst">The type of the "key"</typeparam>
     /// <typeparam name="TSecond">The type of the "value"</typeparam>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public class BiDictionary<TFirst, TSecond>
     {
         private readonly Dictionary<TFirst, TSecond> _firstToSecond;

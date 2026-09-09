@@ -243,7 +243,7 @@
                             </ui:DropdownField>
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-resolution" class="hint-btn--field"/>
                         </ui:VisualElement>
-                        <ui:Label name="graphics-resolution-current" text="0 x 0" class="text1 runtime-text settings-child"/>
+                        <ui:Label name="graphics-resolution-current" text="0 x 0" class="text1 runtime-text settings-readout"/>
                         <ui:VisualElement style="flex-direction: row;">
                             <ui:Slider style="flex-grow: 1;" label="Render Scale" name="graphics-render-scale" value="1" low-value="0.5" high-value="2" show-input-field="true" tooltip="How many pixels the game renders before scaling to the window. The interface is drawn at full size either way. Multiplies the scale this device class already ships with. Desktop only" class="slider1">
                                 <Bindings>

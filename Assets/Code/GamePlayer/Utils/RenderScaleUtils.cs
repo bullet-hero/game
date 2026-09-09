@@ -1,5 +1,4 @@
 using BH.Shared.Logging;
-using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -14,8 +13,10 @@ namespace BH.GamePlayer.Utils
 
     /// <summary> Reads and writes the active render pipeline's render scale. Both methods are a
     /// no-op returning false when the active pipeline is not URP, so callers need no guard. </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class RenderScaleUtils
     {
         /// <summary> Current render scale of the active URP asset, 1 when there is none. </summary>

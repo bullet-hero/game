@@ -116,6 +116,28 @@ namespace BH.Services.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
+        public void ReleaseDropsRuntimeChecks_AndDebugKeepsThem()
+        {
+            foreach (var spec in _specs)
+            {
+                if (!BuildProfileGenerator.IsPlatformAvailable(spec.Platform)) continue;
+
+                var release = Load(spec, BuildProfileVariant.Release);
+                var debug = Load(spec, BuildProfileVariant.Debug);
+                if (release == null || debug == null) continue;
+
+                Assert.That(release.scriptingDefines, Contains.Item(_settings.NoChecksDefine),
+                    $"'{release.name}' ships with il2cpp's null and array bounds checks still on.");
+                Assert.That(debug.scriptingDefines, Does.Not.Contain(_settings.NoChecksDefine),
+                    $"'{debug.name}' drops the checks, so a bad index there is a wild write rather "
+                    + "than the exception the variant exists to produce.");
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void OnlyDebugProfiles_AreDevelopmentBuilds()
         {
             foreach (var spec in _specs)

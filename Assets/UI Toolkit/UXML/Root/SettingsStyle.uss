@@ -1,4 +1,4 @@
-/* THE SCREEN USED TO BE THREE COLUMNS AT 15/70/15 - an empty rail holding the title, the tabs, and
+﻿/* THE SCREEN USED TO BE THREE COLUMNS AT 15/70/15 - an empty rail holding the title, the tabs, and
    an empty rail holding Back. Two of the three carried one control each and the third was the
    screen; at any aspect narrower than about 4:3 the 70% middle stopped fitting a label beside its
    field, and in portrait the two rails were 30% of the width spent on two buttons.
@@ -374,4 +374,29 @@
 .unity-base-dropdown .unity-base-dropdown__checkmark {
     width: 30px;
     height: 30px;
+}
+
+/* ============================================================
+   readouts
+   ============================================================ */
+
+/* A LINE THAT REPORTS RATHER THAN ASKS, and both halves of this rule are about telling those two
+   apart at a glance.
+
+   It sits under the control it describes and lines up with that control's INPUT side, not with the
+   screen: a labelled field here gives its label --size-field-label-width and its input the rest, so
+   the same left margin puts this in the same column as every dropdown value on the tab. The right
+   margin is the hint button's own footprint (.hint-btn--field is --size-field-min-height wide with
+   a 4px margin each side) - without it the centre of this line and the centre of the field above it
+   would sit half a button apart.
+
+   The dimming is the readonly signal, and it is opacity rather than a colour: --color-foreground1
+   is ALREADY the dimmest step of the foreground ramp, so a fourth, dimmer token would exist for
+   this one label - while opacity is exactly what UI Toolkit itself does to a disabled control, and
+   the Display rows next to this one really are disabled on a phone. Same look, one mechanism. */
+.settings-readout {
+    margin-left: var(--size-field-label-width);
+    margin-right: calc(var(--size-field-min-height) + 8px);
+    -unity-text-align: middle-center;
+    opacity: 0.5;
 }

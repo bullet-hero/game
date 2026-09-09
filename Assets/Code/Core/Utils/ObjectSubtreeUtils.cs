@@ -4,7 +4,6 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -21,8 +20,10 @@ namespace BH.Core.Utils
     // LevelState, and re-materializing any PrefabObject placement among the copies, are the CALLER's
     // job (see GameEditor's OpLevelPasteObjects) - both need a Level and a ref LevelState this
     // layer has no business taking.
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class ObjectSubtreeUtils
     {
         /// <summary>

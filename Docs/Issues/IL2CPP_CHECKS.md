@@ -5,6 +5,27 @@ the attribute is the project's own. Only IL2CPP reads any of this — a Mono pla
 every EditMode test run behave exactly as they did, which is also why no test can prove the change
 did anything.
 
+## `BH_NO_CHECKS` is the switch, and it is a Release-only symbol
+
+Every `[Il2CppSetOption]` in the project sits inside `#if BH_NO_CHECKS`, written with fully qualified
+names and no `using` — the shape every `[BurstCompile]` already has behind `BH_USE_BURST`, down to
+the `using` being omitted so it does not read as unused on every build that leaves the symbol out.
+
+The symbol is written by the `*_Release` build profiles and by nothing else:
+`BuildProfileGeneratorScriptable.NoChecksDefine` beside `BurstDefine`, added to the profile's defines
+by `BuildProfileGenerator.Defines` under the same `variant == Release` test, and pinned by
+`Services.Shared.Tests`' `BuildProfileAuditTests.ReleaseDropsRuntimeChecks_AndDebugKeepsThem`. It is
+**absent from Player Settings on purpose**, exactly as the Burst symbol is, so the Editor and every
+test session keep the checks.
+
+**Why it is reversible by variant rather than permanent.** A crash that only happens with the checks
+off is reproduced by building the same platform-channel pair as Debug — the checks come back, the bad
+index throws where it happened instead of corrupting something that fails three frames later, and no
+source file moved. A permanent attribute would make that a source edit across dozens of files.
+
+The type declaration itself (`Assets/Code/Shared/Utils/Il2CppSetOptionAttribute.cs`) is compiled
+unconditionally, so the symbol can be defined by hand for one session without anything else changing.
+
 ## The attribute is ours, deliberately
 
 `Unity.IL2CPP.CompilerServices.Il2CppSetOptionAttribute` exists in `UnityEngine.CoreModule` and is

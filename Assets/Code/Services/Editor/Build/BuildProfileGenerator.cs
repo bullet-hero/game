@@ -81,7 +81,7 @@ namespace BH.Services.Editor.Build
             => TryPlatformGuid(platform, InstalledGuids(), out _, out _);
 
         /// <summary> Every symbol one profile carries: the shared ones, the three BUILD_CLIENT.md
-        /// requires for the pair, and - Release only - the Burst symbol. </summary>
+        /// requires for the pair, and - Release only - the Burst and no-checks symbols. </summary>
         public static string[] Defines(BuildProfileGeneratorScriptable settings, GamePlatform platform,
             GameDistributionChannel channel, BuildProfileVariant variant)
         {
@@ -96,6 +96,9 @@ namespace BH.Services.Editor.Build
 
             if (variant == BuildProfileVariant.Release && !string.IsNullOrWhiteSpace(settings.BurstDefine))
                 defines.Add(settings.BurstDefine.Trim());
+
+            if (variant == BuildProfileVariant.Release && !string.IsNullOrWhiteSpace(settings.NoChecksDefine))
+                defines.Add(settings.NoChecksDefine.Trim());
 
             return defines.ToArray();
         }

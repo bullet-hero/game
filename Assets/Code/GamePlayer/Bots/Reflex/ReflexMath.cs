@@ -3,7 +3,6 @@ using BH.GamePlayer.Bots.Reflex.Jobs;
 using BH.Shared;
 using BH.SDK.Transforms;
 using BH.Shared.Utils;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 
 namespace BH.GamePlayer.Bots.Reflex
@@ -25,8 +24,10 @@ namespace BH.GamePlayer.Bots.Reflex
     /// <summary>
     /// The bot's pure math: grid spaces, clearance, the decay window, reachability and the tie-breaks.
     /// </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class ReflexMath
     {
         /// <summary> Below this a playback speed is not slow, it is stopped - the ring goes frozen and

@@ -4,7 +4,6 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.Core.Utils
 {
@@ -32,8 +31,10 @@ namespace BH.Core.Utils
     // clipped base would slide an object's whole animation instead of just hiding its tail.
 
     /// <summary> Fitting a child's FrameSpan into its parent's, honouring the child's anchors. </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class FrameSpanFitMath
     {
         /// <summary>

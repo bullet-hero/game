@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using Unity.IL2CPP.CompilerServices;
 using UnityEngine.UIElements;
 
 namespace BH.Shared.Collections
@@ -13,8 +12,10 @@ namespace BH.Shared.Collections
     /// display:none, "аренда" — display:flex. Add/Remove в UI Toolkit дорогие
     /// (перестройка иерархии, пересчёт стилей и layout), display-переключение — дешёвое.
     /// </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public sealed class TimelineElementPool<T> where T : VisualElement
     {
         private readonly Func<T> _create; // фабрика: создать элемент И добавить его в контейнер view

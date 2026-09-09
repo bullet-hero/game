@@ -4,7 +4,6 @@ using BH.Core.Models.KeyStates.PostProcessing;
 using BH.GamePlayer.Models.PostProcessing;
 using BH.Shared;
 using BH.Shared.Collections;
-using Unity.IL2CPP.CompilerServices;
 
 namespace BH.GamePlayer.Utils
 {
@@ -14,8 +13,10 @@ namespace BH.GamePlayer.Utils
     /// Core.Extensions.PostProcessingStateValuesExtensions; the lerp between the two resolved keyframes
     /// lives on each *FrameData struct itself (see Models/PostProcessing/PostProcessingFrameData.cs) -
     /// this class only finds the bounds and calls into both. </summary>
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public static class PostProcessingMath
     {
         public static BloomFrameData GetBloom(int frame, float time, ref NativeSortedList<int, BloomKeyState> states,

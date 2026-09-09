@@ -21,7 +21,7 @@ namespace BH.Services.Editor.Build
     // regardless, splitting the set across two places.
     //
     // What IS a field is what an author could legitimately want to change: which symbols every
-    // build carries regardless of pair, and what the Burst symbol is called.
+    // build carries regardless of pair, and what the two Release-only symbols are called.
 
     /// <summary> What the build profile generator writes into every profile. </summary>
     [CreateAssetMenu(menuName = "Game/Build/" + nameof(BuildProfileGeneratorScriptable),
@@ -37,10 +37,20 @@ namespace BH.Services.Editor.Build
                  "project sits behind it.")]
         [SerializeField] private string _burstDefine = "BH_USE_BURST";
 
+        [Tooltip("Defined by Release profiles and by nothing else. Every Il2CppSetOption in " +
+                 "the project sits behind it, so a Debug build keeps il2cpp's null and array " +
+                 "bounds checks and reports a bad index as an exception rather than as a " +
+                 "wild write.")]
+        [SerializeField] private string _noChecksDefine = "BH_NO_CHECKS";
+
         /// <summary> Symbols written into every profile regardless of pair or variant. </summary>
         public string[] SharedDefines => _sharedDefines;
 
         /// <summary> The symbol that turns Burst on, written by Release profiles only. </summary>
         public string BurstDefine => _burstDefine;
+
+        /// <summary> The symbol that drops il2cpp's null and array bounds checks on the types
+        /// that opted in, written by Release profiles only. </summary>
+        public string NoChecksDefine => _noChecksDefine;
     }
 }

@@ -493,7 +493,7 @@
       "url": "https://registry.lightside.media/t/lst_yOU4q247UTU3rWeWjJNB12HSmI2gaIeg"
     },
     "media.lightside.unitext": {
-      "version": "3.7.2",
+      "version": "3.7.3",
       "depth": 0,
       "source": "registry",
       "dependencies": {

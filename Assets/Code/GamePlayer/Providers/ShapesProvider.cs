@@ -10,7 +10,6 @@ using BH.SDK.Rules;
 using BH.Shared;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using Unity.Rendering;
 using Unity.Transforms;
@@ -33,7 +32,9 @@ namespace BH.GamePlayer.Providers
     // transparent the rest, so every per-shape frame buffer stays a single array indexed one way, and
     // BuildInstancesJob/BuildInstancesParentingJob did not have to learn about pools at all.
 
-    [Il2CppSetOption(Option.NullChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+#endif
     public class ShapesProvider : IDisposable
     {
         private readonly World _world;

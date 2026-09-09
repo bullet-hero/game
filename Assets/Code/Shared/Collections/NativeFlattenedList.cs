@@ -5,15 +5,16 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
-using Unity.IL2CPP.CompilerServices;
 using Unity.Mathematics;
 using UnityEngine.Assertions;
 
 namespace BH.Shared.Collections
 {
     [DebuggerDisplay("Offset = {Offset}, Length = {Length}, Capacity = {Capacity}")]
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public struct SubList
     {
         public int Offset;
@@ -40,8 +41,10 @@ namespace BH.Shared.Collections
     // [NativeContainer]
     // [NativeContainerSupportsMinMaxWriteRestriction]
     [DebuggerDisplay("ValidListsCount = {ValidListsCount}, TotalElements = {TotalElements}")]
-    [Il2CppSetOption(Option.NullChecks, false)]
-    [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+#if BH_NO_CHECKS
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
+    [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
+#endif
     public unsafe struct NativeFlattenedList<T> : IEnumerable<T>, IDisposable where T : unmanaged
     {
         #region Data
