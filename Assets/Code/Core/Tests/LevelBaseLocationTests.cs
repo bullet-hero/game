@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using BH.Core.Models;
 using BH.Core.Utils;
 using BH.SDK.Models;
@@ -77,17 +77,23 @@ namespace BH.Core.Tests
             var context = new ResourceContext("jar:file:///base.apk!/assets/levels/volcano");
             var authoring = new TextureAuthoring(SDK.Models.Enums.Resources.TextureKind.PixelArt,
                 SDK.Models.Enums.Resources.TextureAlpha.Opaque,
-                SDK.Models.Enums.Resources.TextureWrapKind.Repeat);
+                SDK.Models.Enums.Resources.TextureSampling.Sharp,
+                SDK.Models.Enums.Resources.TextureCompressionKind.Refuse,
+                SDK.Models.Enums.Resources.TextureWrapKind.Repeat,
+                SDK.Models.Enums.Resources.TextureWrapKind.Mirror);
 
             var spliced = context.WithTexture(authoring);
 
             Assert.AreEqual(context.LevelBase, spliced.LevelBase);
 
-            // The splice is per resource, so it must carry all three of the author's answers and
+            // The splice is per resource, so it must carry every one of the author's answers and
             // nothing else - the settings reference stays the level-wide one it was built with.
             Assert.AreEqual(authoring.Kind, spliced.Texture.Kind);
             Assert.AreEqual(authoring.Alpha, spliced.Texture.Alpha);
-            Assert.AreEqual(authoring.Wrap, spliced.Texture.Wrap);
+            Assert.AreEqual(authoring.Sampling, spliced.Texture.Sampling);
+            Assert.AreEqual(authoring.Compression, spliced.Texture.Compression);
+            Assert.AreEqual(authoring.WrapU, spliced.Texture.WrapU);
+            Assert.AreEqual(authoring.WrapV, spliced.Texture.WrapV);
         }
     }
 }

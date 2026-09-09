@@ -24,7 +24,7 @@
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264662728704)"/>
                 </Bindings>
             </ui:Button>
-            <ui:Button text="Continue" name="continue" class="btn-dangerous1 error-btn">
+            <ui:Button text="Continue" name="continue" class="btn-dangerous1 error-btn nav-first">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264662728705)"/>
                 </Bindings>

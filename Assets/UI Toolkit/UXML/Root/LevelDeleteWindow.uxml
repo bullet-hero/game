@@ -5,7 +5,7 @@
     <!-- Every label here is filled from C# and therefore carries `runtime-text`: the title names the
          level, and the two toggles say how many files each would take, so neither can be a static
          binding. See Assets/Addressables/CLAUDE.md, section 11. -->
-    <ui:VisualElement name="level-delete-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+    <ui:VisualElement name="level-delete-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 25%; right: 22%; bottom: 25%; left: 22%;">
             <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
                 <ui:Label text="Delete level" name="level-delete-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -19,7 +19,7 @@
                 <ui:Toggle label="Delete backups" name="level-delete-backups" value="false" class="toggle1 runtime-text"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="level-delete-cancel" class="btn1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
+                <ui:Button text="Cancel" name="level-delete-cancel" class="btn1 runtime-text nav-first" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
                 <ui:Button text="Delete" name="level-delete-confirm" class="btn-dangerous1 runtime-text" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;"/>
             </ui:VisualElement>
             <!-- The size is the shared close cross class in Style.uss, carried in the class

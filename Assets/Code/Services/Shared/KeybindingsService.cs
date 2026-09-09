@@ -59,6 +59,14 @@ namespace BH.Services.Shared
         private readonly List<ShortcutEntry> _pressEntries = new(32);
         private readonly Subject<ShortcutBinding> _captured = new();
 
+        // Two lists and a scratch one - see the block above SubscribeCancel for why Back has two
+        // kinds of subscriber at all.
+        private readonly List<Action> _cancelObservers = new(4);
+        private readonly List<Action> _cancelWindows = new(4);
+        private readonly List<Action> _cancelDispatch = new(8);
+
+        private readonly IDisposable _cancelSubscription;
+
         private Dictionary<string, ShortcutBinding[]> _resolved;
         private bool _capturing;
 
@@ -77,6 +85,11 @@ namespace BH.Services.Shared
             var actions = InputSystem.actions;
             _cancelAction = actions != null ? actions.FindAction("Cancel") : null;
             _interactAction = actions != null ? actions.FindAction("Interact") : null;
+
+            // ONE subscription for every Back handler in the game, rather than one per subscriber:
+            // which of them answers is decided here (see DispatchCancel), and it cannot be decided
+            // by handlers that do not know about each other.
+            _cancelSubscription = _cancelAction?.SubscribePerformed(_ => DispatchCancel());
 
             Rebuild();
 
@@ -211,18 +224,60 @@ namespace BH.Services.Shared
         // typing into a search field used to close the screen out from under the author. Two-stage
         // instead - the first press gives the field up, the second closes.
 
+        // CANCEL HAS TWO KINDS OF SUBSCRIBER, and collapsing them into one broadcast is what let a
+        // single press close two things at once. A WINDOW is something Back closes - a screen, a
+        // modal, a tool window - and only the TOPMOST one may answer: the level screen and the
+        // credits modal drawn over it are both subscribed while that modal is open, and a broadcast
+        // closed the modal and the screen underneath it in the same press. An OBSERVER merely
+        // watches the press go by - the interface sound, the editor's escape hatch, multi-select -
+        // and every one of those still runs.
+        //
+        // ManagedMode.Window hid the defect rather than avoiding it: a window-mode view puts the
+        // screen below it into `display: none`, whose HideImpl disposes that screen's subscription.
+        // Every View-mode modal in the game - and there are several - was closing its host with it.
+        //
+        // THE FOCUS GUARD IS ASKED ONCE PER PRESS RATHER THAN ONCE PER SUBSCRIBER, which is a fix
+        // and not a tidy-up: each subscription used to ask it, so the first handler released the
+        // focused field and returned, and the second found nothing focused any more and closed the
+        // screen. Escape out of a search field therefore closed the screen exactly as it had before
+        // the guard was written.
+
         /// <summary> Escape, a pad's Back button, an XR menu button - whatever this device calls
-        /// "go back". Not rebindable, and deliberately not in the catalog. </summary>
-        public IDisposable SubscribeCancel(Action handler)
+        /// "go back". Not rebindable, and deliberately not in the catalog. Every observer sees every
+        /// press; see <see cref="SubscribeCancelWindow"/> for what actually closes. </summary>
+        public IDisposable SubscribeCancel(Action handler) => AddCancel(_cancelObservers, handler);
+
+        /// <summary> Back for something that CLOSES on it. Only the most recently subscribed of
+        /// these runs, so a modal opened over a screen takes the press alone. </summary>
+        public IDisposable SubscribeCancelWindow(Action handler) => AddCancel(_cancelWindows, handler);
+
+        /// <summary> Whether anything is currently claiming Back as the thing it closes. </summary>
+        public bool HasCancelWindow => _cancelWindows.Count > 0;
+
+        private IDisposable AddCancel(List<Action> handlers, Action handler)
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
-            if (_cancelAction == null) return Disposable.Empty;
 
-            return _cancelAction.SubscribePerformed(_ =>
-            {
-                if (TryReleaseFocus()) return;
-                handler();
-            });
+            // Registered whether or not the action resolved. A missing `Cancel` means nothing ever
+            // dispatches, which is already the whole of the consequence; refusing the subscription
+            // as well made the two cases differ in a second, invisible way - `HasCancelWindow` would
+            // answer false with a modal open - and put the dispatch out of reach of any test.
+            handlers.Add(handler);
+            return Disposable.Create(() => handlers.Remove(handler));
+        }
+
+        // Snapshot first, invoke after: a handler closing its own view disposes its subscription
+        // from inside this loop, and the topmost window is decided before anything has run.
+        internal void DispatchCancel()
+        {
+            if (TryReleaseFocus()) return;
+
+            _cancelDispatch.Clear();
+            _cancelDispatch.AddRange(_cancelObservers);
+            if (_cancelWindows.Count > 0) _cancelDispatch.Add(_cancelWindows[^1]);
+
+            foreach (var handler in _cancelDispatch) handler();
+            _cancelDispatch.Clear();
         }
 
         /// <summary> The avatar's blink. Gameplay input, so it keeps its device bindings and its
@@ -308,6 +363,10 @@ namespace BH.Services.Shared
         public void Dispose()
         {
             if (_gameData != null) _gameData.OnSettingsChanged -= OnSettingsChanged;
+
+            _cancelSubscription?.Dispose();
+            _cancelObservers.Clear();
+            _cancelWindows.Clear();
 
             foreach (var subject in _subjects.Values) subject.Dispose();
             _subjects.Clear();

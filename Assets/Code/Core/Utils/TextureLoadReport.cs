@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using UnityEngine;
 
 namespace BH.Core.Utils
@@ -46,10 +46,12 @@ namespace BH.Core.Utils
         public readonly TextureFormat Format;
         public readonly int MipCount;
         public readonly FilterMode Filter;
-        public readonly TextureWrapMode Wrap;
+        public readonly TextureWrapMode WrapU;
+        public readonly TextureWrapMode WrapV;
 
         public TextureLoadFacts(in ImageHeader source, bool loaded, int width, int height,
-            TextureFormat format, int mipCount, FilterMode filter, TextureWrapMode wrap)
+            TextureFormat format, int mipCount, FilterMode filter, TextureWrapMode wrapU,
+            TextureWrapMode wrapV)
         {
             Source = source;
             Loaded = loaded;
@@ -58,12 +60,14 @@ namespace BH.Core.Utils
             Format = format;
             MipCount = mipCount;
             Filter = filter;
-            Wrap = wrap;
+            WrapU = wrapU;
+            WrapV = wrapV;
         }
 
         /// <summary> The facts for an image that is not in memory. </summary>
         public static TextureLoadFacts Unloaded(in ImageHeader source)
-            => new(source, false, 0, 0, default, 0, FilterMode.Bilinear, TextureWrapMode.Clamp);
+            => new(source, false, 0, 0, default, 0, FilterMode.Bilinear, TextureWrapMode.Clamp,
+                TextureWrapMode.Clamp);
 
         /// <summary> Whether the decode gave up the alpha channel the file could have carried. Read
         /// off the two sides rather than remembered, which is what makes it impossible to be
@@ -126,7 +130,11 @@ namespace BH.Core.Utils
             builder.Append(" · ").Append(FormatMemory(
                 EstimateMemory(facts.Width, facts.Height, facts.Format, facts.MipCount)));
 
-            builder.Append(" · ").Append(facts.Filter).Append('/').Append(facts.Wrap);
+            // One wrap when the axes agree, both when they do not: an author who tiled along one
+            // axis only has to be able to see that it landed, and every other image would otherwise
+            // grow a second identical word.
+            builder.Append(" · ").Append(facts.Filter).Append('/').Append(facts.WrapU);
+            if (facts.WrapU != facts.WrapV) builder.Append('/').Append(facts.WrapV);
 
             if (facts.AlphaDropped) builder.Append(" · ").Append(labels.AlphaDropped);
 

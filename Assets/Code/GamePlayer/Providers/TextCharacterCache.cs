@@ -94,6 +94,12 @@ namespace BH.GamePlayer.Providers
         public void UpdateCache(LevelHints hints)
         {
             if (_disposed) return;
+
+            // _disposed answers "this object was torn down", which is not the same question: Play-mode
+            // exit destroys the pool under _root without anyone calling Dispose at all. See
+            // AudioProvider.Apply.
+            if (!_root) return;
+
             SetTextsActive(Warm(hints));
         }
 
@@ -130,6 +136,7 @@ namespace BH.GamePlayer.Providers
         public void ClearCache()
         {
             if (_disposed) return;
+            if (!_root) return; // the pool is _root's children - see AudioProvider.Apply
 
             SetTextsActive(0);
             for (var textIndex = 0; textIndex < _texts.Length; textIndex++)

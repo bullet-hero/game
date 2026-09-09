@@ -183,6 +183,10 @@ MonoBehaviour:
     m_Key: settings_audio_ui
     m_Metadata:
       m_Items: []
+  - m_Id: 30484001101180928
+    m_Key: settings_audio_editor-ui
+    m_Metadata:
+      m_Items: []
   - m_Id: 82306785603584
     m_Key: settings_graphics_title
     m_Metadata:
@@ -713,6 +717,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 23638127288508420
     m_Key: hint_settings_audio-ui
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30484001159901184
+    m_Key: hint_settings_audio-editor-ui
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508421
@@ -1524,7 +1532,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263572209664
-    m_Key: editor_inspector-effect_parameters
+    m_Key: editor_inspector-effect_to-effect
     m_Metadata:
       m_Items: []
   - m_Id: 24195263572209665
@@ -8508,7 +8516,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 27613922197495831
-    m_Key: level_resources_texture-wrap
+    m_Key: level_resources_texture-wrap-u
     m_Metadata:
       m_Items: []
   - m_Id: 27613922197495832
@@ -9805,6 +9813,114 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 30375069317853184
     m_Key: hint_mod_prefab_flatten_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882268610560
+    m_Key: settings_interface-stats_frame-objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159936
+    m_Key: settings_interface-stats-frame-objects_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159937
+    m_Key: settings_interface-stats_level-objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159938
+    m_Key: settings_interface-stats-level-objects_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159939
+    m_Key: settings_other_made-by
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30477358581936128
+    m_Key: editor_inspector-audio_enabled-on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30477358741319680
+    m_Key: editor_inspector-audio_enabled-off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30486136882720768
+    m_Key: editor_frame-hierarchy_expand-all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30486137025327104
+    m_Key: editor_frame-hierarchy_collapse-all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30522658747052032
+    m_Key: settings_interface-stats_memory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30522658860298240
+    m_Key: settings_interface-stats-memory_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335795560448
+    m_Key: level_resources_texture-wrap-v
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309184
+    m_Key: level_resources_texture-sampling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309185
+    m_Key: level_resources_texture-compression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309186
+    m_Key: enum_texture-sampling_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309187
+    m_Key: enum_texture-sampling_smooth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309188
+    m_Key: enum_texture-sampling_sharp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309189
+    m_Key: enum_texture-compression-kind_auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309190
+    m_Key: enum_texture-compression-kind_allow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309191
+    m_Key: enum_texture-compression-kind_refuse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309192
+    m_Key: op_level_texture_resource_sampling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309193
+    m_Key: op_level_texture_resource_compression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951474352128
+    m_Key: level_resources_texture-alpha_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906560
+    m_Key: level_resources_texture-sampling_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906561
+    m_Key: level_resources_texture-compression_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906562
+    m_Key: level_resources_texture-wrap-u_tooltip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906563
+    m_Key: level_resources_texture-wrap-v_tooltip
     m_Metadata:
       m_Items: []
   m_Metadata:

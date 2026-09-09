@@ -151,6 +151,65 @@ for pixel art and `Bilinear` for everything else). `Core.Tests`'
   `field.index = (int)value` writes moved to `Value`/`SetValueWithoutNotify` at the same instant.
   Those three dropdowns were also never `Dispose`d; they are now.
 
+## Stage 3: the veto split out of `Kind`, wrap per axis, and sampling given to the author
+
+The question that opened this stage was whether an author can configure an import the way they want.
+The answer was that the vocabulary was rich enough only where the axes were already separate - and
+`TextureKind` was carrying **four** unrelated decisions at once: what the picture is, whether a device
+may compress it, whether it may mip-map it, and whether it is drawn sharp. So the only way to ask for
+one of those answers was to accept the other three, and the only way to ask for a look the five kinds
+had no word for was to lie about the content. Three axes were added, one field became two, and the
+author's half went from three fields to six.
+
+**`TextureCompressionKind` (`Auto`/`Allow`/`Refuse`) is the compression veto, extracted.** `PixelArt`
+and `Gradient` used to refuse compression as a property of what they were, which made two real cases
+unsayable in opposite directions: a photograph carrying one precious ramp could only be protected by
+calling it a `Gradient`, and a pixel-art tile that was perfectly happy compressed had no way to give
+the memory back. `Auto` keeps the old veto as a SEED, so no level changed. **`Allow` beats the seed
+and `Refuse` beats the player; neither may DEMAND compression** a device turned off, because that
+direction spends nothing, and neither touches the size cap - the one number no author-side axis has
+ever been allowed to move.
+
+**`TextureSampling` (`Auto`/`Smooth`/`Sharp`) is the axis this stage was actually asked for**, and it
+is the one that reverses a Stage 2 decision. Filtering was moved to the player then on the grounds
+that "filtering is how a device draws", which is half true: whether an image blends between MIP LEVELS
+(bilinear against trilinear) is a device cost, but whether its pixels are blurred or hard is a LOOK -
+point and bilinear sampling are the same silicon on every platform this ships to, so there is no
+budget for a player to protect and the level's own appearance is the only thing at stake. The author
+therefore WINS outright over `Filtering.Point`, which is the first author axis that overrules an
+explicit player choice, and the resolution order in `TextureLoadPlanner`'s header is written out per
+axis now rather than as one rule: memory may only be refused, a look wins, composition has no player
+half at all.
+
+**`Sampling` is deliberately NOT wired to `Resample`**, which is the Stage 2 defect restated one level
+up. Refusing to be AVERAGED while being scaled down is a property of pixel art; asking for hard pixels
+on screen is a look. Wiring the two together would have handed a `Sharp` photograph the
+direct-blit path and thrown fifteen pixels in sixteen away going 4096 to 1024 - the same silent
+aliasing, reached through the new axis instead of through the player's.
+
+**The mip veto stayed with the kind**, and is now the only thing a kind decides on its own. It is not
+"preserve this image": refusing mip-maps trades aliasing when the image is drawn small for memory,
+which is the opposite trade to refusing compression. Pixel art refuses them because a lower mip level
+IS a blurred copy, which is exactly what the kind exists to forbid, and `Sampling.Smooth` cannot
+restore them.
+
+**`Wrap` became `WrapU`/`WrapV`.** One field could only stretch or repeat both axes, so a strip that
+tiles along X and is clamped on Y - ordinary content, and the shape a tiling UV is most often used for
+- was inexpressible. `TextureDecoder` writes `wrapModeU`/`wrapModeV` separately; `wrapMode` sets all
+three at once and would flatten the pair into whatever U said. **This is the one part of the stage
+that is not additive**: the keys are `wrap_u`/`wrap_v`, an older file reads back Clamp on both axes,
+and a level that had authored a repeat needs one re-save. Rule 11 is what makes that cheaper than a
+migrator, and the field shipped recently enough that no level in the corpus had used it.
+
+**What it cost elsewhere**: two new operations (`OpLevelTextureResourceSampling`,
+`...Compression`), the wrap operation taking BOTH axes as one undoable step (a strip's two edges are
+one authored answer, and one step is also what makes "did anything change" answerable), three more
+dropdowns behind the resource row's foldout, and eleven new localization entries plus one rename that
+kept its id. `LevelResources` and `UserSettings` both stay at generation 1.
+
+**What the report says now**: one wrap word when the axes agree, both when they do not. Every other
+image would otherwise grow a second identical word for a case it is not in.
+
 ## Still open
 
 - **Nothing has been measured on a device.** The numbers here are memory arithmetic and format
@@ -168,6 +227,16 @@ for pixel art and `Bilinear` for everything else). `Core.Tests`'
   every header, then hand out per-image caps) and is the only thing that would bound what a level
   costs in total rather than per image; and an `Importance` hint only means something once there is
   a budget to sacrifice against.
+- **A per-image mip veto is the fourth**, and the only gap Stage 3 left where it found one: an image
+  drawn at 1:1 (a UI-like sprite) pays a third of its memory for a chain nothing samples, and the
+  author cannot say so - `Mipmaps` is global and the kind's veto belongs to `PixelArt` alone. It was
+  left out because refusing mip-maps is a memory-against-aliasing trade rather than a preservation
+  one, so it wants its own three-value axis and its own reasoning, not a fold into an existing field.
+- **`TextureAlpha` still has no `Cutout`**, named as the obvious next member since the enum was
+  written. Alpha that is only ever 0 or 1 is packable into a one-bit format (ETC2_RGBA1, BC1 with
+  alpha) rather than paying for a full channel.
+- **The new dropdowns carry no tooltip.** `Kind` is the only field on the row that has one, and
+  `Allow`/`Refuse` is the pair whose meaning is least guessable from three words.
 - **The readout reads the source file synchronously** when a row is expanded, and only for a
   `LevelPath`/`AbsolutePath` resource - a `DirectUrl` one reports its source as unknown rather than
   issuing a web request from a settings row.

@@ -146,15 +146,18 @@ namespace BH.Services.Shared.Tests
                     $"section '{section.Attribute("text")?.Value}' has no localized title.");
             }
 
-            // The first one open, the rest closed. A tab of nothing but closed rows says nothing
-            // about what is inside them, and a tab with several open is the flat scroll again.
-            var open = sections.Where(s => s.Attribute("value")?.Value == "true")
+            // EVERY SECTION OPENS, and this is the reverse of what it used to assert. The fear was
+            // the flat scroll coming back, and that is not what a Foldout answers: what the sections
+            // buy is the ability to COLLAPSE what you are not looking at, plus a title over each
+            // group, and both survive the tab opening expanded. What starting collapsed actually
+            // cost was every visit to these two tabs beginning with a hunt through nine or ten
+            // closed rows for the one holding the setting - the arrangement being invisible is a
+            // worse failure than the scroll being long.
+            var closed = sections.Where(s => s.Attribute("value")?.Value != "true")
                 .Select(s => s.Attribute("text")?.Value).ToArray();
 
-            Assert.AreEqual(1, open.Length,
-                "exactly one section opens by default; open here: " + string.Join(", ", open));
-            Assert.AreEqual(sections.First().Attribute("text")?.Value, open[0],
-                "the open section is not the first one.");
+            Assert.IsEmpty(closed,
+                "every section opens by default; closed here: " + string.Join(", ", closed));
         }
 
         // FIVE CORNER ICONS AND THREE RED BUTTONS, and which a reset is depends on what a press

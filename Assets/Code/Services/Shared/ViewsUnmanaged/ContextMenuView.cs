@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.Utils;
@@ -8,6 +9,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer.Unity;
+using BH.Services.Shared.Audio;
 
 namespace BH.Services.Shared.ViewsUnmanaged
 {
@@ -57,8 +59,16 @@ namespace BH.Services.Shared.ViewsUnmanaged
         /// one being acted on. </summary>
         public ContextMenuAnchor Anchor => _anchor;
 
-        public ContextMenuView(VisualElement root) : base(root)
+        private readonly AppAudioService _audio;
+        private readonly KeybindingsService _keybindings;
+
+        private IDisposable _cancelDisposable;
+
+        public ContextMenuView(VisualElement root, AppAudioService audio,
+            KeybindingsService keybindings) : base(root)
         {
+            _audio = audio;
+            _keybindings = keybindings;
             _menu = Root.Q<VisualElement>("context-menu");
         }
 
@@ -93,9 +103,22 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _disposables.Clear();
         }
 
+        // Back closes the menu and nothing else: a menu is opened ON something, so the press that
+        // dismisses it must not also reach the thing it was opened on. The exclusive subscription is
+        // what says so - see KeybindingsService's SubscribeCancelWindow.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings?.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
+
             _pendingPlacement = false;
         }
 
@@ -105,6 +128,10 @@ namespace BH.Services.Shared.ViewsUnmanaged
         /// </summary>
         public void Open(ContextMenuAnchor anchor, IReadOnlyList<ContextMenuItem> items)
         {
+            // A MODAL ANNOUNCES ITSELF, and it is the one interface sound with no press behind it.
+            // Everything else here answers something the author just did; this answers the screen
+            // changing under them, which on a covered screen is the whole of what happened.
+            _audio.PlayUi(UiSound.Open);
             if (items == null || items.Count == 0) return;
 
             _anchor = anchor;

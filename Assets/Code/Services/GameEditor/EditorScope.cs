@@ -19,6 +19,7 @@ using BH.Services.GameEditor.ViewsUnmanaged.Raw;
 using BH.Services.GameEditor.ViewsUnmanaged.Resources;
 using BH.Core.Models;
 using BH.Services.Root.Utils;
+using BH.Services.Shared.Audio;
 using BH.Services.Root.Views;
 using BH.Services.Root.Views.Controls;
 using BH.Services.Root.Views.Keybindings;
@@ -45,6 +46,12 @@ namespace BH.Services.GameEditor
         // have no vertical layout, and its viewport is a hole in them rather than a letterboxed
         // frame, so EditorCameraService's full-screen camera assumes a landscape window.
         protected override OrientationContext OrientationContext => OrientationContext.Editor;
+
+        // The editor answers to its own fader, and to a much shorter list of sounds: the global
+        // UiSoundRouter goes silent here entirely, and EditorSoundService says only what an edit
+        // RESULTED in. An author works in this screen for hours, so a click under every press is
+        // fatigue rather than feedback.
+        protected override UiSoundScale UiSoundScale => UiSoundScale.Editor;
 
         protected override void ConfigureChild(IContainerBuilder builder, ViewLayer layer)
         {
@@ -151,7 +158,7 @@ namespace BH.Services.GameEditor
             builder.Register<FileSystemService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<ABFolderService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelPackageService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
-            builder.Register<EditorAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<EditorSoundService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorAudioMuteService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorPostProcessingService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -176,6 +183,9 @@ namespace BH.Services.GameEditor
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<PrefabFlattenService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorReadOnlyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // The only way out of this screen for somebody holding a gamepad - see its own header.
+            builder.Register<EditorEscapeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<OperationHistoryJumpService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelRulesService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<RawEditService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
@@ -208,7 +218,7 @@ namespace BH.Services.GameEditor
                 .WithParameter("viewportPanel", inputPanelElement)
                 .AsSelf().AsImplementedInterfaces();
             builder.RegisterViewUnmanaged<NotificationView>(root, "console-panel");
-            builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-tab");
+            builder.RegisterViewUnmanaged<FrameHierarchyView>(root, "frame-hierarchy-panel");
             builder.RegisterViewUnmanaged<InspectorView>(root, "inspector-tab");
             builder.RegisterViewUnmanaged<InspectorKeyView>(root, "inspector-keyframe-tab");
             builder.RegisterViewUnmanaged<InspectorEffectView>(root, "inspector-effect-tab");

@@ -1,0 +1,40 @@
+/* THE INDICATOR THAT THE PLAYER SWITCHED DEVICES - bottom left, for a second and a half, then
+   gone. It answers one question and only when the answer changed: "the game noticed you picked
+   that up". It carries no text on purpose, so it needs no translation and no width that depends on
+   one; the picture is the whole message, and it is the same picture Settings draws for that device
+   (`.controls-device-icon--*`, in Style.uss because of this second reader).
+
+   BOTTOM LEFT is the one corner nothing else in this game uses: the HUD's progress bar spans the
+   bottom edge but sits above it, the pause button is top right, the stats overlay is top left and
+   every modal is centred. It is also the corner a player is least likely to be looking at, which is
+   right for something they did not ask for.
+
+   OPACITY RATHER THAN display, because the fade IS the affordance - a thing that blinks into
+   existence and vanishes reads as a glitch, and `display` cannot be transitioned at all. The
+   element therefore stays laid out for the whole session, which costs nothing: it is absolutely
+   positioned, so it is measured against nothing and measures nothing. */
+
+.device-toast {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    padding: 8px;
+    border-radius: var(--radius-control);
+    background-color: var(--color-background-plate);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--transition-duration);
+}
+
+.device-toast--visible {
+    opacity: 1;
+}
+
+/* Bigger than the settings row's copy of the same picture, and with the margin that row needs
+   dropped: it stands alone here rather than leading a line of text. */
+.device-toast-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0;
+    -unity-background-image-tint-color: var(--color-foreground1);
+}

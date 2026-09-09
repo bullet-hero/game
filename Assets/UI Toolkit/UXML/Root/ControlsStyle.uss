@@ -112,35 +112,11 @@
    until now every cell of it was spelled out in prose. The pictures are also the half that needs
    no translation - a gamepad is a gamepad in every locale the sheet carries.
 
-   THE MODIFIER IS DERIVED FROM THE ENUM, NEVER LISTED IN CODE. `ControlsPriorityView` and
-   `ControlsDeviceView` both build `controls-device-icon--<kebab of ControlDevice>`, so a fifth
-   device added to the enum gets its picture by adding one rule here and nothing else. A device
-   whose rule is missing simply draws nothing, which is the same failure mode an unstyled class
-   has everywhere else - never an exception. */
+   THE FAMILY ITSELF MOVED TO Style.uss when a second surface needed it - the device indicator that
+   flashes on a switch. What stays here is the one number that is this ROW's and not the icon's. */
 
 .controls-device-icon {
-    width: 40px;
-    height: 40px;
-    flex-shrink: 0;
     margin-right: 10px;
-    -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: var(--color-foreground2);
-}
-
-.controls-device-icon--keyboard-mouse {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceKeyboardMouse.svg?fileID=7388822144124034973&guid=b69654dd0b3473040b09bff2e268bec7&type=3#DeviceKeyboardMouse");
-}
-
-.controls-device-icon--touchscreen {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceTouchscreen.svg?fileID=7388822144124034973&guid=eaba35efa735aa7428e67d2ae6b32ee9&type=3#DeviceTouchscreen");
-}
-
-.controls-device-icon--gamepad {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceGamepad.svg?fileID=7388822144124034973&guid=ccad9b3628274f74fb91adcbf9b5b3cd&type=3#DeviceGamepad");
-}
-
-.controls-device-icon--device-gyro {
-    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceGyro.svg?fileID=7388822144124034973&guid=c08f258dbf51d804e9989de217aa775e&type=3#DeviceGyro");
 }
 
 /* The mode's own picture, beside the dropdown that picks it rather than inside it - a

@@ -93,7 +93,7 @@ namespace BH.Services.Root.ViewsUnmanaged
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(Hide);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
         }
 
         protected override void HideImpl()

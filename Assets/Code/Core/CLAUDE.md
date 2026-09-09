@@ -210,14 +210,17 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
   `TextureLoadReport` (what one image actually became, DERIVED from the file's header plus the live
   texture, never stored — see the root CLAUDE.md's "Loading a level's images").
   - **`TextureDecoder` is the only place in this project that writes a wrap mode**, which is why the
-    editor's `SetTextureWrap` reimports rather than poking `Texture2D.wrapMode` on the registry's
+    editor's `SetTextureWrap` reimports rather than poking `Texture2D.wrapModeU` on the registry's
     live texture: a second writer could disagree with the first, and a reload would silently revert
-    it.
+    it. It writes the two axes SEPARATELY (`wrapModeU`/`wrapModeV`, authored per axis since a strip
+    that tiles along one axis is ordinary content) — never `wrapMode`, which sets all three at once
+    and would flatten the pair into whatever U said.
   - **`TextureLoadPlan` carries `Filter` AND `Resample`**, and they are two questions rather than
-    one member: how the finished texture is sampled belongs to the player, how it is filtered while
-    being resized belongs to the author's kind alone. `Repack` reads `Resample`; reading `Filter`
-    there would let a player who chose Point globally turn every downscale into a nearest-neighbour
-    one.
+    one member: how the finished texture is DRAWN is the player's `Filtering` overruled by the
+    author's `Sampling` (sharp against soft is a look and costs the same either way), while how it is
+    filtered while being RESIZED answers to `Kind == PixelArt` and to nothing else. `Repack` reads
+    `Resample`; reading `Filter` there would let a player who chose Point globally — or an author who
+    asked for hard pixels — turn every downscale into a nearest-neighbour one.
   - **`CursorResolver`** turns one frame of device input into a WORLD-space cursor target, as pure
     math with no engine state — which is what lets the whole device x mode matrix be tested with
     nothing attached. Two spaces meet here and mixing them up is the mistake to avoid: a sample is
@@ -608,7 +611,8 @@ else goes through `RegistryManager`'s typed `Get*`/`AddUser*`/`RemoveUser*` API.
 **An image is the one resource kind with a PLAN behind it**, and `ResourceContext` is what carries
 it: alongside the level's base location it now holds the player's `TexturesGraphicsSettings` (a LIVE
 reference into `UserSettings`, so a settings change needs nothing pushed) and the one resource's
-authored `TextureKind`, spliced in per resource by `RegistryManager.LoadResourceAsync`. Both loaders
+own `TextureAuthoring` — the author's six answers (`Kind`/`Alpha`/`Sampling`/`Compression`/`WrapU`/
+`WrapV`) as one value — spliced in per resource by `RegistryManager.LoadResourceAsync`. Both loaders
 that read a level's own files resolve that pair through `Utils/TextureLoadPlanner` and execute the
 result through `Utils/TextureDecoder`. See the root CLAUDE.md, "Loading a level's images", for the
 split the planner implements and the three measured Unity facts the decoder is written against.

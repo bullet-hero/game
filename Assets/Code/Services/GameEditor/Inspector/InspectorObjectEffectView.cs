@@ -108,7 +108,7 @@ namespace BH.Services.GameEditor.Inspector
             _shapePreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("inspector-effect-shape-preview").Add(_shapePreview);
 
-            _parameters = root.Q<Button>("inspector-effect-parameters");
+            _parameters = root.Q<Button>("inspector-effect-to-effect");
 
             _effectIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-effect-effect-id-override"), Names.EffectId);
 

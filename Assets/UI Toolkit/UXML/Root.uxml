@@ -10,10 +10,11 @@
     <ui:Template name="ContextMenu" src="project://database/Assets/UI%20Toolkit/UXML/Root/ContextMenu.uxml"/>
     <ui:Template name="LevelDeleteWindow" src="project://database/Assets/UI%20Toolkit/UXML/Root/LevelDeleteWindow.uxml"/>
     <ui:Template name="StorageConsent" src="project://database/Assets/UI%20Toolkit/UXML/Root/StorageConsent.uxml"/>
+    <ui:Template name="DeviceToast" src="project://database/Assets/UI%20Toolkit/UXML/Root/DeviceToast.uxml"/>
     <ui:VisualElement name="screen-host" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
     </ui:VisualElement>
     <ui:VisualElement name="overlay-host" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;">
-        <ui:Instance class="safe-area-bleed" template="SettingsScreen" name="settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+        <ui:Instance class="safe-area-bleed nav-layer" template="SettingsScreen" name="settings-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <!-- Above every screen and above Settings, below the hints - a `?` inside this modal has to
              draw over it. It lived in EditorScreen.uxml until the level browser needed it, and there
              it was unreachable from the two settings screens drawn on top of that one. -->
@@ -30,8 +31,13 @@
              opens one closes it on the way out. -->
         <ui:Instance template="ContextMenu" name="context-menu-container" picking-mode="Ignore" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance class="safe-area-bleed" template="LoadingScreen" name="loading-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
-        <ui:Instance class="safe-area-bleed" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
+        <ui:Instance class="safe-area-bleed nav-layer" template="ErrorScreen" name="error-screen" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;"/>
         <ui:Instance template="FieldInputWindow" name="field-input-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
         <ui:Instance template="StatsOverlay" name="stats-overlay" picking-mode="Ignore" style="position: absolute; display: none;"/>
+        <!-- Last of all, so a device switch is legible over anything at all - including the
+             loading screen, which is exactly when a player is most likely to reach for something
+             else. It draws over everything and blocks nothing: the whole subtree is
+             picking-mode Ignore. -->
+        <ui:Instance template="DeviceToast" name="device-toast-container" picking-mode="Ignore" class="safe-area-bleed" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0;"/>
     </ui:VisualElement>
 </ui:UXML>

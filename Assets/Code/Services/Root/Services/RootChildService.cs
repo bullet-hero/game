@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using BH.Core.Models;
 using BH.Services.Shared;
+using BH.Services.Shared.Audio;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.Keybindings;
 using SimpleUITK;
@@ -21,20 +22,25 @@ namespace BH.Services.Root.Services
         private readonly KeybindingsService _keybindings;
         private readonly ControlService _controls;
         private readonly OrientationService _orientation;
+        private readonly AppAudioService _audio;
         private readonly ShortcutContext _context;
         private readonly OrientationContext _orientationContext;
+        private readonly UiSoundScale _uiSoundScale;
         private readonly IReadOnlyList<View> _views;
 
         public RootChildService(ViewLayer layer, KeybindingsService keybindings,
-            ControlService controls, OrientationService orientation, ShortcutContext context,
-            OrientationContext orientationContext, IReadOnlyList<View> views)
+            ControlService controls, OrientationService orientation, AppAudioService audio,
+            ShortcutContext context, OrientationContext orientationContext,
+            UiSoundScale uiSoundScale, IReadOnlyList<View> views)
         {
             _layer = layer;
             _keybindings = keybindings;
             _controls = controls;
             _orientation = orientation;
+            _audio = audio;
             _context = context;
             _orientationContext = orientationContext;
+            _uiSoundScale = uiSoundScale;
             _views = views;
         }
 
@@ -47,6 +53,10 @@ namespace BH.Services.Root.Services
             // Which screen is live decides whose orientation wins: the player's in the shell, the
             // level author's inside a level, and nobody's in the editor - it is locked horizontal.
             _orientation.SetContext(_orientationContext);
+
+            // And whose fader its interface sounds are played at - the shell's everywhere but the
+            // editor, which sounds only its outcomes and does it at its own level.
+            _audio.SetScale(_uiSoundScale);
 
             // THE LAYER, NOT THE PANEL. `ControlPointerGuard` resolves "the one element the game is
             // played through" (the `control-surface` class - the game screen, the editor's viewport)
@@ -74,6 +84,10 @@ namespace BH.Services.Root.Services
             // Back to the shell for the same reason: between two screens no level's preference may
             // still be steering the device.
             _orientation.SetContext(OrientationContext.Shell);
+
+            // Same again: a sound made between two screens is the shell's, and leaving the editor
+            // must not leave the whole game answering to the editor's fader.
+            _audio.SetScale(UiSoundScale.Shell);
         }
     }
 }

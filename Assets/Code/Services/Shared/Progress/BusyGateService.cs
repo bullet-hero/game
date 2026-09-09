@@ -4,6 +4,7 @@ using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer.Unity;
+using BH.Services.Shared.Audio;
 
 namespace BH.Services.Shared.Progress
 {
@@ -31,8 +32,20 @@ namespace BH.Services.Shared.Progress
         private readonly Subject<bool> _changed = new();
         private readonly List<VisualElement> _spinners = new();
 
+        private readonly AppAudioService _audio;
+
         private Slot _slot;
         private bool _disposed;
+
+        // THE AUDIO SERVICE IS OPTIONAL BECAUSE THE TESTS CONSTRUCT THIS DIRECTLY. Ten fixtures in
+        // Services.Shared.Tests do `new BusyGateService()`, and none of them can build an
+        // AppAudioService - it owns a GameObject and a pool of AudioSources. VContainer fills the
+        // parameter in a real session; a null one means the refusal is simply inaudible, which is
+        // exactly what it was before.
+        public BusyGateService(AppAudioService audio = null)
+        {
+            _audio = audio;
+        }
 
         /// <summary> True while the slot is taken. </summary>
         public bool IsBusy => _slot != null;
@@ -49,6 +62,14 @@ namespace BH.Services.Shared.Progress
         {
             if (_disposed || IsBusy)
             {
+                // THE REFUSAL IS NO LONGER SILENT, and that is the one thing this whole feature was
+                // most worth having. "Dropped silently" was right about not starting a second save
+                // and wrong about saying nothing at all: an author pressing Save twice got no save
+                // and no answer, which is indistinguishable from a button that does not work. Only
+                // a BUSY refusal sounds - a disposed gate is a torn-down session, and nobody is
+                // listening for an answer to a press that arrived after it.
+                if (IsBusy) _audio?.PlayUi(UiSound.Error);
+
                 slot = null;
                 return false;
             }

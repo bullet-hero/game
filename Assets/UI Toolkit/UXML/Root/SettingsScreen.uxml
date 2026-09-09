@@ -123,7 +123,7 @@
             </ui:Tab>
             <ui:Tab label="Audio">
                 <ui:ScrollView horizontal-scroller-visibility="Hidden" class="scrollview1">
-                    <ui:VisualElement style="flex-direction: row;">
+                    <ui:VisualElement class="settings-master-row" style="flex-direction: row;">
                         <ui:Slider style="flex-grow: 1;" label="Master Audio" value="42" high-value="1" name="audio-volume" class="slider1">
                             <Bindings>
                                 <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(71776582758400)"/>
@@ -149,6 +149,15 @@
                         </ui:Slider>
                         <ui:Label name="audio-ui-value" text="0.00" class="text1 runtime-text settings-slider-value"/>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-ui" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Editor Interface" value="42" high-value="1" name="audio-editor-ui" class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30484001101180928)"/>
+                            </Bindings>
+                        </ui:Slider>
+                        <ui:Label name="audio-editor-ui-value" text="0.00" class="text1 runtime-text settings-slider-value"/>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_audio-editor-ui" class="hint-btn--field"/>
                     </ui:VisualElement>
                 </ui:ScrollView>
                 <Bindings>
@@ -221,7 +230,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-fixed-framerate" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Display" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Display" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(26084051520577536)"/>
                         </Bindings>
@@ -263,7 +272,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-vsync" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Anti Aliasing" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Anti Aliasing" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264738226176)"/>
                         </Bindings>
@@ -295,7 +304,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-antialiasing-hdr" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Textures" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Textures" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24527283518693376)"/>
                         </Bindings>
@@ -345,7 +354,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-textures-compression-quality" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Audio" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Audio" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85869465169920)"/>
                         </Bindings>
@@ -406,7 +415,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-audio-pitch-correction" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Effects" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Effects" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85935756144640)"/>
                         </Bindings>
@@ -459,7 +468,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-effects-frame-step-budget" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Post Processing" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Post Processing" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(73112971898880)"/>
                         </Bindings>
@@ -656,6 +665,30 @@
                         </ui:Toggle>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-stats-active" class="hint-btn--field"/>
                     </ui:VisualElement>
+                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show Frame Objects" name="interface-stats-frame-objects" tooltip="Adds the per-frame buffer block: how many instances, shapes, effects, texts and audio tracks this frame used, needed and had room for." class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882268610560)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159936)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show Level Objects" name="interface-stats-level-objects" tooltip="Adds the loaded level's own size: objects by kind, keys, audio tracks and resources. It is counted once a second, and not counted at all while this is off." class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159937)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159938)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show Memory" name="interface-stats-memory" tooltip="Adds the process memory block: the managed heap, and how much Unity has allocated of what it reserved. Both are the process' own totals, not this level's." class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30522658747052032)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30522658860298240)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                    </ui:VisualElement>
                     <ui:Label text="Alignment" class="header text1 settings-child">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614786)"/>
@@ -751,7 +784,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-history-length" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Camera" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Camera" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948600131584)"/>
                         </Bindings>
@@ -812,7 +845,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-camera-zoom-to-mouse" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Preview Player" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Preview Player" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686016)"/>
                         </Bindings>
@@ -873,7 +906,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-player-bot-debug-reach" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Grid" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Grid" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686017)"/>
                         </Bindings>
@@ -904,7 +937,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-grid-opacity" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Effects" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Effects" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(28684054957121536)"/>
                         </Bindings>
@@ -917,7 +950,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-effects-active-default" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Selection" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Selection" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686018)"/>
                         </Bindings>
@@ -981,7 +1014,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-selection-collider-opacity-view" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Gizmos" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Gizmos" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686019)"/>
                         </Bindings>
@@ -994,7 +1027,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-gizmos-scale" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Timeline" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Timeline" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686020)"/>
                         </Bindings>
@@ -1039,7 +1072,7 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_game-editor-timeline-time-format" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="Interface" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="Interface" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686021)"/>
                         </Bindings>
@@ -1092,7 +1125,7 @@
                             </ui:Toggle>
                         </ui:VisualElement>
                     </ui:Foldout>
-                    <ui:Foldout text="File Format" value="false" class="foldout1 settings-section">
+                    <ui:Foldout text="File Format" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24985948633686022)"/>
                         </Bindings>
@@ -1136,9 +1169,6 @@
                          filled from C# (CacheCleanupView) and therefore carries `runtime-text` -
                          two of them name a count, so none can be a static binding. -->
                     <ui:VisualElement name="cache-cleanup-panel" style="margin-top: 12px; margin-right: 6px; margin-bottom: 6px; margin-left: 6px;">
-                        <ui:VisualElement class="border-horizontal1">
-                            <ui:VisualElement class="border-line-horizontal2"/>
-                        </ui:VisualElement>
                         <ui:Label text="Storage" name="cache-cleanup-title" class="text1 runtime-text" style="margin-top: 8px; margin-bottom: 4px;"/>
                         <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
                             <ui:Label text="Statistics of levels that no longer exist" name="cache-orphan-statistics-label" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; white-space: normal;"/>
@@ -1177,6 +1207,11 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(74651455188992)"/>
                         </Bindings>
                     </ui:Button>
+                    <ui:Label text="made by vertoker" name="made-by" class="text1 settings-made-by">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30469882453159939)"/>
+                        </Bindings>
+                    </ui:Label>
                 </ui:ScrollView>
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(81597491048448)"/>

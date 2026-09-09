@@ -17,6 +17,7 @@ using UniRx;
 using Unity.Collections;
 using UnityEngine.InputSystem;
 using VContainer.Unity;
+using BH.Services.Shared.Audio;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -52,6 +53,7 @@ namespace BH.Services.GameEditor.Services
         private readonly ScreenPanel _panel;
         private readonly PrefabModeService _prefabModeService;
         private readonly PrefabTimelineView _prefabTimeline;
+        private readonly AppAudioService _audio;
 
         private readonly CompositeDisposable _disposables = new(1);
 
@@ -59,7 +61,8 @@ namespace BH.Services.GameEditor.Services
             SelectionService objectSelection, AudioSelectionService audioSelection,
             BeatSelectionService beatSelection, GameData gameData,
             LevelEditor editor, OperationPool operationPool, ScreenPanel panel,
-            PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline)
+            PrefabModeService prefabModeService, PrefabTimelineView prefabTimeline,
+            AppAudioService audio)
         {
             _keybindings = keybindings;
             _keySelection = keySelection;
@@ -72,6 +75,7 @@ namespace BH.Services.GameEditor.Services
             _panel = panel;
             _prefabModeService = prefabModeService;
             _prefabTimeline = prefabTimeline;
+            _audio = audio;
         }
         public void Initialize()
         {
@@ -113,6 +117,14 @@ namespace BH.Services.GameEditor.Services
                 hasObjects: _objectSelection.SelectedCount > 0,
                 hasAudioTracks: _audioSelection.SelectedCount > 0,
                 hasBeatSegments: _beatSelection.SelectedCount > 0);
+
+            // ONE SOUND FOR THE WHOLE PRESS, ahead of the branches rather than inside each of
+            // them: Delete reaches several domains at once by design, and a removal that happened
+            // to clear both objects and audio tracks is still one act the author performed.
+            // Announced on intent rather than on success, because every TryDeleteXxx re-checks its
+            // own selection and a press that resolved to a target is what the author is asking
+            // about - the failure case is already audible through UserLogger.
+            if (targets != DeleteTargets.None) _audio.PlayUi(UiSound.Drop);
 
             if (targets.HasFlag(DeleteTargets.Keyframes)) { TryDeleteSelectedKeyframes(); return; }
             if (targets.HasFlag(DeleteTargets.PrefabHighlightedObject)) { TryDeletePrefabHighlightedObject(); return; }

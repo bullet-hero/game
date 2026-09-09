@@ -14,7 +14,7 @@ answers per number, and nothing anywhere compared them. Measured out of the asse
 | field | field initializer | shipped in the asset |
 |---|---|---|
 | `dashTime` | 0.2 | **0.15** |
-| `dashCooldown` | 0.5 | **0.25** (0.35 since §10) |
+| `dashCooldown` | 0.5 | **0.25** (0.35 in §10, 0.30 since §13) |
 | `damageTime` | 0.3 | **0.2** |
 | `collisionScale` | 0.5 | **0.4** |
 | `knockoutSpeed` | 2 | **50** |
@@ -274,3 +274,167 @@ spam the dash at 240 down to 3 fps and every dash cycle must contain at least on
 
 **The corpus has to be re-baselined.** `DashCooldown` is one of the frozen numbers §2 froze, and this
 is exactly the deliberate, whole-game change that paragraph describes — not a test to update.
+
+## 11. The knockback that never fired, and why §5 read as if it could not happen
+
+§5 above ends with "the avatar was on top of what hit it, so there is no away", and every word of it
+is true of the case it was written for - what it did not say is how often that case comes up. It is
+not the avatar landing exactly on a contact point. It is the avatar being INSIDE the collider at all.
+
+`CollisionResult.CollisionPoint` came from `TriangleUtils.GetClosestPointOnTriangle`, which opens
+with `if (u >= 0f && v >= 0f && u + v <= 1f) return p;` - the closest point on a FILLED triangle to a
+point inside it is that point. So `AvatarController.Damage`'s `avatarPosition - CollisionPoint` was
+exactly zero for the entire interior of every shape in the game, and `AvatarMovement.Damage` dropped
+it as a zero-length direction. Getting well into a collider - the case a player most expects to be
+thrown out of - was the one case that produced no shove whatsoever. Nothing threw, nothing logged,
+the life was still lost and the damage window still opened; the avatar simply stood where it was.
+
+`CollisionPointShapeJob` was worse in principle and harmless in practice: `PointTriangle` only
+reports a hit for a point inside, so its collision point was ALWAYS the query point. Nothing consumes
+it for a knockback today (the game and `WarmBake` both take the circle overload), which is why it
+never showed.
+
+**The fix is the object's own centre**, resolved in the job because the job is the only place that
+holds the transform. Three reasons it beats the alternatives:
+
+- Every shape has one, and it is where the baked geometry actually sits: `CollisionUtils
+  .LocalToGlobalFast` maps local `0` to exactly `RectTransform2D.GetCenterPoint()`, and a shape's
+  geometry is fitted to its bounding box (root `CLAUDE.md`, "Shapes and the two render paths").
+- The nearest EDGE was the obvious competitor and is wrong for composite shapes: the nearest edge of
+  the triangle the avatar happens to be in is frequently an INTERNAL one shared with the next
+  triangle, so pushing out through it pushes the avatar deeper into the same shape.
+- It needs no second field. `CollisionPoint` has exactly one consumer shape - "the point to be shoved
+  away from" - so restating the contract cost nothing and left `WarmBake` fixed for free.
+
+The trigger is `math.length(closest - origin) <= math.EPSILON` rather than the barycentric inside
+test, deliberately: what is being detected is "this point carries no direction", which also catches
+an avatar centred exactly on a boundary edge, where the narrowphase reports a hit and the projection
+returns the point unchanged.
+
+**The residual is one case and it is not a defect**: an avatar sitting exactly on the object's centre
+still has nowhere to be shoved, and it stays unshoved. Drawing a direction there is the thing §5
+removed and it may not come back - the bot corpus replays these paths across sessions.
+
+**Pinned by** `GamePlayer.Tests`' `CollisionKnockbackPointTests`: inside reports the centre and the
+direction points away from it, outside still reports the real contact point, and the exact-centre
+case is asserted to have no direction so the residual cannot be mistaken for a regression later.
+
+## 12. The avatar that kept walking through a pause
+
+Pausing just after a hit left the avatar sliding across the screen for as long as the pause menu was
+open, over a level whose effects stood still and whose two clocks were both, verifiably, stopped.
+
+`GameData.PlayerTime` is a `TimeData` - a `Time` and a `DeltaTime` - and it is the SNAPSHOT of the
+inframe clock. `PlayerService.ProcessTime` only ever wrote it inside `if (_data.playInframe)`, so a
+pause did not stop it, it FROZE it: `Time` stopped advancing and `DeltaTime` kept the value of the
+last frame that really happened. That pair describes no moment at all, and the two halves of the
+avatar read one each.
+
+- Every window test takes `Time`: `InDash`, `InDamage`, `CanDash`, `InInvulnerability`. Frozen, a
+  window that was open when the pause landed never closes.
+- Every step takes `DeltaTime`: `AvatarMovement.Step` computes `targetSpeed * deltaTime`.
+
+`AvatarInput.None` - which is what `BaseAvatarService.GetInput` returns the moment `AllowInput` goes
+false - was not enough to stop it, and the reason is `GetTargetMove`'s branch order. Its first two
+branches supply a direction of their OWN (`KnockoutDirection`, and the dash's launch direction or the
+idle angle) rather than taking one from the input, precisely so that a hit cannot be steered out of
+and a dash cannot be re-aimed. Only the third branch - ordinary walking - takes the input's direction,
+which is why walking stopped. `PlayerService.Tick` raises `LevelSimulated` every frame whatever the
+play state (the editor simulates while paused, by design), so `GameAvatarService.OnLevelSimulated`
+went on calling `DriveAvatar` throughout.
+
+**Which of the two actually slid is worth being exact about**, because it is not the one the symptom
+suggests. The knockback always did, at `KnockoutSpeed` - 50, five times the walk - for every frame of
+a pause taken inside the 0.2 s damage window. The dash did only when it was launched from a
+STANDSTILL: `DashHadMove` makes a steered dash scale its speed by the length of the input still being
+held (`targetSpeed = DashSpeed * length`), so an empty input takes that one to zero on its own, which
+is also what releasing the stick mid-dash does in ordinary play. A dash tapped without a direction
+falls back to full `DashSpeed` along the idle angle and slid like the knockback.
+
+**The fix is the clock, not the avatar**: `ProcessTime` writes `PlayerTime` on both branches now, with
+`DeltaTime` 0 while `playInframe` is false. A stopped clock reporting a zero delta is a consistent
+state - windows hold where they are, every `x * DeltaTime` adds nothing, and a resumed run picks the
+dash up exactly where it left off. Gating `DriveAvatar` on `AllowSimulation` instead would have fixed
+the avatar and left `ReflexBotDriver` and the menu arena reading the same impossible pair.
+
+**Why it reads as a gamepad bug.** Nothing here is device-specific, and the settings file says so:
+the pad is on `Direction` mode with `dash_buttons` at the shipped `South | RightShoulder`, and Cancel
+is `East` - no overlap, no second code path. What a pad changes is how often the windows are open when
+Cancel is pressed: the dash button is under the thumb next to it and a Direction-mode player is inside
+somebody's hitbox constantly. The same pause a moment later, on any device, behaves perfectly - which
+is exactly what made it look like a property of the pad.
+
+**Pinned by** `BH.SDK.UnityExtensions.Tests`' `AvatarPausedClockTests`: a zero delta moves the avatar
+on none of the four ways into the step - walking, a steered dash, a standing dash, a knockback - and a
+live delta still carries both the dash and the knockback, so the cases cannot pass by the step being
+broken outright. **The clock half is not covered and cannot
+cheaply be**: `PlayerService` needs a `LevelPlayer` and a built `LevelState` to construct, and
+`Services.Root.Tests` has neither.
+
+## 13. Dash cadence: why the cooldown cannot become the dash
+
+Asked as a balance change - "make the dash have no cooldown, level the cooldown down to the dash
+time, shorten the distance to compensate" - with a specific pair in mind: `DashTime` 0.20,
+`DashCooldown` 0.20, `DashInvulnerabilityTime` 0.15. What came out of costing it is that the first
+half is not reachable and the second half was answering a question that is already closed.
+
+**Spam was never going to be immunity, and the i-frame window is not what decides that.** `CanDash`
+is two gates, and `ExposedSinceDash` (§10) is only released by an `Observe` on a frame where
+`InInvulnerability` was false - which is the same frame `GameAvatarService` gave the avatar its real
+radius and the narrowphase actually ran. So at least one true collision sample separates any two
+dashes, at any frame rate, by construction rather than by duration. Lowering the i-frames to 0.15
+buys none of that guarantee; all it sets is how WIDE the window is.
+
+**And 0.05 s is the exact width §10 measured and rejected.** With `ExposedSinceDash` in place it is
+no longer immunity - but it makes the dash's CADENCE frame-rate dependent, since below ~20 fps the
+dash waits for its sample rather than for its cooldown: 0.2 s between dashes at 60 fps, nearer 0.27
+at 15. The balance would then be held up by the safety net, which is what
+`TheVulnerabilityWindow_IsWiderThanAFrame` exists to forbid.
+
+**THE STRUCTURAL RESULT, and it is the useful half of this entry.** Three relations, two of them
+already pinned as tests:
+
+- `DashInvulnerabilityTime > DashTime` - `IFrames_OutlastTheDash`. This is what makes crossing a
+  SOLID obstacle by dashing through it work, and levels are authored against it.
+- `DashCooldown > DashInvulnerabilityTime` - `TheCooldown_OutlastsTheIFrames`. Without it there is
+  no window at all.
+- therefore `DashCooldown > DashInvulnerabilityTime > DashTime`: **the cooldown is strictly longer
+  than the dash by construction, and "a dash with no cooldown" is not expressible** without giving
+  up the obstacle crossing.
+
+Equalising them does not merely shrink the window, it MOVES it inside the dash - the avatar becomes
+touchable while still travelling at `DashSpeed`. That is the worst place to spend exposure against a
+point-sampled narrowphase: at 0.2 s and 37.5 u/s one frame at 60 fps covers 0.6 world units, so the
+avatar tunnels past thin content that the same 0.05 s would have caught at rest. The gap belongs
+after the dash.
+
+**What the options actually cost**, at `MoveSpeed` 10, spam throughput measured as
+`(reach + walk x (C - DashTime)) / C`:
+
+| | reach | exposed | i-frames | spam | travel while touchable | invariants |
+|---|---:|---:|---:|---:|---:|---|
+| before | 7.50 | 0.15 s (43%) | 57% | 27.1 u/s | 1.50 u | all hold |
+| asked for (0.2 / 37.5 / .15 / .2) | 7.50 | 0.05 s (25%) | **75%** | 37.5 u/s | 1.88 u | 2 of 3 broken |
+| asked for, `DashSpeed` kept at 50 | 10.00 | 0.05 s (25%) | 75% | 50.0 u/s | 2.50 u | 2 of 3 broken |
+| gap inside the dash (0.2 / 37.5 / .10 / .2) | 7.50 | 0.10 s (50%) | 50% | 37.5 u/s | **3.75 u** | obstacle crossing gone |
+| **shipped: cooldown 0.35 -> 0.30** | 7.50 | 0.10 s (33%) | 67% | 30.0 u/s | 1.00 u | all hold |
+
+Worth reading the second row twice: the change as asked makes the avatar both **faster and harder to
+hit** (i-frames 57% -> 75%), so old levels would have become easier rather than unplayable. Either
+direction is a break, which is exactly why it is settled before release rather than after.
+
+**What shipped is one number.** `DashCooldown` 0.35 -> 0.30, and nothing else moved: `DashTime`,
+`DashSpeed`, `DashInvulnerabilityTime` and therefore `DashSpeed * DashTime` = 7.5 are all untouched,
+so **no authored level changes meaning**. The window goes 0.15 s to 0.10 s - a third of every cycle
+instead of three sevenths - and the dash comes back 17% sooner. 0.30 is the floor: the window is
+then exactly the tenth of a second `TheVulnerabilityWindow_IsWiderThanAFrame` requires, and that
+test now compares against `0.1f - Tolerance` because sitting ON a floor must not be decided by float
+subtraction.
+
+**What it costs the reflex bot**, without a line changing: `PickReflexTargetJob`'s `escapeIsDue`
+dead zone is `(DashInvulnerabilityTime, DashCooldown]`, so it narrows from 0.15 s to 0.10 s - the
+time dash is disciplined in a narrower band and will spend slightly more often. Both bots read the
+constant through `CanDash`, so the shorter cooldown reaches them for free.
+
+**The corpus has to be re-baselined**, for the reason §2 gives: this is a deliberate whole-game
+balance change, not a test to update.

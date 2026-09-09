@@ -317,7 +317,14 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     element.style.width = itemWidthPx;
                     element.style.height = laneHeight;
                 }
-                if (isNew || sourceChanged)
+                // SELECTION IS A REASON TO RETINT, and it is the only one that is not a data
+                // change: SetItemSelected marks the view dirty but bumps no version, so without
+                // this the item would keep the colour it had before it was picked. Compared
+                // against what was last WRITTEN rather than recomputed every frame - the tint is
+                // an inline style write, which is what the two guards around it exist to avoid.
+                var selected = _selectedIds.Contains(id);
+
+                if (isNew || sourceChanged || element.TintedSelected != selected)
                 {
                     var itemClass = ItemClass?.Invoke(id);
                     if (element.AppliedClass != itemClass)
@@ -338,6 +345,17 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     // a flat-color template (clips) blends into backgroundColor instead, since
                     // unityBackgroundImageTintColor has no visible effect without a real image.
                     var tint = _source.GetItemTint(id);
+
+                    // A SELECTED POINT DRAWS ITS COLOUR INVERTED, and only a point: the tint of a
+                    // point lands on the icon, where it paints over `.timeline-point:checked` -
+                    // the inline write beats the USS rule, so a tinted point had no way left to
+                    // say it was selected. A CLIP tints its own background and shows selection
+                    // with a border instead, which nothing here outranks, so its colour stays the
+                    // one the author gave it. `tintBackgroundColor` is exactly that distinction
+                    // and is why no second config field was added for this.
+                    if (tint.HasValue && selected && !_config.tintBackgroundColor)
+                        tint = SelectionTint.Invert(tint.Value);
+
                     if (_config.tintBackgroundColor)
                         element.Container.style.backgroundColor = tint.HasValue
                             ? new StyleColor(tint.Value)
@@ -346,6 +364,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                         element.Container.style.unityBackgroundImageTintColor = tint.HasValue
                             ? new StyleColor(tint.Value)
                             : new StyleColor(StyleKeyword.Null);
+
+                    element.TintedSelected = selected;
                 }
             }
 
@@ -868,6 +888,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             /// Remembered rather than re-derived, since the element is pooled and the id it stood for
             /// last is gone by the time the class has to come off. </summary>
             public string AppliedClass;
+
+            /// <summary> Whether the colour currently written into this element's inline style is
+            /// the SELECTED one. What tells the tint pass that a selection change alone is a
+            /// reason to run - see the pass itself in Draw. </summary>
+            public bool TintedSelected;
 
             public readonly Label Text;
 

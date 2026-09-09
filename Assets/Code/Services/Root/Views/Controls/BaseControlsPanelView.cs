@@ -64,6 +64,7 @@ namespace BH.Services.Root.Views.Controls
             RegisterImpl();
             Push();
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -177,11 +178,14 @@ namespace BH.Services.Root.Views.Controls
         protected static TEnum ParseEnum<TEnum>(string value, TEnum fallback) where TEnum : struct, Enum
             => Enum.TryParse<TEnum>(value, out var parsed) ? parsed : fallback;
 
-        // WHAT A DEVICE OR A MODE LOOKS LIKE IS A USS CLASS, never a texture this layer holds. The
-        // whole icon set therefore lives in ControlsStyle.uss, and the modifier is DERIVED from the
-        // enum member's own name - so a fifth ControlDevice gets its picture by adding one rule to
-        // that sheet and nothing at all here. A member with no rule draws nothing, which is what an
-        // unstyled class does everywhere else rather than a special case.
+        // WHAT A DEVICE OR A MODE LOOKS LIKE IS A USS CLASS, never a texture this layer holds, and
+        // the modifier is DERIVED from the enum member's own name - so a fifth ControlDevice gets
+        // its picture by adding one rule and nothing at all here. A member with no rule draws
+        // nothing, which is what an unstyled class does everywhere else rather than a special case.
+        //
+        // The MODE pictures live in ControlsStyle.uss, which is this screen's own sheet and their
+        // only reader. The DEVICE ones moved to Style.uss once the device indicator started drawing
+        // the same four pictures in the corner of every screen.
 
         /// <summary> Puts `stem--{kebab of value}` on the element, clearing whichever modifier of
         /// that same stem it carried before. </summary>
@@ -210,6 +214,7 @@ namespace BH.Services.Root.Views.Controls
                 if (char.IsUpper(value[i]) && !char.IsUpper(value[i - 1])) builder.Append('-');
                 builder.Append(char.ToLowerInvariant(value[i]));
             }
+
             return builder.ToString();
         }
 
@@ -227,6 +232,7 @@ namespace BH.Services.Root.Views.Controls
                 if (char.IsUpper(value[i]) && !char.IsUpper(value[i - 1])) builder.Append(' ');
                 builder.Append(value[i]);
             }
+
             return builder.ToString();
         }
 

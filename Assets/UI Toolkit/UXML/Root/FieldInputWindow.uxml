@@ -13,7 +13,7 @@
          shrinks first. The panel is ~2100 points wide in landscape (1920 reference, match 0.5), so
          the row has room for all nine.
          Captions are written from FieldInputWindowView through ILocalizedText, not bound here. -->
-    <ui:VisualElement name="field-input-view" class="safe-area-bleed field-input-backdrop" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+    <ui:VisualElement name="field-input-view" class="safe-area-bleed field-input-backdrop nav-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
         <ui:VisualElement name="field-input-window" class="background bg1 field-input-window">
             <ui:Button text="" name="field-input-prev" class="btn1 field-input-nav"/>
             <ui:Button text="" name="field-input-next" class="btn1 field-input-nav"/>

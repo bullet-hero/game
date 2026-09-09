@@ -29,6 +29,23 @@ namespace BH.Services.GameEditor.Utils
     // Unity's own scrolling is not fought either - the transform the pair animates and the
     // ScrollView's own offset are two independent things and neither undoes the other.
     //
+    // AND THE STRIP HAS TO BE ABLE TO OVERFLOW AT ALL, which the move above quietly took away. A
+    // ScrollView stretches its content container to the viewport's width, so the header container
+    // landed in a box with a definite width and its tab headers - flex-shrink 1, like every element
+    // in UI Toolkit - squeezed themselves into it instead. Nothing overflowed, so nothing scrolled,
+    // and TabView.UpdateButtons never showed its own arrows either, since it decides on the same
+    // overflow: the timeline's last tab (Prefab) was squashed away on a small window with no way to
+    // reach it, which is one cause reading as two defects. Style.uss' `.tab-header-scroll` rules pin
+    // the container and every header at flex-shrink 0, which is what turns a squeeze back into an
+    // overflow.
+    //
+    // COMPACTING COMES BEFORE SCROLLING, and it is the half that actually answers the timeline
+    // strip: five tabs without captions are five icons, some 300 points, which fits in any window
+    // this editor opens in - so the arrows become the answer to a case that no longer happens
+    // rather than the everyday way to reach a tab. It is opt-in per strip because it is not always
+    // available: a tab with no icon compacts to a blank button, so a strip has to ASK for it and
+    // then prove every tab in it carries one.
+    //
     // The header container is REPARENTED rather than rebuilt, since TabView holds the reference and
     // adds every tab header to it; Dispose puts it back.
 
@@ -40,6 +57,11 @@ namespace BH.Services.GameEditor.Utils
         /// code, so there is no markup to carry a class. </summary>
         public const string ScrollClass = "tab-header-scroll";
 
+        /// <summary> Tags the header container while it draws its icons alone, so Style.uss can hide
+        /// the captions. A plain class-list entry, never matched by USS - the shape `safe-area-bleed`
+        /// already has. </summary>
+        public const string CompactClass = "tab-header--compact";
+
         private readonly TabView _tabView;
         private readonly VisualElement _viewport;
         private readonly VisualElement _header;
@@ -47,13 +69,25 @@ namespace BH.Services.GameEditor.Utils
         private readonly string _overlayName;
         private readonly List<VisualElement> _overlays;
 
+        // Null unless this strip may compact. Held as the TABS rather than as their headers, since
+        // the caption a hidden header has to offer as a tooltip lives on the tab.
+        private readonly List<Tab> _compactable;
+
+        /// <summary> Width the strip took with its captions drawn, NaN until it has been laid out
+        /// once. Both directions are decided against it - see TabStripFit. </summary>
+        private float _expandedWidth = float.NaN;
+
+        private bool _compact;
+
         /// <summary> Width currently held clear on the right, NaN while nothing has been measured. </summary>
         private float _reserved = float.NaN;
 
         /// <param name="overlayName"> Name of the element each tab lays over the right end of the
         /// header, or null for a TabView with no such overlay - the left and right panels, which
         /// then get the scrolling half of this and nothing else. </param>
-        public TabHeaderScroll(TabView tabView, string overlayName = null)
+        /// <param name="compactToIcons"> Whether the strip may drop its captions when it runs out of
+        /// room. Ignored unless every tab in it carries an icon. </param>
+        public TabHeaderScroll(TabView tabView, string overlayName = null, bool compactToIcons = false)
         {
             _tabView = tabView;
             _viewport = tabView?.contentViewport;
@@ -75,6 +109,13 @@ namespace BH.Services.GameEditor.Utils
             _scroll.Add(_header);
 
             _tabView.activeTabChanged += OnActiveTabChanged;
+
+            if (compactToIcons && EveryTabHasAnIcon(_tabView))
+            {
+                _compactable = _tabView.Query<Tab>().ToList();
+                _header.RegisterCallback<GeometryChangedEvent>(OnHeaderGeometry);
+                _scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(OnFrameGeometry);
+            }
 
             if (string.IsNullOrEmpty(overlayName)) return;
 
@@ -103,6 +144,65 @@ namespace BH.Services.GameEditor.Utils
             if (overlay != null) Reserve(overlay.layout.width);
         }
 
+        // ONE ICONLESS TAB DISQUALIFIES THE WHOLE STRIP, not itself: a row of four icons and one
+        // empty square says less than a row that simply scrolls.
+        private static bool EveryTabHasAnIcon(TabView tabView)
+        {
+            var tabs = tabView.Query<Tab>().ToList();
+            if (tabs.Count == 0) return false;
+
+            foreach (var tab in tabs)
+            {
+                var icon = tab.iconImage;
+                if (icon.texture == null && icon.sprite == null
+                    && icon.renderTexture == null && icon.vectorImage == null)
+                    return false;
+            }
+            return true;
+        }
+
+        // Only a measurement taken while the captions are drawn describes the expanded strip - one
+        // taken in compact mode describes the icons, and a strip that remembered that number would
+        // never find its way back to its captions.
+        private void OnHeaderGeometry(GeometryChangedEvent evt)
+        {
+            if (TabStripFit.AcceptsMeasurement(evt.newRect.width, _compact))
+                _expandedWidth = evt.newRect.width;
+
+            EvaluateCompact();
+        }
+
+        private void OnFrameGeometry(GeometryChangedEvent evt) => EvaluateCompact();
+
+        private void EvaluateCompact()
+        {
+            if (_compactable == null) return;
+
+            var compact = TabStripFit.ShouldCompact(
+                _expandedWidth, _scroll.contentViewport.layout.width, _compact);
+            if (compact == _compact) return;
+
+            _compact = compact;
+            _header.EnableInClassList(CompactClass, compact);
+            ApplyTooltips();
+        }
+
+        // A caption has to stay reachable once it stops being drawn, and a Tab authors no tooltip of
+        // its own that would do it - a `tooltip` attribute in UXML lands on the tab's CONTENT, not
+        // on the button in the strip. Read off Tab.label at the moment it is applied, so it carries
+        // whatever the localized binding has last written there.
+        private void ApplyTooltips()
+        {
+            foreach (var tab in _compactable)
+            {
+                var header = tab.tabHeader;
+                if (header == null) continue;
+
+                var wanted = _compact ? tab.label : null;
+                if (header.tooltip != wanted) header.tooltip = wanted;
+            }
+        }
+
         private void Reserve(float width)
         {
             if (float.IsNaN(width) || width <= 0f) return;
@@ -128,6 +228,13 @@ namespace BH.Services.GameEditor.Utils
             if (_header == null) return;
 
             _tabView.activeTabChanged -= OnActiveTabChanged;
+
+            if (_compactable != null)
+            {
+                _header.UnregisterCallback<GeometryChangedEvent>(OnHeaderGeometry);
+                _scroll.contentViewport.UnregisterCallback<GeometryChangedEvent>(OnFrameGeometry);
+                _header.RemoveFromClassList(CompactClass);
+            }
 
             if (_overlays != null)
                 foreach (var overlay in _overlays)

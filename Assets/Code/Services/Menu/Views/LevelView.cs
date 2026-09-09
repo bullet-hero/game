@@ -76,12 +76,17 @@ namespace BH.Services.Menu.Views
         private readonly StatisticsService _statistics;
         private readonly LevelsCache _levelsCache;
         private readonly LaunchArgsService _launchArgs;
+        private readonly KeybindingsService _keybindings;
+
+        private IDisposable _cancelDisposable;
 
         public LevelView(GameData gameData, ScopeManager scopeManager,
             LevelAuthorsView authorsView, LevelLicensesView licensesView,
             LocalizationService localization, ILocalizedText text, StatisticsService statistics,
-            LevelsCache levelsCache, LaunchArgsService launchArgs, VisualElement root) : base(root)
+            LevelsCache levelsCache, LaunchArgsService launchArgs, KeybindingsService keybindings,
+            VisualElement root) : base(root)
         {
+            _keybindings = keybindings;
             _levelsCache = levelsCache;
             _launchArgs = launchArgs;
             _statistics = statistics;
@@ -227,6 +232,13 @@ namespace BH.Services.Menu.Views
         {
             base.ShowImpl();
 
+            // THIS SCREEN NEVER ANSWERED BACK, and it is the only one in the menu that did not:
+            // Escape and a pad's Back both did nothing here, so the only way out was the Back
+            // BUTTON. It goes through the same Close the button does, modals and selection
+            // included - leaving by a different route would leave `GameData` holding a level the
+            // player just walked away from.
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(CloseFromCancel);
+
             _gameData.AssertMeta();
             var meta = _gameData.MetaInfo.Meta;
 
@@ -270,6 +282,9 @@ namespace BH.Services.Menu.Views
         {
             base.HideImpl();
 
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
+
             _logo.image = null;
             _name.text = null;
             _description.text = null;
@@ -286,6 +301,9 @@ namespace BH.Services.Menu.Views
         // hide their parent and they would still be open next time. Closed from the click handlers rather
         // than from HideImpl on purpose: HideImpl already runs inside ViewManager's own hide pass,
         // and asking the manager to hide a second view from in there re-enters its stack.
+        /// <summary> Escape, a pad's Back - the same exit the Back button is. </summary>
+        private void CloseFromCancel() => Close(null);
+
         private void Close(ClickEvent e)
         {
             CloseModals();

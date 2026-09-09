@@ -354,6 +354,63 @@ How the avatar is steered, and the one subsystem a bot substitutes into. `Servic
   and draw exactly what the touch driver reads (`Services.Shared`'s `OnScreenLayout`, one
   computation used twice).
 
+### Interface sound
+
+What the game says out loud when a player presses something. `docs/issues/UI_SOUND_HISTORY.md` is
+the design record; the shape in short:
+
+- **One service owns every sound that is not a level's own audio** — `Services.Shared`'s
+  `AppAudioService`, which is the editor's audio-preview pool (`EditorAudioService`, deleted)
+  promoted to `RootScope`. A pool owned by a screen dies with it, so the sound of LEAVING a screen
+  was impossible before. Its three preview consumers kept the exact contract they had: `Play` hands
+  back the live `AudioSource` and they drive Pause/Resume/Stop through it.
+- **One registration on the panel root serves the whole game** (`Services.Root`'s `UiSoundRouter`,
+  the trick `HintRouter` already banks on), and **what a control sounds like is its USS class** —
+  the same call the `--radius-*` scale makes. A button cloned into a pooled row at frame 40000
+  sounds without anyone having wired it, and **an unrecognized element is silent**, so the sound
+  means "you hit something pressable" rather than "you pressed". The alternative was a subscription
+  in each of 190-plus view files.
+- **The clips are the game's own audio presets** (the two Kenney sets, `AudioResourceId` 1-121,
+  CC0, already licensed in `Assets/Settings/Licensing`), so the whole feature costs **zero extra
+  bytes in a build**. `UiSoundCatalog` is the one role-to-clip map, and an entry is a clip AND a
+  **gain** (`UiSoundEntry`, 0 to 1, multiplying into the channel rather than replacing it): the
+  library was recorded for nobody in particular, so two clips that both suit their roles can sit a
+  long way apart in loudness, and balancing that by editing the .ogg would fork the asset from the
+  set it came from. It is also what lets two roles share a clip and still differ - Close and Confirm
+  are the same glass, and confirming is the louder of the two. **One clip per role, no variation and
+  no pitch jitter**: the sound accompanies a press the player already made and must not become
+  something they listen TO.
+- **A ROLE MAY SHIP SILENT, AND HOVER DOES.** A pointer crossing a button is the most frequent event
+  the interface can react to, and reacting to it is what became tiring first. It is said with
+  `AudioResourceId.Null` in the catalog - not a missing entry, which reads as an oversight, and not
+  a deleted role, which would take the router's hover handling with it.
+- **THE EDITOR SOUNDS ITS OUTCOMES AND NEVER ITS ACTIONS** — it saved, it refused, it stepped back,
+  it removed something, it changed mode. No click, no hover, no open, no close: a player meets a
+  menu button a few times a session, an author meets the editor for hours, and the same rate of
+  feedback is fatigue. Viewport clicks, gizmo and timeline drags, scrubbing, hierarchy rows, field
+  edits, the transport and beat tapping are all silent by design. `Services.GameEditor`'s
+  `EditorSoundService` is the only thing that sounds there.
+- **`UiSoundPolicy` is where that rule lives, and it is asked inside `PlayUi`** rather than in the
+  router — the router is not the only caller (the shared modals, `BusyGateService` and the editor's
+  delete all reach the service directly, from both scales), so a gate in the router would be a rule
+  with three holes in it.
+- **Which scale is live is STATE pushed by `RootChildService`**, the third thing pushed that way
+  after `ShortcutContext` and `OrientationContext`, sourced from a `protected virtual` on
+  `RootChildLifetimeScope`. Two members rather than that enum's three: a running level's HUD is the
+  shell's interface drawn over a level and answers exactly as the menu does.
+- **Refusals come from `UserLogger`, at `Warn` and above.** There is no single "something was
+  refused" observable in this project, but every refusal already goes through `WarnKey`/`ErrorKey` -
+  and until now only two views inside the editor screen subscribed, so a warning raised anywhere
+  else was invisible AND inaudible. **`BusyGateService.TryEnter` sounds its refusal too**: "dropped
+  silently" was right about not starting a second write and wrong about saying nothing, since no
+  save and no answer is indistinguishable from a button that does not work.
+- **Two faders, and they differ in what they SOUND rather than in how loud they are** -
+  `UserSettings.Audio.UI` and `Audio.EditorUI`, both default **0.5**. An editor preview of a level's
+  audio resource plays under `Audio.Game` instead: it is the level's content, not the interface.
+  Master stays `AudioListener.volume`, so a source's own volume is the CATEGORY alone.
+- **Volume is PULLED at the moment of playing, never pushed** — unlike everything `AudioApplier`
+  writes, a one-shot has no state to keep. It also makes the sliders live, the push path being
+  debounced behind the `settings.json` write.
 
 ### Versions
 
@@ -888,9 +945,13 @@ the design record.
   units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
   player share these. None of that survives a number anyone can drag in an inspector. What stays on
   the asset is exactly the cosmetics — squish, eyes, eyelids, hands, shadows, effects, emotes.
-- **Dash spam is never immunity, and it takes TWO gates to say so.** `DashCooldown` (0.35) is measured
-  from the dash's LAUNCH and outlasts `DashInvulnerabilityTime` (0.20), so 0.15 s of every cycle -
-  three sevenths - is exposure no input can close. That window is worth nothing on its own: the
+- **Dash spam is never immunity, and it takes TWO gates to say so.** `DashCooldown` (0.30) is measured
+  from the dash's LAUNCH and outlasts `DashInvulnerabilityTime` (0.20), so 0.10 s of every cycle - a
+  third - is exposure no input can close. **That ordering is what makes the cooldown irreducible**:
+  the i-frames must outlast the dash for dashing THROUGH a solid obstacle to work, and the window
+  needs the cooldown to outlast the i-frames, so `cooldown > i-frames > dash` and "a dash with no
+  cooldown" is not expressible without giving up the obstacle crossing - see `docs/issues/
+  MOVEMENT_HISTORY.md` 13. That window is worth nothing on its own: the
   collision pass is a per-frame POINT SAMPLE (`GameAvatarService` sizes an i-framed avatar's collider
   to **zero**, so the narrowphase never runs at all), and at the old 0.05 s window a phone at 15 fps
   skipped it entirely on **43%** of dash cycles - below ~6 fps, on all of them. So
@@ -910,7 +971,14 @@ the design record.
   `TimePoint` it needed was private to a class three assemblies above it.
 - **A knockback with no direction moves nothing, and that is the determinism fix**: `AvatarController
   .Damage` used to draw `UnityEngine.Random.Range` when the avatar stood exactly on the collision
-  point, on a path the bot corpus replays.
+  point, on a path the bot corpus replays. **What makes "no direction" rare is the collision POINT,
+  and it did not used to be**: `CollisionResult.CollisionPoint` is the closest point on the collider
+  only while the avatar is OUTSIDE it, since `TriangleUtils.GetClosestPointOnTriangle` answers with
+  the query point itself for the whole interior - so an avatar deep inside a shape was handed
+  `position - position` and was the one case that produced no shove at all. `CollisionCircleShapeJob`
+  resolves that to the object's own CENTRE, which every shape has and which is where its baked
+  geometry is centred; the residual is an avatar sitting exactly on that centre, and it stays
+  unshoved rather than being given a drawn direction. See `docs/issues/MOVEMENT_HISTORY.md` §11.
 - **Screen clamping is NOT in it.** `BaseAvatarService.ClampToCameraView` still does that, because it
   reads the level's own camera rect for the frame.
 
@@ -1109,21 +1177,31 @@ author says what the picture IS, the player's device says what to do with pictur
 neither can express the other's half. A level has to play the same everywhere, so an author may not
 author a device's memory budget; a player must never be asked what a picture depicts.
 
-- **The author's half is three fields on `TextureResource`**, three independent axes, none of them
-  a format, a size or a switch. `Kind` (SDK `TextureKind`: `Auto`/`Photo`/`Graphic`/`PixelArt`/
+- **The author's half is six fields on `TextureResource`**, six independent axes, none of them a
+  format, a size or a memory budget. `Kind` (SDK `TextureKind`: `Auto`/`Photo`/`Graphic`/`PixelArt`/
   `Gradient`) names what the picture is. `Alpha` (`TextureAlpha`: `Auto`/`Opaque`) answers the one
   question about it a device can read the file and still not know — `ImageHeaderReader` proves a
   file *cannot* be transparent, but proving an alpha channel that EXISTS is 255 everywhere needs
   every pixel read, which `Core`'s CLAUDE.md rejects, so the author is the only one who can say it.
-  `Wrap` (`TextureWrapKind`: `Clamp`/`Repeat`/`Mirror`) says what lies past its edges, which is what
-  finally makes `TextureResourceUV`'s tiling half mean something — that data always reached the
-  shader as `_BaseMap_ST` while the decoder hard-coded `Clamp`, so tiling could only stretch an edge.
-  Each is edited on the row in the editor's resources list, written by its own
-  `OpLevelTextureResource*` operation, and additive with a zero default, so a level written before
-  them reads back as `Auto`/`Auto`/`Clamp` — the behaviour it already had.
+  `Sampling` (`TextureSampling`: `Auto`/`Smooth`/`Sharp`) is whether the pixels are blurred together
+  or drawn as hard squares. `Compression` (`TextureCompressionKind`: `Auto`/`Allow`/`Refuse`) is
+  whether a lossy format may be used at all. `WrapU`/`WrapV` (`TextureWrapKind`: `Clamp`/`Repeat`/
+  `Mirror`, **per axis**) say what lies past its edges, which is what finally makes
+  `TextureResourceUV`'s tiling half mean something — that data always reached the shader as
+  `_BaseMap_ST` while the decoder hard-coded `Clamp`, so tiling could only stretch an edge.
+  Each is edited on the row in the editor's resources list and written by its own
+  `OpLevelTextureResource*` operation. All are additive with a zero default except the wrap pair,
+  which REPLACED a single `Wrap` under new keys (`wrap_u`/`wrap_v`) — so a level written before them
+  reads back as `Auto`/`Auto`/`Auto`/`Auto`/`Clamp`/`Clamp`, and a level that had authored a repeat
+  needs one re-save (Rule 11).
   **`Alpha = Opaque` is an unchecked CLAIM**, unlike `ShaderType.Auto`, whose contract is that it
   never changes how a level looks: a wrong one flattens an authored fade. The editor's per-row
   readout is what makes that visible rather than mysterious.
+  **`Sampling` and `Compression` are the two halves `Kind` used to carry on its own behalf**, and
+  splitting them out is what made a real case sayable: a photograph an author refuses to have
+  compressed is not a `Gradient`, and a crisp hand-drawn sprite is not pixel art and must not lose
+  its mip-maps for wanting hard edges. A kind still SEEDS both, so nothing authored before them
+  changed.
 - **The player's half is five settings** — `UserSettings.Graphics.Textures`
   (`TexturesGraphicsSettings`: `Compression`, `SizeLimit`, `Mipmaps`, `Filtering`,
   `CompressionQuality`), every one of them defaulting to `Auto` and resolving per platform: a phone
@@ -1131,30 +1209,38 @@ author a device's memory budget; a player must never be asked what a picture dep
   everywhere, and sampling blends between mip levels. Read when a level's resources LOAD, so nothing
   pushes them the way `AntiAliasingApplier` pushes its own; the editor's Reimport button is what
   applies a change to an already-open level.
-  **The last two used to be derived from the author's `Kind` and were on the wrong side of the
-  split**: the encoder's effort produces the same size in the same format either way, so all it
-  costs is the player's own loading time, and filtering is how a device draws. Their `Auto`
-  reproduces the old derivation exactly — except `Filtering`, which now resolves to Trilinear
-  wherever mip-maps are on, a deliberate change from the Bilinear every level sampled with before.
+  **The last two used to be derived from the author's `Kind`, and only one of them belonged here**:
+  the encoder's effort produces the same size in the same format either way, so all it costs is the
+  player's own loading time. `Filtering` is SHARED, because its four members conflate two questions —
+  sharp against soft is a look and costs the same on every GPU, so `Sampling` overrules `Point`,
+  while bilinear against trilinear is a real device cost and stays the player's. `Auto` reproduces
+  the old derivation exactly — except `Filtering`, which now resolves to Trilinear wherever mip-maps
+  are on, a deliberate change from the Bilinear every level sampled with before.
 - **The two meet in exactly one place**, `Core`'s `TextureLoadPlanner`, and its resolution order is
-  itself the rule: player first, kind veto second, header veto third, cross-field consistency last.
-  A kind may VETO a destructive transform (pixel art is never compressed, mip-mapped, smoothed or
-  averaged; a gradient is never compressed, since a block format stores two 5:6:5 endpoints per 4x4
-  block and bands a ramp however carefully it is encoded) and may SEED an `Auto`; it may never
-  override an explicit player choice, and it may never touch the size cap — that one is what bounds
-  the worst case a level can inflict on a device. **Two of five kinds now refusing compression is a
-  known cost**: pixel art is small by nature and `MinCompressedSide` already exempts it, while a
-  gradient is a large backdrop, so an author who classifies everything `Gradient` quadruples a
-  phone's texture memory and only the cap still holds.
-- **SAMPLING AND RESAMPLING ARE TWO QUESTIONS**, and conflating them is the defect this split
-  fixed. `TextureLoadPlan.Filter` is how the finished texture is drawn (the player's, kind may veto);
-  `Resample` is how it is filtered while being RESIZED (the kind's alone). They were one member only
-  while the sole producer of `Point` was `PixelArt` — the moment a player could choose Point
-  globally, `TextureDecoder.Repack` would have taken the direct-blit path on a photograph, keeping
-  one pixel in sixteen going 4096 → 1024, which is aliasing the mip chain then cannot repair.
+  itself the rule: player first, author second, header veto third, cross-field consistency last.
+  **What the author may do to the player's answer differs per axis, and the three cases ARE the
+  design**: a MEMORY axis (`Compression`) may only be REFUSED, never demanded, and the size cap may
+  not be touched at all — that one is what bounds the worst case a level can inflict on a device; a
+  LOOK axis (`Sampling`) wins outright, because point and bilinear cost the same silicon so there is
+  no budget to protect; a COMPOSITION axis (the wrap pair) has no player half at all. Mirrored across
+  the split, the encoder's EFFORT is the player's alone. The one veto a kind still owns by itself is
+  **mip-maps** — a lower mip level is a blurred copy, which is exactly what `PixelArt` exists to
+  forbid — and `Auto` on the two split axes is where its old vetoes live on as a seed.
+  **An author refusing compression everywhere is a known cost**: it quadruples a phone's texture
+  memory and only the cap still holds. That was already reachable by calling everything `Gradient`
+  and is now reachable honestly, which is the trade a look-and-content vocabulary buys.
+- **SAMPLING AND RESAMPLING ARE TWO QUESTIONS**, and conflating them is the defect that split
+  fixed. `TextureLoadPlan.Filter` is how the finished texture is drawn (the player's `Filtering`,
+  overruled by the author's `Sampling`); `Resample` is how it is filtered while being RESIZED, and
+  that one answers to `Kind == PixelArt` and to nothing else. They were one member only while the
+  sole producer of `Point` was `PixelArt` — the moment a player could choose Point globally,
+  `TextureDecoder.Repack` would have taken the direct-blit path on a photograph, keeping one pixel in
+  sixteen going 4096 → 1024, which is aliasing the mip chain then cannot repair. **`Sampling.Sharp`
+  is deliberately NOT wired to `Resample` either**, for the same reason: refusing to be averaged is a
+  property of pixel art, while asking for hard pixels on screen is a look.
 - **The plan reaches a loader through `ResourceContext`**, which carries the player's settings as a
   LIVE reference into `UserSettings` (so a change is picked up by the next load with nothing to push)
-  plus the one resource's `TextureAuthoring` — the author's three answers as one value — spliced in
+  plus the one resource's `TextureAuthoring` — the author's six answers as one value — spliced in
   per resource by `RegistryManager`. Addressables ignore it: a shipped asset's format was decided by
   its importer.
 - **`Core`'s `TextureDecoder` executes it**, and three measured facts shape what it does

@@ -5,7 +5,7 @@
     <!-- `cancel` and `close` are deliberately generic names, and they work because DangerousActionView
          resolves them with Root.Q inside THIS subtree alone. Keep them inside the window; hoisting this
          view's Root any higher would let those queries find somebody else's button. -->
-    <ui:VisualElement name="dangerous-action-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
+    <ui:VisualElement name="dangerous-action-view" class="safe-area-bleed nav-layer" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.4); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 30%; right: 25%; bottom: 30%; left: 25%;">
             <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
                 <ui:Label text="Dangerous Action" name="dangerous-action-title" class="text1" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;">
@@ -18,7 +18,7 @@
                 <ui:Label text="" name="dangerous-action-message" class="text1" style="flex-shrink: 1; font-size: 26px; white-space: normal; -unity-text-align: middle-center;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 22%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
+                <ui:Button text="Cancel" name="cancel" class="btn1 nav-first" style="flex-shrink: 0; font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264138440704)"/>
                     </Bindings>

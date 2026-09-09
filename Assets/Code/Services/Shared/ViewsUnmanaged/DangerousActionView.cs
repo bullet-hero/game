@@ -4,6 +4,7 @@ using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
 using VContainer.Unity;
+using BH.Services.Shared.Audio;
 
 namespace BH.Services.Shared.ViewsUnmanaged
 {
@@ -31,8 +32,16 @@ namespace BH.Services.Shared.ViewsUnmanaged
         private readonly CompositeDisposable _disposables = new(4);
         private Action _onConfirmed;
 
-        public DangerousActionView(VisualElement root) : base(root)
+        private readonly AppAudioService _audio;
+        private readonly KeybindingsService _keybindings;
+
+        private IDisposable _cancelDisposable;
+
+        public DangerousActionView(VisualElement root, AppAudioService audio,
+            KeybindingsService keybindings) : base(root)
         {
+            _audio = audio;
+            _keybindings = keybindings;
             _message = Root.Q<Label>("dangerous-action-message");
             _confirm = Root.Q<Button>("dangerous-action-confirm");
             _cancel = Root.Q<Button>("cancel");
@@ -56,9 +65,22 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _disposables.Clear();
         }
 
+        // BACK IS A CANCEL HERE, and it takes the exclusive subscription rather than the observing
+        // one: without it the press walked past this window to the screen underneath, which then
+        // closed itself while the question was still on top of it.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings?.SubscribeCancelWindow(Hide);
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
+
             _onConfirmed = null;
             _message.text = string.Empty;
         }
@@ -67,6 +89,10 @@ namespace BH.Services.Shared.ViewsUnmanaged
         /// and never if they cancel or close it. </summary>
         public void Open(string message, Action onConfirmed)
         {
+            // A MODAL ANNOUNCES ITSELF, and it is the one interface sound with no press behind it.
+            // Everything else here answers something the author just did; this answers the screen
+            // changing under them, which on a covered screen is the whole of what happened.
+            _audio.PlayUi(UiSound.Open);
             _message.text = message;
             _onConfirmed = onConfirmed;
             Show();

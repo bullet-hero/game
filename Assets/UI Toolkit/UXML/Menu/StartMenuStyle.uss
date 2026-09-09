@@ -44,11 +44,15 @@
    cross itself is never the thing sitting under the curve.
 
    `background-color: transparent` because `.btn-icon1` draws a plate, and a plate in the corner
-   would show exactly where the safe area is not. */
+   would show exactly where the safe area is not.
+
+   THE CORNER IS THE TOP RIGHT, the same one every window's cross takes - see `.btn-icon--close` in
+   Style.uss for why. This one does not carry that class (its hit area is its own), so the side is
+   written out here and has to be kept in step with it. */
 .menu-quit {
     position: absolute;
     top: 0;
-    left: 0;
+    right: 0;
     width: 168px;
     height: 168px;
     padding: 51px;

@@ -492,7 +492,13 @@ namespace BH.Services.Shared.Levels
 
             // Left button only. The secondary press has its own gesture, and a right click that also
             // opened the level would race the menu it just asked for.
-            if (e.button != 0) return;
+            //
+            // A NEGATIVE BUTTON IS NOT A MOUSE BUTTON AT ALL, and it is the one this had to learn
+            // about: `UINavigationService` turns a gamepad's submit into a `ClickEvent`, and an
+            // event built rather than dispatched from a device carries `button = -1` (the setter is
+            // `internal`, so it cannot be filled in). Testing for "not left" rejected it and a pad
+            // could focus a level card but never open it.
+            if (e.button > 0) return;
 
             Choose(index);
         }

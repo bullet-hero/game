@@ -1,5 +1,6 @@
 using System;
 using BH.Services.Root.Utils;
+using UniRx;
 using BH.Services.Root.ViewsUnmanaged;
 using BH.Services.Shared.Elements;
 using UnityEngine;
@@ -29,12 +30,17 @@ namespace BH.Services.Root.Services
         private readonly VisualElement _root;
         private readonly HintTooltipView _tooltip;
         private readonly HintWindowView _window;
+        private readonly UINavigationService _navigation;
 
-        public HintRouter(ScreenPanel panel, HintTooltipView tooltip, HintWindowView window)
+        private IDisposable _layerDisposable;
+
+        public HintRouter(ScreenPanel panel, HintTooltipView tooltip, HintWindowView window,
+            UINavigationService navigation)
         {
             _root = panel.Root;
             _tooltip = tooltip;
             _window = window;
+            _navigation = navigation;
         }
 
         public void Initialize()
@@ -42,6 +48,14 @@ namespace BH.Services.Root.Services
             _root.RegisterCallback<HintRequestEvent>(OnHintRequested);
             _root.RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
             _root.RegisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
+
+            // A SCREEN GOING AWAY ALSO ENDS A TOOLTIP, and nothing said so until now: dismissal was
+            // driven entirely by the pointer, so a hint opened by hovering a `?` and then left
+            // behind - the window closed with a button, a pad, or Escape, with the pointer never
+            // moving - stayed on screen over whatever came next, anchored to an element that no
+            // longer exists. The navigation layer changing is the one signal that covers every way
+            // a screen or a modal can be left.
+            _layerDisposable = _navigation.LayerChanged.Subscribe(_ => _tooltip.Hide());
         }
 
         public void Dispose()
@@ -49,6 +63,9 @@ namespace BH.Services.Root.Services
             _root.UnregisterCallback<HintRequestEvent>(OnHintRequested);
             _root.UnregisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
             _root.UnregisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
+
+            _layerDisposable?.Dispose();
+            _layerDisposable = null;
         }
 
         private void OnHintRequested(HintRequestEvent evt)

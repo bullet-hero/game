@@ -189,13 +189,13 @@
         </ui:VisualElement>
         <!-- PINNED, and outside the scroll on purpose: the one thing this screen exists to do must
              not be something a player has to scroll to find. -->
-        <ui:Button text="Play" name="play" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn1 level-play">
+        <ui:Button text="Play" name="play" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn1 level-play nav-first">
             <Bindings>
                 <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(3013351043072)"/>
             </Bindings>
         </ui:Button>
     </ui:VisualElement>
-    <ui:VisualElement class="safe-area-bleed" name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
+    <ui:VisualElement class="safe-area-bleed nav-layer" name="level-authors-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
                 <ui:Label text="Authors" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;">
@@ -206,14 +206,14 @@
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_level-preview_authors" class="hint-btn--fill"/>
             </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="authors-list" class="scrollview1" style="flex-grow: 1;"/>
-            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;">
+            <ui:Button text="Close" name="close" class="btn1 nav-first" style="width: 100%; margin-top: 8px;">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340099)"/>
                 </Bindings>
             </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement class="safe-area-bleed" name="level-licenses-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
+    <ui:VisualElement class="safe-area-bleed nav-layer" name="level-licenses-view" style="flex-grow: 1; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.5); display: none;">
         <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 5%; right: 15%; bottom: 5%; left: 15%; padding-top: 10px; padding-right: 10px; padding-bottom: 10px; padding-left: 10px;">
             <ui:VisualElement style="flex-direction: row; height: 50px; flex-shrink: 0;">
                 <ui:Label text="Licenses" class="text1" style="flex-grow: 1; font-size: 36px; -unity-text-align: middle-center;">
@@ -224,7 +224,7 @@
                 <BH.Services.Shared.Elements.HintWindowButton key="hint_level-preview_licenses" class="hint-btn--fill"/>
             </ui:VisualElement>
             <ui:ScrollView vertical-scroller-visibility="Auto" name="licenses-list" class="scrollview1" style="flex-grow: 1;"/>
-            <ui:Button text="Close" name="close" class="btn1" style="width: 100%; margin-top: 8px;">
+            <ui:Button text="Close" name="close" class="btn1 nav-first" style="width: 100%; margin-top: 8px;">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264654340101)"/>
                 </Bindings>

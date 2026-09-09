@@ -17,15 +17,18 @@ namespace BH.Services.Root.Services
         private readonly ViewManager _viewManager;
         private readonly SafeAreaService _safeArea;
         private readonly OrientationService _orientation;
+        private readonly UINavigationService _navigation;
         private readonly IReadOnlyList<View> _views;
 
         public RootViewsService(ScreenPanel panel, ViewManager viewManager,
-            SafeAreaService safeArea, OrientationService orientation, IReadOnlyList<View> views)
+            SafeAreaService safeArea, OrientationService orientation,
+            UINavigationService navigation, IReadOnlyList<View> views)
         {
             _panel = panel;
             _viewManager = viewManager;
             _safeArea = safeArea;
             _orientation = orientation;
+            _navigation = navigation;
             _views = views;
         }
 
@@ -45,6 +48,12 @@ namespace BH.Services.Root.Services
             // `screen-host` alone, none of those would ever see a portrait layout.
             _orientation.Register(_panel?.Root);
 
+            // And the third, for the third form of the same reason. It also has to be THIS element
+            // rather than `screen-host`: a modal in `overlay-host` is a navigation layer as much as
+            // a screen is, and the trap has to be able to disable one host while the other holds
+            // what is focused.
+            _navigation.Register(_panel?.Root);
+
             foreach (var view in _views)
                 _viewManager.RegisterView(view);
         }
@@ -57,6 +66,7 @@ namespace BH.Services.Root.Services
             _viewManager.Clear();
             _safeArea.Unregister(_panel?.Root);
             _orientation.Unregister(_panel?.Root);
+            _navigation.Unregister(_panel?.Root);
         }
     }
 }

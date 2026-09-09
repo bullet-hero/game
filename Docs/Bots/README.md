@@ -41,7 +41,7 @@ moved because someone dragged a slider is indistinguishable from one that moved 
 worse. Changing any of them re-baselines the corpus.
 
 "Same dash" includes the DASH GATE, which is two questions rather than one: `AvatarMovement.CanDash`
-asks the cooldown (0.35 s from the launch) and it asks whether a frame has been sampled while
+asks the cooldown (0.30 s from the launch) and it asks whether a frame has been sampled while
 touchable since the last dash. The second exists because the collision pass is a per-frame point
 sample, so a window that is open in seconds is worth nothing if no frame lands inside it - see
 `docs/issues/MOVEMENT_HISTORY.md` §10. A bot goes through the same `CanDash` a player does, so a bot

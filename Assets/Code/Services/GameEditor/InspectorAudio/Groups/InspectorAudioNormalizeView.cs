@@ -6,6 +6,7 @@ using BH.SDK.Models.AudioEffects;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorAudio.Groups
@@ -30,8 +31,8 @@ namespace BH.Services.GameEditor.InspectorAudio.Groups
                 v => v.MaxAmp, (v, f) => v.MaxAmp = f),
         };
 
-        public InspectorAudioNormalizeView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData)
-            : base(root, "audio-effect-normalize-foldout", "Normalize", settings, editor, operationPool, gameData,
+        public InspectorAudioNormalizeView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText loc)
+            : base(root, "audio-effect-normalize-foldout", "Normalize", settings, editor, operationPool, gameData, loc,
                 effects => effects.Normalize,
                 Specs)
         {

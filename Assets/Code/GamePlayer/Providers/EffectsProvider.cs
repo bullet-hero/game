@@ -185,6 +185,10 @@ namespace BH.GamePlayer.Providers
 
         public void Apply(ref LevelFrameState state, FrameData data, CurvesGroup curves)
         {
+            // The pool exists only as _root's children, so a destroyed root is the whole pool being
+            // gone - see AudioProvider.Apply for the teardown order that produces it.
+            if (!_root) return;
+
             _curves = curves;
             if (!Render)
             {
@@ -216,7 +220,12 @@ namespace BH.GamePlayer.Providers
         // Force every currently-active VFX instance disabled/reset immediately - see
         // LevelPlayer.ClearFrame. The next Apply() re-enables/reconfigures whatever the current
         // frame actually needs, same as a normal count decrease.
-        public void Clear() => SetEffectsActive(0);
+        public void Clear()
+        {
+            if (!_root) return; // the pool is _root's children - see AudioProvider.Apply
+
+            SetEffectsActive(0);
+        }
 
         // Steps
 

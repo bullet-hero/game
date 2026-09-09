@@ -144,7 +144,13 @@ where the avatar comes back.
   ramp's second half. **Their visibility conditions differ and the difference is not cosmetic**: the
   pause window asks only `CheckpointService.HasReached`, since a paused run has not ended, while the
   result window also requires `!GameCycleService.IsAlive` - restarting from a checkpoint after
-  FINISHING the level is not a retry of anything.
+  FINISHING the level is not a retry of anything. **That button's own call order is load-bearing**:
+  `RestartFrom` raises `LevelStarted`, which `CheckpointService` subscribes to in order to cancel a
+  ramp left over from the previous run - so the speed-up has to be begun AFTER the restart, or the
+  service cancels the ramp it just started and the `speedModifier = 0f` that follows parks the level
+  clock at zero with nothing left to raise it. It fails silently and looks like a hung level that
+  still takes input, since `speedModifier` multiplies the level clock alone and the avatar moves on
+  the inframe one.
 - **The respawn position is deferred one frame on purpose** (`GameAvatarService.Respawn`): a
   `CheckpointSpace.Camera` checkpoint is a point inside a SHOT, and the camera it resolves against is
   the one at the checkpoint's own frame, which does not exist until after the seek is simulated. The

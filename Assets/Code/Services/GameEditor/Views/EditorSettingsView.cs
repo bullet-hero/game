@@ -148,7 +148,7 @@ namespace BH.Services.GameEditor.Views
             if (_playData.levelInitialized)
             {
                 _close.style.display = DisplayStyle.Flex;
-                _cancelDisposable = _keybindings.SubscribeCancel(Close);
+                _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
             }
             else
             {

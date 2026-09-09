@@ -26,6 +26,7 @@ using SimpleUITK;
 using UniRx;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using UnityEngine.UIElements.Experimental;
 using VContainer.Unity;
 
 namespace BH.Services.Root.Views
@@ -65,6 +66,7 @@ namespace BH.Services.Root.Views
 
         private readonly Button _back;
         private readonly Button _reset;
+        private readonly Label _madeBy;
         private readonly Button _openFolder;
         private readonly Button _resetControls;
 
@@ -120,6 +122,7 @@ namespace BH.Services.Root.Views
         private readonly SliderMuteButton _audioVolumeMute;
         private readonly SliderMuteButton _audioGameMute;
         private readonly SliderMuteButton _audioUIMute;
+        private readonly SliderMuteButton _audioEditorUIMute;
 
         private readonly ControlsActiveView _controlsActive;
         private readonly ControlsCommonView _controlsCommon;
@@ -154,6 +157,12 @@ namespace BH.Services.Root.Views
 
             _back = Root.Q<Button>("back");
             _reset = Root.Q<Button>("reset");
+
+            // The one line on this screen that carries markup, and it has to: which WORD is the
+            // link moves between languages, so the `<link>` sits inside the localized string
+            // (SettingsStyle.uss' .settings-made-by says why). Rich text has no USS property.
+            _madeBy = Root.Q<Label>("made-by");
+            _madeBy.enableRichText = true;
             _openFolder = Root.Q<Button>("general-open-folder");
             _resetControls = Root.Q<Button>("controls-reset");
             _resetGeneral = Root.Q<Button>("general-reset");
@@ -171,6 +180,7 @@ namespace BH.Services.Root.Views
             _audioVolumeMute = new SliderMuteButton(_values.Audio_Volume, MuteButtonClasses);
             _audioGameMute = new SliderMuteButton(_values.Audio_Game, MuteButtonClasses);
             _audioUIMute = new SliderMuteButton(_values.Audio_UI, MuteButtonClasses);
+            _audioEditorUIMute = new SliderMuteButton(_values.Audio_EditorUI, MuteButtonClasses);
 
             _tabs = Root.Q<TabView>(className: "settings-tabs");
             _tabActions = new VisualElement[TabActionNames.Length];
@@ -217,6 +227,7 @@ namespace BH.Services.Root.Views
             _resetInterface.SubscribeCallback<ClickEvent>(ResetInterface).AddTo(_disposables);
             _resetGameEditor.SubscribeCallback<ClickEvent>(ResetGameEditor).AddTo(_disposables);
             _version.SubscribeCallback<ClickEvent>(CopyVersion).AddTo(_disposables);
+            _madeBy.SubscribeCallback<PointerUpLinkTagEvent>(OpenMadeByLink).AddTo(_disposables);
             _version.text = _versionText;
 
             _values.Push();
@@ -228,9 +239,11 @@ namespace BH.Services.Root.Views
             _audioVolumeMute.Register();
             _audioGameMute.Register();
             _audioUIMute.Register();
+            _audioEditorUIMute.Register();
             _audioVolumeMute.AddTo(_disposables);
             _audioGameMute.AddTo(_disposables);
             _audioUIMute.AddTo(_disposables);
+            _audioEditorUIMute.AddTo(_disposables);
 
             if (_tabs != null)
             {
@@ -310,7 +323,7 @@ namespace BH.Services.Root.Views
             _versionCopiedUntil = 0f;
             _version.text = _versionText;
 
-            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
         }
 
         protected override void HideImpl()
@@ -364,6 +377,21 @@ namespace BH.Services.Root.Views
             GUIUtility.systemCopyBuffer = _versionText;
             _version.text = _loc.Get(VersionCopiedKey);
             _versionCopiedUntil = Time.unscaledTime + VersionCopiedSeconds;
+        }
+
+        // ONLY AN ADDRESS OPENS, and the guard is not paranoia about the string: the same tag is
+        // what HintWindowView uses for a hint's own KEY, so a link id that is not a url is a thing
+        // this screen has no way to show and must drop rather than hand to the browser. The two
+        // schemes are the same pair that view tests for, and a localization key can carry neither -
+        // the grammar has no colon in it at all.
+        private void OpenMadeByLink(PointerUpLinkTagEvent e)
+        {
+            var target = e.linkID;
+            if (string.IsNullOrEmpty(target)) return;
+            if (!target.StartsWith("https://", StringComparison.Ordinal)
+                && !target.StartsWith("http://", StringComparison.Ordinal)) return;
+
+            Application.OpenURL(target);
         }
 
         private void Close()

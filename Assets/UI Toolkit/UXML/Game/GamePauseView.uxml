@@ -10,7 +10,7 @@
         </ui:Label>
         <ui:Button name="close" icon-image="project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear" class="btn-icon1 btn-icon--close pause-close"/>
         <ui:VisualElement name="buttons-container" class="pause-buttons">
-            <ui:Button text="Continue" name="continue" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn1 pause-btn">
+            <ui:Button text="Continue" name="continue" icon-image="project://database/Assets/Art/Sprites/Vector/Play.svg?fileID=7388822144124034973&amp;guid=1b04226c8b5a43642bf368ef3fc63925&amp;type=3#Play" class="btn1 pause-btn nav-first">
                 <Bindings>
                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(6921142136832)"/>
                 </Bindings>

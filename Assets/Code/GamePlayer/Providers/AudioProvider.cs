@@ -129,8 +129,20 @@ namespace BH.GamePlayer.Providers
             if (_root) Object.Destroy(_root.gameObject);
         }
 
+        // THE POOL DIES WITH _root, AND NOTHING TELLS THIS PROVIDER SO. Play-mode exit destroys the
+        // scene's objects in an order Unity does not define, so every source instantiated under _root
+        // can already be gone while this object is still reachable: VContainer disposes a scope from
+        // OnDestroy, and its PlayerLoopRunner can tick once more in between. So both public entry
+        // points ask _root first - one Unity null check standing in for the whole pool, since a
+        // source exists only as its child. Without it `Disable`'s Stop() throws
+        // MissingReferenceException out of LevelPlayer.ClearLevel (reached from GameEntryPoint,
+        // EditorService and BackgroundBotService alike) and takes the rest of that teardown with it.
+        // The native collections are guarded separately because they are freed by a different owner.
+
         public void Apply(ref LevelFrameState state, FrameData data)
         {
+            if (!_root) return;
+
             SetSourcesActive(state.FrameIds.AudioTrackCount);
             UpdateContent(ref state);
             UpdateProperties(ref state);
@@ -138,6 +150,7 @@ namespace BH.GamePlayer.Providers
         }
         public void Clear()
         {
+            if (!_root) return;
             if (!_resourceIds.IsCreated) return;
             SetSourcesActive(0);
         }

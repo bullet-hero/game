@@ -1,4 +1,4 @@
-using BH.Core.Utils;
+﻿using BH.Core.Utils;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -22,7 +22,7 @@ namespace BH.Core.Tests
         private static TextureLoadFacts Loaded(in ImageHeader header, int width, int height,
             TextureFormat format, int mips = 1)
             => new(header, true, width, height, format, mips, FilterMode.Bilinear,
-                TextureWrapMode.Clamp);
+                TextureWrapMode.Clamp, TextureWrapMode.Clamp);
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

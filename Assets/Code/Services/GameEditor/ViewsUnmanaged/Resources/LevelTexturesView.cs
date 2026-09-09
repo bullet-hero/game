@@ -37,6 +37,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         // for free.
         private readonly List<string> _kindChoices = new();
         private readonly List<string> _alphaChoices = new();
+        private readonly List<string> _samplingChoices = new();
+        private readonly List<string> _compressionChoices = new();
         private readonly List<string> _wrapChoices = new();
 
         // WHICH ROWS ARE EXPANDED IS HELD BY RESOURCE, NEVER BY ELEMENT. A ListView recycles its
@@ -58,6 +60,18 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             TextureAlpha.Auto, TextureAlpha.Opaque,
         };
 
+        private static readonly TextureSampling[] SamplingOrder =
+        {
+            TextureSampling.Auto, TextureSampling.Smooth, TextureSampling.Sharp,
+        };
+
+        private static readonly TextureCompressionKind[] CompressionOrder =
+        {
+            TextureCompressionKind.Auto, TextureCompressionKind.Allow, TextureCompressionKind.Refuse,
+        };
+
+        // ONE choices list serves both wrap dropdowns: the two axes take the same three values, and
+        // the list is read positionally against this one order by either of them.
         private static readonly TextureWrapKind[] WrapOrder =
         {
             TextureWrapKind.Clamp, TextureWrapKind.Repeat, TextureWrapKind.Mirror,
@@ -94,6 +108,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
             Fill(_kindChoices, KindOrder);
             Fill(_alphaChoices, AlphaOrder);
+            Fill(_samplingChoices, SamplingOrder);
+            Fill(_compressionChoices, CompressionOrder);
             Fill(_wrapChoices, WrapOrder);
 
             // A resource that is gone must not keep a row expanded when its id is reused - and an id
@@ -149,11 +165,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             base.UnbindPreview(element, state);
         }
 
-        // The three authored fields an image carries, and the only editor surface for them. They sit
+        // The six authored fields an image carries, and the only editor surface for them. They sit
         // on the ROW rather than in an inspector because they belong to the resource itself, exactly
         // like the reimport and metadata buttons beside them.
         //
-        // Kind stays on the collapsed row and the other two are behind the foldout, which is a
+        // Kind stays on the collapsed row and the other five are behind the foldout, which is a
         // judgement about frequency rather than about importance: a list of twenty textures has to
         // stay readable, and Kind is the one an author sets on nearly every image.
         //
@@ -183,29 +199,60 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             var foldout = element.Q<Foldout>("texture-details");
             var alpha = element.Q<DropdownField>("texture-alpha");
-            var wrap = element.Q<DropdownField>("texture-wrap");
+            var sampling = element.Q<DropdownField>("texture-sampling");
+            var compression = element.Q<DropdownField>("texture-compression");
+            var wrapU = element.Q<DropdownField>("texture-wrap-u");
+            var wrapV = element.Q<DropdownField>("texture-wrap-v");
             var report = element.Q<Label>("texture-report");
-            if (foldout == null || alpha == null || wrap == null || report == null) return;
+            if (foldout == null || alpha == null || sampling == null || compression == null
+                || wrapU == null || wrapV == null || report == null) return;
 
             if (foldout.userData == null)
             {
                 foldout.RegisterValueChangedCallback(OnDetailsToggled);
                 alpha.RegisterValueChangedCallback(OnAlphaChanged);
-                wrap.RegisterValueChangedCallback(OnWrapChanged);
+                sampling.RegisterValueChangedCallback(OnSamplingChanged);
+                compression.RegisterValueChangedCallback(OnCompressionChanged);
+                wrapU.RegisterValueChangedCallback(OnWrapUChanged);
+                wrapV.RegisterValueChangedCallback(OnWrapVChanged);
 
                 foldout.text = _text?.GetOr(KeyDetails, "Import") ?? "Import";
                 alpha.label = _text?.GetOr(KeyAlphaLabel, "Alpha") ?? "Alpha";
-                wrap.label = _text?.GetOr(KeyWrapLabel, "Wrapping") ?? "Wrapping";
+                sampling.label = _text?.GetOr(KeySamplingLabel, "Sampling") ?? "Sampling";
+                compression.label = _text?.GetOr(KeyCompressionLabel, "Compression") ?? "Compression";
+                wrapU.label = _text?.GetOr(KeyWrapULabel, "Wrapping X") ?? "Wrapping X";
+                wrapV.label = _text?.GetOr(KeyWrapVLabel, "Wrapping Y") ?? "Wrapping Y";
+
+                // A LABEL NAMES A FIELD AND A TOOLTIP EXPLAINS WHAT ITS VALUES DO, which is the whole
+                // reason four of these five need one: Allow against Refuse, and Smooth against Sharp,
+                // are pairs whose consequence no label can carry. They are set here rather than in the
+                // UXML for the reason the labels are - a row is a POOLED element, so markup would
+                // describe whichever resource it happens to be showing. Kind keeps its own tooltip in
+                // the UXML, since it sits on the collapsed row and carries no label at all.
+                alpha.tooltip = _text?.GetOr(KeyAlphaTip, string.Empty) ?? string.Empty;
+                sampling.tooltip = _text?.GetOr(KeySamplingTip, string.Empty) ?? string.Empty;
+                compression.tooltip = _text?.GetOr(KeyCompressionTip, string.Empty) ?? string.Empty;
+                wrapU.tooltip = _text?.GetOr(KeyWrapUTip, string.Empty) ?? string.Empty;
+                wrapV.tooltip = _text?.GetOr(KeyWrapVTip, string.Empty) ?? string.Empty;
             }
 
-            foldout.userData = alpha.userData = wrap.userData = resourceId;
+            foldout.userData = alpha.userData = sampling.userData = compression.userData =
+                wrapU.userData = wrapV.userData = resourceId;
             foldout.style.display = DisplayStyle.Flex;
             alpha.choices = _alphaChoices;
-            wrap.choices = _wrapChoices;
+            sampling.choices = _samplingChoices;
+            compression.choices = _compressionChoices;
+            wrapU.choices = _wrapChoices;
+            wrapV.choices = _wrapChoices;
 
             var resource = GameData.Level.Resources.Textures.GetValueOrDefault(resourceId);
             alpha.SetValueWithoutNotify(_alphaChoices[IndexOf(AlphaOrder, resource?.Alpha ?? TextureAlpha.Auto)]);
-            wrap.SetValueWithoutNotify(_wrapChoices[IndexOf(WrapOrder, resource?.Wrap ?? TextureWrapKind.Clamp)]);
+            sampling.SetValueWithoutNotify(_samplingChoices[
+                IndexOf(SamplingOrder, resource?.Sampling ?? TextureSampling.Auto)]);
+            compression.SetValueWithoutNotify(_compressionChoices[
+                IndexOf(CompressionOrder, resource?.Compression ?? TextureCompressionKind.Auto)]);
+            wrapU.SetValueWithoutNotify(_wrapChoices[IndexOf(WrapOrder, resource?.WrapU ?? TextureWrapKind.Clamp)]);
+            wrapV.SetValueWithoutNotify(_wrapChoices[IndexOf(WrapOrder, resource?.WrapV ?? TextureWrapKind.Clamp)]);
 
             var expanded = _expanded.Contains(resourceId);
             foldout.SetValueWithoutNotify(expanded);
@@ -246,13 +293,48 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             ResourcesService.SetTextureAlpha(resourceId, AlphaOrder[index]).Forget();
         }
 
-        private void OnWrapChanged(ChangeEvent<string> evt)
+        private void OnSamplingChanged(ChangeEvent<string> evt)
+        {
+            if (evt.target is not DropdownField dropdown) return;
+            if (dropdown.userData is not TextureResourceId resourceId) return;
+
+            var index = Mathf.Clamp(dropdown.index, 0, SamplingOrder.Length - 1);
+            ResourcesService.SetTextureSampling(resourceId, SamplingOrder[index]).Forget();
+        }
+
+        private void OnCompressionChanged(ChangeEvent<string> evt)
+        {
+            if (evt.target is not DropdownField dropdown) return;
+            if (dropdown.userData is not TextureResourceId resourceId) return;
+
+            var index = Mathf.Clamp(dropdown.index, 0, CompressionOrder.Length - 1);
+            ResourcesService.SetTextureCompression(resourceId, CompressionOrder[index]).Forget();
+        }
+
+        // EACH AXIS SENDS THE OTHER ONE TOO, since the service takes the pair - which is what makes
+        // one undo step out of one authored answer. The other value is read off the MODEL rather than
+        // off the sibling dropdown: a pooled row holds whichever resource it was last bound to, and
+        // a control is only guaranteed to agree with the model after its own bind.
+        private void OnWrapUChanged(ChangeEvent<string> evt)
         {
             if (evt.target is not DropdownField dropdown) return;
             if (dropdown.userData is not TextureResourceId resourceId) return;
 
             var index = Mathf.Clamp(dropdown.index, 0, WrapOrder.Length - 1);
-            ResourcesService.SetTextureWrap(resourceId, WrapOrder[index]).Forget();
+            var resource = GameData.Level.Resources.Textures.GetValueOrDefault(resourceId);
+            ResourcesService.SetTextureWrap(resourceId, WrapOrder[index],
+                resource?.WrapV ?? TextureWrapKind.Clamp).Forget();
+        }
+
+        private void OnWrapVChanged(ChangeEvent<string> evt)
+        {
+            if (evt.target is not DropdownField dropdown) return;
+            if (dropdown.userData is not TextureResourceId resourceId) return;
+
+            var index = Mathf.Clamp(dropdown.index, 0, WrapOrder.Length - 1);
+            var resource = GameData.Level.Resources.Textures.GetValueOrDefault(resourceId);
+            ResourcesService.SetTextureWrap(resourceId, resource?.WrapU ?? TextureWrapKind.Clamp,
+                WrapOrder[index]).Forget();
         }
 
         // WHAT THE IMAGE ACTUALLY BECAME, read fresh every time rather than remembered. Both halves
@@ -268,7 +350,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             var facts = _registryManager.Textures.Indexes.TryGetValue(resourceId, out var entry)
                         && entry.Texture is Texture2D texture
                 ? new TextureLoadFacts(header, true, texture.width, texture.height, texture.format,
-                    texture.mipmapCount, texture.filterMode, texture.wrapMode)
+                    texture.mipmapCount, texture.filterMode, texture.wrapModeU, texture.wrapModeV)
                 : TextureLoadFacts.Unloaded(header);
 
             return TextureLoadReport.Describe(facts, Labels());
@@ -362,7 +444,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         private const string KeyDetails = "level_resources_texture-details";
         private const string KeyAlphaLabel = "level_resources_texture-alpha";
-        private const string KeyWrapLabel = "level_resources_texture-wrap";
+        private const string KeySamplingLabel = "level_resources_texture-sampling";
+        private const string KeyCompressionLabel = "level_resources_texture-compression";
+        private const string KeyWrapULabel = "level_resources_texture-wrap-u";
+        private const string KeyWrapVLabel = "level_resources_texture-wrap-v";
+        private const string KeyAlphaTip = "level_resources_texture-alpha_tooltip";
+        private const string KeySamplingTip = "level_resources_texture-sampling_tooltip";
+        private const string KeyCompressionTip = "level_resources_texture-compression_tooltip";
+        private const string KeyWrapUTip = "level_resources_texture-wrap-u_tooltip";
+        private const string KeyWrapVTip = "level_resources_texture-wrap-v_tooltip";
         private const string KeyNotLoaded = "level_resources_texture-report-not-loaded";
         private const string KeyUnknownSource = "level_resources_texture-report-source-unknown";
         private const string KeyMips = "level_resources_texture-report-mips";

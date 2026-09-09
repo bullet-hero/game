@@ -30,7 +30,11 @@ namespace BH.Services.Shared.Search.Views
         public const string ListUssClassName = "search-cell--list";
         public const string CurrentUssClassName = "search-cell--current";
 
+        /// <summary>Where the focus ring is standing - not the same fact as <see cref="CurrentUssClassName"/>.</summary>
+        public const string FocusedUssClassName = "search-cell--focused";
+
         private readonly Label _title;
+
         // WHERE THE ROW CAME FROM, as a chip at the head of the meta line. The level browser is
         // what needs it - a list mixing the player's own levels with the ones the game ships has to
         // say which is which on the ROW, not only in the filter that let it through - and it is
@@ -79,9 +83,26 @@ namespace BH.Services.Shared.Search.Views
         /// <summary>Optional per-row button, hidden unless a provider claims it (audio preview).</summary>
         public Button Button { get; }
 
+        // FOCUSABLE, SO A PAD CAN REACH A LEVEL AT ALL. Every consumer of this cell listens for a
+        // `ClickEvent` on it, and `UINavigationService` turns a gamepad's submit into exactly that -
+        // so one flag is the whole of it, with no second activation path to keep in step. A plain
+        // `VisualElement` needs nothing else: `focusable` gives it `canGrabFocus`, `tabIndex` is
+        // already 0, and it delegates focus to nothing, which is `NavigateFocusRing`'s full test.
+        //
+        // The focus CLASS is separate from `search-cell--current`, and the two mean different
+        // things: current is the value a picker is editing, focused is where the ring is standing.
+        // Both can be on at once, which is what an author scrolling a picker with a pad sees.
         public SearchCell()
         {
             AddToClassList(UssClassName);
+
+            focusable = true;
+
+            // Registered once here, never per bind: a cell is rebound on every keystroke of a
+            // search, and a handler added at bind time would pile up on it for the session - the
+            // rule this class already keeps for its own Button.
+            RegisterCallback<FocusInEvent>(_ => EnableInClassList(FocusedUssClassName, true));
+            RegisterCallback<FocusOutEvent>(_ => EnableInClassList(FocusedUssClassName, false));
 
             Preview = new SearchPreviewSlot();
             Add(Preview);

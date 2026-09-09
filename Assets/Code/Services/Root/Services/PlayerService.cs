@@ -506,6 +506,27 @@ namespace BH.Services.Root.Services
             }
         }
 
+        // A STOPPED CLOCK REPORTS A ZERO DELTA, AND THE else BRANCH IS THE WHOLE OF THAT. PlayerTime
+        // is the inframe clock's SNAPSHOT, and while playInframe was false it simply was not
+        // rewritten - so it went on carrying the delta of a frame that was no longer happening,
+        // frozen Time and all. That pair is not a paused clock, it is a contradiction: every window
+        // test downstream reads a Time that never advances, so a window that was open when the pause
+        // landed stays open forever, while every `speed * DeltaTime` step reads a live delta and
+        // keeps moving.
+        //
+        // The avatar is where it showed. AvatarMovement.Step has two branches that supply a direction
+        // of their OWN rather than taking one from the input - the knockback and the dash - so
+        // AvatarInput.None, which is all a gated BaseAvatarService hands out, did not stop either of
+        // them. A hit therefore shoved the avatar at KnockoutSpeed for as long as the pause menu was
+        // open, over a level whose effects and both counters had visibly stopped. A dash did the same
+        // only when it was launched from a standstill: DashHadMove scales a steered dash by the input
+        // still being held, so an empty input already took that one to zero. Nothing about any of it
+        // is device-specific - it is only easiest to meet on a pad, where Cancel sits beside the dash
+        // button.
+        //
+        // Writing it every frame rather than only on the transition, because this is a snapshot of a
+        // clock rather than an event: whoever reads it next frame must see the state it is in now.
+
         private void ProcessTime()
         {
             var deltaTime = Time.deltaTime;
@@ -518,6 +539,10 @@ namespace BH.Services.Root.Services
             {
                 _data.timeInframe += deltaTime;
                 _gameData.PlayerTime = new TimeData(_data.timeInframe, deltaTime);
+            }
+            else
+            {
+                _gameData.PlayerTime = new TimeData(_data.timeInframe, 0f);
             }
         }
 

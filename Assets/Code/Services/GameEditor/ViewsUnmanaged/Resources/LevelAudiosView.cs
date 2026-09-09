@@ -16,13 +16,14 @@ using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.Services.Shared.Audio;
 
 namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 {
     public class LevelAudiosView : BaseLevelResourceView<AudioResourceId>
     {
         private readonly RegistryManager _registryManager;
-        private readonly EditorAudioService _editorAudio;
+        private readonly AppAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
 
         // The AudioSource currently assigned to a given row's play button — playing OR paused
@@ -39,7 +40,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         public LevelAudiosView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings, RegistryManager registryManager,
-            EditorAudioService editorAudio, ResourceMetaEditorView metaEditor,
+            AppAudioService editorAudio, ResourceMetaEditorView metaEditor,
             LevelEditor levelEditor, OperationPool operationPool, BusyGateService busy,
             VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
@@ -130,7 +131,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             SetIcon(playButton, true);
         }
 
-        // Reflects a source that finished playing on its own (EditorAudioService already
+        // Reflects a source that finished playing on its own (AppAudioService already
         // released it back to the pool) back onto whichever row's button was showing it.
         private void OnAudioFinished(AudioSource source)
         {

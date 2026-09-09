@@ -28,11 +28,15 @@ namespace BH.Services.Root.ViewsUnmanaged
     // holds tens of thousands of them - a number that changes only when the author edits something can
     // afford to lag by a second, and per-frame counters cannot.
     //
-    // Nothing here runs while the overlay is hidden, which is the ordinary case.
+    // Nothing here runs while the overlay is hidden, which is the ordinary case - and the three
+    // blocks under the frame line carry a switch of their own (UserSettings.Interface, all off by
+    // default), so the level walk is not merely drawn less often but skipped outright while its
+    // block is off.
 
     /// <summary>
     /// The diagnostics readout drawn over every screen: frame timings, how much of each per-frame
-    /// buffer this frame actually used, how big the loaded level is, and process memory. Purely
+    /// buffer this frame actually used, how big the loaded level is, and process memory - the frame
+    /// line always, the other three each behind their own setting. Purely
     /// informational and never interactive - the whole tree stays picking-mode Ignore, so a click
     /// lands on whatever is underneath it.
     /// </summary>
@@ -46,9 +50,16 @@ namespace BH.Services.Root.ViewsUnmanaged
         private readonly LevelPlayer _levelPlayer;
 
         private readonly Label _frame;
+        private readonly Label _objectsTitle;
         private readonly Label _objects;
+        private readonly Label _levelTitle;
         private readonly Label _level;
+        private readonly Label _memoryTitle;
         private readonly Label _memory;
+
+        private bool _showObjects;
+        private bool _showLevel;
+        private bool _showMemory;
 
         private readonly FrameTimeSampler _sampler = new();
         private readonly StringBuilder _builder = new(256);
@@ -64,8 +75,11 @@ namespace BH.Services.Root.ViewsUnmanaged
             _levelPlayer = levelPlayer;
 
             _frame = root.Q<Label>("stats-frame");
+            _objectsTitle = root.Q<Label>("stats-objects-title");
             _objects = root.Q<Label>("stats-objects");
+            _levelTitle = root.Q<Label>("stats-level-title");
             _level = root.Q<Label>("stats-level");
+            _memoryTitle = root.Q<Label>("stats-memory-title");
             _memory = root.Q<Label>("stats-memory");
         }
 
@@ -100,11 +114,17 @@ namespace BH.Services.Root.ViewsUnmanaged
             var delta = Time.unscaledDeltaTime;
             _sampler.Add(delta);
 
-            _sinceLevelRefresh += delta;
-            if (_sinceLevelRefresh >= LevelRefreshInterval)
+            // The walk is the one thing here whose cost is the LEVEL's rather than the overlay's,
+            // so the switch skips collecting rather than skipping the label: a hidden block that
+            // still counted twenty thousand objects once a second would be the expensive half kept.
+            if (_showLevel)
             {
-                _sinceLevelRefresh = 0f;
-                _levelStats = LevelStatsUtils.Collect(_gameData.Level);
+                _sinceLevelRefresh += delta;
+                if (_sinceLevelRefresh >= LevelRefreshInterval)
+                {
+                    _sinceLevelRefresh = 0f;
+                    _levelStats = LevelStatsUtils.Collect(_gameData.Level);
+                }
             }
 
             _sinceRefresh += delta;
@@ -112,9 +132,9 @@ namespace BH.Services.Root.ViewsUnmanaged
             _sinceRefresh = 0f;
 
             RefreshFrame();
-            RefreshObjects();
-            RefreshLevel();
-            RefreshMemory();
+            if (_showObjects) RefreshObjects();
+            if (_showLevel) RefreshLevel();
+            if (_showMemory) RefreshMemory();
         }
 
         private void OnSettingsChanged(UserSettings settings) => Apply(settings);
@@ -128,6 +148,22 @@ namespace BH.Services.Root.ViewsUnmanaged
             var options = settings.Interface;
             SetVisible(options.StatsActive);
 
+            _showObjects = options.StatsFrameObjects;
+            _showLevel = options.StatsLevelObjects;
+            _showMemory = options.StatsMemory;
+
+            // `display`, not `visibility`: the plate has no size of its own and is laid out around
+            // whatever is left, so a hidden block has to stop taking a row for the background to
+            // shrink to what is actually drawn. Nothing here is ever picked either way.
+            SetBlock(_objectsTitle, _objects, _showObjects);
+            SetBlock(_levelTitle, _level, _showLevel);
+            SetBlock(_memoryTitle, _memory, _showMemory);
+
+            // A block switched back on would otherwise show the counts of whenever it was switched
+            // off - a second of a stale frame time reads as a stutter that never happened.
+            _sinceRefresh = RefreshInterval;
+            _sinceLevelRefresh = LevelRefreshInterval;
+
             var anchor = UIMath.AlignmentToUIAnchor(
                 new float2(options.StatsAlignmentX, options.StatsAlignmentY));
 
@@ -135,6 +171,13 @@ namespace BH.Services.Root.ViewsUnmanaged
             Root.style.top = Length.Percent(anchor.y * 100f);
             Root.style.translate = new Translate(
                 Length.Percent(anchor.x * -100f), Length.Percent(anchor.y * -100f));
+        }
+
+        private static void SetBlock(VisualElement title, VisualElement line, bool shown)
+        {
+            var display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            title.style.display = display;
+            line.style.display = display;
         }
 
         private void RefreshFrame()
@@ -199,7 +242,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             _builder.Append("Objects ").Append(objects.Total);
             _builder.Append(" (shape ").Append(objects.Shapes);
             _builder.Append(", text ").Append(objects.Texts);
-            _builder.Append(", effect ").Append(objects.Effects);
+            _builder.Append(",\neffect ").Append(objects.Effects);
             _builder.Append(", prefab ").Append(objects.Prefabs);
             _builder.Append(", plain ").Append(objects.Transforms).Append(')');
             _builder.Append("\nKeyframes ").Append(objects.Keyframes);

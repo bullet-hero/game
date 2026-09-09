@@ -120,13 +120,16 @@
     -unity-text-auto-size: best-fit 16px 22px;
 }
 
-/* NO BORDER AND NO FOCUS RING ON A CHIP, in any state. A chip carries its whole meaning in its own
-   fill - on is filled, off is dim - so a border adds a second outline that competes with it, and a
-   FOCUS ring adds a third that says something else entirely: "this is where the keyboard is". That
-   is worth showing on a control the keyboard walks between; a filter row is pressed and forgotten,
-   and the ring stayed behind on whichever chip was last clicked, reading as a state the chip does
-   not have.
-   
+/* NO BORDER ON A CHIP, in any state. A chip carries its whole meaning in its own fill - on is
+   filled, off is dim - so a border adds a second outline that competes with it.
+
+   THE FOCUS RING IS THE EXCEPTION, AND IT USED TO BE BANNED HERE. The reason it was banned has
+   since been removed rather than argued with: a ring "stayed behind on whichever chip was last
+   clicked, reading as a state the chip does not have" - which was true while :focus meant "was
+   clicked at some point". It now means "this is where navigation is standing", because every focus
+   rule in the project sits under `.nav-visible` and a mouse movement clears that class. A pad
+   player walking the filter row could otherwise not see which chip they were on at all.
+
    Every state is listed rather than relying on the base rule alone, because the theme's own
    :focus and :hover rules would otherwise put the border width back. */
 .browser-source,
@@ -141,6 +144,17 @@
 .browser-tag:focus:hover {
     border-width: 0;
     border-color: rgba(0, 0, 0, 0);
+}
+
+/* The one ring on this row, and it names both the class and the state so it outranks the blanket
+   rule above (which is (0,1,0) per selector, this is (0,2,0)). */
+.nav-visible .browser-source:focus,
+.nav-visible .browser-tag:focus,
+.nav-visible .browser-source:focus:hover,
+.nav-visible .browser-tag:focus:hover {
+    border-width: 2px;
+    border-color: var(--color-btn-background-focused);
+    opacity: 1;
 }
 
 /* ON AND OFF HAVE TO LOOK DIFFERENT, and before this they did not: `.search-filter` is authored at

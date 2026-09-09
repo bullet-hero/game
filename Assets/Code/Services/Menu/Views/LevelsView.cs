@@ -173,7 +173,7 @@ namespace BH.Services.Menu.Views
         {
             base.ShowImpl();
 
-            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
             _browser.SetPortrait(_orientation.IsPortrait);
             _levelsExplorerFetchRunner.CallAsync();
         }

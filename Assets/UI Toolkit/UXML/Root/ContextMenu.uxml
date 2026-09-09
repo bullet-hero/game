@@ -12,7 +12,7 @@
          The backdrop itself must stay pickable - ContextMenuView dismisses on a PointerDownEvent whose
          target IS this element - so it is the Instance in Root.uxml that carries picking-mode="Ignore",
          not this. While the menu is closed the whole element is display:none and picks nothing. -->
-    <ui:VisualElement name="context-menu-view" class="safe-area-ignore" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+    <ui:VisualElement name="context-menu-view" class="safe-area-ignore nav-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
         <ui:VisualElement name="context-menu" class="background bg1" style="position: absolute; top: 0; left: 0; min-width: 260px; padding-top: 4px; padding-bottom: 4px;"/>
     </ui:VisualElement>
 </ui:UXML>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -124,13 +124,15 @@ namespace BH.Services.GameEditor.Services
             return await ReimportTexture(textureResourceId, token);
         }
 
-        // The two siblings of SetTextureKind, and the reimport is what applies either of them for
-        // the same reason: all three fields are inputs to LOADING.
+        // The four siblings of SetTextureKind, and the reimport is what applies any of them for the
+        // same reason: every authored image field is an input to LOADING.
         //
-        // Wrap is the one that looks like it could skip it - the texture is already in memory and
-        // wrapMode is a settable property - and it deliberately does not. TextureDecoder is the only
-        // place in this project that writes a wrap mode; poking the registry's live texture here
-        // would make a second writer, and the next reload would silently revert whatever it did.
+        // Alpha and Compression genuinely cannot skip it - both decide the FORMAT the pixels are
+        // uploaded in. Sampling and Wrap are the two that look like they could, being one property
+        // write each on a texture that is already in memory, and they deliberately do not:
+        // TextureDecoder is the only place in this project that writes either, so poking the
+        // registry's live texture here would make a second writer and the next reload would silently
+        // revert whatever it did.
 
         /// <summary> Sets what the author claims about this image's transparency, and reloads it.
         /// </summary>
@@ -147,15 +149,48 @@ namespace BH.Services.GameEditor.Services
             return await ReimportTexture(textureResourceId, token);
         }
 
-        /// <summary> Sets what this image does past its own edges, and reloads it. </summary>
-        public async UniTask<bool> SetTextureWrap(TextureResourceId textureResourceId,
-            TextureWrapKind wrap, CancellationToken token = default)
+        /// <summary> Sets whether this image is drawn crisp or blurred, and reloads it. </summary>
+        public async UniTask<bool> SetTextureSampling(TextureResourceId textureResourceId,
+            TextureSampling sampling, CancellationToken token = default)
         {
             if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
-            if (resource.Wrap == wrap) return true;
+            if (resource.Sampling == sampling) return true;
+
+            var operation = _operationPool.Get<OpLevelTextureResourceSampling>();
+            operation.Init(textureResourceId, sampling);
+            _levelEditor.Execute(operation, _gameData);
+
+            return await ReimportTexture(textureResourceId, token);
+        }
+
+        /// <summary> Sets whether a device may compress this image, and reloads it. </summary>
+        public async UniTask<bool> SetTextureCompression(TextureResourceId textureResourceId,
+            TextureCompressionKind compression, CancellationToken token = default)
+        {
+            if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
+            if (resource.Compression == compression) return true;
+
+            var operation = _operationPool.Get<OpLevelTextureResourceCompression>();
+            operation.Init(textureResourceId, compression);
+            _levelEditor.Execute(operation, _gameData);
+
+            return await ReimportTexture(textureResourceId, token);
+        }
+
+        // BOTH AXES ARE TAKEN AT ONCE and a caller changing one passes the other's current value -
+        // the operation's own header says why one entry in history is the right shape. It is also
+        // what makes "did anything actually change" answerable here, which is what keeps a dropdown
+        // re-emitting its own value from costing a reload.
+
+        /// <summary> Sets what this image does past its edges, per axis, and reloads it. </summary>
+        public async UniTask<bool> SetTextureWrap(TextureResourceId textureResourceId,
+            TextureWrapKind wrapU, TextureWrapKind wrapV, CancellationToken token = default)
+        {
+            if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
+            if (resource.WrapU == wrapU && resource.WrapV == wrapV) return true;
 
             var operation = _operationPool.Get<OpLevelTextureResourceWrap>();
-            operation.Init(textureResourceId, wrap);
+            operation.Init(textureResourceId, wrapU, wrapV);
             _levelEditor.Execute(operation, _gameData);
 
             return await ReimportTexture(textureResourceId, token);

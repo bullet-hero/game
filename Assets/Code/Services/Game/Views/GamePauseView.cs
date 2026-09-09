@@ -90,7 +90,7 @@ namespace BH.Services.Game.Views
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
 
             // No IsAlive test, unlike GameResultView's copy of this: a paused run has not ended, so
             // the only question is whether there is a checkpoint to go back to at all.

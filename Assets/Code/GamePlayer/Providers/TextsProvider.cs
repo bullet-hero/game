@@ -190,6 +190,10 @@ namespace BH.GamePlayer.Providers
 
         public void Apply(ref LevelFrameState state, TextsGroup texts)
         {
+            // The pool exists only as _root's children, so a destroyed root is the whole pool being
+            // gone - see AudioProvider.Apply for the teardown order that produces it.
+            if (!_root) return;
+
             _levelTexts = texts;
             SetTextsActive(state.FrameIds.TextInstanceCount);
             RefreshSources(ref state);
@@ -207,6 +211,8 @@ namespace BH.GamePlayer.Providers
         // which every scope mints from 1.
         public void Clear()
         {
+            if (!_root) return; // the pool is _root's children - see AudioProvider.Apply
+
             SetTextsActive(0);
             for (var textIndex = 0; textIndex < _texts.Length; textIndex++)
             {

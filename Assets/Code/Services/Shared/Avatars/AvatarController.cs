@@ -183,9 +183,15 @@ namespace BH.Services.Shared.Avatars
             // UnityEngine.Random.Range(0, 2pi) here for the case where the avatar stands exactly on the
             // collision point, which broke determinism on a path the bot corpus replays across sessions
             // (root CLAUDE.md, "Randomness is addressed, not drawn"). AvatarMovement normalizes what it
-            // is given and treats a zero as "nowhere to be shoved" - which is the honest answer when the
-            // avatar is on top of what hit it, and is invisible in play: the damage window, the effect
-            // and the lost life all still happen, only the shove has no direction to take.
+            // is given and treats a zero as "nowhere to be shoved", and the damage window, the effect
+            // and the lost life all still happen either way.
+            //
+            // WHAT MAKES THAT RARE IS THE COLLISION POINT ITSELF, not anything here. It is the closest
+            // point on the collider only while the avatar is OUTSIDE it; an avatar whose centre is
+            // inside gets the object's own centre instead (CollisionCircleShapeJob, whose header is
+            // the record). Without that this line read `position - position` for the entire interior
+            // of every shape, so getting deep into a collider was the one case that produced no shove
+            // at all - the opposite of what a knockback is for.
             _movement = _movement.Damage(_gameData.PlayerTime.Time,
                 RunData.avatarPosition - collisionResult.CollisionPoint);
         }

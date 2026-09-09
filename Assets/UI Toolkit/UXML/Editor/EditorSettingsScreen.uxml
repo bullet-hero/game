@@ -57,7 +57,7 @@
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521094)"/>
                     </Bindings>
                 </ui:Button>
-                <ui:Button text="Quit" name="quit" icon-image="project://database/Assets/Art/Sprites/Vector/ExitGame.svg?fileID=7388822144124034973&amp;guid=41b6621fb315cf245b00f8cfaf89fb3f&amp;type=3#ExitGame" class="btn-dangerous1">
+                <ui:Button text="Quit" name="quit" icon-image="project://database/Assets/Art/Sprites/Vector/ExitGame.svg?fileID=7388822144124034973&amp;guid=41b6621fb315cf245b00f8cfaf89fb3f&amp;type=3#ExitGame" class="btn-dangerous1 nav-first">
                     <Bindings>
                         <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264226521095)"/>
                     </Bindings>

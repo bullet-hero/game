@@ -43,8 +43,9 @@ namespace BH.Services.Shared.Utils
         public readonly Slider Audio_Volume;
         public readonly Slider Audio_Game;
         public readonly Slider Audio_UI;
+        public readonly Slider Audio_EditorUI;
 
-        // THE THREE AUDIO SLIDERS ARE THE ONLY ONES THAT SHOW A NUMBER, and it is a Label this class
+        // THE FOUR AUDIO SLIDERS ARE THE ONLY ONES THAT SHOW A NUMBER, and it is a Label this class
         // writes rather than UI Toolkit's own `show-input-field`. That field formats with a plain
         // ToString, so a level of 0.5 draws as "0.5" and 0.75 as "0.75" - the digits stop lining up
         // under each other, which is exactly what the number was added to fix. Two decimals, always,
@@ -52,6 +53,7 @@ namespace BH.Services.Shared.Utils
         private readonly Label Audio_Volume_Value;
         private readonly Label Audio_Game_Value;
         private readonly Label Audio_UI_Value;
+        private readonly Label Audio_EditorUI_Value;
 
         public readonly DropdownField Graphics_FramerateTarget;
         private readonly LocalizedEnumDropdown<FramerateTarget> Graphics_FramerateTarget_Choices;
@@ -122,6 +124,9 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Interface_ShowGameInterface;
         public readonly Toggle Interface_AlertOnException;
         public readonly Toggle Interface_StatsActive;
+        public readonly Toggle Interface_StatsFrameObjects;
+        public readonly Toggle Interface_StatsLevelObjects;
+        public readonly Toggle Interface_StatsMemory;
         public readonly FloatField Interface_StatsAlignmentX;
         public readonly FloatField Interface_StatsAlignmentY;
 
@@ -202,9 +207,11 @@ namespace BH.Services.Shared.Utils
             Audio_Volume = root.Q<Slider>("audio-volume");
             Audio_Game = root.Q<Slider>("audio-game");
             Audio_UI = root.Q<Slider>("audio-ui");
+            Audio_EditorUI = root.Q<Slider>("audio-editor-ui");
             Audio_Volume_Value = root.Q<Label>("audio-volume-value");
             Audio_Game_Value = root.Q<Label>("audio-game-value");
             Audio_UI_Value = root.Q<Label>("audio-ui-value");
+            Audio_EditorUI_Value = root.Q<Label>("audio-editor-ui-value");
 
             Graphics_FramerateTarget = root.Q<DropdownField>("graphics-framerate-target");
 
@@ -307,6 +314,9 @@ namespace BH.Services.Shared.Utils
             Interface_ShowGameInterface = root.Q<Toggle>("interface-show-game-interface");
             Interface_AlertOnException = root.Q<Toggle>("interface-alert-on-exception");
             Interface_StatsActive = root.Q<Toggle>("interface-stats-active");
+            Interface_StatsFrameObjects = root.Q<Toggle>("interface-stats-frame-objects");
+            Interface_StatsLevelObjects = root.Q<Toggle>("interface-stats-level-objects");
+            Interface_StatsMemory = root.Q<Toggle>("interface-stats-memory");
             Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
             Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
             _statsAlignmentPresets = new AlignmentPresetGridWrapper(root, "interface-stats-preset");
@@ -375,6 +385,7 @@ namespace BH.Services.Shared.Utils
             Audio_Volume.SubscribeCallbackValue(Audio_Volume_Changed).AddTo(_disposables);
             Audio_Game.SubscribeCallbackValue(Audio_Game_Changed).AddTo(_disposables);
             Audio_UI.SubscribeCallbackValue(Audio_UI_Changed).AddTo(_disposables);
+            Audio_EditorUI.SubscribeCallbackValue(Audio_EditorUI_Changed).AddTo(_disposables);
 
             Graphics_FramerateTarget_Choices.Register().AddTo(_disposables);
             Graphics_AntiAliasing_Type_Choices.Register().AddTo(_disposables);
@@ -483,6 +494,12 @@ namespace BH.Services.Shared.Utils
             Interface_AlertOnException
                 .SubscribeCallbackValue(Interface_AlertOnException_Changed).AddTo(_disposables);
             Interface_StatsActive.SubscribeCallbackValue(Interface_StatsActive_Changed).AddTo(_disposables);
+            Interface_StatsFrameObjects
+                .SubscribeCallbackValue(Interface_StatsFrameObjects_Changed).AddTo(_disposables);
+            Interface_StatsLevelObjects
+                .SubscribeCallbackValue(Interface_StatsLevelObjects_Changed).AddTo(_disposables);
+            Interface_StatsMemory
+                .SubscribeCallbackValue(Interface_StatsMemory_Changed).AddTo(_disposables);
             Interface_StatsAlignmentX.SubscribeCallbackValue(Interface_StatsAlignmentX_Changed).AddTo(_disposables);
             Interface_StatsAlignmentY.SubscribeCallbackValue(Interface_StatsAlignmentY_Changed).AddTo(_disposables);
             _statsAlignmentPresets.Picked.Subscribe(Interface_StatsAlignment_Picked).AddTo(_disposables);
@@ -737,6 +754,24 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void Interface_StatsFrameObjects_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.StatsFrameObjects = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_StatsLevelObjects_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.StatsLevelObjects = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_StatsMemory_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.StatsMemory = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void Interface_StatsAlignmentX_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.Interface.StatsAlignmentX = e.newValue;
@@ -783,6 +818,13 @@ namespace BH.Services.Shared.Utils
         private void Audio_UI_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.Audio.UI = e.newValue;
+            PushAudioReadouts();
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Audio_EditorUI_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.Audio.EditorUI = e.newValue;
             PushAudioReadouts();
             _onAnyChanged.OnNext(Unit.Default);
         }
@@ -845,6 +887,9 @@ namespace BH.Services.Shared.Utils
             Graphics_PostProcessing_RenderDigitalGlitch.SetEnabled(post);
 
             var stats = _gameData.Settings.Interface.StatsActive;
+            Interface_StatsFrameObjects.SetEnabled(stats);
+            Interface_StatsLevelObjects.SetEnabled(stats);
+            Interface_StatsMemory.SetEnabled(stats);
             Interface_StatsAlignmentX.SetEnabled(stats);
             Interface_StatsAlignmentY.SetEnabled(stats);
             _statsAlignmentPresetsRoot?.SetEnabled(stats);
@@ -877,6 +922,8 @@ namespace BH.Services.Shared.Utils
             Audio_Volume_Value.text = Audio_Volume.value.ToString("0.00", CultureInfo.InvariantCulture);
             Audio_Game_Value.text = Audio_Game.value.ToString("0.00", CultureInfo.InvariantCulture);
             Audio_UI_Value.text = Audio_UI.value.ToString("0.00", CultureInfo.InvariantCulture);
+            Audio_EditorUI_Value.text =
+                Audio_EditorUI.value.ToString("0.00", CultureInfo.InvariantCulture);
         }
 
         private void Graphics_FramerateTarget_Changed(ChangeEvent<string> e, DropdownField field)
@@ -1395,6 +1442,7 @@ namespace BH.Services.Shared.Utils
             Audio_Volume.value = _gameData.Settings.Audio.Volume;
             Audio_Game.value = _gameData.Settings.Audio.Game;
             Audio_UI.value = _gameData.Settings.Audio.UI;
+            Audio_EditorUI.value = _gameData.Settings.Audio.EditorUI;
             PushAudioReadouts();
             PushEnabled();
 
@@ -1469,6 +1517,9 @@ namespace BH.Services.Shared.Utils
             Interface_ShowGameInterface.value = _gameData.Settings.Interface.ShowGameInterface;
             Interface_AlertOnException.value = _gameData.Settings.Interface.AlertOnException;
             Interface_StatsActive.value = _gameData.Settings.Interface.StatsActive;
+            Interface_StatsFrameObjects.value = _gameData.Settings.Interface.StatsFrameObjects;
+            Interface_StatsLevelObjects.value = _gameData.Settings.Interface.StatsLevelObjects;
+            Interface_StatsMemory.value = _gameData.Settings.Interface.StatsMemory;
             Interface_StatsAlignmentX.value = _gameData.Settings.Interface.StatsAlignmentX;
             Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;
             RefreshStatsAlignmentPresets();
@@ -1537,6 +1588,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Audio.Volume = Audio_Volume.value;
             _gameData.Settings.Audio.Game = Audio_Game.value;
             _gameData.Settings.Audio.UI = Audio_UI.value;
+            _gameData.Settings.Audio.EditorUI = Audio_EditorUI.value;
 
             _gameData.Settings.Graphics.FpsTarget = (FramerateTarget)Graphics_FramerateTarget.index;
             _gameData.Settings.Graphics.FpsFixed = Graphics_FixedFramerate.value;
@@ -1601,6 +1653,9 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Interface.ShowGameInterface = Interface_ShowGameInterface.value;
             _gameData.Settings.Interface.AlertOnException = Interface_AlertOnException.value;
             _gameData.Settings.Interface.StatsActive = Interface_StatsActive.value;
+            _gameData.Settings.Interface.StatsFrameObjects = Interface_StatsFrameObjects.value;
+            _gameData.Settings.Interface.StatsLevelObjects = Interface_StatsLevelObjects.value;
+            _gameData.Settings.Interface.StatsMemory = Interface_StatsMemory.value;
             _gameData.Settings.Interface.StatsAlignmentX = Interface_StatsAlignmentX.value;
             _gameData.Settings.Interface.StatsAlignmentY = Interface_StatsAlignmentY.value;
 

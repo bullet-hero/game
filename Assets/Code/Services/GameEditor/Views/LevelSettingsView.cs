@@ -279,7 +279,7 @@ namespace BH.Services.GameEditor.Views
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
 
             // Pushed on every open rather than once at build: this screen outlives the level it
             // describes, and whether that level has a folder at all is the level's answer.

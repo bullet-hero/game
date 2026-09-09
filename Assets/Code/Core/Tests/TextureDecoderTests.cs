@@ -1,4 +1,4 @@
-using BH.Core.Utils;
+﻿using BH.Core.Utils;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -62,15 +62,17 @@ namespace BH.Core.Tests
             Assert.AreEqual(expected.b, actual.b, tolerance, $"blue: {expected} vs {actual}");
         }
 
-        // Eight positional arguments, several of them adjacent bools, is the signature a test
+        // Nine positional arguments, several of them adjacent bools, is the signature a test
         // transposes silently - so every case here builds its plan by name. The two filter questions
         // are separate parameters on purpose: a test that means "pixel art" sets both, and one that
-        // means "the player chose Point" sets only the first.
+        // means "the player chose Point" sets only the first. The two wrap axes take one parameter
+        // here and default together, since no decoder test is about them differing - the planner's
+        // own fixture is where that lives.
         private static TextureLoadPlan Plan(bool compress = false, bool highQuality = false,
             int maxSide = 0, bool mipmaps = false, FilterMode filter = FilterMode.Bilinear,
             FilterMode resample = FilterMode.Bilinear,
             TextureWrapMode wrap = TextureWrapMode.Clamp, bool dropAlpha = false)
-            => new(compress, highQuality, maxSide, mipmaps, filter, resample, wrap, dropAlpha);
+            => new(compress, highQuality, maxSide, mipmaps, filter, resample, wrap, wrap, dropAlpha);
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

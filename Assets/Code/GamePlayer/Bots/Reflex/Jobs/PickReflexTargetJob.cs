@@ -447,7 +447,7 @@ namespace BH.GamePlayer.Bots.Reflex.Jobs
             // target instead of through it - is disabled exactly where it was needed. volcano's frame
             // 6798 is that, and the hit is fourteen ticks later.
             // AND IT MAY NOT SPEND THE DASH THE ESCAPE IS ABOUT TO NEED. These three reasons share
-            // ONE cooldown - 0.35 s, twenty-one ticks - and only two of them have any discipline
+            // ONE cooldown - 0.30 s, eighteen ticks - and only two of them have any discipline
             // about when to spend it: the reach dash waits for a quiet moment, the escape dash waits
             // for the last moment. This one waited for nothing, and on the shipped numbers it is
             // true almost whenever anything is in the horizon at all: unfolded, its test reduces to

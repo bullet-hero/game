@@ -193,6 +193,18 @@
 .override-toggle:disabled .unity-toggle__checkmark {
     opacity: 0.3;
 }
+
+/* THE HOLE ONE OF THOSE LEAVES, so a row without an override dot still ends where the rows around
+   it do. The effect inspector's To Effect button sits directly under the effect picker and has no
+   override of its own - full width, it would overhang the picker above it by exactly this much,
+   and a button that is wider than the one it is aligned with reads as a different column rather
+   than as the same one. The three numbers are the toggle's own and must move with it. */
+.override-toggle-spacer {
+    width: 30px;
+    flex-shrink: 0;
+    flex-grow: 0;
+    margin: 0 2px 0 2px;
+}
 /* The Events timeline draws two kinds of item out of ONE drawer and one template: 25 lanes of
    keyframe points (TimelinePoint.uxml, an icon tinted through unityBackgroundImageTintColor) and
    one lane of beat segments, which are real clips. This class is what turns the point template into

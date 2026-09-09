@@ -408,13 +408,13 @@
     background-color: var(--color-btn-background-hovered);
     border-color: var(--color-btn-background-hovered);
 }
-.btn1:enabled:focus {
+.nav-visible .btn1:enabled:focus {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background);
     border-color: var(--color-btn-background-focused);
 }
-.btn1:enabled:focus:hover {
+.nav-visible .btn1:enabled:focus:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-hovered);
@@ -438,13 +438,13 @@
     background-color: var(--color-btn-background-dangerous-hovered);
     border-color: var(--color-btn-background-dangerous-hovered);
 }
-.btn-dangerous1:enabled:focus {
+.nav-visible .btn-dangerous1:enabled:focus {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-dangerous);
     border-color: var(--color-btn-background-focused);
 }
-.btn-dangerous1:enabled:focus:hover {
+.nav-visible .btn-dangerous1:enabled:focus:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-dangerous-hovered);
@@ -476,13 +476,13 @@
     background-color: var(--color-btn-background-safe-hovered);
     border-color: var(--color-btn-background-safe-hovered);
 }
-.btn-safe1:enabled:focus {
+.nav-visible .btn-safe1:enabled:focus {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-safe);
     border-color: var(--color-btn-background-focused);
 }
-.btn-safe1:enabled:focus:hover {
+.nav-visible .btn-safe1:enabled:focus:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-safe-hovered);
@@ -510,13 +510,13 @@
     background-color: var(--color-btn-background-hovered);
     border-color: var(--color-btn-background-hovered);
 }
-.btn-check1:enabled:focus {
+.nav-visible .btn-check1:enabled:focus {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background);
     border-color: var(--color-btn-background);
 }
-.btn-check1:enabled:focus:hover {
+.nav-visible .btn-check1:enabled:focus:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-hovered);
@@ -552,13 +552,13 @@
     background-color: var(--color-btn-background-dangerous-hovered);
     border-color: var(--color-btn-background-dangerous-hovered);
 }
-.btn-check-dangerous1:enabled:focus {
+.nav-visible .btn-check-dangerous1:enabled:focus {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-dangerous);
     border-color: var(--color-btn-background-dangerous);
 }
-.btn-check-dangerous1:enabled:focus:hover {
+.nav-visible .btn-check-dangerous1:enabled:focus:hover {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
     background-color: var(--color-btn-background-dangerous-hovered);
@@ -689,6 +689,18 @@
     background-color: var(--color-btn-background-hovered);
     -unity-background-image-tint-color: var(--color-foreground2);
 }
+/* THE BACKGROUND RATHER THAN A BORDER, unlike `.btn1` and every other button here, and the class
+   itself is what forces it: `.btn-icon1` ships `border-width: 0`, so a focus ring drawn as a border
+   would grow the button by twice the ring the moment it took focus and shove its neighbours along
+   the row. `.hint-btn` already answers focus this way for the same reason. Reached by the level
+   browser's Refresh and Layout buttons, which were the only two controls in that row a pad could
+   land on with nothing at all to show for it. */
+.nav-visible .btn-icon1:enabled:focus {
+    transition-duration: var(--transition-duration);
+    color: var(--color-foreground2);
+    background-color: var(--color-btn-background-focused);
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
 .btn-icon1:checked {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
@@ -734,12 +746,17 @@
    one of these buttons is `position: absolute` against its window's own corner, and a height of its
    own would fight that.
 
-   THE CORNER IS THE TOP LEFT, and the position lives here rather than inline at every call site -
-   the same argument the size above already won. It moved off the right because the right corner of
-   a window header is where the `?` hint button sits and where a header's own controls end up; the
-   left corner holds nothing anywhere, and every title in this project is centred. The two
-   per-screen crosses that carry their own offsets (`.pause-close`, `.quit-close`) restate the side
-   and nothing else.
+   THE CORNER IS THE TOP RIGHT, and the position lives here rather than inline at every call site -
+   the same argument the size above already won. Right because that is where every desktop window
+   manager and every phone sheet puts a close control, so a player reaches for it without reading
+   the window; a cross on the left is the one thing here that has to be looked for. It sat on the
+   left for a while on the grounds that the right corner is where a header's own controls end up,
+   and that was measured wrong: the `?` hint button is the FIRST child of every window header in
+   this project, so the left corner is exactly where it collided, and the only header that also
+   carries controls of its own (the editor console's clear/options) reserves the corner with a
+   `padding-right` instead. Every title in this project is centred and is unaffected either way.
+   The two per-screen crosses that carry their own offsets (`.pause-close`, `.quit-close`) restate
+   the side and nothing else.
 
    It sits AFTER `.btn-icon1`, which it has to beat on the shared width token and ties with on
    specificity. A sheet that loads later still wins, so a per-screen stylesheet must not restate a
@@ -748,7 +765,7 @@
 .btn-icon--close {
     position: absolute;
     top: 5px;
-    left: 5px;
+    right: 5px;
     width: var(--size-btn-close);
     height: auto;
     aspect-ratio: 1;
@@ -821,7 +838,7 @@
     background-color: var(--color-btn-background-hovered);
     -unity-background-image-tint-color: var(--color-foreground3);
 }
-.hint-btn:enabled:focus {
+.nav-visible .hint-btn:enabled:focus {
     transition-duration: var(--transition-duration);
     background-color: var(--color-btn-background-focused);
 }
@@ -907,6 +924,17 @@
     -unity-background-image-tint-color: var(--color-foreground2);
 }
 
+.nav-visible .btngroup1 .unity-button-group__button:focus {
+    transition-duration: var(--transition-duration);
+    border-width: 2px;
+    border-color: var(--color-foreground2);
+    color: var(--color-foreground2);
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+.nav-visible .btngroup1 .unity-button-group__button:focus:checked {
+    border-color: var(--color-foreground2);
+}
+
 /* ============================================================
    dropdown
    ============================================================ */
@@ -936,7 +964,7 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-foreground1);
 }
-.dropdown1:enabled:focus .unity-popup-field__input {
+.nav-visible .dropdown1:enabled:focus .unity-popup-field__input {
     transition-duration: var(--transition-duration);
     border-color: var(--color-foreground1);
 }
@@ -1028,7 +1056,7 @@
     background-color: var(--color-field-background);
     border-color: var(--color-field-foreground);
 }
-.dropdown2:enabled:focus .unity-popup-field__input {
+.nav-visible .dropdown2:enabled:focus .unity-popup-field__input {
     transition-duration: var(--transition-duration);
     background-color: var(--color-field-background);
     border-color: var(--color-field-foreground);
@@ -1044,11 +1072,11 @@
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
-.dropdown2:enabled:focus .unity-text-element {
+.nav-visible .dropdown2:enabled:focus .unity-text-element {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
-.dropdown2:enabled:focus:hover .unity-text-element {
+.nav-visible .dropdown2:enabled:focus:hover .unity-text-element {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
@@ -1246,11 +1274,11 @@
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
-.toggle1:enabled:focus > .unity-toggle__label {
+.nav-visible .toggle1:enabled:focus > .unity-toggle__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
-.toggle1:enabled:focus:hover > .unity-toggle__label {
+.nav-visible .toggle1:enabled:focus:hover > .unity-toggle__label {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
@@ -1263,11 +1291,11 @@
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
-.toggle1:enabled:focus > .unity-toggle__input > .unity-toggle__text {
+.nav-visible .toggle1:enabled:focus > .unity-toggle__input > .unity-toggle__text {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
-.toggle1:enabled:focus:hover > .unity-toggle__input > .unity-toggle__text {
+.nav-visible .toggle1:enabled:focus:hover > .unity-toggle__input > .unity-toggle__text {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground2);
 }
@@ -1275,7 +1303,7 @@
 .toggle1 > .unity-toggle__input {
     transition-duration: var(--transition-duration);
 }
-.toggle1:enabled:focus > .unity-toggle__input {
+.nav-visible .toggle1:enabled:focus > .unity-toggle__input {
     border-color: var(--color-toggle-off-border-background);
 }
 
@@ -1292,7 +1320,7 @@
     transition-duration: var(--transition-duration);
     border-color: var(--color-toggle-off-border-background-hovered);
 }
-.toggle1:enabled:focus > .unity-toggle__input > .unity-toggle__checkmark {
+.nav-visible .toggle1:enabled:focus > .unity-toggle__input > .unity-toggle__checkmark {
     border-color: var(--color-toggle-off-border-background);
 }
 .toggle1:enabled:active > .unity-toggle__input > .unity-toggle__checkmark {
@@ -1650,11 +1678,11 @@
     transition-duration: var(--transition-duration);
     background-color: var(--color-background-hovered);
 }
-.foldout1 > .unity-foldout__toggle:enabled:focus {
+.nav-visible .foldout1 > .unity-foldout__toggle:enabled:focus {
     transition-duration: var(--transition-duration);
     background-color: var(--color-background-hovered);
 }
-.foldout1 > .unity-foldout__toggle:enabled:focus:hover {
+.nav-visible .foldout1 > .unity-foldout__toggle:enabled:focus:hover {
     transition-duration: var(--transition-duration);
     background-color: var(--color-background-hovered);
 }
@@ -1673,7 +1701,7 @@
 .foldout1 > .unity-foldout__toggle > .unity-foldout__input > .unity-foldout__text {
     color: var(--color-foreground2);
 }
-.foldout1 > .unity-foldout__toggle:enabled:focus > .unity-foldout__input > .unity-foldout__text {
+.nav-visible .foldout1 > .unity-foldout__toggle:enabled:focus > .unity-foldout__input > .unity-foldout__text {
     color: var(--color-foreground2);
 }
 
@@ -2020,6 +2048,44 @@
     background-color: var(--color-transparent);
 }
 
+/* AND THIS IS WHAT LETS THE STRIP OVERFLOW AT ALL, which is the whole point of putting it in a
+   ScrollView and was silently undone by doing so. A ScrollView stretches its content container to
+   the viewport's width, so the header container inside it has a DEFINITE width to shrink against -
+   and every element in UI Toolkit is `flex-shrink: 1`. The tabs therefore squeezed themselves into
+   whatever was left instead of running past it: the last one ended up at nothing, the ScrollView
+   had nothing to scroll, and `TabView.UpdateButtons` never showed its arrows either, since it asks
+   the same overflow question. One cause, and it read as two separate defects.
+
+   Both selectors are needed. The container is what must not be squeezed by the scroll; each header
+   is what must not be squeezed by the container. Scoped to `.tab-header-scroll` so the Settings
+   screen's TabView - which builds none of this and relies on the arrows alone - is untouched. */
+.tab-header-scroll .unity-tab-view__header-container,
+.tab-header-scroll .unity-tab__header {
+    flex-shrink: 0;
+}
+
+/* A STRIP DRAWING ITS ICONS ALONE, written by TabHeaderScroll when the captions no longer fit (see
+   TabStripFit for the rule and the hysteresis). Compacting is what the timeline strip actually
+   needs: five captions are wider than a small window's bottom panel, five icons are about 300
+   points and fit anywhere - so the arrows go back to answering a case that hardly happens.
+
+   The icon is SIZED here rather than left at whatever the runtime theme gives it. With the caption
+   gone it is the only thing in the button, and the theme's own size is chosen to sit beside text
+   rather than to stand alone in a 60px strip. `--size-image-width` is the rung every other lone
+   icon in this project sits on.
+
+   The caption goes with `display`, not `visibility`: it has to stop taking width, which is the
+   entire reason this class exists. */
+.tab-header--compact .unity-tab__header-label {
+    display: none;
+}
+
+.tab-header--compact .unity-tab__header-image {
+    width: var(--size-image-width);
+    height: var(--size-image-width);
+    margin: 0 8px;
+}
+
 .tabview1 .unity-tab__header {
     transition-duration: var(--transition-duration);
     color: var(--color-foreground1);
@@ -2168,6 +2234,28 @@
     --size-slider-label-width: 38%;
 }
 
+/* THE FOCUS RING IS A CLASS ON THE PANEL ROOT TOO, beside `.portrait`/`.landscape` and for the same
+   structural reason - it is the one ancestor `screen-host` and `overlay-host` share, so Settings,
+   the modals and the loading screen are covered along with every screen.
+
+   `.nav-visible` is this project's `focus-visible`, which USS has no pseudo-class for.
+   `UINavigationService` (Services.Root) writes it on a navigation event and clears it on real mouse
+   MOVEMENT - so a player steering with a pad or the arrow keys always sees where focus is, and a
+   player using the mouse never sees a ring left behind on the button they just clicked. Without it
+   every click leaves a highlight that looks like a selection, which is exactly why browsers grew
+   `:focus-visible` in the first place.
+
+   WHICH RULES GO UNDER IT IS A QUESTION OF MEANING, not a blanket rewrite, and the split is:
+
+   - A button, a toggle, a dropdown, a foldout - focus there means "this is where navigation will
+     land". It says nothing about what typing does, so it is noise for a mouse player and it hides.
+   - A text field, a slider, a min-max slider, a search field - focus there means "this control has
+     the keyboard now", and the arrows change its VALUE rather than moving away from it. That is
+     worth drawing whatever device is in the player's hands, so those rules stay unprefixed.
+
+   A new focus rule picks its side by that question. There is no `.nav-hidden` to write against:
+   USS has no `:not()`, and the unprefixed rule already means "always". */
+
 /* ============================================================
    context menu rows
    ============================================================ */
@@ -2269,4 +2357,42 @@
 
 .ctx-icon--select {
     background-image: url("project://database/Assets/Art/Sprites/Vector/Selection Tool.svg?fileID=7388822144124034973&guid=d53ac4a807fba8649a1303d88c7897f9&type=3#Selection Tool");
+}
+
+/* ============================================================
+   controls-device-icon
+   ============================================================ */
+
+/* WHAT A CONTROL DEVICE LOOKS LIKE, and it is here rather than in the Settings screen's own sheet
+   because two surfaces draw it now: that screen's device matrix and the indicator that flashes in
+   the corner when the player picks up something else. The same call `.ctx-icon--*` above makes.
+
+   THE MODIFIER IS DERIVED FROM THE ENUM, NEVER LISTED IN CODE. `BaseControlsPanelView
+   .ApplyIconClass` builds `controls-device-icon--<kebab of ControlDevice>`, so a fifth device gets
+   its picture by adding one rule here and nothing else; a device whose rule is missing draws
+   nothing, which is what an unstyled class does everywhere rather than an exception. Each user
+   states its own geometry on top - the settings row wants a margin, the indicator wants a size. */
+
+.controls-device-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--color-foreground2);
+}
+
+.controls-device-icon--keyboard-mouse {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceKeyboardMouse.svg?fileID=7388822144124034973&guid=b69654dd0b3473040b09bff2e268bec7&type=3#DeviceKeyboardMouse");
+}
+
+.controls-device-icon--touchscreen {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceTouchscreen.svg?fileID=7388822144124034973&guid=eaba35efa735aa7428e67d2ae6b32ee9&type=3#DeviceTouchscreen");
+}
+
+.controls-device-icon--gamepad {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceGamepad.svg?fileID=7388822144124034973&guid=ccad9b3628274f74fb91adcbf9b5b3cd&type=3#DeviceGamepad");
+}
+
+.controls-device-icon--device-gyro {
+    background-image: url("project://database/Assets/Art/Sprites/Vector/DeviceGyro.svg?fileID=7388822144124034973&guid=c08f258dbf51d804e9989de217aa775e&type=3#DeviceGyro");
 }

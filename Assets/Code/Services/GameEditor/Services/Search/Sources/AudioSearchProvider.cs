@@ -15,6 +15,7 @@ using UnityEngine.UIElements;
 using BH.Services.Shared.Search;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Views;
+using BH.Services.Shared.Audio;
 
 namespace BH.Services.GameEditor.Services.Search.Sources
 {
@@ -36,11 +37,11 @@ namespace BH.Services.GameEditor.Services.Search.Sources
         private readonly RegistryManager _registryManager;
         private readonly ResourceManager _resourceManager;
         private readonly GameResourceMetaRegistry _gameResourceMeta;
-        private readonly EditorAudioService _editorAudio;
+        private readonly AppAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
         private readonly SearchNavigationService _navigation;
 
-        // The clip is stored beside the source, not just the source: EditorAudioService hands out a
+        // The clip is stored beside the source, not just the source: AppAudioService hands out a
         // pooled AudioSource, so a finished one is reused for a different clip and a lookup that only
         // remembered the source would report the wrong row as playing.
         private readonly Dictionary<int, (AudioSource Source, AudioClip Clip)> _playing = new();
@@ -65,7 +66,7 @@ namespace BH.Services.GameEditor.Services.Search.Sources
 
         public AudioSearchProvider(GameData gameData, GameResources gameResources,
             RegistryManager registryManager, ResourceManager resourceManager,
-            GameResourceMetaRegistry gameResourceMeta, EditorAudioService editorAudio,
+            GameResourceMetaRegistry gameResourceMeta, AppAudioService editorAudio,
             EditorSettings editorSettings, SearchNavigationService navigation)
         {
             _gameData = gameData;

@@ -6,6 +6,7 @@ using BH.SDK.Models.AudioEffects;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorAudio.Groups
@@ -33,8 +34,8 @@ namespace BH.Services.GameEditor.InspectorAudio.Groups
                 v => v.MakeUpGain, (v, f) => v.MakeUpGain = f),
         };
 
-        public InspectorAudioCompressorView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData)
-            : base(root, "audio-effect-compressor-foldout", "Compressor", settings, editor, operationPool, gameData,
+        public InspectorAudioCompressorView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText loc)
+            : base(root, "audio-effect-compressor-foldout", "Compressor", settings, editor, operationPool, gameData, loc,
                 effects => effects.Compressor,
                 Specs)
         {

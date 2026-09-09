@@ -236,6 +236,19 @@
    (0,1,0), so hover wins on SPECIFICITY and no amount of reordering helps. Every selected rule below
    therefore names both classes, which puts it at (0,2,0) / (0,3,0) and above the hover it competes
    with. */
+/* WHERE THE RING IS STANDING, which is a different fact from `--current` above: current is the
+   value a picker is editing, focused is where a pad or the arrow keys have walked to. Both can be
+   on one cell at once, so this names both its own classes for the specificity reason the block
+   above records, and it sits under `.nav-visible` for the reason `Style.uss` records - a mouse
+   player clicking a level must not be left with a ring on it afterwards. */
+.nav-visible .search-cell.search-cell--focused {
+    border-top-color: var(--color-btn-background-focused);
+    border-right-color: var(--color-btn-background-focused);
+    border-bottom-color: var(--color-btn-background-focused);
+    border-left-color: var(--color-btn-background-focused);
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
 .search-cell.search-cell--current {
     border-top-color: rgb(255, 200, 60);
     border-right-color: rgb(255, 200, 60);

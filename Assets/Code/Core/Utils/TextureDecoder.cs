@@ -85,7 +85,12 @@ namespace BH.Core.Utils
             if (texture.isReadable) texture.Apply(false, true);
 
             texture.filterMode = plan.Filter;
-            texture.wrapMode = plan.Wrap;
+
+            // Per axis rather than through wrapMode, which writes all three at once: a strip that
+            // tiles along one axis and is clamped on the other is ordinary authored content, and
+            // setting the aggregate would silently flatten the pair into whatever U said.
+            texture.wrapModeU = plan.WrapU;
+            texture.wrapModeV = plan.WrapV;
 
             LogResult(texture, header, plan, uri);
             return texture;
@@ -129,6 +134,7 @@ namespace BH.Core.Utils
             width = AlignSide(width, maxSide);
             height = AlignSide(height, maxSide);
         }
+
         private static int AlignSide(int side, int maxSide)
         {
             if (side % 4 == 0) return side;
@@ -217,11 +223,15 @@ namespace BH.Core.Utils
             var resized = header.IsValid && (header.Width != texture.width || header.Height != texture.height);
             var compressed = GraphicsFormatUtility.IsCompressedFormat(texture.graphicsFormat);
             if (!resized && !compressed && !plan.Mipmaps && !plan.DropAlpha
-                && texture.wrapMode == TextureWrapMode.Clamp) return;
+                && texture.wrapModeU == TextureWrapMode.Clamp
+                && texture.wrapModeV == TextureWrapMode.Clamp) return;
 
+            var wrap = texture.wrapModeU == texture.wrapModeV
+                ? texture.wrapModeU.ToString()
+                : $"{texture.wrapModeU}/{texture.wrapModeV}";
             var source = header.IsValid ? $"{header.Width}x{header.Height}" : "?";
             BHLogger.Log($"Texture {uri}: {source} -> {texture.width}x{texture.height} " +
-                         $"{texture.format}, mips={texture.mipmapCount}, wrap={texture.wrapMode}" +
+                         $"{texture.format}, mips={texture.mipmapCount}, wrap={wrap}" +
                          (plan.DropAlpha ? ", alpha dropped" : string.Empty) +
                          (plan.Compress && !compressed ? " (compression unavailable)" : string.Empty));
         }

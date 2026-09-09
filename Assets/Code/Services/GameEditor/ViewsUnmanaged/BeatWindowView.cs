@@ -255,7 +255,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // BeatTapService, which is where the focused-text-field check belongs.
             _tap.IsCapturing = true;
 
-            _cancelDisposable = _keybindings.SubscribeCancel(Hide);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
 
             // The readout mirrors a clock that nothing raises an event for, so it rides the frame
             // signal the player already publishes rather than a Tick registration of its own.

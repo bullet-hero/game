@@ -286,7 +286,7 @@ namespace BH.Services.Game.Views
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(OpenPauseView);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(OpenPauseView);
         }
 
         protected override void HideImpl()

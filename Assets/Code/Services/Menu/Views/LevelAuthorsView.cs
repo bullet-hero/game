@@ -61,7 +61,7 @@ namespace BH.Services.Menu.Views
         protected override void ShowImpl()
         {
             base.ShowImpl();
-            _cancelDisposable = _keybindings.SubscribeCancel(Close);
+            _cancelDisposable = _keybindings.SubscribeCancelWindow(Close);
             Rebuild();
         }
         protected override void HideImpl()

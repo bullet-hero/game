@@ -24,6 +24,7 @@ using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
 using BH.Services.Root.Services.Bots;
 using BH.Services.Shared;
+using BH.Services.Shared.Audio;
 using BH.Services.Shared.Avatars;
 using BH.Services.Shared.Build;
 using BH.Services.Shared.Controls;
@@ -313,6 +314,16 @@ namespace BH.Services.Root
             // disposes in reverse, so its Restore runs while ControlService and GameData are alive.
             builder.Register<OrientationService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+            // The third service marking that same element, and for the third form of the same
+            // reason: one panel means one tree, and which part of it owns focus navigation is a
+            // question about the whole tree rather than about any screen in it.
+            builder.Register<UINavigationService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
+            // Marks no element and therefore stands slightly apart from the three above, but is
+            // root-lifetime for the same reason they are: which device the player is holding is a
+            // fact about the session, not about a screen, and the mouse cursor it hides is a global.
+            builder.Register<InterfaceDeviceService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+
             ConfigureSharedUI(builder, _panel.Root);
 
             // AsSelf only, and no interfaces to pick up: it reads the command line in its
@@ -504,6 +515,11 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
             builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
 
+            // Beside them for the same reason again: a player can pick a pad up on any screen at
+            // all, including the loading one, and an indicator that only some screens carry would be
+            // a promise the game keeps at random.
+            builder.RegisterViewUnmanaged<DeviceToastView>(root, "device-toast");
+
             // BOTH MOVED UP FROM THE EDITOR, and the level browser is why: it is one view hosted by
             // two screens, and the editor's copy of it lives in EditorSettingsScreen.uxml, which is
             // drawn OVER the EditorScreen.uxml these two used to be declared in - so a menu or a
@@ -522,6 +538,15 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<HintWindowView>(root, "hint-window-view");
             builder.RegisterViewUnmanaged<HintTooltipView>(root, "hint-tooltip-view");
             builder.Register<HintRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+
+            // THE SAME TRICK AS HintRouter, FOR SOUND: one registration on the panel root, and every
+            // button in the game is audible without a single view opting in. AppAudioService is what
+            // it plays through - the editor's audio-preview pool promoted to the root, so the one
+            // thing in the project that owned an AudioSource outside a level now owns every
+            // non-level sound. It has to be here rather than in a screen: a pool owned by a screen
+            // dies with it, cutting off the sound of leaving that screen.
+            builder.Register<AppAudioService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<UiSoundRouter>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The phone's text and number input, app-wide for HintRouter's reason: one
             // registration on the panel root reaches every field on every screen, the ones

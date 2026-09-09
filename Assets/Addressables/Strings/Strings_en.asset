@@ -1001,7 +1001,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380259
-    m_Localized: Master, game and interface volumes. The game volume scales what a level plays. The interface one scales menu sounds only
+    m_Localized: Master, game, interface and editor interface volumes. The game volume scales what a level plays. The other two scale the game's own sounds, outside and inside the level editor
     m_Metadata:
       m_Items: []
   - m_Id: 23596229555380260
@@ -1099,7 +1099,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508420
-    m_Localized: 'Volume of the interface itself: menus, buttons, the editor'
+    m_Localized: 'Volume of the interface outside the level editor: menus, browsers, settings'
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508421
@@ -1107,7 +1107,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508422
-    m_Localized: The rate the level is <b>simulated</b> at, independent of the display. This is what keeps timing identical on a 60 and a 144 Hz screen
+    m_Localized: The cap the game holds while Framerate Target is Fixed - how often the screen is redrawn, and nothing else. A level is simulated against real time, so the same run plays identically at 30 and at 144. Ignored while VSync is on
     m_Metadata:
       m_Items: []
   - m_Id: 23638127288508423
@@ -2053,7 +2053,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24195263572209664
-    m_Localized: Parameters
+    m_Localized: To Effect
     m_Metadata:
       m_Items: []
   - m_Id: 24195263572209665
@@ -7148,11 +7148,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551872
-    m_Localized: Theme Reference
+    m_Localized: Theme
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551873
-    m_Localized: Random Min-Max
+    m_Localized: Rnd Min-Max
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551874
@@ -7160,11 +7160,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551875
-    m_Localized: Random Min-Max
+    m_Localized: Rnd Min-Max
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551876
-    m_Localized: Random Min-Max Step
+    m_Localized: Rnd Min-Max, Step
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551877
@@ -7172,15 +7172,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551878
-    m_Localized: Random in Rect
+    m_Localized: Rnd in Rect
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551879
-    m_Localized: Random in Rect, Step
+    m_Localized: Rnd in Rect, Step
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551880
-    m_Localized: Random in Circle
+    m_Localized: Rnd in Circle
     m_Metadata:
       m_Items: []
   - m_Id: 24284414665551881
@@ -9029,7 +9029,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 24527283556442120
-    m_Localized: 'What this image is - a photo, a drawing, pixel art, a gradient. Purely artistic: it says what the picture IS, and each player''s own graphics settings decide what their device does with pictures of that kind. Pixel art is never compressed, never mip-mapped, never smoothed and never averaged when scaled. A gradient is never compressed, because block formats band it'
+    m_Localized: 'What this image is - a photo, a drawing, pixel art, a gradient. Purely artistic: it says what the picture IS. It also seeds the Sampling and Compression fields below - pixel art starts out sharp and uncompressed, a gradient uncompressed - and either can be changed there. Mip-maps are the one thing a kind still decides on its own: pixel art never gets them'
     m_Metadata:
       m_Items: []
   - m_Id: 24527283556442121
@@ -10500,7 +10500,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 27613922197495831
-    m_Localized: Wrapping
+    m_Localized: Wrapping X
     m_Metadata:
       m_Items: []
   - m_Id: 27613922197495832
@@ -12004,6 +12004,122 @@ MonoBehaviour:
 
 
       <color=#B48CE0><b>Worth knowing:</b></color> the level looks identical afterwards - a flatten deletes nothing and moves nothing. Per-placement overrides are already written onto those objects, so none of them is lost. The templates themselves stay in the level unless you ask for them to be swept'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882268610560
+    m_Localized: Show Frame Objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159936
+    m_Localized: 'Adds the per-frame buffer block: how many instances, shapes, effects, texts and audio tracks this frame used, needed and had room for'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159937
+    m_Localized: Show Level Objects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159938
+    m_Localized: 'Adds the loaded level''s own size: objects by kind, keys, audio tracks and resources. It is counted once a second, and not counted at all while this is off'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30469882453159939
+    m_Localized: made by <link="https://vertoker.net"><color=#59A6FF>vertoker</color></link>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30477358581936128
+    m_Localized: on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30477358741319680
+    m_Localized: off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30484001101180928
+    m_Localized: Editor Interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30484001159901184
+    m_Localized: Volume of the level editor's own sounds. It only ever says what an edit resulted in - a save, a refusal, an undo, a deletion - never the ordinary press
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30486136882720768
+    m_Localized: Expand every row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30486137025327104
+    m_Localized: Collapse every row
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30522658747052032
+    m_Localized: Show Memory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30522658860298240
+    m_Localized: 'Adds the process memory block: the managed heap, and how much Unity has allocated of what it reserved. Both are the process'' own totals, not this level''s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335795560448
+    m_Localized: Wrapping Y
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309184
+    m_Localized: Sampling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309185
+    m_Localized: Compression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309186
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309187
+    m_Localized: Smooth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309188
+    m_Localized: Sharp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309189
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309190
+    m_Localized: Allow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309191
+    m_Localized: Refuse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309192
+    m_Localized: Change Texture Sampling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30549335833309193
+    m_Localized: Change Texture Compression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951474352128
+    m_Localized: 'What you state about this image''s transparency. Opaque means the alpha channel goes unused, so the image is repacked without it - the same pixels, drawn faster and on the opaque render path. Nothing verifies the claim: on an image that really does fade it flattens the fade, and the readout below is where that shows'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906560
+    m_Localized: 'How this image is drawn - Smooth blends neighbouring pixels together, Sharp draws each one as a hard square. Auto follows the kind: pixel art sharp, everything else smooth. Sharp and smooth cost a device the same, so this is a look rather than a budget and it overrules the player''s own filtering'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906561
+    m_Localized: 'Whether a device may pack this image into a lossy format. Refuse keeps every pixel and costs up to four times the memory, Allow lets the device compress it even where the kind would refuse. Auto follows the kind: pixel art and gradients refuse. Neither value makes a device compress what its settings say not to, and neither lifts the size limit'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906562
+    m_Localized: What this image does past its left and right edges. Repeat and Mirror show up only where the UV tiles - at a tiling of 1 the image is sampled once and never leaves itself
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30552951507906563
+    m_Localized: 'What this image does past its top and bottom edges. Separate from the X axis on purpose: a strip that tiles sideways while staying clamped vertically is ordinary content'
     m_Metadata:
       m_Items: []
   references:

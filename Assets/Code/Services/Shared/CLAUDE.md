@@ -138,12 +138,23 @@ gets its own instance:
   - **Two things stay `InputAction`s** because `Keyboard.current` cannot express them, and neither is
     in the rebindable catalog: `Cancel` (bound to the `*/{Cancel}` USAGE, so it resolves per device —
     Esc, a pad's East button, an XR menu button) and `Interact` (gameplay input belonging to the
-    avatar, see `ControlService`'s device tree). `SubscribeCancel` additionally carries the focus
-    guard the thirteen modals subscribing to it never had: Escape gives a focused text field up
-    first and closes on the second press.
-  - **Registered per screen scope** with `.WithParameter(ShortcutContext.X)` and
-    `.WithParameter(panel.Root)`; the service ORs `Global` into whatever context it is handed. It is
-    `ITickable` now, and `.AsImplementedInterfaces()` already picks that up.
+    avatar, see `ControlService`'s device tree).
+  - **CANCEL HAS TWO KINDS OF SUBSCRIBER, and collapsing them was a real defect.** A WINDOW
+    (`SubscribeCancelWindow`) is something Back CLOSES — a screen, a modal, a tool window, the
+    context menu — and only the TOPMOST one runs: the level screen and the credits modal drawn over
+    it were both subscribed, so one press closed the modal and the screen underneath it.
+    `ManagedMode.Window` had been hiding that everywhere else, since a window-mode view hides the
+    screen below and that screen's `HideImpl` disposes its subscription; only `View`-mode modals
+    showed it. An OBSERVER (`SubscribeCancel`) merely watches the press go by and always runs —
+    `UiSoundRouter`, `MultiSelectModeService`, `EditorEscapeService`, which asks `HasCancelWindow`
+    before deciding the press was meant for it. Observers run first, then the topmost window.
+  - **The focus guard is asked ONCE per press**, in that one dispatch, and that too is a fix: each
+    subscription used to ask it, so the first handler released the focused field and returned while
+    the second found nothing focused and closed the screen anyway.
+  - **Registered in `RootScope`, app-wide** — one panel, one dispatcher. Which screen is live is
+    STATE it is told (`SetContext`, pushed by each screen's `RootChildService` and put back to
+    `Global` on unload), not a constructor argument. It is `ITickable`, and
+    `.AsImplementedInterfaces()` already picks that up.
   - `Keybindings/` holds the pure half: `ShortcutBinding`/`ShortcutId`/`ShortcutContext`/
     `ShortcutKind`, `ShortcutCatalog` (the shipped defaults — **code, not an asset**, for the same
     reason `InputPlatformRules` is), `ShortcutResolver`, `ShortcutConflictFinder`,
@@ -302,12 +313,27 @@ gets its own instance:
   drives per-circle `opacity` via `BHMath.PingPong01` with a phase offset per dot). Used by both
   `Services.Menu` (`LevelsView`) and `Services.GameEditor` (`EditorLevelsView`) — any future level-list
   screen that needs a loading state should reuse this rather than re-implementing the pulse.
+- **`Audio/`** — every sound the game makes that is NOT a level's own audio, which is the interface
+  plus the editor's audio-resource previews. `AppAudioService` is the pool and the one thing that
+  plays (registered in `RootScope`, not per screen — a pool owned by a screen cuts off the sound of
+  leaving that screen); `UiSound` is the closed list of roles, `UiSoundCatalog` maps each to one of
+  the game's own audio presets, `UiSoundClassifier` answers which role an element's USS class means,
+  `UiSoundThrottle` keeps a comb of identical clips from adding up in phase, `UiSoundScale` is which
+  screen is live and `UiSoundPolicy` is what that screen is allowed to say. **The policy is asked
+  inside `PlayUi`**, not in the router that is its loudest caller, because the shared modals,
+  `BusyGateService` and the editor's delete all reach the service directly. Volume is PULLED as a
+  sound starts rather than pushed by `AudioApplier`, since a one-shot has no state to keep. The
+  router itself is `Services.Root`'s `UiSoundRouter` — it needs the panel root, which lives up
+  there. See root CLAUDE.md, "Interface sound".
 - **`Progress/BusyGateService.cs`** — ONE SLOT, and refusing is the feature. Every write path
   into a level (Save, SaveLevelAs, SaveMetaAs, Delete, LoadLevelAsync, CreateLevelAsync) used to be
   an `async void` with no re-entrancy guard, so two Ctrl+S in a row started two concurrent
   `File.WriteAllBytesAsync` calls against one path. `TryEnter` returning false is what the second
-  caller gets, and it is meant to be **dropped silently** — the author pressed the same button
-  twice, they did not ask for a second save. The gate has to sit in the SERVICE and not only on the
+  caller gets. It is still DROPPED — the author pressed the same button twice, they did not ask
+  for a second save — but it is no longer **silent**: it sounds `UiSound.Error`, because no save
+  and no answer is indistinguishable from a button that does not work. Its `AppAudioService`
+  parameter is optional purely because ten fixtures construct this gate directly.
+  The gate has to sit in the SERVICE and not only on the
   buttons: a disabled button says nothing to `ShortcutId.EditorSave` or to the command palette. It
   also ticks every spinner from one angle, so no two can drift apart on screen.
   **EVERY write takes the slot, not only the six that go through `EditorService`** — and that was
@@ -420,6 +446,11 @@ matters to more than the settings screen.
   purpose: two copies of that arithmetic means a button a player can see but not press, or the
   reverse, and neither is visible in a screenshot. Sizes are a fraction of screen HEIGHT, so a
   thumb-sized control stays thumb-sized from 4:3 to 21:9.
+- **`InterfaceDeviceTracker` is in this folder but is NOT part of the control core.** It answers
+  which device is driving the INTERFACE - a pad switched off for steering still moves a menu, and in
+  the menu the avatar is driven by a bot - and it is pure: `Services.Root`'s `InterfaceDeviceService`
+  samples the devices and this decides which switches are worth announcing. The first answer of a
+  session never is (`Tests/InterfaceDeviceTrackerTests`).
 - **`ControlBindings` reads the SDK's masks by POSITION, not by symbol** — South, not Cross or A
   — so a player switching pad brands keeps the binding and only the glyph changes. Edges use
   `WasPressedThisFrame`: a dash is an edge, and reading the level would re-fire it every held frame.

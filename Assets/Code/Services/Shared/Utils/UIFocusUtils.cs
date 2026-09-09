@@ -1,3 +1,4 @@
+using BH.Services.Shared.UI;
 using UnityEngine.UIElements;
 
 namespace BH.Services.Shared.Utils
@@ -39,8 +40,10 @@ namespace BH.Services.Shared.Utils
                     case BoundsIntField:
                         return true;
                 }
+
                 focused = focused.parent;
             }
+
             return false;
         }
 
@@ -56,6 +59,7 @@ namespace BH.Services.Shared.Utils
                 if (focused == container) return true;
                 focused = focused.parent;
             }
+
             return false;
         }
 
@@ -76,6 +80,7 @@ namespace BH.Services.Shared.Utils
                 if (focused == container) return false;
                 focused = focused.parent;
             }
+
             return true;
         }
 
@@ -97,8 +102,10 @@ namespace BH.Services.Shared.Utils
                     case ScrollView:
                         return true;
                 }
+
                 focused = focused.parent;
             }
+
             return false;
         }
 
@@ -113,13 +120,34 @@ namespace BH.Services.Shared.Utils
             root.RegisterCallback<NavigationMoveEvent>(OnNavigationMove, TrickleDown.TrickleDown);
         }
 
+        // A MARKED SUBTREE IS THE ONE EXCEPTION, and it is what lets a screen inside the editor
+        // navigate while the editor around it stays deliberately dead. The editor kills navigation
+        // for a real reason - `RawView` and `FrameHierarchyView` handle all four arrows themselves,
+        // and letting the ring move as well would move a selection twice per press - but that
+        // reason does not extend to its two full-screen settings screens, which are ordinary
+        // button-and-field screens and hold the only way out of the editor for a player who arrived
+        // with a pad.
+        //
+        // `nav-layer` is read rather than a second class invented, because it already means exactly
+        // this: navigation happens here.
         private static void OnNavigationMove(NavigationMoveEvent e)
         {
+            if (e.target is VisualElement target && IsInsideNavigationLayer(target)) return;
+
             e.StopPropagation();
             ((VisualElement)e.currentTarget).focusController?.IgnoreEvent(e);
 #pragma warning disable CS0618 // Type or member is obsolete
             e.PreventDefault();
 #pragma warning restore CS0618 // Type or member is obsolete
+        }
+
+        private static bool IsInsideNavigationLayer(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+                if (e.ClassListContains(NavigationScan.LayerClass))
+                    return true;
+
+            return false;
         }
     }
 }

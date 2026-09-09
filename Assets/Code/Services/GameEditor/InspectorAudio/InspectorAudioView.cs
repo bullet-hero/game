@@ -29,6 +29,7 @@ using UniRx;
 using UnityEngine;
 using UnityEngine.UIElements;
 using BH.Services.Shared.Search.Models;
+using BH.Services.Shared.Audio;
 
 namespace BH.Services.GameEditor.InspectorAudio
 {
@@ -51,7 +52,7 @@ namespace BH.Services.GameEditor.InspectorAudio
         private readonly RegistryManager _registryManager;
         private readonly SearchPickerView _picker;
         private readonly ReferenceNameService _names;
-        private readonly EditorAudioService _editorAudio;
+        private readonly AppAudioService _editorAudio;
         private readonly EditorSettings _editorSettings;
         private readonly FrameSpanContextService _spanContext;
 
@@ -107,7 +108,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         public InspectorAudioView(GameData gameData, AudioSelectionService selection, LevelEditor editor,
             OperationPool operationPool, EditorSettings editorSettings, RegistryManager registryManager,
-            SearchPickerView picker, ReferenceNameService names, EditorAudioService editorAudio,
+            SearchPickerView picker, ReferenceNameService names, AppAudioService editorAudio,
             FrameSpanContextService spanContext, ILocalizedText loc, VisualElement root) : base(root)
         {
             _names = names;
@@ -161,17 +162,17 @@ namespace BH.Services.GameEditor.InspectorAudio
             _volumeRunner = new AsyncRunner<ChangeEvent<float>>(OnVolumeChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
             _layerRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
-            _lowpassView = new InspectorAudioLowpassView(root, editorSettings, editor, operationPool, gameData);
-            _highpassView = new InspectorAudioHighpassView(root, editorSettings, editor, operationPool, gameData);
-            _echoView = new InspectorAudioEchoView(root, editorSettings, editor, operationPool, gameData);
-            _reverbView = new InspectorAudioReverbView(root, editorSettings, editor, operationPool, gameData);
-            _chorusView = new InspectorAudioChorusView(root, editorSettings, editor, operationPool, gameData);
-            _pitchShifterView = new InspectorAudioPitchShifterView(root, editorSettings, editor, operationPool, gameData);
-            _distortionView = new InspectorAudioDistortionView(root, editorSettings, editor, operationPool, gameData);
-            _flangeView = new InspectorAudioFlangeView(root, editorSettings, editor, operationPool, gameData);
-            _compressorView = new InspectorAudioCompressorView(root, editorSettings, editor, operationPool, gameData);
-            _normalizeView = new InspectorAudioNormalizeView(root, editorSettings, editor, operationPool, gameData);
-            _paramEQView = new InspectorAudioParamEQView(root, editorSettings, editor, operationPool, gameData);
+            _lowpassView = new InspectorAudioLowpassView(root, editorSettings, editor, operationPool, gameData, loc);
+            _highpassView = new InspectorAudioHighpassView(root, editorSettings, editor, operationPool, gameData, loc);
+            _echoView = new InspectorAudioEchoView(root, editorSettings, editor, operationPool, gameData, loc);
+            _reverbView = new InspectorAudioReverbView(root, editorSettings, editor, operationPool, gameData, loc);
+            _chorusView = new InspectorAudioChorusView(root, editorSettings, editor, operationPool, gameData, loc);
+            _pitchShifterView = new InspectorAudioPitchShifterView(root, editorSettings, editor, operationPool, gameData, loc);
+            _distortionView = new InspectorAudioDistortionView(root, editorSettings, editor, operationPool, gameData, loc);
+            _flangeView = new InspectorAudioFlangeView(root, editorSettings, editor, operationPool, gameData, loc);
+            _compressorView = new InspectorAudioCompressorView(root, editorSettings, editor, operationPool, gameData, loc);
+            _normalizeView = new InspectorAudioNormalizeView(root, editorSettings, editor, operationPool, gameData, loc);
+            _paramEQView = new InspectorAudioParamEQView(root, editorSettings, editor, operationPool, gameData, loc);
         }
 
         protected override void InitializeImpl()
@@ -515,7 +516,7 @@ namespace BH.Services.GameEditor.InspectorAudio
             _previewSource = null;
             SetPreviewIcon(false);
         }
-        // Reflects a source that finished playing on its own (EditorAudioService already released
+        // Reflects a source that finished playing on its own (AppAudioService already released
         // it back to the pool) back onto the preview button - same reason LevelAudiosView/
         // AudioSelectorView subscribe to Finished: without this, _previewSource stays non-null
         // pointing at a released AudioSource, so the next click hits the Pause/Resume branch and

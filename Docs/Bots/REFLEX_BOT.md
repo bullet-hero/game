@@ -438,7 +438,7 @@ reasoning is not re-run.
   corrections — the two agree to first order — so 0.04 s still means 0.04 s.
   `ReflexMathTests.SmoothHeading_Reversal_IsNotAFixedPoint` is what fails if it comes back.
 - **The time dash does not spend what the escape dash is about to need.** Three reasons share one
-  0.35 s cooldown and only two had any discipline about when to spend it; unfolded on the shipped
+  0.30 s cooldown and only two had any discipline about when to spend it; unfolded on the shipped
   numbers, `dashForTime`'s test reduces to `distance > firstHit * 0.375` above a floor of one cell,
   which holds for essentially every hit inside half a second. Measured, escape against time:
   quaternions 1 against 24, volcano 23 against 48, weathergirl 29 against 55.

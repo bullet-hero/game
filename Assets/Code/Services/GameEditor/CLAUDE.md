@@ -867,8 +867,18 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 - `EditorAudioMuteService`, `EditorPostProcessingService` — tiny editor-preview-toggle services (mute
   all audio / force post-processing off while editing); both reset their `LevelPlayer` flag to the
   "on" default in `Dispose` so leaving the editor never leaves gameplay silently muted/PP-disabled.
-- `EditorAudioService` — dynamic `AudioSource` pool for previewing audio resources from editor UI,
-  distinct from `GamePlayer`'s fixed-size gameplay `AudioProvider` pool.
+- `EditorSoundService` — **the only thing that makes a sound on this screen**, and it says what an
+  edit RESULTED in rather than that one happened: a save, a refusal, an undo or redo, a deletion,
+  a mode change. The app-wide `UiSoundRouter` is silent for the whole editor scope
+  (`UiSoundScale.Editor`) — no click, no hover, no open, no close — because an author meets these
+  controls for hours and the same rate of feedback is fatigue. Undo/redo is additionally gated on
+  `LevelEditor.IsLocked`, or a history-tree jump (one operation per frame) would be a comb rather
+  than a sound. See root CLAUDE.md, "Interface sound".
+- **The audio-preview pool is `Services.Shared`'s `AppAudioService` now**, registered in
+  `RootScope`. `EditorAudioService` was that pool, owned by this scope; it was promoted whole
+  (same `Play`/`Finished` contract, so `LevelAudiosView`/`InspectorAudioView`/`AudioSearchProvider`
+  only changed a field type) so that the sound of leaving a screen can outlive the screen. A
+  preview plays under `Audio.Game`, not the editor's own fader: it is the level's content.
 - `EditorAvatarService`, `EditorCameraService` — the preview/test avatar and its camera used for
   in-editor playback; `EditorAvatarService` is this screen's `BaseAvatarService`
   (`Services.Root.Utils`) subclass, the sibling of `Services.Game`'s `GameAvatarService`. Its toggle
@@ -2093,6 +2103,28 @@ on `BriefInfoFormatter` itself.
   parenting, the inframe filter); anything else a row shows (the `Active` checkbox, and object names once they
   stop being derived from the id) is invisible to it and is covered by the `LevelEditor.AnyApplied` /
   `PlayerService.LevelInitialized` subscriptions that invalidate it outright. Extend both together.
+- **What the author has UNFOLDED survives that rebuild, and it is stored as a DEFAULT plus its
+  exceptions** (`Models/HierarchyExpansion`, `Tests/HierarchyExpansionTests`). `SetRootItems` builds
+  the row identities from scratch, resetting expansion exactly as it resets selection, so a tree the
+  author had opened into snapped shut on the next edit; `RestoreExpansion` re-applies it between
+  `SetRootItems` and `RefreshItems`, in the same suppressed window `ResyncTreeSelection` uses and for
+  the same reason. Three things about the shape are decisions:
+  - **A `HashSet` of nodes that DISAGREE with `DefaultExpanded`, never a flag per row.** Expand All /
+    Collapse All (`hierarchy-expand-all`/`hierarchy-collapse-all`, the two arrows left of the panel's
+    `?`) are then ONE write plus a `Clear`, and the restore costs O(exceptions) rather than O(rows) on
+    a level with 19k objects. The invariant - the set never holds a node whose state equals the
+    default - is what makes `IsExpanded` one lookup, and it is what those tests pin.
+  - **`_suppressExpansionSync` is `_suppressSelectionSync`'s twin.** `ExpandItem`/`CollapseItem`/
+    `ExpandAll` all raise `itemExpandedChanged` exactly as a click on the arrow does, so without it a
+    restore records itself and one Expand All fills the set with every node in the tree. That event
+    is also the ONLY capture point - the arrow, the left/right keys and the buttons all reach it - and
+    an alt-click reports a whole subtree as one change on its root, which is why
+    `isAppliedToAllChildren` walks the descendants.
+  - **It is session state and a level load clears it** (`OnLevelInitialized`), which is also the only
+    sweep the set gets: a node whose object was deleted keeps its entry until then, costing one hash
+    entry and answering nobody, since the tree never asks about a row it does not have. Nothing is
+    written to the level or to `settings.json` - what is unfolded is a property of the view, not of
+    the content.
 - **Inframes are OFF, and it is a preference rather than a panel toggle.**
   `GameEditorSettings.Interface.RenderInframes` (SDK, per-device `settings.json`, default false) decides
   whether the objects an effect SPAWNS get rows of their own - engine-owned rows that cannot be

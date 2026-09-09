@@ -73,8 +73,15 @@ namespace BH.GamePlayer.Jobs
                 
                 if (Interlocked.Increment(ref HitCounter.GetUnsafeRef()) == 1)
                 {
+                    // The same resolution CollisionCircleShapeJob makes, and its header is where
+                    // the reasoning lives. Here it is not an edge case at all: PointTriangle only
+                    // reports a hit for a point INSIDE the triangle, so the closest point on it is
+                    // always the query point and the centre is always what a caller gets.
                     var point = TriangleUtils.GetClosestPointOnTriangle(PositionData,
                         globalTriangle.point1, globalTriangle.point2, globalTriangle.point3);
+                    if (math.length(point - PositionData) <= math.EPSILON)
+                        point = transform.GetCenterPoint();
+
                     Result.Value = new CollisionResult(Ids[index], point);
                 }
                 return;

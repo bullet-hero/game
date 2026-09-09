@@ -1,5 +1,6 @@
 ﻿using BH.Core.Models;
 using BH.Services.Root.Services;
+using BH.Services.Shared.Audio;
 using BH.Services.Shared.Keybindings;
 using SimpleUITK;
 using UnityEngine;
@@ -43,6 +44,14 @@ namespace BH.Services.Root.Utils
         /// <summary> Whose orientation preference decides while this screen is loaded. </summary>
         protected virtual OrientationContext OrientationContext => OrientationContext.Shell;
 
+        // The third thing pushed this way, and a virtual property for the same reason as the one
+        // above it: there is one correct value per scope CLASS. Two members rather than that
+        // enum's three, because a running level's HUD is the shell's interface drawn over a level
+        // and answers exactly as the menu does - see UiSoundScale's own header.
+
+        /// <summary> Which interface fader this screen's sounds are played at. </summary>
+        protected virtual UiSoundScale UiSoundScale => UiSoundScale.Shell;
+
         private ViewLayer _layer;
 
         protected override void Awake()
@@ -78,6 +87,7 @@ namespace BH.Services.Root.Utils
             builder.Register<RootChildService>(Lifetime.Singleton)
                 .WithParameter(_shortcutContext)
                 .WithParameter(OrientationContext)
+                .WithParameter(UiSoundScale)
                 .AsImplementedInterfaces().AsSelf();
 
             ConfigureChild(builder, _layer);

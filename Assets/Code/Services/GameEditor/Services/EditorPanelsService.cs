@@ -19,14 +19,11 @@ using VContainer.Unity;
 
 namespace BH.Services.GameEditor.Services
 {
-    // One member since the Beat tab moved into its own window. The enum and the TabView around it
-    // are kept rather than collapsed: a one-tab TabView costs a header band and nothing else, and
-    // the left panel is where a second tab would go next.
-    public enum LeftPanelTab
-    {
-        Hierarchy = 0,
-    }
-
+    // THE LEFT PANEL HAS NO TABS AT ALL, and the one-member enum that used to name its only tab is
+    // gone with them. It was kept on the grounds that a one-tab TabView costs only a header band -
+    // which was the wrong way round: that band is 75 points off the top of the panel, permanently,
+    // to draw one caption that the panel's own header row already carries, and "where a second tab
+    // would go next" had been true for as long as nobody wanted one. The hierarchy is the panel.
     public enum RightPanelTab
     {
         Object = 0,
@@ -87,7 +84,7 @@ namespace BH.Services.GameEditor.Services
         private readonly Panel _rightPanel;
         private readonly Panel _bottomPanel;
 
-        private readonly TabView _leftTabView;
+        private readonly VisualElement _leftContent;
         private readonly TabView _rightTabView;
         private readonly TabView _bottomTabView;
 
@@ -108,7 +105,7 @@ namespace BH.Services.GameEditor.Services
         // One per TabView, built here because this is what already holds the three of them. Only the
         // bottom one names an overlay: the timeline tabs are the ones carrying a row of tool buttons
         // over their own header - see TabHeaderScroll for what that reserves and why.
-        private readonly TabHeaderScroll[] _tabHeaderScrolls = new TabHeaderScroll[3];
+        private readonly TabHeaderScroll[] _tabHeaderScrolls = new TabHeaderScroll[2];
 
         /// <summary> The tool-button block each timeline tab lays over the tab header. </summary>
         private const string TimelineButtonsName = "timeline-buttons";
@@ -129,6 +126,11 @@ namespace BH.Services.GameEditor.Services
         private Panel _pendingFocusPanel;
         private TabView _pendingFocusTabView;
 
+        // The left panel's stand-in for the line above: it has no TabView to read an active tab off
+        // any more, so the element to focus is known outright at the toggle rather than resolved at
+        // the tick. Exactly one of the two is ever set.
+        private VisualElement _pendingFocusElement;
+
         /// <summary> The tab a caller asked for, held until that tab can answer for itself -
         /// <see cref="PanelTabRequest"/>'s own header is why it has to be. </summary>
         private readonly PanelTabRequest _rightTabRequest = new(grace: 2);
@@ -146,7 +148,6 @@ namespace BH.Services.GameEditor.Services
         private bool _savedRightOpen;
         private bool _savedBottomOpen;
 
-        public ReactiveProperty<LeftPanelTab> LeftTab { get; } = new(LeftPanelTab.Hierarchy);
         public ReactiveProperty<RightPanelTab> RightTab { get; } = new(RightPanelTab.Object);
         public ReactiveProperty<BottomPanelTab> BottomTab { get; } = new(BottomPanelTab.Local);
 
@@ -186,7 +187,7 @@ namespace BH.Services.GameEditor.Services
             _rightPanel = new Panel(root, "right-panel", "right-panel-handle", PanelEdge.Right);
             _bottomPanel = new Panel(root, "bottom-panel", "bottom-panel-handle", PanelEdge.Bottom);
 
-            _leftTabView = root.Q<TabView>("left-panel-tabview");
+            _leftContent = root.Q<VisualElement>("frame-hierarchy-panel");
             _rightTabView = root.Q<TabView>("right-panel-tabview");
             _bottomTabView = root.Q<TabView>("bottom-panel-tabview");
 
@@ -205,9 +206,12 @@ namespace BH.Services.GameEditor.Services
 
         public void Initialize()
         {
-            _tabHeaderScrolls[0] = new TabHeaderScroll(_leftTabView);
-            _tabHeaderScrolls[1] = new TabHeaderScroll(_rightTabView);
-            _tabHeaderScrolls[2] = new TabHeaderScroll(_bottomTabView, TimelineButtonsName);
+            _tabHeaderScrolls[0] = new TabHeaderScroll(_rightTabView);
+
+            // The one strip in the editor whose every tab carries an icon, and the one that runs out
+            // of room first - it shares its band with the timeline's tool buttons. See TabStripFit.
+            _tabHeaderScrolls[1] = new TabHeaderScroll(
+                _bottomTabView, TimelineButtonsName, compactToIcons: true);
 
             BindHandle(_leftPanel);
             BindHandle(_rightPanel);
@@ -289,7 +293,6 @@ namespace BH.Services.GameEditor.Services
             LeftPanelOpen.Dispose();
             RightPanelOpen.Dispose();
             BottomPanelOpen.Dispose();
-            LeftTab.Dispose();
             RightTab.Dispose();
             BottomTab.Dispose();
             LevelSettingsActive.Dispose();
@@ -312,7 +315,6 @@ namespace BH.Services.GameEditor.Services
 
             UpdateRightTabAvailability(); // may move the selection, so it runs before RightTab is read
 
-            LeftTab.Value = (LeftPanelTab)_leftTabView.selectedTabIndex;
             RightTab.Value = (RightPanelTab)_rightTabView.selectedTabIndex;
             BottomTab.Value = (BottomPanelTab)_bottomTabView.selectedTabIndex;
 
@@ -333,7 +335,7 @@ namespace BH.Services.GameEditor.Services
         // what tells the author which of the three moved.
 
         /// <summary> Opens or closes one panel and hands it the keyboard - what a shortcut does. </summary>
-        public void ToggleLeftPanel() => TogglePanel(_leftPanel, _leftTabView);
+        public void ToggleLeftPanel() => TogglePanel(_leftPanel, _leftContent);
 
         /// <inheritdoc cref="ToggleLeftPanel"/>
         public void ToggleRightPanel() => TogglePanel(_rightPanel, _rightTabView);
@@ -350,7 +352,12 @@ namespace BH.Services.GameEditor.Services
         // Closing takes focus BACK for the same reason it is given: UI Toolkit leaves the focused
         // element focused when it is displayed away, so the arrows would go on reaching a panel that
         // is no longer on screen.
-        private void TogglePanel(Panel panel, TabView tabView)
+        private void TogglePanel(Panel panel, TabView tabView) => TogglePanel(panel, tabView, null);
+
+        /// <inheritdoc cref="ToggleLeftPanel"/>
+        private void TogglePanel(Panel panel, VisualElement element) => TogglePanel(panel, null, element);
+
+        private void TogglePanel(Panel panel, TabView tabView, VisualElement element)
         {
             var open = !panel.IsOpen;
             SetPanelOpen(panel, open, animated: true);
@@ -361,6 +368,7 @@ namespace BH.Services.GameEditor.Services
             {
                 _pendingFocusPanel = panel;
                 _pendingFocusTabView = tabView;
+                _pendingFocusElement = element;
             }
             else if (panel.Element != null && UIFocusUtils.IsFocusInside(panel.Element))
             {
@@ -373,8 +381,9 @@ namespace BH.Services.GameEditor.Services
         }
 
         // WHAT IS FOCUSED IS THE ACTIVE TAB, not the panel and not "the first focusable descendant".
-        // Every one of these views is registered ON its Tab element (EditorScope: "frame-hierarchy-tab",
-        // "timeline-level-tab", ...) and registers its own key handler there, so focusing an ancestor
+        // Every one of these views is registered ON its Tab element (EditorScope: "timeline-level-tab",
+        // "inspector-tab", ...) - or, where a panel has no tabs, on the panel's own content root
+        // ("frame-hierarchy-panel") - and registers its own key handler there, so focusing an ancestor
         // would put the event target somewhere that handler's propagation path never reaches. A Tab
         // also holds no text, so UIFocusUtils.IsEditingText stays false and every other polled
         // shortcut keeps firing - which the inspector's first focusable descendant, a text field,
@@ -400,21 +409,26 @@ namespace BH.Services.GameEditor.Services
             var element = _pendingFocusPanel.Element;
             if (element == null || element.resolvedStyle.display == DisplayStyle.None) return;
 
-            var tab = _pendingFocusTabView?.activeTab;
+            // The tab is resolved HERE rather than at the toggle, because which one is active can
+            // have changed in between; a panel with no tabs at all supplied its element outright.
+            VisualElement target = _pendingFocusTabView?.activeTab;
+            target ??= _pendingFocusElement;
+
             ClearPendingFocus();
-            if (tab == null) return;
+            if (target == null) return;
 
             // Made focusable here rather than in the UXML: which element a view listens on is decided
             // by EditorScope's registration, and a `focusable` attribute in the markup would be a
             // second place the same fact is written and could drift from it.
-            tab.focusable = true;
-            tab.Focus();
+            target.focusable = true;
+            target.Focus();
         }
 
         private void ClearPendingFocus()
         {
             _pendingFocusPanel = null;
             _pendingFocusTabView = null;
+            _pendingFocusElement = null;
         }
 
         /// <summary> A panel's drag range, as the settings asset authors it. </summary>
@@ -516,7 +530,6 @@ namespace BH.Services.GameEditor.Services
 
         // ==================== Tabs ====================
 
-        public void SetLeftPanelTab(LeftPanelTab tab) => SetTab(_leftTabView, _leftPanel, (int)tab);
         public void SetRightPanelTab(RightPanelTab tab)
         {
             _rightTabRequest.Request((int)tab);

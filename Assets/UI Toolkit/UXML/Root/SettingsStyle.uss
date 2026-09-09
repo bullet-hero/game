@@ -400,3 +400,39 @@
     -unity-text-align: middle-center;
     opacity: 0.5;
 }
+
+/* ============================================================
+   the master audio row
+   ============================================================ */
+
+/* THREE SLIDERS IN A COLUMN, AND THE FIRST ONE MULTIPLIES THE OTHER TWO - which the rows say
+   nowhere, because a slider that scales its neighbours looks exactly like a slider that does not.
+   The gap is the whole affordance: at even spacing the three read as one list of channels, and the
+   only reader who learns otherwise is the one who drags Master and watches Game move with it.
+
+   A margin rather than a rule or a header. A line would claim the two below it are a GROUP with a
+   name, and they are not - they are the things the row above them scales. */
+.settings-master-row {
+    margin-bottom: 20px;
+}
+
+/* ============================================================
+   the credit line
+   ============================================================ */
+
+/* THE LAST THING IN THE LAST TAB, and it is a signature rather than a control - so it is centred,
+   dimmed to the same 0.5 `.settings-readout` uses for a line that reports rather than asks, and
+   given air above it so it does not read as a caption on the reset button it follows.
+
+   THE LINK IS INSIDE THE LOCALIZED STRING, not around this element: the address itself differs by
+   language (vertoker.net / vertoker.ru) and so does WHICH WORD is the link - English puts the name
+   last, Russian declines it into the verb's object. Two labels with a `<link>` in one of them could
+   express neither, so the whole line is one entry carrying its own `<link>` tag, exactly as a hint
+   body does, and SettingsView opens it from the same PointerUpLinkTagEvent. Rich text has to be
+   enabled from C# for the same reason it does there - there is no USS property for it. */
+.settings-made-by {
+    margin-top: 24px;
+    margin-bottom: 8px;
+    -unity-text-align: middle-center;
+    opacity: 0.5;
+}

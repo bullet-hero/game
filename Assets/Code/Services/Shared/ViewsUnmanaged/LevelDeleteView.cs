@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
@@ -67,9 +68,15 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
         private UniTaskCompletionSource<LevelDeleteAnswer> _pending;
 
-        public LevelDeleteView(ILocalizedText text, VisualElement root) : base(root)
+        private readonly KeybindingsService _keybindings;
+
+        private IDisposable _cancelDisposable;
+
+        public LevelDeleteView(ILocalizedText text, KeybindingsService keybindings, VisualElement root)
+            : base(root)
         {
             _text = text;
+            _keybindings = keybindings;
 
             _title = Root.Q<Label>("level-delete-title");
             _message = Root.Q<Label>("level-delete-message");
@@ -103,9 +110,20 @@ namespace BH.Services.Shared.ViewsUnmanaged
             _disposables.Dispose();
         }
 
+        // Back answers this question as a Cancel, and takes the exclusive subscription so the press
+        // stops here rather than closing the browser that asked.
+        protected override void ShowImpl()
+        {
+            base.ShowImpl();
+            _cancelDisposable = _keybindings?.SubscribeCancelWindow(() => Answer(false));
+        }
+
         protected override void HideImpl()
         {
             base.HideImpl();
+
+            _cancelDisposable?.Dispose();
+            _cancelDisposable = null;
 
             _statistics.SetValueWithoutNotify(false);
             _backups.SetValueWithoutNotify(false);

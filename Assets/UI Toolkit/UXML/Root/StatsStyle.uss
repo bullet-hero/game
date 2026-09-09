@@ -21,12 +21,37 @@
     white-space: normal;
 }
 
+/* THE ONE SURFACE WITH A TYPE SCALE OF ITS OWN, and the reason is what it is FOR: every other
+   screen is text a player reads at arm's length, while this is a readout glanced at over live
+   content it must not cover. Two thirds of `--size-text-min` - the rung `.text1` would otherwise
+   hand it - is what keeps six lines of buffer counts inside a corner instead of across a third of
+   the screen.
+
+   IT IS A LITERAL RATHER THAN A `var()`, because no token names this number and Style.uss'
+   `--size-text-autofit-min` says what to do about that: a screen with its own type scale states it
+   beside its own font-size. Two numbers rather than one, for the same reason `--size-text-min`
+   itself has two - see the portrait note below.
+
+   The selector carries the panel as well as the class so it outranks `.text1`, which sets the same
+   property at the same specificity from a stylesheet this one cannot depend on being ordered
+   after. */
+
+.stats-panel .stats-title,
+.stats-panel .stats-line {
+    font-size: 20px;
+}
+
 /* ============================================================
    portrait
    ============================================================ */
 
-/* NOTHING, AND THAT IS THE ENTRY. Every label in StatsOverlay.uxml carries `.text1` beside its own
-   class, and `.text1` reads `--size-text-min` - which `.portrait` in Style.uss already retunes. The
-   panel itself has no fixed width, no row and no cap, so there is nothing left for this screen to
-   say about a narrow frame. Written down so the next reader does not add rules that would only
-   restate the token. */
+/* ONE RULE, AND IT IS THE RETUNE ABOVE FOLLOWING `--size-text-min` DOWN. The panel still has no
+   fixed width, no row and no cap, so nothing else here has anything to say about a narrow frame -
+   what changed is that the type is no longer read from the token `.portrait` retunes (30 -> 26), so
+   the same 0.85 has to be applied where the number now lives. Written down so the next reader does
+   not add rules that would only restate the token. */
+
+.portrait .stats-panel .stats-title,
+.portrait .stats-panel .stats-line {
+    font-size: 17px;
+}

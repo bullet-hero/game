@@ -6,6 +6,7 @@ using BH.SDK.Models.AudioEffects;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorAudio.Groups
@@ -33,8 +34,8 @@ namespace BH.Services.GameEditor.InspectorAudio.Groups
                 v => v.Rate, (v, f) => v.Rate = f),
         };
 
-        public InspectorAudioFlangeView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData)
-            : base(root, "audio-effect-flange-foldout", "Flange", settings, editor, operationPool, gameData,
+        public InspectorAudioFlangeView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText loc)
+            : base(root, "audio-effect-flange-foldout", "Flange", settings, editor, operationPool, gameData, loc,
                 effects => effects.Flange,
                 Specs)
         {

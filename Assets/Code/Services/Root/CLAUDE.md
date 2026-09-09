@@ -255,8 +255,9 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
 
 ## ViewsUnmanaged/
 
-- `ViewsUnmanaged/StatsOverlayView.cs` — the diagnostics readout (frame timings, per-frame buffer
-  usage, level size, process memory) drawn over *every* screen. Registered **once, in `RootScope`**
+- `ViewsUnmanaged/StatsOverlayView.cs` — the diagnostics readout (frame timings always, then
+  per-frame buffer usage, level size and process memory each behind their own
+  `UserSettings.Interface` switch) drawn over *every* screen. Registered **once, in `RootScope`**
   against `Root.uxml`'s `overlay-host` (`RegisterViewUnmanaged`, so it belongs to no navigation stack
   and a Back press can never reach it) — a diagnostics readout missing from the one screen being
   diagnosed is the worst place for it to be missing, and one panel means it cannot be. It is
@@ -272,6 +273,55 @@ moved here from `Services.Shared` (`SettingsView`) or introduced fresh (`ErrorVi
   the service shows or hides it, and a Back press must never reach it. It still reads
   `LoadingScreenService.IsActive` back on build rather than being pushed at, which is what covers the
   boot, before any screen exists.
+
+
+## Gamepad and keyboard navigation
+
+Everything outside the editor is playable with a pad or a keyboard alone. `Services/
+UINavigationService.cs` is the whole of it, plus `Services.Shared`'s `NavigationScan` (which subtree
+owns navigation, and what it should focus) and `NavigationGeometry` (which element lies in a
+direction). Registered in `RootScope` beside `SafeAreaService`/`OrientationService`, and given the
+same element they get - the PANEL root, since a modal in `overlay-host` is a navigation layer as
+much as a screen is.
+
+- **A LAYER IS A USS CLASS, `nav-layer`**, read with `ClassListContains` and matched by no
+  stylesheet - the `safe-area-bleed` trick. The active layer is the LAST one in tree order that is
+  displayed, re-resolved every frame: nine of the eleven overlays are registered unmanaged and never
+  reach `ViewManager` at all, so there is no event to subscribe to. `nav-first` picks the element
+  that takes the first focus, `nav-skip` excludes a subtree.
+- **THE BOUNDARY IS A BOUNCE, NOT A FENCE.** `Focusable.excludeFromFocusRing`, `NavigateFocusRing`
+  and `FocusController.focusRing` are all `internal`, so the engine's ring cannot be scoped by any
+  supported API; focus that lands outside the active layer is pushed back to it. `SetEnabled(false)`
+  on everything else was tried and reverted - Unity's default runtime theme carries fifteen
+  `:disabled` rules, so every screen behind an overlay went visibly grey, and disabling
+  `overlay-host` killed Settings and the loading screen outright.
+- **A PAD'S SUBMIT IS NOT A CLICK.** `Button.OnNavigationSubmit` raises the `clicked` DELEGATE and
+  nothing else, and this project has 361 `ClickEvent` handlers against 25 uses of `clicked` - so the
+  service synthesises a `ClickEvent`, once, centrally. **It does so only when the focused element is
+  inside the active layer**: a running level claims no layer, and South is both the dash and the
+  device-abstract Submit, so without that gate a dash pressed whatever the engine's ring had
+  wandered onto. `LogDeclinedSubmits` prints the ones it refuses.
+- **THE MOVE IS ALWAYS CONSUMED**, and the direction resolved here rather than by the engine:
+  `ScrollView.OnNavigationMove` page-scrolls whenever the ring finds nothing that way, which on a
+  settings page is constantly. Geometry decides (`NavigationGeometry`, cross-axis weighted so a
+  column stays a column); document order is the last resort, for the holes geometry cannot answer.
+  Navigation stands aside entirely while a `.unity-base-dropdown` list is open - it brings its own.
+- **`.nav-visible` on the panel root is this project's `focus-visible`** - set by a move or a
+  submit, cleared by a mouse MOVEMENT. Whether the ring is DRAWN and whether the player is
+  NAVIGATING are two facts: the second is never cleared by a mouse twitch, which is what lets a run
+  finished on a pad open the result screen already focused.
+- **`Services/InterfaceDeviceService.cs` is the "what is the player holding" half**, and is
+  deliberately not `ControlDeviceResolver`: that one answers who steers the AVATAR and is gated by
+  the player's own checkboxes, the platform and the hardware, all wrong for a menu. It samples
+  edges and stick deflections (never `wasUpdatedThisFrame`, which a connected pad reports every
+  frame), hides the mouse cursor while a pad leads - enforced per frame, then handed back ONCE so
+  `KeyboardMouseDriver`'s own hide-while-steering keeps working - and reports every switch.
+  `ViewsUnmanaged/DeviceToastView.cs` draws that switch bottom left for a second and a half, using
+  the same `.controls-device-icon--*` picture Settings does. The FIRST answer of a session is never
+  announced (`Services.Shared`'s pure `InterfaceDeviceTracker`): arriving with a mouse is the case
+  nothing needs to be said about.
+- **The editor is not navigable and gains an exit instead** - `Services.GameEditor`'s
+  `EditorEscapeService`, on Back and on the pad's Start.
 
 
 ## Central services (read these first)
@@ -579,6 +629,13 @@ assuming a non-empty slice.
   (`loopRangeActive`/`loopWraps`/`loopStartFrame`/`loopEndFrame` — read the comment on
   `loopRangeActive` before touching loop fields; they're reset every `PlayerService.InitLevel()` so
   a stale Editor-session loop range can never leak into Menu/Game playback).
+  **`GameData.PlayerTime` is the inframe clock's SNAPSHOT and a stopped clock reports a ZERO
+  delta**: `PlayerService.ProcessTime` writes it on both branches of `playInframe`, not only while
+  it runs. It used to be left untouched while paused, so it carried a frozen `Time` beside the
+  `DeltaTime` of a frame that was no longer happening - and every consumer that tests a window
+  against `Time` (the dash, the knockback) held it open forever while every `speed * DeltaTime`
+  step went on moving. Pausing mid-dash slid the avatar across a level whose effects and both
+  counters had stopped; see `docs/issues/MOVEMENT_HISTORY.md` §12.
 - `Models/ScopeManagerSettings.cs` — `ScriptableObject`, `BootKey` (string) + `Bindings`
   (`ScopeBinding[]` of `Key ↔ LifetimeScope` prefab pairs) consumed by `ScopeManager`.
 - `Models/UserLoggerSettings.cs` — `ScriptableObject`, ring-buffer `Capacity` + per-`UserLogger.Type`

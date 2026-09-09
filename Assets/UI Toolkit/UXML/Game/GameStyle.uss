@@ -188,8 +188,8 @@
    rule order and put this window back out of step, which is what 56px was.
 
    The SIDE is restated because this window's cross is not laid out by the shared class' own
-   `top`/`left` - it carries its own 8px corner - and the side has to follow it there, or the one
-   window that offsets itself would be the one still opening on the right.
+   `top`/`right` - it carries its own 8px corner - and the side has to follow it there, or the one
+   window that offsets itself would be the one still opening on the other side.
 
    The PADDING is this sheet's own, and it is the second half of that size rather than a decoration:
    this is one of the four `icon-image` buttons, whose picture is a child element filling what
@@ -198,7 +198,7 @@
 .pause-close {
     position: absolute;
     top: 8px;
-    left: 8px;
+    right: 8px;
     padding: 8px;
     margin: 0;
 }

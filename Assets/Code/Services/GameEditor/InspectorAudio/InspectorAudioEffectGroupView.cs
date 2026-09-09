@@ -12,6 +12,7 @@ using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.GameEditor.Utils;
 using BH.Services.Shared;
+using BH.Shared.Localization;
 using BH.Shared.Extensions;
 using UniRx;
 using UnityEngine;
@@ -100,12 +101,19 @@ namespace BH.Services.GameEditor.InspectorAudio
         private const string ResetNameSuffix = "-reset";
         private const string ActionsNameSuffix = "-actions";
 
-        // Placeholder until this hooks into the real localization system - keep both strings here
-        // (not inlined into the interpolation below) so they're the single spot to swap for a
-        // localized lookup later.
-        private static readonly string EnabledOnLabel = "on";
-        private static readonly string EnabledOffLabel = "off";
+        // The two words in the foldout caption. They were placeholders reading "on"/"off" in every
+        // language, which is what this keeps as the FALLBACK rather than as the text: a key missing
+        // from the table leaves the caption in the state it shipped in instead of putting the key
+        // itself on screen, and that matters more here than anywhere - the word is a READOUT, so a
+        // long miss reads as a value rather than as a fault.
+        //
+        // The effect's own name beside it is still an English literal, and deliberately out of scope
+        // here: it is the SDK's own term for the effect (Lowpass, ParamEQ), spelled the same way in
+        // AudioRules and in every level file.
+        private const string EnabledOnKey = "editor_inspector-audio_enabled-on";
+        private const string EnabledOffKey = "editor_inspector-audio_enabled-off";
 
+        private readonly ILocalizedText _loc;
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
@@ -129,8 +137,9 @@ namespace BH.Services.GameEditor.InspectorAudio
 
         protected InspectorAudioEffectGroupView(VisualElement root, string foldoutName, string title,
             EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData,
-            Func<LevelTrackEffects, TValue> getGroup, FieldSpec[] specs)
+            ILocalizedText loc, Func<LevelTrackEffects, TValue> getGroup, FieldSpec[] specs)
         {
+            _loc = loc;
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
@@ -155,6 +164,7 @@ namespace BH.Services.GameEditor.InspectorAudio
 
             _enabledToggle = CreateToggle(settings.Templates.AudioEffectToggle, "Enabled", _foldout);
             _enabledToggle.SubscribeCallbackValue<bool>(OnEnabledToggled).AddTo(_disposables);
+            _loc.LanguageChanged.Subscribe(_ => SetFoldoutText(_enabledShown)).AddTo(_disposables);
 
             _mixLevelSlider = CreateSlider(settings.Templates.AudioEffectSlider, "Mix Level",
                 AudioRules.MixLevel_Disabled, AudioRules.MixLevel_Enabled, _foldout,
@@ -233,8 +243,19 @@ namespace BH.Services.GameEditor.InspectorAudio
                 _fields[i].SetValueWithoutNotify(_specs[i].Get(value));
         }
 
-        private void SetFoldoutText(bool enabled) =>
-            _foldout.text = $"{_title} ({(enabled ? EnabledOnLabel : EnabledOffLabel)})";
+        // Held so a language change can rebuild the caption, which nothing else would: the text is
+        // COMPOSED from a name and a state, so LocalizedBinder - which writes one entry into one
+        // property - has nothing it could bind here.
+        private bool _enabledShown;
+
+        private void SetFoldoutText(bool enabled)
+        {
+            _enabledShown = enabled;
+            var state = enabled
+                ? _loc.GetOr(EnabledOnKey, "on")
+                : _loc.GetOr(EnabledOffKey, "off");
+            _foldout.text = $"{_title} ({state})";
+        }
 
         public void Unbind()
         {

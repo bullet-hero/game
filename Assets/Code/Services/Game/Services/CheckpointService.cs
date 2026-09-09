@@ -147,6 +147,17 @@ namespace BH.Services.Game.Services
         // up, playback is stopped, and nothing is left to ease down. So this restarts rather than
         // seeks - LevelStopped/LevelStarted have to fire for the avatar to be rebuilt and the life
         // count restored - and only the second half of the ramp is played.
+        //
+        // THE RESTART COMES FIRST, AND THE ORDER IS THE WHOLE CORRECTNESS OF THIS METHOD. RestartFrom
+        // raises LevelStarted, and THIS SERVICE subscribes to it to cancel a ramp left over from the
+        // previous run - so a ramp begun before that call is cancelled by the call itself, and the
+        // `speedModifier = 0f` below then parks the level clock at zero with nothing running to bring
+        // it back. The failure is silent and reads as a hung level that still takes input: the level
+        // clock is the only thing multiplied by speedModifier, while the inframe clock the avatar
+        // moves on is not, so the player walks around a frozen level with no error anywhere.
+        // Beginning the ramp AFTER the restart also captures the right base speed either way - the
+        // cancel has just restored it if a rewind was in flight, and left the run's own speed alone
+        // if it was not.
 
         /// <summary> Restarts the run from the checkpoint it reached. </summary>
         public void RestartFromCheckpoint()
@@ -154,8 +165,8 @@ namespace BH.Services.Game.Services
             var checkpoint = _reached;
             var frame = ResolveRespawnFrame();
 
-            _ramp.BeginSpeedUp(_playData.speedModifier);
             _player.RestartFrom(frame);
+            _ramp.BeginSpeedUp(_playData.speedModifier);
 
             _cycle.BlockDamage(RampSeconds);
             _avatar.Respawn(checkpoint);

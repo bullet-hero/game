@@ -73,6 +73,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly List<ContextMenuItem> _rowMenuItems = new(6);
 
         private readonly TreeView _treeView;
+        private readonly Button _expandAll;
+        private readonly Button _collapseAll;
         private readonly List<ItemData> _treeSource;
         private readonly Dictionary<ObjectId, Bind> _childrenRegistry;
         private readonly Dictionary<ObjectId, NameCacheEntry> _nameCache;
@@ -117,6 +119,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // TreeView (which never sets this flag) should ever push a change back to SelectionService.
         private bool _suppressSelectionSync;
 
+        // WHAT IS UNFOLDED SURVIVES THE REBUILD, and it has to be kept outside the TreeView to do
+        // so: SetRootItems rebuilds the row identities from scratch on every simulated frame the
+        // composition changes, resetting expansion along with selection, so a tree the author had
+        // opened into snapped shut on the next edit. Restored below in the same suppressed window
+        // ResyncTreeSelection uses, and for the same reason.
+
+        /// <summary> Which rows the author has unfolded - see <see cref="HierarchyExpansion"/> for
+        /// why it is a default plus its exceptions rather than a flag per row. </summary>
+        private readonly HierarchyExpansion _expansion = new();
+
+        // Guards OnItemExpandedChanged against this view's own ExpandItem/CollapseItem/ExpandAll
+        // calls, which raise itemExpandedChanged exactly as a click on the arrow does - the same
+        // arrangement as _suppressSelectionSync, and without it a restore would record itself and
+        // an ExpandAll would fill the exception set with every node in the tree.
+        private bool _suppressExpansionSync;
+
         /// <summary> Object waiting to be scrolled to, Null when there is none - see TryReveal. </summary>
         private ObjectId _pendingReveal = ObjectId.Null;
 
@@ -151,6 +169,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _disposables = new CompositeDisposable(8);
 
             _treeView = Root.Q<TreeView>("frame-hierarchy-tree");
+            _expandAll = Root.Q<Button>("hierarchy-expand-all");
+            _collapseAll = Root.Q<Button>("hierarchy-collapse-all");
 
             // A TreeView builds its own ScrollView, so the shared scrollview1 class cannot be
             // authored on it in the UXML - and without it the tree scrolls with the default runtime
@@ -171,7 +191,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _treeView.itemsChosen += OnItemsChosen;
             _treeView.bindItem = OnBindItem;
             _treeView.unbindItem = OnUnbindItem;
+            _treeView.itemExpandedChanged += OnItemExpandedChanged;
             _treeView.SetRootItems(_treeSource);
+
+            _expandAll.clicked += OnExpandAllClicked;
+            _collapseAll.clicked += OnCollapseAllClicked;
             return;
 
             List<ItemData> CreateList() => new();
@@ -483,7 +507,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // load is the other one: the frame number can land on the same composition signature the
             // previous level happened to have.
             _editor.AnyApplied.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
-            _playerService.LevelInitialized.Subscribe(_ => ForceUpdateFrame()).AddTo(_disposables);
+            // A different level is a different tree, so what was unfolded in the previous one means
+            // nothing - and this is also the only sweep the exception set gets, which is what keeps
+            // an id whose object was deleted from living forever.
+            _playerService.LevelInitialized.Subscribe(_ => OnLevelInitialized()).AddTo(_disposables);
             // The camera row's name is the one text in this tree that comes from the string table,
             // and a language change moves nothing else - no operation is applied and the composition
             // signature is unchanged - so the rebuild has to be forced from here or the row keeps
@@ -644,6 +671,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _rowSecondaryPresses.Clear();
 
             _treeView.UnregisterCallback<PointerDownEvent>(SuppressRangeSelect, TrickleDown.TrickleDown);
+            _treeView.itemExpandedChanged -= OnItemExpandedChanged;
+            _expandAll.clicked -= OnExpandAllClicked;
+            _collapseAll.clicked -= OnCollapseAllClicked;
             _gameData.OnSettingsChanged -= OnSettingsChanged;
 
             _disposables.Dispose();
@@ -744,6 +774,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _suppressSelectionSync = false;
         }
 
+        private void OnLevelInitialized()
+        {
+            _expansion.Clear();
+            ForceUpdateFrame();
+        }
+
         /// <summary> Rebuilds regardless of whether the frame's composition changed - for everything
         /// the signature can't see (an operation's edit, the inframe toggle). </summary>
         private void ForceUpdateFrame()
@@ -794,6 +830,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // selection FROM SelectionService (see OnAdd) since the rebuild just wiped it.
             _suppressSelectionSync = true;
             _treeView.SetRootItems(_treeSource);
+            RestoreExpansion();
             _treeView.RefreshItems();
             _suppressSelectionSync = false;
 
@@ -818,6 +855,83 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             _suppressSelectionSync = false;
         }
+
+        #region Expansion
+
+        // Costs O(exceptions) rather than O(rows), which is the whole point of storing a default
+        // plus its exceptions: the tree comes back from SetRootItems fully collapsed, so the common
+        // case (the author has unfolded a handful of branches) touches exactly those, and the
+        // "expand all" case pays one ExpandAll before collapsing the handful they closed again.
+        // Every call passes refresh:false - the one RefreshItems the caller already does covers it,
+        // and a refresh per item would make this quadratic.
+
+        /// <summary> Re-applies <see cref="_expansion"/> to a tree whose rows have just been rebuilt.
+        /// Runs between SetRootItems and RefreshItems, exactly like ResyncTreeSelection. </summary>
+        private void RestoreExpansion()
+        {
+            _suppressExpansionSync = true;
+
+            if (_expansion.DefaultExpanded) _treeView.ExpandAll();
+            foreach (var objectId in _expansion.Exceptions)
+            {
+                // An exception whose object is not in this frame at all keeps its entry and is
+                // simply skipped - the tree has no row to fold, and the object may well be back on
+                // the next frame the playhead reaches.
+                if (!_childrenRegistry.TryGetValue(objectId, out var bind)) continue;
+
+                if (_expansion.DefaultExpanded) _treeView.CollapseItem(bind.Data.id, false, false);
+                else _treeView.ExpandItem(bind.Data.id, false, false);
+            }
+
+            _suppressExpansionSync = false;
+        }
+
+        // The one capture point, and it covers every gesture that folds a row: the arrow, the
+        // left/right keys (Fold/Unfold go through the same controller, which is what raises this)
+        // and this view's own two buttons - which is why they have to be suppressed above.
+        private void OnItemExpandedChanged(TreeViewExpansionChangedArgs args)
+        {
+            if (_suppressExpansionSync) return;
+
+            var objectId = new ObjectId(args.id);
+            _expansion.Set(objectId, args.isExpanded);
+
+            // Alt-clicking an arrow folds the whole subtree and reports it as ONE change on its
+            // root, so the descendants have to be recorded too or the next rebuild would restore
+            // them to whatever the default says and quietly undo half the gesture.
+            if (args.isAppliedToAllChildren) SetSubtree(objectId, args.isExpanded);
+        }
+
+        private void SetSubtree(ObjectId objectId, bool expanded)
+        {
+            if (!_childrenRegistry.TryGetValue(objectId, out var bind)) return;
+
+            foreach (var child in bind.Children)
+            {
+                var childId = new ObjectId(child.id);
+                _expansion.Set(childId, expanded);
+                SetSubtree(childId, expanded);
+            }
+        }
+
+        private void OnExpandAllClicked() => ApplyExpandAll(true);
+
+        private void OnCollapseAllClicked() => ApplyExpandAll(false);
+
+        // Writes the model's default and mirrors it onto the tree straight away - waiting for the
+        // next rebuild would leave the button looking like it did nothing until the playhead moved.
+        private void ApplyExpandAll(bool expanded)
+        {
+            if (expanded) _expansion.ExpandAll();
+            else _expansion.CollapseAll();
+
+            _suppressExpansionSync = true;
+            if (expanded) _treeView.ExpandAll();
+            else _treeView.CollapseAll();
+            _suppressExpansionSync = false;
+        }
+
+        #endregion
 
         private void StartHiddenRetry()
         {

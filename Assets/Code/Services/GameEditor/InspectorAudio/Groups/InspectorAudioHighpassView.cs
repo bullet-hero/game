@@ -6,6 +6,7 @@ using BH.SDK.Models.AudioEffects;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
+using BH.Shared.Localization;
 using UnityEngine.UIElements;
 
 namespace BH.Services.GameEditor.InspectorAudio.Groups
@@ -24,8 +25,8 @@ namespace BH.Services.GameEditor.InspectorAudio.Groups
                 v => v.CutoffFreq, (v, f) => v.CutoffFreq = f),
         };
 
-        public InspectorAudioHighpassView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData)
-            : base(root, "audio-effect-highpass-foldout", "Highpass", settings, editor, operationPool, gameData,
+        public InspectorAudioHighpassView(VisualElement root, EditorSettings settings, LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText loc)
+            : base(root, "audio-effect-highpass-foldout", "Highpass", settings, editor, operationPool, gameData, loc,
                 effects => effects.Highpass,
                 Specs)
         {

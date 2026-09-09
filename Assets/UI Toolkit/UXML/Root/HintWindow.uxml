@@ -4,7 +4,7 @@
     <!-- The project's modal shape, unchanged: the root IS the dim backdrop, its only child is the
          `background bg1` window, and safe-area-bleed lets the dim reach the physical edge while the
          card inside it takes the inset. -->
-    <ui:VisualElement name="hint-window-view" class="safe-area-bleed bg-transparency" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
+    <ui:VisualElement name="hint-window-view" class="safe-area-bleed bg-transparency nav-layer" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;">
         <ui:VisualElement name="window" class="background bg1 hint-window">
             <ui:VisualElement name="top" style="height: 15%; flex-direction: row;">
                 <ui:Label text="" name="hint-window-title" class="text1 hint-window-title"/>
