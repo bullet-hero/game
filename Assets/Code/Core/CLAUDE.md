@@ -67,7 +67,7 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
   (`FileResourceLoader` = local disk/`file://`/a `jar:` URI inside an APK, `WebResourceLoader` =
   `http(s)://`). There is no Addressables loader: `ResourceUriType.AddressableKey` was removed from
   the format outright, because a key into a Unity content catalogue is the one location a level can
-  name that no other tool can open - see `docs/issues/BUILTIN_LEVELS_HISTORY.md`. Both return
+  name that no other tool can open - see `Docs/Issues/BUILTIN_LEVELS_HISTORY.md`. Both return
   `object` (boxed
   `Texture2D`/`AudioClip`/`UniTextFont`/`byte[]`/`string`) so `ResourceManager` can stay
   type-erased; `ResourceManager.Get*` unboxes.
@@ -152,7 +152,7 @@ since half a level in `LevelState` is not a state `RemoveLevel` can walk.
   key state kept only `frame`/`time`/`ease`/`active`, and the curves live in the managed
   `Models/Groups/ColorCurvesGroup` below. `ColorCurvesFrameData` therefore carries an ADDRESS
   (which two keyframes bracket the playhead, and how far between) rather than values. See
-  `docs/issues/COLOR_CURVES_HISTORY.md`.
+  `Docs/Issues/COLOR_CURVES_HISTORY.md`.
 - **Models/Interfaces/** — the `unmanaged`-constraint interfaces every `*KeyState`/`*State`
   implements (`IFloatState`, `IIntState`, `IVector2/3/4State`, `IColor3State`, `IColor4State`,
   `IColor4X4State`, `IAudioState`, `IScreenLimitState`, `IKeyframeState`, `IInstanceState`,
@@ -622,7 +622,7 @@ split the planner implements and the three measured Unity facts the decoder is w
 host half of the SDK's level pool (`BH.SDK.Services.Cache`); it is kept in the tree only so the
 session that builds the `.blob` format can read it before deleting it. Same for
 `PathUtils.GetLevelCacheDirectoryInfo` and the SDK's `FileNames.CacheDirectory`. See
-`docs/issues/MODEL_CODEGEN_HISTORY.md` and `LOADING_HISTORY.md` §10. **Do not wire it back up to make
+`Docs/Issues/MODEL_CODEGEN_HISTORY.md` and `LOADING_HISTORY.md` §10. **Do not wire it back up to make
 something faster** - that is the format's job now.
 
 `FileLoaderService` (JSON load/save via `SerializationService` + `WebRequestUtils`, `DebounceSave`
@@ -651,7 +651,7 @@ protected or not according to the bytes, which is the only honest answer. Rotati
 after the write and best-effort, and it leans on the timestamp name sorting chronologically rather
 than on file times, which a copied folder loses. `Services.GameEditor`'s `AutosaveService` owns the
 policy (the timer, the dirty flag, the snapshot); this owns the files. See
-`docs/issues/AUTOSAVE_HISTORY.md`.
+`Docs/Issues/AUTOSAVE_HISTORY.md`.
 
 **One (directory, base name) pair names exactly ONE file, and `SaveEnvelope` is what enforces it**:
 after writing, it deletes the same base name under every *other* `SerializationType`'s extension.

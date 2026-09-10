@@ -16,6 +16,7 @@ using BH.Services.Shared;
 using BH.Services.Shared.Progress;
 using BH.Shared.Async;
 using BH.Shared.Extensions;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
@@ -44,7 +45,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly OperationPool _operationPool;
 
         private readonly ListView _list;
-        private readonly DropdownField _uriType;
+        private readonly LocalizedEnumDropdown<ResourceUriType> _uriType;
         private readonly TextField _uri;
         private readonly Button _browse;
         private readonly Button _add;
@@ -62,6 +63,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             FileSystemService fileSystem, EditorSettings editorSettings,
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
             BusyGateService busy,
+            ILocalizedText text,
             string listName, string uriTypeName, string uriName, string browseName, string addName,
             VisualElement root) : base(root)
         {
@@ -75,7 +77,17 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _operationPool = operationPool;
 
             _list = Root.Q<ListView>(listName);
-            _uriType = Root.Q<DropdownField>(uriTypeName);
+            // THE CHOICES ARE BUILT HERE, NOT AUTHORED IN THE UXML, and that is what makes them
+            // translatable at all: a `choices=` attribute is three CLR member names and no key can
+            // reach them. `LocalizedEnumDropdown` fills the list from `EnumKeys` and refills it when
+            // the language changes, falling back to the member's own name for a key the table does
+            // not carry yet - so the worst case is exactly what was shown before.
+            //
+            // The three values are named rather than taken from the enum: `Undefined` is the absence
+            // of an answer and `StreamingAssets` names content the GAME ships, neither of which a
+            // level resource may be.
+            _uriType = new LocalizedEnumDropdown<ResourceUriType>(Root.Q<DropdownField>(uriTypeName),
+                text, UriTypes);
             _uri = Root.Q<TextField>(uriName);
             _browse = Root.Q<Button>(browseName);
             _add = Root.Q<Button>(addName);
@@ -93,20 +105,30 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
+            _uriType.Register().AddTo(_disposables);
+
+            // SEEDED, because `LocalizedEnumDropdown.Value` starts at `default(TEnum)` and this
+            // enum's default is `Undefined` - the one value that names no source at all. The field
+            // itself opens on row 0 (`index="0"` in the markup), so without this the dropdown reads
+            // "Level path" while Create is told the author picked nothing.
+            _uriType.SetValueWithoutNotify(ResourceUriType.LevelPath);
             _browse.SubscribeCallback<ClickEvent>(OnBrowseClicked).AddTo(_disposables);
             _add.SubscribeCallback<ClickEvent>(_addRunner.CallAsync).AddTo(_disposables);
             _addRunner.AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
         protected override void ShowImpl()
         {
             base.ShowImpl();
             Refresh();
         }
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -140,6 +162,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             element.Q<Button>("preview-audio-play").clicked += () => state.OnPreviewClicked?.Invoke();
             return element;
         }
+
         protected sealed class ItemState
         {
             public Action OnRemove;
@@ -147,6 +170,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             public Action OnMetadata;
             public Action OnPreviewClicked;
         }
+
         private void BindItem(VisualElement element, int index)
         {
             var resourceId = GetResourceIdAt(index);
@@ -154,7 +178,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             element.Q<Label>("name").text = $"{resourceId.Value}: {uri}";
 
             var state = (ItemState)element.userData;
-            state.OnRemove = () => { Remove(resourceId); Refresh(); };
+            state.OnRemove = () =>
+            {
+                Remove(resourceId);
+                Refresh();
+            };
             state.OnReimport = () => ReimportImpl(resourceId).Forget();
             state.OnMetadata = () => OpenMetadata(resourceId);
 
@@ -180,6 +208,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             {
                 if (record.ResourceType == MetaResourceType && record.ResourceId == resourceId) return record;
             }
+
             return null;
         }
 
@@ -196,8 +225,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                     replaced = true;
                     continue;
                 }
+
                 records.Add(record.Copy());
             }
+
             if (!replaced) records.Add(committed);
 
             ExecuteRecords(records);
@@ -211,6 +242,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 if (record.ResourceType == MetaResourceType && record.ResourceId == resourceId) continue;
                 records.Add(record.Copy());
             }
+
             ExecuteRecords(records);
         }
 
@@ -220,6 +252,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             operation.Init(records);
             _levelEditor.Execute(operation, GameData);
         }
+
         private void UnbindItem(VisualElement element, int index)
         {
             UnbindPreview(element, (ItemState)element.userData);
@@ -240,10 +273,16 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             Refresh();
         }
 
-        // DropdownField choices are "LevelPath,AbsolutePath,DirectUrl" (index 0..2) — +1 maps
-        // onto ResourceUriType, skipping Undefined(0) and StreamingAssets(4), which names content
-        // the game itself ships — not a valid target for a user-added level resource.
-        private ResourceUriType GetUriType() => (ResourceUriType)(_uriType.index + 1);
+        /// <summary> What a level resource may be fetched from, in the order the dropdown offers
+        /// them. </summary>
+        private static readonly ResourceUriType[] UriTypes =
+        {
+            ResourceUriType.LevelPath,
+            ResourceUriType.AbsolutePath,
+            ResourceUriType.DirectUrl,
+        };
+
+        private ResourceUriType GetUriType() => _uriType.Value.Value;
 
         // ANDROID PUTS A `content://` URI IN THIS FIELD, and that is legal for `LevelPath` and
         // nothing else: `LevelResourcesService.ResolveUri` COPIES a LevelPath resource into the
@@ -253,13 +292,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private async void OnBrowseClicked(ClickEvent evt)
         {
             var uriType = GetUriType();
-            if (uriType != ResourceUriType.LevelPath && uriType != ResourceUriType.AbsolutePath) return; // nothing to browse for a URL
+            if (uriType != ResourceUriType.LevelPath && uriType != ResourceUriType.AbsolutePath)
+                return; // nothing to browse for a URL
             if (uriType == ResourceUriType.AbsolutePath && !_fileSystem.CanUseRawPaths) return;
 
             var picked = await _fileSystem.OpenFileAsync(BrowseTitle, BrowseExtensions);
             if (!string.IsNullOrEmpty(picked))
                 _uri.value = picked;
         }
+
         private async UniTask OnAddClicked(ClickEvent evt, CancellationToken token)
         {
             var uri = _uri.value;
@@ -287,10 +328,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
 
         /// <summary> Not every resource type has a preview (e.g. fonts don't — see LevelFontsView) — default
         /// is a no-op, the shared template's preview elements just stay hidden. </summary>
-        protected virtual void BindPreview(VisualElement element, ItemState state, TId resourceId) { }
+        protected virtual void BindPreview(VisualElement element, ItemState state, TId resourceId)
+        {
+        }
 
         /// <summary> Called when a row is recycled for a different resource, AND when the whole view is
         /// hidden — must fully reset any live preview state (e.g. stop playing audio), not just pause it. </summary>
-        protected virtual void UnbindPreview(VisualElement element, ItemState state) { state.OnPreviewClicked = null; }
+        protected virtual void UnbindPreview(VisualElement element, ItemState state)
+        {
+            state.OnPreviewClicked = null;
+        }
     }
 }

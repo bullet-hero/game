@@ -241,7 +241,7 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   agreeing to. `LicenseValueView` is an ordinary `IValueView<ILicense>` (NoSpecified / Typical /
   Custom) that queries pre-existing named elements off whatever root it is handed, so the level's
   own licence block and the per-resource one are one piece of code against two pieces of markup.
-  `docs/LICENSING-STRATEGY.md` is the wider record.
+  `Docs/LICENSING-STRATEGY.md` is the wider record.
 - **`LevelSnapshotOperation`** — the whole-aggregate swap: `Init(before, after, beforeMeta, afterMeta)`
   and a `Redo`/`Undo` pair that runs `StateBuilder.RemoveLevel` → `LevelSnapshotUtils.Apply` (level and
   meta together) → `StateBuilder.AddLevel`. Two leaves, `OpLevelFixRules` and `OpLevelRawEdit`, and

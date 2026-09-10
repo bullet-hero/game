@@ -232,7 +232,7 @@ stripped, but what puts them there is not known, while `UnityWebRequest` works o
 in every packaging.
 
 Which files to copy comes from the level's own model plus its metadata, never from a directory
-listing - the rule `docs/issues/PACKAGE_HISTORY.md` already states for packaging, for the same
+listing - the rule `Docs/Issues/PACKAGE_HISTORY.md` already states for packaging, for the same
 reason.
 
 ## Statistics and story progress
@@ -349,7 +349,7 @@ It stays the right abstraction for packages and for the future server, and is wo
 
 ## Related
 
-- `docs/issues/TEXTURES_HISTORY.md` - the runtime decode path builtin levels now share with player
+- `Docs/Issues/TEXTURES_HISTORY.md` - the runtime decode path builtin levels now share with player
   levels.
-- `docs/issues/PACKAGE_HISTORY.md` - `IContentStore`, and composition computed from the model.
-- `docs/issues/STATISTICS_HISTORY.md` - the per-level statistics files.
+- `Docs/Issues/PACKAGE_HISTORY.md` - `IContentStore`, and composition computed from the model.
+- `Docs/Issues/STATISTICS_HISTORY.md` - the per-level statistics files.

@@ -23,8 +23,34 @@
     padding-left: 8px;
 }
 
+/* A FIELD SPANS THE PANEL AND SPLITS IT IN HALF: the label takes the left 50%, the control the
+ * rest. Left to itself a .dropdown1 is `align-self: center` at its content width, so five fields
+ * of different label lengths sat as five differently-sized islands down the middle of the panel
+ * and the controls did not line up with each other at all.
+ *
+ * The half is a fraction rather than a number of pixels because the panel is resizable and the
+ * labels are translated - "За краями по X" and "Wrapping X" are not the same width, and neither is
+ * either of them at another font size. Both halves therefore have to give: the label may not
+ * shrink below its half (`flex-shrink: 0`) and the control takes whatever is left. */
 .texture-details-field {
+    margin-top: 0;
+    margin-right: 0;
     margin-bottom: 4px;
+    margin-left: 0;
+    align-self: stretch;
+}
+
+.texture-details-field > .unity-base-field__label {
+    width: 50%;
+    min-width: auto;
+    flex-shrink: 0;
+    -unity-text-align: middle-right;
+    padding-right: 8px;
+}
+
+.texture-details-field > .unity-base-popup-field__input {
+    flex-grow: 1;
+    flex-shrink: 1;
 }
 
 /* The report is a sentence, not a field: it has to wrap rather than ellipsize, since the part that

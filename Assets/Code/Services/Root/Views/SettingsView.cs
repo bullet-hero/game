@@ -312,6 +312,14 @@ namespace BH.Services.Root.Views
         private int _resolutionShownWidth;
         private int _resolutionShownHeight;
 
+        // THE BIGGEST CLOSED SUBTREE IN THE GAME, and the only one that is closed on EVERY screen:
+        // this view is registered on the root container, so the menu carries it too - 2 293 of the
+        // menu's 2 329 elements are this and what it holds (nine Controls panels, the Keybindings
+        // rows built from the catalog, the profile panel). Detaching it is worth more than every
+        // editor window put together. Nothing here lives on the scheduler and nothing reads geometry
+        // when shown, which are the two conditions - see Docs/UI_PANEL_COST_PLAN.md.
+        protected override bool DetachWhenHidden => true;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();

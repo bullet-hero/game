@@ -112,6 +112,19 @@ namespace BH.Services.Shared
         public LevelState LevelState;
         
         public TimeData PlayerTime;
+
+        // WRITTEN BY THE AVATAR, READ BY WHATEVER IS DRAWN WITH IT. One number, [0, 1] except for
+        // the spawn's brief overshoot: how much of the avatar is currently there. It is published
+        // rather than asked for because the things that have to agree with it - the in-world cursor
+        // today - are registered app-wide and cannot name whichever AvatarController is driving.
+        //
+        // ONE, NOT ZERO, WHEN NOBODY HAS WRITTEN IT. Every consumer multiplies by it, so the
+        // default has to mean "fully present"; a zeroed field would hide a cursor on every screen
+        // that has no avatar at all.
+
+        /// <summary> How much of the avatar is on screen right now - 0 while it is away, 1 while it
+        /// is whole. </summary>
+        public float AvatarPresence = 1f;
         
         public void AssertAll()
         {

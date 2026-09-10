@@ -1,7 +1,7 @@
 # Naming the level format
 
 How a JSON key is named in this project. One rule decides almost everything, and the rest is how to
-apply it. `docs/issues/NAMING_HISTORY.md` is the record of the audit that produced this; this file is
+apply it. `Docs/Issues/NAMING_HISTORY.md` is the record of the audit that produced this; this file is
 the standing policy.
 
 ## The one rule: how many of them are there?

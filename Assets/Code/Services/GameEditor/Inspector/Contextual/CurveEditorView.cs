@@ -133,6 +133,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _canvas.Dispose();
         }
 
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         protected override void HideImpl()
         {
             base.HideImpl();

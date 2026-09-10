@@ -99,7 +99,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 
 `UserSettings.Interface.MenuBackground` (SDK `MenuBackgroundKind`: `None`/`Shapes`/`Bot`, default
 **`Bot`**) picks what draws behind the buttons. The design record is
-`Docs/issues/MENU_BACKGROUND_HISTORY.md`; read it before changing any of this.
+`Docs/Issues/MENU_BACKGROUND_HISTORY.md`; read it before changing any of this.
 
 - **`Services/MenuBackgroundService.cs`** — the router. Compares the setting against what is live
   **every `Tick`** and swaps, which is needed rather than tidy: Settings is opened FROM the menu, so
@@ -183,6 +183,14 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   flows through `RectTransform2D`/`FrameMath`-adjacent code).
 - **`MenuSettings.cs`** — single-field `ScriptableObject` (`LevelPreviewTemplate` — the row template
   `LevelsView` instantiates per list item). Registered once in `MenuScope`.
+- **`Views/DeviceToastView.cs`** — the picture that flashes bottom right when the player switches
+  control device, and the only thing in this folder that is registered UNMANAGED
+  (`RegisterViewUnmanaged`): it belongs to no navigation stack, nothing but its own timer shows it,
+  and a Back press must never reach it. Its element lives inside `StartMenuScreen.uxml`, which is
+  what makes "the main menu and nowhere else" true with no visibility rule — it appears and goes
+  away with that screen. Which device is in use is `Services.Root`'s `InterfaceDeviceService`
+  (which also hides the mouse cursor while a pad leads); the first answer of a session is never
+  announced, so arriving with a mouse draws nothing.
 - **`MenuEntryPoint.cs`** — see Composition root above.
 - **`MenuScope.cs`** — see Composition root above.
 

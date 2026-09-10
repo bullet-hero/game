@@ -291,7 +291,7 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 `V{major}_{minor}/` и `<Domain>V{a}_{b}ToV{c}_{d}.cs` становится односегментной); SDK `CLAUDE.md` —
 секция «Model versioning» (~1096-1144) целиком плюс `:48,81-82,451,637,759,960,963,1079-1083,1287,
 1289-1293,1325-1326`; корневой `CLAUDE.md` (`:88,193,304`, Rule 11 `:596-615`);
-`docs/NAMING.md:130-136`; `Assets/Code/GameEditor/CLAUDE.md:423-424`,
+`Docs/NAMING.md:130-136`; `Assets/Code/GameEditor/CLAUDE.md:423-424`,
 `Services/Game/CLAUDE.md:205`, `Services/GameEditor/CLAUDE.md:1298`,
 `Interop/AfterBeat/README.md:80`; 12 комментариев в моделях («no DataVersion moved»).
 `Assets/Addressables/CLAUDE.md` — не задет.
@@ -309,7 +309,7 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 `GLYPH_WARM_JUSTIFICATION.md:35,192`, `NAMING_HISTORY.md:23`, `MODEL_CODEGEN_HISTORY.md:32`
 станут неточными после пересохранения корпуса — это отмечается, а не подгоняется.
 
-Стиль — как `Docs/BUILD_CLIENT.md`: без H1, вводные абзацы «что это и чем это не является», далее
+Стиль — как `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md`: без H1, вводные абзацы «что это и чем это не является», далее
 `###`, таблица для осей, названные отвергнутые варианты.
 
 ---
@@ -432,8 +432,8 @@ envelope.Version)` — сравнение сменит тип) и `TestLevelV0_0
    уровней (`BuiltinLevelBaker`).
 9. **`sv`**: `SdkVersion.cs`, `package.json`, `<Version>`, `SdkVersionAgreementTests`.
 10. **UI**: `VersionText.cs` + тест, uxml + uss + `SettingsView` + ключ в `Strings.csv` и импорт.
-11. **Док** `Docs/VERSIONING.md` + перенаправление 14 ссылок + правки `Versions/README.md`, SDK
-    `CLAUDE.md`, корневого `CLAUDE.md`, `docs/NAMING.md`, 12 комментариев в моделях.
+11. **Док** `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` + перенаправление 14 ссылок + правки `Versions/README.md`, SDK
+    `CLAUDE.md`, корневого `CLAUDE.md`, `Docs/NAMING.md`, 12 комментариев в моделях.
 12. **Теги `gv`** (15) + удаление `v0.1`; `push --delete origin v0.1` — с подтверждением.
 13. **`sv`-теги** — после восстановления submodule, вне этой задачи.
 

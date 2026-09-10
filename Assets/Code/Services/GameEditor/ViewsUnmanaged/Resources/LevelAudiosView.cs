@@ -12,6 +12,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using UniRx;
 using UnityEngine;
@@ -42,9 +43,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             FileSystemService fileSystem, EditorSettings editorSettings, RegistryManager registryManager,
             AppAudioService editorAudio, ResourceMetaEditorView metaEditor,
             LevelEditor levelEditor, OperationPool operationPool, BusyGateService busy,
-            VisualElement root)
+            ILocalizedText text, VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool, busy,
+                metaEditor, levelEditor, operationPool, busy, text,
                 "resources-audios-list", "resources-audios-uri-type", "resources-audios-uri",
                 "resources-audios-browse", "resources-audios-add", root)
         {

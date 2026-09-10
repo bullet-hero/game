@@ -1458,6 +1458,27 @@
     border-color: var(--color-field-foreground);
 }
 
+/* A SLIDER'S FOCUS HAS TO BE AS LOUD AS A BUTTON'S, and the two rules above are not: they move the
+   dragger's BORDER by one token, which reads as nothing at all from a metre away. The ring landed
+   on a slider and the screen did not appear to change, so a player walking the level screen with a
+   pad concluded the control had been skipped - and then pressed left, which the slider answers by
+   moving its value rather than by moving on (`NavigationScan.OwnsDirection`), so it looked stuck
+   as well.
+
+   The TRACK is what changes, because it is the widest thing here and the one part of a slider that
+   is always the same shape whatever the value is. Under `.nav-visible` like every other ring: a
+   mouse player clicking a slider must not light the whole rail up. */
+.nav-visible .slider1:enabled:focus .unity-base-slider__tracker {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-btn-background-focused);
+    border-color: var(--color-foreground2);
+}
+.nav-visible .slider1:enabled:focus .unity-base-slider__dragger {
+    transition-duration: var(--transition-duration);
+    background-color: var(--color-white);
+    border-color: var(--color-foreground2);
+}
+
 /* ============================================================
    slider-progressbar
    ============================================================ */
@@ -1713,11 +1734,28 @@
    searchfield
    ============================================================ */
 
+/* A LONG STRING SCROLLS INSIDE THIS FIELD; IT NEVER WIDENS IT. What a search field holds is not a
+   caption of a known length but whatever the author typed or a file path they picked, so its
+   min-content is unbounded - and a resource row's Browse and Create buttons carry `flex-shrink: 0`
+   and were pushed clean off the panel by one long uri.
+
+   IT TAKES THE WHOLE CHAIN, which is why `min-width: 0` on the field alone did not fix it. A flex
+   item's default `min-width` is its own min-content, and **UI Toolkit's initial `flex-shrink` is 0**
+   rather than CSS's 1 - so every element between the row and the glyphs that measure the string has
+   to be told both, or the floor propagates back up and the field grows anyway. Three rungs: the
+   field, its input, and the TextElement inside that actually measures. `overflow: hidden` on the
+   input is what turns the overflow into scrolling rather than spilling - a text field already
+   scrolls itself to the caret once it is allowed to be narrower than its content.
+
+   The same shape `.slider1 .unity-base-slider__input` already uses, and the same reason `.field1`
+   and its three neighbours carry `min-width: 0`. */
 .searchfield1 {
     margin: 4px;
     padding: 0;
     min-height: var(--size-field-min-height);
     font-size: var(--size-text-min);
+    min-width: 0;
+    flex-shrink: 1;
 }
 .searchfield1 .unity-text-field__input {
     transition-duration: var(--transition-duration);
@@ -1727,6 +1765,13 @@
     border-radius: var(--radius-field);
     margin: 0;
     padding: 10px;
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+}
+.searchfield1 .unity-text-element--inner-input-field-component {
+    min-width: 0;
+    flex-shrink: 1;
 }
 .searchfield1:enabled:hover .unity-text-field__input {
     border-color: var(--color-foreground1);

@@ -14,7 +14,7 @@ finds an abandoned plan has no way to tell it from the live one.
 |---|---|---|
 | `SDK/Services/ARCHIVE-PLAN.md` | ZIP via `System.IO.Compression` | Superseded by tar.gz; its ZIP reasoning is preserved below |
 | `SDK/Services/CRYPTO-FORMATS-TEMP.md` | compared ZIP+AES vs tar.gz+OpenPGP | A working note; its conclusion is the live format |
-| `docs/issues/PACKAGE_HISTORY.md` (old) | `.bhlevel` + an in-house `BHENC` container | The author rejected an in-house format outright: open standards only |
+| `Docs/Issues/PACKAGE_HISTORY.md` (old) | `.bhlevel` + an in-house `BHENC` container | The author rejected an in-house format outright: open standards only |
 | `SDK/Services/IMPORT-EXPORT-PLAN.md` | tar.gz + OpenPGP | Built. This file is what it became |
 
 ---
@@ -338,6 +338,6 @@ invocations above in between.
   is open; anyone with the file and the passphrase can always decrypt. Not a DRM claim.
 - **Exporting the device-wide resource library** (themes, effects, shapes, prefabs under
   `resources/`) is out of scope: those are materialized into a level rather than referenced outward.
-- `Docs/BUILD_CLIENT.md` carries the export-compliance note: the App Store, Google Play and the
+- `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` carries the export-compliance note: the App Store, Google Play and the
   console platforms all ask an encryption questionnaire. AES is nearly always a formality, but it has
   to be declared.

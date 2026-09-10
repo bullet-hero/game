@@ -1,7 +1,7 @@
 # Licensing strategy
 
 How Bullet Hero stays legal on every channel it ships through, and why the model looks the way it
-does. `Assets/Plugins/BulletHeroSDK/UGC-LICENSING-POLICY.md` is the rule book handed to level
+does. `Assets/Plugins/BulletHeroSDK/Docs/UGC-LICENSING-POLICY.md` is the rule book handed to level
 authors; this is the operator-side document — what the game, the servers and the store builds have
 to do so that rule book means anything.
 

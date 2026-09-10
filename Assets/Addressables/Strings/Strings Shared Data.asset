@@ -9923,6 +9923,18 @@ MonoBehaviour:
     m_Key: level_resources_texture-wrap-v_tooltip
     m_Metadata:
       m_Items: []
+  - m_Id: 30683084319354880
+    m_Key: enum_resource-uri-type_level-path
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30683084361297920
+    m_Key: enum_resource-uri-type_absolute-path
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30683084361297921
+    m_Key: enum_resource-uri-type_direct-url
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

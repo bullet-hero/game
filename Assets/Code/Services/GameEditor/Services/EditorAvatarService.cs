@@ -185,8 +185,27 @@ namespace BH.Services.GameEditor.Services
             Active = active;
 
             if (!IsLevelStarted) return;
-            if (Active) CreateAvatar();
-            else DestroyAvatar();
+
+            // THE TOGGLE IS HOW THE PREVIEW AVATAR USUALLY APPEARS, and it went straight to
+            // CreateAvatar - so the arrival animation existed and was never seen, since the only
+            // path that started one was OnLevelStarted and the preview is off by default
+            // (GameEditorSettings.Player.ActiveDefault). Spawn rather than Reset on purpose:
+            // turning the preview back on must not teleport the avatar to the origin, and Reset
+            // does far more than begin an arrival.
+            //
+            // Turning it OFF is a request now, not a removal: the departure plays and
+            // OnLevelSimulated's IsDespawned branch takes the avatar away when it lands. Nothing
+            // here waits - Active is already false, so everything that asks about it behaves as if
+            // the avatar were gone while it finishes leaving.
+            if (Active)
+            {
+                Controller.Spawn(true);
+                CreateAvatar();
+            }
+            else
+            {
+                Controller.Despawn();
+            }
         }
 
         // Called explicitly by EditorService right before it disposes the level/leaves the editor
@@ -209,7 +228,7 @@ namespace BH.Services.GameEditor.Services
 
         protected override void OnLevelStarted()
         {
-            Controller.Reset();
+            Controller.Reset(true);
             // Reset() falls back to AvatarSettings.DefaultRunData's own configured position -
             // every fresh level load should instead always start the preview avatar at the origin.
             Controller.RunData.avatarPosition = float2.zero;
@@ -244,6 +263,13 @@ namespace BH.Services.GameEditor.Services
             var avatarData = InframeAvatar.GetAvatar(_avatarId);
             avatarData.SetRun(Controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
+
+            // The decorative half of Docs/MULTIPLAYER_PLAN.md's asynchronous removal: nothing on
+            // this screen ever requests a departure today, so this line costs a comparison and
+            // waits. It is here rather than only in the game so that the three avatar services keep
+            // ONE lifecycle between them - the day anything does call Despawn, all three already
+            // finish the job the same way.
+            if (Controller.IsDespawned) DestroyAvatar();
         }
 
         // BaseAvatarService.DriveAvatar with one editor-only gate on the dash, and the dash alone.
@@ -287,6 +313,17 @@ namespace BH.Services.GameEditor.Services
         private void CreateAvatar()
         {
             _avatarId = InframeAvatar.CreateAvatar();
+
+            // THE FIRST FRAME A NEW AVATAR IS DRAWN ON IS THIS ONE, not the first simulated frame.
+            // AvatarData.Add seeds the inframe objects from the settings' INIT data - a pose at the
+            // origin - and the run data only reaches them in OnLevelSimulated, so anything that
+            // rendered in between showed that pose and then snapped into place. AvatarController
+            // .Spawn zeroing the scale is the other half; together they make that first frame
+            // correct AND invisible.
+            var created = InframeAvatar.GetAvatar(_avatarId);
+            created.SetRun(Controller.RunData, ref GameData.LevelState);
+            InframeAvatar.SetAvatar(_avatarId, created);
+
             _gameCycleService.Start();
 
             SetTouchOwnership(true);

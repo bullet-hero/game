@@ -3,7 +3,7 @@
 Every string in the string table follows this. Read it before writing a hint, a guide article or a
 tooltip, and read `CLAUDE.md` beside it for where the strings live and how they are synced
 
-The author's voice is `docs/skills/kostya-churakov-style`. This file is the part that is specific to
+The author's voice is `Docs/Skills/kostya-churakov-style`. This file is the part that is specific to
 the GAME's own text rather than to prose in general
 
 ## 1. Voice
@@ -13,7 +13,7 @@ the GAME's own text rather than to prose in general
 - **Where the game itself has to be named, it is "the developers", plural.** Not "I", not a name.
   `Разработчики не поставляют ни одной текстуры`
 - **No history and no changelog.** This is a technical guide, not a record of how the project got
-  here. "It used to be X and now it is Y" belongs in `docs/issues/*_HISTORY.md` and in code comments,
+  here. "It used to be X and now it is Y" belongs in `Docs/Issues/*_HISTORY.md` and in code comments,
   never in a string a player reads
 - **No claims of being better than anything.** A comparison is allowed only where it makes the
   reader understand this game faster - "in Project Arrhythmia an object also lives on a stretch of

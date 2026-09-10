@@ -121,7 +121,19 @@ namespace BH.Services.Root.Services
 
             Create();
 
-            var size = BaseSize * settings.Common.CursorScale * GetPlayerSizeFactor();
+            // The avatar's arrival and departure reach the cursor here, and deliberately AFTER
+            // GetPlayerSizeFactor's floor rather than inside it: that floor exists so a level that
+            // scales the player to a point still leaves something aimable, while an avatar that is
+            // not there yet should leave nothing at all.
+            var size = BaseSize * settings.Common.CursorScale * GetPlayerSizeFactor()
+                       * _gameData.AvatarPresence;
+
+            if (size <= 0f)
+            {
+                Destroy();
+                return;
+            }
+
             var target = _controls.CursorTarget;
 
             _gameData.LevelState.Instances.SetInframe(_backId, Transform(target, size, BackLayer));

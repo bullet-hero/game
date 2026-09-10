@@ -2,7 +2,7 @@
 
 Turning `UGC-LICENSING-POLICY.md` from a document into something the game enforces, in the order
 that keeps the Steam alpha, OWS and the two mobile stores from each needing their own rewrite.
-Strategy and rationale live in `docs/LICENSING-STRATEGY.md`; this file is the work list.
+Strategy and rationale live in `Docs/LICENSING-STRATEGY.md`; this file is the work list.
 
 Date: 2026-08-08. Release context: Steam alpha now, OWS ~6 months later, Google Play after that,
 App Store last.

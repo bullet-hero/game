@@ -65,3 +65,48 @@
     background-color: var(--color-transparent);
     opacity: 0.7;
 }
+
+/* THE DEVICE INDICATOR - what flashes when the player picks up something else to steer with. It
+   answers one question and only when the answer changed: "the game noticed". It carries no text on
+   purpose, so it needs no translation and no width that depends on one; the picture is the whole
+   message, and it is the same picture Settings draws for that device (`.controls-device-icon--*`,
+   in Style.uss because of this second reader).
+
+   THE BOTTOM RIGHT is the corner this screen leaves empty - the quit cross takes the top right and
+   the buttons are centred. Nothing else in the game draws there.
+
+   OPACITY RATHER THAN display, because the fade IS the affordance: a picture that blinks into
+   existence and vanishes reads as a glitch, and `display` cannot be transitioned at all. The
+   element therefore stays laid out for as long as the screen does, which costs nothing - it is
+   absolutely positioned, so it measures nothing and is measured by nothing.
+
+   NO PLATE BEHIND IT, and the same tint as the quit cross in the opposite corner: the two are the
+   only marks this screen puts outside its column of buttons, and they read as one pair of corner
+   glyphs rather than as a glyph and a card. `.menu-quit` states the same two things for the same
+   reason. The padding stays - it holds the picture off the edge, which is what the cross's own
+   padding does too. */
+
+.device-toast {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 12px;
+    background-color: var(--color-transparent);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--transition-duration);
+}
+
+.device-toast--visible {
+    opacity: 1;
+}
+
+/* Half again as large as the settings row's copy of the same picture, and with that row's margin
+   dropped: this one stands alone rather than leading a line of text, and it is read out of the
+   corner of an eye. */
+.device-toast-icon {
+    width: 84px;
+    height: 84px;
+    margin: 0;
+    -unity-background-image-tint-color: var(--color-foreground1);
+}

@@ -112,7 +112,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         particlePivot:
-          value:
+          value1:
             x: 0.5
             y: 0.5
           value2:
@@ -121,12 +121,13 @@ MonoBehaviour:
           additional: 0
           type: 0
         textureResourceUV:
-          x: 0.0625
-          y: 0.0625
-          z: 0.0625
-          w: 0.9375
-        textureResourceId: 1
-        particleCount: 80
+          x: 0
+          y: 0
+          z: 1
+          w: 1
+        textureResourceId:
+          value: 0
+        particleCount: 60
         loop: 1
         isLocal: 0
         render: 1
@@ -205,12 +206,12 @@ MonoBehaviour:
           additional: 0
           type: 0
         startAngularVelocityMin:
-          value1: 0
+          value1: -2
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMax:
-          value1: 0
+          value1: 2
           value2: 0
           additional: 0
           type: 0
@@ -267,46 +268,6 @@ MonoBehaviour:
           type: 0
         type: 1
       angle:
-        curve:
-          length: 0
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
         speedRange:
           value:
             x: 0
@@ -322,96 +283,16 @@ MonoBehaviour:
           additional: 0
           type: 0
         angleB:
-          value1: 0
+          value1: 6.2831855
           value2: 0
           additional: 0
           type: 0
-        type: 0
+        type: 3
       scale:
-        curveX:
-          length: 2
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 3
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 1
-            time: 1
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-        curveY:
-          length: 2
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 3
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 1
-            time: 1
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
         scaleA:
           value:
-            x: 1
-            y: 1
+            x: 1.2
+            y: 1.2
           value2:
             x: 0
             y: 0
@@ -419,8 +300,8 @@ MonoBehaviour:
           type: 0
         scaleB:
           value:
-            x: 1
-            y: 1
+            x: 1.2
+            y: 1.2
           value2:
             x: 0
             y: 0
@@ -428,51 +309,6 @@ MonoBehaviour:
           type: 0
         type: 1
       color:
-        gradient:
-          alphaLength: 3
-          colorLength: 1
-          mode: 0
-          colorSpace: 0
-          alpha0:
-            time: 0
-            alpha: 1
-          color0:
-            time: 0
-            colorHDR:
-              x: 1
-              y: 1
-              z: 1
-              w: 1
-          alpha1:
-            time: 0.5
-            alpha: 1
-          color1:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
-          alpha2:
-            time: 1
-            alpha: 0
-          color2:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
-          alpha3:
-            time: 0
-            alpha: 0
-          color3:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
         colorA:
           value1:
             x: 1
@@ -509,6 +345,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         type: 1
+      curvesHash: 0
     dashEffectTransform:
       position:
         x: 0
@@ -545,7 +382,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         particlePivot:
-          value:
+          value1:
             x: 0.5
             y: 0.5
           value2:
@@ -554,12 +391,13 @@ MonoBehaviour:
           additional: 0
           type: 0
         textureResourceUV:
-          x: 0.0625
-          y: 0.0625
-          z: 0.0625
-          w: 0.9375
-        textureResourceId: 1
-        particleCount: 400
+          x: 0
+          y: 0
+          z: 1
+          w: 1
+        textureResourceId:
+          value: 0
+        particleCount: 200
         loop: 1
         isLocal: 0
         render: 1
@@ -638,12 +476,12 @@ MonoBehaviour:
           additional: 0
           type: 0
         startAngularVelocityMin:
-          value1: 0
+          value1: -2
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMax:
-          value1: 0
+          value1: 2
           value2: 0
           additional: 0
           type: 0
@@ -700,46 +538,6 @@ MonoBehaviour:
           type: 0
         type: 1
       angle:
-        curve:
-          length: 0
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
         speedRange:
           value:
             x: 0
@@ -755,96 +553,16 @@ MonoBehaviour:
           additional: 0
           type: 0
         angleB:
-          value1: 0
+          value1: 6.2831855
           value2: 0
           additional: 0
           type: 0
-        type: 0
+        type: 3
       scale:
-        curveX:
-          length: 2
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 3
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 1
-            time: 1
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-        curveY:
-          length: 2
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 3
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 1
-            time: 1
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
         scaleA:
           value:
-            x: 1
-            y: 1
+            x: 1.2
+            y: 1.2
           value2:
             x: 0
             y: 0
@@ -852,8 +570,8 @@ MonoBehaviour:
           type: 0
         scaleB:
           value:
-            x: 1
-            y: 1
+            x: 1.2
+            y: 1.2
           value2:
             x: 0
             y: 0
@@ -861,51 +579,6 @@ MonoBehaviour:
           type: 0
         type: 1
       color:
-        gradient:
-          alphaLength: 3
-          colorLength: 1
-          mode: 0
-          colorSpace: 0
-          alpha0:
-            time: 0
-            alpha: 1
-          color0:
-            time: 0
-            colorHDR:
-              x: 1
-              y: 1
-              z: 1
-              w: 1
-          alpha1:
-            time: 0.5
-            alpha: 1
-          color1:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
-          alpha2:
-            time: 1
-            alpha: 0
-          color2:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
-          alpha3:
-            time: 0
-            alpha: 0
-          color3:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
         colorA:
           value1:
             x: 1
@@ -942,6 +615,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         type: 1
+      curvesHash: 0
     damageEffectTransform:
       position:
         x: 0
@@ -978,7 +652,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         particlePivot:
-          value:
+          value1:
             x: 0.5
             y: 0.5
           value2:
@@ -987,11 +661,12 @@ MonoBehaviour:
           additional: 0
           type: 0
         textureResourceUV:
-          x: 0.0625
-          y: 0.0625
-          z: 0.0625
-          w: 0.9375
-        textureResourceId: 1
+          x: 0
+          y: 0
+          z: 1
+          w: 1
+        textureResourceId:
+          value: 0
         particleCount: 200
         loop: 1
         isLocal: 0
@@ -1021,8 +696,8 @@ MonoBehaviour:
           type: 0
         startVelocityMin:
           value:
-            x: -3
-            y: -3
+            x: -3.6
+            y: -3.6
           value2:
             x: 0
             y: 0
@@ -1030,8 +705,8 @@ MonoBehaviour:
           type: 0
         startVelocityMax:
           value:
-            x: 3
-            y: 3
+            x: 3.6
+            y: 3.6
           value2:
             x: 0
             y: 0
@@ -1071,12 +746,12 @@ MonoBehaviour:
           additional: 0
           type: 0
         startAngularVelocityMin:
-          value1: 0
+          value1: -2
           value2: 0
           additional: 0
           type: 0
         startAngularVelocityMax:
-          value1: 0
+          value1: 2
           value2: 0
           additional: 0
           type: 0
@@ -1133,46 +808,6 @@ MonoBehaviour:
           type: 0
         type: 0
       angle:
-        curve:
-          length: 0
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
         speedRange:
           value:
             x: 0
@@ -1188,96 +823,16 @@ MonoBehaviour:
           additional: 0
           type: 0
         angleB:
-          value1: 0
+          value1: 6.2831855
           value2: 0
           additional: 0
           type: 0
-        type: 0
+        type: 3
       scale:
-        curveX:
-          length: 0
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-        curveY:
-          length: 0
-          preWrapMode: 0
-          postWrapMode: 0
-          key0:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key1:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key2:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
-          key3:
-            value: 0
-            time: 0
-            weightedMode: 0
-            tangentMode: 0
-            inTangent: 0
-            outTangent: 0
-            inWeight: 0
-            outWeight: 0
         scaleA:
           value:
-            x: 1
-            y: 1
+            x: 1.2
+            y: 1.2
           value2:
             x: 0
             y: 0
@@ -1285,8 +840,8 @@ MonoBehaviour:
           type: 0
         scaleB:
           value:
-            x: 1
-            y: 1
+            x: 1.2
+            y: 1.2
           value2:
             x: 0
             y: 0
@@ -1294,51 +849,6 @@ MonoBehaviour:
           type: 0
         type: 0
       color:
-        gradient:
-          alphaLength: 3
-          colorLength: 1
-          mode: 0
-          colorSpace: 0
-          alpha0:
-            time: 0
-            alpha: 1
-          color0:
-            time: 0
-            colorHDR:
-              x: 1
-              y: 0
-              z: 0
-              w: 1
-          alpha1:
-            time: 0.5
-            alpha: 1
-          color1:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
-          alpha2:
-            time: 1
-            alpha: 0
-          color2:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
-          alpha3:
-            time: 0
-            alpha: 0
-          color3:
-            time: 0
-            colorHDR:
-              x: 0
-              y: 0
-              z: 0
-              w: 0
         colorA:
           value1:
             x: 1
@@ -1375,6 +885,7 @@ MonoBehaviour:
           additional: 0
           type: 0
         type: 1
+      curvesHash: 0
     eyesContainerTransform:
       position:
         x: 0
@@ -1777,7 +1288,8 @@ MonoBehaviour:
   _fallbackSkin:
     _backgroundShape:
       m_SerializedGuid: 00000000-0000-0000-0000-000000001000
-    backgroundTextureId: 0
+    backgroundTextureId:
+      value: 0
     colorBackground:
       x: 0.5137255
       y: 0.7607844
@@ -1799,14 +1311,14 @@ MonoBehaviour:
       z: 0.9568628
       w: 0.6
     colorDashEffect:
-      x: 0
-      y: 0.3
-      z: 0.9568628
+      x: 0.162
+      y: 0.422
+      z: 1
       w: 0.6
     colorDamageEffect:
       x: 1
-      y: 0
-      z: 0
+      y: 0.269
+      z: 0.209
       w: 0.8
     colorShadow:
       x: 0
@@ -1815,14 +1327,6 @@ MonoBehaviour:
       w: 0.5
   _controllerSettings:
     showMask: 111
-    avatarScale: 0.5
-    collisionScale: 0.4
-    moveSpeed: 10
-    dashSpeed: 50
-    rotateLerpSpeed: 30
-    dashTime: 0.15
-    dashCooldown: 0.25
-    dashInvulnerabilityTime: 0.2
     deadUpperEyelid: 0.4
     deadLowerEyelid: 0.3
     moveSquish: 0.15
@@ -1864,15 +1368,13 @@ MonoBehaviour:
       y: -2
     dashEffectTime: 0.1
     dashEffectStartVelocityMin:
-      x: -8
-      y: 4
+      x: -14.4
+      y: 7.2
     dashEffectStartVelocityMax:
-      x: -10
-      y: -4
+      x: -18
+      y: -7.2
     damageEffectTime: 0.1
     emoteEyelidsLerpSpeed: 10
-    knockoutSpeed: 50
-    damageTime: 0.2
   _fallbackEmote:
     leftUpperEyelid: 0.4
     leftLowerEyelid: 0.25

@@ -56,11 +56,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             _backdrop.SubscribeBackdropClose(Hide).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -133,23 +139,27 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _current[index] = new StringLanguage(newCode, _current[index].Value);
             Commit();
         }
+
         private void OnTextChanged(int index, string newText)
         {
             _current[index] = new StringLanguage(_current[index].LanguageCode, newText);
             Commit();
         }
+
         private void OnAddClicked(ClickEvent evt)
         {
             _current.Add(new StringLanguage(string.Empty, string.Empty));
             Rebuild();
             Commit();
         }
+
         private void OnRemoveClicked(int index)
         {
             _current.RemoveAt(index);
             Rebuild();
             Commit();
         }
+
         private void OnCloseClicked(ClickEvent evt) => Hide();
 
         private void Commit() => _onChanged?.Invoke(new StringLocalized(_current.CopyList()));

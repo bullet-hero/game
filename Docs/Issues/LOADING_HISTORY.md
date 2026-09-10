@@ -408,7 +408,7 @@ the fallback for a URI that names nothing. On mobile data that was one full late
 not register `LevelCacheService`, `LevelLoaderService` hooks nothing, and no `cache/` directory is
 created at runtime. The files are left in the tree on purpose, marked as deletion candidates, for
 the session that builds the `.blob` format to read before removing them -
-`docs/issues/MODEL_CODEGEN_HISTORY.md` is what replaced it, and records the 49x it bought.
+`Docs/Issues/MODEL_CODEGEN_HISTORY.md` is what replaced it, and records the 49x it bought.
 
 **Why it was disconnected rather than kept:** everything it does is what a fast FORMAT does, plus
 the cost of deciding when it is stale, an invalidation hook on every write path, and a second

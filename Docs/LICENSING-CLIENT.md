@@ -71,7 +71,9 @@ reason that survives the relicensing:
   grants none of it, which is why it is the license being taken. A fork is free to exist and is not
   free to be called this.
 - **The assets.** Art, audio, icons, fonts, UI designs. Part of them originates with third parties
-  (Icons8, the Figma UI concepts — `Docs/CREDITS.md`), which means they are not the copyright
+  (Icons8, the Figma UI concepts — credited in no file yet; the credits that do exist are
+  `Assets/Art/Fonts/CREDITS.md`, `Assets/Art/Audio/Presets/CREDITS.md` and the per-asset entries
+  in `Assets/Settings/Licensing/`), which means they are not the copyright
   holder's to relicense at all, no matter what is decided about the code. They get their own file
   (`LICENSE-ASSETS`) stating that, and the code license carves them out.
 - **The operational half.** Signing keys, the Android keystore, the Steam publisher API key
@@ -93,7 +95,7 @@ genuinely unrepairable.
 | 2 | **No secret ever committed** — keystores, publisher keys, server config, `.env` | history rewriting after the fact, on a repository other people have already cloned |
 | 3 | **No GPL-family dependency, anywhere** | free today, because the App Store rule already forbids it (`LICENSING-STRATEGY.md` §1, §10 Stage 4) |
 | 4 | **`THIRD-PARTY-NOTICES.md`** — URPGlitch, SimpleUITK, StandaloneFileBrowser, BouncyCastle, SharpZipLib, Newtonsoft.Json, plus the asset origins | free-ish; needed for the store releases anyway, so it is not extra work |
-| 5 | **`Docs/CREDITS.md` reachable by a player**, out of the SDK submodule and into the client — already an open item in `LICENSING-STRATEGY.md` §10 | free; it is a build requirement independently |
+| 5 | **One `Docs/CREDITS.md` reachable by a player** — it does not exist yet: the credits live in `Assets/Art/Fonts/CREDITS.md`, `Assets/Art/Audio/Presets/CREDITS.md` and `Assets/Settings/Licensing/`, none of them reachable from the client — already an open item in `LICENSING-STRATEGY.md` §10 | free; it is a build requirement independently |
 | 6 | **`LICENSE-ASSETS` + `TRADEMARK.md`** | cheap, but has to exist *before* the code license changes, or the first day of Apache-2.0 is a day with no stated asset terms |
 | 7 | **`CONTRIBUTING.md`** stating §3 in prose, plus a DCO sign-off in CI | cheap; only matters once outside PRs arrive, which is the same moment item 1 starts costing |
 | 8 | **`Assets/Plugins/UnityIntervalTree` has no `LICENSE` file** — the other two submodules have one, this one has only a README | cheap, and it is a submodule of the same author, so it is a one-file commit upstream |

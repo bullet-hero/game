@@ -609,7 +609,7 @@
                 </ui:VisualElement>
                 <ui:ListView name="resources-textures-list" fixed-item-height="90" virtualization-method="DynamicHeight" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
-                    <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-textures-uri-type" class="dropdown1" style="width: 160px;"/>
+                    <ui:DropdownField index="0" name="resources-textures-uri-type" class="dropdown1" style="width: 220px; flex-shrink: 0;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-textures-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264360738820)"/>
@@ -643,7 +643,7 @@
                 </ui:VisualElement>
                 <ui:ListView name="resources-fonts-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
-                    <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-fonts-uri-type" class="dropdown1" style="width: 160px;"/>
+                    <ui:DropdownField index="0" name="resources-fonts-uri-type" class="dropdown1" style="width: 220px; flex-shrink: 0;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-fonts-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933121)"/>
@@ -672,7 +672,7 @@
                 </ui:VisualElement>
                 <ui:ListView name="resources-audios-list" fixed-item-height="90" class="scrollview1" style="flex-grow: 1;"/>
                 <ui:VisualElement style="flex-direction: row; align-items: center; margin-top: 4px;">
-                    <ui:DropdownField index="0" choices="LevelPath,AbsolutePath,DirectUrl" name="resources-audios-uri-type" class="dropdown1" style="width: 160px;"/>
+                    <ui:DropdownField index="0" name="resources-audios-uri-type" class="dropdown1" style="width: 220px; flex-shrink: 0;"/>
                     <ui:TextField placeholder-text="Uri / path..." name="resources-audios-uri" class="searchfield1" style="flex-grow: 1; margin-left: 4px; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="placeholderText" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264364933125)"/>

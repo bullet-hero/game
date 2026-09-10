@@ -89,15 +89,25 @@ namespace BH.Services.GameEditor.Services
         {
             if (!_gameData.Level.Resources.Textures.TryGetValue(textureResourceId, out var resource)) return false;
 
-            _registryManager.RemoveUserTexture(textureResourceId);
-            _gameData.LevelState.ShapeInstances.RemoveTexture(textureResourceId);
-            if (!await _registryManager.AddUserTexture(resource, _gameData.ResourceContext, token)) return false;
+            // The load runs FIRST and this drops nothing until it has succeeded - see
+            // RegistryManager.ReloadUserTexture for what a remove-then-add left behind when the
+            // second half failed. A refusal is reported rather than dropped: the operation that
+            // asked for it has already written the model, so the field and the image on screen
+            // disagree until the next attempt, and no other surface says so.
+            if (!await _registryManager.ReloadUserTexture(resource, _gameData.ResourceContext, token))
+            {
+                BHLogger.LogWarning<LevelResourcesService>(
+                    $"Reimport of texture {textureResourceId} failed - it keeps the image it had");
+                return false;
+            }
 
-            // RemoveUserTexture/AddUserTexture re-register the resource under a fresh
-            // BatchMaterialID (same TextureResourceId, different underlying Material) - without
-            // re-syncing ResourceId2MaterialId/ResourceId2DefaultUV here, BuildInstancesJob would
-            // keep reading the now-unregistered material id every frame (see TextureRegistry.Register
-            // and ShapeInstancesGroup's own doc comment).
+            _gameData.LevelState.ShapeInstances.RemoveTexture(textureResourceId);
+
+            // ReloadUserTexture re-registers the resource under a fresh BatchMaterialID (same
+            // TextureResourceId, different underlying Material) - without re-syncing
+            // ResourceId2MaterialId/ResourceId2DefaultUV here, BuildInstancesJob would keep reading
+            // the now-unregistered material id every frame (see TextureRegistry.Register and
+            // ShapeInstancesGroup's own doc comment).
             _gameData.LevelState.ShapeInstances.AddTexture(textureResourceId, _registryManager.Textures);
             // AddTexture restores this texture's opacity entry, which is an input of every Auto
             // verdict resolved against it. The objects themselves were last resolved while the entry

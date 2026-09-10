@@ -61,17 +61,56 @@ namespace BH.Services.Game.Services
             base.Initialize();
 
             _gameCycleService.GameDamage.Subscribe(_controller.Damage).AddTo(Disposables);
+
+            // A DEATH IS THE ONE THING Reset CANNOT EXPRESS, so it is wired here beside the hit: the
+            // avatar has to LEAVE, and every route back into a run already goes through Reset, which
+            // makes it arrive. Which route the run then takes is CheckpointService's decision and
+            // none of this service's business - the rewind reaches Reset through ApplyRespawn and
+            // the result window reaches it through the next LevelStarted.
+            //
+            // ON THE STOPPING ROUTE THE DEPARTURE IS NOT SEEN, and that is the honest boundary of
+            // this feature rather than an oversight: UserSettings.Interface.OpenMenuOnLose ON stops
+            // playback on the same frame, LevelStopped destroys the avatar outright, and there is no
+            // clock left to play anything on. Making that route animate means the avatar's removal
+            // itself has to become asynchronous, which is Docs/MULTIPLAYER_PLAN.md's subject.
+            _gameCycleService.GameDeath.Subscribe(_ => _controller.Despawn()).AddTo(Disposables);
         }
 
         protected override void OnLevelStarted()
         {
-            _controller.Reset();
-            _avatarId = InframeAvatar.CreateAvatar();
+            _controller.Reset(true);
+            CreateAvatarWithRun();
         }
+
+        // THE FIRST FRAME A NEW AVATAR IS DRAWN ON IS THIS ONE, not the first simulated frame.
+        // AvatarData.Add seeds the inframe objects from the settings' INIT data - a pose at the
+        // origin - and the run data only reaches them in OnLevelSimulated, so anything that
+        // rendered in between showed that pose and then snapped into place. Pushing here closes
+        // the gap; AvatarController.Spawn zeroing the scale is the other half, and together they
+        // make that first frame correct AND invisible.
+        private void CreateAvatarWithRun()
+        {
+            _avatarId = InframeAvatar.CreateAvatar();
+
+            var created = InframeAvatar.GetAvatar(_avatarId);
+            created.SetRun(_controller.RunData, ref GameData.LevelState);
+            InframeAvatar.SetAvatar(_avatarId, created);
+        }
+
 
         protected override void OnLevelStopped()
         {
             Player.OverlapDetectionProvider.UpdateOverlap(float2.zero, 0f);
+            DestroyAvatarNow();
+        }
+
+        // THE TEARDOWN PATH TAKES THIS ONE AND MAY NOT WAIT. A departure landing is what normally
+        // removes the avatar, but a level being disposed cannot wait 0.2 s for one - the frame that
+        // stops playback is the frame LevelState's native collections go away, and an unfinished
+        // ramp would write into freed memory. So the animation is a nicety on every path that has a
+        // future and is skipped outright on the one that does not.
+        private void DestroyAvatarNow()
+        {
             if (!HasAvatar) return;
             InframeAvatar.DestroyAvatar(_avatarId);
             _avatarId = -1;
@@ -91,9 +130,13 @@ namespace BH.Services.Game.Services
 
         protected override void OnLevelSimulated(bool frameChanged)
         {
-            if (!HasAvatar) return;
-
+            // ABOVE THE HasAvatar GUARD, and that is the whole of what deferred removal cost here: a
+            // death now really removes the avatar once its departure lands, so by the time the
+            // checkpoint rewind asks for a respawn there is nothing left to move - the respawn is
+            // what brings it back. Left below the guard, a run would die once and never return.
             if (_respawnRequested) ApplyRespawn();
+
+            if (!HasAvatar) return;
 
             DriveAvatar(_controller);
 
@@ -115,6 +158,12 @@ namespace BH.Services.Game.Services
 #endif
             avatarData.SetRun(_controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
+
+            // AFTER the frame it left on, so the last thing drawn is an avatar at nothing rather
+            // than the frame before that. This is the local half of Docs/MULTIPLAYER_PLAN.md's
+            // asynchronous removal: the request is AvatarController.Despawn, the ramp is the delay,
+            // and this line is the removal actually happening.
+            if (_controller.IsDespawned) DestroyAvatarNow();
         }
 
         // ResetSession is the half that is easy to forget and impossible to miss once seen: a
@@ -124,8 +173,13 @@ namespace BH.Services.Game.Services
         {
             _respawnRequested = false;
 
-            _controller.Reset();
+            _controller.Reset(true);
             Controls.ResetSession();
+
+            // Reset has just started the arrival; this is what there is to arrive INTO. A run that
+            // died has no avatar left by now - its departure removed it - and one that never did
+            // (checkpoints off, a scrub, an editor round trip) still has the one it was using.
+            if (!HasAvatar) CreateAvatarWithRun();
 
             var camera = Player.LevelFrameState.FrameInstances.CameraTransform;
             _controller.RunData.avatarPosition = CheckpointMath.ResolveSpawn(_pendingRespawn,

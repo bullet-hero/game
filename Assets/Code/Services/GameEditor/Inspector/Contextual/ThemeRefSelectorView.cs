@@ -92,11 +92,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _indexField.SubscribeCallbackValue(OnIndexFieldChanged).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
             _disposables.Dispose();
         }
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -143,6 +149,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _grid.Add(cell);
             return cell;
         }
+
         private void RebuildGrid()
         {
             for (var i = 0; i < ValueRules.ThemeCount; i++)
@@ -169,7 +176,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             for (var i = 0; i < ValueRules.ThemeCount; i++)
             {
                 if (i == _selectedIndex)
-                    _cells[i].SetBorderColor(_editorSettings.Selectors.CurrentColor, _editorSettings.Selectors.CurrentBorderWidth);
+                    _cells[i].SetBorderColor(_editorSettings.Selectors.CurrentColor,
+                        _editorSettings.Selectors.CurrentBorderWidth);
                 else
                     _cells[i].SetBorderColor(Color.clear, 0f);
             }
@@ -239,7 +247,8 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         }
 
         private static void SetSwatch(VisualElement swatch, Color? color) =>
-            swatch.style.backgroundColor = color.HasValue ? new StyleColor(color.Value) : new StyleColor(StyleKeyword.Null);
+            swatch.style.backgroundColor =
+                color.HasValue ? new StyleColor(color.Value) : new StyleColor(StyleKeyword.Null);
 
         private void OnSaveClicked(ClickEvent evt)
         {
@@ -248,6 +257,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             Hide();
             callback?.Invoke(index);
         }
+
         private void OnCancelClicked(ClickEvent evt) => Hide();
     }
 }

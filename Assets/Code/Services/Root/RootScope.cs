@@ -515,11 +515,6 @@ namespace BH.Services.Root
             builder.RegisterViewUnmanaged<StatsOverlayView>(root, "stats-overlay");
             builder.RegisterViewUnmanaged<LoadingScreenView>(root, "loading-screen");
 
-            // Beside them for the same reason again: a player can pick a pad up on any screen at
-            // all, including the loading one, and an indicator that only some screens carry would be
-            // a promise the game keeps at random.
-            builder.RegisterViewUnmanaged<DeviceToastView>(root, "device-toast");
-
             // BOTH MOVED UP FROM THE EDITOR, and the level browser is why: it is one view hosted by
             // two screens, and the editor's copy of it lives in EditorSettingsScreen.uxml, which is
             // drawn OVER the EditorScreen.uxml these two used to be declared in - so a menu or a

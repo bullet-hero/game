@@ -502,7 +502,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   one beside it, with `clickable` REPLACED per bind — rows are pooled, so an added callback would
   keep firing for the file the row used to hold. Restoring itself is
   `EditorService.RestoreBackupAsync` — a file copy plus an ordinary reload under one busy slot; see
-  `docs/issues/AUTOSAVE_HISTORY.md` section 8 for why the three file steps happen in that order.
+  `Docs/Issues/AUTOSAVE_HISTORY.md` section 8 for why the three file steps happen in that order.
 
 - `EditorStatisticsService` — the authoring half of the statistics: time in the editor, saves,
   autosaves and operations per level, plus the device-wide authoring counters. It writes only the
@@ -516,7 +516,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   the snapshot. The files are `Core`'s `LevelBackupService`
   (`backups/<level id>/backup_level_<timestamp>.<the level's own format>`, outside the level's folder
   on purpose). Three things about it are decisions rather than defaults, all recorded in
-  `docs/issues/AUTOSAVE_HISTORY.md`: the clock **only runs while the level is dirty** (so an idle
+  `Docs/Issues/AUTOSAVE_HISTORY.md`: the clock **only runs while the level is dirty** (so an idle
   editor writes nothing and the delay between an edit and its copy is one number rather than a range);
   dirtiness comes from `OperationBuffer.BufferUpdated`, the same signal the unsaved-changes indicator
   uses, cleared by `EditorService.LevelOpened`/`LevelSaved` (the first is not an optimization —
@@ -913,7 +913,7 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
   either of those encrypted. It owns only the host's half — which folder the author picked and
   which thread the compression runs on; the format itself is the SDK's (`Services/Package`,
   `Services/Archive`, `Services/Crypto`), and root CLAUDE.md's "Level packages" section plus
-  `docs/issues/PACKAGE_HISTORY.md` are the record. Import is the other direction and is **not** a
+  `Docs/Issues/PACKAGE_HISTORY.md` are the record. Import is the other direction and is **not** a
   service here: it is a level generator (`gen_level_package`), for the same reason the Afterbeat
   import is one.
 - `ABFolderService` — reading and writing Afterbeat level folders on disk, i.e. the half of that
@@ -1197,7 +1197,7 @@ supports.
 
 ## The Beat window (`ViewsUnmanaged/BeatWindowView` + `Timelines/BeatTimelineView`)
 
-The level's tempo map, authored in one place. `docs/issues/BEAT_HISTORY.md` is the design record;
+The level's tempo map, authored in one place. `Docs/Issues/BEAT_HISTORY.md` is the design record;
 what follows is the shape that shipped.
 
 - **It replaced FOUR surfaces that never showed the whole of it**: a tapper and a segment list in

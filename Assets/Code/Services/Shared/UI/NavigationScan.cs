@@ -162,6 +162,68 @@ namespace BH.Services.Shared.UI
         private static Rect RectIn(VisualElement space, VisualElement element)
             => element.ChangeCoordinatesTo(space, element.contentRect);
 
+        // A SCROLLED LIST IS SEARCHED BEFORE THE SCREEN AROUND IT, and geometry alone cannot say so.
+        // The level browser's results sit directly under the filter row, so the card scrolled just
+        // off the top of the viewport is FURTHER from the focused card than the Refresh button
+        // above the viewport is - by exactly the distance the list has scrolled. Pressing Up
+        // therefore left the list instead of scrolling it, and the player could not get back to the
+        // top at all: there was no longer anything below to walk down from.
+        //
+        // Searching the scrolling container first says the real rule - a directional move leaves a
+        // list only when the list has nothing that way - and it costs nothing anywhere else, since a
+        // layer with no ScrollView in it answers null and takes the same path as before.
+
+        /// <summary> Where a directional move from <paramref name="from"/> should look first: the
+        /// content of the nearest scrolling ancestor inside <paramref name="layer"/>, or null when
+        /// there is none. </summary>
+        public static VisualElement FindScrollScope(VisualElement layer, VisualElement from)
+        {
+            if (layer == null || from == null) return null;
+
+            for (var element = from.parent; element != null && element != layer; element = element.parent)
+                if (element is ScrollView scroll)
+                    return scroll.contentContainer;
+
+            return null;
+        }
+
+        // A CONTROL THAT READS ITS OWN AXIS KEEPS IT. A focused slider answers Left and Right by
+        // moving its value - that is what the control IS - so a directional move along that axis is
+        // not a navigation move at all and must reach the slider instead of being spent on the ring.
+        // Consuming every direction is otherwise correct and is what stops a ScrollView from paging
+        // (see `NavigationGeometry`'s header); this is the one exception, and it is a property of the
+        // control rather than of the screen.
+        //
+        // The cross axis still navigates, which is what lets a player leave a slider at all.
+
+        /// <summary> Whether the control <paramref name="from"/> sits in answers
+        /// <paramref name="direction"/> itself. </summary>
+        public static bool OwnsDirection(VisualElement layer, VisualElement from, NavDirection direction)
+        {
+            if (from == null) return false;
+
+            for (var element = from; element != null && element != layer; element = element.parent)
+            {
+                var axis = SliderAxis(element);
+                if (axis == null) continue;
+
+                return axis.Value == SliderDirection.Horizontal
+                    ? direction is NavDirection.Left or NavDirection.Right
+                    : direction is NavDirection.Up or NavDirection.Down;
+            }
+
+            return false;
+        }
+
+        // MinMaxSlider has no `direction` of its own - it is horizontal by construction.
+        private static SliderDirection? SliderAxis(VisualElement element) => element switch
+        {
+            Slider slider => slider.direction,
+            SliderInt slider => slider.direction,
+            MinMaxSlider => SliderDirection.Horizontal,
+            _ => null,
+        };
+
         /// <summary> The navigable element after (or before) <paramref name="from"/> in document
         /// order within <paramref name="layer"/>, or null at either end. </summary>
         public static VisualElement FindAdjacent(VisualElement layer, VisualElement from, bool forward)

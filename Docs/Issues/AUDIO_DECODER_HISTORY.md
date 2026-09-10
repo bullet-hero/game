@@ -298,7 +298,7 @@ corpus that proves it.
 
 ## Related
 
-- `docs/issues/BUILTIN_LEVELS_HISTORY.md` - the duplication this removes, and the container decision
+- `Docs/Issues/BUILTIN_LEVELS_HISTORY.md` - the duplication this removes, and the container decision
   it does not overturn.
-- `docs/issues/PACKAGE_HISTORY.md` - the in-memory level that cannot currently be heard.
-- `docs/issues/TEXTURES_HISTORY.md` - `TextureLoadPlanner`, the shape `AudioLoadPlanner` copies.
+- `Docs/Issues/PACKAGE_HISTORY.md` - the in-memory level that cannot currently be heard.
+- `Docs/Issues/TEXTURES_HISTORY.md` - `TextureLoadPlanner`, the shape `AudioLoadPlanner` copies.

@@ -4,7 +4,7 @@ The design record for the one deliberate break of the on-disk key names. It exis
 format's keys were never audited as a **set** — each was chosen where it was written, against the
 model it sat on, and the drift only becomes visible when all of them are listed side by side.
 
-**This is the history. The standing policy is `docs/NAMING.md`** — read that one before naming or
+**This is the history. The standing policy is `Docs/NAMING.md`** — read that one before naming or
 renaming a key; this file is why it says what it says.
 
 It took three passes, and the second and third are where the useful thinking is:
@@ -96,7 +96,7 @@ Four conventions, each applied everywhere rather than case by case:
 > decisions were superseded — the frequency threshold by the SINGLE/MULTIPLE rule, and a number of
 > the spellings by the two passes after it (`crv_mstr` is `crvmstr`, `intensity` is `intns`). They
 > are kept because the reasoning is what the later passes were argued against. For what a key looks
-> like today, read `docs/NAMING.md`.
+> like today, read `Docs/NAMING.md`.
 
 ## Tier 0 — defects
 
@@ -240,7 +240,7 @@ Neither side is authoritative here; each pair needs the two brought into line.
 ## The second pass: single vs multiple
 
 The first pass compressed by MEASURED FREQUENCY. The author's follow-up replaced that with a rule a
-person can apply without a profiler, and it is now the standing policy in **`docs/NAMING.md`**:
+person can apply without a profiler, and it is now the standing policy in **`Docs/NAMING.md`**:
 
 > **A key's length is a function of how many of them a level can contain, and of nothing else.**
 > One instance per file - spell it out. Thousands - abbreviate to the Linux-command register.
@@ -308,7 +308,7 @@ sentinel it was meant to replace. Three decisions shape it:
 
 ### What null is for, and what it is not
 
-The criterion the pass settled on, now in `docs/NAMING.md`:
+The criterion the pass settled on, now in `Docs/NAMING.md`:
 
 - **Two states take a sentinel.** The field has a natural "off" inside its own domain —
   `ShapeId.Null` draws nothing, `ColliderId.Null` is decoration, `LevelRules.NullSeed` is 0 because

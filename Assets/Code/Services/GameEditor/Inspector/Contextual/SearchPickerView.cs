@@ -176,6 +176,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _disposables.Dispose();
         }
 
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         // Everything the opening carried is dropped here rather than on the next Open: a request left
         // behind holds the caller's callback, and a stale callback fired later would commit an edit
         // against a field the author has since navigated away from.

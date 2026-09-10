@@ -141,6 +141,9 @@ namespace BH.Services.GameEditor.Views
 
         private IDisposable _cancelDisposable;
 
+        // A whole screen that is closed for most of a session - see Docs/UI_PANEL_COST_PLAN.md.
+        protected override bool DetachWhenHidden => true;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();

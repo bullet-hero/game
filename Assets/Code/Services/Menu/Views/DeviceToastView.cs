@@ -7,28 +7,35 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
-namespace BH.Services.Root.ViewsUnmanaged
+namespace BH.Services.Menu.Views
 {
     // THE GAME SAYING IT NOTICED. A player who puts a mouse down and picks a pad up gets no
     // confirmation anywhere else that the switch landed - the focus ring only appears once they
     // actually move, and until then the screen is identical either way. This is the whole feedback:
-    // the same picture Settings draws for that device, bottom left, for a moment.
+    // the same picture Settings draws for that device, bottom right, for a second.
+    //
+    // THE MAIN MENU AND NOWHERE ELSE, which is why it lives in this assembly rather than in the
+    // panel root beside the stats overlay. It is an orientation aid for a session that has just
+    // started - the screen a player is on while they decide what to pick things up with - and drawn
+    // over a running level or the editor it would be a notification about something the player is
+    // not currently thinking about. It is inside `StartMenuScreen.uxml`, so it goes away with that
+    // screen for free: no visibility rule and nothing to keep in step.
     //
     // IT NEVER SPEAKS FIRST. `InterfaceDeviceTracker` withholds the first answer of a session, so
     // arriving with a keyboard and a mouse - the overwhelming case, and the one nothing needs to be
     // said about - draws nothing at all. Every later switch is a change and is shown.
     //
     // REAL SECONDS, NOT THE LEVEL CLOCK. This is interface feedback about a device, so it must last
-    // the same time in a level running at double speed, in a paused one and on a menu with no level
-    // at all - and `Time.unscaledDeltaTime` is what the checkpoint ramp's own speed modifier cannot
-    // reach.
+    // the same time whatever the menu's background arena is doing - and `Time.unscaledDeltaTime` is
+    // what a playback speed cannot reach.
     //
     // Registered unmanaged, like the stats overlay and for the same three reasons: it belongs to no
     // navigation stack, nothing but its own timer shows or hides it, and a Back press must never
     // reach it.
 
     /// <summary>
-    /// The bottom-left flash showing which control device the player just switched to.
+    /// The bottom-right flash on the main menu showing which control device the player just
+    /// switched to.
     /// </summary>
     public class DeviceToastView : View, IInitializable, ITickable
     {
@@ -36,8 +43,9 @@ namespace BH.Services.Root.ViewsUnmanaged
         private const string IconStem = "controls-device-icon";
 
         // Long enough to be read out of the corner of an eye, short enough that it is gone before it
-        // becomes something to wait out.
-        private const float VisibleSeconds = 1.5f;
+        // becomes something to wait out. The fade out is the stylesheet's, so what actually
+        // disappears is the opacity rather than the element.
+        private const float VisibleSeconds = 1f;
 
         private readonly InterfaceDeviceService _devices;
         private readonly VisualElement _icon;

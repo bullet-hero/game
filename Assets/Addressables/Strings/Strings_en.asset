@@ -12122,6 +12122,18 @@ MonoBehaviour:
     m_Localized: 'What this image does past its top and bottom edges. Separate from the X axis on purpose: a strip that tiles sideways while staying clamped vertically is ordinary content'
     m_Metadata:
       m_Items: []
+  - m_Id: 30683084319354880
+    m_Localized: Level folder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30683084361297920
+    m_Localized: File on device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30683084361297921
+    m_Localized: Web link
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -315,10 +315,6 @@ namespace SimpleUITK
         {
             if (view.IsVisible) return;
 
-            // Put in front of everyone, no other sorting needed
-            if (Config.AutoSorting)
-                view.Root.BringToFront();
-
             if (view.ManagedMode == ManagedMode.Window)
             {
                 if (!StackIsEmpty)
@@ -334,6 +330,16 @@ namespace SimpleUITK
             // Show and add to stack
             ShowForce(view);
             _stack.Add(view);
+
+            // AFTER the show, not before it, and a view with View.DetachWhenHidden is why: while
+            // hidden its subtree is out of the panel entirely, so BringToFront had no parent to
+            // reorder within and silently did nothing - the window then came back at whatever
+            // sibling index it was detached from instead of on top. ShowForce is what puts it back.
+            // For every other view the two orders are indistinguishable.
+
+            // Put in front of everyone, no other sorting needed
+            if (Config.AutoSorting)
+                view.Root.BringToFront();
         }
 
         private void InternalHide(View view)

@@ -88,7 +88,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
             BusyGateService busy, ILocalizedText text, VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool, busy,
+                metaEditor, levelEditor, operationPool, busy, text,
                 "resources-textures-list", "resources-textures-uri-type", "resources-textures-uri",
                 "resources-textures-browse", "resources-textures-add", root)
         {

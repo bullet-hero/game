@@ -405,7 +405,7 @@ a literal value, resolved against this matrix by index. This is why all three jo
   - **CAPACITY IS WHAT FIXED IT**, confirmed on device: the lag is gone. Culling shipped in the same
     build and its own contribution was never separated, so it stays unmeasured rather than proven.
   - **AND IT WAS VERY NEARLY NOT TRIED**, which is the part worth remembering.
-    `docs/issues/EFFECTS_HISTORY.md` §5 - "Hypotheses ruled out by measurement, do not re-test
+    `Docs/Issues/EFFECTS_HISTORY.md` §5 - "Hypotheses ruled out by measurement, do not re-test
     these" - carries "Particle capacity. 32 768 -> 512 changed nothing". That line is TRUE. It was
     ruled out against a device-level driver kill (`IOCTL_KGSL_GPU_COMMAND errno 71`, process death)
     whose cause was `EffectCoreState.render` wired into the `alive` attribute; capacity did not stop

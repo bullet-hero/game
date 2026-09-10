@@ -469,7 +469,7 @@ own title is worse than one that is honestly missing, so they are seeded only on
 
 **After any harvest run, verify three things**, because each has already been wrong while a spot
 check looked fine: every `.uxml` still parses as XML, no file lost a line, and no file's BOM changed.
-`docs/issues/LOCALIZATION_HISTORY.md` records the four defects that check caught.
+`Docs/Issues/LOCALIZATION_HISTORY.md` records the four defects that check caught.
 
 ### A generator's `?` is a WINDOW, a form section's is a TOOLTIP
 

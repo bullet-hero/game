@@ -24,9 +24,9 @@ The character sets are not computed at load: the editor writes them into the lev
 design**: a level without one warms nothing and renders identically, simply paying for glyphs as
 they first appear. That same property is a free A/B switch — see §6.
 
-Related: `Docs/other/UNITEXT_PREWARM_API_PROPOSAL.md` (the request to UniText's author for a public
-warm API, declined), `docs/issues/GLYPH_WARM_ANALYSIS.md` (the method record and the traps around
-re-measuring), `GLYPH_WARM_JUSTIFICATION.txt` (this document in Russian, as plain text).
+Related: the request to UniText's author for a public warm API (made in correspondence, declined —
+not a file in this repository) and `Docs/Issues/GLYPH_WARM_ANALYSIS.md` (the method record and the
+traps around re-measuring).
 
 ---
 

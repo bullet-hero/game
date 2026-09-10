@@ -1,0 +1,77 @@
+# The avatar's movement
+
+Split out of the project's root `CLAUDE.md`, which keeps the summary and links here.
+
+One value, one place, and eleven constants nobody may retune. `Docs/Issues/MOVEMENT_HISTORY.md` is
+the design record.
+
+- **`BH.SDK.Rules.AvatarRules` is the balance, frozen as `public const`** — walk and dash speed, the
+  dash/cooldown/i-frame/knockback windows, the damage timeout, the avatar's scale and its hitbox
+  fraction. **`GameSettings` was deleted along the way**: it was a `ScriptableObject` holding the
+  timeout and nothing else, and four scopes carried a `[SerializeField]` for it. It was ten
+  serialized fields on `AvatarController.Settings` with `AvatarSettings.asset` overriding them, which
+  meant two answers per number, and they had **drifted**: the asset played `dashTime` 0.15 against a
+  code default of 0.2, `dashCooldown` 0.25 against 0.5, `damageTime` 0.2 against 0.3, `collisionScale`
+  0.4 against 0.5, and `knockoutSpeed` **50 against 2**. The shipped values won. `AvatarRulesTests`
+  names every one of them a second time, so moving one fails there rather than in a level.
+- **Why frozen rather than tuned**: levels are authored against `DashSpeed * DashTime` = 7.5 world
+  units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
+  player share these. None of that survives a number anyone can drag in an inspector. What stays on
+  the asset is exactly the cosmetics — squish, eyes, eyelids, hands, shadows, effects, emotes.
+- **Dash spam is never immunity, and it takes TWO gates to say so.** `DashCooldown` (0.30) is measured
+  from the dash's LAUNCH and outlasts `DashInvulnerabilityTime` (0.20), so 0.10 s of every cycle - a
+  third - is exposure no input can close. **That ordering is what makes the cooldown irreducible**:
+  the i-frames must outlast the dash for dashing THROUGH a solid obstacle to work, and the window
+  needs the cooldown to outlast the i-frames, so `cooldown > i-frames > dash` and "a dash with no
+  cooldown" is not expressible without giving up the obstacle crossing - see `Docs/Issues/
+  MOVEMENT_HISTORY.md` 13. That window is worth nothing on its own: the
+  collision pass is a per-frame POINT SAMPLE (`GameAvatarService` sizes an i-framed avatar's collider
+  to **zero**, so the narrowphase never runs at all), and at the old 0.05 s window a phone at 15 fps
+  skipped it entirely on **43%** of dash cycles - below ~6 fps, on all of them. So
+  `AvatarMovement.ExposedSinceDash` makes the gap a COUNTED SAMPLE as well as a duration: a dash waits
+  until a frame has actually been observed while touchable. **Every consumer calls `Observe` once per
+  simulated frame** - `AvatarController.UpdateAvatar` (game, editor preview and menu arena at once)
+  and `WarmBake.StepReplay` - and forgetting it fails CLOSED, that avatar dashing once and never
+  again. A bot goes through the same `CanDash`. `Docs/Issues/MOVEMENT_HISTORY.md` §10 is the record.
+- **`BH.SDK.Avatars.AvatarMovement` is the mechanism**, a `readonly struct` owning the position, the
+  dash and damage timers and both directions, with `Step` on it. It is a VALUE because the warm bot's
+  repair pass rewinds by restoring one wholesale; the game just reassigns its copy each frame.
+- **It touches no Unity runtime** — no `Time`, `Transform`, `Camera`, `Screen` or `UnityEngine.Random`.
+  The clock arrives as a `float`. That is what lets the game (level clock, bent by playback speed and
+  the checkpoint ramp) and the bake (the frame being replayed) share one implementation.
+- **It replaced THREE copies of the same state machine**: the controller's loose fields, the per-frame
+  `AvatarStepState`, and `GamePlayer`'s `WarmReplayCheckpoint`, which restated it by hand because the
+  `TimePoint` it needed was private to a class three assemblies above it.
+- **A knockback with no direction moves nothing, and that is the determinism fix**: `AvatarController
+  .Damage` used to draw `UnityEngine.Random.Range` when the avatar stood exactly on the collision
+  point, on a path the bot corpus replays. **What makes "no direction" rare is the collision POINT,
+  and it did not used to be**: `CollisionResult.CollisionPoint` is the closest point on the collider
+  only while the avatar is OUTSIDE it, since `TriangleUtils.GetClosestPointOnTriangle` answers with
+  the query point itself for the whole interior - so an avatar deep inside a shape was handed
+  `position - position` and was the one case that produced no shove at all. `CollisionCircleShapeJob`
+  resolves that to the object's own CENTRE, which every shape has and which is where its baked
+  geometry is centred; the residual is an avatar sitting exactly on that centre, and it stays
+  unshoved rather than being given a drawn direction. See `Docs/Issues/MOVEMENT_HISTORY.md` §11.
+- **THE AVATAR ARRIVES AND LEAVES, and that is a second value beside the movement.** `Core`'s
+  `AvatarPresenceRamp` is a pure state machine over REAL seconds (`AvatarRules.SpawnTime`, 0.2 s for
+  both directions) producing a `presence` that `AvatarController` MULTIPLIES into `avatarScale` - so
+  a level's own Player Size track still has its say, and `CollisionRadius`, being that scale times
+  `CollisionScale`, reaches zero with it: a departed avatar skips the narrowphase outright rather
+  than being ignored by it. **The two eases are not symmetric and say different things**: a spawn is
+  `OutBack`, overshooting its size by a tenth and settling, which reads as being PUT there; a
+  despawn is `OutQuad` decaying, so the body compresses to a point and the point holds a beat. The
+  overshoot reaches the hitbox and is safe by a MARGIN rather than a clamp - `0.4 x 1.1 = 0.44` is
+  still inside the `0.5` the silhouette occupies, pinned by `AvatarPresenceRampTests`. **The spawn
+  lives on `Reset()`**, which every route back into a run already goes through (a level starting,
+  the pause menu's Restart, a checkpoint respawn) and which the editor preview and the menu arena
+  share; the despawn is its own call, made off `GameCycleService.GameDeath`. **The ramp also refuses
+  every command** - steering and the dash both - because an avatar being put into a level is not yet
+  the player's to steer and one compressing to a point is no longer theirs; what is blocked is the
+  command, not the physics. **A finished despawn REALLY removes the avatar** (each avatar service
+  destroys it the frame `IsDespawned` goes true, and `GameAvatarService.ApplyRespawn` re-creates it
+  for a checkpoint rewind) - the local half of `Docs/MULTIPLAYER_PLAN.md`'s asynchronous removal.
+  **The teardown paths still cannot animate one**: the frame that stops playback is the frame
+  `LevelState`'s collections go away, so `DestroyAvatarNow` skips the ramp there, which is why
+  `OpenMenuOnLose` ON, the menu arena's exit and the editor's show no departure.
+- **Screen clamping is NOT in it.** `BaseAvatarService.ClampToCameraView` still does that, because it
+  reads the level's own camera rect for the frame.

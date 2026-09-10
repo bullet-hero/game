@@ -438,3 +438,111 @@ constant through `CanDash`, so the shorter cooldown reaches them for free.
 
 **The corpus has to be re-baselined**, for the reason §2 gives: this is a deliberate whole-game
 balance change, not a test to update.
+
+## 14. The avatar that would not die
+
+Reported as "the player dies and the avatar stays alive". Both halves of that turned out to be true
+in different ways, and neither was the one the phrasing suggests.
+
+- **`OpenMenuOnLose = false`, the DEFAULT**: there is no death event for the avatar at all.
+  `CheckpointService` eases the clock, and `GameAvatarService.ApplyRespawn` TELEPORTS the avatar to
+  the checkpoint on the next simulated frame. It does not die - it blinks.
+- **`OpenMenuOnLose = true`**: `LevelStopped` reaches `DestroyAvatar`, which removes the inframe
+  objects on the spot. Not "stays alive" but the opposite - gone with no frame in between.
+
+**`Core`'s `AvatarPresenceRamp` is the answer to the first**, and it is deliberately the same shape
+as `CheckpointRamp`: a pure value over REAL seconds, so the one piece of arithmetic in the feature is
+exercised in EditMode rather than only by eye. `AvatarController` holds the `presence` it produces
+and MULTIPLIES it into `avatarScale`, which buys three things without a line anywhere else:
+
+- a level that shrinks the player through its own Player Size track still shrinks it while the spawn
+  plays, and one that hides the player outright wins over an arrival still running;
+- `CollisionRadius` is that same scale times `CollisionScale`, so an avatar at presence 0 has radius
+  0 and `CircleCollisionData.IsValid` skips the whole narrowphase dispatch - departure costs nothing
+  rather than being filtered somewhere;
+- the editor's preview player and the menu arena drive the same controller, so both get it.
+
+**The spawn is on `Reset()` and that is the whole of its wiring.** Every route back into a run
+already goes through it - a level starting, the pause menu's Restart, a checkpoint respawn - so none
+of the three had to learn the animation exists. A death cannot be expressed that way (it is not a
+fresh start), so `Despawn()` is its own call, made by `GameAvatarService` off
+`GameCycleService.GameDeath`.
+
+**The two eases are not symmetric, and that was the point of asking for them separately.** A spawn is
+`OutBack`: it goes past its own size and settles, which reads as being PUT into the level. A despawn
+is `OutQuad` decaying - presence drops fast and the last of it lingers, so the body compresses to a
+point and the point holds for a beat instead of blinking out. Reversing either makes a birth read as
+a deflation and a death as a snap. `AvatarRules.SpawnTime` is ONE number (0.2 s) for both, because
+what a player reads is the shape of the curve rather than its length, and two durations would be two
+knobs for one decision.
+
+**The spawn overshoot reaches the hitbox, and it is safe by a margin rather than by a clamp.**
+`OutBack` peaks near 1.1, `CollisionScale` is 0.4 of the drawn body, and `0.4 x 1.1 = 0.44` is still
+inside the `0.5` the silhouette occupies - so even at the peak of the pop the hitbox is smaller than
+what is drawn, which is the promise `AvatarRules` makes about it in the first place. That relation
+spans two assemblies and is therefore asserted rather than left to two constants:
+`AvatarPresenceRampTests.TheSpawnOvershoot_KeepsTheHitboxInsideTheSilhouette`. Clamping the presence
+instead was rejected - it would have taken the pop with it.
+
+**The clock is the inframe one and needs no new plumbing.** `PlayData.timeInframe` accumulates raw
+`Time.deltaTime` with no `speedModifier` on it, so an arrival takes `SpawnTime` whatever speed the
+run was launched at, and freezes with a pause - which is only true since §12 made a stopped clock
+report a zero delta rather than its last live one.
+
+**THE AVATAR IS REALLY REMOVED, and that landed in a second pass.** It first shipped scaled to
+nothing and still present, which left a corpse standing at size zero; each avatar service now
+destroys it on the frame `AvatarController.IsDespawned` goes true, which is the LOCAL half of
+`Docs/MULTIPLAYER_PLAN.md`'s asynchronous removal - the request is `Despawn()`, the ramp is the
+delay, the destroy is the removal. Two consequences worth knowing before touching that code:
+
+- **`GameAvatarService.ApplyRespawn` moved above the `HasAvatar` guard and creates the avatar it
+  needs.** A death now really removes it, so by the time the checkpoint rewind asks for a respawn
+  there is nothing left to move - left below the guard, a run would die once and never come back.
+- **A teardown may not wait.** `DestroyAvatarNow` is what `OnLevelStopped` takes: the frame that
+  stops playback is the frame `LevelState`'s native collections go away, so an unfinished ramp
+  would write into freed memory. The departure is a nicety on every path that has a future and is
+  skipped outright on the one that does not - which is why the `OpenMenuOnLose = true` route, the
+  menu arena's exit and the editor's still show no departure.
+
+**AND THE RAMP REFUSES COMMANDS.** Steering and the dash are both gated on it (`steerable` in
+`UpdateAvatar`, an early return in `Dash`), because an avatar being put into a level is not yet the
+player's to steer and one compressing to a point is no longer theirs. What is blocked is the
+COMMAND, not the physics: a knockback in flight still carries, and none can start, since the whole
+ramp is invulnerable.
+
+## 15. The dash that twitched on the spot
+
+Reported as: with a cursor mode on, dashing without giving a direction makes the avatar jitter in
+place instead of dashing. It is one of the oldest-looking symptoms in the game and neither half of
+its cause reads as wrong on its own.
+
+`AvatarInput.GetDashDirection` returns the vector to the cursor, or ZERO when the avatar is already
+standing on it - which is exactly the case a player produces by tapping dash without moving the
+cursor first. `AvatarMovement.StartDash` records that as `DashHadMove = false`, and `DashHadMove` is
+what arms the branch in `Step` that pins a dash to its launch direction while a target is being
+chased:
+
+    if (hasTarget && inDash && DashHadMove) { direction = DashDirection; length = 1f; }
+    else if (hasTarget) { /* chase the cursor */ }
+
+Unarmed, every frame of the dash took the chase branch. `GetTargetMove`'s dash branch then threw the
+avatar out along its snapped idle angle at `DashSpeed`, and the very next frame the chase hauled it
+back to the cursor at the same speed. **A dash that is not locked is a dash fighting the thing that
+asked for it**, once per frame, for the whole of `DashTime`.
+
+**The fix is to make sure the argument is never zero**, not to special-case the branch: with a real
+direction `DashHadMove` is true, the lock applies, and a directionless dash behaves exactly like a
+steered one. That also matches what a dash IS - accelerated movement that cannot be stopped - rather
+than adding a fourth case to a state machine whose branch ORDER is already the load-bearing part.
+
+**The substitute direction is ADDRESSED, NOT DRAWN**, and this is the second time that rule has
+decided an avatar question (§5 was the first, for the knockback). `UnityEngine.Random` here would
+make two replays of one run diverge, on a path the PlayMode bot corpus compares across sessions.
+`AvatarController.ResolveDashDirection` hashes the run's own seed against the dash's ordinal
+(`HashRandom`, its own channel) into an angle: arbitrary to a player, identical to a replay, and a
+different one for every dash of the run rather than the same escape hatch every time.
+
+**Pinned by** `AvatarPausedClockTests.ADashWithADirection_KeepsItWhileATargetIsChased`, which puts
+the target BEHIND the avatar - the exact pull that used to win - and asserts the dash travels its
+launch direction anyway, plus its twin asserting that a zero launch does not arm the lock, so the
+contract the controller is upholding is written down where the mechanism lives.

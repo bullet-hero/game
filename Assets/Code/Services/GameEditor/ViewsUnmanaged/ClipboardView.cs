@@ -94,6 +94,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // produced with the keyboard while this modal is up shows here too.
             _clipboard.Reported.Subscribe(ShowResult).AddTo(_disposables);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -108,6 +109,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             base.ShowImpl();
             _cancelDisposable = _keybindings.SubscribeCancelWindow(Hide);
         }
+
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         protected override void HideImpl()
         {
             base.HideImpl();
@@ -145,11 +151,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         }
 
         private void ShowResult(ClipboardReport report) => ShowResult(report.Text, report.IsError);
+
         private void ShowResult(string text, bool isError)
         {
             _result.text = text;
             _result.style.color = isError ? ErrorColor : SuccessColor;
         }
+
         private void ClearResult()
         {
             _result.text = string.Empty;

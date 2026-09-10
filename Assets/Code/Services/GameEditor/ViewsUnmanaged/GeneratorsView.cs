@@ -160,6 +160,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _disposables.Dispose();
         }
 
+        // A window that stays closed for most of a session, and nothing in it lives on the
+        // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
+        protected override bool DetachWhenHidden => true;
+
         // The list and the form are rebuilt on every Open, so nothing is kept alive while closed
         // except what the author typed: their parameters, and which generator they were on (Generate
         // closes the modal, and reopening onto a different generator would look like a reset).

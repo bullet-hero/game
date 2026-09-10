@@ -73,9 +73,41 @@ namespace BH.Services.Root.Services
         // says which.
         private const bool LogLayerChanges = true;
 
+        // WHERE A DIRECTIONAL MOVE ACTUALLY WENT, and it is on because guessing has stopped
+        // converging: a row of `ToggleButtonGroup` buttons on the level screen refuses to walk
+        // sideways, and neither the collected order nor the geometry explains it on paper - both
+        // answer correctly against the same controls built in a test (`NavigationControlsTests`).
+        // The line carries everything that decides the answer: the origin and its rectangle, what
+        // was chosen, and how many targets each of the two passes had to choose from. One press is
+        // one line, so a handful of presses settles it.
+        private void LogMove(NavDirection direction, VisualElement from, VisualElement to, VisualElement scope)
+        {
+            if (LogMoves)
+                BHLogger.Log($"{direction} from {Detail(from)} {from.worldBound} -> {Detail(to)}" +
+                             $" (scope {Detail(scope)} {CountNavigable(scope)}, " +
+                             $"layer {CountNavigable(_activeLayer)})",
+                    null, nameof(UINavigationService));
+        }
+
+        private static int CountNavigable(VisualElement container)
+        {
+            if (container == null) return 0;
+
+            var collected = new List<VisualElement>();
+            NavigationScan.Collect(container, collected);
+            return collected.Count;
+        }
+
+        private static string Detail(VisualElement element)
+            => element == null ? "<none>" : $"{element.GetType().Name}'{element.name}'";
+
         // One line per submit that had a real element under it and was refused anyway - see
         // LogDeclinedSubmit. Silent for the ordinary case, which is every dash of every run.
         private const bool LogDeclinedSubmits = true;
+
+        // One line per directional move, saying where it went and what it had to choose from - see
+        // LogMove. Temporary: it is on to settle one open report and comes off with it.
+        private const bool LogMoves = true;
 
         // How long a focus request survives before it is dropped with a warning. The trap recorded
         // in `EditorPanelsService.ApplyPendingFocus` is why a request exists at all: `Focus()` on an
@@ -463,9 +495,26 @@ namespace BH.Services.Root.Services
             var focused = FocusedElement();
             if (focused == null) return;
 
-            var next = NavigationScan.FindInDirection(_activeLayer, focused, direction.Value)
+            // A FOCUSED SLIDER OWNS ITS OWN AXIS, and the event is left to it - `IgnoreEvent` alone
+            // rather than `Consume`, so the ring stands down while the control still receives the
+            // move and changes its value by the engine's own step. Reimplementing that step here
+            // would be a second answer to a question UI Toolkit already answers.
+            if (NavigationScan.OwnsDirection(_activeLayer, focused, direction.Value))
+            {
+                ((VisualElement)evt.currentTarget).focusController?.IgnoreEvent(evt);
+                return;
+            }
+
+            // The scrolling container the focus is in gets asked first - see
+            // `NavigationScan.FindScrollScope` for why geometry alone gets a scrolled list wrong.
+            var scope = NavigationScan.FindScrollScope(_activeLayer, focused);
+
+            var next = (scope == null ? null : NavigationScan.FindInDirection(scope, focused, direction.Value))
+                       ?? NavigationScan.FindInDirection(_activeLayer, focused, direction.Value)
                        ?? NavigationScan.FindAdjacent(_activeLayer, focused,
                            direction.Value is NavDirection.Down or NavDirection.Right);
+
+            LogMove(direction.Value, focused, next, scope);
 
             // Nothing either way is the end of the list, and the move is consumed regardless so the
             // ScrollView never gets to page past it.

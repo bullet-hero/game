@@ -6,6 +6,7 @@ using BH.GamePlayer.Models;
 using BH.SDK.Avatars;
 using BH.SDK.Rules;
 using BH.Shared;
+using BH.Shared.Utils;
 using NaughtyAttributes;
 using Unity.Mathematics;
 using UnityEngine;
@@ -36,6 +37,27 @@ namespace BH.Services.Shared.Avatars
 
         private AvatarMovement _movement;
 
+        // PRESENCE IS THE SECOND VALUE THIS TYPE STEPS, and it is kept apart from AvatarMovement on
+        // purpose: that one is where the avatar IS, this one is whether it is here at all. They have
+        // different owners downstream - a bot replays the movement and must never replay an arrival
+        // animation - and different clocks would be the only thing they share.
+
+        private AvatarPresenceRamp _presenceRamp;
+        private float _presence;
+
+        // WHETHER THIS AVATAR ANIMATES AT ALL IS DECIDED ONCE, AT ITS ARRIVAL, and it covers BOTH
+        // ends: an avatar that popped into existence should not fade out of it, and one that was
+        // simply there should not have to be watched leaving. So it is a property of the avatar
+        // rather than an argument to each half, which is also the shape a networked one needs -
+        // a remote player joining mid-run is animated, a whole lobby restored after a reconnect is
+        // not, and neither wants to be asked twice.
+        //
+        // Every caller in the game passes true today. The flag exists for the cases that are coming
+        // (see Docs/MULTIPLAYER_PLAN.md) and for the one that is already imaginable: an avatar
+        // placed by a tool, where the arrival is an animation nobody asked to watch.
+
+        private bool _animatePresence = true;
+
         // private TimePoint _startTime;
         private TimePoint _stopTime;
         private TimePoint _travelTime;
@@ -50,7 +72,7 @@ namespace BH.Services.Shared.Avatars
             _gameCycleService = gameCycleService;
             _settings = avatarSettings.ControllerSettings;
 
-            Reset();
+            Reset(true);
         }
 
         /// <summary> The avatar's own collision radius this frame - what ClampToCameraView bounds it by,
@@ -102,9 +124,25 @@ namespace BH.Services.Shared.Avatars
         /// <summary> Whether the avatar is inside its dash's movement window. </summary>
         public bool InDash => _movement.InDash(_gameData.PlayerTime.Time);
 
+        // ARRIVING AND LEAVING ARE UNTOUCHABLE, and it has to be said HERE rather than left to the
+        // scale reaching zero. Zero is only the LAST instant of a departure and the FIRST of an
+        // arrival; every frame in between carries a real, shrinking radius, so an avatar that is
+        // visibly a quarter of its size would still be killed by content it is standing in - which
+        // is exactly the moment a checkpoint puts it back into a busy screen.
+        //
+        // Every screen that owns an avatar reads this one property to size its collider
+        // (GameAvatarService, EditorAvatarService, MenuAvatarService all write
+        // `InInvulnerability ? 0f : radius`), so one term here covers all three. GameCycleService's
+        // own BlockDamage still covers the seconds AFTER the arrival lands - the two answer
+        // different halves and neither replaces the other.
+        //
+        // WarmBake keeps its own copy of the dash window and deliberately does NOT gain this one: a
+        // bake replays MOVEMENT, and an avatar in a bake never arrives or leaves.
+
         /// <summary> Whether the avatar currently cannot be hit at all. </summary>
-        public bool InInvulnerability => _movement.InInvulnerability(_gameData.PlayerTime.Time,
-            AvatarRules.DashInvulnerabilityTime);
+        public bool InInvulnerability => _presenceRamp.IsRunning
+                                         || _movement.InInvulnerability(_gameData.PlayerTime.Time,
+                                             AvatarRules.DashInvulnerabilityTime);
 
         /// <summary> Whether a dash asked for right now would be taken rather than swallowed - by
         /// the cooldown, or by not having been touchable since the last one. </summary>
@@ -139,8 +177,11 @@ namespace BH.Services.Shared.Avatars
         /// <summary> Distance travelled, in world units. </summary>
         public double DistanceMoved { get; private set; }
 
-        public void Reset()
+        /// <param name="animated"> Whether this avatar plays its arrival AND its departure. False
+        /// puts it there whole and takes it away whole. </param>
+        public void Reset(bool animated)
         {
+
             DashCount = 0L;
             DistanceMoved = 0.0;
 
@@ -152,8 +193,67 @@ namespace BH.Services.Shared.Avatars
             _travelTime = TimePoint.Invalid;
             _blinkTime = TimePoint.Invalid;
 
+            // EVERY WAY BACK INTO A RUN COMES THROUGH HERE - a level starting, the pause menu's
+            // Restart, a checkpoint respawn - so putting the spawn on Reset is what makes the
+            // animation universal without any of those three learning it exists. It also reaches
+            // the editor's preview player and the menu arena, which drive this same controller.
+            Spawn(animated);
+
             ResetEmote();
         }
+
+        // ARRIVING WITHOUT BEING REBUILT. Reset is "start this run again" and does far more than
+        // begin an arrival - it drops the position, the timers and the emote - which is right for a
+        // level starting and wrong for an avatar that is merely being SHOWN again. The editor's
+        // preview toggle is exactly that case: turning it back on must not teleport the avatar to
+        // the origin, so it takes this one.
+        //
+        // THE SCALE IS ZEROED HERE AND THAT IS HALF A BUG FIX. RunData carries the settings' own
+        // default scale until the first UpdateAvatar runs, and the avatar is created and DRAWN
+        // before that - so an arrival used to spend its first frame at full size in whatever pose
+        // the init data holds, then snap. Starting at nothing means the first frame drawn is
+        // nothing; the other half is the caller pushing RunData into the avatar the moment it is
+        // created, since otherwise that first frame comes from the init data rather than from here.
+
+        /// <summary> Starts the avatar arriving, without touching anything else about the run. </summary>
+        public void Spawn(bool animated)
+        {
+            _animatePresence = animated;
+            _presence = animated ? 0f : 1f;
+
+            if (animated) _presenceRamp.BeginSpawn();
+            else _presenceRamp.Cancel(out _);
+
+            RunData.avatarScale = AvatarRules.AvatarScale * _presence;
+        }
+
+        // THE ONE THING RESET CANNOT SAY. A death is not a fresh start - the avatar has to leave
+        // before anything comes back - so it is its own call, made by whoever owns the run
+        // (Services.Game's GameAvatarService, off GameCycleService.GameDeath).
+        //
+        // What it does NOT do is remove the avatar: the inframe objects stay, at a scale that
+        // reaches zero, and CollisionRadius reaches zero with them - CircleCollisionData.IsValid
+        // requires a radius above zero, so a departed avatar skips the whole narrowphase rather
+        // than merely being ignored by it. Removing it for real is the multiplayer-shaped version
+        // of this feature and is written down in Docs/MULTIPLAYER_PLAN.md instead of guessed at
+        // here.
+
+        /// <summary> Starts the avatar compressing to a point - or takes it away at once, if it
+        /// arrived without an animation. </summary>
+        public void Despawn()
+        {
+            if (_animatePresence)
+            {
+                _presenceRamp.BeginDespawn();
+                return;
+            }
+
+            _presenceRamp.Cancel(out _);
+            _presence = 0f;
+        }
+
+        /// <summary> Whether the avatar has finished leaving and is drawing nothing. </summary>
+        public bool IsDespawned => !_presenceRamp.IsRunning && _presence <= 0f;
 
         public void SetEmote(AvatarEmote emote)
         {
@@ -207,13 +307,52 @@ namespace BH.Services.Shared.Avatars
         /// opened, so a caller reasoning about its own safety reads this rather than assuming. </returns>
         public bool Dash(float2 direction)
         {
+            // Refused for the same reason the steering is, and BEFORE CanDash so an arrival cannot
+            // spend the dash the player is about to want: a dash launched here would move an avatar
+            // the ramp has just declared unsteerable, along a direction nobody could see it take.
+            if (_presenceRamp.IsRunning) return false;
+
             var time = _gameData.PlayerTime.Time;
             if (!_movement.CanDash(time))
                 return false;
 
             DashCount++;
-            _movement = _movement.StartDash(time, direction);
+            _movement = _movement.StartDash(time, ResolveDashDirection(direction));
             return true;
+        }
+
+        // A DASH WITH NO DIRECTION USED TO TWITCH ON THE SPOT, and the mechanism is worth writing
+        // down because neither half of it looks wrong alone. In a CURSOR mode the avatar is asked to
+        // chase a point; dashing while standing on that point gives GetDashDirection nothing to
+        // return, so StartDash records DashHadMove = false. AvatarMovement.Step then takes its
+        // `hasTarget` branch every frame - the branch that locks a dash to its launch direction is
+        // guarded on DashHadMove - so frame by frame the avatar was thrown out along its idle angle
+        // at dash speed and hauled straight back to the cursor at dash speed. That is the twitch: a
+        // dash that is not locked is a dash fighting the thing that asked for it.
+        //
+        // A DASH IS ACCELERATED MOVEMENT THAT CANNOT BE STOPPED, so the fix is to give it a real
+        // direction rather than to special-case the branch: with one, DashHadMove is true, the lock
+        // applies and the dash behaves exactly as a steered one does.
+        //
+        // THE DIRECTION IS ADDRESSED, NOT DRAWN. UnityEngine.Random here is the defect
+        // AvatarController.Damage was cured of - the bot corpus replays these paths across sessions
+        // and a drawn angle makes two identical runs diverge (root CLAUDE.md, "Randomness is
+        // addressed, not drawn"). Hashing the run's seed against the dash's own ordinal gives an
+        // angle that is arbitrary to a player and identical to a replay, and a different one for
+        // every dash of the run rather than the same escape hatch every time.
+
+        private const int DashDirectionChannel = 71;
+
+        private float2 ResolveDashDirection(float2 direction)
+        {
+            if (math.lengthsq(direction) > math.EPSILON) return direction;
+
+            var seed = _gameData.LevelState.Initialized ? _gameData.LevelState.Settings.Seed : 1u;
+            var hash = HashRandom.Hash(seed, unchecked((int)DashCount), 0, 0, 0, DashDirectionChannel);
+            var angle = HashRandom.ToFloat01(hash) * (2f * math.PI);
+
+            math.sincos(angle, out var sin, out var cos);
+            return new float2(cos, sin);
         }
 
         // Cursor modes are a CHASE, not a snap: the avatar drives towards the cursor at its ordinary
@@ -285,8 +424,22 @@ namespace BH.Services.Shared.Avatars
             var speeds = AvatarStepSpeeds.Default(
                 AvatarMovement.GetSpeedScale(frameData.Size, frameData.Speed));
 
-            var hasTarget = controlsEnabled && input.HasTarget;
-            var direction = controlsEnabled ? input.Direction : float2.zero;
+            // ARRIVING AND LEAVING ANSWER NO COMMAND, and that is the third thing the ramp gates
+            // after the scale and the hitbox. An avatar being put into a level is not yet the
+            // player's to steer and one compressing to a point is no longer theirs; either way an
+            // input that still moved it would let a held stick drag a body that is visibly not
+            // there yet, and on the death route it would let the player walk their own corpse.
+            //
+            // WHAT IS BLOCKED IS THE COMMAND, NOT THE PHYSICS. A knockback and a dash supply
+            // directions of their own (see GetTargetMove's branch order), and neither can start
+            // here: the whole ramp is invulnerable, so no hit lands, and Dash refuses below. An
+            // in-flight knockback is left alone deliberately - Reset rebuilds the movement value
+            // anyway, so the only way to be inside one is to have been shoved a moment before
+            // dying, which is exactly the motion that should carry.
+            var steerable = controlsEnabled && !_presenceRamp.IsRunning;
+
+            var hasTarget = steerable && input.HasTarget;
+            var direction = steerable ? input.Direction : float2.zero;
 
             // RunData IS THE POSITION, and this line is what keeps that true. The step produces a
             // position, but it is not the last word on it: the avatar service clamps it into the
@@ -315,6 +468,20 @@ namespace BH.Services.Shared.Avatars
             // and the menu arena through their own services), which is why the call is here rather
             // than beside each caller collider sizing.
             _movement = _movement.Observe(time.Time, AvatarRules.DashInvulnerabilityTime);
+
+            // Stepped beside Observe and for the same reason: this is the one place every consumer
+            // of the avatar passes through once per simulated frame. DeltaTime is REAL seconds here
+            // (PlayData's inframe clock takes raw Time.deltaTime, unbent by speedModifier), so an
+            // arrival takes SpawnTime whatever speed the run was launched at - and freezes with a
+            // pause, since a stopped clock reports a zero delta.
+            if (_presenceRamp.Step(time.DeltaTime, out var presence, out _)) _presence = presence;
+
+            // PUBLISHED BECAUSE THE CURSOR IS NOT THE AVATAR'S TO REACH. InframeCursorService lives
+            // in Services.Root and belongs to no screen, so it cannot see whichever controller is
+            // driving - but a pointer at full size beside an avatar that is not there yet is the
+            // thing that reads as wrong. GameData is where the avatar already publishes the other
+            // per-frame fact everything shares, its clock.
+            _gameData.AvatarPresence = _presence;
 
             // Measured against what this frame's scaling actually allows, so a level that halves the
             // player's speed does not make every step read as a crawl - the fraction is of what the
@@ -356,7 +523,12 @@ namespace BH.Services.Shared.Avatars
             RunData.avatarPosition = step.Position;
             RunData.backgroundShadowOffset = _settings.backgroundShadowOffset;
 
-            RunData.avatarScale = frameData.Visible ? AvatarRules.AvatarScale * frameData.Size : 0f;
+            // MULTIPLIED IN RATHER THAN ASSIGNED, so the level keeps its say: a level that shrinks
+            // the player through its own Player Size track still shrinks it while the spawn plays,
+            // and one that hides the player outright wins over an arrival that is still running.
+            RunData.avatarScale = frameData.Visible
+                ? AvatarRules.AvatarScale * frameData.Size * _presence
+                : 0f;
 
             if (nextMove || inDash || inDamage)
             {
@@ -522,8 +694,21 @@ namespace BH.Services.Shared.Avatars
             [Header("Effects")] public float2 moveEffectStartVelocityMin = new(-2f, 2f);
             public float2 moveEffectStartVelocityMax = new(-4f, -2f);
             public float dashEffectTime = 0.4f;
-            public float2 dashEffectStartVelocityMin = new(-2f, 2f);
-            public float2 dashEffectStartVelocityMax = new(-4f, -2f);
+
+            // THE ASSET'S VALUES, AND 1.8x THE ONES THEY STARTED AT (x1.5, then x1.2). A dash
+            // covers five times a walk's ground and its trail was leaving at barely more than the
+            // walk's, so the particles fell out of the avatar instead of being left behind it.
+            //
+            // SLOWING THE WHOLE EMISSION WAS TRIED AND REVERTED - speed x0.6 against lifetime x1.7,
+            // which keeps speed-times-lifetime (the reach a viewer actually reads) almost exactly
+            // and only stretches how long the trail is legible. It looked worse, so the numbers are
+            // back where they were; noted here so the next person weighing it knows it has been
+            // seen rather than overlooked.
+            //
+            // An initializer that disagrees with the asset is the second answer AvatarRules' own
+            // header is about, which is why these are copied rather than left at older numbers.
+            public float2 dashEffectStartVelocityMin = new(-14.4f, 7.2f);
+            public float2 dashEffectStartVelocityMax = new(-18f, -7.2f);
             public float damageEffectTime = 0.1f;
             [Header("Emotes")] public float emoteEyelidsLerpSpeed = 0.1f;
         }

@@ -10,6 +10,7 @@ using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Settings;
 using BH.Services.Shared;
 using BH.Services.Shared.Progress;
+using BH.Shared.Localization;
 using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
 
@@ -24,9 +25,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelFontsView(GameData gameData, LevelResourcesService resourcesService,
             FileSystemService fileSystem, EditorSettings editorSettings,
             ResourceMetaEditorView metaEditor, LevelEditor levelEditor, OperationPool operationPool,
-            BusyGateService busy, VisualElement root)
+            BusyGateService busy, ILocalizedText text, VisualElement root)
             : base(gameData, resourcesService, fileSystem, editorSettings,
-                metaEditor, levelEditor, operationPool, busy,
+                metaEditor, levelEditor, operationPool, busy, text,
                 "resources-fonts-list", "resources-fonts-uri-type", "resources-fonts-uri",
                 "resources-fonts-browse", "resources-fonts-add", root)
         {

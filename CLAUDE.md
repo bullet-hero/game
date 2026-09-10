@@ -165,78 +165,20 @@ hook when it gets made.
 
 ### Screen orientation
 
+**Full reference: `Docs/Architecture/SCREEN_ORIENTATION.md`**; `Docs/Issues/ORIENTATION_HISTORY.md`
+is the design record.
+
 The player can turn the phone over and keep playing, and every screen except the editor lays itself
-out for whichever shape it ends up in. `docs/issues/ORIENTATION_HISTORY.md` is the design record.
-
-**ACTUATION AND MEASUREMENT ARE TWO QUESTIONS, and keeping them apart is the whole design.** On a
-phone the game TELLS the device which axis to hold; on a desktop nothing rotates, so it MEASURES the
-window it was given. A monitor therefore behaves like a phone whose orientation is changed from
-outside - the game only reports it. `Core`'s `OrientationMath` owns both answers as pure functions
-(`PlatformKind` an argument, no `Application` inside, the contract `InputPlatformRules` keeps);
-`Services.Root`'s `OrientationService` is the only thing that writes either.
-
-- **The player's setting is `UserSettings.Interface.ScreenOrientation`** (SDK
-  `ScreenOrientationLock`: `Unlock`/`Horizontal`/`Vertical`), default **`Unlock`** - a phone the
-  player turns over follows, which is what the setting is for. It was `Horizontal` while no screen
-  had a portrait layout; screens lay themselves out from `.portrait` now. **Honoured on
-  phones only** - on desktop the settings row is DISABLED and shows the window's measured shape
-  instead, without touching the stored value, so a choice made on a phone survives the same file
-  being opened on a PC.
-- **A level carries its own** `LevelSettings.Orientation` (SDK `LevelOrientation`:
-  `NotSpecified`/`Horizontal`/`Vertical`), default **`Horizontal`**, and it **outranks the player's
-  setting for as long as that level is running**. `NotSpecified` defers to the player, and it is a
-  CLAIM about the level rather than a default - the editor says so in an amber caption under the
-  field, because the game reframes nothing to make it true.
-- **Two separate enums on purpose**: `Unlock` is a choice and a real answer, `NotSpecified` is the
-  absence of one and can never be an answer. `OrientationMath.FromLevel` is the single conversion,
-  the same discipline `InputPlatformRules.SetMode` keeps between `ControlMode` and the device modes.
-- **THE TWO DEFAULTS COMPOSE INTO THE SHIPPED RULE, and neither says it alone**: the player is
-  `Unlock` and a level is `Horizontal`, so the game rotates freely everywhere EXCEPT a running level
-  that declared an axis - which every level does by default - and except the editor, which answers
-  to neither. `OrientationMathTests
-  .ResolveLock_WithTheShippedDefaults_FreesEverythingButTheLevelAndTheEditor` is where that sentence
-  is pinned, because it spans two assemblies and no single file states it.
-- **A level's `Horizontal` default is not the zero value, and that is still load-bearing**: a level
-  written before the field reads back as the behaviour it already had, so neither domain's
-  generation moved and no migrator exists. The player's default IS the zero value now, which costs
-  nothing for the same reason - an absent key is never written, so the constructor's value survives.
-- **What this did NOT change is the camera.** A level that declares an axis keeps it, so nothing
-  reframes; the portrait cost recorded in `docs/issues/ORIENTATION_HISTORY.md` (a 31-42% bar on a
-  horizontal level held in portrait) is only reachable by authoring `NotSpecified`, which stays an
-  explicit act.
-- **The editor scope is locked horizontal**, preview player included. Which context is live is STATE
-  pushed by each screen's `RootChildService` (`Shell`/`Level`/`Editor`), exactly as `ShortcutContext`
-  is - but sourced from a `protected virtual` property on `RootChildLifetimeScope` rather than a
-  `[SerializeField]`, since there is one correct value per scope class and an unset enum is 0.
-- **`Horizontal` locks an AXIS, never a side.** `Screen.orientation = LandscapeLeft` would pin a
-  handedness and leave a player holding the phone the other way upside down; the four
-  `Screen.autorotateTo*` flags plus `AutoRotation` are the only way to say an axis. Enable before
-  disable - the permitted set may never be momentarily empty. `Unlock` is a WRITE, not a skip.
-- **Layout is driven by `.portrait` / `.landscape` on the panel root** - exactly one present, written
-  off the MEASURED aspect with a hysteresis band around 1:1, so a narrow desktop window gets the
-  portrait layout with nothing actuated. Both classes exist because **USS has no `:not()`**. It goes
-  on `_panel.Root` because that is the only ancestor `screen-host` and `overlay-host` share, and
-  Settings, the loading screen and the error window all live in the latter. A screen opts in by
-  writing `.portrait .thing` in its own `<ScreenName>Style.uss`; there is no registration. The
-  contract is restated beside `:root` in `Style.uss`.
-- **Nothing in the camera changed.** A level that must be horizontal now says so - and by default
-  every level already does - so its `ScreenLimit` never meets a portrait screen on a phone. A level
-  that wants vertical authors a vertical `ScreenAspect`, which has always been legal data. On a
-  desktop a vertical level simply plays inside pillarbox bars, which is correct rather than a defect.
-- **`OnScreenLayout` measures the SHORT axis**, not the height, or the touch controls balloon by the
-  aspect ratio once the phone is turned. Above 1:1 the factor is exactly 1, so every landscape shape
-  is unchanged to the bit - pinned with hard-coded rects.
-- **The Device Simulator is honoured, through one word.** `ControlService` resolves the platform
-  from `UnityEngine.Device.Application.isMobilePlatform`, not `UnityEngine.Application`'s - the
-  simulator shims the `Device.*` wrappers and only those, and outside the editor the wrapper
-  forwards to the real property for nothing. It is resolved ONCE, so every per-platform answer
-  downstream follows the simulated device: which control devices are permitted, whether the
-  orientation row is a control or a readout, whether the display settings are live. The autorotate
-  flags themselves still only mean something on a real phone.
-- **Display settings** (`UserSettings.Graphics.Display`: window mode, window resolution, render
-  scale) are the desktop mirror image - disabled on phones, which have one window and it is the
-  screen. `DisplayApplier` is the ONLY writer of the URP asset's render scale; the device's authored
-  scale and the player's own COMPOSE by multiplication, so the default of 1.0 changes nothing.
+out for whichever shape it ends up in. **ACTUATION AND MEASUREMENT ARE TWO QUESTIONS, and keeping
+them apart is the whole design**: on a phone the game TELLS the device which axis to hold, on a
+desktop nothing rotates so it MEASURES the window it was given. `Core`'s `OrientationMath` owns both
+answers as pure functions, `Services.Root`'s `OrientationService` is the only thing that writes
+either. The player's `UserSettings.Interface.ScreenOrientation` defaults to `Unlock` and is honoured
+on phones only; a level's own `LevelSettings.Orientation` defaults to `Horizontal` and **outranks it
+for as long as that level runs**; the editor scope is locked horizontal. **Those defaults compose
+into the shipped rule** - the game rotates freely everywhere except a running level that declared an
+axis (which every level does by default) and the editor. Layout is driven by `.portrait`/`.landscape`
+on the panel root, written off the MEASURED aspect; **nothing in the camera changed**.
 
 ### Corners
 
@@ -356,61 +298,20 @@ How the avatar is steered, and the one subsystem a bot substitutes into. `Servic
 
 ### Interface sound
 
-What the game says out loud when a player presses something. `docs/issues/UI_SOUND_HISTORY.md` is
-the design record; the shape in short:
+**Full reference: `Docs/Architecture/INTERFACE_SOUND.md`**; `Docs/Issues/UI_SOUND_HISTORY.md` is the
+design record.
 
-- **One service owns every sound that is not a level's own audio** — `Services.Shared`'s
-  `AppAudioService`, which is the editor's audio-preview pool (`EditorAudioService`, deleted)
-  promoted to `RootScope`. A pool owned by a screen dies with it, so the sound of LEAVING a screen
-  was impossible before. Its three preview consumers kept the exact contract they had: `Play` hands
-  back the live `AudioSource` and they drive Pause/Resume/Stop through it.
-- **One registration on the panel root serves the whole game** (`Services.Root`'s `UiSoundRouter`,
-  the trick `HintRouter` already banks on), and **what a control sounds like is its USS class** —
-  the same call the `--radius-*` scale makes. A button cloned into a pooled row at frame 40000
-  sounds without anyone having wired it, and **an unrecognized element is silent**, so the sound
-  means "you hit something pressable" rather than "you pressed". The alternative was a subscription
-  in each of 190-plus view files.
-- **The clips are the game's own audio presets** (the two Kenney sets, `AudioResourceId` 1-121,
-  CC0, already licensed in `Assets/Settings/Licensing`), so the whole feature costs **zero extra
-  bytes in a build**. `UiSoundCatalog` is the one role-to-clip map, and an entry is a clip AND a
-  **gain** (`UiSoundEntry`, 0 to 1, multiplying into the channel rather than replacing it): the
-  library was recorded for nobody in particular, so two clips that both suit their roles can sit a
-  long way apart in loudness, and balancing that by editing the .ogg would fork the asset from the
-  set it came from. It is also what lets two roles share a clip and still differ - Close and Confirm
-  are the same glass, and confirming is the louder of the two. **One clip per role, no variation and
-  no pitch jitter**: the sound accompanies a press the player already made and must not become
-  something they listen TO.
-- **A ROLE MAY SHIP SILENT, AND HOVER DOES.** A pointer crossing a button is the most frequent event
-  the interface can react to, and reacting to it is what became tiring first. It is said with
-  `AudioResourceId.Null` in the catalog - not a missing entry, which reads as an oversight, and not
-  a deleted role, which would take the router's hover handling with it.
-- **THE EDITOR SOUNDS ITS OUTCOMES AND NEVER ITS ACTIONS** — it saved, it refused, it stepped back,
-  it removed something, it changed mode. No click, no hover, no open, no close: a player meets a
-  menu button a few times a session, an author meets the editor for hours, and the same rate of
-  feedback is fatigue. Viewport clicks, gizmo and timeline drags, scrubbing, hierarchy rows, field
-  edits, the transport and beat tapping are all silent by design. `Services.GameEditor`'s
-  `EditorSoundService` is the only thing that sounds there.
-- **`UiSoundPolicy` is where that rule lives, and it is asked inside `PlayUi`** rather than in the
-  router — the router is not the only caller (the shared modals, `BusyGateService` and the editor's
-  delete all reach the service directly, from both scales), so a gate in the router would be a rule
-  with three holes in it.
-- **Which scale is live is STATE pushed by `RootChildService`**, the third thing pushed that way
-  after `ShortcutContext` and `OrientationContext`, sourced from a `protected virtual` on
-  `RootChildLifetimeScope`. Two members rather than that enum's three: a running level's HUD is the
-  shell's interface drawn over a level and answers exactly as the menu does.
-- **Refusals come from `UserLogger`, at `Warn` and above.** There is no single "something was
-  refused" observable in this project, but every refusal already goes through `WarnKey`/`ErrorKey` -
-  and until now only two views inside the editor screen subscribed, so a warning raised anywhere
-  else was invisible AND inaudible. **`BusyGateService.TryEnter` sounds its refusal too**: "dropped
-  silently" was right about not starting a second write and wrong about saying nothing, since no
-  save and no answer is indistinguishable from a button that does not work.
-- **Two faders, and they differ in what they SOUND rather than in how loud they are** -
-  `UserSettings.Audio.UI` and `Audio.EditorUI`, both default **0.5**. An editor preview of a level's
-  audio resource plays under `Audio.Game` instead: it is the level's content, not the interface.
-  Master stays `AudioListener.volume`, so a source's own volume is the CATEGORY alone.
-- **Volume is PULLED at the moment of playing, never pushed** — unlike everything `AudioApplier`
-  writes, a one-shot has no state to keep. It also makes the sliders live, the push path being
-  debounced behind the `settings.json` write.
+**One service owns every sound that is not a level's own audio** - `Services.Shared`'s
+`AppAudioService`, app-wide so that the sound of LEAVING a screen is possible at all. **One
+registration on the panel root serves the whole game** (`Services.Root`'s `UiSoundRouter`), and
+**what a control sounds like is its USS class**, so a button cloned into a pooled row sounds without
+anyone having wired it and **an unrecognized element is silent**. The clips are the game's own CC0
+audio presets, so the feature costs **zero extra bytes in a build**; `UiSoundCatalog` maps each role
+to a clip AND a gain, and a role may ship silent - hover does. **THE EDITOR SOUNDS ITS OUTCOMES AND
+NEVER ITS ACTIONS** (`EditorSoundService`), a rule that lives in `UiSoundPolicy` and is asked inside
+`PlayUi` rather than in the router, since the router is not the only caller. Two faders,
+`UserSettings.Audio.UI` and `Audio.EditorUI`, both default 0.5, with volume PULLED at the moment of
+playing.
 
 ### Versions
 
@@ -442,146 +343,20 @@ migrated.
 
 ### Build specifications
 
-`Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` is the specification: five platforms, six
-distribution channels, and **three scripting symbols per build** — `BH_BUILD_<PLATFORM>`,
-`BH_BUILD_<CHANNEL>`, `BH_BUILD_<PLATFORM>_<CHANNEL>`, set by the Unity 6 Build Profile that produces
-the binary. There is no all-in-one build, so nothing here may assume one.
+**Full reference: `Docs/Architecture/BUILD_SPECIFICATIONS.md` - read it before touching any of
+this.** `Assets/Plugins/BulletHeroSDK/Docs/BUILD_CLIENT.md` is the specification itself.
 
-- **`Services.Shared`'s `Build/` owns the runtime half**: `GamePlatform`/`GameDistributionChannel`
-  (the two axes), `BuildSpecifications` (the ONE `#if` block that reads the symbols), `BuildSpec`
-  (the config asset), and `BuildSpecService` (the only thing screens ask). The platform falls back to
-  Unity's own defines when ours are absent, since Unity cannot be wrong about it; the channel falls
-  back to `Independent`, because a build with no channel symbol *is* the free one.
-- **One `BuildSpec` asset per platform-channel PAIR**, named as the specification names it —
-  `Spec_WIN_STEAM`, `Spec_ANDROID_RUSTORE`, in `Assets/Settings/Build Specs/`. It carries what differs
-  between builds: `CommunityLinks`, `Texts` (localization keys this build answers itself), `Assets`
-  (named objects — a store badge, a rating mark) and `LevelSources` (extra, READ-ONLY places this
-  build reads levels from — the player's own folder is never in here, every build has it and
-  `LevelsExplorer` builds it directly). Generic collections rather than a field per store, which is
-  the shape this refuses. The one scalar beside them is `SteamAppId`, below.
-- **A Steam build reads the workshop TWO WAYS, and what the player sees is a setting.**
-  `Specifics.Steam`'s `SteamWorkshopLevelSource` is a real `ILevelSource`. It QUERIES the player's
-  subscribed items (`Ugc.Query.WhereUserSubscribed`) and appends one entry per installed item's own
-  `Item.Directory` — which is what makes it independent of whether the game was INSTALLED through
-  Steam at all, the case every development build is in. It also READS THE DISK, through
-  `Specifics.Shared`'s `SteamWorkshopPath` (`<install>/../../workshop/content/<appid>`, off
-  `SteamApps.AppInstallDir`) and, when the app is not installed and that answers nothing,
-  `SteamInstallLocations` + `SteamLibraryFolders` — the client's likely roots and the libraries its
-  `libraryfolders.vdf` names.
-  **`UserSettings.General.ShowAllFoundContent` decides which**, default **off**. Off, the query is
-  the answer and unsubscribing makes a level go away. On, both run and `SteamWorkshopMerge` unions
-  them, keeping what only the disk knew about. It is a GENERAL setting rather than a Steam one
-  because "what a source says is yours" and "what is actually lying there" is a question every
-  source could answer; today only this one does, and a source with one way of looking ignores it.
-  **A LEVEL CARRIES HOW SURE ITS SOURCE WAS** — `Core`'s `LevelSourceConfidence`, three values and
-  not two. `Confirmed` (zero, so every other source is unchanged) draws nothing; `NotListed` — the
-  source answered and did not name it — draws "Not subscribed"; `Unverified` — the source could not
-  be asked — draws "Offline". Telling a player a level is missing from their subscriptions on the
-  strength of a network failure is a claim about their account, so **a failed query overrides the
-  setting entirely**: both modes then list the disk and mark every entry `Unverified`. It reaches
-  the card through `LevelsCache.ConfidenceOf`, recorded beside the source id with the same
-  "first source wins" rule, and lands in the level browser's badge slot — which was free, the lock
-  owning the icon and the source name the tag. Grid and list differ by a USS class rather than by
-  which elements exist, so marking it once marks it in both.
-  **No per-OS control flow exists in any of this.** Both the query and `AppInstallDir` ask the
-  client; the last-resort root search is a per-platform TABLE (`SteamInstallLocations`), not
-  branching. Walking up from `Application.dataPath` to a folder named `steamapps` was rejected and
-  stays rejected; the registry is not merely rejected but unavailable — `Microsoft.Win32.Registry`
-  is in neither the player's nor the Editor's assembly references under this project's
-  `NET_Standard_2_0` profile, so a client installed outside Program Files is not found.
-  **The app id is `BuildSpec.SteamAppId`** — 4546060, `store.steampowered.com/app/4546060`. It sits
-  on the spec rather than on the level source that first needed it, because initializing the client
-  is a second consumer and one number with two homes is two answers.
-  **`Specifics.Steam` reaches UP rather than being called down into**: it compiles only under
-  `BH_BUILD_STEAM`, so `RootScope` cannot name it — `SteamWorkshopSourceProvider` holds a delegate
-  that `SteamWorkshopInstaller` installs on `BeforeSceneLoad`, the same inversion
-  `BuildSpecResolver.EditorResolver` makes for `Services.Editor`. What `RootScope` decides is only
-  whether the build HAS Steam integration; everything else is the source's own business, answered
-  when a browser asks it. The settings travel as a LIVE reference, so toggling the setting takes
-  effect on the next scan rather than the next launch.
-  **`SteamRuntime` is the entire client lifecycle** (`Init`/`Shutdown`, one attempt per session,
-  `asyncCallbacks: false`), initialized **lazily, on the first question** — `BuildLevelSources` needs
-  a source while the container is still being built, and every `IInitializable` runs after that. It
-  owns `AwaitPumped`, which drives `SteamClient.RunCallbacks` only while a query is in flight:
-  whoever chose that flag owes the pump, and a permanent per-frame one would cost every session to
-  serve a call that happens when a browser opens. `ResetForSession` on `SubsystemRegistration` is
-  load-bearing — with Enter Play Mode's domain reload disabled the one-shot guard would span
-  sessions, and every run after the first would fail **silently**.
-  **Nothing in `Specifics.Steam` is covered by a test and none of it can be** — it is
-  `Steamworks.ItemState` and a live client throughout, and mirroring those flags to make it testable
-  is what `KeyBindingMask`'s header rejects as a second source of truth against the engine's own. The
-  pure pieces are all in `Specifics.Shared`'s `Steam/` and are tested there. The assembly does not
-  even compile without a Steam Build Profile active, which is also why a NATIVE plugin imported
-  mid-session needs an Editor restart before `Init` can succeed at all.
-- **The scene references exactly ONE spec, never a registry of them**, and that is the whole asset
-  exclusion mechanism: Unity packs an asset because something reachable from a built scene points at
-  it, so eleven of the twelve specs — and every link, icon and text only they reference — are
-  reachable from nothing and are never packed. `Services.Editor`'s `BuildSpecSceneProcessor` rewrites
-  `RootScope._buildSpec` on the temporary scene copy at build time (the scene on disk is never
-  touched) and **fails the build** when zero or two specs claim the pair. It addresses the field by
-  NAME, so Editor tooling pulls in neither `Services.Root` nor VContainer.
-- **`RootScope._buildSpec` is EMPTY in the scene and `[HideInInspector]`**, because an author is not
-  the one who answers it: the build writes it on the copy, and Play mode reads
-  `BuildSpecResolver` instead. A value saved there is a second answer that travels through git and
-  outlives the question - the scene carried `Spec_ANDROID_FREE` while every desktop session ran as
-  Windows/Independent, which is what the resolver replaced. The field is hidden rather than removed
-  because it must stay SERIALIZED for the build to write it.
-  That leaves ONE silent path, and it is closed: `OnProcessScene` finds no scope in most scenes, so
-  "found none anywhere" is only knowable afterwards - `OnPostprocessBuild` therefore **fails a build
-  that assigned no spec at all** (a scene left out of the build settings, a renamed field, a scope
-  moved into a runtime-instantiated prefab). `Services.Shared.Tests`' `BuildSpecAssignmentTests`
-  pins both halves: a scene in the build carries the field, and it carries nothing in it.
-- **A spec's `Texts` are the one text that can be kept out of other builds.** The string table is
-  Addressable and ships whole no matter who references it, so a key that must not exist in another
-  build cannot live there. `LocalizationTextService` consults `BuildSpecService` first and the table
-  second. The cost is stated where it is paid: that text does not go through `Strings.csv`, the sheet
-  or a translator.
-- **Per-build CODE is gated by the symbols**, and a whole integration (a store SDK wrapper) belongs
-  in its own assembly with `defineConstraints` rather than in `#if` blocks scattered across screens.
-- **The profiles that set those symbols are GENERATED**, two per pair — `WIN_STEAM_Release`,
-  `WIN_STEAM_Debug` — by `Services.Editor`'s `BuildProfileGeneratorScriptable` (data) +
-  `BuildProfileGenerator` (logic) + its own inspector, the SO/static/CustomEditor split every
-  generator here takes. **Which pairs exist is read from the `BuildSpec` assets**, so a new pair is
-  created by adding a spec and there is no second list to keep in step. Unity hardcodes the output
-  folder (`Assets/Settings/Build Profiles/`) inside `CreateBuildProfile` and keys each profile's
-  remembered build output path on its asset path, so the profiles stay there and are never moved.
-  Re-running rewrites **only** the closed list of fields the generator owns — the defines, the
-  Development Build flag, Autoconnect Profiler, Android's Profileable Shell and Debug Symbol level,
-  and macOS' architecture — so a profile's own compression, output path or keystore survives. The
-  symbol level is a SIZE decision rather than a debugging one: Unity packs `il2cpp.usym` into the
-  APK as `lib/<abi>/libil2cpp.usym.so`, measured at 25.7 MB of a 124.9 MB release build, for a file
-  only Unity Cloud Diagnostics reads — and that service is off here. Release therefore ships none
-  and Debug keeps them. Two traps are paid for in code and pinned by
-  `Services.Shared.Tests`' `BuildProfileAuditTests`: the public `scriptingDefines` setter does
-  **not** set `m_HasScriptingDefines` (left at 0 the whole list is ignored, and the build compiles
-  with no `BH_BUILD_*` at all), and Development Build has no public API — it is
-  `m_PlatformBuildProfile.m_Development`, reached through the managed reference by `SerializedObject`.
-- **The variant is not a third data axis** — `BuildProfileVariant` lives in `Services.Editor` alone
-  and there is no fourth symbol, because `Debug.isDebugBuild` already answers it. Release defines
-  `BH_USE_BURST` **and `BH_NO_CHECKS`** and is not a development build; Debug is the inverse. See
-  BUILD_CLIENT.md's "Build variants".
-- **`BH_NO_CHECKS` is the managed half of the same decision as Burst**, and it is written by the
-  same Release-only branch of `BuildProfileGenerator.Defines`. Every `[Il2CppSetOption]` in the
-  project sits behind it, so a Release build drops il2cpp's null and array-bounds checks on the
-  types that opted in while a Debug build of the same pair keeps them — which is how a
-  Release-only crash is reproduced without editing a line. It means nothing outside IL2CPP, so no
-  test can observe it and none tries; `BuildProfileAuditTests` pins only which profiles carry it.
-  Which types opted in, and the rule that keeps a parser of player-supplied bytes out of that set,
-  is `docs/issues/IL2CPP_CHECKS.md`. The attribute itself is the project's own
-  (`Shared/Utils/Il2CppSetOptionAttribute.cs`) because Unity's copy is `internal`.
-- **Which spec the Editor plays with is RESOLVED, not assigned.** `Services.Shared`'s
-  `BuildSpecResolver` holds a `#if UNITY_EDITOR` delegate that `Services.Editor`'s
-  `BuildSpecEditorResolver` installs on every domain load; it answers from the active build target
-  and the active profile's symbols, falling back to the Windows/Independent **pair** (never to a
-  direct asset reference). `RootScope.Configure` resolves it **once** and uses it twice — the DI
-  parameter *and* `BuildLevelSources`, which reads the spec directly and would otherwise keep
-  serving another build's level sources. It writes nothing: the scene on disk is untouched, which is
-  why `Tools/Build/Assign Active Build Spec` is gone — it had to be remembered, and its answer
-  travelled to every other machine as a scene diff.
-- Editor commands: `Tools/Build/Audit Build Specs` (duplicates, undefined platforms, which spec the
-  active target resolves to, which required symbols are missing, and which spec Play mode will
-  actually use). Generation has no menu item on purpose — it acts on the settings asset an author is
-  looking at.
+Five platforms, six distribution channels, and **three scripting symbols per build** -
+`BH_BUILD_<PLATFORM>`, `BH_BUILD_<CHANNEL>`, `BH_BUILD_<PLATFORM>_<CHANNEL>`, set by the Unity 6
+Build Profile that produces the binary. **There is no all-in-one build, so nothing here may assume
+one.** `Services.Shared`'s `Build/` owns the runtime half (`BuildSpecifications` is the ONE `#if`
+block that reads the symbols; `BuildSpecService` is the only thing screens ask); one `BuildSpec`
+asset per platform-channel PAIR carries what differs between builds, and the scene references
+exactly ONE of them, which is the whole asset-exclusion mechanism. The Editor RESOLVES its spec
+rather than being assigned one (`BuildSpecResolver`), and the Build Profiles that set the symbols are
+GENERATED from the specs - Release adding `BH_USE_BURST` and `BH_NO_CHECKS`. Per-build CODE is gated
+by the symbols, and a whole integration belongs in its own assembly with `defineConstraints`
+(`Specifics.*`), never in `#if` blocks scattered across screens.
 
 ### Launch arguments
 
@@ -698,7 +473,7 @@ Replies and reasoning to the author use dense telegraphic style, not full prose:
 - No politeness, apologies, or filler phrases ("вот ответ", "я думаю", "попробую", "конечно", "подожди").
 - Use abbreviations ("т.е.", "т.к.", "и т.д.", "и т.п.") instead of spelling things out.
 
-### 10. Naming the format: read `docs/NAMING.md` before adding or renaming a JSON key
+### 10. Naming the format: read `Docs/NAMING.md` before adding or renaming a JSON key
 One rule decides it: **a key's length is a function of how many of them a level can contain.** One
 instance per file — full `snake_case` words. Thousands — abbreviate to the Linux-command register
 (`f`, `e`, `v`, `intns`, `minanc`, `hvsh`). Keys are 52% of the bytes of a level file, which is why
@@ -879,7 +654,7 @@ music, and so generators can act on the same beats the author sees.
   spread over four surfaces with **two tappers** over one shared history that were never on screen
   together. It is full screen and the level keeps playing behind it — taps taken on a stopped clock
   all land on one frame and describe no tempo at all, so a window that paused would break the
-  gesture it exists for. `docs/issues/BEAT_HISTORY.md` is the record.
+  gesture it exists for. `Docs/Issues/BEAT_HISTORY.md` is the record.
 - What stays outside it: the **Beat lane** on the Events timeline (the only items there carrying a
   span, hence the only ones Trim/Blade act on — both surfaces drive the same `OpLevelBeat*`
   operations, so an edit on either is one entry in history), a **grid** drawn behind
@@ -929,58 +704,22 @@ the one place that decides otherwise; that folder's own `CLAUDE.md` is the recor
 
 ### The avatar's movement
 
-One value, one place, and eleven constants nobody may retune. `docs/issues/MOVEMENT_HISTORY.md` is
-the design record.
+**Full reference: `Docs/Architecture/AVATAR_MOVEMENT.md`**; `Docs/Issues/MOVEMENT_HISTORY.md` is the
+design record.
 
-- **`BH.SDK.Rules.AvatarRules` is the balance, frozen as `public const`** — walk and dash speed, the
-  dash/cooldown/i-frame/knockback windows, the damage timeout, the avatar's scale and its hitbox
-  fraction. **`GameSettings` was deleted along the way**: it was a `ScriptableObject` holding the
-  timeout and nothing else, and four scopes carried a `[SerializeField]` for it. It was ten
-  serialized fields on `AvatarController.Settings` with `AvatarSettings.asset` overriding them, which
-  meant two answers per number, and they had **drifted**: the asset played `dashTime` 0.15 against a
-  code default of 0.2, `dashCooldown` 0.25 against 0.5, `damageTime` 0.2 against 0.3, `collisionScale`
-  0.4 against 0.5, and `knockoutSpeed` **50 against 2**. The shipped values won. `AvatarRulesTests`
-  names every one of them a second time, so moving one fails there rather than in a level.
-- **Why frozen rather than tuned**: levels are authored against `DashSpeed * DashTime` = 7.5 world
-  units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
-  player share these. None of that survives a number anyone can drag in an inspector. What stays on
-  the asset is exactly the cosmetics — squish, eyes, eyelids, hands, shadows, effects, emotes.
-- **Dash spam is never immunity, and it takes TWO gates to say so.** `DashCooldown` (0.30) is measured
-  from the dash's LAUNCH and outlasts `DashInvulnerabilityTime` (0.20), so 0.10 s of every cycle - a
-  third - is exposure no input can close. **That ordering is what makes the cooldown irreducible**:
-  the i-frames must outlast the dash for dashing THROUGH a solid obstacle to work, and the window
-  needs the cooldown to outlast the i-frames, so `cooldown > i-frames > dash` and "a dash with no
-  cooldown" is not expressible without giving up the obstacle crossing - see `docs/issues/
-  MOVEMENT_HISTORY.md` 13. That window is worth nothing on its own: the
-  collision pass is a per-frame POINT SAMPLE (`GameAvatarService` sizes an i-framed avatar's collider
-  to **zero**, so the narrowphase never runs at all), and at the old 0.05 s window a phone at 15 fps
-  skipped it entirely on **43%** of dash cycles - below ~6 fps, on all of them. So
-  `AvatarMovement.ExposedSinceDash` makes the gap a COUNTED SAMPLE as well as a duration: a dash waits
-  until a frame has actually been observed while touchable. **Every consumer calls `Observe` once per
-  simulated frame** - `AvatarController.UpdateAvatar` (game, editor preview and menu arena at once)
-  and `WarmBake.StepReplay` - and forgetting it fails CLOSED, that avatar dashing once and never
-  again. A bot goes through the same `CanDash`. `docs/issues/MOVEMENT_HISTORY.md` §10 is the record.
-- **`BH.SDK.Avatars.AvatarMovement` is the mechanism**, a `readonly struct` owning the position, the
-  dash and damage timers and both directions, with `Step` on it. It is a VALUE because the warm bot's
-  repair pass rewinds by restoring one wholesale; the game just reassigns its copy each frame.
-- **It touches no Unity runtime** — no `Time`, `Transform`, `Camera`, `Screen` or `UnityEngine.Random`.
-  The clock arrives as a `float`. That is what lets the game (level clock, bent by playback speed and
-  the checkpoint ramp) and the bake (the frame being replayed) share one implementation.
-- **It replaced THREE copies of the same state machine**: the controller's loose fields, the per-frame
-  `AvatarStepState`, and `GamePlayer`'s `WarmReplayCheckpoint`, which restated it by hand because the
-  `TimePoint` it needed was private to a class three assemblies above it.
-- **A knockback with no direction moves nothing, and that is the determinism fix**: `AvatarController
-  .Damage` used to draw `UnityEngine.Random.Range` when the avatar stood exactly on the collision
-  point, on a path the bot corpus replays. **What makes "no direction" rare is the collision POINT,
-  and it did not used to be**: `CollisionResult.CollisionPoint` is the closest point on the collider
-  only while the avatar is OUTSIDE it, since `TriangleUtils.GetClosestPointOnTriangle` answers with
-  the query point itself for the whole interior - so an avatar deep inside a shape was handed
-  `position - position` and was the one case that produced no shove at all. `CollisionCircleShapeJob`
-  resolves that to the object's own CENTRE, which every shape has and which is where its baked
-  geometry is centred; the residual is an avatar sitting exactly on that centre, and it stays
-  unshoved rather than being given a drawn direction. See `docs/issues/MOVEMENT_HISTORY.md` §11.
-- **Screen clamping is NOT in it.** `BaseAvatarService.ClampToCameraView` still does that, because it
-  reads the level's own camera rect for the frame.
+One value, one place, and eleven constants nobody may retune. **`BH.SDK.Rules.AvatarRules` is the
+balance, frozen as `public const`** - levels are authored against `DashSpeed * DashTime` = 7.5 world
+units, the bot corpus compares runs across sessions, and `Docs/Bots/README.md` promises a bot and a
+player share these, none of which survives a number anyone can drag in an inspector. What stays on
+`AvatarSettings.asset` is exactly the cosmetics. **`BH.SDK.Avatars.AvatarMovement` is the mechanism**,
+a `readonly struct` that touches no Unity runtime (the clock arrives as a `float`), which is what
+lets the game and the warm bot's bake share one implementation. **Dash spam is never immunity**:
+`cooldown > i-frames > dash`, plus `ExposedSinceDash`, which makes the gap a COUNTED SAMPLE as well
+as a duration - every consumer calls `Observe` once per simulated frame, and forgetting it fails
+CLOSED. **`Core`'s `AvatarPresenceRamp` is a second value beside the movement**: the avatar arrives
+and leaves over `AvatarRules.SpawnTime`, multiplying into `avatarScale` (so the hitbox follows) and
+refusing every command while it runs. Screen clamping is NOT in any of it -
+`BaseAvatarService.ClampToCameraView` still reads the level's own camera rect for the frame.
 
 ### Bots
 
@@ -1036,7 +775,7 @@ any of this; only the load-bearing shape is repeated here.
 
 ### Statistics and progress
 
-What a player has done, kept on disk. `docs/issues/STATISTICS_HISTORY.md` is the design record; the
+What a player has done, kept on disk. `Docs/Issues/STATISTICS_HISTORY.md` is the design record; the
 folder `CLAUDE.md`s carry the rest.
 
 - **`<persistentDataPath>/stats/` is a SIBLING of `levels/` and `backups/`**, for the reason backups
@@ -1091,7 +830,7 @@ folder `CLAUDE.md`s carry the rest.
 
 What the main menu draws behind its buttons is a **setting** with three values —
 `UserSettings.Interface.MenuBackground` (SDK `MenuBackgroundKind`: `None`/`Shapes`/`Bot`), default
-**`Bot`**. `Docs/issues/MENU_BACKGROUND_HISTORY.md` is the design record; `Services.Menu`'s own
+**`Bot`**. `Docs/Issues/MENU_BACKGROUND_HISTORY.md` is the design record; `Services.Menu`'s own
 `CLAUDE.md` describes what shipped.
 
 - **The default plays itself.** `Bot` is a live **arena**: a real avatar, driven by the real reflex
@@ -1171,102 +910,20 @@ the padding *and* the `clip()`, which is what makes an opaque path possible at a
 
 ### Loading a level's images
 
+**Full reference: `Docs/Architecture/TEXTURE_LOADING.md`**; `Docs/Issues/TEXTURES_HISTORY.md` is the
+design record.
+
 Every image a level carries is the author's own file (the game ships none), decoded at runtime by
 `ImageConversion.LoadImage`. **How it is decoded is split in two, and the split is the design**: the
-author says what the picture IS, the player's device says what to do with pictures of that kind, and
-neither can express the other's half. A level has to play the same everywhere, so an author may not
-author a device's memory budget; a player must never be asked what a picture depicts.
-
-- **The author's half is six fields on `TextureResource`**, six independent axes, none of them a
-  format, a size or a memory budget. `Kind` (SDK `TextureKind`: `Auto`/`Photo`/`Graphic`/`PixelArt`/
-  `Gradient`) names what the picture is. `Alpha` (`TextureAlpha`: `Auto`/`Opaque`) answers the one
-  question about it a device can read the file and still not know — `ImageHeaderReader` proves a
-  file *cannot* be transparent, but proving an alpha channel that EXISTS is 255 everywhere needs
-  every pixel read, which `Core`'s CLAUDE.md rejects, so the author is the only one who can say it.
-  `Sampling` (`TextureSampling`: `Auto`/`Smooth`/`Sharp`) is whether the pixels are blurred together
-  or drawn as hard squares. `Compression` (`TextureCompressionKind`: `Auto`/`Allow`/`Refuse`) is
-  whether a lossy format may be used at all. `WrapU`/`WrapV` (`TextureWrapKind`: `Clamp`/`Repeat`/
-  `Mirror`, **per axis**) say what lies past its edges, which is what finally makes
-  `TextureResourceUV`'s tiling half mean something — that data always reached the shader as
-  `_BaseMap_ST` while the decoder hard-coded `Clamp`, so tiling could only stretch an edge.
-  Each is edited on the row in the editor's resources list and written by its own
-  `OpLevelTextureResource*` operation. All are additive with a zero default except the wrap pair,
-  which REPLACED a single `Wrap` under new keys (`wrap_u`/`wrap_v`) — so a level written before them
-  reads back as `Auto`/`Auto`/`Auto`/`Auto`/`Clamp`/`Clamp`, and a level that had authored a repeat
-  needs one re-save (Rule 11).
-  **`Alpha = Opaque` is an unchecked CLAIM**, unlike `ShaderType.Auto`, whose contract is that it
-  never changes how a level looks: a wrong one flattens an authored fade. The editor's per-row
-  readout is what makes that visible rather than mysterious.
-  **`Sampling` and `Compression` are the two halves `Kind` used to carry on its own behalf**, and
-  splitting them out is what made a real case sayable: a photograph an author refuses to have
-  compressed is not a `Gradient`, and a crisp hand-drawn sprite is not pixel art and must not lose
-  its mip-maps for wanting hard edges. A kind still SEEDS both, so nothing authored before them
-  changed.
-- **The player's half is five settings** — `UserSettings.Graphics.Textures`
-  (`TexturesGraphicsSettings`: `Compression`, `SizeLimit`, `Mipmaps`, `Filtering`,
-  `CompressionQuality`), every one of them defaulting to `Auto` and resolving per platform: a phone
-  compresses and caps at 2048, a desktop keeps the full image and caps at 4096, mip-maps are on
-  everywhere, and sampling blends between mip levels. Read when a level's resources LOAD, so nothing
-  pushes them the way `AntiAliasingApplier` pushes its own; the editor's Reimport button is what
-  applies a change to an already-open level.
-  **The last two used to be derived from the author's `Kind`, and only one of them belonged here**:
-  the encoder's effort produces the same size in the same format either way, so all it costs is the
-  player's own loading time. `Filtering` is SHARED, because its four members conflate two questions —
-  sharp against soft is a look and costs the same on every GPU, so `Sampling` overrules `Point`,
-  while bilinear against trilinear is a real device cost and stays the player's. `Auto` reproduces
-  the old derivation exactly — except `Filtering`, which now resolves to Trilinear wherever mip-maps
-  are on, a deliberate change from the Bilinear every level sampled with before.
-- **The two meet in exactly one place**, `Core`'s `TextureLoadPlanner`, and its resolution order is
-  itself the rule: player first, author second, header veto third, cross-field consistency last.
-  **What the author may do to the player's answer differs per axis, and the three cases ARE the
-  design**: a MEMORY axis (`Compression`) may only be REFUSED, never demanded, and the size cap may
-  not be touched at all — that one is what bounds the worst case a level can inflict on a device; a
-  LOOK axis (`Sampling`) wins outright, because point and bilinear cost the same silicon so there is
-  no budget to protect; a COMPOSITION axis (the wrap pair) has no player half at all. Mirrored across
-  the split, the encoder's EFFORT is the player's alone. The one veto a kind still owns by itself is
-  **mip-maps** — a lower mip level is a blurred copy, which is exactly what `PixelArt` exists to
-  forbid — and `Auto` on the two split axes is where its old vetoes live on as a seed.
-  **An author refusing compression everywhere is a known cost**: it quadruples a phone's texture
-  memory and only the cap still holds. That was already reachable by calling everything `Gradient`
-  and is now reachable honestly, which is the trade a look-and-content vocabulary buys.
-- **SAMPLING AND RESAMPLING ARE TWO QUESTIONS**, and conflating them is the defect that split
-  fixed. `TextureLoadPlan.Filter` is how the finished texture is drawn (the player's `Filtering`,
-  overruled by the author's `Sampling`); `Resample` is how it is filtered while being RESIZED, and
-  that one answers to `Kind == PixelArt` and to nothing else. They were one member only while the
-  sole producer of `Point` was `PixelArt` — the moment a player could choose Point globally,
-  `TextureDecoder.Repack` would have taken the direct-blit path on a photograph, keeping one pixel in
-  sixteen going 4096 → 1024, which is aliasing the mip chain then cannot repair. **`Sampling.Sharp`
-  is deliberately NOT wired to `Resample` either**, for the same reason: refusing to be averaged is a
-  property of pixel art, while asking for hard pixels on screen is a look.
-- **The plan reaches a loader through `ResourceContext`**, which carries the player's settings as a
-  LIVE reference into `UserSettings` (so a change is picked up by the next load with nothing to push)
-  plus the one resource's `TextureAuthoring` — the author's six answers as one value — spliced in
-  per resource by `RegistryManager`. Addressables ignore it: a shipped asset's format was decided by
-  its importer.
-- **`Core`'s `TextureDecoder` executes it**, and three measured facts shape what it does
-  (`Core.Tests`' `TextureDecodeContractTests` pins all three): `LoadImage` picks the format from the
-  CONTAINER, so every PNG decodes WITH an alpha channel whether or not it uses one; `Compress` picks
-  BC1 or BC3 from whether the source had alpha; and `Compress` on a side that is not a multiple of
-  four does **nothing at all** except log an error. So an opaque PNG is repacked into an alpha-less
-  format — which is the one change here that is not a quality trade at all, since an alpha channel
-  is exactly what forces a shape onto the transparent path — and a size is rounded before
-  compressing.
-- **What an image actually BECAME is derived and never stored** (`Core`'s `TextureLoadReport`,
-  shown per row behind the editor's resource foldout). Every failure mode here is silent on screen —
-  a level that quietly loaded at half its authored resolution, one whose compression was
-  unavailable, one whose transparency was thrown away on a wrong `Opaque` claim — and all three look
-  exactly like a level that loaded normally. Both halves of the answer are already in hand wherever
-  it is asked (the file is on disk, the texture is in `TextureRegistry`), so it reads them and
-  formats; a report recorded at decode time and threaded back would be one more thing that can
-  disagree with what it describes. It takes no `Texture2D` and no `Profiler`, which is what makes it
-  testable.
-- **`ImageHeaderReader` answers "can this file be transparent" from 33 bytes**, without decoding.
-  Content is deliberately never scanned: reading every pixel of every user image at load is the cost
-  `Core`'s CLAUDE.md already rejected, while the header is free and correct for the case that
-  matters.
-- **Nothing keeps a CPU copy any more.** Every path ends at `Apply(false, true)`, which halves what
-  an image costs on its own, and no consumer needed one: the generators' pixel input goes through a
-  blit and a readback instead.
+author says what the picture IS - six independent fields on `TextureResource` (`Kind`, `Alpha`,
+`Sampling`, `Compression`, `WrapU`/`WrapV`), none of them a format, a size or a memory budget - and
+the player's device says what to do with pictures of that kind, through five `Auto`-defaulting
+`UserSettings.Graphics.Textures` settings. Neither half can express the other's: a level has to play
+the same everywhere, so an author may not author a device's memory budget, and a player must never be
+asked what a picture depicts. They meet in exactly one place, `Core`'s `TextureLoadPlanner`, whose
+resolution order is itself the rule (player first, author second, header veto third, cross-field
+consistency last); `Core`'s `TextureDecoder` executes the plan, and what an image actually BECAME is
+DERIVED for display (`TextureLoadReport`), never stored.
 
 ### Prefab system
 
@@ -1339,7 +996,7 @@ the test of each is that something other than this game opens it: `<name>.tar.gz
 Explorer, 7-Zip), `<name>.tar.gz.gpg` (`gpg -d | tar -xz`), and — for a level protected on disk —
 `level.json.gpg` (`gpg -d`). **Open standards only**; an in-house container was designed, rejected by
 the author and recorded as rejected. The whole design record, including what ZIP bought and what was
-given up with it, is `docs/issues/PACKAGE_HISTORY.md` — read it before touching any of this.
+given up with it, is `Docs/Issues/PACKAGE_HISTORY.md` — read it before touching any of this.
 
 - **The SDK owns the format and nothing else.** `Services/Content` (`IContentStore`, rooted by
   construction — a directory or memory), `Services/Archive` (tar.gz), `Services/Crypto` (OpenPGP

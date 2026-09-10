@@ -315,11 +315,14 @@ much as a screen is.
   the player's own checkboxes, the platform and the hardware, all wrong for a menu. It samples
   edges and stick deflections (never `wasUpdatedThisFrame`, which a connected pad reports every
   frame), hides the mouse cursor while a pad leads - enforced per frame, then handed back ONCE so
-  `KeyboardMouseDriver`'s own hide-while-steering keeps working - and reports every switch.
-  `ViewsUnmanaged/DeviceToastView.cs` draws that switch bottom left for a second and a half, using
-  the same `.controls-device-icon--*` picture Settings does. The FIRST answer of a session is never
-  announced (`Services.Shared`'s pure `InterfaceDeviceTracker`): arriving with a mouse is the case
-  nothing needs to be said about.
+  `KeyboardMouseDriver`'s own hide-while-steering keeps working - and reports every switch. What
+  DRAWS that switch is `Services.Menu`'s `DeviceToastView`, bottom right of the main menu for a
+  second, using the same `.controls-device-icon--*` picture Settings does - and it lives in that
+  assembly rather than in the panel root beside the stats overlay because it belongs to ONE screen:
+  it is an orientation aid for a session that has just started, and over a running level or the
+  editor it would be a notification about something the player is not thinking about. The FIRST
+  answer of a session is never announced (`Services.Shared`'s pure `InterfaceDeviceTracker`):
+  arriving with a mouse is the case nothing needs to be said about.
 - **The editor is not navigable and gains an exit instead** - `Services.GameEditor`'s
   `EditorEscapeService`, on Back and on the pad's Start.
 
@@ -635,7 +638,7 @@ assuming a non-empty slice.
   `DeltaTime` of a frame that was no longer happening - and every consumer that tests a window
   against `Time` (the dash, the knockback) held it open forever while every `speed * DeltaTime`
   step went on moving. Pausing mid-dash slid the avatar across a level whose effects and both
-  counters had stopped; see `docs/issues/MOVEMENT_HISTORY.md` §12.
+  counters had stopped; see `Docs/Issues/MOVEMENT_HISTORY.md` §12.
 - `Models/ScopeManagerSettings.cs` — `ScriptableObject`, `BootKey` (string) + `Bindings`
   (`ScopeBinding[]` of `Key ↔ LifetimeScope` prefab pairs) consumed by `ScopeManager`.
 - `Models/UserLoggerSettings.cs` — `ScriptableObject`, ring-buffer `Capacity` + per-`UserLogger.Type`

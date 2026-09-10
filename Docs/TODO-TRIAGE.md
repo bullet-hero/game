@@ -14,7 +14,7 @@ Every `// TODO` in `Assets/Code` and `Assets/Plugins/BulletHeroSDK`, plus the tw
   comment in the source too — a TODO that outlived its problem is worse than no TODO.
 - Line numbers drift. The quoted comment text is the real anchor; grep for it.
 - New TODO written in code? Add it here in the right bucket, in the same one-line-why shape.
-- Do not restate design records here. `Docs/issues/*_HISTORY.md` owns the reasoning; this file
+- Do not restate design records here. `Docs/Issues/*_HISTORY.md` owns the reasoning; this file
   owns the queue.
 
 Two source files stay as they are and are **not** replaced by this one: `Assets/Code/TODO.md`
@@ -123,7 +123,7 @@ Recorded decisions that read like open work and are not. Do not reopen without n
   window from one transform - is real and unfixed, and is not owed by anybody: `EffectObjectCore`
   carries no world/local field, so no level can reach `UniversalVFX_World.vfx`; that asset is the
   GAME's, for debug work and its own in-world effects. Recorded in that model's header, in
-  `EffectCoreState.isLocal`, in `GamePlayer`'s CLAUDE.md and in `docs/issues/EFFECTS_HISTORY.md` §7.
+  `EffectCoreState.isLocal`, in `GamePlayer`'s CLAUDE.md and in `Docs/Issues/EFFECTS_HISTORY.md` §7.
 - **Custom SRP** (`Assets/Code/TODO.md`) — rejected. Post-processing templates, VFX Graph and UniText
   integration would all need reimplementing, and fragment cost does not depend on the render path.
 - **Random access inside a package** (`Assets/Plugins/BulletHeroSDK/TODO.md`) — gone with ZIP and not
@@ -131,7 +131,7 @@ Recorded decisions that read like open work and are not. Do not reopen without n
 - **A pivot of a composite shape's own** — rejected in `CompositeShape.cs`'s own header while this
   file was being maintained: `RectObject.Pivot` is the one pivot, and a shape carrying a second one
   gives an object whose `ShapeId` and `ColliderId` differ two answers for one transform.
-- **`ScreenAspect` orientation metadata** — rejected in `Docs/issues/ORIENTATION_HISTORY.md`;
+- **`ScreenAspect` orientation metadata** — rejected in `Docs/Issues/ORIENTATION_HISTORY.md`;
   `LevelSettings.Orientation` answers it once for the whole level, and `ScreenLimits` being a keyframe
   track would make the metadata animatable. The reason now sits in `ScreenAspect.cs` itself.
 
@@ -210,7 +210,7 @@ proves it agrees with itself. Three things were learnt rather than merely confir
 `gpg -c` already writes AES-256 SEIPD v1, so `--cipher-algo` is not something a player has to be
 told; documents packed LAST still open, so the leading-entry order is a performance property and
 not a requirement; and `gpg --force-ocb` is refused as `Unsupported` rather than as a wrong
-passphrase. `docs/issues/PACKAGE_HISTORY.md` carries the whole record.
+passphrase. `Docs/Issues/PACKAGE_HISTORY.md` carries the whole record.
 
 Three more went stale **during** that same sweep, in uncommitted SDK work landing in parallel, and
 were dropped from the lists above rather than re-listed: `ColorCurvesKey`'s "store the eight curves"

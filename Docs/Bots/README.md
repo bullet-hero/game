@@ -44,7 +44,7 @@ worse. Changing any of them re-baselines the corpus.
 asks the cooldown (0.30 s from the launch) and it asks whether a frame has been sampled while
 touchable since the last dash. The second exists because the collision pass is a per-frame point
 sample, so a window that is open in seconds is worth nothing if no frame lands inside it - see
-`docs/issues/MOVEMENT_HISTORY.md` §10. A bot goes through the same `CanDash` a player does, so a bot
+`Docs/Issues/MOVEMENT_HISTORY.md` §10. A bot goes through the same `CanDash` a player does, so a bot
 cannot dash its way out of being hittable any more than a player can; what it does get is less dash
 to spend across its three reasons for spending one.
 
@@ -83,7 +83,7 @@ reason.** It is a background rather than a run, its content is emitted a frame a
 bot that needs nothing prepared fits that — so the kind is a constant in code rather than a setting,
 and what the player picks is whether the arena is the background at all
 (`UserSettings.Interface.MenuBackground`). It is also the one place a bot runs against **inframe**
-content, which costs it its lookahead entirely: see `Docs/issues/MENU_BACKGROUND_HISTORY.md` and
+content, which costs it its lookahead entirely: see `Docs/Issues/MENU_BACKGROUND_HISTORY.md` and
 `ReflexProfile.MenuArena`.
 
 **The editor's row is a bool on purpose, and that is a statement about that screen.** A bot there is

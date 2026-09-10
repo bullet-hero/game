@@ -2,7 +2,7 @@
 
 `TextCharacterCache` warms each font's glyph atlas by holding one hidden, enabled `UniTextWorld` per
 font for the whole level. UniText's author will not add a public warm API
-(`Docs/other/UNITEXT_PREWARM_API_PROPOSAL.md` is the ask), and his position is that a component *is*
+(the ask was made in correspondence and is not a file in this repository), and his position is that a component *is*
 the ownership guarantee — RAII, no leaked atlas references. The objection is the opposite one: a
 component is a full participant in the text pipeline, and text is a minor part of this game with no
 performance-critical case behind it.

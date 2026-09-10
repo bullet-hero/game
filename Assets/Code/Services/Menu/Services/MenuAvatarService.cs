@@ -64,13 +64,36 @@ namespace BH.Services.Menu.Services
 
         protected override void OnLevelStarted()
         {
-            _controller.Reset();
-            _avatarId = InframeAvatar.CreateAvatar();
+            _controller.Reset(true);
+            CreateAvatarWithRun();
         }
+
+        // THE FIRST FRAME A NEW AVATAR IS DRAWN ON IS THIS ONE, not the first simulated frame.
+        // AvatarData.Add seeds the inframe objects from the settings' INIT data - a pose at the
+        // origin - and the run data only reaches them in OnLevelSimulated, so anything that
+        // rendered in between showed that pose and then snapped into place. Pushing here closes
+        // the gap; AvatarController.Spawn zeroing the scale is the other half, and together they
+        // make that first frame correct AND invisible.
+        private void CreateAvatarWithRun()
+        {
+            _avatarId = InframeAvatar.CreateAvatar();
+
+            var created = InframeAvatar.GetAvatar(_avatarId);
+            created.SetRun(_controller.RunData, ref GameData.LevelState);
+            InframeAvatar.SetAvatar(_avatarId, created);
+        }
+
 
         protected override void OnLevelStopped()
         {
             Player.OverlapDetectionProvider.UpdateOverlap(float2.zero, 0f);
+            DestroyAvatar();
+        }
+
+        // The arena is torn down with its scope, which cannot wait for a departure to play - see
+        // GameAvatarService.DestroyAvatarNow for why that is the honest trade rather than a gap.
+        private void DestroyAvatar()
+        {
             if (!HasAvatar) return;
 
             InframeAvatar.DestroyAvatar(_avatarId);
@@ -96,6 +119,13 @@ namespace BH.Services.Menu.Services
             var avatarData = InframeAvatar.GetAvatar(_avatarId);
             avatarData.SetRun(_controller.RunData, ref GameData.LevelState);
             InframeAvatar.SetAvatar(_avatarId, avatarData);
+
+            // The decorative half of Docs/MULTIPLAYER_PLAN.md's asynchronous removal: nothing on
+            // this screen ever requests a departure today, so this line costs a comparison and
+            // waits. It is here rather than only in the game so that the three avatar services keep
+            // ONE lifecycle between them - the day anything does call Despawn, all three already
+            // finish the job the same way.
+            if (_controller.IsDespawned) DestroyAvatar();
         }
 
         // Interact is the one InputAction the avatar keeps, and nobody is pressing it at a menu the

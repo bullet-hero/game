@@ -276,6 +276,12 @@ namespace BH.Services.GameEditor.Views
 
         private IDisposable _cancelDisposable;
 
+        // 571 authored elements plus everything the resource lists and the history tab build at
+        // runtime, closed for most of a session - see Docs/UI_PANEL_COST_PLAN.md. LevelHistoryView
+        // lives in here and keeps a `RefreshTimes` scheduled item: while this screen is detached that
+        // item stops, and it resumes when the screen comes back, which is the whole of what it does.
+        protected override bool DetachWhenHidden => true;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();

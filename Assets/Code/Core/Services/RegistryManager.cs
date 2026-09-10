@@ -243,6 +243,35 @@ namespace BH.Core.Services
             return true;
         }
 
+        // RELOADING IS NOT REMOVE-THEN-ADD, and the difference is what a FAILED load leaves behind.
+        // Removing first drops the registration, and a load that then fails - a file deleted or
+        // renamed under the editor, a decode that returns nothing, a level whose base location is
+        // not resolved - leaves the id registered nowhere at all. Nothing throws and nothing is
+        // logged from the render path: BuildInstancesJob.GetMaterialId simply falls back to the Null
+        // texture's material, so every object carrying that image draws untextured - WHITE - and
+        // stays that way, because each further attempt repeats the same failed load. The old texture
+        // is already destroyed by then, so there is nothing left to fall back to.
+        //
+        // So the new file is decoded FIRST and the old registration is dropped only once the
+        // replacement is in hand. The cost is both images being in memory for the length of one
+        // swap, which is a bounded moment against a level that silently loses an image.
+
+        /// <summary> Reloads one already-registered user image in place, keeping the old one
+        /// registered if the new one cannot be loaded. False means nothing changed. </summary>
+        public async UniTask<bool> ReloadUserTexture(TextureResource resource, ResourceContext context,
+            CancellationToken token = default)
+        {
+            var resourceId = await LoadResourceAsync(resource, context, token);
+            if (resourceId == ResourceId.Null) return false;
+
+            RemoveUserTexture(resource.TextureResourceId);
+
+            var texture = _resourceManager.GetTexture(resourceId);
+            Track(resourceId, resource.TextureResourceId, _textureId2Id);
+            Textures.Register(resource.TextureResourceId, texture, resource.TextureResourceUV.ToFloat4());
+            return true;
+        }
+
         public void RemoveUserTexture(TextureResourceId textureResourceId)
         {
             // Unregister unconditionally (registry state), unload only if it was actually loaded —

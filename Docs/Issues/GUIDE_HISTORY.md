@@ -25,7 +25,7 @@ panel, so no `?` button can ever hold it
   editorial and no rule derived from a key can produce it. Every key in it is a key declared in
   code, so `Audit Keys` and `LocalizationTableTests` fail the build on an article never written
 - The window is `HintWindowView`, unchanged - it resolves `<key>_header`/`<key>_body` for any key
-- Article text is written in the author's own voice (`docs/skills/kostya-churakov-style`), in both
+- Article text is written in the author's own voice (`Docs/Skills/kostya-churakov-style`), in both
   languages at once, through `Strings.csv` and the sheet. The existing `hint_*` bodies predate that
   and do not follow it yet
 - Target length is 2 to 4 minutes of reading, which came out at roughly 2000 to 2300 characters per
@@ -120,7 +120,7 @@ The mechanism plus sections 1 and 7's glossary row
 Sections 2 (Resources), 4 (Craft) and 6 (Performance), 12 articles, 39 entries. Table went 1749 to
 1788
 
-The craft section was written against `docs/other/geometrydashleveldesignguidelines.md` (a summary
+The craft section was written against `Docs/Other/geometrydashleveldesignguidelines.md` (a summary
 of GD Creator School another agent produced) and re-grounded in this game's own facts. The
 differences that had to be written out rather than carried over:
 
@@ -164,7 +164,7 @@ Sections 3 (Licensing) and 5 (Workflow) plus `guide_reference_metadata`, 11 arti
 Table went 1788 to 1823. All 26 planned articles now exist
 
 The licensing articles are written against `SDK/Docs/UGC-LICENSING-POLICY.md` (the author-facing
-rule book) and `docs/LICENSING-STRATEGY.md` (the operator-side one), re-checked against the code.
+rule book) and `Docs/LICENSING-STRATEGY.md` (the operator-side one), re-checked against the code.
 Three places where the two documents and the code did not agree, and what the articles say:
 
 - **The allow-list is the STANDARD PROFILE's**, not the policy document's. `PublishProfile

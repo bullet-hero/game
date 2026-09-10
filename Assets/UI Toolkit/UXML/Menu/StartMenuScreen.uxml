@@ -34,4 +34,10 @@
          even where the corner pixels are not. Opens the quit confirmation, never quits outright -
          a button in the corner of a phone is a button that gets brushed. -->
     <ui:Button name="quit" class="btn-icon1 safe-area-ignore menu-quit" icon-image="project://database/Assets/Art/Sprites/Vector/Clear.svg?fileID=7388822144124034973&amp;guid=f10b49c664575ec4cb4e714c4a45d9c0&amp;type=3#Clear"/>
+    <!-- The bottom-right corner, which is the one this screen leaves empty - the quit cross takes
+         the top right. picking-mode Ignore throughout: it appears unasked for and a press aimed
+         past it must land on what is underneath. -->
+    <ui:VisualElement name="device-toast" picking-mode="Ignore" class="device-toast">
+        <ui:VisualElement name="device-toast-icon" picking-mode="Ignore" class="controls-device-icon device-toast-icon"/>
+    </ui:VisualElement>
 </ui:UXML>
