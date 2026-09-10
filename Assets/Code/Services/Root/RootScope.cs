@@ -319,6 +319,14 @@ namespace BH.Services.Root
             // question about the whole tree rather than about any screen in it.
             builder.Register<UINavigationService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
+#if UNITY_EDITOR || BH_PROFILING
+            // A fourth reader of that one tree, and the only one that is not shipped: it counts what
+            // the panel holds, which is what explains UI Toolkit's own per-frame walk - a cost that
+            // happens inside the engine and that no marker of ours can wrap. Registered behind the
+            // gate rather than switched off by a flag, so a release build has no service at all.
+            builder.Register<PanelCensusService>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
+#endif
+
             // Marks no element and therefore stands slightly apart from the three above, but is
             // root-lifetime for the same reason they are: which device the player is holding is a
             // fact about the session, not about a screen, and the mouse cursor it hides is a global.

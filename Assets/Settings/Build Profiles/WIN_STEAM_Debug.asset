@@ -29,6 +29,7 @@ MonoBehaviour:
   - BH_BUILD_WIN
   - BH_BUILD_STEAM
   - BH_BUILD_WIN_STEAM
+  - BH_PROFILING
   m_PlayerSettingsYaml:
     m_Settings: []
   requiredComponents: []

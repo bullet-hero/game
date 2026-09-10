@@ -12134,6 +12134,18 @@ MonoBehaviour:
     m_Localized: Web link
     m_Metadata:
       m_Items: []
+  - m_Id: 30772174310076416
+    m_Localized: Profiling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30772174469459968
+    m_Localized: Show Profiling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30772174469459969
+    m_Localized: 'Adds the profiling block: how long each simulation stage took, and how many elements the UI panel holds. Present in the Editor and in development builds only - a release build carries no profiler markers at all'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

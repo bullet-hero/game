@@ -8,6 +8,7 @@ using BH.SDK.Rules;
 using BH.Shared.Localization;
 using BH.Services.Shared.UI;
 using BH.Shared.Extensions;
+using BH.Shared.Profiling;
 using UniRx;
 using Unity.Mathematics;
 using UnityEngine.UIElements;
@@ -127,6 +128,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Interface_StatsFrameObjects;
         public readonly Toggle Interface_StatsLevelObjects;
         public readonly Toggle Interface_StatsMemory;
+        public readonly Toggle Interface_StatsProfiling;
         public readonly FloatField Interface_StatsAlignmentX;
         public readonly FloatField Interface_StatsAlignmentY;
 
@@ -317,6 +319,7 @@ namespace BH.Services.Shared.Utils
             Interface_StatsFrameObjects = root.Q<Toggle>("interface-stats-frame-objects");
             Interface_StatsLevelObjects = root.Q<Toggle>("interface-stats-level-objects");
             Interface_StatsMemory = root.Q<Toggle>("interface-stats-memory");
+            Interface_StatsProfiling = root.Q<Toggle>("interface-stats-profiling");
             Interface_StatsAlignmentX = root.Q<FloatField>("interface-stats-alignment-x");
             Interface_StatsAlignmentY = root.Q<FloatField>("interface-stats-alignment-y");
             _statsAlignmentPresets = new AlignmentPresetGridWrapper(root, "interface-stats-preset");
@@ -500,6 +503,8 @@ namespace BH.Services.Shared.Utils
                 .SubscribeCallbackValue(Interface_StatsLevelObjects_Changed).AddTo(_disposables);
             Interface_StatsMemory
                 .SubscribeCallbackValue(Interface_StatsMemory_Changed).AddTo(_disposables);
+            Interface_StatsProfiling
+                .SubscribeCallbackValue(Interface_StatsProfiling_Changed).AddTo(_disposables);
             Interface_StatsAlignmentX.SubscribeCallbackValue(Interface_StatsAlignmentX_Changed).AddTo(_disposables);
             Interface_StatsAlignmentY.SubscribeCallbackValue(Interface_StatsAlignmentY_Changed).AddTo(_disposables);
             _statsAlignmentPresets.Picked.Subscribe(Interface_StatsAlignment_Picked).AddTo(_disposables);
@@ -772,6 +777,12 @@ namespace BH.Services.Shared.Utils
             _onAnyChanged.OnNext(Unit.Default);
         }
 
+        private void Interface_StatsProfiling_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Interface.StatsProfiling = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
         private void Interface_StatsAlignmentX_Changed(ChangeEvent<float> e)
         {
             _gameData.Settings.Interface.StatsAlignmentX = e.newValue;
@@ -890,6 +901,11 @@ namespace BH.Services.Shared.Utils
             Interface_StatsFrameObjects.SetEnabled(stats);
             Interface_StatsLevelObjects.SetEnabled(stats);
             Interface_StatsMemory.SetEnabled(stats);
+
+            // Disabled outright where nothing could fill it: `Profile.Available` is a const, so in a
+            // release build this row is visible but dead rather than lying about a block that cannot
+            // appear. Everywhere else it follows the overlay's own switch like its neighbours.
+            Interface_StatsProfiling.SetEnabled(stats && Profile.Available);
             Interface_StatsAlignmentX.SetEnabled(stats);
             Interface_StatsAlignmentY.SetEnabled(stats);
             _statsAlignmentPresetsRoot?.SetEnabled(stats);
@@ -1520,6 +1536,7 @@ namespace BH.Services.Shared.Utils
             Interface_StatsFrameObjects.value = _gameData.Settings.Interface.StatsFrameObjects;
             Interface_StatsLevelObjects.value = _gameData.Settings.Interface.StatsLevelObjects;
             Interface_StatsMemory.value = _gameData.Settings.Interface.StatsMemory;
+            Interface_StatsProfiling.value = _gameData.Settings.Interface.StatsProfiling;
             Interface_StatsAlignmentX.value = _gameData.Settings.Interface.StatsAlignmentX;
             Interface_StatsAlignmentY.value = _gameData.Settings.Interface.StatsAlignmentY;
             RefreshStatsAlignmentPresets();
@@ -1656,6 +1673,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Interface.StatsFrameObjects = Interface_StatsFrameObjects.value;
             _gameData.Settings.Interface.StatsLevelObjects = Interface_StatsLevelObjects.value;
             _gameData.Settings.Interface.StatsMemory = Interface_StatsMemory.value;
+            _gameData.Settings.Interface.StatsProfiling = Interface_StatsProfiling.value;
             _gameData.Settings.Interface.StatsAlignmentX = Interface_StatsAlignmentX.value;
             _gameData.Settings.Interface.StatsAlignmentY = Interface_StatsAlignmentY.value;
 

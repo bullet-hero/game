@@ -27,6 +27,7 @@ using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using BH.Shared.Extensions;
 using BH.Shared.Localization;
+using BH.Shared.Profiling;
 using BH.Shared.Utils;
 using UnityEngine.UIElements;
 using SimpleUITK;
@@ -791,6 +792,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void UpdateFrame(bool frameChanged)
         {
+            using var _ = Profile.HierarchyRebuild();
+
             if (!_playData.levelInitialized) return;
             if (!frameChanged) return;
 

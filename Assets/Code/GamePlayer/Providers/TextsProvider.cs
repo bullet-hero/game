@@ -11,6 +11,7 @@ using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
 using BH.Shared.Logging;
+using BH.Shared.Profiling;
 using LightSide;
 using Unity.Collections;
 using Unity.Jobs;
@@ -311,7 +312,8 @@ namespace BH.GamePlayer.Providers
                 Output = _output.View,
                 OutputLengths = _outputLengths,
             };
-            job.Schedule(_currentCount, constants.jobInnerBatchCount).Complete();
+            using (Profile.TextJobs())
+                job.Schedule(_currentCount, constants.jobInnerBatchCount).Complete();
         }
 
         private void Update(ref LevelFrameState state)

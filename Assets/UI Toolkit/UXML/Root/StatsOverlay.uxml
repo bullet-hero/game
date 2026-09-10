@@ -21,5 +21,11 @@
             </Bindings>
         </ui:Label>
         <ui:Label text="-" name="stats-memory" picking-mode="Ignore" class="text1 stats-line"/>
+        <ui:Label text="Profiling" name="stats-profiling-title" picking-mode="Ignore" class="text1 stats-title">
+            <Bindings>
+                <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30772174310076416)"/>
+            </Bindings>
+        </ui:Label>
+        <ui:Label text="-" name="stats-profiling" picking-mode="Ignore" class="text1 stats-line"/>
     </ui:VisualElement>
 </ui:UXML>

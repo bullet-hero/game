@@ -5269,3 +5269,6 @@ A phone presents on its own schedule and this does nothing there","","Ждать
 "enum_resource-uri-type_level-path",30683084319354880,"","Level folder","","Папка уровня",""
 "enum_resource-uri-type_absolute-path",30683084361297920,"","File on device","","Файл на устройстве",""
 "enum_resource-uri-type_direct-url",30683084361297921,"","Web link","","Ссылка",""
+"root_stats-overlay_stats-profiling-title",30772174310076416,"","Profiling","","Профилирование",""
+"settings_interface-stats_profiling",30772174469459968,"","Show Profiling","","Показывать профилирование",""
+"settings_interface-stats-profiling_tooltip",30772174469459969,"","Adds the profiling block: how long each simulation stage took, and how many elements the UI panel holds. Present in the Editor and in development builds only - a release build carries no profiler markers at all","","Добавляет блок профилирования: сколько заняла каждая стадия симуляции и сколько элементов держит UI-панель. Есть только в редакторе и в development-сборках - в релизной сборке маркеров нет вовсе",""

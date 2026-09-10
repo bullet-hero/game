@@ -29,6 +29,7 @@ MonoBehaviour:
   - BH_BUILD_IOS
   - BH_BUILD_APPSTORE
   - BH_BUILD_IOS_APPSTORE
+  - BH_PROFILING
   m_PlayerSettingsYaml:
     m_Settings: []
   requiredComponents: []

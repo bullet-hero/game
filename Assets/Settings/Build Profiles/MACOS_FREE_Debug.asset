@@ -29,6 +29,7 @@ MonoBehaviour:
   - BH_BUILD_MACOS
   - BH_BUILD_FREE
   - BH_BUILD_MACOS_FREE
+  - BH_PROFILING
   m_PlayerSettingsYaml:
     m_Settings: []
   requiredComponents: []

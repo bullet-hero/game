@@ -15,6 +15,7 @@ using BH.SDK.Models.SettingGroups;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Primitives;
+using BH.Shared.Profiling;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
@@ -146,6 +147,7 @@ namespace BH.GamePlayer.Providers
                 _enabled[effectIndex] = false;
             }
         }
+
         public void Dispose()
         {
             _effectIndexes.Dispose();
@@ -159,11 +161,11 @@ namespace BH.GamePlayer.Providers
             _activeTransforms.Dispose();
             if (_root) Object.Destroy(_root.gameObject);
         }
-        
+
         /// <summary> Mirrors GraphicsSettings.Effects.Render - false disables every VFX instance and
         /// skips the whole per-frame effect pipeline. </summary>
         public bool Render { get; set; } = true;
-        
+
         /// <summary> Re-reads the effect framerate/scrub settings into the default and into every
         /// live slot. Call whenever GraphicsSettings changes. </summary>
         public void SetSettings(GraphicsSettings graphicsSettings)
@@ -254,9 +256,10 @@ namespace BH.GamePlayer.Providers
                     ReleaseSlot(effectIndex);
                 }
             }
+
             _currentCount = count;
         }
-        
+
         /// <summary> Mirrors each active slot's authored Render flag onto the VisualEffect component
         /// itself, hiding and showing whole pool slots inside the active range. </summary>
         private void SyncRender(ref LevelFrameState state)
@@ -270,6 +273,7 @@ namespace BH.GamePlayer.Providers
                 SetSlotVisible(effectIndex, render);
             }
         }
+
         private void RenderTransformsJob(ref LevelFrameState state)
         {
             var job = new RenderEffectTransformsJob
@@ -278,8 +282,10 @@ namespace BH.GamePlayer.Providers
                 InstancesFrame = state.FrameInstances,
                 Enabled = _enabled,
             };
-            job.Schedule(_activeTransforms).Complete();
+            using (Profile.EffectJobs())
+                job.Schedule(_activeTransforms).Complete();
         }
+
         private void UpdateProperties(ref LevelFrameState state)
         {
             var propertiesArray = state.FrameEffectInstances.EffectProperties;
@@ -314,6 +320,7 @@ namespace BH.GamePlayer.Providers
                     effect.visualEffectAsset = _effectAssets[assetIndex];
                     _effectIndexes[effectIndex] = assetIndex;
                 }
+
                 var supportMask = GetSupportMask(effect, assetIndex);
 
                 // Process effect only if its identity changed.
@@ -366,6 +373,7 @@ namespace BH.GamePlayer.Providers
                     SetOverrides(effect, effectId, ref properties, dirtyMask & supportMask);
             }
         }
+
         private void PreSimulateJob(ref LevelFrameState state, FrameData data)
         {
             var job = new RenderEffectSimulateJob
@@ -376,7 +384,8 @@ namespace BH.GamePlayer.Providers
                 CommandBuffers = _commandBuffers,
                 Enabled = _enabled,
             };
-            job.Schedule(_currentCount, constants.jobInnerBatchCount).Complete();
+            using (Profile.EffectJobs())
+                job.Schedule(_currentCount, constants.jobInnerBatchCount).Complete();
         }
 
         // Two passes on purpose: the compression factor is a property of the WHOLE frame, so it has
@@ -455,6 +464,7 @@ namespace BH.GamePlayer.Providers
                 mask.Set(propertyIndex, type is EffectPropertyType.Curve or EffectPropertyType.Gradient
                     or EffectPropertyType.Texture or EffectPropertyType.Mesh);
             }
+
             return mask;
         }
 
@@ -490,6 +500,7 @@ namespace BH.GamePlayer.Providers
                 effect.ResetEffect(propertyIndex, supportMask.Get(propertyIndex));
             }
         }
+
         private void RequestResimulate(int effectIndex)
         {
             var timeData = _timeData[effectIndex];

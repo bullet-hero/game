@@ -21,6 +21,7 @@ using UniRx;
 using Unity.Collections;
 using UnityEngine.UIElements;
 using BH.Shared.Localization;
+using BH.Shared.Profiling;
 
 namespace BH.Services.GameEditor.Inspector
 {
@@ -133,6 +134,8 @@ namespace BH.Services.GameEditor.Inspector
 
         private void Rebind()
         {
+            using var _ = Profile.InspectorRebind();
+
             _pendingRebind?.Pause();
             _pendingRebind = null;
 

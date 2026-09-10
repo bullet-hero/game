@@ -1170,7 +1170,7 @@ nothing at all) or shipping a task having exercised one assembly.
 **Pinpoint** is `test_names` and nothing else — a fixture name is usually the right granularity:
 
 ```
-run_tests(mode: "EditMode", test_names: ["BH.Core.Tests.FrameSpanTests"])
+run_tests(mode: "EditMode", test_names: ["BH.SDK.Tests.FrameSpanTests"])
 ```
 
 **Pinpoint assemblies** is those tests' own assemblies at every difficulty but the last:

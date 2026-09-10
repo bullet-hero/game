@@ -5,6 +5,7 @@ using BH.GamePlayer;
 using BH.SDK.Models;
 using BH.SDK.Utils;
 using BH.Services.Shared;
+using BH.Shared.Profiling;
 using BH.Shared.Utils;
 using SimpleUITK;
 using Unity.Mathematics;
@@ -56,10 +57,13 @@ namespace BH.Services.Root.ViewsUnmanaged
         private readonly Label _level;
         private readonly Label _memoryTitle;
         private readonly Label _memory;
+        private readonly Label _profilingTitle;
+        private readonly Label _profiling;
 
         private bool _showObjects;
         private bool _showLevel;
         private bool _showMemory;
+        private bool _showProfiling;
 
         private readonly FrameTimeSampler _sampler = new();
         private readonly StringBuilder _builder = new(256);
@@ -81,6 +85,8 @@ namespace BH.Services.Root.ViewsUnmanaged
             _level = root.Q<Label>("stats-level");
             _memoryTitle = root.Q<Label>("stats-memory-title");
             _memory = root.Q<Label>("stats-memory");
+            _profilingTitle = root.Q<Label>("stats-profiling-title");
+            _profiling = root.Q<Label>("stats-profiling");
         }
 
         protected override void InitializeImpl()
@@ -90,6 +96,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             _gameData.OnSettingsChanged += OnSettingsChanged;
             Apply(_gameData.Settings);
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -135,6 +142,7 @@ namespace BH.Services.Root.ViewsUnmanaged
             if (_showObjects) RefreshObjects();
             if (_showLevel) RefreshLevel();
             if (_showMemory) RefreshMemory();
+            if (_showProfiling) RefreshProfiling();
         }
 
         private void OnSettingsChanged(UserSettings settings) => Apply(settings);
@@ -152,12 +160,23 @@ namespace BH.Services.Root.ViewsUnmanaged
             _showLevel = options.StatsLevelObjects;
             _showMemory = options.StatsMemory;
 
+            // `Profile.Available` is a const, so a release build folds this to false and the block
+            // never appears however the setting is left - which is the honest answer there: nothing
+            // in that build produces the numbers.
+            _showProfiling = options.StatsProfiling && Profile.Available;
+
+            // The recorders read nothing while the profiler is off, and off is the ordinary state in
+            // a player - so switching the block on is what switches the profiler on. Done here rather
+            // than per sample: it is a state change, not a per-frame question.
+            if (_showProfiling) Profile.EnsureRunning();
+
             // `display`, not `visibility`: the plate has no size of its own and is laid out around
             // whatever is left, so a hidden block has to stop taking a row for the background to
             // shrink to what is actually drawn. Nothing here is ever picked either way.
             SetBlock(_objectsTitle, _objects, _showObjects);
             SetBlock(_levelTitle, _level, _showLevel);
             SetBlock(_memoryTitle, _memory, _showMemory);
+            SetBlock(_profilingTitle, _profiling, _showProfiling);
 
             // A block switched back on would otherwise show the counts of whenever it was switched
             // off - a second of a stale frame time reads as a stutter that never happened.
@@ -217,7 +236,8 @@ namespace BH.Services.Root.ViewsUnmanaged
             _builder.Append('\n');
             AppendFamily("Shapes opaque", ids.ShapeOpaqueCount, ids.RequiredShapeOpaqueCount, capacities.ShapesOpaque);
             _builder.Append('\n');
-            AppendFamily("Shapes transparent", ids.ShapeTransparentCount, ids.RequiredShapeTransparentCount, capacities.ShapesTransparent);
+            AppendFamily("Shapes transparent", ids.ShapeTransparentCount, ids.RequiredShapeTransparentCount,
+                capacities.ShapesTransparent);
             _builder.Append('\n');
             AppendFamily("Effects", ids.EffectInstanceCount, ids.RequiredEffectInstanceCount, capacities.Effects);
             _builder.Append('\n');
@@ -253,6 +273,25 @@ namespace BH.Services.Root.ViewsUnmanaged
 
         // Profiler's totals are the process' own, not this level's, and they read zero in a player
         // built without the profiler - a zero here means "not measurable", never "nothing allocated".
+        // THE ONE BLOCK THAT DOES NOT EXIST IN A RELEASE BUILD. `Profile.Available` is a const, so
+        // everything guarded by it folds away there - the labels stay in the uxml (markup is not
+        // compiled per symbol) but nothing ever fills or shows them.
+        //
+        // It reads the SAME markers the Profiler window does, through `Profile`, rather than timing
+        // anything itself: a readout with its own private clock would be a second answer, free to
+        // disagree with the window and with a `.raw` capture taken from the same session.
+        private void RefreshProfiling()
+        {
+            if (!Profile.TrySampleReadout(out var readout)) return;
+
+            _builder.Clear();
+            _builder.Append("sim ").Append(readout.SimulateMs.ToString("F2")).Append(" ms");
+            _builder.Append("\npanel ").Append(readout.PanelUpdateMs.ToString("F2")).Append(" ms");
+            _builder.Append("\nelements ").Append(readout.Elements);
+            _builder.Append(" (").Append(readout.HiddenElements).Append(" hidden)");
+            _profiling.text = _builder.ToString();
+        }
+
         private void RefreshMemory()
         {
             _builder.Clear();

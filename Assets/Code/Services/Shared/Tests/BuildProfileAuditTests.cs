@@ -134,6 +134,37 @@ namespace BH.Services.Shared.Tests
             }
         }
 
+        // THE TEST THAT ENFORCES "PROFILING COSTS A PLAYER NOTHING". Every ProfilerMarker in this
+        // project compiles behind `UNITY_EDITOR || BH_PROFILING`, so a release binary carries no
+        // instrumentation at all - but only for as long as the symbol stays out of the Release
+        // profiles. If it ever gets in, the failure is silent everywhere else: the build succeeds,
+        // the game runs, and every player pays for markers nobody reads. It fails here instead.
+        //
+        // The mirror image of the two above, and the direction is the whole point: those two ask a
+        // Release profile to CARRY a symbol, this one asks it not to.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void DebugShipsProfiling_AndReleaseDoesNot()
+        {
+            foreach (var spec in _specs)
+            {
+                if (!BuildProfileGenerator.IsPlatformAvailable(spec.Platform)) continue;
+
+                var release = Load(spec, BuildProfileVariant.Release);
+                var debug = Load(spec, BuildProfileVariant.Debug);
+                if (release == null || debug == null) continue;
+
+                Assert.That(debug.scriptingDefines, Contains.Item(_settings.ProfilingDefine),
+                    $"'{debug.name}' carries no profiler markers, which is the one thing a "
+                    + "development build exists to provide.");
+                Assert.That(release.scriptingDefines, Does.Not.Contain(_settings.ProfilingDefine),
+                    $"'{release.name}' ships this project's profiler markers to players. Nothing "
+                    + "reads them there and everyone pays for them.");
+            }
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

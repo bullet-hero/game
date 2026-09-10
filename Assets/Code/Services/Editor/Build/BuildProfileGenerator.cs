@@ -100,6 +100,18 @@ namespace BH.Services.Editor.Build
             if (variant == BuildProfileVariant.Release && !string.IsNullOrWhiteSpace(settings.NoChecksDefine))
                 defines.Add(settings.NoChecksDefine.Trim());
 
+            // THE ONE SYMBOL THAT GOES THE OTHER WAY, and the asymmetry is the point: the two above
+            // make a Release build faster, this one makes a Debug build measurable. Every profiler
+            // marker in the project sits behind it, so a release binary carries no instrumentation -
+            // which is what `BuildProfileAuditTests.DebugShipsProfiling_AndReleaseDoesNot` pins.
+            //
+            // It is deliberately NOT in Player Settings. The code asks for `UNITY_EDITOR ||
+            // BH_PROFILING`, so the Editor is covered on its own, and there is no project-wide symbol
+            // that could reach a release build through whatever Unity does with profile defines - see
+            // the note on SharedDefines about that being unknown.
+            if (variant == BuildProfileVariant.Debug && !string.IsNullOrWhiteSpace(settings.ProfilingDefine))
+                defines.Add(settings.ProfilingDefine.Trim());
+
             return defines.ToArray();
         }
 

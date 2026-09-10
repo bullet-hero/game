@@ -9935,6 +9935,18 @@ MonoBehaviour:
     m_Key: enum_resource-uri-type_direct-url
     m_Metadata:
       m_Items: []
+  - m_Id: 30772174310076416
+    m_Key: root_stats-overlay_stats-profiling-title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30772174469459968
+    m_Key: settings_interface-stats_profiling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30772174469459969
+    m_Key: settings_interface-stats-profiling_tooltip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

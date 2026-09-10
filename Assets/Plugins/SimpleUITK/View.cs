@@ -89,6 +89,9 @@ namespace SimpleUITK
         {
             if (Initialized) return;
             Initialized = true;
+
+            using var _ = new StageScope(this, ViewStage.Initialize);
+
             InitializeImpl();
 
             if (!_visible) Detach();
@@ -102,6 +105,9 @@ namespace SimpleUITK
         {
             if (!Initialized) return;
             Initialized = false;
+
+            using var _ = new StageScope(this, ViewStage.Dispose);
+
             Attach();
             DisposeImpl();
         }
@@ -109,6 +115,8 @@ namespace SimpleUITK
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void InitializeManaged()
         {
+            using var _ = new StageScope(this, ViewStage.Initialize);
+
             InitializeImpl();
             if (!_visible) Detach();
         }
@@ -116,6 +124,8 @@ namespace SimpleUITK
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void DisposeManaged()
         {
+            using var _ = new StageScope(this, ViewStage.Dispose);
+
             Attach();
             DisposeImpl();
         }
@@ -167,6 +177,8 @@ namespace SimpleUITK
 
         private void ApplyShow()
         {
+            using var _ = new StageScope(this, ViewStage.Show);
+
             Attach();
             _visible = true;
             ShowImpl();
@@ -174,6 +186,8 @@ namespace SimpleUITK
 
         private void ApplyHide()
         {
+            using var _ = new StageScope(this, ViewStage.Hide);
+
             _visible = false;
             HideImpl();
             Detach();

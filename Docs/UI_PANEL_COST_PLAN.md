@@ -212,8 +212,10 @@ opens. Cosmetic, but visible.
   where the next measurement should look first.
 - **A measurement of what shipped.** The 4.6 ms figure comes from detaching EVERY hidden subtree,
   including the tabs; the windows and the three screens are a part of that, not all of it. Nothing
-  has been measured since, and the element count is the number to watch - a profiler marker cannot
-  report it, so re-creating the harness is the way to get it.
+  has been measured since.
+  **The element count is no longer a throwaway harness** - `Services.Root`'s `PanelCensusService`
+  reports it permanently as the `BH.UI.Elements` / `BH.UI.HiddenElements` profiler counters and in
+  the overlay's profiling block. See `Docs/PROFILING.md`; that is the number to watch here.
 
 The menu numbers say this is worth continuing, not only in the editor: 2 293 of its 2 329 elements
 are closed windows too, and they cost 0.57 ms of a 3.7 ms frame.

@@ -9,6 +9,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared;
 using BH.Shared.Logging;
+using BH.Shared.Profiling;
 using BH.Shared.Utils;
 using UniRx;
 using UnityEngine;
@@ -40,6 +41,7 @@ namespace BH.GamePlayer
 
         /// <summary> Fired after the per-frame buffers were resized, with the new capacities. </summary>
         public IObservable<FrameCapacities> CapacityChanged => _capacityChanged;
+
         /// <summary> Fired once per level when a frame demanded more than this device's hard maximum
         /// allows - everything above it is dropped from the frame until the demand falls back. </summary>
         public IObservable<FrameCapacities> CapacityLimitReached => _capacityLimitReached;
@@ -62,14 +64,16 @@ namespace BH.GamePlayer
             var capacities = playerSettings.Recommended;
 
             LevelFrameState = new LevelFrameState(capacities);
-            TextCharacterCache = new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, localization);
+            TextCharacterCache =
+                new TextCharacterCache(resourceSettings, gameResources, registryManager.Fonts, localization);
 
             _frameStateBuilder = new LevelFrameStateBuilder(playerSettings);
             _shapesProvider = new ShapesProvider(gameResources, ref LevelFrameState);
             _effectsProvider = new EffectsProvider(userSettings.Graphics, gameResources,
                 registryManager.Textures, registryManager.ShapeMeshes, capacities);
             _textsProvider = new TextsProvider(gameResources, registryManager.Fonts, capacities);
-            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios, capacities);
+            _audioProvider = new AudioProvider(userSettings.Graphics.Audio, gameResources, registryManager.Audios,
+                capacities);
             _postProcessingProvider = new PostProcessingProvider(volume, camera);
             OverlapDetectionProvider = new OverlapDetectionProvider();
         }
@@ -174,7 +178,8 @@ namespace BH.GamePlayer
             if (EnsureCapacity(target))
             {
                 if (RoutineCapacityGrowth)
-                    BHLogger.Log<LevelPlayer>($"Frame capacity grown to ({LevelFrameState.Capacities}), required ({required})");
+                    BHLogger.Log<LevelPlayer>(
+                        $"Frame capacity grown to ({LevelFrameState.Capacities}), required ({required})");
                 else
                     BHLogger.LogWarning<LevelPlayer>($"Frame capacity grown mid-playback to " +
                                                      $"({LevelFrameState.Capacities}), required ({required})");
@@ -190,13 +195,15 @@ namespace BH.GamePlayer
                                                $"maximum ({_playerSettings.Maximum}). Extra objects are not rendered");
                 _capacityLimitReached.OnNext(required);
             }
+
             return false;
         }
-        
+
         public void ForceRefreshEffects() => _effectsProvider.ForceRefreshAll();
 
         /// <summary> See AudioProvider.RefreshClip - call after LevelResourcesService.ReimportAudio. </summary>
         public void RefreshAudioClip(AudioResourceId audioResourceId) => _audioProvider.RefreshClip(audioResourceId);
+
         /// <summary> See TextsProvider.RefreshFont - call after LevelResourcesService.ReimportFont. </summary>
         public void RefreshFont(FontResourceId fontResourceId) => _textsProvider.RefreshFont(fontResourceId);
 
@@ -250,36 +257,54 @@ namespace BH.GamePlayer
             set => _postProcessingProvider.RequireCameraPass = value;
         }
 
+        // PROFILED STAGE BY STAGE, and the stages are the ones the comments below already name. The
+        // scope form rather than Begin/End pairs because this method is full of conditional work: a
+        // pair would have to be balanced along every path, and one missed End leaves the profiler's
+        // marker stack corrupted for the rest of the session. Every scope here compiles to nothing
+        // outside the Editor and development builds - see BH.Shared.Profiling.ProfileScope.
         public void Simulate(ref LevelState state, FrameData data)
         {
+            using var _ = Profile.Simulate();
+
             // Step 1 - build frame
-            _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
+            using (Profile.BuildFrame())
+                _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
 
             // Step 1.5 - the frame didn't fit into the current buffers: grow them and build it once
             // more, so the frame still renders in full. Costs one reallocation plus one extra Build,
             // and only on the frame where the demand actually grew. Safe to reallocate here - Build
             // completes every job it schedules before returning.
+            //
+            // Its own marker rather than folding into BuildFrame: this is the frame that costs
+            // double, and it should read as a named event rather than as an unexplained spike.
             if (LevelFrameState.FrameIds.HasOverflow && TryGrowForFrame())
-                _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
+                using (Profile.Regrow())
+                    _frameStateBuilder.Build(ref LevelFrameState, ref state, data);
 
             // Step 2 - apply frame
             // no apply for textures, system do it by itself
-            _effectsProvider.Apply(ref LevelFrameState, data, state.Curves);
-            _textsProvider.Apply(ref LevelFrameState, state.Texts);
-            _postProcessingProvider.Apply(ref LevelFrameState, state.ColorCurves);
-            
+            using (Profile.ApplyEffects())
+                _effectsProvider.Apply(ref LevelFrameState, data, state.Curves);
+            using (Profile.ApplyTexts())
+                _textsProvider.Apply(ref LevelFrameState, state.Texts);
+            using (Profile.ApplyPostProcessing())
+                _postProcessingProvider.Apply(ref LevelFrameState, state.ColorCurves);
+
             if (!BHMath.Approximately(data.Time, _current.Time)
                 || !BHMath.Approximately(data.Speed, _current.Speed) || data.Play != _current.Play)
             {
                 // special case only for audio because "time", "play" and "speed" is important for sources, especially in pause
-                _audioProvider.Apply(ref LevelFrameState, data);
+                using (Profile.ApplyAudio())
+                    _audioProvider.Apply(ref LevelFrameState, data);
             }
-            
+
             if (LevelFrameState.FramePlayerData.Value.Collision)
-                OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
+                using (Profile.Collision())
+                    OverlapDetectionProvider.ForceUpdateData(ref state, ref LevelFrameState);
 
             _current = data;
         }
+
         public void ClearLevel()
         {
             TextCharacterCache.ClearCache();

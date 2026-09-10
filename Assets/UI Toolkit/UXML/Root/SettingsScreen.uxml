@@ -689,6 +689,14 @@
                             </Bindings>
                         </ui:Toggle>
                     </ui:VisualElement>
+                    <ui:VisualElement class="settings-child" style="flex-direction: row;">
+                        <ui:Toggle style="flex-grow: 1;" label="Show Profiling" name="interface-stats-profiling" tooltip="Adds the profiling block: how long each simulation stage took, and how many elements the UI panel holds. Present in the Editor and in development builds only - a release build carries no profiler markers at all" class="toggle1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30772174469459968)"/>
+                                <UnityEngine.Localization.LocalizedString property="tooltip" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30772174469459969)"/>
+                            </Bindings>
+                        </ui:Toggle>
+                    </ui:VisualElement>
                     <ui:Label text="Alignment" class="header text1 settings-child">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264746614786)"/>

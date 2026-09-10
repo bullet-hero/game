@@ -10,6 +10,7 @@ using BH.Services.GameEditor.ViewsUnmanaged;
 using BH.Services.Shared;
 using BH.Shared;
 using BH.Shared.Collections;
+using BH.Shared.Profiling;
 using BH.Shared.Utils;
 using BH.Shared.Extensions;
 using SimpleUITK;
@@ -35,7 +36,7 @@ namespace BH.Services.GameEditor.Timelines
         private readonly VisualElement _container;
         private readonly VisualElement _containerHorizontal;
         private readonly VisualElement _containerVertical;
-        
+
         private readonly Button _reset;
         private IVisualElementScheduledItem _focusMarkerFollow;
 
@@ -155,18 +156,19 @@ namespace BH.Services.GameEditor.Timelines
             _view.SubscribeCallback<PointerDownEvent>(View_OnDownEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerMoveEvent>(View_OnMoveEvent).AddTo(Disposables);
             _view.SubscribeCallback<PointerUpEvent>(View_OnUpEvent).AddTo(Disposables);
-            
+
             _viewHorizontal.SubscribeCallback<PointerDownEvent>(ViewHorizontal_OnDownEvent).AddTo(Disposables);
             _viewHorizontal.SubscribeCallback<PointerMoveEvent>(ViewHorizontal_OnMoveEvent).AddTo(Disposables);
             _viewHorizontal.SubscribeCallback<PointerUpEvent>(ViewHorizontal_OnUpEvent).AddTo(Disposables);
-            
+
             _viewVertical.SubscribeCallback<PointerDownEvent>(ViewVertical_OnDownEvent).AddTo(Disposables);
             _viewVertical.SubscribeCallback<PointerMoveEvent>(ViewVertical_OnMoveEvent).AddTo(Disposables);
             _viewVertical.SubscribeCallback<PointerUpEvent>(ViewVertical_OnUpEvent).AddTo(Disposables);
-            
+
             _view.horizontalScroller.SubscribeValueChanged(View_OnScrollerHorizontal).AddTo(Disposables);
             _view.verticalScroller.SubscribeValueChanged(View_OnScrollerVertical).AddTo(Disposables);
-            _viewHorizontal.horizontalScroller.SubscribeValueChanged(ViewHorizontal_OnScrollerHorizontal).AddTo(Disposables);
+            _viewHorizontal.horizontalScroller.SubscribeValueChanged(ViewHorizontal_OnScrollerHorizontal)
+                .AddTo(Disposables);
             _viewVertical.verticalScroller.SubscribeValueChanged(ViewVertical_OnScrollerVertical).AddTo(Disposables);
 
             // TrickleDown, and that is load-bearing. ScrollView registers its own wheel handler on
@@ -176,11 +178,13 @@ namespace BH.Services.GameEditor.Timelines
             // contentViewport in the propagation order, which is the only place a modifier chord
             // can claim the wheel outright.
             _view.SubscribeCallback<WheelEvent>(View_OnWheelEvent, TrickleDown.TrickleDown).AddTo(Disposables);
-            _viewHorizontal.SubscribeCallback<WheelEvent>(ViewHorizontal_OnWheelEvent, TrickleDown.TrickleDown).AddTo(Disposables);
-            _viewVertical.SubscribeCallback<WheelEvent>(ViewVertical_OnWheelEvent, TrickleDown.TrickleDown).AddTo(Disposables);
-            
+            _viewHorizontal.SubscribeCallback<WheelEvent>(ViewHorizontal_OnWheelEvent, TrickleDown.TrickleDown)
+                .AddTo(Disposables);
+            _viewVertical.SubscribeCallback<WheelEvent>(ViewVertical_OnWheelEvent, TrickleDown.TrickleDown)
+                .AddTo(Disposables);
+
             _view.contentViewport.SubscribeCallback<GeometryChangedEvent>(OnViewportGeometryChanged).AddTo(Disposables);
-            
+
             // The frame readout is a plain Label in a plain container, not a Button, so there is no
             // Clickable behind it and no ClickEvent to subscribe to - the tap is resolved from the
             // pointer pair itself. Capturing is what guarantees the up half arrives even if the
@@ -191,6 +195,7 @@ namespace BH.Services.GameEditor.Timelines
                 _timeArea.SubscribeCallback<PointerUpEvent>(OnTimeAreaPointerUp).AddTo(Disposables);
                 _timeArea.SubscribeCallback<PointerCaptureOutEvent>(OnTimeAreaCaptureOut).AddTo(Disposables);
             }
+
             _reset.SubscribeCallback<ClickEvent>(OnReset).AddTo(Disposables);
             if (_add != null)
                 _add.SubscribeCallback<ClickEvent>(OnAdd).AddTo(Disposables);
@@ -208,12 +213,14 @@ namespace BH.Services.GameEditor.Timelines
 
             void OnReset(ClickEvent _) => OnResetClicked();
             void OnAdd(ClickEvent _) => OnAddClicked();
+
             void OnTimeAreaPointerDown(PointerDownEvent e)
             {
                 _timeArea.CapturePointer(e.pointerId);
                 StartFocusMarkerFollow();
                 e.StopPropagation();
             }
+
             void OnTimeAreaPointerUp(PointerUpEvent e)
             {
                 if (_timeArea.HasPointerCapture(e.pointerId)) _timeArea.ReleasePointer(e.pointerId);
@@ -222,8 +229,10 @@ namespace BH.Services.GameEditor.Timelines
                 // already been following, and centring again costs nothing.
                 OnFocusMarkerClicked();
             }
+
             void OnTimeAreaCaptureOut(PointerCaptureOutEvent _) => StopFocusMarkerFollow();
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -234,7 +243,7 @@ namespace BH.Services.GameEditor.Timelines
             for (var i = 0; i < _drawers.Count; i++)
                 _drawers[i].Dispose();
             _drawers.Clear();
-            
+
             _timelineTree.Dispose();
             Disposables.Dispose();
         }
@@ -246,7 +255,7 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         #region PointerEvents
-        
+
         // Пинч отслеживается независимо от однопальцевого драга (в фазе TrickleDown, см. подписки):
         // второй одновременный указатель переводит жест в режим зума и отменяет обычный пан.
         private void View_OnDownEvent(PointerDownEvent e)
@@ -254,21 +263,23 @@ namespace BH.Services.GameEditor.Timelines
             if (_pinchPointers.Count >= 2) return; // палец #2 — это уже пинч, обычный драг не начинаем
             OnDown(e, TimelineArea.Main);
         }
+
         private void View_OnMoveEvent(PointerMoveEvent e)
         {
             if (_pinchPointers.Count >= 2) return; // пинч владеет жестом — подавляем пан на это движение
             OnMove(e, TimelineArea.Main);
         }
+
         private void View_OnUpEvent(PointerUpEvent e) => OnUp(e, TimelineArea.Main);
-        
+
         private void ViewHorizontal_OnDownEvent(PointerDownEvent e) => OnDown(e, TimelineArea.Horizontal);
         private void ViewHorizontal_OnMoveEvent(PointerMoveEvent e) => OnMove(e, TimelineArea.Horizontal);
         private void ViewHorizontal_OnUpEvent(PointerUpEvent e) => OnUp(e, TimelineArea.Horizontal);
-        
+
         private void ViewVertical_OnDownEvent(PointerDownEvent e) => OnDown(e, TimelineArea.Vertical);
         private void ViewVertical_OnMoveEvent(PointerMoveEvent e) => OnMove(e, TimelineArea.Vertical);
         private void ViewVertical_OnUpEvent(PointerUpEvent e) => OnUp(e, TimelineArea.Vertical);
-        
+
         public enum TimelineArea : byte
         {
             None = 0,
@@ -314,7 +325,8 @@ namespace BH.Services.GameEditor.Timelines
 
         private void OnDown(PointerDownEvent e, TimelineArea area)
         {
-            if (e.button != 0) return; // left button only - right button is the context menu, see ContextClickEvent handling below
+            if (e.button != 0)
+                return; // left button only - right button is the context menu, see ContextClickEvent handling below
             if (_activeArea != TimelineArea.None) return;
             _activeArea = area;
             _activePointerId = e.pointerId;
@@ -322,31 +334,33 @@ namespace BH.Services.GameEditor.Timelines
 
             _startPosition = e.localPosition.ToFloat2();
             _startScrollerValues = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
-            
+
             ((VisualElement)e.currentTarget).CapturePointer(e.pointerId);
-            
+
             if (area == TimelineArea.Horizontal)
                 RaiseHorizontalScrub(_startPosition);
         }
+
         private void OnMove(PointerMoveEvent e, TimelineArea area)
         {
             if (_activeArea == TimelineArea.None || _activeArea != area) return;
             if (e.pointerId != _activePointerId) return;
 
             var position = e.localPosition.ToFloat2();
-            
+
             if (area == TimelineArea.Horizontal)
             {
                 RaiseHorizontalScrub(position);
                 return;
             }
-            
+
             var diffPosition = position - _startPosition;
             var diffValues = _startScrollerValues - diffPosition;
-            
+
             if (_activeArea != TimelineArea.Vertical) SetHorizontal(diffValues.x);
             if (_activeArea != TimelineArea.Horizontal) SetVertical(diffValues.y);
         }
+
         private void OnUp(PointerUpEvent e, TimelineArea area)
         {
             // релиз захвата — безусловно, независимо от того, актуален ли ещё _activeArea
@@ -434,7 +448,9 @@ namespace BH.Services.GameEditor.Timelines
         /// Fills the menu for a press on empty space, once per opening - what a timeline offers
         /// depends on where the press landed and on what is selected. An empty list opens nothing.
         /// </summary>
-        protected virtual void BuildContextMenu(List<ContextMenuItem> items) { }
+        protected virtual void BuildContextMenu(List<ContextMenuItem> items)
+        {
+        }
 
         /// <summary> Whether a press at this content position landed on an item - answered by the
         /// concrete timeline, which owns the items drawer holding the spatial index. </summary>
@@ -455,7 +471,9 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> The tab's "+" was pressed. Default does nothing - the base class deliberately
         /// knows nothing about what any timeline creates. </summary>
-        protected virtual void OnAddClicked() { }
+        protected virtual void OnAddClicked()
+        {
+        }
 
         /// <summary>
         /// Opens <paramref name="items"/> as a dropdown under the "+" - for a tab that creates more
@@ -488,7 +506,9 @@ namespace BH.Services.GameEditor.Timelines
         /// drag, a trim, a pending blade cut - because a second finger turned the gesture into a
         /// pinch, and a pinch commits nothing. Overridden by every timeline owning an items drawer.
         /// </summary>
-        protected virtual void CancelPointerGestures() { }
+        protected virtual void CancelPointerGestures()
+        {
+        }
 
         // Panel space, not e.localPosition: the two fingers land on whatever content element is
         // under each of them, so two localPositions are measured against two different origins -
@@ -507,6 +527,7 @@ namespace BH.Services.GameEditor.Timelines
                 e.StopPropagation();
                 return;
             }
+
             if (_pinchPointers.Count != 2) return;
 
             // второй палец лёг на экран — прерываем обычный однопальцевый пан, если он уже шёл
@@ -544,6 +565,7 @@ namespace BH.Services.GameEditor.Timelines
                 if (!_view.HasPointerCapture(pointerId)) _view.CapturePointer(pointerId);
             }
         }
+
         private void TrackPinchMove(PointerMoveEvent e)
         {
             if (!_pinchPointers.ContainsKey(e.pointerId)) return;
@@ -556,6 +578,7 @@ namespace BH.Services.GameEditor.Timelines
             // якорь — середина между пальцами: кадр под ней остаётся на месте весь жест
             ZoomAnchored(_pinchStartScale * factor, ToViewportX(GetPinchCenter()));
         }
+
         private void TrackPinchUp(PointerUpEvent e)
         {
             if (!_pinchPointers.Remove(e.pointerId)) return;
@@ -605,11 +628,13 @@ namespace BH.Services.GameEditor.Timelines
             GetPinchPair(out var a, out var b);
             return math.distance(a, b);
         }
+
         private float2 GetPinchCenter()
         {
             GetPinchPair(out var a, out var b);
             return (a + b) * 0.5f;
         }
+
         private void GetPinchPair(out float2 a, out float2 b)
         {
             using var enumerator = _pinchPointers.Values.GetEnumerator();
@@ -635,7 +660,7 @@ namespace BH.Services.GameEditor.Timelines
             if (ctrlHeld)
             {
                 SetHorizontal(_view.horizontalScroller.value + e.delta.y * ConfigData.panWheelSensitivity);
-                
+
                 e.StopPropagation();
                 view.focusController.IgnoreEvent(e);
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -663,19 +688,22 @@ namespace BH.Services.GameEditor.Timelines
         #endregion
 
         #region Scroll Events
-        
+
         private void View_OnScrollerHorizontal()
         {
             SetHorizontal(_view.horizontalScroller.value);
         }
+
         private void View_OnScrollerVertical()
         {
             SetVertical(_view.verticalScroller.value);
         }
+
         private void ViewHorizontal_OnScrollerHorizontal()
         {
             SetHorizontal(_viewHorizontal.horizontalScroller.value);
         }
+
         private void ViewVertical_OnScrollerVertical()
         {
             SetVertical(_viewVertical.verticalScroller.value);
@@ -703,6 +731,7 @@ namespace BH.Services.GameEditor.Timelines
             _updatingHorizontal = false;
             MarkDirty();
         }
+
         private void SetVertical(float value)
         {
             if (_updatingVertical) return;
@@ -712,17 +741,17 @@ namespace BH.Services.GameEditor.Timelines
             _updatingVertical = false;
             MarkDirty();
         }
-        
+
         #endregion
 
         #region Click / Scrub
 
         private readonly Subject<TimelineClickEvent> _onClicked = new();
         private readonly Subject<float> _horizontalAreaScrubbed = new();
-        
+
         public IObservable<TimelineClickEvent> OnClicked => _onClicked;
         public IObservable<float> HorizontalAreaScrubbed => _horizontalAreaScrubbed;
-        
+
         private void RaiseHorizontalScrub(float2 localPosition)
         {
             var contentX = _viewHorizontal.horizontalScroller.value + localPosition.x;
@@ -907,11 +936,13 @@ namespace BH.Services.GameEditor.Timelines
             // ticking - which would strand a hold that outlived the thing it started on.
             _focusMarkerFollow = Root.schedule.Execute(FollowMarker).StartingIn(delayMs).Every(1);
         }
+
         private void StopFocusMarkerFollow()
         {
             _focusMarkerFollow?.Pause();
             _focusMarkerFollow = null;
         }
+
         private void FollowMarker()
         {
             if (_timeArrow == null) return;
@@ -945,16 +976,22 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> Every item this timeline currently draws - the pool one arrow press picks its
         /// target from. Empty (the default) means this timeline has no arrow navigation. </summary>
-        protected virtual void CollectNavigationItems(List<TimelineItem> buffer) { }
+        protected virtual void CollectNavigationItems(List<TimelineItem> buffer)
+        {
+        }
 
         /// <summary> The items selected right now - what one arrow press steps FROM. Empty means
         /// nothing is selected here, and the press belongs to nobody. </summary>
-        protected virtual void CollectNavigationOrigins(List<TimelineItem> buffer) { }
+        protected virtual void CollectNavigationOrigins(List<TimelineItem> buffer)
+        {
+        }
 
         /// <summary> Selects the item navigation landed on. Each timeline routes this into its own
         /// selection domain, replacing the selection rather than adding to it: an arrow moves what
         /// is picked, it never extends it (that is Ctrl+click's job). </summary>
-        protected virtual void NavigateToItem(int id) { }
+        protected virtual void NavigateToItem(int id)
+        {
+        }
 
         // A KeyDownEvent goes to whatever holds UI Toolkit FOCUS, and nothing in a timeline is
         // focusable on its own: the clips are pooled elements, and a collection view here does not
@@ -1123,6 +1160,7 @@ namespace BH.Services.GameEditor.Timelines
                 _toolBeatSnap.SubscribeCallback<ClickEvent>(_ => _toolMode.ToggleBeatSnap()).AddTo(Disposables);
                 _toolMode.OnBeatSnapChanged.Subscribe(_toolBeatSnap.SetCheckedPseudoState).AddTo(Disposables);
             }
+
             // The toggle changes what the grid CATCHES, not what it looks like - but a view still
             // gets told, since one of them (Local) has to re-collect what it draws in its own space.
             _toolMode.OnBeatSnapChanged.Subscribe(_ => OnBeatGridChanged()).AddTo(Disposables);
@@ -1150,12 +1188,16 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> Called with the tool this timeline actually ends up in whenever the global one
         /// changes - concrete views push it into their own TimelineItemsDrawer. </summary>
-        protected virtual void OnToolChanged(TimelineToolMode tool) { }
+        protected virtual void OnToolChanged(TimelineToolMode tool)
+        {
+        }
 
         /// <summary> Beat snapping was toggled - a view drawing the grid rebuilds it (see
         /// TimelineBeatBinding). Does nothing by default: a timeline without a grid has nothing to
         /// rebuild. </summary>
-        protected virtual void OnBeatGridChanged() { }
+        protected virtual void OnBeatGridChanged()
+        {
+        }
 
         /// <summary>
         /// Frames a drag on this timeline may snap onto. The base contributes the playhead (when
@@ -1220,6 +1262,7 @@ namespace BH.Services.GameEditor.Timelines
 
         /// <summary> Inclusive lower bound of the currently shown lane range. </summary>
         public int MinLane { get; private set; }
+
         /// <summary> Exclusive upper bound of the currently shown lane range (last real lane is MaxLane - 1). </summary>
         public int MaxLane { get; private set; }
 
@@ -1270,11 +1313,13 @@ namespace BH.Services.GameEditor.Timelines
             _sizeDelta.y = value * ConfigData.laneHeight;
             UpdateContainers();
         }
+
         public void SetSize(int2 value)
         {
             SetSizeHorizontal(value.x);
             SetSizeVertical(value.y);
         }
+
         public void SetScale(float value)
         {
             _scale = math.clamp(value, ResolveMinScale(), ConfigData.maxScale);
@@ -1354,11 +1399,13 @@ namespace BH.Services.GameEditor.Timelines
             _hasPendingHorizontal = true;
             Root.schedule.Execute(ApplyPendingHorizontal);
         }
+
         private void ApplyPendingHorizontal()
         {
             _hasPendingHorizontal = false;
             SetHorizontal(_pendingHorizontal);
         }
+
         private float _pendingHorizontal;
         private bool _hasPendingHorizontal;
 
@@ -1373,19 +1420,22 @@ namespace BH.Services.GameEditor.Timelines
             _hasPendingVertical = true;
             Root.schedule.Execute(ApplyPendingVertical);
         }
+
         private void ApplyPendingVertical()
         {
             _hasPendingVertical = false;
             SetVertical(_pendingVertical);
         }
+
         private float _pendingVertical;
         private bool _hasPendingVertical;
+
         private void UpdateContainers()
         {
             var size = ContentSize;
             var width = new StyleLength(size.x);
             var height = new StyleLength(size.y);
-            
+
             _container.style.width = width;
             _containerHorizontal.style.width = width;
             _container.style.height = height;
@@ -1393,7 +1443,7 @@ namespace BH.Services.GameEditor.Timelines
 
             MarkDirty();
         }
-        
+
         #region Drawers
 
         private readonly List<ITimelineDrawer> _drawers = new();
@@ -1459,8 +1509,13 @@ namespace BH.Services.GameEditor.Timelines
             Redraw(arrowOnly);
         }
 
+        // Hand-marked because it is the heaviest thing the editor does off an event: a Query over the
+        // segment tree plus a pass over every drawer's pool, on a timeline that holds a clip per
+        // object of the level. Every timeline shares this method, so one marker covers all six.
         private void Redraw(bool arrowOnly)
         {
+            using var _ = Profile.TimelineRedraw();
+
             // A collapsed panel / unselected tab keeps ticking this view's scheduled items, and a
             // hidden subtree's own layout values stay frozen at whatever they were - so the work
             // would be done against stale geometry and thrown away. Nothing tells a VisualElement
@@ -1506,11 +1561,13 @@ namespace BH.Services.GameEditor.Timelines
             if (_hiddenRetry != null) return;
             _hiddenRetry = Root.schedule.Execute(CheckBecameVisible).Every(HiddenRetryIntervalMs);
         }
+
         private void StopHiddenRetry()
         {
             _hiddenRetry?.Pause();
             _hiddenRetry = null;
         }
+
         private void CheckBecameVisible()
         {
             if (!Root.IsDisplayedInHierarchy()) return;
@@ -1555,9 +1612,11 @@ namespace BH.Services.GameEditor.Timelines
         private void SyncGutters()
         {
             var verticalGutter = _view.verticalScroller.resolvedStyle.display == DisplayStyle.Flex
-                ? _view.verticalScroller.resolvedStyle.width : 0f;
+                ? _view.verticalScroller.resolvedStyle.width
+                : 0f;
             var horizontalGutter = _view.horizontalScroller.resolvedStyle.display == DisplayStyle.Flex
-                ? _view.horizontalScroller.resolvedStyle.height : 0f;
+                ? _view.horizontalScroller.resolvedStyle.height
+                : 0f;
 
             if (float.IsNaN(verticalGutter)) verticalGutter = 0f;
             if (float.IsNaN(horizontalGutter)) horizontalGutter = 0f;
@@ -1585,7 +1644,8 @@ namespace BH.Services.GameEditor.Timelines
         /// подписей кадров независимо от того, когда пул FrameTextDrawer лениво
         /// дозадаст очередной Label.
         /// </summary>
-        public VisualElement CreateHorizontalLayer(string layerName = null) => CreateLayer(_containerHorizontal, layerName);
+        public VisualElement CreateHorizontalLayer(string layerName = null) =>
+            CreateLayer(_containerHorizontal, layerName);
 
         /// <summary> То же самое, но для _containerVertical (панель дорожек). </summary>
         public VisualElement CreateVerticalLayer(string layerName = null) => CreateLayer(_containerVertical, layerName);
@@ -1626,11 +1686,13 @@ namespace BH.Services.GameEditor.Timelines
             _timelineTree.Add(item);
             MarkDirty();
         }
+
         public void RemoveTimelineItem(int id)
         {
             _timelineTree.Remove(id);
             MarkDirty();
         }
+
         public void QueryTimeline(in TimelineViewport viewport, NativeList<int> results)
             => _timelineTree.Query(viewport, results);
 
@@ -1668,6 +1730,7 @@ namespace BH.Services.GameEditor.Timelines
             element.style.translate = new StyleTranslate(translate);
             _container.Add(element);
         }
+
         public void AddContentHorizontal(VisualElement element, float position)
         {
             element.style.position = new StyleEnum<Position>(Position.Absolute);
@@ -1675,6 +1738,7 @@ namespace BH.Services.GameEditor.Timelines
             element.style.translate = new StyleTranslate(translate);
             _containerHorizontal.Add(element);
         }
+
         public void AddContentVertical(VisualElement element, float position)
         {
             element.style.position = new StyleEnum<Position>(Position.Absolute);
@@ -1682,17 +1746,19 @@ namespace BH.Services.GameEditor.Timelines
             element.style.translate = new StyleTranslate(translate);
             _containerVertical.Add(element);
         }
-        
+
         public void EditContent(VisualElement element, float2 position)
         {
             var translate = new Translate(new Length(position.x), new Length(position.y));
             element.style.translate = new StyleTranslate(translate);
         }
+
         public void EditContentHorizontal(VisualElement element, float position)
         {
             var translate = new Translate(new Length(position), new Length(0f));
             element.style.translate = new StyleTranslate(translate);
         }
+
         public void EditContentVertical(VisualElement element, float position)
         {
             var translate = new Translate(new Length(0f), new Length(position));
@@ -1703,17 +1769,19 @@ namespace BH.Services.GameEditor.Timelines
         {
             _container.Remove(element);
         }
+
         public void RemoveContentHorizontal(VisualElement element, float position)
         {
             _containerHorizontal.Remove(element);
         }
+
         public void RemoveContentVertical(VisualElement element, float position)
         {
             _containerVertical.Remove(element);
         }
 
         #endregion
-        
+
         /// <summary> Лимиты и чувствительность управления таймлайном колесом мыши (ctrl+wheel / shift+wheel). </summary>
         [Serializable]
         public struct Config
@@ -1721,20 +1789,25 @@ namespace BH.Services.GameEditor.Timelines
             /// <summary> ABSOLUTE floor for Scale. The floor actually enforced is the one at which
             /// the whole timeline fits the viewport - see BaseTimelineView.ResolveMinScale. </summary>
             public float minScale;
+
             /// <summary> Максимальный Scale. </summary>
             public float maxScale;
+
             /// <summary> Scale a timeline opens at, and the one its Reset button returns to. Well
             /// under 1 on purpose: at pixelsPerFrame it is FRAMES that are counted, so a scale near
             /// 1 opens the view on a fraction of a second and shows nothing an author can place
             /// content against - the opening view has to be a stretch of the SONG. </summary>
             public float defaultScale;
+
             /// <summary> Мультипликативная чувствительность зума на единицу WheelEvent.delta.y (shift+wheel). </summary>
             public float zoomWheelSensitivity;
+
             /// <summary> Чувствительность горизонтального пана в px на единицу WheelEvent.delta.y (ctrl+wheel). </summary>
             public float panWheelSensitivity;
-        
+
             /// <summary> Width of one frame in pixels at Scale = 1. </summary>
             public float pixelsPerFrame;
+
             /// <summary> Height of one lane in pixels. Never scaled - see BaseTimelineView.ContentSize. </summary>
             public float laneHeight;
 
@@ -1744,6 +1817,7 @@ namespace BH.Services.GameEditor.Timelines
             /// real data — see LevelTimelineView.RebuildFromLevelState — this is just the floor.
             /// </summary>
             public int defaultMinLane;
+
             /// <summary> === (new) === Same as defaultMinLane, but the ceiling. </summary>
             public int defaultMaxLane;
 

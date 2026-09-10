@@ -29,6 +29,7 @@ MonoBehaviour:
   - BH_BUILD_WIN
   - BH_BUILD_VKPLAY
   - BH_BUILD_WIN_VKPLAY
+  - BH_PROFILING
   m_PlayerSettingsYaml:
     m_Settings: []
   requiredComponents: []
