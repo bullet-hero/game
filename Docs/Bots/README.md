@@ -175,6 +175,23 @@ without an arm fails here rather than reaching a player as "the bot I picked doe
 `BotDriverContractTests` pins that declining really does leave the player in control; and
 `BotDefaultsTests` pins the three separate defaults that all have to say "no bot".
 
+### `IBotPrebake` and the loading screen
+
+A bot with work to do before the run implements `IBotPrebake` **beside** `IBotDriver`, not as a
+second half of it, and `BotService.PrepareAsync` type-checks for it. Only the warm bot does.
+`Services.Game`'s `GameEntryPoint` is the one place it is called — between the level being built and
+the game screen being shown — which is what makes "the warm bot bakes in normal play only" a fact
+about the call graph rather than a flag: `PlayerService` is shared with the editor and must not pay
+for it. Playback is paused across the bake and the level restarted after it, since both load paths
+end in `Restart` and `PlayerService` ticks whether or not a screen is drawn.
+
+**The loading screen learned a percentage and a Cancel for that stage alone.** `LoadingStage.Baking`
+is the first stage with an honest fraction behind it (slots swept out of slots to sweep), so
+`ILoadingProgress.ReportProgress` lets a stage OFFER a number and every other stage declines by
+never calling — an ordinary load looks exactly as it did. Cancel rides on the session
+(`LoadingScreenService.Begin(stage, Action)`), so the button cannot outlive what it cancels, and it
+abandons the BAKE rather than the load: the player then steers.
+
 ---
 
 ## 5. The corpus — how a bot is measured

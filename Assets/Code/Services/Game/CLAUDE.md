@@ -112,6 +112,10 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
 
 ## Checkpoints
 
+**Nothing checkpoint-shaped went into `LevelPlayer.Simulate`.** A rewind is not a restart:
+`PlayerService.SeekFrame` moves the playhead of a run that is still going and fires nothing, while
+`RestartFrom` is what the **Restart from Checkpoint** button in the pause and result windows takes.
+
 `Checkpoint` (SDK, `Level.Game.Events.Checkpoints`) existed since the format did and **nothing
 consumed it** — a death stopped playback and opened the result window, whatever the level had
 authored. `CheckpointService` is the one place that decides otherwise, and everything below follows

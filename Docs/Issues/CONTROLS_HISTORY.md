@@ -631,7 +631,7 @@ The Controls tab in `SettingsScreen.uxml` currently holds a single dropdown. It 
 whole control tree, inline in that same tab - not a separate screen (see §0.5).
 
 **`SettingsValues` must not be extended for this.** It is flat one-field-per-line by design —
-`Services/Shared/CLAUDE.md` says outright to resist collapsing it into a reflection-driven loop —
+`Services/Shared/Controls/CLAUDE.md` says outright to resist collapsing it into a reflection-driven loop —
 whereas this screen needs a reorderable list and fields whose visibility depends on `Mode`. Hence a
 separate `ControlsSettingsView`.
 

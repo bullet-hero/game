@@ -97,6 +97,9 @@ empty keyframe collections are valid data, etc.) — this file only adds folder-
 
 ### The background is a choice, and the default plays itself
 
+`GamePlayer.Tests`' `ReflexProfileTests` pins that `ReflexProfile.Game` did not move when
+`MenuArena` was added — the menu's tuning must never reach a real run.
+
 `UserSettings.Interface.MenuBackground` (SDK `MenuBackgroundKind`: `None`/`Shapes`/`Bot`, default
 **`Bot`**) picks what draws behind the buttons. The design record is
 `Docs/Issues/MENU_BACKGROUND_HISTORY.md`; read it before changing any of this.

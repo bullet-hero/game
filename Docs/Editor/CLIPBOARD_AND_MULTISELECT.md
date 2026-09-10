@@ -1,0 +1,83 @@
+# Clipboard and multi-select
+
+Copy/paste of level content, and the mode where one gesture edits many objects.
+
+## `ClipboardService`
+
+Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
+  **A PASTE is routed by the ACTIVE TIMELINE, a COPY by the SELECTION**, and the asymmetry is the
+  design rather than an oversight: a paste has to land *somewhere* and the only honest answer is the
+  timeline the author is looking at, while a copy has a source, so it takes a Delete-style
+  most-specific answer (`EditorInputRoles.ResolveCopyDomain` — the active tab wins whenever it has
+  something of its own, and the chain answers only when it does not; Prefab Mode takes level objects
+  out of that chain entirely, since `SelectionService` is a no-op there and whatever it still holds
+  is the selection from before the template was opened). Reading the tab for BOTH is what made
+  `Ctrl+C` on an object selected while the Local tab was open copy nothing at all. `Ctrl+D` resolves
+  the same way, since its source is the selection too.
+  Five tabs, five independent buffers — copied clips can never be pasted over keyframes, because a
+  paste never leaves its own domain (the paste routing itself is
+  `EditorInputRoles.ResolveClipboardDomain`; `Utils/ClipboardDomainPolicy` keeps everything about
+  what a buffer HOLDS, and is extracted for the same reason the table is: `KeybindingsService`
+  resolves its `InputAction`s at field-init, so the service itself is out of reach in EditMode). All five buffers live in ONE
+  `BH.SDK.Models.Clipboard.ClipboardData`, which is also exactly what the modal serializes.
+  Four things worth knowing before touching it:
+  - **Buffers are session state, cleared on `PlayerService.LevelInitialized`** — every id, resource
+    reference and frame number in them is answered by the level that was open when they were filled.
+  - **`Ctrl+D` writes to no buffer**: it is a copy and a paste of the same snapshot, and clobbering
+    what the author copied earlier is the surprise every other editor avoids by keeping the two apart.
+  - **A keyframe's `Frame` is local to its owner's span**, so a keyframe paste converts the playhead
+    per owner; whole objects and audio tracks take one shared offset instead, which is what keeps
+    their authored spacing. Layers move the same way (`Core`'s `LayerMath.FindFreeLayerOffset`).
+  - **There is no "paste every buffer at once", deliberately.** An import used to apply itself as
+    well, which wrote into the level at whatever moment a button in a settings-shaped modal was
+    pressed - and inside Prefab Mode half the sections could not legally land anyway, since one
+    group pins one `IObjectScope` (`EditorExtensions.PinScope`). `ReplaceAll` fills the buffers and
+    stops; a paste always goes through the active timeline. Don't reintroduce a `PasteAll`.
+  - A keyframe whose owner is gone, or whose target frame is out of range or already taken, is
+    skipped and counted, with **one** message at the end - `RuleCollectionUnique(Frame)` is why the
+    taken-frame case cannot just overwrite.
+  - **Every outcome goes through one `Report`**, which emits a `ClipboardReport` (`Models/`) on
+    `Reported` and additionally writes to `UserLogger` **only for problems** - an ordinary Ctrl+C
+    succeeding is not console-worthy, but it is exactly what the modal exists to show. Within one
+    operation a problem outranks the summary that follows it (`BeginOperation`/`ReportOutcome`): a
+    paste that placed most of its keyframes and skipped three is a partial success, and "Pasted into
+    Local." arriving last would bury the only half the author can act on.
+
+## `MultiSelectModeService`
+
+the multi-selection mode. **Ctrl is the only modifier**, everywhere:
+  entered by Ctrl-clicking, or by pressing the one selection control with nothing selected
+  (`SelectionSummaryService`, reachable from the toolbar and from every context menu), and
+  every click policy asks its `AdditiveClick` rather than reading an `InputAction` itself (see
+  `EditorInputRoles.ResolveSelectionClick`). Shift is
+  deliberately not a second way in - UI Toolkit's `TreeView` already owns shift-click as RANGE
+  select, and a modifier meaning "toggle this one" in five places and "take everything between" in
+  a sixth is worse than one that means the same thing everywhere. The timelines used to read
+  `ShiftAction` directly for this and no longer hold a `KeybindingsService` field at all.
+  **Entering is part of every entry point, not just the touch one**: a modifier-click that only made
+  itself additive without entering the mode built a multi-selection the toolbar never learned about,
+  which was the one way the status button could disagree with what was actually selected.
+  **`IsActive` and `IsMultiSelectNow` are different questions and must not be conflated.** `IsActive`
+  is the mode itself; `IsMultiSelectNow` is whether it applies to the click happening *right now*,
+  which under `GameEditorSettings.Selection.MultiRequiresHold` (default **on**) additionally needs Ctrl
+  held at that instant. Releasing Ctrl turns the second false **without leaving the mode or clearing
+  anything** - what was picked stays picked, only the next plain click replaces it; turning the
+  setting OFF makes the mode apply on its own, so an ordinary click adds instead of replacing.
+  **That setting lives in `UserSettings` (SDK's `GameEditorSettings`), not on the `EditorSettings`
+  asset**, and is read live off `GameData` per query - it is a preference of the person editing, and
+  it moved specifically so the author can find it (Settings > Game Editor) and change it without a
+  rebuild. Don't reintroduce a `SerializeField` copy. A mode entered
+  from the menu is `sticky` and ignores that option outright: a finger has no key to hold, so gating
+  it there would leave touch entering a mode that never applies.
+  **A hold no longer enters the mode by itself** - it opens the context menu (see that section
+  below), whose one selection control starts the mode when nothing is selected. **Timeline items lost
+  their hold entirely**: a finger resting on a clip is the beginning of a drag, and the hold fought
+  it. What is left is the hierarchy's own (`Utils/LongPressGesture`, one per recycled row - a row is
+  not draggable), and it carries the rule that makes a hold work on touch at all, in that helper's
+  own header: **PointerLeave is never a cancel**, since an ancestor taking pointer capture makes a
+  perfectly still finger produce one, which silently killed every hold.
+  **It deliberately depends on nothing that can reach a selection service**: the chain runs
+  `MultiSelectModeService` → `EditorInputCameraView` → `SelectionService` → `PrefabModeService`, so
+  taking one here would close a VContainer cycle. The two rules that need selection state - leave
+  the mode when nothing is selected, leave it when Prefab Mode opens - are wired from `EditorView`,
+  which already holds every piece involved.

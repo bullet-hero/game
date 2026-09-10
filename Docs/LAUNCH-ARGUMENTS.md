@@ -62,8 +62,9 @@ BulletHero.exe --level "C:\Users\me\AppData\LocalLow\BH\levels\Volcano" --editor
 - **A level is named by its LevelId or its folder, never by its title.** A target that parses as a
   Guid is treated as an id and nothing else.
 - **No passphrase is ever an argument.** A protected level asks on screen and plays once answered.
-- **Nothing here can produce a run a player could not set up by hand**, and a command-line run is
-  recorded in statistics like any other.
+- **Nothing here can produce a run a player could not set up by hand.** The arguments seed the level
+  screen's own controls and then press its Play, so there is one launch path and not two. A
+  command-line run **is** a `LaunchSource.Menu` run and records statistics like any other.
 - **Android and iOS have no command line.** The argument list is simply empty there.
 
 ## In the Unity Editor
@@ -85,5 +86,12 @@ exactly one such asset in the project; nothing references it, so do not point a 
 - `Services.Root/Services/LaunchArgsService.cs` — reads the line once, hands out each request once.
 - `Services.Editor/Launch/` — the override asset and its resolver.
 
-The boot picks only the first screen (`ScopeManager.Boot`); the level browser that opens is what
-resolves `--level` and spends the request.
+The boot picks only the first screen (`ScopeManager.Boot(key)`); the level browser that opens is what
+resolves `--level` and spends the request. Turning `--level` into a level means scanning every
+source, reading metadata and possibly unlocking it, and both level browsers already do all three.
+
+`LaunchArgsResolver` is the seam that keeps the Editor from reading Unity's own command line, and it
+is deliberately the same shape `BuildSpecResolver` already uses for build specifications. An
+unrecognized `--` token is reported rather than dropped in silence, the same discipline
+`KeybindingsService` keeps for a key name nothing recognizes: every failure degrades toward the
+shipped default.

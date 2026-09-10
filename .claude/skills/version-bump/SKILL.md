@@ -1,0 +1,45 @@
+---
+name: version-bump
+description: Raise one of this project's three version axes — gv (the client, bundleVersion/Application.version), sv (BH.SDK as a library) or mg (a model format generation). Use whenever the user asks to bump, raise, tag or release a version, mentions gv/sv/mg, asks what version the game is on, or asks whether a change needs a version bump. The steps are not guessable and getting the Android version code wrong makes a build unpublishable.
+---
+
+# Raising a version
+
+**Three numbers are raised deliberately, and `Docs/VERSION-BUMP.md` is the procedure for each** —
+which files to touch, in order, and how to know it worked. **Read it before raising any of them.**
+The steps are not guessable: the Android version code moves with every `gv` and is separate from it,
+`sv` lives in three files that cannot see each other, and an `mg` bump behaves differently for a
+nested domain than for a root one.
+
+## Which axis
+
+- **`gv X.Y.Z`** — the client. `bundleVersion` / `Application.version`. Tagged `gv<X.Y.Z>` on the
+  commit where each value first appeared; fifteen historical tags exist.
+
+  **`PlayerSettings.Android.bundleVersionCode` goes up by one in the SAME edit, every time, whether
+  or not an Android build is planned.** It is one strictly increasing integer shared by every Android
+  channel, a number already uploaded can never be reused, and deciding per release is how it gets
+  forgotten.
+
+- **`sv X.Y.Z`** — `BH.SDK` as a library. Semver over its public API, for the site, the server, tools
+  and modders. Started at 0.5.5 by duplicating `gv` once; free to diverge.
+
+- **`mg N`** — the model format's generation, ONE integer per domain, `[ModelGeneration]` on each
+  aggregate root. **Not raised at all before release** — see `.claude/rules/sdk-format.md`. If a task
+  seems to need one, the answer is almost certainly that the format simply changes in place.
+
+## What each axis MEANS
+
+As opposed to how to raise it: `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` — including the
+three other numbers here that look like versions and are not (`LevelMeta.LevelVersion`,
+`BlobFormat.Generation`, `ReflexRingKey.LevelVersion`), and why a nested domain at another generation
+is refused rather than migrated.
+
+## Where it surfaces
+
+The game shows all three on one line in Settings (`gv 0.6.1, sv 0.6.1, mg 1`; clicking copies it).
+`BH.Shared.Utils.VersionText` is the only place that formats it — check there after a bump.
+
+## Do not commit
+
+Only the author commits (root `CLAUDE.md`, Rule 2). Report the files changed and stop.

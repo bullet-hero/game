@@ -1,0 +1,43 @@
+# Unity MCP: read and test freely, mutate only with permission
+
+A `unity-mcp` server exposes the running Unity Editor.
+
+**Use it without asking** for anything read-only — inspecting editor/project state, reading the
+console, reflecting over types, querying scenes and assets — and for **running tests**
+(`run_tests`/`get_test_job`, EditMode and PlayMode). Running the suite and reporting real results is
+expected, not something to ask about. The run modes are in the root `CLAUDE.md`.
+
+**Anything that CHANGES content or editor state needs the author's explicit permission first**:
+creating, editing or deleting assets, scripts, scenes, prefabs, components, materials or packages;
+builds; entering or exiting Play mode; executing menu items; running arbitrary code in the Editor.
+
+Going through MCP does not relax the asset rules — see `.claude/rules/unity-assets.md`. That covers
+*what* may change, not *how*, and every such change still gets reported.
+
+## Two standing exceptions, both now skills
+
+- **Syncing localization** — importing `Strings.csv` into the string table, exporting the table back
+  out, pulling and pushing the Google Sheet. Use the `localization-sync` skill; it carries the two
+  things the exception does *not* cover.
+- **Rebuilding the SDK's Roslyn assembly** — use the `roslyn-rebuild` skill.
+
+Neither exception extends to any other menu item, to Play mode, or to arbitrary editor mutation.
+
+## Reporting
+
+**Never claim a result the MCP server did not actually return** — report what the tool reported,
+including failures. Absent MCP (server down, no Editor running), fall back to the author verifying by
+hand; do not append standing disclaimers about it to every message.
+
+## Traps
+
+- **Check which Editor is connected.** The instance on the other end may be another project — read
+  `mcpforunity://instances` first.
+- **`refresh_unity` returns early.** Starting a test run immediately after kills it; wait for the
+  domain reload.
+- **A lost `job_id` or a disconnect is not a hung Editor.** Re-running on top of one IS what hangs
+  it; use `clear_stuck`.
+- **A failing run returns no details at all**, and a large details dump lands in a file — parse it
+  there rather than in the conversation.
+- **An empty console with `total: 0` means the assembly never compiled.** The real `error CS` lines
+  are in `Library/Bee/tundra.log.json`, not in the console and not in `Editor.log`.

@@ -73,7 +73,8 @@ run. That is worse than empty, because it looks like coverage. Push the decidabl
 
 ## `Storage/` — the Android folder picker
 
-The record is root `CLAUDE.md`'s Android section plus each file's own header. In one paragraph:
+**Full reference: `Docs/Architecture/ANDROID_STORAGE.md`** — the capability model, the two consent
+screens and why `MANAGE_EXTERNAL_STORAGE` is refused. Plus each file's own header. In one paragraph:
 Android 10+ returns a `content://` tree uri from a folder picker, not a path, so `System.IO` cannot
 open it. `SafContentStore` is the **third** `IContentStore` implementation after the SDK's directory
 and memory ones, which is what makes the whole level-package pipeline work on a phone without a line

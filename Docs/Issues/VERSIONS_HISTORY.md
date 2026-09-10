@@ -292,7 +292,7 @@ SDK `CLAUDE.md:1140` про ссылку в `TODO.md` — её там нет.
 секция «Model versioning» (~1096-1144) целиком плюс `:48,81-82,451,637,759,960,963,1079-1083,1287,
 1289-1293,1325-1326`; корневой `CLAUDE.md` (`:88,193,304`, Rule 11 `:596-615`);
 `Docs/NAMING.md:130-136`; `Assets/Code/GameEditor/CLAUDE.md:423-424`,
-`Services/Game/CLAUDE.md:205`, `Services/GameEditor/CLAUDE.md:1298`,
+`Services/Game/CLAUDE.md:205`, `Services/GameEditor/Timelines/Drawers/CLAUDE.md`,
 `Interop/AfterBeat/README.md:80`; 12 комментариев в моделях («no DataVersion moved»).
 `Assets/Addressables/CLAUDE.md` — не задет.
 

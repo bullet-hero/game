@@ -1,0 +1,26 @@
+# CLAUDE.md — Assets/Code/Services/Shared/Elements
+
+Read `Assets/Code/Services/Shared/CLAUDE.md` first — it carries the mental model, the folder index and the
+layer-wide conventions. This file is folder-local.
+
+
+- **`Elements/` also holds the two PRESS gestures** — `LongPressGesture` (hold) and
+  `SecondaryPressGesture` (right click), moved down from `Services.GameEditor` when the level
+  browser needed the same pair its hierarchy already had. Neither decides who OWNS a press: that is
+  still the editor's `EditorInputRoles` table, and what crosses down here is only "one happened".
+  `LongPressGesture`'s header carries the rule that makes a hold work on touch at all — `PointerLeave`
+  is never a cancel, since an ancestor taking pointer capture makes a perfectly still finger produce
+  one. It also does NOT consume the press, so a surface that must not act twice swallows the click
+  itself (see `LevelBrowserView`).
+
+- **`Elements/`** — the project's UXML custom controls, and currently only the hint system's:
+  `HintTooltipButton`/`HintWindowButton` (`[UxmlElement]`, one `key` attribute carrying the FULL
+  localization key), `IHintButton`/`HintKind`, the bubbling `HintRequestEvent` they raise, and
+  `LongHoverGesture`. They sit in this assembly rather than in `Services.Root` (which owns the
+  service and both surfaces) because every screen's `.uxml` must be able to instantiate them and
+  `Services.Root` must be able to see them — this is the assembly both sides already reference, so
+  no asmdef changes. `LongHoverGesture` is the hover twin of `Services.GameEditor`'s
+  `LongPressGesture` and a separate type on purpose: the rules INVERT (there `PointerLeave` is
+  deliberately not a cancel, here it IS the cancel; there `PointerDown` arms, here it cancels), and
+  touch refuses to arm at all since a finger has no hover. Read `Services.Root`'s CLAUDE.md,
+  "Hints", for the whole design.

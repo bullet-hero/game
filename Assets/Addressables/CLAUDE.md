@@ -353,7 +353,7 @@ the **full** key:
   made it a table of contents of the CONTEXTUAL hints — and a contextual hint away from its panel
   says nothing. See `guide_` below.
 
-The design of the surfaces themselves is in `Assets/Code/Services/Root/CLAUDE.md`, "Hints".
+The design of the surfaces themselves is in `Assets/Code/Services/Root/ViewsUnmanaged/CLAUDE.md`, "Hints".
 
 ### `guide_` is the hint system's opposite half
 

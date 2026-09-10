@@ -380,7 +380,7 @@ the room the field needed. They are `HintTooltipButton`s beside their field now,
 were RENAMED to `hint_level_*` rather than recreated, so every Russian sentence survived the move.
 
 The two notes on other tabs are deliberately left: `raw-disclaimer` is a permanent in-tab banner by
-design (see `Services.GameEditor`'s CLAUDE.md — the Raw tab has no confirmation checkbox precisely
+design (see `Services/GameEditor/ViewsUnmanaged/Raw/CLAUDE.md` — the Raw tab has no confirmation checkbox precisely
 because the warning is always on screen), and the Font Cache tab's is outside the two tabs this pass
 covered.
 
