@@ -46,6 +46,23 @@ because a reader that finds no key uses the constructor's value. So a format cha
 re-saving whatever local content matters, `TestLevels/BotCorpus` included. That corpus predates at
 least one key rename already, and a round trip cannot detect it.
 
+## Two rules `.blob` takes on, and they are frozen at release
+
+Both are the price of degrading a binary format at domain granularity, and both are cheap only while
+nothing is on anyone's disk.
+
+1. **Member order in the blob is append-only.** A new member is written LAST. The generator writes
+   members in declaration order, so inserting one in the middle makes every trailing byte mean
+   something else and a short payload stops being recoverable. `Docs/NAMING.md` carries the
+   neighbouring half - never reorder a member while renaming it.
+2. **A domain's generation rises for a new polymorphic VARIANT too**, not only for a shape change -
+   a new `ObjectType`, a new `FloatType`, a new licence form. In JSON an unknown tag is survivable
+   because the payload is skippable; in the blob it is not, so the reader skips the whole ROOT that
+   carried it, and this rule is what makes that sufficient.
+
+Both are stated in full in `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, beside what the format
+promises: **a file opens, with no unhandled exception, and every loss is reported.**
+
 ## The model contract is generated
 
 A model file holds its members, its constructors and whatever is genuinely its own.
@@ -56,6 +73,11 @@ carrying `[GenerateModel]`.
 Adding a model means writing `[GenerateModel] public sealed partial class`; adding a member means
 adding the property. Three types opt out on purpose and say why in their own headers (`FrameSpan`,
 `ModificationKey`, `Modification`).
+
+**A frozen snapshot under `Versions/V<n>/` is a generated model too** - it has to be, because a
+migrating reader reads one with its own codec rather than reflectively. So a snapshot holds only what
+the generator can encode and constructs its members like any other model; `Versions/README.md`
+carries the conventions in full.
 
 The generator REFUSES rather than degrades: a member it cannot encode, a type that forgot `partial`,
 a base it does not also own are all errors naming the thing — because a member quietly missing from

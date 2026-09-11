@@ -88,7 +88,10 @@ byte it saves: **an underscore in a key means "a human is meant to read this one
 - **One concept, one spelling, across the whole format.** `src` everywhere, `fps` everywhere,
   `clr` everywhere, `eff` everywhere.
 - **`.blob` does not care.** The binary codec is positional and writes no names, so all of this is a
-  `.json` trade. The constraint that comes with it: **never reorder a member while renaming it.**
+  `.json` trade. Two constraints come with it, and the second is what lets a `.blob` from a newer
+  build open at all: **never reorder a member while renaming it**, and **a new member is written
+  LAST** - inserting one in the middle makes every trailing byte mean something else.
+  `Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md` carries that rule and its sibling in full.
 
 ## Null: when a key is not written at all
 

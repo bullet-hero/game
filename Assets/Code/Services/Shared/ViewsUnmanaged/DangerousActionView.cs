@@ -1,5 +1,7 @@
 using System;
+using System.Threading;
 using BH.Shared.Extensions;
+using Cysharp.Threading.Tasks;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
@@ -31,6 +33,7 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
         private readonly CompositeDisposable _disposables = new(4);
         private Action _onConfirmed;
+        private UniTaskCompletionSource<bool> _pending;
 
         private readonly AppAudioService _audio;
         private readonly KeybindingsService _keybindings;
@@ -83,6 +86,14 @@ namespace BH.Services.Shared.ViewsUnmanaged
 
             _onConfirmed = null;
             _message.text = string.Empty;
+
+            // A window that closes any other way - Cancel, the close button, the backdrop, Back -
+            // is a NO, and an awaiting caller has to be told so rather than left holding a task that
+            // never completes. TrySet, because the confirm path has already answered by the time it
+            // reaches here.
+            var pending = _pending;
+            _pending = null;
+            pending?.TrySetResult(false);
         }
 
         /// <summary> Opens the confirmation, invoking onConfirmed exactly once if the author accepts,
@@ -98,6 +109,21 @@ namespace BH.Services.Shared.ViewsUnmanaged
             Show();
         }
 
+        // THE AWAITABLE HALF, for a caller that has to hold something across the answer - the same
+        // shape CopyLevelView and UnsavedChangesView already take. Open(message, callback) stays for
+        // the callers that just fire an action and forget; this one is for the ones that cannot.
+
+        /// <summary> Opens the confirmation and answers what the author chose. </summary>
+        public UniTask<bool> AskAsync(string message, CancellationToken token = default)
+        {
+            _pending = new UniTaskCompletionSource<bool>();
+            Open(message, null);
+
+            return _pending.Task.AttachExternalCancellation(token)
+                .SuppressCancellationThrow()
+                .ContinueWith(result => !result.IsCanceled && result.Result);
+        }
+
         private void OnCancelClicked(ClickEvent evt) => Hide();
 
         // Hide first, then invoke: the callback usually opens or closes something of its own, and it
@@ -106,7 +132,12 @@ namespace BH.Services.Shared.ViewsUnmanaged
         private void OnConfirmClicked(ClickEvent evt)
         {
             var callback = _onConfirmed;
+            var pending = _pending;
+            _pending = null;
+
             Hide();
+
+            pending?.TrySetResult(true);
             callback?.Invoke();
         }
     }

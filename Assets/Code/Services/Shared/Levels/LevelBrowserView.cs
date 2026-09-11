@@ -93,6 +93,7 @@ namespace BH.Services.Shared.Levels
         // all - see LevelSourceConfidence for why those may never share a word.
         private const string NotListedKey = "root_level-entry_not-listed";
         private const string UnverifiedKey = "root_level-entry_unverified";
+        private const string NewerVersionKey = "root_level-entry_newer-version";
 
         private readonly ILocalizedText _text;
         private readonly LocalizationService _localization;
@@ -375,10 +376,17 @@ namespace BH.Services.Shared.Levels
         // A CONFIRMED LEVEL DRAWS NOTHING, which is every level from every source but one: a mark on
         // the ordinary case is noise, and the two states worth a word are both exceptional.
 
-        /// <summary> The word a level carries when its source could not vouch for it. Null - drawing
-        /// nothing - for everything a source confirmed. </summary>
+        /// <summary> The word a level carries when it is not ordinary: made by a newer build, or from a
+        /// source that could not vouch for it. Null - drawing nothing - for everything else. </summary>
         private string DescribeConfidence(in LevelMetaInfo info)
         {
+            // FIRST, AND AHEAD OF EVERY CONFIDENCE STATE, because it is the only one that changes
+            // what OPENING the level does rather than where it came from. It is answered off the
+            // metadata alone - the browser never touches level.json - which is the whole point of
+            // the claim living in that file: without it this word could only appear after a
+            // thirteen-megabyte read that has already failed.
+            if (info.NewerThanThisBuild) return _text.GetOr(NewerVersionKey, "Newer version");
+
             switch (_confidenceOf?.Invoke(info) ?? LevelSourceConfidence.Confirmed)
             {
                 case LevelSourceConfidence.NotListed: return _text.GetOr(NotListedKey, "Not subscribed");

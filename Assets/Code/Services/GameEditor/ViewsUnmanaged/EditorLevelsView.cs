@@ -65,6 +65,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private readonly LaunchArgsService _launchArgs;
 
+        // The app-wide "are you sure", for the one question this screen asks that is about the LEVEL
+        // rather than about the editor's own state - see ConfirmNewerVersion.
+        private readonly DangerousActionView _dangerousAction;
+        private readonly ILocalizedText _text;
+
         private readonly CompositeDisposable _disposables;
 
         public EditorLevelsView(GameData gameData, EditorSettings editorSettings, ViewManager manager,
@@ -73,9 +78,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             UnsavedChangesGuard unsavedChanges, ILocalizedText text, OrientationService orientation,
             CopyLevelView copyLevel, LevelCopyService levelCopy, ContextMenuView contextMenu,
             LevelDeleteView levelDelete, LevelDeleteService levelDeleteService,
-            IFieldInputOpener fieldInput, LaunchArgsService launchArgs, VisualElement root)
+            IFieldInputOpener fieldInput, LaunchArgsService launchArgs,
+            DangerousActionView dangerousAction, VisualElement root)
             : base(root)
         {
+            _dangerousAction = dangerousAction;
+            _text = text;
             _launchArgs = launchArgs;
             _levelDelete = levelDelete;
             _levelDeleteService = levelDeleteService;
@@ -133,6 +141,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // it knows the answer was Copy-and-open.
             if (!_levelsExplorer.IsWritable(info)) { await OfferCopy(info, token); return; }
 
+            // FIRST OF THE THREE, by the same reasoning the two below already follow: it is the one
+            // most likely to be answered no, and a load that is going to be called off must not have
+            // asked about unsaved work or for a password on the way. The level card already carries
+            // the badge - this is the sentence that says what opening it will actually do.
+            if (!await ConfirmNewerVersion(info, token)) return;
+
             if (!await _unsavedChanges.ConfirmReplaceAsync(token)) return;
 
             if (!await EnsurePassphrase(info, token)) return;
@@ -148,6 +162,22 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             if (_editorService.LastLoadResult != ProtectedLoadResult.Ok) return;
 
             _manager.Hide<EditorSettingsView>();
+        }
+
+        // ANSWERED OFF THE METADATA ALONE, which is the whole reason the claim is written there:
+        // the level itself is not read until the author has said yes, so the warning costs nothing
+        // and arrives before the wait rather than after it.
+        //
+        // A LEVEL THAT MAKES NO CLAIM IS NOT ASKED ABOUT - it predates the key, or came from another
+        // tool, and reading it is what this build was going to do anyway.
+        private async UniTask<bool> ConfirmNewerVersion(LevelMetaInfo info, CancellationToken token)
+        {
+            if (!info.NewerThanThisBuild) return true;
+
+            var message = _text.GetOr("editor_level_newer-version",
+                "This level was made in a newer version. It may open incorrectly, and saving it may lose data");
+
+            return await _dangerousAction.AskAsync(message, token);
         }
 
         // NOTHING IS WRITTEN UNTIL THE ANSWER IS IN, and for Copy-and-open not until the unsaved

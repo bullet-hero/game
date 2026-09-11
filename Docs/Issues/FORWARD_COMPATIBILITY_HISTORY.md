@@ -1,6 +1,12 @@
-# Forward compatibility — the plan
+# Forward compatibility
 
-Designed, not yet built. Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §3.
+**BUILT.** Closes `PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §3. What follows is the design as it was
+taken, with one section added at the end — "Four things the build changed" — for the places where
+writing it against the real code moved the answer.
+
+The short version of what the format does now lives in
+`Assets/Plugins/BulletHeroSDK/Docs/VERSIONING.md`, which is where a reader looking for the rule
+should go; this file is why the rule is what it is.
 
 ## The guarantee, stated once
 
@@ -198,6 +204,18 @@ How it runs, end to end:
 
 **It has to ship in the FIRST released client.** The key is additive and can be added at any time;
 what cannot be added later is a shipped client that knows to look at it.
+
+**BOTH SIDES ASK `LevelGenerations.Required()`, and that symmetry is the point.** The writer stamps
+it; `LevelMetaInfo.NewerThanThisBuild` compares against it. The reading side first compared against
+`ModelGenerations.Current` instead, which is the maximum across EVERY domain — `UserSettings`,
+`ClipboardData`, the statistics files — none of which a level contains. The two agree as long as a
+generation is assigned forward and never reused, so nothing would ever have gone wrong; the objection
+is that "nothing goes wrong" would have been resting on a rule stated in a different file, while
+`LevelGenerations` exists precisely to say that `Current` is the wrong number for this question. The
+answer is cached in a `static readonly` — it comes from attributes on loaded types and cannot change
+while the process runs, which is also what makes it affordable to ask once per level card.
+`Core.Tests`' `LevelMetaInfoNewerTests` pins the boundary, and its header says plainly what such a
+test can and cannot catch while the two numbers are still equal.
 
 ## 6. Saving a degraded level takes a backup first (R3)
 
@@ -398,7 +416,7 @@ is `Extreme` by the measured threshold whatever it looks like. The per-mechanism
 lookup, one patched envelope) are `Easy` or `Normal` and must stay out of the slow lane, or the fast
 run stops covering the mechanism this plan is made of.
 
-## Order of work
+## Order of work, as it was taken
 
 The first step is the only one frozen by bytes. **Every step lands with its own cells of §8.3's
 matrix** — a degradation shipped without the fixture that disagrees with it is exactly the shape this
@@ -440,3 +458,76 @@ table is independently shippable.
   first real migration is written against the first real shape change, and now finds the road already
   built rather than being asked to build it under a deadline.
 - **No answer for a moved `BlobFormat.Generation`.** §3 names that limit; nothing here changes it.
+
+---
+
+## Four things the build changed
+
+Each was found by reading the code this plan describes. None of them changes what the format
+promises; all four change how it is delivered, and the first three were known before a line was
+written.
+
+### C1. A blob snapshot is read through `IBinaryEnvelope`, not `IBinaryModel.Read`
+
+§7's payoff-1 snippet calls `snapshot.Read(ref reader)` after the root has already consumed
+`domain + generation + length` - but for a `[ModelGeneration]` type the generator emits that framing
+INSIDE `Read` itself, so the snapshot would look for a second header. `Serialization/Blob/
+IBinaryEnvelope.cs` is the content-only entry point the generated half now implements, delegating to
+the `ReadBlob<Name>` helper the generator already wrote.
+
+JSON needed nothing of the kind, and the asymmetry is worth keeping straight: there the envelope is
+written by whoever HOLDS the member, so a generated `ReadJson` is already the plain payload reader.
+
+### C2. An unknown polymorphic tag in `.blob` degrades at ROOT granularity
+
+§2 asked all 90 generated throw sites to substitute the family's lowest tag. That is right in JSON
+and impossible in `.blob`: the format is positional, so constructing a substitute and reading its
+payload desyncs the stream, and the root's own length check throws one frame later with a worse
+message.
+
+So both blob dispatchers keep their `default:` throw, and the generated ROOT read catches
+`BlobFormatException` instead - resetting the model, skipping to the declared end, and reporting.
+This is safe precisely because damage is answered BEFORE the payload is parsed: `BlobFormat.ReadHeader`
+checks magic, codec generation, declared length and an xxHash64 of the whole payload, in that order.
+A byte that survived all four and then fails to parse is a shape this build does not know.
+
+One catch site covers unknown tags, undefined enum members and every other content-level refusal, at
+exactly the granularity §3 promises. Two consequences the fixtures pin:
+
+- Step 4 shrank to the JSON half - the two JSON dispatcher defaults and the 18 reflective converters
+  (18, not 19: `FrameSpanConverter` and the three primitive converters carry no discriminator).
+- Content read LONGER than declared still throws at the OUTERMOST root, where nothing encloses it.
+  One level down it degrades the root AROUND it, which is a real recovery rather than a weakening:
+  that root knows where its own content ends, so the reader is put back exactly where it belongs.
+
+### C3. `ReadEnveloped` migrates only when `g` precedes `v`
+
+Migration needs the generation before the payload. Every writer this format has emits `g` first, so
+the ordinary case is unaffected. For the exotic `v`-first document the choice was a buffered `JToken`
+- which the read path forbids as a rule, `VersionedEnvelopeConverter` being its single documented
+exception - or the lossy half. The lossy half was taken: the payload is read by property name into
+today's class and the substitution is reported, which is exactly what this plan promises anyway.
+
+### C4. The collector is `AsyncLocal`, and it is opened inside the thread-pool hop
+
+§4 specified `[ThreadStatic]`. The consumer deserializes on the thread pool (`UniTask.RunOnThreadPool`,
+because a whole-level read is a second of frozen frame otherwise), so a thread-static collector
+opened by the caller would be installed on the thread that does none of the reading and would come
+back empty every time. `AsyncLocal` flows into that hop; `FileLoaderService.DeserializePayload` opens
+the scope INSIDE the delegate, where the whole thing is synchronous, so it covers exactly the read
+and does not leak past it.
+
+That is also why the collector is passed down as an optional parameter rather than opened by
+`LevelLoaderService` around its own `await`: an ambient value set before a suspension does not come
+back when the continuation restores it.
+
+## Two things it did not build, and why
+
+- **No `BHS1009`.** §2 asked for a diagnostic naming a family whose lowest tag cannot be constructed.
+  It is unreachable: every case in a dispatcher is a `[GenerateModel]` type, and a type with no
+  parameterless constructor is already `BHS1002`. A diagnostic that can never fire is worse than no
+  diagnostic, since the next reader believes something is checked.
+- **No badge ICON on the level card.** §5 asked for a sibling of the lock. The card already has a
+  WORD slot carrying two exceptional states (`Not subscribed`, `Offline`), and "made by a newer
+  build" is the same kind of thing and outranks both - so it took that slot and the UI Toolkit
+  markup did not move at all.

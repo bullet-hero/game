@@ -5297,3 +5297,7 @@ A phone presents on its own schedule and this does nothing there","","Ждать
 "editor_gradient-editor_add-alpha-key",30862474328141825,"","Add Alpha Key","","Добавить прозрачность",""
 "editor_gradient-editor_remove-key",30862474328141826,"","Remove Key","","Удалить ключ",""
 "editor_gradient-editor_done",30862474328141827,"","Done","","Готово",""
+"root_level-entry_newer-version",31077250886524928,"","Newer version","","Новее сборки",""
+"editor_level_newer-version",31077250932662272,"","This level was made in a newer version. It may open incorrectly, and saving it may lose data","","Этот уровень сделан в более новой версии. Он может открыться неправильно, а сохранение может потерять данные",""
+"editor_level_degraded",31077250932662273,"","The level was read with {0} substitution(s) - it was made by another build","","Уровень прочитан с подстановками ({0}) - он сделан другой сборкой",""
+"editor_level_degraded-backup",31077250932662274,"","The level opened incompletely, so a backup was written first: {0}","","Уровень открылся не полностью, поэтому сначала создана резервная копия: {0}",""

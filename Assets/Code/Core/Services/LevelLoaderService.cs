@@ -10,8 +10,10 @@ using BH.SDK.Models;
 using BH.SDK.Models.Enums.Resources;
 using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
+using BH.SDK.Serialization;
 using BH.SDK.Serialization.Serializers;
 using BH.SDK.Validations;
+using BH.SDK.Versions;
 using BH.Shared.Logging;
 using BH.Shared.Progress;
 using Cysharp.Threading.Tasks;
@@ -42,6 +44,9 @@ namespace BH.Core.Services
         /// <summary> How many validation issues of one kind reach the console per level load. </summary>
         private const int MaxLoggedIssues = 20;
 
+        /// <summary> What the last load substituted - empty when it came back whole. </summary>
+        public IReadOnlyList<SerializationSubstitution> LastSubstitutions => _report.Entries;
+
         private readonly FileLoaderService _fileLoader;
         private readonly ResourceManager _resourceManager;
         private readonly ILoadingProgress _progress;
@@ -55,6 +60,17 @@ namespace BH.Core.Services
         // Owned rather than injected: validation is a pure function of the data, has no
         // configuration a scope would supply, and every caller of this service wants the same one.
         private readonly ValidationFacade _validation = new();
+
+        // DEGRADATION IS REPORTED, WHICH IS THE WHOLE OF WHAT THE FORMAT PROMISES BESIDE OPENING.
+        // A file from a newer build opens with pieces missing - a domain at its defaults, an object
+        // stood in for by an inert rectangle, a value fallen back to a literal - and every one of
+        // those is invisible in the result: a position track that fell to its default looks exactly
+        // like a level authored that way. See Docs/Issues/FORWARD_COMPATIBILITY_HISTORY.md.
+        //
+        // ONE COLLECTOR, REUSED AND CLEARED PER LOAD, for the same reason the busy gate exists: a
+        // write and a read of the same level are never concurrent, so the last load's findings are
+        // the ones a caller means when it asks.
+        private readonly SerializationReport _report = new();
 
         // THE LEVEL CACHE IS GONE, and what replaced it is a format rather than another layer
         // here. It used to hook this class rather than its call sites - every read, write and
@@ -163,8 +179,10 @@ namespace BH.Core.Services
 
             using var session = _progress.Begin(LoadingStage.Reading);
 
+            _report.Clear();
             var level = await _fileLoader.LoadEnvelopeUri<Level>(metaInfo.BaseLocation,
-                FileNames.LevelFileBaseName, metaInfo.LevelFormat, token);
+                FileNames.LevelFileBaseName, metaInfo.LevelFormat, token, _report);
+            LogSubstitutions(metaInfo.BaseLocation);
 
             if (level != null && validation == LevelValidation.Report)
                 await LogValidation(level, metaInfo.LevelDirectory, token);
@@ -199,8 +217,10 @@ namespace BH.Core.Services
 
             using var session = _progress.Begin(LoadingStage.Reading);
 
+            _report.Clear();
             var loaded = await _fileLoader.LoadEnvelopeProtected<Level>(
-                levelDirectory, FileNames.LevelFileBaseName, passphrase, token);
+                levelDirectory, FileNames.LevelFileBaseName, passphrase, token, _report);
+            LogSubstitutions(levelDirectory.Name);
 
             if (loaded.IsOk && validation == LevelValidation.Report)
                 await LogValidation(loaded.Value, levelDirectory, token);
@@ -231,6 +251,24 @@ namespace BH.Core.Services
             LogIssues(report.GraphIssues, "graph");
         }
 
+        // Capped for the same reason LogIssues is, and it is the same cost: the Editor captures a
+        // stack trace per call, and one unknown polymorphic tag in a level is one finding per VALUE
+        // that carried it - tens of thousands on a large level. The cap is on the CONSOLE alone;
+        // LastSubstitutions still holds every one of them.
+        private void LogSubstitutions(string what)
+        {
+            if (_report.IsEmpty) return;
+
+            BHLogger.LogWarning(
+                $"Level '{what}' was read with {_report.Count} substitution(s) - it was made by another build");
+
+            var logged = Math.Min(_report.Count, MaxLoggedIssues);
+            for (var i = 0; i < logged; i++) BHLogger.Log(_report.Entries[i].ToString());
+
+            if (_report.Count > logged)
+                BHLogger.Log($"... and {_report.Count - logged} more substitution(s), not logged");
+        }
+
         // A log line is not free here: the Editor captures a stack trace per call, and an imported
         // level can break the same rule on every one of thousands of objects - which cost several
         // hundred milliseconds of the level's load time and buried everything else in the console.
@@ -253,9 +291,14 @@ namespace BH.Core.Services
             levelDirectory.Create();
         }
 
+        // STAMPED HERE RATHER THAN BY THE CALLER, because a caller that forgets writes a file
+        // claiming nothing - and a file claiming nothing is exactly what an older build reads as "no
+        // objection". This is the one method that writes metadata.json, so it is the one place the
+        // claim cannot be forgotten. See LevelMeta.MinGeneration's own header.
         public async UniTask SaveMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta,
             SerializationType format = SerializationType.Json, CancellationToken token = new())
         {
+            meta.MinGeneration = LevelGenerations.Required();
             await _fileLoader.SaveEnvelope(levelDirectory, FileNames.MetadataFileBaseName, meta, format, token);
         }
 

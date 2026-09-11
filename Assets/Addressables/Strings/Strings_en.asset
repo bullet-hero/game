@@ -12246,6 +12246,22 @@ MonoBehaviour:
     m_Localized: Done
     m_Metadata:
       m_Items: []
+  - m_Id: 31077250886524928
+    m_Localized: Newer version
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31077250932662272
+    m_Localized: This level was made in a newer version. It may open incorrectly, and saving it may lose data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31077250932662273
+    m_Localized: The level was read with {0} substitution(s) - it was made by another build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31077250932662274
+    m_Localized: 'The level opened incompletely, so a backup was written first: {0}'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -3,6 +3,7 @@ using System.IO;
 using BH.Core.Models.Primitives;
 using BH.SDK.Models;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Versions;
 using UnityEngine;
 
 namespace BH.Core.Models
@@ -63,6 +64,24 @@ namespace BH.Core.Models
         // reaches because EditorLevelsView offers to copy it instead.
         public bool IsValid() => Meta != null && !string.IsNullOrEmpty(BaseLocation);
         public bool IsNotValid() => Meta == null || string.IsNullOrEmpty(BaseLocation);
+
+        // COMPUTED RATHER THAN CARRIED, unlike LevelProtected above, and the asymmetry is not an
+        // oversight: protection is a property of the FILE that only the read can answer, while the
+        // claim is a property of the metadata this struct is already holding. A second copy of it
+        // could only ever go stale.
+        //
+        // A level that makes no claim (ModelGenerations.Invalid) is not newer - it is older than the
+        // key, or written by another tool, and reading it is what this build was going to do anyway.
+        //
+        // COMPARED AGAINST LevelGenerations.Required(), NOT ModelGenerations.Current, because that is
+        // the number the WRITER stamped - the two sides of one question have to be the same question.
+        // Current is the maximum across every domain there is, settings.json and the statistics files
+        // included, none of which a level contains. Under the rule that a generation is assigned
+        // forward and never reused the two answers agree anyway, which is exactly why this would have
+        // gone unnoticed: it would have been correctness resting on a rule stated in another file.
+
+        /// <summary> Whether the level says it needs a model generation this build does not have. </summary>
+        public bool NewerThanThisBuild => Meta != null && Meta.MinGeneration > LevelGenerations.Required();
 
         public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta,
             SerializationType levelFormat = SerializationType.Json,

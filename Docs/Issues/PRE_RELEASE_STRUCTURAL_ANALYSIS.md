@@ -100,13 +100,14 @@ release the failure has already happened invisibly in files this project cannot 
 
 ## 3. There is no forward compatibility of any kind
 
-**DESIGNED — `FORWARD_COMPATIBILITY_PLAN.md`.** The answer taken is degrade rather than refuse, under
+**BUILT — `FORWARD_COMPATIBILITY_HISTORY.md`.** The answer taken is degrade rather than refuse, under
 one guarantee: a file opens, with no unhandled exception, and every loss is reported. The
 preserved-unknowns bucket below was costed and rejected — it protects only the case the plan's
-`min_generation` warning prevents. Two things this section did not know: an unknown type tag is 19
-converters and 90 generated sites rather than one, and `.blob` has no BACKWARD compatibility either
-(every generated root reads `generation != N` as a throw). What follows is the question as it was
-asked.
+`min_generation` warning prevents. Two things this section did not know: an unknown type tag is 18
+converters and the generator's own dispatchers rather than one, and `.blob` had no BACKWARD
+compatibility either (every generated root read `generation != N` as a throw). Both are closed;
+`min_generation` ships in `LevelMeta`, and the backward half is exact wherever a migration chain
+exists. What follows is the question as it was asked.
 
 Three separate mechanisms, all of which fail closed, and all of which stop being changeable the
 moment a client is in a player's hands:
@@ -292,7 +293,7 @@ member or a new setting and therefore a generation bump.
 ~~1. **§5 colour space**~~ and ~~2. **§8 random bands**~~ are done — see each section's own
 SETTLED line.
 
-3. ~~**§3 forward compatibility**~~ — designed, `FORWARD_COMPATIBILITY_PLAN.md` carries the steps.
+3. ~~**§3 forward compatibility**~~ — designed, `FORWARD_COMPATIBILITY_HISTORY.md` carries the steps.
    Its step 1 is the only one frozen by bytes and should be built first.
 4. **§2 modification paths** — bounded, and it un-freezes `NAMING.md`.
 5. **§1 the fixed step** — the largest, and the only one whose absence quietly decides what the game

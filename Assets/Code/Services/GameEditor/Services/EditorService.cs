@@ -18,6 +18,7 @@ using BH.SDK.Services;
 using BH.SDK.Utils;
 using BH.SDK.Validations;
 using BH.SDK.Serialization.Serializers;
+using BH.Services.GameEditor.Utils;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -331,6 +332,7 @@ namespace BH.Services.GameEditor.Services
             }
 
             LastLoadResult = ProtectedLoadResult.Ok;
+            ReportSubstitutions();
 
             _gameData.SetMeta(info.WithLevelFormat(loaded.Format).WithLevelProtection(loaded.WasProtected));
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
@@ -340,6 +342,20 @@ namespace BH.Services.GameEditor.Services
             await _playerService.InitLevel(token);
 
             _levelOpened.OnNext(Unit.Default);
+        }
+
+        // THE AUTHOR IS TOLD IN THE CONSOLE THEY ALREADY HAVE OPEN. Core has logged the same
+        // findings through BHLogger by now, capped the same way; this is the half a person reading
+        // the editor sees, and it is deliberately ONE line rather than one per substitution - a
+        // single unknown tag in a level is one finding per value that carried it.
+        private void ReportSubstitutions()
+        {
+            var substitutions = _levelLoader.LastSubstitutions;
+
+            _degraded.OnLevelOpened(substitutions.Count > 0);
+
+            if (!_degraded.OpenedDegraded) return;
+            _logger.WarnKey("editor_level_degraded", substitutions.Count);
         }
 
         public async UniTask CreateLevelAsync(Level level, LevelMeta meta,
@@ -354,6 +370,10 @@ namespace BH.Services.GameEditor.Services
 
             if (_playData.levelInitialized)
                 DisposeLevel();
+
+            // A created level came from this build, so nothing was substituted reading it - and a
+            // level created while a degraded one was open must not inherit its mark.
+            _degraded.OnLevelCreated();
 
             var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
             var metaInfo = new LevelMetaInfo(newDirectory, meta, levelFormat, metaFormat);
@@ -392,6 +412,13 @@ namespace BH.Services.GameEditor.Services
 
         /// <summary> The line an author sees when a save wrote a level validation is unhappy with. </summary>
         private const string SaveFindingsKey = "editor_rules_save-findings";
+
+        // The rule itself lives in DegradedSavePolicy, which says what it decides and why; this
+        // service owns only the one instance and the IO around it.
+        private readonly DegradedSavePolicy _degraded = new();
+
+        /// <summary> Whether the open level lost something on the way in. </summary>
+        public bool OpenedDegraded => _degraded.OpenedDegraded;
 
         public async UniTask Save(CancellationToken token = new())
         {
@@ -489,6 +516,7 @@ namespace BH.Services.GameEditor.Services
             DenormaliseDuration(meta, snapshot.Settings.FrameDuration, snapshot.Settings.Fps);
 
             _levelLoader.ValidateLevelDirectory(levelDirectory);
+            await BackupBeforeOverwritingADegradedLevel(levelDirectory, levelFormat, passphrase, token);
             await _levelLoader.SaveMetaInfo(levelDirectory, meta, metaFormat, token);
             await _levelLoader.SaveLevelProtected(levelDirectory, snapshot, levelFormat, passphrase, token);
 
@@ -503,6 +531,37 @@ namespace BH.Services.GameEditor.Services
             _logger.InfoKey("editor_level_saved");
 
             await ReportFindings(snapshot, meta, token);
+        }
+
+        // The backup is of the FILE, not of the snapshot about to be written - so it reads the
+        // level back off disk rather than serializing what is in memory, which is the only copy that
+        // still holds what this build could not understand. It is best effort: a backup that fails
+        // must not take the save with it, because refusing to save is the one thing this policy does
+        // not do. It fails loudly, though - a silent one would leave the author believing they have
+        // a copy they do not.
+        private async UniTask BackupBeforeOverwritingADegradedLevel(DirectoryInfo levelDirectory,
+            SerializationType levelFormat, char[] passphrase, CancellationToken token)
+        {
+            if (!_degraded.TryTakeBackupDebt()) return;
+
+            try
+            {
+                var maxFiles = _gameData.Settings.GameEditor.Savings.MaxAutosaveFiles;
+                var onDisk = await _levelLoader.LoadLevelProtected(levelDirectory, passphrase, token,
+                    LevelValidation.Skip);
+
+                if (!onDisk.IsOk) return;
+
+                var file = await _backups.SaveBackup(_gameData.MetaInfo.Meta.LevelId, onDisk.Value,
+                    levelFormat, maxFiles, DateTime.Now, passphrase, token);
+
+                _logger.InfoKey("editor_level_degraded-backup", file.Name);
+            }
+            catch (Exception exception)
+            {
+                BHLogger.LogError<EditorService>(exception.ToString());
+                _logger.ErrorKey("editor_level_backup-failed");
+            }
         }
 
         // VALIDATION ON AN EXPLICIT SAVE, AND NOWHERE ELSE ON THIS PATH. Until now nothing checked a

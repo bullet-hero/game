@@ -10047,6 +10047,22 @@ MonoBehaviour:
     m_Key: editor_gradient-editor_done
     m_Metadata:
       m_Items: []
+  - m_Id: 31077250886524928
+    m_Key: root_level-entry_newer-version
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31077250932662272
+    m_Key: editor_level_newer-version
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31077250932662273
+    m_Key: editor_level_degraded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31077250932662274
+    m_Key: editor_level_degraded-backup
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

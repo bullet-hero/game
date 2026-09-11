@@ -307,7 +307,8 @@ namespace BH.Core.Services
         // IDataSerializer.SerializeEnvelope/DeserializeEnvelope in the app, wiring up serializer
         // machinery that previously only existed in the SDK unused by Core.
         public async UniTask<(TValue Value, SerializationType Format)> LoadEnvelope<TValue>(
-            DirectoryInfo directory, string baseFileName, CancellationToken token = default)
+            DirectoryInfo directory, string baseFileName, CancellationToken token = default,
+            SerializationReport report = null)
         {
             SweepTemporaries(directory.FullName, baseFileName);
 
@@ -318,7 +319,7 @@ namespace BH.Core.Services
             try
             {
                 var bytes = await File.ReadAllBytesAsync(file.FullName, token);
-                var value = await DeserializePayload<TValue>(bytes, format, token);
+                var value = await DeserializePayload<TValue>(bytes, format, token, report);
                 BHLogger.Log($"Load {typeof(TValue).Name} at {file.FullName}", null, nameof(FileLoaderService));
                 return (value, format);
             }
@@ -351,7 +352,7 @@ namespace BH.Core.Services
         /// <summary> Reads an envelope from a base URI plus a known format, with no directory and no
         /// extension probing. </summary>
         public async UniTask<TValue> LoadEnvelopeUri<TValue>(string baseUri, string baseFileName,
-            SerializationType format, CancellationToken token = default)
+            SerializationType format, CancellationToken token = default, SerializationReport report = null)
         {
             var uri = ResourceUtils.CombineUri(baseUri, baseFileName + format.ToFileExtension());
             if (uri == null) return default;
@@ -366,7 +367,7 @@ namespace BH.Core.Services
 
             try
             {
-                var value = await DeserializePayload<TValue>(bytes, format, token);
+                var value = await DeserializePayload<TValue>(bytes, format, token, report);
                 BHLogger.Log($"Load {typeof(TValue).Name} at {uri}", null, nameof(FileLoaderService));
                 return value;
             }
@@ -423,7 +424,8 @@ namespace BH.Core.Services
 
         /// <summary> Reads a document that may be protected, saying why rather than throwing. </summary>
         public async UniTask<ProtectedEnvelope<TValue>> LoadEnvelopeProtected<TValue>(
-            DirectoryInfo directory, string baseFileName, char[] passphrase, CancellationToken token = default)
+            DirectoryInfo directory, string baseFileName, char[] passphrase, CancellationToken token = default,
+            SerializationReport report = null)
         {
             SweepTemporaries(directory.FullName, baseFileName);
 
@@ -433,7 +435,7 @@ namespace BH.Core.Services
                 var plain = PathUtils.FindDataFile(directory, baseFileName);
                 if (plain == null) return ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.NotFound);
 
-                var (value, format) = await LoadEnvelope<TValue>(directory, baseFileName, token);
+                var (value, format) = await LoadEnvelope<TValue>(directory, baseFileName, token, report);
                 return value == null
                     ? ProtectedEnvelope<TValue>.Failed(ProtectedLoadResult.Damaged, format)
                     : new ProtectedEnvelope<TValue>(value, format, false, ProtectedLoadResult.Ok);
@@ -468,7 +470,7 @@ namespace BH.Core.Services
 
             try
             {
-                var value = await DeserializePayload<TValue>(plaintext, encryptedFormat, token);
+                var value = await DeserializePayload<TValue>(plaintext, encryptedFormat, token, report);
                 BHLogger.Log($"Load {typeof(TValue).Name} at {file.FullName}", null, nameof(FileLoaderService));
 
                 return value == null
@@ -577,7 +579,7 @@ namespace BH.Core.Services
 
         /// <summary> Deserializes an envelope's payload off the main thread. </summary>
         private async UniTask<TValue> DeserializePayload<TValue>(byte[] bytes, SerializationType format,
-            CancellationToken token)
+            CancellationToken token, SerializationReport report = null)
         {
             var serializer = _serializationService.GetDataSerializer(format);
 
@@ -593,10 +595,19 @@ namespace BH.Core.Services
             // which made a broken parse survive restarts and look like the cache's fault. Anything
             // that changes how a level is READ has to be locked by a test that compares the result
             // against the same read WITHOUT the change - see docs/issues/LOADING_HISTORY.md §9.
+            // THE COLLECTOR IS OPENED HERE RATHER THAN BY THE CALLER, and the hop below is why: a
+            // caller that opened it around its own `await` would install it on the thread that does
+            // none of the reading, and would also leave it installed afterwards - an ambient value
+            // set before a suspension does not come back when the continuation restores it. Inside
+            // the delegate the whole scope is synchronous, so it covers exactly the read and nothing
+            // else. A null report means nobody asked, which is every read the game ordinarily does.
             return await UniTask.RunOnThreadPool(() =>
             {
-                lock (SerializerGate)
-                    return serializer.DeserializeEnvelope(bytes, typeof(TValue)).GetPayload<TValue>();
+                using (report == null ? null : SerializationReport.Begin(report))
+                {
+                    lock (SerializerGate)
+                        return serializer.DeserializeEnvelope(bytes, typeof(TValue)).GetPayload<TValue>();
+                }
             }, cancellationToken: token);
         }
 
