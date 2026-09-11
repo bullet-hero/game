@@ -12286,6 +12286,10 @@ MonoBehaviour:
     m_Localized: Restore Health
     m_Metadata:
       m_Items: []
+  - m_Id: 31248821953486848
+    m_Localized: '{0} prefab placement issue(s) - part of the level was not rebuilt'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

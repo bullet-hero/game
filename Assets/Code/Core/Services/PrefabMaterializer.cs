@@ -16,8 +16,15 @@ namespace BH.Core.Services
     // another Prefab's own template if this placement is itself nested) - using that scope's own
     // IObjectIdCounter, the same one normal hand-placed objects use. A materialized child is a
     // completely ordinary object from every other system's point of view (selection, hierarchy,
-    // timeline, LevelState) - there is no load-time resolution step anywhere, only these edit-time
-    // operations, called exclusively from GameEditor operations (never from LevelStateBuilder).
+    // timeline, LevelState), and everything here is an edit-time operation called exclusively from
+    // GameEditor operations, never from LevelStateBuilder.
+    //
+    // THERE IS A LOAD-TIME STEP NOW, AND IT IS NOT THIS CLASS. The copies stopped reaching the file:
+    // BH.SDK.Utils.PrefabVirtualizationUtils drops them before a write and rebuilds them after a
+    // read, so by the time anything here runs the scope is flat again exactly as it used to be. The
+    // division is worth keeping straight - this class MINTS outer ids from the host counter, because
+    // that is when they are born; the expander only ever reads them out of placement.ObjectIds and
+    // refuses rather than inventing one. Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md is the record.
     public class PrefabMaterializer
     {
         private readonly LevelStateBuilder _levelStateBuilder;
@@ -41,7 +48,7 @@ namespace BH.Core.Services
             {
                 var outerObj = innerObj.Copy();
                 outerObj.ObjectId = hostCounter.GetNextObjectId();
-                ApplyPlacementFrameOffset(outerObj, placement.Span.StartFrame);
+                ApplyPlacementFrameOffset(outerObj, placement.Span);
                 hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                 placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
             }
@@ -84,6 +91,7 @@ namespace BH.Core.Services
                 if (syncLevelState && levelState.Instances.Instances.ContainsKey(outerId))
                     _levelStateBuilder.RemoveObject(outerId, ref levelState);
             }
+
             placement.ObjectIds.Clear();
         }
 
@@ -116,7 +124,8 @@ namespace BH.Core.Services
                 if (nestedPlacements.Count == 0) continue;
 
                 foreach (var placement in nestedPlacements)
-                    ResyncPlacement(placement, template, containingPrefab, containingPrefab, framerate, false, ref levelState);
+                    ResyncPlacement(placement, template, containingPrefab, containingPrefab, framerate, false,
+                        ref levelState);
 
                 // This prefab's own Objects just changed - propagate outward to whatever placements
                 // reference IT, recursively, until reaching real top-level placements (or nothing).
@@ -136,15 +145,12 @@ namespace BH.Core.Services
         private static List<PrefabObject> FindPlacements(Dictionary<ObjectId, RectObject> objects, PrefabId prefabId)
         {
             var materializedChildIds = new HashSet<ObjectId>();
-            foreach (var obj in objects.Values)
-                if (obj is PrefabObject other)
-                    foreach (var outerId in other.ObjectIds.Values)
-                        materializedChildIds.Add(outerId);
+            PrefabVirtualizationUtils.CollectMaterializedChildIds(objects, materializedChildIds);
 
             var result = new List<PrefabObject>();
             foreach (var obj in objects.Values)
                 if (obj is PrefabObject placement && placement.PrefabId == prefabId
-                    && !materializedChildIds.Contains(placement.ObjectId))
+                                                  && !materializedChildIds.Contains(placement.ObjectId))
                     result.Add(placement);
             return result;
         }
@@ -167,6 +173,7 @@ namespace BH.Core.Services
                     return true;
                 }
             }
+
             placement = null;
             return false;
         }
@@ -194,7 +201,7 @@ namespace BH.Core.Services
                     // regardless of concrete object type), preserving the stable outer id.
                     var refreshed = innerObj.Copy();
                     refreshed.ObjectId = outerId;
-                    ApplyPlacementFrameOffset(refreshed, placement.Span.StartFrame);
+                    ApplyPlacementFrameOffset(refreshed, placement.Span);
                     hostScope.Objects[outerId] = refreshed;
                     changedOuterIds.Add(outerId);
                 }
@@ -203,7 +210,7 @@ namespace BH.Core.Services
                     // New inner object - mint a fresh, permanent outer id.
                     var outerObj = innerObj.Copy();
                     outerObj.ObjectId = hostCounter.GetNextObjectId();
-                    ApplyPlacementFrameOffset(outerObj, placement.Span.StartFrame);
+                    ApplyPlacementFrameOffset(outerObj, placement.Span);
                     hostScope.Objects.Add(outerObj.ObjectId, outerObj);
                     placement.ObjectIds[innerObj.ObjectId] = outerObj.ObjectId;
                     changedOuterIds.Add(outerObj.ObjectId);
@@ -227,6 +234,7 @@ namespace BH.Core.Services
                     placement.ObjectIds.Remove(innerId);
                     removedOuterIds.Add(outerId);
                 }
+
                 // An inner object removed from the template invalidates any Modification keyed to
                 // it too - otherwise it stays as permanent dead weight in placement.Modifications,
                 // never reachable by ApplyModifications again (ObjectIds no longer has that inner
@@ -237,6 +245,7 @@ namespace BH.Core.Services
                     if (!staleInnerIds.Contains(key.ObjectId)) continue;
                     (staleModificationKeys ??= new List<ModificationKey>()).Add(key);
                 }
+
                 if (staleModificationKeys != null)
                     foreach (var key in staleModificationKeys)
                         placement.Modifications.Remove(key);
@@ -277,9 +286,19 @@ namespace BH.Core.Services
         //
         // Only the start moves: a duration is the same number in any coordinate system, which is one
         // of the things the old start/end pair made easy to get wrong.
-        private static void ApplyPlacementFrameOffset(RectObject outerObj, int placementStartFrame)
+        //
+        // IT IS ToGlobalFrame AND NOT Shifted, AND THE DIFFERENCE IS ONE WHOLE FRAME. A local frame
+        // is a FRAME, not an offset: the placement's own first frame is local FrameRules.MinFrame,
+        // so composing the two positions has to give the origin back exactly once
+        // (ToGlobalFrame = start + local - MinFrame). Adding them outright counts it twice and puts
+        // every copy one frame late. That is what commit bd95692c did when it moved this file onto
+        // FrameSpan - it replaced a correct FrameUtils.ToGlobalFrame pair with Shifted - and it went
+        // unnoticed for as long as the copies lived in the FILE, where an old span simply stayed put.
+        // They are rebuilt on every read now (BH.SDK.Utils.PrefabVirtualizationUtils), so the formula
+        // is applied to every level every time it opens, and the two halves must agree.
+        private static void ApplyPlacementFrameOffset(RectObject outerObj, in FrameSpan placementSpan)
         {
-            outerObj.Span = outerObj.Span.Shifted(placementStartFrame);
+            outerObj.Span = outerObj.Span.WithStart(placementSpan.ToGlobalFrame(outerObj.Span.StartFrame));
         }
 
         // An inner object whose ParentObjectId is unset (Null) OR explicitly ObjectId.PrefabRoot both
@@ -345,6 +364,7 @@ namespace BH.Core.Services
                 if (nested.PrefabId == searchForId) return true;
                 if (ContainsPrefabTransitively(nested.PrefabId, searchForId, level, depth + 1)) return true;
             }
+
             return false;
         }
     }

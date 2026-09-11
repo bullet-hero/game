@@ -20,6 +20,72 @@ after release rather than by how much work it is.
 
 ## 1. The simulation has no fixed step, and the collision pass is a point sample
 
+**SETTLED — the rate stays, and all three cures are rejected.** Collision is sampled once per
+rendered frame while content is authored at the level's own `Fps`, so a device rendering below that
+rate never tests part of the level at all: `BuildIdsJob` asks `Frame2Id.Query(Data.Frame)` for one
+whole frame number and `ProcessFrame` picks that number once per rendered frame, so at 20 fps
+against a 60 fps level two level frames in three do not exist. A `FrameSpan` of `Duration = 1` is
+legal authored data, and such an object reaches the player with probability
+`rendered fps / level fps`. Collision stays consistent with the picture — a skipped object is not
+drawn either, so nothing hits out of nowhere — and the loss is always in the direction of *easier*.
+
+**Accepted rather than repaired, because all four things it forecloses turned out not to be project
+goals.** Replays are a recording of `RunData`, not a re-simulation (~16 bytes a frame, ~170 KB for
+three minutes; the only thing such a replay cannot survive is an edit to the level it was taken on).
+Leaderboards are not planned. Multiplayer is local co-op replicating STATE rather than input, and
+`MULTIPLAYER_PLAN.md` never assumed lockstep. Fairness across platforms is real but points the other
+way: a weaker device loses content and therefore plays an easier level, which for a project whose
+phones are first-class is leniency rather than injustice. **More fps means more accurate collision**
+is the rule here — a property to state, not a defect to close.
+
+**A fixed step could not have delivered determinism anyway.** `FloatPrecision.Low` +
+`FloatMode.Fast` sits on the whole frame-building path — `BuildIdsJob`, `BuildInstancesJob`,
+`BuildCameraJob`, `BuildPlayerJob`, `BuildInstancesParentingJob` — and on the narrowphase and both
+bots. `AvatarMovement` is managed SDK code and is reproducible; the SCENE it is tested against is
+not. A fixed step would therefore have bought a deterministic avatar against non-deterministic
+geometry, and restoring the rest means taking `FloatMode.Fast` off the path it is there to speed up.
+
+**And it would have cost the one thing the player holds.** Content is continuous in time already —
+`FrameMath.GetLerpT` interpolates by SECONDS between keyframes, the frame number only locating the
+neighbours — so content stays smooth at any step, and the only thing a fixed step makes stepped is
+the avatar. Interpolating its pose costs one step of input latency; extrapolating it snaps on every
+change of direction, and a dash IS a change of direction at 50 u/s from a standstill. There is also
+nothing to repair in the movement itself: `AvatarMovement.Step` is `targetSpeed * deltaTime` plus a
+snap onto the target — linear in dt, with exponential smoothing only in the LOOK (`RotateLerpSpeed`,
+the squish, the eyes). **The avatar's position is already frame-rate invariant.**
+
+**A swept hitbox buys nothing in the shipped balance.** `DashInvulnerabilityTime` 0.2 > `DashTime`
+0.15 and `InInvulnerability` zeroes the radius, so the narrowphase does not run for the whole of a
+dash — tunnelling at 50 u/s costs nothing, because there is nothing there to hit. The knockback is
+covered from the other side by `DamageTimeout` = 1 s. That leaves walking: 10 u/s is 0.167 u per
+frame at 60 fps against a hitbox 0.4 u across, so the step exceeds the hitbox only below **25 fps**.
+That threshold is independent of avatar size — `GetSpeedScale` scales speed by size and the radius is
+proportional to it — but the authored `Speed` track scales speed alone and has no maximum, which
+moves it. §13's *"tunnels past thin content"* was measured on the REJECTED balance where the i-frames
+were shortened to 0.15, not on what shipped.
+
+**A collision catch-up buys accuracy in the wrong place.** Re-running `BuildGeometry` plus the
+narrowphase over skipped level frames is exactly what `WarmBake.VerifyFrame` already does offline,
+and in a running game it engages only when the renderer is below the level's rate — i.e. only on the
+device that cannot pay for it. At 20 fps against a 60 fps level it adds two frame builds on top of a
+frame that is already late, so the rate drops further and three frames are skipped instead of two.
+Capping it switches the guarantee off exactly where it was wanted.
+
+**Two smaller properties, written down so they are not "fixed" later.** The narrowphase always tests
+the circle `UpdateOverlap` stored at the END of the previous tick, so a position from frame N-1 meets
+geometry from frame N — up to 0.83 u of dash against a 0.2 u radius — and `WarmBake` reproduces that
+offset deliberately, because without it the verifier disagreed with the run in both directions. And
+`CollisionCircleShapeJob` early-outs on `HitCounter` with an `Interlocked` claim, so WHICH of two
+simultaneous colliders supplies `CollisionPoint` — and therefore which way the knockback throws — is
+the thread scheduler's answer.
+
+**What is left of this item belongs elsewhere.** A count of the level frames a run never simulated
+(`GameStatisticsService` already tracks `frameLevel` and `AddSimulatedFrames`, so the difference is
+free) is what turns "no damage" into an honest claim. And a validation warning on a span short enough
+to be missed catches the authoring mistake where it is cheap — in the editor, at no runtime cost.
+
+What follows is the question as it was asked.
+
 **The state today.** `PlayerService.ProcessTime` advances the level clock as
 `timeLevel += Time.deltaTime * speedModifier`, and `PlayerService` ticks the avatar as an ordinary
 `ITickable` on that same raw delta — `MOVEMENT_HISTORY.md` §10 states it outright: *"no fixed step
@@ -157,6 +223,15 @@ policy for that gap is a permanent property of the format.
 
 ## 4. Prefab placements are flattened into the file, permanently
 
+**BUILT — `PREFAB_VIRTUALIZATION_HISTORY.md`**, which carries the before/after measurement and the
+one-frame materializer bug the work uncovered. Measured, and the question below was answered the way
+it feared rather than hoped: copies are **13% of volcano's bytes but 62–82% of the other four corpus
+levels'**, with one template placed 340 times, and gzip does not absorb it. A placement now keeps
+`pfid` + `ids` + `mod` and writes none of its copies; the expansion happens at load. JSON stays
+the default format deliberately (a level a person can read and repair by hand), which is what made
+the change worth making at all — `Blob` is already 7.7–10.3x faster at 0.34–0.41x the size and is
+each author's own choice. What follows is the question as it was asked.
+
 **The state today.** `Core/Services/PrefabMaterializer.cs`, in its own header: *"Placing (or editing)
 a prefab instance writes real, permanent, positively-id'd copies of the referenced Prefab template's
 objects directly into the hosting scope ... there is no load-time resolution step anywhere, only
@@ -210,6 +285,14 @@ Adjacent, already decided and consistent with either answer: HDR off everywhere,
 
 ## 6. "A level is a pure function of the frame" is an unwritten architectural promise
 
+**SETTLED — `TRIGGER_SYSTEM_ANALYSIS.md`.** The second of the two answers below was taken: the shape
+is reserved rather than the door closed. Purity holds for the released format, and a reactive layer
+is post-release work on a generation bump, designed closer to *Geometry Dash*'s visual nodes than to
+PA's modifier lists. That file carries what such a session needs — what the four dependent systems
+(both bots, scrubbing, checkpoints) cost in numbers, the observation that most GD-style triggers are
+not reactive at all once a timeline exists, five design options with their price per system, and the
+four questions to settle before any of it. What follows is the question as it was asked.
+
 Nothing in the model can react to the player. There is no trigger, condition, or modifier concept
 anywhere under `Models/` — `PlayerEvents` is three keyframed `List<BoolKey>` tracks, and every
 `Build*Job` derives the frame's state from the timeline alone.
@@ -238,22 +321,94 @@ data-driven reactivity is a different question and is not answered anywhere.
 
 ## 7. Text is indexed in UTF-16 code units
 
-`TextComposeJob` works over `PagedSlotView<char>`: `Fillments` (how much is written) and `Appearings`
-(what hides behind `AppearingMask`) resolve to counts and per-index draws over `char`s.
+**ANALYSED, and two of the three things this section asserted turned out to be wrong.** Shaping is
+NOT foreclosed — the vendored UniText shapes with HarfBuzz *after* this job hands it characters, so
+ligatures, BiDi and colour emoji already work for any text the two effects leave alone. The mask is
+not "sometimes wrong" either: a non-BMP mask character can never render at all, by construction, and
+no answer below fixes that. What survives is the split itself, and the cheap half of the cure is
+cheaper than the day the order below budgets for it. What follows is what was found.
 
-**Consequences.** A surrogate pair (any emoji) is two indices, so a fill can stop between its halves
-and the mask can replace one half — producing an invalid pair rather than a glyph. Combining marks
-and Indic/Arabic clusters split the same way. CJK is unaffected (BMP, one unit per glyph), so the
-Chinese-store target is safe; user-authored text with emoji is not.
+**The state today, in six places.** `TextComposeJob` resolves both effects over `char`:
+`hidden = floor(appearing * length + 0.5)` and `keep = floor(fillment * length + 0.5)`, `length`
+being `SourceLengths[i]` — a count of UTF-16 code units; `Keep`/`IsHidden` are predicates over a
+code-unit index; a hidden character is replaced by `mask[...] % maskLength`, **one** code unit out of
+a mask itself capped at `TextRules.MaxAppearingMask` = 16 code units. Three more truncate on the same
+unit: `TextsProvider.CopyInto` clamps a string to `ValueRules.MaxGameString` (1024),
+`RuleStringMaxAttribute.FixInternal` repairs with `Substring(0, MaxLength)`, and `RuleIStringMax`
+with `[..MaxLength]`. The sixth is advisory: `FontCharacterService` accumulates into a
+`SortedSet<char>` capped at `TextRules.MaxFontBufferSize` = 512 code units, so a non-BMP level warms
+surrogate halves — harmless, since an unwarmed glyph still rasterizes on demand, but useless.
 
-**Why it is structural.** `Fillments` is an authored `[0,1]` value resolved *against the length of the
-string*. Changing the unit from code unit to grapheme cluster changes what an existing level shows at
-a given keyframe value. The same choice also decides whether text shaping (ligatures, RTL) can ever
-exist here — per-character composition in a Burst job forecloses it by construction.
+**What it actually does, worked.** `"👍👍👍"` is six code units. `Appearing` 0.5 gives `hidden = 3`,
+so `Forward` hides indices 3-5: the low half of the second pair, then the whole third pair. The
+second emoji reaches UniText as an unpaired high surrogate followed by a mask character — and UniText
+answers an unpaired surrogate with `U+FFFD`, consuming one unit (`UnicodeData`), so the failure mode
+is a replacement box, never a crash or a garbled buffer. Combining sequences split the same way and
+are the case with no invalid character in it at all: `"e" + U+0301` is two units, so an `Appearing`
+of 0.5 masks the base letter and leaves the acute stranded on the `X`. `ToCenter` is the worst of the
+four fills, because it writes its two kept ends PACKED — a split pair's surviving half lands against
+whatever the other end begins with.
 
-Cheapest honest answer, if full clustering is not wanted: keep `char` indexing but make the fill and
-the mask **cluster-aware at the boundary only** (never split a surrogate pair or a combining
-sequence), and write down that shaping is out of scope permanently.
+**Shaping is not foreclosed, and nothing here has to change for it.** UniText carries full OpenType
+shaping through HarfBuzz (`Shaper`), UAX #29 grapheme breaking (`GraphemeBreaker`, plus a Burst
+kernel `UniTextGraphemeBurst` covering Indic conjuncts, emoji ZWJ sequences and regional-indicator
+pairing), BiDi, per-script line-break dictionaries for CJK/Thai/Khmer/Lao/Myanmar and a colour-emoji
+backend; Arabic and Hebrew faces ship in its defaults. All of it runs downstream of `TextComposeJob`,
+which only rewrites a `char[]` slot and reports a length. So *"per-character composition in a Burst
+job forecloses it by construction"* was wrong twice over: composition does not shape, and the job
+being Burst is not what bounds any of this.
+
+**Measured, on the corpus.** 997 text objects across four of the five levels (quaternions has none),
+130 487 authored characters, 3 149 of them non-ASCII — and **every one of those is BMP**: 2 933
+`U+25CF BLACK CIRCLE`, 160 `U+2588 FULL BLOCK`, then a scatter of CJK ideographs and geometric
+shapes. **Zero non-BMP code points, zero combining marks, zero localized text objects, and zero
+`fill`/`appr` tracks authored at all**; every mask is the default `"X"`. The defect is latent rather
+than live, and the unit is still free to change.
+
+**How structural it really is, which is less than this section claimed.** No key, no value and no
+model member moves: `Fillment` is a FRACTION, and a fraction is already invariant to the string's
+length — that is exactly what lets one track drive a `StringLocalized` whose languages differ in
+length. Changing the unit changes the QUANTIZATION, not the meaning: it moves which frame shows how
+much, and only on a string whose cluster count differs from its code-unit count. Today that is no
+string in the corpus. After release it is a visible change to any level using either effect on
+non-BMP or combining text, and it cannot be migrated, because the thing that would have to change is
+the renderer rather than the file. That is the whole of its claim on this list.
+
+**Three answers, priced.**
+
+1. **Surrogate-safe boundaries only.** Never let a fill or a mask split a pair: a high surrogate and
+   its low half are kept or hidden together, and a hidden pair emits ONE mask character instead of
+   two. The predicates stay code-unit indexed, the counts stay code-unit counts, and the test is pure
+   arithmetic over `0xD800..0xDFFF` — Burst-clean, no table, no Unicode version to track. It closes
+   every invalid-character case and leaves combining marks quantized exactly as they are now.
+2. **Full UAX #29 clustering.** Correct for combining marks, ZWJ emoji, flags and Indic — and the
+   cost is a Unicode table inside the game plus a Unicode version to keep current. UniText already
+   has that table AND a Burst kernel over it, but both are `internal` to `LightSide.UniText` (its
+   `InternalsVisibleTo` names only its own editor and test assemblies), so this means either a public
+   API asked for upstream or a second copy of the tables here. **Not worth it on its own evidence**:
+   everything it adds over (1) is quantization, and no corpus string carries a combining mark.
+3. **Hand both effects to UniText.** `RevealModifier` (`unit = TextUnit.Cluster`, a percentage
+   frontier, `collapse` deciding whether hidden text leaves the layout) is `Fillment`, and
+   `ScrambleModifier` (`progress`, `phase`, `charset`) is `Appearing` — both grapheme-correct by
+   construction, and `TextComposeJob` disappears entirely. What it costs is every property this
+   project chose deliberately: the four `TextFillDirection`s (UniText reveals in text order only),
+   the three `TextAppearingMode`s, and addressed randomness — `ScrambleModifier` draws from its own
+   `HashNoise(cluster, step, 7)` and churns with `phase`, where this engine's draw is pinned at
+   `FrameRules.NoFrame` precisely so the hidden set is a property of the OBJECT rather than noise.
+   Its `charset` is documented BMP-only as well, so it does not even fix the mask. Rejected — but
+   worth knowing it is there, and worth reading before any future text effect is written by hand.
+
+**The mask is a separate, smaller decision, and it is not about indexing.** A mask character is
+picked one code unit at a time out of a 16-code-unit field, so a non-BMP mask cannot work under ANY
+of the three answers without widening both. Say so where it is authored: a validation finding on a
+mask carrying a surrogate, and one line in `TextRules` freezing it BMP-only. That is also the honest
+scope statement — the effect substitutes CHARACTERS, and an emoji is not one.
+
+**Recommendation.** Take (1) now, write the BMP-only mask rule beside it, and record that full
+clustering is a post-release question an additive `TextUnit` setting could answer. Then extend
+`TextComposeJobTests` — twenty-two fixtures today, not one of them reaching past the BMP — with the
+surrogate pair, the combining sequence and the `ToCenter` split, which is where a regression would
+otherwise surface as a screenshot nobody takes.
 
 ---
 
@@ -308,8 +463,18 @@ SETTLED line.
    Its step 1 is the only one frozen by bytes and should be built first.
 4. ~~**§2 modification paths**~~ — **BUILT**, `MODIFICATION_FIELD_IDS_HISTORY.md` carries the
    record. It un-froze `NAMING.md`, and it turned out to be a live bug rather than a latent one.
-5. **§1 the fixed step** — the largest, and the only one whose absence quietly decides what the game
-   *is* on a phone. Everything the website is for depends on it.
-6. **§4 prefab flattening** and **§6 purity** — measure, then decide and write the answer down; both
-   may legitimately end as "keep what exists", but neither should end as "was never asked".
-7. **§7 text clustering** — smallest of the seven, and the boundary-only version is a day.
+5. ~~**§1 the fixed step**~~ — **SETTLED** as an accepted property rather than a change; the section's
+   own line carries the three rejected cures and why. It was ranked first on four consequences, and
+   the project turned out to want none of them. What survived it is a statistics counter and a
+   validation warning, neither of which is a structural decision.
+6. ~~**§4 prefab flattening**~~ and ~~**§6 purity**~~ — both measured and decided. §4 is **BUILT**
+   (`PREFAB_VIRTUALIZATION_HISTORY.md`); it did NOT end as "keep what exists", because the
+   measurement came back at 62–82% of four levels out of five, and like §2 it turned out to be
+   sitting on a live bug — every materialized copy had been one frame late since `bd95692c`. §6 kept
+   what exists and reserved the shape instead (`TRIGGER_SYSTEM_ANALYSIS.md`), post-release, on a
+   generation bump.
+7. **§7 text clustering** — **ANALYSED**, and it shrank: the corpus carries no non-BMP code point,
+   no combining mark and no `fill`/`appr` track at all, the format does not move (a fraction is
+   already length-invariant), and shaping was never foreclosed — UniText shapes downstream of the
+   job. What is left is the surrogate-safe boundary pass plus a BMP-only rule on the mask, which is
+   still the day this line budgeted, spent on a latent defect rather than a live one.

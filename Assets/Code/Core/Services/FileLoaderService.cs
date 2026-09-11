@@ -9,6 +9,7 @@ using BH.SDK.Models.SettingGroups;
 using BH.SDK.Serialization;
 using BH.SDK.Services.Crypto;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Utils;
 using BH.SDK.Versions;
 using BH.Shared.Logging;
 using Cysharp.Threading.Tasks;
@@ -611,12 +612,24 @@ namespace BH.Core.Services
             }, cancellationToken: token);
         }
 
+        // A LEVEL IS WRITTEN WITHOUT ITS PREFAB COPIES, and this is the one place that decides it.
+        // A placement's materialized children are rebuildable from pfid + ids + mod, so they stop
+        // reaching the file and are expanded again on the way back in (LevelLoaderService) - worth
+        // 62-82% of four corpus levels' bytes. The type test sits HERE rather than in
+        // LevelLoaderService because this is the choke point every envelope write funnels through:
+        // the editor's save, Save As, a protection change, a level copy, and LevelBackupService,
+        // which never goes near the loader. Putting it one layer up would leave backups fat.
+        // Thin() shares every instance it does not have to replace and modifies nothing, so a caller
+        // still holding the live level is safe - it is not a substitute for the snapshot a save
+        // already takes, only a guarantee that this step is not what tears one.
+
         /// <summary> Serializes a value into an envelope's bytes off the main thread. </summary>
         private async UniTask<byte[]> SerializePayload<TValue>(ModelGenerationAttribute attribute, TValue value,
             SerializationType format, CancellationToken token)
         {
             var serializer = _serializationService.GetDataSerializer(format);
-            var envelope = new EnvelopeData(attribute.Generation, value);
+            var payload = value is Level level ? PrefabVirtualizationUtils.Thin(level) : (object)value;
+            var envelope = new EnvelopeData(attribute.Generation, payload);
 
             return await UniTask.RunOnThreadPool(() =>
             {

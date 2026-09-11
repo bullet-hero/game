@@ -12,6 +12,7 @@ using BH.SDK.Models.SettingGroups.Graphics;
 using BH.SDK.Rules;
 using BH.SDK.Serialization;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Utils;
 using BH.SDK.Validations;
 using BH.SDK.Versions;
 using BH.Shared.Logging;
@@ -46,6 +47,9 @@ namespace BH.Core.Services
 
         /// <summary> What the last load substituted - empty when it came back whole. </summary>
         public IReadOnlyList<SerializationSubstitution> LastSubstitutions => _report.Entries;
+
+        /// <summary> What the last load's prefab expansion rebuilt, and everything it could not. </summary>
+        public PrefabExpandReport LastExpansion { get; private set; } = new();
 
         private readonly FileLoaderService _fileLoader;
         private readonly ResourceManager _resourceManager;
@@ -183,6 +187,7 @@ namespace BH.Core.Services
             var level = await _fileLoader.LoadEnvelopeUri<Level>(metaInfo.BaseLocation,
                 FileNames.LevelFileBaseName, metaInfo.LevelFormat, token, _report);
             LogSubstitutions(metaInfo.BaseLocation);
+            await ExpandPlacements(level, metaInfo.BaseLocation, token);
 
             if (level != null && validation == LevelValidation.Report)
                 await LogValidation(level, metaInfo.LevelDirectory, token);
@@ -222,6 +227,8 @@ namespace BH.Core.Services
                 levelDirectory, FileNames.LevelFileBaseName, passphrase, token, _report);
             LogSubstitutions(levelDirectory.Name);
 
+            if (loaded.IsOk) await ExpandPlacements(loaded.Value, levelDirectory.Name, token);
+
             if (loaded.IsOk && validation == LevelValidation.Report)
                 await LogValidation(loaded.Value, levelDirectory, token);
 
@@ -249,6 +256,39 @@ namespace BH.Core.Services
 
             LogIssues(report.RuleIssues, "rule");
             LogIssues(report.GraphIssues, "graph");
+        }
+
+        // WHERE A PLACEMENT'S CHILDREN COME BACK. A prefab placement's materialized copies are not
+        // in the file any more - they are rebuilt from pfid + ids + mod on the way in - and this is
+        // the step that does it, between the read and the validation on purpose: the validator has
+        // to sweep the level the game will actually PLAY, and everything downstream of here
+        // (LevelStateBuilder, the editor, every operation, every job) is unchanged precisely because
+        // by the time it sees the level the scope is flat again. See
+        // Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md.
+        //
+        // On the thread pool for the same reason the stages either side of it are: pure managed work
+        // over POCO models, and a level with thousands of copies is otherwise a frozen frame.
+        //
+        // A FINDING HERE MEANS PART OF THE LEVEL IS MISSING, which is why it logs as a warning
+        // rather than into the substitution list: a dangling pfid, a placement with no id table of
+        // its own, or one refused on depth all used to open a level that was silently short.
+        private async UniTask ExpandPlacements(Level level, string what, CancellationToken token)
+        {
+            if (level == null) return;
+
+            LastExpansion = await UniTask.RunOnThreadPool(
+                () => PrefabVirtualizationUtils.Expand(level), cancellationToken: token);
+
+            if (LastExpansion.IsEmpty) return;
+
+            BHLogger.LogWarning($"Level '{what}' has {LastExpansion.Count} prefab placement issue(s) " +
+                                "- part of its content was not rebuilt");
+
+            var logged = Math.Min(LastExpansion.Entries.Count, MaxLoggedIssues);
+            for (var i = 0; i < logged; i++) BHLogger.Log(LastExpansion.Entries[i].ToString());
+
+            if (LastExpansion.Count > logged)
+                BHLogger.Log($"... and {LastExpansion.Count - logged} more placement issue(s), not logged");
         }
 
         // Capped for the same reason LogIssues is, and it is the same cost: the Editor captures a

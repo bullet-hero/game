@@ -8,6 +8,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
 using BH.SDK.Serialization;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Utils;
 using BH.SDK.Validations;
 using NUnit.Framework;
 using UnityEngine;
@@ -83,6 +84,13 @@ namespace BH.Core.Tests
 
                 var level = serializer.DeserializeEnvelope<Level>(
                     File.ReadAllBytes(file.FullName), SerializationType.Json);
+
+                // EXPANDED BEFORE IT IS MUTATED, because validation never meets a level that is
+                // not. A placement's copies are rebuilt on read (LevelLoaderService does this
+                // between the deserializer and the analyzers, and for this reason), so analyzing
+                // the bytes alone would measure a level three quarters of which is not there -
+                // and the baseline would lock that in.
+                PrefabVirtualizationUtils.Expand(level);
 
                 Mutate(level);
                 _corpus.Add((directory.Name, level));

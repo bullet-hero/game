@@ -333,6 +333,7 @@ namespace BH.Services.GameEditor.Services
 
             LastLoadResult = ProtectedLoadResult.Ok;
             ReportSubstitutions();
+            ReportPlacements();
 
             _gameData.SetMeta(info.WithLevelFormat(loaded.Format).WithLevelProtection(loaded.WasProtected));
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
@@ -356,6 +357,24 @@ namespace BH.Services.GameEditor.Services
 
             if (!_degraded.OpenedDegraded) return;
             _logger.WarnKey("editor_level_degraded", substitutions.Count);
+        }
+
+        // A SEPARATE LINE FROM THE DEGRADED ONE, because it is a separate cause with a separate fix.
+        // A substitution means the file came from another build; a placement finding means this
+        // build could not rebuild a prefab's content from what the file says - a template the level
+        // no longer holds, a placement carrying no id table, a chain too deep to compose. Both end
+        // in "part of the level is missing", and folding them together would tell an author to look
+        // for a version problem that is not there.
+        //
+        // It does NOT feed DegradedSavePolicy: that policy backs the file up before overwriting a
+        // level that lost something on the way IN, and a placement finding is authored data the
+        // editor can see and repair rather than data the reader could not carry.
+        private void ReportPlacements()
+        {
+            var expansion = _levelLoader.LastExpansion;
+            if (expansion.IsEmpty) return;
+
+            _logger.WarnKey("editor_level_placements-incomplete", expansion.Count);
         }
 
         public async UniTask CreateLevelAsync(Level level, LevelMeta meta,

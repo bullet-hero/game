@@ -1,130 +1,62 @@
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
-using BH.SDK.Rules;
+using BH.SDK.Utils;
 
 namespace BH.Core.Utils
 {
-    // The depth counterpart of LayerMath: Layer is summed up the parent chain, and the chain itself
-    // is bounded. LevelRules.MaxObjectDepth is what authored content may reach - one below the
-    // player's own MaxChildInherit, which is the size of BuildInstancesParentingJob's stackalloc.
-    // Past that cap the runtime composes an object against a mid-chain ancestor instead of its root:
-    // no exception, no validation failure, just an object drawn in the wrong place. So the two edits
-    // that can deepen a chain - reparenting and materializing a prefab placement - check here first
-    // rather than leaving it to the validator to report afterwards.
+    // THE MATH ITSELF MOVED INTO THE SDK, to BH.SDK.Utils.ObjectDepthUtils, and its header is where
+    // the reasoning now lives. What forced the move: the load-time prefab expansion
+    // (PrefabVirtualizationUtils) has to refuse the same chains the editor refuses, it is SDK code,
+    // and the SDK cannot reference Core. Two copies of a cap is exactly the drift this project
+    // spends its rules avoiding.
     //
-    // Every walk is bounded by the cap itself: this reads author data, which can be cyclic (the
-    // SDK's per-property rules don't catch cycles - LevelGraphAnalyzer does, separately).
+    // This stays as a facade rather than being deleted for two reasons, neither cosmetic: it is the
+    // name every edit-time caller already reads (reparenting, packing, materializing), and it is
+    // where the IL2CPP options belong - the SDK assembly is noEngineReferences and cannot express
+    // them. Nothing here may grow a body of its own; a new rule goes into the SDK class.
 
-    /// <summary> Parent-chain depth math over an IObjectScope, shared by every edit that can make a
-    /// chain deeper. </summary>
+    /// <summary> Parent-chain depth math over an IObjectScope, as the edit-time callers name it.
+    /// Every member forwards to <see cref="ObjectDepthUtils"/>. </summary>
 #if BH_NO_CHECKS
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.NullChecks, false)]
     [Unity.IL2CPP.CompilerServices.Il2CppSetOption(Unity.IL2CPP.CompilerServices.Option.ArrayBoundsChecks, false)]
 #endif
     public static class HierarchyMath
     {
-        // Node count, not ancestor count, because that is what the callers need: an object parented
-        // under X has exactly GetDepth(X) ancestors (X itself plus everything above it). ObjectId
-        // .Null - the scope root - is 0, so a root-level object comes out with zero ancestors.
-
         /// <summary> How many objects lie on the chain from this one up to the scope root, itself
         /// included: 0 for Null, 1 for a root-level object. Returns -1 when the chain is longer than
         /// LevelRules.MaxObjectDepth, which a cycle also reads as - both are refusals for every
         /// caller here. </summary>
         public static int GetDepth(IObjectScope scope, ObjectId id)
-        {
-            var depth = 0;
-            while (id.IsNotNull())
-            {
-                if (!scope.Objects.TryGetValue(id, out var obj)) return depth;
-                if (++depth > LevelRules.MaxObjectDepth) return -1;
-                id = obj.ParentObjectId;
-            }
-            return depth;
-        }
+            => ObjectDepthUtils.GetDepth(scope, id);
 
         /// <summary> Longest chain of descendants below an object: 0 when it has no children. Walks
         /// every object's parent chain rather than maintaining a child index, which nothing else in
         /// the project needs - fine for a one-off author action, not for a per-frame path. </summary>
         public static int GetSubtreeHeight(IObjectScope scope, ObjectId id)
-        {
-            var height = 0;
-            foreach (var pair in scope.Objects)
-            {
-                var distance = GetDistanceToAncestor(scope, pair.Key, id);
-                if (distance > height) height = distance;
-            }
-            return height;
-        }
+            => ObjectDepthUtils.GetSubtreeHeight(scope, id);
 
         /// <summary> How many steps up from an object its given ancestor sits, or 0 when that
         /// ancestor is not on its chain at all. </summary>
         public static int GetDistanceToAncestor(IObjectScope scope, ObjectId id, ObjectId ancestorId)
-        {
-            var steps = 0;
-            while (id.IsNotNull() && steps <= LevelRules.MaxObjectDepth)
-            {
-                if (id == ancestorId) return steps;
-                if (!scope.Objects.TryGetValue(id, out var obj)) return 0;
-                id = obj.ParentObjectId;
-                steps++;
-            }
-            return 0;
-        }
+            => ObjectDepthUtils.GetDistanceToAncestor(scope, id, ancestorId);
 
         /// <summary> Whether moving an object (with everything under it) onto a new parent would
         /// push some chain past the cap. The moved subtree's HEIGHT is what usually breaches it, not
         /// the moved object alone. </summary>
         public static bool WouldExceedDepth(IObjectScope scope, ObjectId movedId, ObjectId newParentId)
-        {
-            var parentDepth = GetDepth(scope, newParentId);
-            if (parentDepth < 0) return true; // already broken or cyclic - do not add to it
-
-            // parentDepth IS the moved object's new ancestor count, and the deepest thing under it
-            // sits subtreeHeight levels further down.
-            return parentDepth + GetSubtreeHeight(scope, movedId) > LevelRules.MaxObjectDepth;
-        }
-
-        // A template's inner objects are copied into the host scope UNDER the placement, so the
-        // template's own internal depth stacks onto the placement's. Inner parents are template-
-        // local: Null and the reserved PrefabRoot both mean "template root" (see
-        // PrefabMaterializer.RemapParents), and anything else names another inner object.
+            => ObjectDepthUtils.WouldExceedDepth(scope, movedId, newParentId);
 
         /// <summary> Deepest chain inside a prefab template, measured from its own root: 0 when
         /// every object in it sits at the template's top level. </summary>
         public static int GetTemplateDepth(Prefab template)
-        {
-            var deepest = 0;
-            foreach (var inner in template.Objects.Values)
-            {
-                var depth = 0;
-                var parentId = inner.ParentObjectId;
-                while (parentId.IsNotNull() && parentId != ObjectId.PrefabRoot)
-                {
-                    if (!template.Objects.TryGetValue(parentId, out var parent)) break;
-                    if (++depth > LevelRules.MaxObjectDepth) return -1;
-                    parentId = parent.ParentObjectId;
-                }
-                if (depth > deepest) deepest = depth;
-            }
-            return deepest;
-        }
+            => ObjectDepthUtils.GetTemplateDepth(template);
 
         /// <summary> Whether materializing a template under a placement would push some chain past
         /// the cap: the placement's own depth, the level the copies sit at under it, and the
         /// template's own internal depth. </summary>
         public static bool WouldExceedDepth(IObjectScope hostScope, PrefabObject placement, Prefab template)
-        {
-            var placementDepth = GetDepth(hostScope, placement.ObjectId);
-            if (placementDepth < 0) return true;
-
-            var templateDepth = GetTemplateDepth(template);
-            if (templateDepth < 0) return true;
-
-            // A copy of a template ROOT object is parented to the placement, so it carries
-            // placementDepth ancestors; the template's own nesting adds to that.
-            return placementDepth + templateDepth > LevelRules.MaxObjectDepth;
-        }
+            => ObjectDepthUtils.WouldExceedDepth(hostScope, placement, template);
     }
 }

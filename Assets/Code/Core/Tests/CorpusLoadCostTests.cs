@@ -5,6 +5,7 @@ using System.Reflection;
 using BH.SDK.Models;
 using BH.SDK.Serialization;
 using BH.SDK.Serialization.Serializers;
+using BH.SDK.Utils;
 using BH.SDK.Validations;
 using BH.SDK.Validations.Graph;
 using BH.SDK.Versions;
@@ -111,6 +112,16 @@ namespace BH.Core.Tests
                 if (passes[pass] < deserializeMs) deserializeMs = passes[pass];
             }
 
+            // EXPANSION IS A STAGE OF A LOAD NOW, so it is timed like the two below it or this
+            // fixture stops answering the question it exists for. A placement's copies are not in
+            // the file any more - what the parse no longer reads, this rebuilds, and the trade is
+            // only worth knowing as a pair. It runs before the analyzers for the same reason
+            // LevelLoaderService runs it there: they have to sweep the level that will play.
+            watch.Restart();
+            var expansion = PrefabVirtualizationUtils.Expand(level);
+            watch.Stop();
+            var expandMs = watch.Elapsed.TotalMilliseconds;
+
             // The live heap the parsed level LEAVES BEHIND, which is the one number the handoff's
             // GC hypothesis needs: every later pass over the same level marks all of it.
             var resident = Collected() - baseline;
@@ -133,9 +144,11 @@ namespace BH.Core.Tests
             TestContext.WriteLine(
                 $"[{name}] {bytes.Length / 1024d / 1024d:0.0} MB, {objects} objects | " +
                 $"deserialize {deserializeMs:0} ms (passes {string.Join("/", System.Array.ConvertAll(passes, ms => ms.ToString("0")))}) | " +
+                $"expand {expandMs:0} ms ({expansion.Expanded} rebuilt, {expansion.Count} issues) | " +
                 $"rules {ruleMs:0} ms ({ruleIssues.Count} issues) | " +
                 $"graph {graphMs:0} ms ({graphIssues.Count} issues) | " +
-                $"total {deserializeMs + ruleMs + graphMs:0} ms | resident {resident / 1024d / 1024d:0.0} MB");
+                $"total {deserializeMs + expandMs + ruleMs + graphMs:0} ms | " +
+                $"resident {resident / 1024d / 1024d:0.0} MB");
         }
 
         // THE NUMBER THE BINARY FORMAT WAS BUILT FOR, on the levels it was built for. Everything

@@ -146,11 +146,18 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     Free of `Level`/`LevelState`/Unity like its neighbour (`Tests/PrefabPackUtilsTests`); writing the
     template into `Level.Resources` and creating the placement are `GameEditor`'s
     `OpLevelObjectPrefabPack`' job.
-  - **`HierarchyMath`** is `LayerMath`'s depth counterpart and the single owner of the parent-depth
+  - **`HierarchyMath` is a FORWARDING FACADE now** — every member calls
+    `BH.SDK.Utils.ObjectDepthUtils`, which is where the math and its reasoning live. It moved
+    because the load-time prefab expansion has to refuse the same chains the editor refuses, it is
+    SDK code, and the SDK cannot reference `Core`; this stays as the name the edit-time callers read
+    and as the place the IL2CPP options belong (the SDK assembly is `noEngineReferences` and cannot
+    express them). **Nothing here may grow a body of its own** — a new rule goes into the SDK class.
+    It remains `LayerMath`'s depth counterpart and the single owner of the parent-depth
     budget: `GetDepth` (chain length **including the object itself** — so an object parented under X
     has exactly `GetDepth(X)` ancestors), `GetSubtreeHeight`, `GetTemplateDepth`, and the two
-    `WouldExceedDepth` overloads used by `GameEditor`'s `OpLevelObjectParent` (reparent) and
-    `PrefabMaterializer` (materialize/resync). The cap is `LevelRules.MaxObjectDepth` = 15, one below
+    `WouldExceedDepth` overloads used by `GameEditor`'s `OpLevelObjectParent` (reparent),
+    `PrefabMaterializer` (materialize/resync) and `PrefabVirtualizationUtils` (expand at load). The
+    cap is `LevelRules.MaxObjectDepth` = 15, one below
     the player's `LevelPlayerSettings.MaxChildInherit` (16, the `stackalloc` in
     `BuildInstancesParentingJob`) — the spare level is what the editor's own selection/gizmo overlays
     occupy, and `GamePlayer.Tests/ParentDepthBudgetTests` pins the two constants together. Every walk

@@ -5307,3 +5307,4 @@ A phone presents on its own schedule and this does nothing there","","Ждать
 "editor_level_degraded",31077250932662273,"","The level was read with {0} substitution(s) - it was made by another build","","Уровень прочитан с подстановками ({0}) - он сделан другой сборкой",""
 "editor_level_degraded-backup",31077250932662274,"","The level opened incompletely, so a backup was written first: {0}","","Уровень открылся не полностью, поэтому сначала создана резервная копия: {0}",""
 "field_common_restore-health",31163453925220352,"","Restore Health","","Восстановление здоровья",""
+"editor_level_placements-incomplete",31248821953486848,"","{0} prefab placement issue(s) - part of the level was not rebuilt","","Проблемы с размещениями префабов ({0}) - часть уровня не восстановлена",""

@@ -249,7 +249,10 @@ fully covered by the i-frames would also restore the guarantee, in one line and 
 It was rejected because the launch frame's interval starts before the dash, so the frame a dash is
 taken on becomes hittable — which breaks crossing a solid obstacle by dashing through it, the thing
 the i-frames exist for. Fixed-stepping the avatar was rejected as the right answer to a different,
-much larger question.
+much larger question — and that question has since been settled the other way:
+`PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §1 rejects the fixed step outright, so `ExposedSinceDash` is the
+permanent answer here rather than a stand-in for one. It also records why the avatar's position was
+never the frame-rate problem: `Step` is linear in dt.
 
 **What it cost the bots.** Neither reads `DashCooldown` directly; both go through `CanDash`, so the
 longer cooldown reaches them for free and the gate reaches them the moment `Observe` does. The one

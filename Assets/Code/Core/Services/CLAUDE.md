@@ -151,8 +151,14 @@ setting: it carries TEXT, so a blob has no form to take there and there is only 
   positively-id'd copies of the referenced `Prefab` template's objects directly into the hosting
   scope's own `Objects` dictionary (a level's `GameLevel`, or another `Prefab`'s own template if the
   placement is nested), minted from that scope's own `IObjectIdCounter`. A materialized child is
-  therefore an entirely ordinary object by the time a level loads — there is **no load-time
-  resolution step** (`LevelStateBuilder` never calls this service). `MaterializePlacement`/
+  therefore an entirely ordinary object to every other system (`LevelStateBuilder` never calls this
+  service). **There IS a load-time step now, and it is not this class**: the copies stopped reaching
+  the file, and `BH.SDK.Utils.PrefabVirtualizationUtils` drops them before a write and rebuilds them
+  after a read (`FileLoaderService.SerializePayload` / `LevelLoaderService`). The division that
+  matters — **this class MINTS outer ids, the expander only reads them back out of
+  `placement.ObjectIds` and refuses rather than inventing one**; ids are born at edit time, which is
+  what makes the table in the file authoritative. `Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md` is the
+  record. `MaterializePlacement`/
   `DestroyPlacement` are called by `GameEditor`'s `OpLevelObjectPrefabId` when a placement's
   `PrefabId` changes; `Resync` is called after any edit lands inside a prefab template (see
   `Services.GameEditor`'s `EditorExtensions` hook) and recursively propagates the change to every
