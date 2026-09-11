@@ -173,8 +173,14 @@ namespace BH.Services.GameEditor.Services
             var width = Mathf.Clamp(Mathf.RoundToInt(texture.width * uv.width), 1, MaxSide);
             var height = Mathf.Clamp(Mathf.RoundToInt(texture.height * uv.height), 1, MaxSide);
 
+            // sRGB rather than Linear, and it is a no-op today: the project renders in Gamma
+            // (Docs/Issues/COLOR_SPACE_HISTORY.md), where RenderTextureReadWrite is ignored
+            // entirely. What
+            // it states is the INTENT this conversion has to keep - the byte in the author's image
+            // becomes the byte in the object's colour, unaltered - which is what sRGB preserves and
+            // Linear would silently break the day the project's colour space moved.
             var target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32,
-                RenderTextureReadWrite.Linear);
+                RenderTextureReadWrite.sRGB);
             var previous = RenderTexture.active;
             Texture2D readable = null;
             try
@@ -195,6 +201,7 @@ namespace BH.Services.GameEditor.Services
                     var color = source[i];
                     pixels[i] = new Pixel(color.r, color.g, color.b, color.a);
                 }
+
                 return new PixelTexture(width, height, pixels);
             }
             finally

@@ -48,6 +48,7 @@ more familiar.
 | Effects | Unity VFX Graph, treated as optional | `Assets/Code/GamePlayer/CLAUDE.md` |
 | Text | UniText (`media.lightside.unitext`). **TextMeshPro is gone** — no component, no asset, `Assets/TextMesh Pro` deleted; `com.unity.ugui` survives only as a transitive dependency, so the `TMPro` namespace still compiles and that is not a usage | `Assets/Code/GamePlayer/CLAUDE.md` |
 | Anti-aliasing | **MSAA**, with FXAA offered; **TAA/STP deliberately not offered at all** (ghosting behind fast bullets is a readability problem, and the jitter fights the Glitch effects). HDR ships **off** everywhere | `Assets/Code/Services/Root/CLAUDE.md` |
+| Colour space | **Gamma, deliberately** — the whole colour path is pass-through (zero sRGB/linear conversions project-wide), nothing here is lit, and an authored colour is the colour on screen. Reversing it repaints every existing level | `Docs/Issues/COLOR_SPACE_HISTORY.md` |
 | Collision | custom (`vertoker.CollisionDetection2D`) | package repo |
 | UI | UI Toolkit, rendered **into its own render texture** and composited by a renderer feature — an overlay panel does not survive URP post-processing either way | `Assets/Code/Services/Root/CLAUDE.md` |
 | Camera effects | standard URP post-processing templates | — |
