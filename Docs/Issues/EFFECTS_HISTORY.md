@@ -216,13 +216,11 @@ budget, not aggregated: the device died ~25 frames in, and a 60-frame window pri
 
 ## 7. Open risks and follow-ups
 
-- **`Loop` is the same shape of bomb, unfixed.** It drives `VFXSpawnerConstantRate`'s real
-  `m_ActivationSlot`, and it is still pushed — unlike `Render`/`IsLocal` it has nowhere else to live,
-  since a non-looping spawn is graph behaviour. The avatar always leaves it at its default, so it
-  never fires today, but **a level authoring `Loop = false` is the prime candidate for a repeat of
-  this whole failure**. Test: one effect, `Loop = false`, on the same device. If it reproduces, the
-  fix is in the asset (a Branch on the spawn rate instead of an activation link), which is the
-  author's call — both `UniversalVFX_World.vfx` and `UniversalVFX_Local.vfx`.
+- **`Loop` was the same shape of bomb. Defused, never fired.** It drove `VFXSpawnerConstantRate`'s
+  real `m_ActivationSlot`, which is more invasive than the `SetBool` that caused section 1, and the
+  repeat was never reproduced on device — the avatar leaves `Loop` at its default, so nothing ever
+  authored `false` where it could. It is now gated by NUMBERS instead: both activations are constant
+  `true` and the branch is on the rate and the count. See `ONESHOT_SPAWN_FIXES` below.
 - **`IsLocal` is a dead parameter inside the graphs.** It selects *which asset* the slot runs
   (`EffectsProvider.GetAssetIndex`, world vs local are two files); the exposed parameter of that name
   is connected to nothing in either. Harmless now that it is not pushed, but it should probably stop
@@ -400,3 +398,111 @@ comes out flipped. Nothing consumes it: the only blocks in either graph are `Set
 `AttributeFromCurve` and one `Orient` in mode 0 (face camera plane), and velocity comes from
 authored `StartVelocity`/`velocity` rather than from the spawn normal. Worth re-checking if a
 "velocity along direction" block is ever added.
+
+---
+
+# ONESHOT_SPAWN_FIXES
+
+Record of the 2026-09-11 pass over non-looping effects. Reported as **"with `Loop` off the colour
+gradient stops working"**. It did not: the gradient is an `AttributeFromCurve` in the output context
+driven by a particle's own age against its own lifetime, and a one-shot's particles have a lifetime
+like any other. What `Loop` changed was the POPULATION, by a factor of the average lifetime.
+
+## 1. What the graph was wired to do
+
+Both `Assets/Art/VisualEffects/UniversalVFX_Local.vfx` and `UniversalVFX_World.vfx` — the same graph
+twice, so everything below is done twice.
+
+```
+             Loop ──────────────────────────► VFXSpawnerConstantRate.Activation
+               └── LogicalNot ──────────────► VFXSpawnerBurst.Activation
+
+     ParticleCount ──┬────────────────────► VFXSpawnerConstantRate.Rate      (particles / second)
+                     └────────────────────► VFXSpawnerBurst.Count            (particles, once)
+```
+
+**One** spawner context (`Spawn system`, `loopCount: 0`, `loopDuration: 0`) holds **both** spawner
+blocks and feeds **one** `VFXBasicInitialize`, which is where `SetAttribute lifetime` lives. So `Loop`
+decided only WHICH spawner ran and reached nothing else. The burst is `repeat: 0`,
+`spawnMode: Constant`, `delayMode: 0` — one batch, no delay.
+
+## 2. `ParticleCount` meant two different things
+
+As a burst `Count` it is a population: N particles, N alive. As a constant `Rate` it is not — the
+population settles at `Rate × lifetime`. Turning `Loop` off therefore divided what was on screen by
+the average lifetime in seconds. At the shipped defaults (`ParticleCount` 10, `LifetimeBounds` 3..3)
+that is 30 particles becoming 10, which is most of the effect.
+
+**The fix taken is (b): the burst was made to match the loop**, not the other way round. `Rate` stays
+`ParticleCount`; `Count` became `ParticleCount × (LifetimeBounds.x + LifetimeBounds.y) × 0.5`. Both
+modes now put the same number of particles on screen, no authored content moved, and the field's
+documentation was corrected instead — **`EffectObjectCore.ParticleCount` is a spawn RATE**, which is
+what the Afterbeat converter had already been assuming in both directions
+(`ABObjectExporter` writes it into `ev[4] spawnRatePerSecond`, `ABObjectImporter.ToParticleCount`
+reads it back).
+
+The honest alternative (a) — make the loop obey the old wording, `Rate = ParticleCount / lifetime` —
+was rejected because it gives every looping effect in every existing level `1/lifetime` as many
+particles as it has today. It stays available while the game has no players; taking it means moving
+the capacity hint in the same change.
+
+**What nothing bounds is the PRODUCT.** `ParticleCount_Max` caps a rate, `LimitHints.Effects` counts
+emitters rather than particles, and the graph's `capacity` (1024, equal to `ParticleCount_Max` by
+decision rather than by arithmetic) clamps the population silently. A legal rate with a long lifetime
+asks for more than the runtime holds.
+
+## 3. The activation links were switched per frame
+
+`Loop` drove a spawner ACTIVATION slot, which is structurally more invasive than the per-frame
+`SetBool` that produced section 1's ENOMEM on an Adreno 618. It was never reproduced — nothing ever
+authored `Loop = false` where it could fire — and it is now unreachable: **both activations are
+constant `true`, and the gate is arithmetic.**
+
+- `VFXSpawnerConstantRate.Rate` ← `Branch(Loop, ParticleCount, 0)`
+- `VFXSpawnerBurst.Count` ← `Branch(Loop, 0, ParticleCount × LifetimeAverage)`
+
+A rate of zero spawns nothing and a burst of zero spawns nothing, so this is equivalent to the
+activation links without touching a slot VFX Graph treats as structural. The `LogicalNot` is gone.
+
+## 4. Past its own lifetime a one-shot draws nothing, and that is correct
+
+`EffectTimeData.GetReplayStart` returns `LocalTime` (not `LocalTime - window`) for a non-looping
+effect older than `LifetimeMax`, so the replay covers nothing and the graph comes back empty. A
+one-batch emitter really has nothing left. The consequence to know while scrubbing: an effect parked
+more than `LifetimeBounds.y` seconds after its object's start is invisible, with nothing saying why.
+Behaviour deliberately unchanged.
+
+## 5. A burst crosses its gradient as one cloud
+
+Every particle in a batch is born on the same frame, so they all cross the colour and alpha curves
+together and the whole cloud goes out at once. That is inherent to one batch, not a defect —
+`LifetimeBounds` is the only control over it, and the shipped default `3..3` has **zero** spread. A
+one-shot that should fade rather than blink needs a real range (`1.5..3`).
+
+## 6. The trap that this pass walked into
+
+**Copy-pasting nodes from one graph into the other renames the parameters.** The rewiring was built
+in `UniversalVFX_Local.vfx` and pasted into `UniversalVFX_World.vfx`; VFX Graph refused the name
+collision by suffixing, so the World asset gained exposed `Loop 1`, `ParticleCount 1` and
+`LifetimeBounds 1`, the branches were wired to THOSE, and the originals were left driving nothing
+(`m_Nodes: []`). The game pushes by name through `Shader.PropertyToID`, so in that state `Loop` and
+`ParticleCount` never reached the spawners at all and sat at the graph's own defaults.
+
+Nothing reported it. `EffectGraphCompiledTests` asked only that every pushed property IS exposed,
+which a graph with three extra parameters still satisfies — it passed on the broken asset. Found by
+reading the YAML, fixed in the graph by rewiring the branches onto the originals and deleting the
+three copies; both assets now link the same `Loop`/`ParticleCount`/`LifetimeBounds` nodes they always
+had. Two checks were added for exactly this shape: `CompiledGraph_ExposesNothingElse` (the exposed
+set carries nothing the game does not push, `IsLocal` and `GravityConstant` named as the whole
+exception) and `EveryExposedParameter_DrivesSomething` (no pushed parameter is left driving nothing).
+
+## 7. What is pinned so it cannot regress silently
+
+`EffectGraphSpawnerTests` reads both `.vfx` as text — like `EffectGraphCapacityTests`, it is about
+what the author wired rather than what the importer produced — and asserts:
+
+- exactly one spawner context, holding exactly one `VFXSpawnerConstantRate` and one `VFXSpawnerBurst`;
+- that context feeds the Initialize carrying `SetAttribute lifetime` (what makes "a one-shot has a
+  lifetime" true, and the invariant a future graph edit could break with no code changing);
+- neither spawner's activation slot is linked to anything (the ENOMEM guard);
+- no exposed parameter is orphaned, and none is exposed that the game does not push.

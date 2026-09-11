@@ -10995,15 +10995,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352966
-    m_Localized: Whether emission restarts once the batch is spent, instead of running once
+    m_Localized: Whether the system emits continuously, instead of one batch that is never refilled. With it off there is nothing left to draw past the lifetime bounds
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352967
-    m_Localized: How many particles may be alive at once - the main cost knob. The ceiling is the graph's own capacity, and a system dispatches over that capacity every frame whether or not the particles exist
+    m_Localized: 'Particles emitted per second - the main cost knob. Alive at once is this times the average lifetime, in both modes: looping spawns at this rate, a one-shot bursts that whole product in one go. The ceiling is the graph''s own capacity, and a system dispatches over that capacity every frame whether or not the particles exist'
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352968
-    m_Localized: Min and max seconds a particle lives, drawn per particle - the spread is what keeps a burst from dying all at once
+    m_Localized: Min and max seconds a particle lives, drawn per particle - the spread is what keeps a burst from dying all at once. Their average is also what a one-shot's batch size is multiplied by
     m_Metadata:
       m_Items: []
   - m_Id: 28533369997352969
