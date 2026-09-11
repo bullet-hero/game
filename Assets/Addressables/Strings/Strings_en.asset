@@ -12262,6 +12262,26 @@ MonoBehaviour:
     m_Localized: 'The level opened incompletely, so a backup was written first: {0}'
     m_Metadata:
       m_Items: []
+  - m_Id: 31125399994884096
+    m_Localized: Hitbox Ring Opacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31125400036827136
+    m_Localized: 'The ring of dots on the avatar sits exactly on its collision radius, which is 0.4 across a body drawn 1 wide - the silhouette never was the hitbox and now you can see where it really is. The same ring counts lives: a lit dot is a life still in hand, a dim one is a life you spent. This slider is only how visible it is over whatever the level draws, and 0 turns it off completely - levels are balanced for someone who can see it'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143072363438080
+    m_Localized: Shatter Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143072392798208
+    m_Localized: 'The avatar''s body is a grid of 64 squares, and losing health takes them away from the rim inwards along a few tears - so a run going badly is something you see on the player rather than on a bar. The hitbox ring underneath is what shows through the holes. Off, the grid becomes one square and health fades it instead: same reading, one object rather than 64, for a device that would rather not draw them'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31144323088113664
+    m_Localized: Avatar
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

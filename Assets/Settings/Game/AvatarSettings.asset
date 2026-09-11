@@ -886,6 +886,69 @@ MonoBehaviour:
           type: 0
         type: 1
       curvesHash: 0
+    hitboxRingTransform:
+      position:
+        x: 0
+        y: 0
+      layer: -0.05
+      rotation: 0
+      scale:
+        x: 1
+        y: 1
+      size:
+        x: 1
+        y: 1
+      anchorMin:
+        x: 0.5
+        y: 0.5
+      anchorMax:
+        x: 0.5
+        y: 0.5
+      pivot:
+        x: 0.5
+        y: 0.5
+    shieldRingTransform:
+      position:
+        x: 0
+        y: 0
+      layer: 0.3
+      rotation: 0
+      scale:
+        x: 1
+        y: 1
+      size:
+        x: 1
+        y: 1
+      anchorMin:
+        x: 0.5
+        y: 0.5
+      anchorMax:
+        x: 0.5
+        y: 0.5
+      pivot:
+        x: 0.5
+        y: 0.5
+    pingRingTransform:
+      position:
+        x: 0
+        y: 0
+      layer: 0.35
+      rotation: 0
+      scale:
+        x: 1
+        y: 1
+      size:
+        x: 1
+        y: 1
+      anchorMin:
+        x: 0.5
+        y: 0.5
+      anchorMax:
+        x: 0.5
+        y: 0.5
+      pivot:
+        x: 0.5
+        y: 0.5
     eyesContainerTransform:
       position:
         x: 0
@@ -949,48 +1012,6 @@ MonoBehaviour:
       pivot:
         x: 0.5
         y: 0.5
-    leftUpperEyelidTransform:
-      position:
-        x: 0
-        y: 0
-      layer: 0.1
-      rotation: 0
-      scale:
-        x: 1
-        y: 0
-      size:
-        x: 0
-        y: 0
-      anchorMin:
-        x: 0
-        y: 0
-      anchorMax:
-        x: 1
-        y: 1
-      pivot:
-        x: 0.5
-        y: 1
-    leftLowerEyelidTransform:
-      position:
-        x: 0
-        y: 0
-      layer: 0.1
-      rotation: 0
-      scale:
-        x: 1
-        y: 0
-      size:
-        x: 0
-        y: 0
-      anchorMin:
-        x: 0
-        y: 0
-      anchorMax:
-        x: 1
-        y: 1
-      pivot:
-        x: 0.5
-        y: 0
     leftEyeTextTransform:
       position:
         x: 0
@@ -1054,48 +1075,6 @@ MonoBehaviour:
       pivot:
         x: 0.5
         y: 0.5
-    rightUpperEyelidTransform:
-      position:
-        x: 0
-        y: 0
-      layer: 0.1
-      rotation: 0
-      scale:
-        x: 1
-        y: 0
-      size:
-        x: 0
-        y: 0
-      anchorMin:
-        x: 0
-        y: 0
-      anchorMax:
-        x: 1
-        y: 1
-      pivot:
-        x: 0.5
-        y: 1
-    rightLowerEyelidTransform:
-      position:
-        x: 0
-        y: 0
-      layer: 0.1
-      rotation: 0
-      scale:
-        x: 1
-        y: 0
-      size:
-        x: 0
-        y: 0
-      anchorMin:
-        x: 0
-        y: 0
-      anchorMax:
-        x: 1
-        y: 1
-      pivot:
-        x: 0.5
-        y: 0
     rightEyeTextTransform:
       position:
         x: 0
@@ -1286,8 +1265,6 @@ MonoBehaviour:
         x: 0.5
         y: 0.5
   _fallbackSkin:
-    _backgroundShape:
-      m_SerializedGuid: 00000000-0000-0000-0000-000000001000
     backgroundTextureId:
       value: 0
     colorBackground:
@@ -1326,7 +1303,7 @@ MonoBehaviour:
       z: 0
       w: 0.5
   _controllerSettings:
-    showMask: 111
+    showMask: 503
     deadUpperEyelid: 0.4
     deadLowerEyelid: 0.3
     moveSquish: 0.15
@@ -1387,7 +1364,7 @@ MonoBehaviour:
     textLeftBottom: 
     textRightBottom: 
   _defaultRunData:
-    showMask: 111
+    showMask: 503
     avatarPosition:
       x: 0
       y: 0
@@ -1401,12 +1378,20 @@ MonoBehaviour:
     eyesScale:
       x: 1
       y: 1
+    leftEyeScale:
+      x: 1
+      y: 1
+    leftEyePosition:
+      x: 0
+      y: 0
+    rightEyeScale:
+      x: 1
+      y: 1
+    rightEyePosition:
+      x: 0
+      y: 0
     leftEyeText: 
     rightEyeText: 
-    leftUpperEyelid: 0
-    leftLowerEyelid: 0
-    rightUpperEyelid: 0
-    rightLowerEyelid: 0
     handsAngle: 0
     leftHandPosition:
       x: -0.57
@@ -1447,6 +1432,37 @@ MonoBehaviour:
     damageEffectPosition:
       x: 0
       y: 0
+    damageFlash: 0
+    wholeness: 1
+    shatterSeed: 0
+    shatterEffect: 1
+    hitboxSegmentCount: 0
+    hitboxLitCount: 0
+    hitboxSegmentSize: 0
+    hitboxLitColor:
+      x: 1
+      y: 1
+      z: 1
+      w: 0.85
+    hitboxDimColor:
+      x: 1
+      y: 1
+      z: 1
+      w: 0.25
+    renderShieldRing: 0
+    shieldRingRadius: 1.2
+    shieldRingColor:
+      x: 1
+      y: 1
+      z: 1
+      w: 0.9
+    renderPingRing: 0
+    pingRingRadius: 0.5
+    pingRingColor:
+      x: 1
+      y: 1
+      z: 1
+      w: 0.9
     textsPosition:
       x: 0
       y: 0

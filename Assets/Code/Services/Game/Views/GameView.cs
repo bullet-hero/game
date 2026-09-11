@@ -40,8 +40,6 @@ namespace BH.Services.Game.Views
         private readonly VisualElement _bar;
         private readonly VisualElement _progressContainer;
         private readonly VisualElement _progress;
-        private readonly VisualElement _health;
-        private readonly VisualElement _healthFill;
         private readonly Button _pause;
 
         // Two parallel lists rather than a list of pairs: the frames are what decides which notches
@@ -49,11 +47,6 @@ namespace BH.Services.Game.Views
         private readonly ObjectPool<VisualElement> _checkpointPool;
         private readonly List<VisualElement> _checkpointElements;
         private readonly List<int> _checkpointFrames;
-
-        // The count the run was launched with, so the fill can be a FRACTION rather than a length:
-        // GameCycleService reports how many lives are LEFT and nothing else remembers what that is
-        // out of.
-        private int _healthTotal;
 
         private readonly CompositeDisposable _disposables = new();
 
@@ -75,8 +68,6 @@ namespace BH.Services.Game.Views
             _bar = root.Q<VisualElement>("hud-bar");
             _progressContainer = root.Q<VisualElement>("progress-container");
             _progress = root.Q<VisualElement>("progress");
-            _health = root.Q<VisualElement>("health");
-            _healthFill = root.Q<VisualElement>("health-fill");
             _pause = root.Q<Button>("pause");
 
             // A notch carries no inline style of its own any more - what one looks like is
@@ -109,8 +100,6 @@ namespace BH.Services.Game.Views
             _service.LevelStarted.Subscribe(_ => OnLevelStarted()).AddTo(_disposables);
             _service.LevelStopped.Subscribe(_ => OnLevelStopped()).AddTo(_disposables);
             _checkpoints.ReachedChanged.Subscribe(OnCheckpointReached).AddTo(_disposables);
-            _cycle.GameDamage.Subscribe(_ => RefreshHealth()).AddTo(_disposables);
-            _checkpoints.Respawned.Subscribe(_ => RefreshHealth()).AddTo(_disposables);
 
             // Applied here as well as on change, for the reason every applier in Services.Root is:
             // settings are read from disk long before this screen loads and raise no event for it,
@@ -137,56 +126,6 @@ namespace BH.Services.Game.Views
             }
         }
 
-        // THREE EVENTS, because the life count moves in three ways and no one of them implies the
-        // others: a hit spends one (GameDamage), a respawn hands the whole count back
-        // (CheckpointService.Respawned - which fires for the silent rewind AND for the Restart from
-        // Checkpoint button), and a new attempt rebuilds the run (LevelStarted, where the TOTAL is
-        // re-read rather than the fill refreshed, since the count itself may differ).
-        //
-        // THE REBUILD READS THE LAUNCH, NOT THE SERVICE, and that is what makes it independent of
-        // subscription order rather than merely lucky in it: GameCycleService.Start() is wired to
-        // LevelStarted by GameEntryPoint, an IAsyncStartable, so it runs AFTER this view's handler
-        // and LifeCount there is still the previous attempt's. A run starts with every life intact,
-        // which is exactly what Start() is about to write, so PlayerInfo is the earlier and equal
-        // answer.
-        //
-        // NOTHING IS DRAWN UNDER IMMORTALITY (LifeCount 0, the launch screen's own first option):
-        // there is no life to spend, so a permanently full rail would be a scale that never moves.
-        // `display` rather than the opacity the HUD switches above use, and for the opposite reason:
-        // this element is picking-mode Ignore either way, so nothing is taken away by removing it,
-        // and the progress bar below should close the gap up rather than sit under an empty rail.
-        private void RebuildHealth()
-        {
-            _healthTotal = _gameData.PlayerInfo.LifeCount;
-            _health.style.display = _healthTotal > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            RefreshHealth();
-        }
-
-        private void ResetHealth()
-        {
-            _healthTotal = 0;
-            _health.style.display = DisplayStyle.None;
-        }
-
-        // A FRACTION OF ONE RAIL, NOT A CELL PER LIFE, and the RANGE is what decides that rather
-        // than taste: a run is launched with whatever life count the player types - 999 in a test -
-        // and a cell per life either runs off the screen or shrinks below a pixel long before that.
-        // A fraction reads the same at 3 lives and at 999, and costs one element either way.
-        //
-        // Clamped at both ends because the two events this answers can both arrive against a total
-        // read for another run, and this is a HUD.
-        private void RefreshHealth()
-        {
-            if (_healthTotal <= 0) return;
-
-            var alive = _cycle.LifeCount;
-            if (alive < 0) alive = 0;
-            if (alive > _healthTotal) alive = _healthTotal;
-
-            var percent = 100f * alive / _healthTotal;
-            _healthFill.style.width = new StyleLength(new Length(percent, LengthUnit.Percent));
-        }
-
         private void OnSettingsChanged(UserSettings _) => ApplyHud();
 
         // THE MASTER GOES ON THE SCREEN ROOT, so it covers the two below it AND the on-screen touch
@@ -210,7 +149,6 @@ namespace BH.Services.Game.Views
         private void OnLevelDisposed()
         {
             ReleaseCheckpoints();
-            ResetHealth();
         }
 
         // BUILT ON LevelStarted RATHER THAN LevelInitialized, and the difference is a whole entry
@@ -272,7 +210,6 @@ namespace BH.Services.Game.Views
         private void OnLevelStarted()
         {
             RebuildCheckpoints();
-            RebuildHealth();
             Manager.Hide<GameResultView>();
         }
 

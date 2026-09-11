@@ -1,5 +1,6 @@
-using BH.GamePlayer;
+﻿using BH.GamePlayer;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Root.Services.Bots;
@@ -105,6 +106,14 @@ namespace BH.Services.Menu.Services
             if (!HasAvatar) return;
 
             DriveAvatar(_controller);
+
+            // Immortal, so the ring is the hitbox alone: it draws, and no segment ever dims. The
+            // arena's avatar takes hits and keeps playing (see BackgroundBotService), so a ring
+            // counting lives would be counting something that never runs out.
+            _controller.SetLives(0, 0);
+            _controller.HitboxOpacity = GameData.Settings?.Interface?.HitboxRingOpacity
+                                        ?? InterfaceSettings.DefaultHitboxRingOpacity;
+            _controller.ShatterEffect = GameData.Settings?.Graphics?.Avatar?.Render ?? true;
 
             var radius = _controller.RunData.avatarScale * AvatarRules.CollisionScale;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);

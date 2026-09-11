@@ -4,6 +4,7 @@ using BH.GamePlayer.Models;
 using BH.SDK.Models;
 using BH.SDK.Models.Enums.Controls;
 using BH.SDK.Models.Enums.Settings;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Utils;
@@ -246,6 +247,15 @@ namespace BH.Services.GameEditor.Services
             if (!HasAvatar) return;
 
             DriveAvatarGated();
+
+            // The preview refills LifeCount on every hit so the avatar cannot die here, so the ring
+            // is permanently full - which is the honest picture of a preview rather than a missing
+            // one. This screen's own ColliderOverlayService draws the same circle filled on top;
+            // that is two pictures of one truth, not a duplicate.
+            Controller.SetLives(0, 0);
+            Controller.HitboxOpacity = GameData.Settings?.Interface?.HitboxRingOpacity
+                                       ?? InterfaceSettings.DefaultHitboxRingOpacity;
+            Controller.ShatterEffect = GameData.Settings?.Graphics?.Avatar?.Render ?? true;
 
             var radius = Controller.RunData.avatarScale * AvatarRules.CollisionScale;
             Controller.RunData.avatarPosition = ClampToCameraView(Controller.RunData.avatarPosition, radius);

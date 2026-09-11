@@ -95,6 +95,7 @@ namespace BH.Services.Shared.Utils
         public readonly FloatField Graphics_Audio_ScrubTime;
 
         public readonly Toggle Graphics_Effects_Render;
+        public readonly Toggle Graphics_Avatar_Render;
         public readonly DropdownField Graphics_Effects_FramerateTarget;
         public readonly IntegerField Graphics_Effects_FixedFramerate;
         public readonly FloatField Graphics_Effects_MaxScrubTime;
@@ -123,6 +124,7 @@ namespace BH.Services.Shared.Utils
         public readonly Toggle Interface_ShowGameProgress;
         public readonly Toggle Interface_ShowGamePause;
         public readonly Toggle Interface_ShowGameInterface;
+        public readonly Slider Interface_HitboxRingOpacity;
         public readonly Toggle Interface_AlertOnException;
         public readonly Toggle Interface_StatsActive;
         public readonly Toggle Interface_StatsFrameObjects;
@@ -281,6 +283,7 @@ namespace BH.Services.Shared.Utils
             Graphics_Audio_ScrubTime = root.Q<FloatField>("graphics-audio-scrub-time");
 
             Graphics_Effects_Render = root.Q<Toggle>("graphics-effects-render");
+            Graphics_Avatar_Render = root.Q<Toggle>("graphics-avatar-render");
             Graphics_Effects_FramerateTarget = root.Q<DropdownField>("graphics-effects-framerate-target");
             Graphics_Effects_FixedFramerate = root.Q<IntegerField>("graphics-effects-fixed-framerate");
             Graphics_Effects_MaxScrubTime = root.Q<FloatField>("graphics-effects-max-scrub-time");
@@ -314,6 +317,7 @@ namespace BH.Services.Shared.Utils
             Interface_ShowGameProgress = root.Q<Toggle>("interface-show-game-progress");
             Interface_ShowGamePause = root.Q<Toggle>("interface-show-game-pause");
             Interface_ShowGameInterface = root.Q<Toggle>("interface-show-game-interface");
+            Interface_HitboxRingOpacity = root.Q<Slider>("interface-hitbox-ring-opacity");
             Interface_AlertOnException = root.Q<Toggle>("interface-alert-on-exception");
             Interface_StatsActive = root.Q<Toggle>("interface-stats-active");
             Interface_StatsFrameObjects = root.Q<Toggle>("interface-stats-frame-objects");
@@ -441,6 +445,7 @@ namespace BH.Services.Shared.Utils
             Graphics_Audio_ScrubTime.SubscribeCallbackValue(Graphics_Audio_ScrubTime_Changed).AddTo(_disposables);
 
             Graphics_Effects_Render.SubscribeCallbackValue(Graphics_Effects_Render_Changed).AddTo(_disposables);
+            Graphics_Avatar_Render.SubscribeCallbackValue(Graphics_Avatar_Render_Changed).AddTo(_disposables);
             Graphics_Effects_FramerateTarget
                 .SubscribeCallbackValue(Graphics_Effects_FramerateTarget_Changed, Graphics_Effects_FramerateTarget)
                 .AddTo(_disposables);
@@ -492,6 +497,8 @@ namespace BH.Services.Shared.Utils
                 .SubscribeCallbackValue(Interface_ShowGameProgress_Changed).AddTo(_disposables);
             Interface_ShowGamePause
                 .SubscribeCallbackValue(Interface_ShowGamePause_Changed).AddTo(_disposables);
+            Interface_HitboxRingOpacity
+                .SubscribeCallbackValue(Interface_HitboxRingOpacity_Changed).AddTo(_disposables);
             Interface_ShowGameInterface
                 .SubscribeCallbackValue(Interface_ShowGameInterface_Changed).AddTo(_disposables);
             Interface_AlertOnException
@@ -675,6 +682,12 @@ namespace BH.Services.Shared.Utils
         private void Interface_ShowGameProgress_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.Interface.ShowGameProgress = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Interface_HitboxRingOpacity_Changed(ChangeEvent<float> e)
+        {
+            _gameData.Settings.Interface.HitboxRingOpacity = math.saturate(e.newValue);
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1054,6 +1067,12 @@ namespace BH.Services.Shared.Utils
         private void Graphics_Effects_Render_Changed(ChangeEvent<bool> e)
         {
             _gameData.Settings.Graphics.Effects.Render = e.newValue;
+            _onAnyChanged.OnNext(Unit.Default);
+        }
+
+        private void Graphics_Avatar_Render_Changed(ChangeEvent<bool> e)
+        {
+            _gameData.Settings.Graphics.Avatar.Render = e.newValue;
             _onAnyChanged.OnNext(Unit.Default);
         }
 
@@ -1497,6 +1516,7 @@ namespace BH.Services.Shared.Utils
             Graphics_Audio_ScrubTime.value = _gameData.Settings.Graphics.Audio.ScrubTime;
 
             Graphics_Effects_Render.value = _gameData.Settings.Graphics.Effects.Render;
+            Graphics_Avatar_Render.value = _gameData.Settings.Graphics.Avatar.Render;
             Graphics_Effects_FramerateTarget.index = (int)_gameData.Settings.Graphics.Effects.FpsTarget;
             Graphics_Effects_FixedFramerate.value = _gameData.Settings.Graphics.Effects.FpsFixed;
             Graphics_Effects_MaxScrubTime.value = _gameData.Settings.Graphics.Effects.MaxScrubTime;
@@ -1531,6 +1551,7 @@ namespace BH.Services.Shared.Utils
             Interface_ShowGameProgress.value = _gameData.Settings.Interface.ShowGameProgress;
             Interface_ShowGamePause.value = _gameData.Settings.Interface.ShowGamePause;
             Interface_ShowGameInterface.value = _gameData.Settings.Interface.ShowGameInterface;
+            Interface_HitboxRingOpacity.value = _gameData.Settings.Interface.HitboxRingOpacity;
             Interface_AlertOnException.value = _gameData.Settings.Interface.AlertOnException;
             Interface_StatsActive.value = _gameData.Settings.Interface.StatsActive;
             Interface_StatsFrameObjects.value = _gameData.Settings.Interface.StatsFrameObjects;
@@ -1637,6 +1658,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Graphics.Audio.ScrubTime = Graphics_Audio_ScrubTime.value;
 
             _gameData.Settings.Graphics.Effects.Render = Graphics_Effects_Render.value;
+            _gameData.Settings.Graphics.Avatar.Render = Graphics_Avatar_Render.value;
             _gameData.Settings.Graphics.Effects.FpsTarget =
                 (FramerateTarget)Graphics_Effects_FramerateTarget.index;
             _gameData.Settings.Graphics.Effects.FpsFixed = Graphics_Effects_FixedFramerate.value;
@@ -1668,6 +1690,7 @@ namespace BH.Services.Shared.Utils
             _gameData.Settings.Interface.ShowGameProgress = Interface_ShowGameProgress.value;
             _gameData.Settings.Interface.ShowGamePause = Interface_ShowGamePause.value;
             _gameData.Settings.Interface.ShowGameInterface = Interface_ShowGameInterface.value;
+            _gameData.Settings.Interface.HitboxRingOpacity = Interface_HitboxRingOpacity.value;
             _gameData.Settings.Interface.AlertOnException = Interface_AlertOnException.value;
             _gameData.Settings.Interface.StatsActive = Interface_StatsActive.value;
             _gameData.Settings.Interface.StatsFrameObjects = Interface_StatsFrameObjects.value;

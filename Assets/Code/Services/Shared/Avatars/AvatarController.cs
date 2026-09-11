@@ -5,6 +5,7 @@ using BH.GamePlayer;
 using BH.GamePlayer.Models;
 using BH.SDK.Avatars;
 using BH.SDK.Rules;
+using BH.SDK.Transforms;
 using BH.Shared;
 using BH.Shared.Utils;
 using NaughtyAttributes;
@@ -62,6 +63,24 @@ namespace BH.Services.Shared.Avatars
         private TimePoint _stopTime;
         private TimePoint _travelTime;
         private TimePoint _blinkTime;
+        private TimePoint _pingTime;
+
+        private bool _livesKnown;
+        private int _lifeCount;
+        private int _lifeLeft;
+
+        // THE SHELL LAGS THE HEALTH ON PURPOSE, and the two directions are not the same speed:
+        // coming apart is a hit and should land, coming back is a reward and should be watched.
+        // Easing it here rather than in AvatarData is what keeps the animation ONE value - every
+        // cell reads the same wholeness, so nothing can tear unevenly in time.
+        private float _wholeness = 1f;
+
+        // DRAWN, NOT ADDRESSED, and this is the one place in the project where that is right: the
+        // tear pattern changes nothing about where the avatar is or what it collides with, so the
+        // level's seed would only buy a body that breaks identically on every attempt. It is rerolled
+        // in Reset, i.e. once per death, restart and respawn - the author's call, and the same thing
+        // the blink timer above already does with UnityEngine.Random.
+        private uint _shatterSeed;
 
         public AvatarController(AvatarSettings avatarSettings, GameData gameData,
             LevelPlayer player, GameCycleService gameCycleService)
@@ -157,6 +176,21 @@ namespace BH.Services.Shared.Avatars
         public bool CanDash => !_presenceRamp.IsRunning
                                && _movement.CanDash(_gameData.PlayerTime.Time);
 
+        // WHAT IS LEFT OF THE BODY AT ZERO HEALTH. Not nothing: an avatar a player cannot see is
+        // not a difficulty setting, it is a lost run - and the hitbox ring underneath is what the
+        // shell is supposed to be revealing, which needs something left around it to read against.
+        // A skin's own minimum takes over the moment the skin format exists to carry one.
+
+        /// <summary> How whole a body at zero health still is. </summary>
+        public const float MinWholeness = 0.15f;
+
+        /// <summary> How fast the shell comes apart: a full body in a fifth of a second. </summary>
+        public const float BreakSpeed = 5f;
+
+        /// <summary> How fast it rebuilds - slower, because that is the half worth watching, but
+        /// twice what it first shipped at. A whole body takes about a third of a second. </summary>
+        public const float RepairSpeed = 3f;
+
         /// <summary> How long a dash keeps the avatar untouchable, in seconds. 0 means never. </summary>
         public float DashInvulnerabilityTime => AvatarRules.DashInvulnerabilityTime;
 
@@ -232,6 +266,9 @@ namespace BH.Services.Shared.Avatars
             _stopTime = TimePoint.Invalid;
             _travelTime = TimePoint.Invalid;
             _blinkTime = TimePoint.Invalid;
+            _pingTime = TimePoint.Invalid;
+            _shatterSeed = (uint)Random.Range(int.MinValue, int.MaxValue);
+            _wholeness = 1f;
 
             // EVERY WAY BACK INTO A RUN COMES THROUGH HERE - a level starting, the pause menu's
             // Restart, a checkpoint respawn - so putting the spawn on Reset is what makes the
@@ -341,6 +378,40 @@ namespace BH.Services.Shared.Avatars
             _blinkTime = new TimePoint(_gameData.PlayerTime.Time);
             // BHLogger.Log<AvatarService>($"Manual blink, time: {_blinkTime}");
         }
+
+        // NOTHING CALLS THIS YET, and that is the whole of its current job: the ping answers "which
+        // of these avatars is me", which is not a question a single-player screen can ask. It is
+        // built now because the ring it drives is the shield ring run backwards - the two are one
+        // sweep in opposite directions (RingSweepMath) - so leaving it out would have meant writing
+        // half a mechanism and coming back for the other half. See Docs/MULTIPLAYER_PLAN.md.
+
+        /// <summary> Sends a ring out from the avatar in its own colour. </summary>
+        public void Ping()
+        {
+            _pingTime = new TimePoint(_gameData.PlayerTime.Time);
+        }
+
+        // HEALTH IS PUSHED IN RATHER THAN READ OUT, because this class has no business knowing what
+        // a run is: GameCycleService owns the life count on the game screen, the editor preview
+        // refills it every frame so its avatar cannot die, and the menu arena has none at all. All
+        // three simply say what the ring should show, and a screen that never says anything shows
+        // no ring (SetLives is never called -> the count stays 0 -> AvatarData draws nothing).
+
+        /// <summary> What the hitbox ring counts: how many lives the run has and how many are left.
+        /// A total of 0 is immortality - the ring is then the hitbox alone. </summary>
+        public void SetLives(int lifeCount, int lifeLeft)
+        {
+            _livesKnown = true;
+            _lifeCount = lifeCount;
+            _lifeLeft = lifeLeft;
+        }
+
+        /// <summary> How visible the hitbox ring is, from the player's own setting. 0 hides it. </summary>
+        public float HitboxOpacity { get; set; } = 1f;
+
+        /// <summary> Whether the body comes apart cell by cell, or just fades. The player's own
+        /// graphics setting; off, the grid collapses to one square (see AvatarData.SetBodyCells). </summary>
+        public bool ShatterEffect { get; set; } = true;
 
         /// <summary> Starts a dash, unless <see cref="CanDash"/> swallows it. </summary>
         /// <returns> Whether the dash was actually taken - which is also when the i-frame window
@@ -648,10 +719,17 @@ namespace BH.Services.Shared.Avatars
             RunData.rightHandPosition = BHMath.Lerp01(RunData.rightHandPosition, rightHandTarget,
                 _settings.handsLerpSpeed * time.DeltaTime);
 
+            // THE BLINK IS STILL AN AMOUNT, the eyelids are what is gone: the same three branches
+            // produce the same "how far shut is the upper lid" they always did, and the only change
+            // is where it lands - EyeOpennessMath turns the pair of amounts into the eye's own
+            // scale and offset instead of into a rectangle drawn over it. See that type for why.
+            float leftUpperLid;
+            float rightUpperLid;
+
             if (deltaBlinkTime > _settings.blinkTime)
             {
-                RunData.leftUpperEyelid = _emote.leftUpperEyelid;
-                RunData.rightUpperEyelid = _emote.rightUpperEyelid;
+                leftUpperLid = _emote.leftUpperEyelid;
+                rightUpperLid = _emote.rightUpperEyelid;
 
                 var timeOffset = Random.Range(_settings.randomTimeBlink.x, _settings.randomTimeBlink.y);
                 _blinkTime = new TimePoint(time.Time + timeOffset);
@@ -660,17 +738,21 @@ namespace BH.Services.Shared.Avatars
             {
                 var t = math.unlerp(0f, _settings.blinkTime, deltaBlinkTime);
                 t = BHMath.PingPong(t, 0.5f) * 2f;
-                RunData.leftUpperEyelid = math.max(t, _emote.leftUpperEyelid);
-                RunData.rightUpperEyelid = math.max(t, _emote.rightUpperEyelid);
+                leftUpperLid = math.max(t, _emote.leftUpperEyelid);
+                rightUpperLid = math.max(t, _emote.rightUpperEyelid);
             }
             else
             {
-                RunData.leftUpperEyelid = _emote.leftUpperEyelid;
-                RunData.rightUpperEyelid = _emote.rightUpperEyelid;
+                leftUpperLid = _emote.leftUpperEyelid;
+                rightUpperLid = _emote.rightUpperEyelid;
             }
 
-            RunData.leftLowerEyelid = _emote.leftLowerEyelid;
-            RunData.rightLowerEyelid = _emote.rightLowerEyelid;
+            ApplyEyeOpenness(leftUpperLid, _emote.leftLowerEyelid,
+                _avatarSettings.InitData.leftEyeTransform, out RunData.leftEyeScale, out RunData.leftEyePosition);
+            ApplyEyeOpenness(rightUpperLid, _emote.rightLowerEyelid,
+                _avatarSettings.InitData.rightEyeTransform, out RunData.rightEyeScale, out RunData.rightEyePosition);
+
+            UpdateRings(time);
 
             RunData.leftEyeText = _emote.leftEyeText;
             RunData.rightEyeText = _emote.rightEyeText;
@@ -679,6 +761,86 @@ namespace BH.Services.Shared.Avatars
             RunData.textRightTop = _emote.textRightTop;
             RunData.textRightBottom = _emote.textRightBottom;
         }
+
+        // THE EYE'S AUTHORED SIZE IS THE SCALE THE OFFSET IS MEASURED IN, and taking it from the
+        // init data rather than from a constant is what keeps this working when the eye is retuned:
+        // the pair is authored at 0.25 x 0.35 today and the author's own note is that the eye layout
+        // is tuned finely, so a hard-coded height here would silently drift from it.
+
+        private static void ApplyEyeOpenness(float openTop, float openBottom, RectTransform2D eyeTransform,
+            out float2 scale, out float2 position)
+        {
+            scale = new float2(1f, EyeOpennessMath.Visible(openTop, openBottom));
+            position = new float2(0f, EyeOpennessMath.OffsetY(openTop, openBottom, eyeTransform.size.y));
+        }
+
+        // ALL THREE RINGS AND THE SHELL IN ONE PLACE, because all of them are driven by state this
+        // class already keeps: the shield off the damage AvatarMovement recorded, the ping off its
+        // own point, the hitbox and the shell off the life count a screen pushed in. None of them
+        // reads a clock of its own.
+        //
+        // THE HITBOX RING IS SILENT UNTIL A SCREEN SPEAKS. A segment count of 0 draws nothing, and
+        // that is what an avatar nobody told about lives gets - rather than a ring of twelve dots
+        // asserting an immortality the screen never claimed.
+
+        private void UpdateRings(TimeData time)
+        {
+            var segmentCount = _livesKnown ? HitboxRingMath.SegmentCount(_lifeCount) : 0;
+
+            RunData.hitboxSegmentCount = segmentCount;
+            RunData.hitboxLitCount = HitboxRingMath.LitCount(_lifeCount, _lifeLeft, segmentCount);
+            RunData.hitboxSegmentSize = HitboxRingMath.SegmentSize(segmentCount);
+
+            var opacity = math.saturate(HitboxOpacity);
+            RunData.hitboxLitColor = WithOpacity(AvatarRingStyle.HitboxLit, opacity);
+            RunData.hitboxDimColor = WithOpacity(AvatarRingStyle.HitboxDim, opacity);
+
+            UpdateWholeness(time);
+
+            // The grace window, not the knockback: DamageTimeout is what decides whether the next
+            // collision costs a life, so it is the number the ring has to be telling the truth about.
+            RunData.renderShieldRing = RingSweepMath.TryGetProgress(SinceDamage,
+                AvatarRules.DamageTimeout, out var shieldT);
+            RunData.shieldRingRadius = RingSweepMath.Radius(shieldT,
+                RingSweepMath.ShieldStartRadius, RingSweepMath.ShieldEndRadius);
+            RunData.shieldRingColor = WithOpacity(AvatarRingStyle.Shield, RingSweepMath.Fade(shieldT));
+
+            RunData.renderPingRing = RingSweepMath.TryGetProgress(_pingTime.GetDelta(time.Time),
+                RingSweepMath.PingDuration, out var pingT);
+            RunData.pingRingRadius = RingSweepMath.Radius(pingT,
+                RingSweepMath.PingStartRadius, RingSweepMath.PingEndRadius);
+            RunData.pingRingColor = WithOpacity(AvatarRingStyle.Ping, RingSweepMath.Fade(pingT));
+        }
+
+        // HOW MUCH SHELL THE RUN HAS EARNED, before the easing: all of it while nothing can be
+        // spent, otherwise the fraction of lives still in hand, floored at MinWholeness so the
+        // avatar never vanishes entirely - the skeleton ring is what shows through, not the level.
+
+        private void UpdateWholeness(TimeData time)
+        {
+            var alive = _livesKnown && _lifeCount > 0
+                ? math.saturate(_lifeLeft / (float)_lifeCount)
+                : 1f;
+            var target = math.lerp(MinWholeness, 1f, alive);
+
+            // MOVES AT A CONSTANT RATE RATHER THAN EASING IN. A lerp towards the target covers most
+            // of the distance at once and then crawls, so the last cells drifted back for a second
+            // after the rest had already landed - the author's words, it slowed down too much at the
+            // end. MoveTowards has no such tail and arrives in a time the constants below state
+            // outright.
+            //
+            // Two speeds, and the slower one is still the way back: a shell rebuilding itself is the
+            // thing worth looking at, and it only ever happens on a respawn or a restart.
+            var speed = target < _wholeness ? BreakSpeed : RepairSpeed;
+            _wholeness = BHMath.MoveTowards(_wholeness, target, speed * time.DeltaTime);
+
+            RunData.wholeness = _wholeness;
+            RunData.shatterEffect = ShatterEffect;
+            RunData.shatterSeed = _shatterSeed;
+        }
+
+        private static float4 WithOpacity(float4 color, float opacity)
+            => new(color.x, color.y, color.z, color.w * opacity);
 
         // KEPT AS A FORWARDER RATHER THAN MOVED, because it is called from outside: the reflex bot
         // reaches for it to make its own reach and the avatar's real step come out of one formula.

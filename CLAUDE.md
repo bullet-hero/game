@@ -414,6 +414,7 @@ Read the row that matches the question you arrived with.
 | How is the avatar steered? What are the four devices and three modes? | `Assets/Code/Services/Shared/Controls/CLAUDE.md` |
 | What sound does a control make, and who decides? | `Docs/Architecture/INTERFACE_SOUND.md` |
 | How does the avatar move? Why can't those constants be retuned? | `Docs/Architecture/AVATAR_MOVEMENT.md` |
+| What is the ring around the player? Where is the hitbox really? | `Docs/Issues/AVATAR_HUD_HISTORY.md` |
 | What does a build differ by? What are the three scripting symbols? | `Docs/Architecture/BUILD_SPECIFICATIONS.md` |
 | What can the client be told before it opens anything? | `Docs/LAUNCH-ARGUMENTS.md` |
 | Which of the three version numbers do I raise, and how? | the `version-bump` skill → `Docs/VERSION-BUMP.md` |

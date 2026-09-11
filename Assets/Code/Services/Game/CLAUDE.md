@@ -91,8 +91,8 @@ preview — see those two folders' own `CLAUDE.md`s for that side.
     is read at `LevelStarted` and the final close hangs off `Dispose`. Registered only here, which is
     what structurally keeps the menu's background arena out of the statistics. `MayRecord` is its one
     judgement call: an editor-launched run counts towards attempts and deaths and sets no record.
-- **Views/** — `GameView` (main HUD: progress bar + checkpoint notches + health pips, pause button,
-  `ITickable` for the progress fill alone — the pips are event-driven; a `ViewParent` rather than a
+- **Views/** — `GameView` (main HUD: progress bar + checkpoint notches, pause button,
+  `ITickable` for the progress fill alone; a `ViewParent` rather than a
   plain `View`, only so it can adopt `OnScreenControlsView` below), `GamePauseView`/`GameResultView` (modal-style `View`s with
   continue/restart/settings + a **three-way exit** — see Conventions below), and
   `OnScreenControlsView`.
@@ -172,40 +172,24 @@ where the avatar comes back.
   `PlayerGroup.Checkpoints` mirror: a respawn is one managed decision per death, not per-frame work
   in a job. That mirror is still built and still unread — see `CheckpointKeyState`'s own header.
 
-## Health is part of the bar, not a second widget
+## Health left this screen entirely
 
-How many lives a run has left used to reach the player through nothing at all — `GameCycleService
-.LifeCount` went to the log and to the result window, and a hit was legible only as the avatar's own
-damage flash. It is a row of pips now, one per life, sitting directly on top of the progress bar.
+There is no health widget here any more — no rail, no pips, no `RefreshHealth`. How many lives a run
+has left is drawn **on the avatar**, twice over: the body is a grid of 64 cells that comes apart from
+the rim inwards as health falls (`ShatterGridMath`), and under it sits the dashed hitbox ring the
+shell was hiding, where a lit dot is a life in hand (`HitboxRingMath`). `Services.Shared.Avatars`'
+own `CLAUDE.md` carries the reasoning for both.
 
-- **ONE container carries the geometry** (`hud-bar` in `GameScreen.uxml`, `.hud-bar` in
-  `GameStyle.uss`): the position, the width and the portrait override moved up to it out of
-  `.hud-progress`, and the pip row and the bar are its two children. That is what makes them read as
-  one object rather than two — the first pip sits over the point the fill grows from, and neither
-  half can drift from the other, because there is only one set of numbers. It is also why the pips
-  need no settings switch of their own: **`ShowGameProgress` hides the container**, so the bar and
-  its pips go together.
-- **Three events, and none of them implies the others.** `GameDamage` spends a life,
-  `CheckpointService.Respawned` hands the whole count back (it fires for the silent rewind *and* for
-  the **Restart from Checkpoint** button — which is why the row needs it rather than `GameDamage`
-  alone: `CheckpointService.Respawn` restores `LifeCount` through `GameCycleService.Start()` and
-  raises nothing itself), and `LevelStarted` rebuilds the row, since a new attempt may carry a
-  different life count entirely.
-- **The rebuild reads `PlayerInfo`, never the service**, and that is what makes it independent of
-  subscription order instead of merely lucky in it: `GameCycleService.Start()` is wired to
-  `LevelStarted` by `GameEntryPoint`, an `IAsyncStartable`, so it runs *after* this view's handler
-  and `LifeCount` is still the previous attempt's at that moment. A run starts with every life
-  intact, so the launch's own count is the earlier and equal answer.
-- **Nothing is drawn under Immortality** (`LifeCount` 0, the launch screen's first option). There is
-  no life to spend, so an empty row is the honest picture rather than a missing one.
-- **Pooled and spent from the right**, the notches' own shape: `.health-pip` /
-  `.health-pip--lost`, `picking-mode` Ignore like everything else at that screen edge (the row is
-  area the HUD did not occupy before, directly above a bar a finger already reaches past). A lost pip
-  is dimmed and shrunk rather than removed — a row that got shorter would move the remaining pips,
-  and a glance could not tell three of five from three of three. The fade is a USS `transition` and
-  there is no code behind it.
-- **The editor's preview player draws none of this**: `EditorAvatarService` refills `LifeCount` on
-  every hit, so a pip row there would sit permanently full. That screen has its own HUD.
+What this screen still owns is the wiring: `GameAvatarService.OnLevelSimulated` pushes
+`PlayerInfo.LifeCount` (how many the run was GIVEN, which fixes the segment count) and
+`GameCycleService.LifeCount` (how many are LEFT, which lights them) into the controller every frame,
+alongside `UserSettings.Interface.HitboxRingOpacity`. Two counts rather than one: reading the second
+for both would shrink the ring as it drained instead of dimming it.
+
+**Why it moved.** The rail said nothing about the hitbox, and the hitbox is what a player is actually
+reasoning about — `AvatarRules.CollisionScale` is 0.4 against a body drawn 1 wide, so the silhouette
+overstates it by more than half its area and the old HUD had no way to say so. The ring answers both
+questions with one element, in the one place the eye already is.
 
 ## The HUD is three switches, and they hide rather than remove
 
@@ -219,8 +203,9 @@ model generation moved.
   nothing else: the pause button still accepts a press in the same corner. `GameView` toggles
   the `hud-hidden` class from `GameStyle.uss` rather than writing an inline style, because the
   pause button carries a resting opacity of its own that an inline write would replace.
-- **`ShowGameProgress` covers the health pips too**, since they are part of the bar rather than a
-  widget beside it — the class goes on the shared `hud-bar` container. See the section above.
+- **`ShowGameProgress` is the bar alone now.** Health is not on this screen at all (see above), and
+  the ring on the avatar has its own control, `Interface.HitboxRingOpacity` — a slider rather than a
+  flag, 0 being off.
 - **The master goes on the SCREEN ROOT**, so it covers the other two and the on-screen touch
   controls with them. Opacity multiplies down the tree, so the two individual switches keep
   working underneath it and nothing has to reason about which of the three won.

@@ -2,6 +2,7 @@
 using BH.GamePlayer;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Models.Events;
+using BH.SDK.Models.SettingGroups;
 using BH.SDK.Rules;
 using BH.Services.Root.Services;
 using BH.Services.Root.Services.Bots;
@@ -139,6 +140,16 @@ namespace BH.Services.Game.Services
             if (!HasAvatar) return;
 
             DriveAvatar(_controller);
+
+            // THE LAUNCH'S COUNT AND THE SERVICE'S COUNT ARE DIFFERENT QUESTIONS, and the ring needs
+            // both: PlayerInfo says how many lives the run was given (which is what decides how many
+            // segments the ring has, and stays fixed for the run), GameCycleService says how many
+            // are left. Reading the second for both would shrink the ring as it drained.
+            _controller.SetLives(GameData.PlayerInfo.Initialized ? GameData.PlayerInfo.LifeCount : 0,
+                _gameCycleService.LifeCount);
+            _controller.HitboxOpacity = GameData.Settings?.Interface?.HitboxRingOpacity
+                                        ?? InterfaceSettings.DefaultHitboxRingOpacity;
+            _controller.ShatterEffect = GameData.Settings?.Graphics?.Avatar?.Render ?? true;
 
             var radius = _controller.RunData.avatarScale * AvatarRules.CollisionScale;
             _controller.RunData.avatarPosition = ClampToCameraView(_controller.RunData.avatarPosition, radius);

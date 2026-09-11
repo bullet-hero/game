@@ -1,18 +1,13 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI%20Toolkit/USS/Style.uss?fileID=7433441132597879392&amp;guid=43478bdec2f4eda43b9297ea2b8160d2&amp;type=3#Style"/>
     <Style src="project://database/Assets/UI%20Toolkit/UXML/Game/GameStyle.uss?fileID=7433441132597879392&amp;guid=cdcb618c32557a1468ce001eb2c3ec9b&amp;type=3#GameStyle"/>
-    <!-- The health rail and the progress bar are ONE object, which is why they share a container
-         rather than each carrying its own geometry: the health fill starts exactly where the bar's
-         fill starts, it moves with it into the portrait layout, and the settings switch hides both
-         at once. GameStyle.uss owns everything else about them; only the fill's WIDTH is GameView's,
-         which is what makes a run launched with 999 lives draw exactly like one launched with 3.
-         picking-mode Ignore on both, for the reason the on-screen controls carry it: this block
-         lies along the bottom edge of a screen played through with a finger, and the rail is new
-         area that would otherwise swallow a touch aimed past it. -->
+    <!-- The bar is the run's progress and nothing else now. Health left this screen entirely and
+         went onto the avatar, as the dashed ring drawn at its collision radius - see
+         Services.Shared.Avatars' HitboxRingMath. The container stays because the portrait
+         override and the ShowGameProgress switch both hang off it.
+         picking-mode Ignore, for the reason the on-screen controls carry it: this block lies
+         along the bottom edge of a screen played through with a finger. -->
     <ui:VisualElement name="hud-bar" picking-mode="Ignore" class="hud-bar">
-        <ui:VisualElement name="health" picking-mode="Ignore" class="hud-health">
-            <ui:VisualElement name="health-fill" picking-mode="Ignore" class="health-fill"/>
-        </ui:VisualElement>
         <ui:VisualElement name="progress-container" class="hud-progress">
             <ui:VisualElement name="progress" style="flex-grow: 1; position: absolute; height: 100%; width: 67%; background-color: rgb(128, 128, 128);"/>
         </ui:VisualElement>

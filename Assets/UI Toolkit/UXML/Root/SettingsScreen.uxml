@@ -415,6 +415,19 @@
                             <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-audio-pitch-correction" class="hint-btn--field"/>
                         </ui:VisualElement>
                     </ui:Foldout>
+                    <ui:Foldout text="Avatar" value="true" class="foldout1 settings-section">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31144323088113664)"/>
+                        </Bindings>
+                        <ui:VisualElement style="flex-direction: row;">
+                            <ui:Toggle style="flex-grow: 1;" label="Shatter Effect" name="graphics-avatar-render" value="true" class="toggle1">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31143072363438080)"/>
+                                </Bindings>
+                            </ui:Toggle>
+                            <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_graphics-avatar-render" class="hint-btn--field"/>
+                        </ui:VisualElement>
+                    </ui:Foldout>
                     <ui:Foldout text="Effects" value="true" class="foldout1 settings-section">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(85935756144640)"/>
@@ -650,6 +663,14 @@
                             </Bindings>
                         </ui:Toggle>
                         <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-show-game-interface" class="hint-btn--field"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement style="flex-direction: row;">
+                        <ui:Slider style="flex-grow: 1;" label="Hitbox Ring Opacity" name="interface-hitbox-ring-opacity" value="0.6" high-value="1" class="slider1">
+                            <Bindings>
+                                <UnityEngine.Localization.LocalizedString property="label" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(31125399994884096)"/>
+                            </Bindings>
+                        </ui:Slider>
+                        <BH.Services.Shared.Elements.HintTooltipButton key="hint_settings_interface-hitbox-ring-opacity" class="hint-btn--field"/>
                     </ui:VisualElement>
                     <ui:Label text="Statistics Overlay" class="header text1">
                         <Bindings>

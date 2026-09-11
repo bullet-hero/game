@@ -11,43 +11,36 @@ namespace BH.Services.Shared.Avatars
         /// <summary> Root layer of the whole avatar, the midpoint of its (-1, 0) band </summary>
         public const float BaseLayer = -0.5f;
 
-        [Header("Core")]
-        public RectTransform2D objectTransform;
+        [Header("Core")] public RectTransform2D objectTransform;
         public RectTransform2D backgroundShadowTransform;
         public RectTransform2D backgroundTransform;
-        
-        [Header("Effects")]
-        public RectTransform2D moveEffectTransform;
+
+        [Header("Effects")] public RectTransform2D moveEffectTransform;
         public EffectState moveEffectState;
         public RectTransform2D dashEffectTransform;
         public EffectState dashEffectState;
         public RectTransform2D damageEffectTransform;
         public EffectState damageEffectState;
-        
-        [Header("Eyes")]
-        public RectTransform2D eyesContainerTransform;
-        [Space]
-        public RectTransform2D leftEyeContainerTransform;
+
+        [Header("Rings")] public RectTransform2D hitboxRingTransform;
+        public RectTransform2D shieldRingTransform;
+        public RectTransform2D pingRingTransform;
+
+        [Header("Eyes")] public RectTransform2D eyesContainerTransform;
+        [Space] public RectTransform2D leftEyeContainerTransform;
         public RectTransform2D leftEyeTransform;
-        public RectTransform2D leftUpperEyelidTransform;
-        public RectTransform2D leftLowerEyelidTransform;
         public RectTransform2D leftEyeTextTransform;
-        [Space]
-        public RectTransform2D rightEyeContainerTransform;
+        [Space] public RectTransform2D rightEyeContainerTransform;
         public RectTransform2D rightEyeTransform;
-        public RectTransform2D rightUpperEyelidTransform;
-        public RectTransform2D rightLowerEyelidTransform;
         public RectTransform2D rightEyeTextTransform;
-        
-        [Header("Texts")]
-        public RectTransform2D textsContainerTransform;
+
+        [Header("Texts")] public RectTransform2D textsContainerTransform;
         public RectTransform2D textLeftTopTransform;
         public RectTransform2D textRightTopTransform;
         public RectTransform2D textLeftBottomTransform;
         public RectTransform2D textRightBottomTransform;
-        
-        [Header("Hands")]
-        public RectTransform2D handsContainerTransform;
+
+        [Header("Hands")] public RectTransform2D handsContainerTransform;
         public RectTransform2D leftHandTransform;
         public RectTransform2D rightHandTransform;
 
@@ -69,38 +62,58 @@ namespace BH.Services.Shared.Avatars
             objectTransform = BaseLayerTransform,
             backgroundShadowTransform = RectTransform2D.Default,
             backgroundTransform = RectTransform2D.Default,
-            
+
             moveEffectTransform = RectTransform2D.Default,
             moveEffectState = EffectState.Default,
             dashEffectTransform = RectTransform2D.Default,
             dashEffectState = EffectState.Default,
             damageEffectTransform = BaseLayerTransform,
             damageEffectState = EffectState.Default,
-            
+
+            hitboxRingTransform = LayerOffsetTransform(HitboxRingLayerOffset),
+            shieldRingTransform = LayerOffsetTransform(ShieldRingLayerOffset),
+            pingRingTransform = LayerOffsetTransform(PingRingLayerOffset),
+
             eyesContainerTransform = RectTransform2D.Default,
-            
+
             leftEyeContainerTransform = RectTransform2D.Default,
             leftEyeTransform = RectTransform2D.Default,
-            leftUpperEyelidTransform = RectTransform2D.Default,
-            leftLowerEyelidTransform = RectTransform2D.Default,
             leftEyeTextTransform = RectTransform2D.Default,
-            
+
             rightEyeContainerTransform = RectTransform2D.Default,
             rightEyeTransform = RectTransform2D.Default,
-            rightUpperEyelidTransform = RectTransform2D.Default,
-            rightLowerEyelidTransform = RectTransform2D.Default,
             rightEyeTextTransform = RectTransform2D.Default,
-            
+
             textsContainerTransform = RectTransform2D.Default,
             textLeftTopTransform = RectTransform2D.Default,
             textRightTopTransform = RectTransform2D.Default,
             textLeftBottomTransform = RectTransform2D.Default,
             textRightBottomTransform = RectTransform2D.Default,
-            
+
             handsContainerTransform = RectTransform2D.Default,
             leftHandTransform = RectTransform2D.Default,
             rightHandTransform = RectTransform2D.Default,
         };
+
+        // THE HITBOX RING IS THE SKELETON AND GOES UNDER THE BODY, which is the author's framing and
+        // not a layering detail: the shell hides it while the avatar is whole, and a body coming
+        // apart is what lets it through. So at full health the hitbox is not visible at all - that
+        // is the intended trade, and it is why the ring's opacity slider only matters once the
+        // player is in trouble.
+        //
+        // Between the shadow (-0.1) and the body (+0.0001), so the shadow still draws behind
+        // everything. The two sweeps stay ABOVE the whole avatar - they are events rather than
+        // anatomy, and one of them is an answer to "where am I" that a body must not swallow. All
+        // three stay inside the +0.5/-0.4 window the band allows.
+
+        /// <summary> Layer offset of the hitbox ring: under the body, over the shadow. </summary>
+        public const float HitboxRingLayerOffset = -0.05f;
+
+        /// <summary> Layer offset of the shield ring: outside the body, over the hands it crosses. </summary>
+        public const float ShieldRingLayerOffset = 0.3f;
+
+        /// <summary> Layer offset of the ping ring: over everything the avatar owns. </summary>
+        public const float PingRingLayerOffset = 0.35f;
 
         /// <summary> Default transform sitting on <see cref="BaseLayer"/> instead of layer 0 </summary>
         private static RectTransform2D BaseLayerTransform
@@ -111,6 +124,15 @@ namespace BH.Services.Shared.Avatars
                 transform.layer = BaseLayer;
                 return transform;
             }
+        }
+
+        /// <summary> Default transform lifted by <paramref name="layerOffset"/> within the band -
+        /// a child's layer is parent-relative, so this is an offset and not a layer. </summary>
+        private static RectTransform2D LayerOffsetTransform(float layerOffset)
+        {
+            var transform = RectTransform2D.Default;
+            transform.layer = layerOffset;
+            return transform;
         }
     }
 }

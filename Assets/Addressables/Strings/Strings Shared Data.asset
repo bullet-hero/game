@@ -223,6 +223,10 @@ MonoBehaviour:
     m_Key: settings_graphics_effects_title
     m_Metadata:
       m_Items: []
+  - m_Id: 31144323088113664
+    m_Key: settings_graphics_avatar_title
+    m_Metadata:
+      m_Items: []
   - m_Id: 72891428761600
     m_Key: settings_graphics_effects_render
     m_Metadata:
@@ -8189,6 +8193,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 26136138866483208
     m_Key: hint_settings_interface-show-game-interface
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31125399994884096
+    m_Key: settings_interface_hitbox-ring-opacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31125400036827136
+    m_Key: hint_settings_interface-hitbox-ring-opacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143072363438080
+    m_Key: settings_graphics_avatar-render
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143072392798208
+    m_Key: hint_settings_graphics-avatar-render
     m_Metadata:
       m_Items: []
   - m_Id: 26166237296844800

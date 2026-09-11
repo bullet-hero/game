@@ -15,26 +15,11 @@ namespace BH.Services.Shared.Avatars
     [Serializable]
     public struct AvatarSkinState
     {
-        // The one field here that is not stored as itself. ShapeId wraps a System.Guid, which Unity
-        // does not serialize at all - a plain `public ShapeId` field silently persists as nothing and
-        // comes back Null, i.e. an avatar with no body and no error to explain it. SerializableGuid
-        // is the project's existing answer (see ShapePresetEntry, same shape: store the guid,
-        // build the id on read), so the indirection is here rather than at every call site.
-
-        [SerializeField] private SerializableGuid _backgroundShape;
-
-        // `is null` rather than `== null`: SerializableGuid implicitly converts to System.Guid, so
-        // `== null` can bind to the lifted Guid?-comparison instead of a reference check and answer
-        // false for an actually-null field. Pattern matching cannot be diverted that way.
-        //
-        // Null only happens for a skin built in code (`default`/`new AvatarSkinState()`) - Unity
-        // always instantiates a serialized [Serializable] class field - and resolving it to Null
-        // rather than to Square is deliberate: a body that vanishes is a bug someone reports on the
-        // first run, a body silently substituted with a square is one nobody ever notices.
-
-        /// <summary> Silhouette of the avatar's body. </summary>
-        public ShapeId BackgroundShapeId =>
-            _backgroundShape is null ? ShapeId.Null : new ShapeId(_backgroundShape);
+        // THE BODY HAS NO SHAPE FIELD ANY MORE. It used to carry one (any of the catalogue's 497),
+        // and the body is a grid of cells now - see ShatterGridMath - which only a square can be cut
+        // into. The author's call: the field was meant for regular polygons rather than for anything
+        // at all, and skins are being rewritten properly after 1.0, so the choice goes rather than
+        // being half-supported.
 
         /// <summary> Image the move/dash/damage particle effects draw with. Null by default - the
         /// game ships no texture of its own, so a skin only carries one if a level supplies it.
@@ -88,7 +73,6 @@ namespace BH.Services.Shared.Avatars
 
         public static AvatarSkinState Default = new()
         {
-            _backgroundShape = new SerializableGuid(ShapeId.Square.Fill.value),
             backgroundTextureId = TextureResourceId.Null,
             colorBackground = new float4(0.5137255f, 0.7607844f, 0.9568628f, 1f),
             colorEyes = new float4(1f, 1f, 1f, 1f),
