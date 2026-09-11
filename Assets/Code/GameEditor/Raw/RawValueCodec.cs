@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using BH.SDK.Utils;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -98,6 +99,7 @@ namespace BH.GameEditor.Raw
                 error = "no declared type";
                 return false;
             }
+
             var type = Nullable.GetUnderlyingType(declaredType) ?? declaredType;
 
             try
@@ -114,6 +116,7 @@ namespace BH.GameEditor.Raw
                             error = "expected true or false";
                             return false;
                         }
+
                         value = flag;
                         return true;
 
@@ -152,11 +155,16 @@ namespace BH.GameEditor.Raw
             }
         }
 
+        // Through SurrogateUtils like every other cut in this project: a preview ending between the
+        // halves of an astral character shows a replacement box where the ellipsis should start.
+        // Nothing is written from here - this is a row's summary text - so the damage is cosmetic,
+        // which is exactly why it would never be reported.
+
         private static string Truncate(string text, int maxLength)
         {
             if (text == null) return string.Empty;
             if (maxLength <= 0 || text.Length <= maxLength) return text;
-            return text.Substring(0, maxLength) + "…";
+            return SurrogateUtils.Truncate(text, maxLength) + "…";
         }
     }
 }

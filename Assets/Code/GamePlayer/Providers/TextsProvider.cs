@@ -7,6 +7,7 @@ using BH.GamePlayer.Models;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;
+using BH.SDK.Utils;
 using BH.Shared;
 using BH.Shared.Collections;
 using BH.Shared.Extensions;
@@ -282,14 +283,19 @@ namespace BH.GamePlayer.Providers
             }
         }
 
+        // The clamp goes through SurrogateUtils rather than Math.Min: a slot boundary landing between
+        // the halves of an astral character would copy one of them, and half a character is not one -
+        // UniText answers it with U+FFFD. A string within its slot is unaffected, which is every
+        // string the format admits, since the slot IS the format's own ceiling.
+
         /// <summary> Copies a managed string into one slot, clamped to what the slot holds, and
         /// reports how much landed there. </summary>
         private static int CopyInto(PagedBufferManaged<char> buffer, int slotIndex, string value, int slotLength)
         {
             if (string.IsNullOrEmpty(value)) return 0;
 
-            var length = value.Length;
-            if (length > slotLength) length = slotLength;
+            var length = SurrogateUtils.ClampLength(value, slotLength);
+            if (length <= 0) return 0;
 
             value.CopyTo(0, buffer.GetPage(slotIndex), buffer.GetOffsetInPage(slotIndex), length);
             return length;

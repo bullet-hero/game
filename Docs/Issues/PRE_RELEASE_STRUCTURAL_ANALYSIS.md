@@ -1,7 +1,16 @@
 # Pre-release structural analysis
 
-Feasibility, no code written. The question asked: **which decisions in this project are still open,
-are structural rather than additive, and stop being changeable once the game ships.**
+**CLOSED — all eight items are answered, and each section's own first line says how.** Four were
+built (§2 modification field ids, §3 forward compatibility, §4 prefab virtualization, §7 surrogate-
+safe text), four were settled as decisions rather than changes (§1 the sampling rate stays, §5 gamma
+stays, §6 purity stays with the reactive shape reserved, §8 the random bands moved and are pinned).
+Three of the four builds turned out to be sitting on a live bug rather than a latent risk — an int
+override that never applied, a prefab copy one frame late, a mask character that could never render.
+Nothing here is waiting to be started; what each one deliberately left undone is written into its own
+section, and the per-subject records are the `*_HISTORY.md` files it names.
+
+It began as feasibility with no code written. The question asked: **which decisions in this project
+are still open, are structural rather than additive, and stop being changeable once the game ships.**
 
 The filter used, and it excludes most of the backlog:
 
@@ -321,12 +330,21 @@ data-driven reactivity is a different question and is not answered anywhere.
 
 ## 7. Text is indexed in UTF-16 code units
 
-**ANALYSED, and two of the three things this section asserted turned out to be wrong.** Shaping is
-NOT foreclosed — the vendored UniText shapes with HarfBuzz *after* this job hands it characters, so
-ligatures, BiDi and colour emoji already work for any text the two effects leave alone. The mask is
-not "sometimes wrong" either: a non-BMP mask character can never render at all, by construction, and
-no answer below fixes that. What survives is the split itself, and the cheap half of the cure is
-cheaper than the day the order below budgets for it. What follows is what was found.
+**BUILT — answer (1), and the mask went further than the analysis expected.** Every cut now happens
+on a character boundary: `TextComposeJob` steps by character while both counts stay code-unit counts,
+`SurrogateUtils` (SDK) is the single implementation every truncation site shares, and
+`FontCharacterService` accumulates code points so no surrogate half can reach a `level.json` at all.
+The mask was NOT frozen BMP-only as recommended below — the same iteration serves it, so a hidden
+character is replaced by one whole mask character and an astral mask simply works; a BMP mask draws
+exactly the character it used to, so no existing level changes by one pixel. What did not change is
+the quantization: `keep` and `hidden` are still a fraction of the code-unit length, so a combining
+mark is still its own index, exactly as option (2) below is declined for.
+
+**Two of the three things this section originally asserted turned out to be wrong.** Shaping is NOT
+foreclosed — the vendored UniText shapes with HarfBuzz *after* this job hands it characters, so
+ligatures, BiDi and colour emoji already work for any text the two effects leave alone. The mask was
+not "sometimes wrong" either: before this, a non-BMP mask character could never render at all. What
+follows is what was found.
 
 **The state today, in six places.** `TextComposeJob` resolves both effects over `char`:
 `hidden = floor(appearing * length + 0.5)` and `keep = floor(fillment * length + 0.5)`, `length`
@@ -398,17 +416,46 @@ the renderer rather than the file. That is the whole of its claim on this list.
    Its `charset` is documented BMP-only as well, so it does not even fix the mask. Rejected — but
    worth knowing it is there, and worth reading before any future text effect is written by hand.
 
-**The mask is a separate, smaller decision, and it is not about indexing.** A mask character is
-picked one code unit at a time out of a 16-code-unit field, so a non-BMP mask cannot work under ANY
-of the three answers without widening both. Say so where it is authored: a validation finding on a
-mask carrying a surrogate, and one line in `TextRules` freezing it BMP-only. That is also the honest
-scope statement — the effect substitutes CHARACTERS, and an emoji is not one.
+**The mask looked like a separate, smaller decision, and the build folded it in instead.** The
+analysis read it as unfixable under any of the three answers — a character picked one code unit at a
+time out of a 16-code-unit field — and proposed freezing it BMP-only with a validation finding. That
+was a miscount of what (1) costs: the mask is walked by the same iteration as the text, so picking a
+whole character out of it is the same branch again, and a mask with an astral character in it now
+works rather than being refused. No new rule, no new message key, no localization pass, no Roslyn
+rebuild — all of which the BMP-only route would have needed. The only thing the mask still cannot do
+is carry more than `TextRules.MaxAppearingMask` code units, which is the field's size rather than a
+Unicode question.
 
-**Recommendation.** Take (1) now, write the BMP-only mask rule beside it, and record that full
-clustering is a post-release question an additive `TextUnit` setting could answer. Then extend
-`TextComposeJobTests` — twenty-two fixtures today, not one of them reaching past the BMP — with the
-surrogate pair, the combining sequence and the `ToCenter` split, which is where a regression would
-otherwise surface as a screenshot nobody takes.
+**What was built, and what holds it.**
+
+- `BH.SDK.Utils.SurrogateUtils` — `IsLead`/`IsTrail`/`IsPair`/`ClampLength`/`Truncate`, the one
+  implementation of "where may this be cut". Burst-callable (plain `char` arithmetic), so the job
+  shares it rather than restating it.
+- `TextComposeJob` steps by CHARACTER: every predicate is asked about the lead code unit's index and
+  the whole character follows that answer, so **a new `TextFillDirection` or `TextAppearingMode`
+  inherits the guarantee without knowing it exists**. A hidden character costs one whole mask
+  character. Writes are bounded by `Output.SlotLength` rather than by the source length, because an
+  astral mask is the one path that can make the output longer than its input.
+- `TextsProvider.CopyInto`, `RuleStringMax.Fix` and `RuleIStringMax.Fix` all clamp through
+  `SurrogateUtils`, so no truncation site can end inside a character whatever the ceiling becomes.
+  A fourth was found on review and joined them: `RawValueCodec.Truncate`, which cuts a Raw row's
+  preview text. It writes nothing, so its damage was cosmetic and therefore the kind nobody reports.
+- `FontCharacterService` accumulates `SortedSet<int>` code points, and its cap counts code units with
+  a character taken whole or not at all — a hint written into `level.json` can no longer carry a
+  surrogate that pairs with nothing.
+- Tests: five new fixtures in `TextComposeJobTests` (the pair kept whole, one mask character per
+  hidden character, an astral mask, the `ToCenter` packed split, and one enumerating **every**
+  direction × mode × fill × appearing × mask that asserts no lone surrogate ever reaches the output),
+  eleven in `SurrogateUtilsTests` (including every ceiling over a mixed string, so the guarantee is
+  independent of `MaxGameString`), six truncation/atlas fixtures across the rule and font suites, and
+  one in `RawValueCodecTests` for the fourth site.
+  Verified after the fact at every difficulty: **2 183** across `BH.SDK.Tests` +
+  `BH.SDK.UnityExtensions.Tests` and **4 353** across the nine project assemblies, 0 failures, plus
+  **2 068** under `dotnet test` with no Unity anywhere.
+
+**Still open, deliberately.** Combining marks, ZWJ sequences, flags and Indic conjuncts remain
+quantized per code unit — option (2), declined on the evidence above. If it is ever wanted, it is
+additive: a `TextUnit` choice on the track, defaulting to what ships now, so no existing level moves.
 
 ---
 
@@ -447,7 +494,7 @@ member or a new setting and therefore a generation bump.
 |---|---|
 | No authored difficulty on `LevelMeta` | New field. `RunProfile` (lives/speed/checkpoints/bot) already makes difficulty contextual, so the interesting part is the *scale*, and a scale can be added with the field |
 | No audio-offset / latency calibration in `UserSettings.Audio` | New setting. Matters far less here than in a note-hitting game — collisions are visual — and Android output latency is a device property, not a format one |
-| `"txid":0` written 12 029 times on volcano (108 KB) | Writer-side default skipping. Measured in `IDENTIFIERS.md` as worth more than any id change, needs no migration, so it is free at any time |
+| `"txid":0` written 9 351 times on volcano | Writer-side default skipping, and the only item on this list that is still worth doing. Measured in `IDENTIFIERS.md` as worth more than any id change, needs no migration, so it is free at any time. It was 12 029 before §4 — virtualizing the placements took a quarter of them out of the file without touching the writer |
 | No player profiles / cloud saves | `GameStatistics` is device-wide and keyed by nothing; a profile id is a new field plus a merge rule |
 | No custom easing curves | `EaseType` is a byte enum with 29 cases; `CurveValue` already exists for colour curves, so `Custom` + a curve is additive |
 | Level content signing / content hash | A package-level concern (`PACKAGE_HISTORY.md`), addable to the envelope whenever a website needs it |
@@ -459,8 +506,8 @@ member or a new setting and therefore a generation bump.
 ~~1. **§5 colour space**~~ and ~~2. **§8 random bands**~~ are done — see each section's own
 SETTLED line.
 
-3. ~~**§3 forward compatibility**~~ — designed, `FORWARD_COMPATIBILITY_HISTORY.md` carries the steps.
-   Its step 1 is the only one frozen by bytes and should be built first.
+3. ~~**§3 forward compatibility**~~ — **BUILT**, `FORWARD_COMPATIBILITY_HISTORY.md` carries the
+   record. Its step 1 was the one frozen by bytes and was built first, as this line asked.
 4. ~~**§2 modification paths**~~ — **BUILT**, `MODIFICATION_FIELD_IDS_HISTORY.md` carries the
    record. It un-froze `NAMING.md`, and it turned out to be a live bug rather than a latent one.
 5. ~~**§1 the fixed step**~~ — **SETTLED** as an accepted property rather than a change; the section's
@@ -473,8 +520,10 @@ SETTLED line.
    sitting on a live bug — every materialized copy had been one frame late since `bd95692c`. §6 kept
    what exists and reserved the shape instead (`TRIGGER_SYSTEM_ANALYSIS.md`), post-release, on a
    generation bump.
-7. **§7 text clustering** — **ANALYSED**, and it shrank: the corpus carries no non-BMP code point,
-   no combining mark and no `fill`/`appr` track at all, the format does not move (a fraction is
-   already length-invariant), and shaping was never foreclosed — UniText shapes downstream of the
-   job. What is left is the surrogate-safe boundary pass plus a BMP-only rule on the mask, which is
-   still the day this line budgeted, spent on a latent defect rather than a live one.
+7. ~~**§7 text clustering**~~ — **BUILT**, and it shrank on the way: the corpus carries no non-BMP
+   code point, no combining mark and no `fill`/`appr` track at all, the format did not move (a
+   fraction is already length-invariant), and shaping was never foreclosed — UniText shapes
+   downstream of the job. What shipped is the surrogate-safe boundary pass, shared by the job and the
+   truncation sites, and the mask came along for free instead of being frozen BMP-only. The
+   quantization it does NOT fix is written into the section above, along with the additive shape a
+   future answer to it would take.

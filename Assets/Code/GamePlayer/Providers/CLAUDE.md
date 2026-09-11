@@ -250,7 +250,16 @@ main-thread-owned pools/bridges that turn `LevelFrameState` into actual
   - **`TextComposeJob`** (`IJobParallelFor`, Burst) turns each `_source` slot into its `_output` slot
     and reports the drawn length — an *output*, since a fill operation shortens the text. It applies
     **appearing then fillment**, and both predicates are asked about the ORIGINAL index and length,
-    so moving the fill can never reshuffle which characters are masked. Its per-character random
+    so moving the fill can never reshuffle which characters are masked.
+    **It walks CHARACTERS while both counts count CODE UNITS**, and the split is deliberate: a
+    surrogate pair is decided by its LEAD unit's index and written whole (`SurrogateUtils`), so no
+    effect can emit half a character — but `keep`/`hidden` stay a fraction of the code-unit length,
+    because re-basing them would change what an authored 0.5 shows. A new `TextFillDirection` or
+    `TextAppearingMode` inherits that guarantee for free, since the predicates never see the
+    continuation unit. The same walk runs over the MASK, so a hidden character costs one whole mask
+    character and an astral mask works; that is also the one path that can make the output LONGER
+    than the source, which is why the writes are bounded by `Output.SlotLength`. Combining marks are
+    still split — `Docs/Issues/PRE_RELEASE_STRUCTURAL_ANALYSIS.md` §7 prices that out. Its per-character random
     draws (`RandomTracks.Object_TextAppearingOrder`/`Glyph`) are keyed at **`FrameRules.NoFrame`** -
     deliberately no frame at all - not at the
     playhead — that is what makes the hidden set a property of the object, so raising the value

@@ -97,7 +97,8 @@ namespace BH.GameEditor.Tests
             var text = RawValueCodec.ToText(new ObjectId(12), typeof(ObjectId), serializer);
 
             Assert.AreEqual("12", text);
-            Assert.IsTrue(RawValueCodec.TryParse(text, typeof(ObjectId), serializer, out var parsed, out var error), error);
+            Assert.IsTrue(RawValueCodec.TryParse(text, typeof(ObjectId), serializer, out var parsed, out var error),
+                error);
             Assert.AreEqual(new ObjectId(12), parsed);
         }
 
@@ -124,7 +125,8 @@ namespace BH.GameEditor.Tests
             IFloat original = new FloatValue(2.5f);
 
             var text = RawValueCodec.ToText(original, typeof(IFloat), serializer);
-            Assert.IsTrue(RawValueCodec.TryParse(text, typeof(IFloat), serializer, out var parsed, out var error), error);
+            Assert.IsTrue(RawValueCodec.TryParse(text, typeof(IFloat), serializer, out var parsed, out var error),
+                error);
 
             var value = parsed as FloatValue;
             Assert.IsNotNull(value, "the declared type is the interface, the concrete type came from the wire form");
@@ -143,7 +145,8 @@ namespace BH.GameEditor.Tests
             var swapped = text.Replace("[" + (int)FloatType.RandomMinMax, "[" + (int)FloatType.Value);
 
             Assert.AreNotEqual(text, swapped, "the wire form starts with the variant's own enum value");
-            Assert.IsTrue(RawValueCodec.TryParse(swapped, typeof(IFloat), serializer, out var parsed, out var error), error);
+            Assert.IsTrue(RawValueCodec.TryParse(swapped, typeof(IFloat), serializer, out var parsed, out var error),
+                error);
             Assert.IsInstanceOf<FloatValue>(parsed);
         }
 
@@ -157,7 +160,8 @@ namespace BH.GameEditor.Tests
             var original = new PosKey { Frame = 9 };
 
             var text = RawValueCodec.ToText(original, typeof(PosKey), serializer);
-            Assert.IsTrue(RawValueCodec.TryParse(text, typeof(PosKey), serializer, out var parsed, out var error), error);
+            Assert.IsTrue(RawValueCodec.TryParse(text, typeof(PosKey), serializer, out var parsed, out var error),
+                error);
             Assert.AreEqual(9, ((PosKey)parsed).Frame);
         }
 
@@ -170,7 +174,8 @@ namespace BH.GameEditor.Tests
             var serializer = Serializer();
 
             Assert.AreEqual("null", RawValueCodec.ToText(null, typeof(PosKey), serializer));
-            Assert.IsTrue(RawValueCodec.TryParse("null", typeof(PosKey), serializer, out var parsed, out var error), error);
+            Assert.IsTrue(RawValueCodec.TryParse("null", typeof(PosKey), serializer, out var parsed, out var error),
+                error);
             Assert.IsNull(parsed);
         }
 
@@ -185,7 +190,8 @@ namespace BH.GameEditor.Tests
             var serializer = Serializer();
 
             Assert.AreEqual("a \"quoted\" name", RawValueCodec.ToText("a \"quoted\" name", typeof(string), serializer));
-            Assert.IsTrue(RawValueCodec.TryParse("a \"quoted\" name", typeof(string), serializer, out var parsed, out _));
+            Assert.IsTrue(
+                RawValueCodec.TryParse("a \"quoted\" name", typeof(string), serializer, out var parsed, out _));
             Assert.AreEqual("a \"quoted\" name", parsed);
         }
 
@@ -197,7 +203,9 @@ namespace BH.GameEditor.Tests
         {
             var serializer = Serializer();
 
-            Assert.IsTrue(RawValueCodec.TryParse("shapeobject", typeof(ObjectType), serializer, out var parsed, out var error), error);
+            Assert.IsTrue(
+                RawValueCodec.TryParse("shapeobject", typeof(ObjectType), serializer, out var parsed, out var error),
+                error);
             Assert.AreEqual(ObjectType.ShapeObject, parsed);
         }
 
@@ -215,11 +223,13 @@ namespace BH.GameEditor.Tests
         {
             var serializer = Serializer();
 
-            Assert.IsFalse(RawValueCodec.TryParse("not a number", typeof(int), serializer, out var parsed, out var error));
+            Assert.IsFalse(RawValueCodec.TryParse("not a number", typeof(int), serializer, out var parsed,
+                out var error));
             Assert.IsNull(parsed);
             Assert.IsNotNull(error);
 
-            Assert.IsFalse(RawValueCodec.TryParse(string.Empty, typeof(FrameSpan), serializer, out _, out var spanError));
+            Assert.IsFalse(
+                RawValueCodec.TryParse(string.Empty, typeof(FrameSpan), serializer, out _, out var spanError));
             Assert.IsNotNull(spanError);
 
             Assert.IsFalse(RawValueCodec.TryParse("Nope", typeof(ObjectType), serializer, out _, out var enumError));
@@ -249,7 +259,8 @@ namespace BH.GameEditor.Tests
         {
             var serializer = Serializer();
 
-            Assert.IsTrue(RawValueCodec.TryParse("999999999", typeof(int), serializer, out var layer, out var error), error);
+            Assert.IsTrue(RawValueCodec.TryParse("999999999", typeof(int), serializer, out var layer, out var error),
+                error);
             Assert.AreEqual(999999999, layer);
 
             Assert.IsTrue(RawValueCodec.TryParse("-4096", typeof(int), serializer, out var negative, out _));
@@ -308,6 +319,30 @@ namespace BH.GameEditor.Tests
             Assert.AreEqual(33, summary.Length, "32 characters plus the ellipsis");
         }
 
+        // The one place in Raw that cuts a string by length, and the cut lands one code unit inside
+        // the astral character at index 31 - so the naive Substring here used to hand the row half a
+        // surrogate, which a label draws as a replacement box. Nothing is written from this path, so
+        // it is the kind of damage that would never have been reported.
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void Summarize_NeverCutsThroughACharacter()
+        {
+            var serializer = Serializer();
+            var builder = new RawTreeBuilder();
+            var target = new RectObject { Name = new string('x', 31) + "\U0001F600" + new string('x', 31) };
+
+            var root = builder.BuildRoot("obj", "obj", target);
+            builder.ExpandChunk(root, RawRules.ChildrenChunk);
+
+            var summary = RawValueCodec.Summarize(Find(root, "Name"), serializer, 32);
+
+            Assert.AreEqual(32, summary.Length, "31 characters, the pair refused, plus the ellipsis");
+            Assert.IsFalse(char.IsSurrogate(summary[summary.Length - 2]), "half a character reached the row");
+        }
+
         #endregion
 
         private static void AssertRoundTrip(object value, System.Type declaredType)
@@ -326,6 +361,7 @@ namespace BH.GameEditor.Tests
             {
                 if (child.Name == name) return child;
             }
+
             Assert.Fail($"no member named {name}");
             return null;
         }

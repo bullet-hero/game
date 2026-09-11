@@ -361,6 +361,7 @@ namespace BH.GamePlayer.Tests
                             Assert.AreEqual('X', current[i],
                                 $"Character {i} was hidden at a lower fraction and came back at {data.Appearing}");
                 }
+
                 previous = current;
             }
         }
@@ -455,6 +456,141 @@ namespace BH.GamePlayer.Tests
 
             Assert.AreEqual(fullResult[..halfResult.Length], halfResult,
                 "The fill changed which characters the mask covers");
+        }
+
+        // ==================== Surrogate pairs ====================
+
+        // Both effects index CODE UNITS, and an astral character is two of them, so the only thing
+        // standing between an emoji and a lone half is that both halves are decided by the LEAD's
+        // index and written together. Nothing downstream reports a violation: UniText answers a lone
+        // surrogate with U+FFFD (UnicodeData), so the failure is a replacement box in a screenshot
+        // nobody takes. These fixtures are where it is caught instead.
+        //
+        // What they do NOT claim is grapheme correctness - a combining mark is still its own index,
+        // and the counts are still code-unit counts. See Docs/Issues/PRE_RELEASE_STRUCTURAL_ANALYSIS
+        // section 7 for why that quantization was left where it is.
+
+        /// <summary> U+1F44D THUMBS UP: one character to a reader, two code units to this job.
+        /// Written escaped so the fixture cannot depend on this file's own encoding. </summary>
+        private const string Thumb = "👍";
+
+        /// <summary> Fails on any surrogate not sitting next to its own other half. </summary>
+        private static void AssertNoLoneSurrogate(string value, string because)
+        {
+            for (var index = 0; index < value.Length; index++)
+            {
+                var character = value[index];
+                if (char.IsHighSurrogate(character))
+                {
+                    Assert.IsTrue(index + 1 < value.Length && char.IsLowSurrogate(value[index + 1]),
+                        $"{because}: a high surrogate at {index} has no low half");
+                    index++;
+                    continue;
+                }
+
+                Assert.IsFalse(char.IsLowSurrogate(character),
+                    $"{because}: a low surrogate at {index} has no high half");
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Execute_FillStoppingInsideAPair_KeepsThePairWhole()
+        {
+            var data = Off;
+            data.Fillment = 0.5f; // six code units, so the fill stops at three - inside the second pair
+
+            using var fixture = Create(Thumb + Thumb + Thumb, data);
+            var result = fixture.Run();
+
+            AssertNoLoneSurrogate(result, "The fill split a surrogate pair");
+            Assert.AreEqual(Thumb + Thumb, result);
+        }
+
+        // The replacement is per CHARACTER, not per code unit: a hidden pair costs one mask
+        // character, so the drawn text shortens rather than doubling the mask up.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Execute_HiddenPair_IsReplacedByOneMaskCharacter()
+        {
+            var data = Off;
+            data.Appearing = 1f;
+
+            using var fixture = Create(Thumb + Thumb, data);
+
+            Assert.AreEqual("XX", fixture.Run());
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Execute_MaskCarryingAPair_NeverEmitsHalfOfIt()
+        {
+            var data = Off;
+            data.Appearing = 1f;
+
+            using var fixture = Create("abc", data, Thumb);
+            var result = fixture.Run();
+
+            AssertNoLoneSurrogate(result, "The mask emitted half of its own character");
+            Assert.AreEqual(Thumb + Thumb + Thumb, result);
+        }
+
+        // ToCenter is the direction with the most to lose: its two kept ends are written PACKED, so
+        // a half left behind by one end lands against whatever the other end starts with.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void Execute_ToCenterFillOnPairs_KeepsBothEndsWhole()
+        {
+            var data = Off;
+            data.Fillment = 0.5f;
+            data.FillDirection = TextFillDirection.ToCenter;
+
+            using var fixture = Create(Thumb + "ab" + Thumb, data);
+            var result = fixture.Run();
+
+            AssertNoLoneSurrogate(result, "ToCenter split a surrogate pair");
+            Assert.AreEqual(Thumb + Thumb, result);
+        }
+
+        // Enumerated rather than listed, and that is the point: a new TextFillDirection or
+        // TextAppearingMode is covered the day it is declared, without this fixture being touched.
+        // The predicates are asked about the lead index only, so the property holds for a direction
+        // this test has never seen.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Hard)]
+        public void Execute_EveryDirectionAndMode_NeverSplitsAPair()
+        {
+            const string source = "a" + Thumb + "b" + Thumb + Thumb + "c";
+            var masks = new[] { "X", Thumb, "#" + Thumb };
+
+            foreach (TextFillDirection direction in System.Enum.GetValues(typeof(TextFillDirection)))
+            foreach (TextAppearingMode mode in System.Enum.GetValues(typeof(TextAppearingMode)))
+            foreach (var mask in masks)
+                for (var fill = 0; fill <= 10; fill++)
+                for (var appearing = 0; appearing <= 10; appearing++)
+                {
+                    var data = Off;
+                    data.FillDirection = direction;
+                    data.AppearingMode = mode;
+                    data.Fillment = fill / 10f;
+                    data.Appearing = appearing / 10f;
+
+                    using var fixture = Create(source, data, mask);
+
+                    AssertNoLoneSurrogate(fixture.Run(),
+                        $"{direction}/{mode} at fill {fill / 10f} appearing {appearing / 10f} " +
+                        $"with mask \"{mask}\" split a surrogate pair");
+                }
         }
     }
 }
