@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyShapeUVValue : KeyframeValueOperation<ShapeObject, UVKey, Float4KeyState>
     {
-        protected override string ModificationPath => Names.UV;
+        protected override int ModificationField => ModificationFields.UVs;
 
         // Kept in step with OpKeyShapeUV: the track's mere existence decides the verdict, so an
         // in-place edit cannot flip it today - but a resolver that ever reads the VALUES would make

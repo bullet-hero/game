@@ -16,7 +16,7 @@ namespace BH.Services.GameEditor.Models
     // fields (usually one, e.g. Layer - occasionally several that are edited together as one
     // logical field, e.g. Text Alignment's Horizontal+Vertical) - checked when the bound object (a
     // materialized Prefab child) currently has a per-instance Modification override for ANY of the
-    // given paths; unchecking it reverts (removes) ALL of them in one undo step via
+    // given fields; unchecking it reverts (removes) ALL of them in one undo step via
     // OpLevelObjectRemoveModifications. There's no "create an override" action from this control -
     // an override only ever comes from an actual field edit, so checking an unchecked box is
     // immediately reverted back to unchecked. Disabled (not hidden) whenever the bound object isn't
@@ -28,7 +28,7 @@ namespace BH.Services.GameEditor.Models
         private readonly OperationPool _operationPool;
         private readonly GameData _gameData;
         private readonly Toggle _toggle;
-        private readonly string[] _paths;
+        private readonly int[] _fields;
 
         private readonly ObjectId[] _singleId = new ObjectId[1];
         private readonly List<ModificationKey> _keys = new();
@@ -43,13 +43,13 @@ namespace BH.Services.GameEditor.Models
         private readonly List<(PrefabObject placement, ModificationKey key)> _found = new();
         private bool _anyPlacement;
 
-        public OverrideToggle(LevelEditor editor, OperationPool operationPool, GameData gameData, Toggle toggle, params string[] paths)
+        public OverrideToggle(LevelEditor editor, OperationPool operationPool, GameData gameData, Toggle toggle, params int[] fields)
         {
             _editor = editor;
             _operationPool = operationPool;
             _gameData = gameData;
             _toggle = toggle;
-            _paths = paths;
+            _fields = fields;
 
             _toggle.AddToClassList("override-toggle");
             _toggle.RegisterValueChangedCallback(OnValueChanged);
@@ -75,9 +75,9 @@ namespace BH.Services.GameEditor.Models
             for (var i = 0; i < objectIds.Count; i++)
             {
                 var hasOverride = false;
-                foreach (var path in _paths)
+                foreach (var field in _fields)
                 {
-                    var found = ModificationRecorder.TryFind(_gameData.ActiveObjectScope, objectIds[i], path,
+                    var found = ModificationRecorder.TryFind(_gameData.ActiveObjectScope, objectIds[i], field,
                         out var placement, out var key, out _);
                     if (placement != null) _anyPlacement = true;
                     if (!found) continue;

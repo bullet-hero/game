@@ -10083,6 +10083,10 @@ MonoBehaviour:
     m_Key: editor_level_degraded-backup
     m_Metadata:
       m_Items: []
+  - m_Id: 31163453925220352
+    m_Key: field_common_restore-health
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

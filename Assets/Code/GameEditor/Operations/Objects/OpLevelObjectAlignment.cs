@@ -71,9 +71,9 @@ namespace BH.GameEditor.Operations.Objects
 
             // Alignment edits always resolve the object via level.Game (see obj above) regardless of
             // TargetScope, so the Modification search must match - level.Game here, not TargetScope.
-            ModificationRecorder.Record(level.Game, ObjectId, Names.HorizontalAlignment, obj.HorizontalAlignment,
+            ModificationRecorder.Record(level.Game, ObjectId, ModificationFields.HorizontalAlignment, obj.HorizontalAlignment,
                 out _modifiedPlacementH, out _modifiedKeyH, out _cachedModificationH);
-            ModificationRecorder.Record(level.Game, ObjectId, Names.VerticalAlignment, obj.VerticalAlignment,
+            ModificationRecorder.Record(level.Game, ObjectId, ModificationFields.VerticalAlignment, obj.VerticalAlignment,
                 out _modifiedPlacementV, out _modifiedKeyV, out _cachedModificationV);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

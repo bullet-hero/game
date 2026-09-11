@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyPivotValue : KeyframeValueOperation<RectObject, AlignmentKey, Float2KeyState>
     {
-        protected override string ModificationPath => Names.Pivot;
+        protected override int ModificationField => ModificationFields.Pivots;
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.Pivots;
         protected override NativeListedHashMap<ObjectId, Float2KeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.Pivots;

@@ -30,8 +30,8 @@ namespace BH.GameEditor.Tests
     /// trap its own header warns about. </summary>
     public class ModificationRecorderTests
     {
-        private const string Path = "n";
-        private const string OtherPath = "l";
+        private const int Field = ModificationFields.Name;
+        private const int OtherField = ModificationFields.Layer;
 
         private static readonly ObjectId InnerId = new(1);
         private static readonly ObjectId OuterId = new(7);
@@ -67,7 +67,7 @@ namespace BH.GameEditor.Tests
         {
             var scope = WithPlacement(OuterId, out var placement);
 
-            var found = ModificationRecorder.TryFind(scope, OuterId, Path,
+            var found = ModificationRecorder.TryFind(scope, OuterId, Field,
                 out var owner, out var key, out var modification);
 
             Assert.IsFalse(found, "nothing has been overridden yet");
@@ -77,7 +77,7 @@ namespace BH.GameEditor.Tests
             // The key is still handed back, and that is deliberate: Record uses it to write, so it
             // has to describe the slot whether or not the slot is occupied.
             Assert.AreEqual(InnerId, key.ObjectId, "the key addresses the TEMPLATE-inner id");
-            Assert.AreEqual(Path, key.Path);
+            Assert.AreEqual(Field, key.Field);
         }
 
         // Authored content is what must record NOTHING, and it is told apart from a materialized
@@ -92,7 +92,7 @@ namespace BH.GameEditor.Tests
             var scope = new Scope();
             scope.Objects.Add(new ObjectId(3), new RectObject { ObjectId = new ObjectId(3) });
 
-            var found = ModificationRecorder.TryFind(scope, new ObjectId(3), Path,
+            var found = ModificationRecorder.TryFind(scope, new ObjectId(3), Field,
                 out var placement, out _, out var modification);
 
             Assert.IsFalse(found);
@@ -108,12 +108,12 @@ namespace BH.GameEditor.Tests
         {
             var scope = WithPlacement(OuterId, out var placement);
 
-            ModificationRecorder.Record(scope, OuterId, Path, "edited", out _, out _, out var previous);
+            ModificationRecorder.Record(scope, OuterId, Field, "edited", out _, out _, out var previous);
 
             Assert.IsNull(previous, "there was nothing there before");
             Assert.AreEqual(1, placement.Modifications.Count);
 
-            Assert.IsTrue(ModificationRecorder.TryFind(scope, OuterId, Path, out _, out _, out var stored));
+            Assert.IsTrue(ModificationRecorder.TryFind(scope, OuterId, Field, out _, out _, out var stored));
             Assert.AreEqual("edited", stored.Value);
             Assert.AreEqual(InnerId, stored.Key.ObjectId,
                 "the override is keyed by the template-inner id, so it survives re-materialization");
@@ -129,8 +129,8 @@ namespace BH.GameEditor.Tests
         {
             var scope = WithPlacement(OuterId, out var placement);
 
-            ModificationRecorder.Record(scope, OuterId, Path, "first", out _, out _, out _);
-            ModificationRecorder.Record(scope, OuterId, Path, "second", out var owner, out var key,
+            ModificationRecorder.Record(scope, OuterId, Field, "first", out _, out _, out _);
+            ModificationRecorder.Record(scope, OuterId, Field, "second", out var owner, out var key,
                 out var previous);
 
             Assert.IsNotNull(previous);
@@ -140,7 +140,7 @@ namespace BH.GameEditor.Tests
             // And that is exactly what Undo puts back.
             ModificationRecorder.Revert(owner, key, previous);
 
-            Assert.IsTrue(ModificationRecorder.TryFind(scope, OuterId, Path, out _, out _, out var restored));
+            Assert.IsTrue(ModificationRecorder.TryFind(scope, OuterId, Field, out _, out _, out var restored));
             Assert.AreEqual("first", restored.Value);
         }
 
@@ -155,7 +155,7 @@ namespace BH.GameEditor.Tests
         {
             var scope = WithPlacement(OuterId, out var placement);
 
-            ModificationRecorder.Record(scope, OuterId, Path, "edited", out var owner, out var key,
+            ModificationRecorder.Record(scope, OuterId, Field, "edited", out var owner, out var key,
                 out var previous);
             Assert.AreEqual(1, placement.Modifications.Count);
 
@@ -171,20 +171,20 @@ namespace BH.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void Record_TwoPathsOnOneObject_AreIndependent()
+        public void Record_TwoFieldsOnOneObject_AreIndependent()
         {
             var scope = WithPlacement(OuterId, out var placement);
 
-            ModificationRecorder.Record(scope, OuterId, Path, "name", out var nameOwner, out var nameKey,
+            ModificationRecorder.Record(scope, OuterId, Field, "name", out var nameOwner, out var nameKey,
                 out var namePrevious);
-            ModificationRecorder.Record(scope, OuterId, OtherPath, 5, out _, out _, out _);
+            ModificationRecorder.Record(scope, OuterId, OtherField, 5, out _, out _, out _);
 
             Assert.AreEqual(2, placement.Modifications.Count);
 
             ModificationRecorder.Revert(nameOwner, nameKey, namePrevious);
 
-            Assert.IsFalse(ModificationRecorder.TryFind(scope, OuterId, Path, out _, out _, out _));
-            Assert.IsTrue(ModificationRecorder.TryFind(scope, OuterId, OtherPath, out _, out _, out var other));
+            Assert.IsFalse(ModificationRecorder.TryFind(scope, OuterId, Field, out _, out _, out _));
+            Assert.IsTrue(ModificationRecorder.TryFind(scope, OuterId, OtherField, out _, out _, out var other));
             Assert.AreEqual(5, other.Value);
         }
 
@@ -201,7 +201,7 @@ namespace BH.GameEditor.Tests
             var edited = WithPlacement(OuterId, out var editedPlacement);
             var unrelated = WithPlacement(OuterId, out var unrelatedPlacement);
 
-            ModificationRecorder.Record(edited, OuterId, Path, "edited", out var owner, out _, out _);
+            ModificationRecorder.Record(edited, OuterId, Field, "edited", out var owner, out _, out _);
 
             Assert.AreSame(editedPlacement, owner);
             Assert.AreEqual(1, editedPlacement.Modifications.Count);
@@ -210,7 +210,7 @@ namespace BH.GameEditor.Tests
 
             // And read back through the other scope, the same id answers with the other placement's
             // (empty) state rather than with this override.
-            Assert.IsFalse(ModificationRecorder.TryFind(unrelated, OuterId, Path, out _, out _, out _));
+            Assert.IsFalse(ModificationRecorder.TryFind(unrelated, OuterId, Field, out _, out _, out _));
         }
 
         // Record on authored content is a no-op rather than a throw: the opted-in operations call it
@@ -224,7 +224,7 @@ namespace BH.GameEditor.Tests
             var scope = new Scope();
             scope.Objects.Add(new ObjectId(3), new RectObject { ObjectId = new ObjectId(3) });
 
-            ModificationRecorder.Record(scope, new ObjectId(3), Path, "edited",
+            ModificationRecorder.Record(scope, new ObjectId(3), Field, "edited",
                 out var placement, out var key, out var previous);
 
             Assert.IsNull(placement);
@@ -234,20 +234,24 @@ namespace BH.GameEditor.Tests
             Assert.DoesNotThrow(() => ModificationRecorder.Revert(placement, key, previous));
         }
 
-        // The path is a [JsonProperty] name, which is what makes an override survive the template
-        // being re-materialized AND survive a C# member being renamed. Names.cs is the one place
-        // those strings are declared, so the recorder's keys are only as stable as that agreement.
+        // The field is a stable number, which is what makes an override survive the template being
+        // re-materialized AND survive both a C# member rename and a JSON key rename. It used to be
+        // the [JsonProperty] name, so an override was only ever as stable as Names.cs - and three
+        // operations recorded a spelling their model never declared, which nothing could see.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void TheKeyPath_IsAJsonPropertyName()
+        public void TheKeyField_IsTheNumberItWasRecordedUnder()
         {
             var scope = WithPlacement(OuterId, out _);
 
-            ModificationRecorder.Record(scope, OuterId, Names.Name, "edited", out _, out var key, out _);
+            ModificationRecorder.Record(scope, OuterId, ModificationFields.Name, "edited",
+                out _, out var key, out _);
 
-            Assert.AreEqual(Names.Name, key.Path);
+            Assert.AreEqual(ModificationFields.Name, key.Field);
+            Assert.AreEqual(ModificationKey.WholeField, key.Index,
+                "A recorder call with no index addresses the field whole.");
         }
     }
 }

@@ -14,7 +14,7 @@ namespace BH.Services.GameEditor.Utils
     // assembly's own vocabulary rather than the SDK's ObjectTrackMask.
     //
     // Adding an animatable field means touching this alongside KeyOperationTypes,
-    // KeyTrackModificationPaths and the InspectorKey track dictionaries - the same bookkeeping that
+    // KeyTrackModificationFields and the InspectorKey track dictionaries - the same bookkeeping that
     // family already carries.
     public static class LocalTracks
     {

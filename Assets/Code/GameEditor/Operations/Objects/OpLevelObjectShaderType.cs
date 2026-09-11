@@ -18,7 +18,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override ShaderType GetValue(ShapeObject obj) => obj.ShaderType;
         protected override void SetValue(ShapeObject obj, ShaderType value) => obj.ShaderType = value;
-        protected override string ModificationPath => Names.Shader;
+        protected override int ModificationField => ModificationFields.Shader;
 
         protected override bool ResyncsShaderVerdict => true;
     }

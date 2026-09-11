@@ -106,7 +106,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             var overrideToggle = new Toggle { label = "Override" };
             _foldout.Add(overrideToggle);
-            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, Names.FontSize);
+            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, ModificationFields.FontSizes);
 
             _editor = editor;
             _operationPool = operationPool;

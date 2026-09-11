@@ -19,7 +19,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-fillment-foldout", "Written", "Direction",
                 TextRules.MinFillment, TextRules.MaxFillment,
-                typeof(OpKeyTextFillmentValue), editor, operationPool, gameData, Names.Fillment) { }
+                typeof(OpKeyTextFillmentValue), editor, operationPool, gameData, ModificationFields.Fillments) { }
 
         protected override List<FillmentKey> GetKeyframes(RectObject obj) => ((TextObject)obj).Fillments;
         protected override float ExtractValue(FillmentKey keyframe) => keyframe.Value;

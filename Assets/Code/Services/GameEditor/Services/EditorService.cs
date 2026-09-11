@@ -643,8 +643,13 @@ namespace BH.Services.GameEditor.Services
         // of 600 frames at 60 fps lasts ten seconds, while the frame->time function would answer
         // with the instant its LAST frame begins, one frame short.
 
+        // PUBLIC because it is the one derivation and there are now two callers: this file, which
+        // writes it into the copy a save serializes, and LevelDurationSyncService, which mirrors it
+        // into the meta the session holds on every edit. Two spellings of one division is how the
+        // file and memory disagreed in the first place.
+
         /// <summary> Writes the level's measured length into the metadata about to be saved. </summary>
-        private static void DenormaliseDuration(LevelMeta meta, int frameDuration, int framerate)
+        public static void DenormaliseDuration(LevelMeta meta, int frameDuration, int framerate)
         {
             meta.LevelDuration = FrameUtils.ToSecondsCount(frameDuration, framerate);
         }

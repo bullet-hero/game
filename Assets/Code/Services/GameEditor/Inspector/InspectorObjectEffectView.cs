@@ -110,7 +110,7 @@ namespace BH.Services.GameEditor.Inspector
 
             _parameters = root.Q<Button>("inspector-effect-to-effect");
 
-            _effectIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-effect-effect-id-override"), Names.EffectId);
+            _effectIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-effect-effect-id-override"), ModificationFields.EffectId);
 
             _stopTimeRunner = new AsyncRunner<ChangeEvent<int>>(OnStopTimeChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
             _particleCountRunner = new AsyncRunner<ChangeEvent<int>>(OnParticleCountChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);

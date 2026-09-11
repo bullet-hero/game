@@ -4,6 +4,7 @@ using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
+using BH.SDK.Models;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
@@ -324,8 +325,9 @@ namespace BH.Services.GameEditor.Timelines
             var scope = _gameData.ActiveObjectScope;
             if (!PrefabMaterializer.TryFindOwningPlacement(scope, _boundObjectId, out _)) return false;
 
-            var path = KeyTrackModificationPaths.Get(track);
-            return path != null && !ModificationRecorder.TryFind(scope, _boundObjectId, path, out _, out _, out _);
+            var field = KeyTrackModificationFields.Get(track, _boundObject);
+            return field != ModificationFields.None
+                   && !ModificationRecorder.TryFind(scope, _boundObjectId, field, out _, out _, out _);
         }
 
         private void RecomputeLaneTints()

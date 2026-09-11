@@ -76,7 +76,7 @@ namespace BH.GameEditor.Operations.Objects
             var syncsState = scope == level.Game;
             if (syncsState) Apply(scope, ref levelState, obj.Span, obj.Layer, level.Settings.Fps);
 
-            ModificationRecorder.Record(scope, ObjectId, Names.Layer, obj.Layer,
+            ModificationRecorder.Record(scope, ObjectId, ModificationFields.Layer, obj.Layer,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

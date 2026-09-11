@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override bool GetValue(RectObject obj) => obj.Active;
         protected override void SetValue(RectObject obj, bool value) => obj.Active = value;
-        protected override string ModificationPath => Names.Active;
+        protected override int ModificationField => ModificationFields.Active;
 
         public override bool ActiveState => true;
 

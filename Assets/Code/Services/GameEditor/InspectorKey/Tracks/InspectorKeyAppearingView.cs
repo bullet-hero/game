@@ -19,7 +19,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             OperationPool operationPool, GameData gameData)
             : base(root, "keyframe-appearing-foldout", "Hidden", "Mode",
                 TextRules.MinAppearing, TextRules.MaxAppearing,
-                typeof(OpKeyTextAppearingValue), editor, operationPool, gameData, Names.Appearing) { }
+                typeof(OpKeyTextAppearingValue), editor, operationPool, gameData, ModificationFields.Appearings) { }
 
         protected override List<AppearingKey> GetKeyframes(RectObject obj) => ((TextObject)obj).Appearings;
         protected override float ExtractValue(AppearingKey keyframe) => keyframe.Value;

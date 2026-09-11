@@ -13,7 +13,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override TextureResourceId GetValue(ShapeObject obj) => obj.TextureResourceId;
         protected override void SetValue(ShapeObject obj, TextureResourceId value) => obj.TextureResourceId = value;
-        protected override string ModificationPath => Names.TextureResourceId;
+        protected override int ModificationField => ModificationFields.TextureResourceId;
 
         // A different texture is a different opacity, so Auto can flip on this edit alone.
         protected override bool ResyncsShaderVerdict => true;

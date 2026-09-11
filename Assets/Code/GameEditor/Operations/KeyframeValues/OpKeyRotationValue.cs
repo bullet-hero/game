@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyRotationValue : KeyframeValueOperation<RectObject, AngleKey, FloatKeyState>
     {
-        protected override string ModificationPath => Names.Rotation;
+        protected override int ModificationField => ModificationFields.Rotations;
         protected override List<AngleKey> GetKeyframes(RectObject obj) => obj.Rotations;
         protected override NativeListedHashMap<ObjectId, FloatKeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.Rotations;

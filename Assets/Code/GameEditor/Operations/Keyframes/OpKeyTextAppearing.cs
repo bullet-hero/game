@@ -13,7 +13,7 @@ namespace BH.GameEditor.Operations.Keyframes
 {
     public class OpKeyTextAppearing : KeyframeOperation<TextObject, AppearingKey, TextEffectKeyState>
     {
-        protected override string ModificationPath => Names.Appearing;
+        protected override int ModificationField => ModificationFields.Appearings;
         protected override List<AppearingKey> GetKeyframes(TextObject obj) => obj.Appearings;
         protected override NativeListedHashMap<ObjectId, TextEffectKeyState> GetGroup(ref LevelState levelState)
             => levelState.TextInstances.AppearingStates;

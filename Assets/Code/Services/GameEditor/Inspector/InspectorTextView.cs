@@ -69,12 +69,12 @@ namespace BH.Services.GameEditor.Inspector
             _appearingMask.isDelayed = true;
             _appearingMask.maxLength = TextRules.MaxAppearingMask;
 
-            _textOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-text-override"), Names.Text);
-            _fontIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-font-id-override"), Names.FontResourceId);
-            _wordWrapOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-word-wrap-override"), Names.WordWrap);
+            _textOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-text-override"), ModificationFields.Text);
+            _fontIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-font-id-override"), ModificationFields.FontResourceId);
+            _wordWrapOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-word-wrap-override"), ModificationFields.WordWrap);
             _alignmentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-alignment-override"),
-                Names.HorizontalAlignment, Names.VerticalAlignment);
-            _appearingMaskOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-appearing-mask-override"), Names.AppearingMask);
+                ModificationFields.HorizontalAlignment, ModificationFields.VerticalAlignment);
+            _appearingMaskOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-appearing-mask-override"), ModificationFields.AppearingMask);
 
             _alignment = new TextAlignmentGridWrapper();
             _alignment.Add(root.Q<Button>("inspector-alignment-LT"), TextObjectHorizontalAlignment.Left, TextObjectVerticalAlignment.Top);

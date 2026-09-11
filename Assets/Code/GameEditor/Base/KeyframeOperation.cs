@@ -60,14 +60,15 @@ namespace BH.GameEditor.Base
         private bool _moveSkipped;
         public bool MoveSkipped => _moveSkipped;
 
-        // The track's own JsonProperty path (Names.Position/Names.Rotation/...) - see
-        // EditObjectOperation's own doc comment on ModificationPath/RecordModification for the full
-        // reasoning. Unlike EditObjectOperation's scalar fields, the recorded Value here is the
-        // WHOLE current keyframe list (a track-level override, not a per-keyframe one) - see this
-        // class's own RecordModification.
-        protected virtual string ModificationPath => null;
+        // The track's own ModificationFields id (Positions/Rotations/...) - see
+        // EditObjectOperation's own doc comment on ModificationField/RecordModification for the
+        // full reasoning. Unlike EditObjectOperation's scalar fields, the recorded Value here is
+        // the WHOLE current keyframe list (a track-level override, not a per-keyframe one) - see
+        // this class's own RecordModification. The key CAN address one keyframe now; a structural
+        // edit still records the track whole, because Add/Remove/Move changes which elements exist.
+        protected virtual int ModificationField => ModificationFields.None;
 
-        // Opt-in exactly like ModificationPath above: a track whose keyframes can move a
+        // Opt-in exactly like ModificationField above: a track whose keyframes can move a
         // ShapeObject's Auto shader verdict says so here. Structural edits matter as much as value
         // edits do - a UV track flips the verdict by merely becoming non-empty, so adding the first
         // key or removing the last one is the whole change. See ShapeVerdictResync.
@@ -194,18 +195,18 @@ namespace BH.GameEditor.Base
             if (ResyncsShaderVerdict && syncLevelState) ShapeVerdictResync.Resync(level.Game, ObjectId, ref levelState);
         }
 
-        // A whole-track override, not per-keyframe (see this class's own ModificationPath doc
+        // A whole-track override, not per-keyframe (see this class's own ModificationField doc
         // comment) - always records the FULL current list post-edit, mirroring
         // EditObjectOperation.RecordModification's "capture what was there right before this
         // specific application" semantics but at track granularity.
         private void RecordModification(Level level, TObject obj)
         {
-            if (ModificationPath == null)
+            if (ModificationField == ModificationFields.None)
             {
                 _modifiedPlacement = null;
                 return;
             }
-            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationPath, GetKeyframes(obj).CopyList(),
+            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationField, GetKeyframes(obj).CopyList(),
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);

@@ -19,12 +19,14 @@ namespace BH.GameEditor.Base
         private OperationValueCached<TValue> _cachedValueMeta;
         private OperationValueCached<TValue> _cachedValueLevelState;
 
-        // The template's own JsonProperty path this field corresponds to (see BH.SDK.Utils.
-        // ModificationUtils/Names) - null (the default) means this field never participates in
-        // Modification recording. See RecordModification's own comment for why/when this matters.
-        protected virtual string ModificationPath => null;
+        // The stable ModificationFields id this field corresponds to - None (the default) means
+        // this field never participates in Modification recording. See RecordModification's own
+        // comment for why/when this matters. A NUMBER rather than the JSON key it used to be: the
+        // key's spelling is free to change, and three fields were opted in under a spelling their
+        // model never declared, so the override was recorded, saved and never applied.
+        protected virtual int ModificationField => ModificationFields.None;
 
-        // Opt-in exactly like ModificationPath above: a field whose value can move a ShapeObject's
+        // Opt-in exactly like ModificationField above: a field whose value can move a ShapeObject's
         // Auto shader verdict says so here and the base keeps LevelState in step. Declared on the
         // base rather than left to each leaf's Redo/Undo because forgetting it is silent - see
         // ShapeVerdictResync, and ResyncShaderVerdict below for why it is scope-gated.
@@ -119,12 +121,12 @@ namespace BH.GameEditor.Base
         // what was there right before this specific application" semantics.
         private void RecordModification(Level level)
         {
-            if (ModificationPath == null)
+            if (ModificationField == ModificationFields.None)
             {
                 _modifiedPlacement = null;
                 return;
             }
-            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationPath, Value,
+            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationField, Value,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);

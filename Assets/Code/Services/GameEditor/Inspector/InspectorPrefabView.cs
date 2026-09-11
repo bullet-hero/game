@@ -6,6 +6,7 @@ using BH.GameEditor.Operations.Objects;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Utils;
 using BH.Services.GameEditor.Inspector.Contextual;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Models.Search;
@@ -172,9 +173,19 @@ namespace BH.Services.GameEditor.Inspector
                     ? innerObj.Name
                     : "?";
                 var mod = pair.Value;
-                var text = $"{innerName} ({pair.Key.ObjectId.value}) . {mod.Key.Path} = {mod.Value}";
+                var text = $"{innerName} ({pair.Key.ObjectId.value}) . {FieldLabel(mod.Key)} = {mod.Value}";
                 _modificationsList.Add(CreateModificationRow(text, pair.Key));
             }
+        }
+
+        // The number is what the file stores; the member name is what the author recognises, and
+        // ModificationTable already holds the mapping for the rule-checked write. An id nothing
+        // declares is shown as the raw number rather than hidden - an override addressed at a field
+        // this build does not have is exactly what a person needs to see here.
+        private static string FieldLabel(ModificationKey key)
+        {
+            var name = ModificationTable.PropertyOf(key.Field)?.Name ?? $"0x{key.Field:X4}";
+            return key.Index == ModificationKey.WholeField ? name : $"{name}[{key.Index}]";
         }
 
         private static Label CreateRow(string text)

@@ -35,7 +35,7 @@ that copy — the next `PrefabMaterializer.Resync` would throw the copy away and
 template. Instead the edit is *also* recorded as a `Modification` on the owning `PrefabObject`
 placement, which `PrefabMaterializer.ApplyModifications` re-applies after every
 materialize/resync. See the SDK's CLAUDE.md ("Prefab system") for the data shape
-(`ModificationKey` = template-inner `ObjectId` + `[JsonProperty]` field path).
+(`ModificationKey` = template-inner `ObjectId` + a stable `ModificationFields` id + an element index).
 
 `ModificationRecorder` (a plain `public static` class, deliberately not a member of
 `LevelEditorOperation` — so `Services.GameEditor`'s UI can call it too, and so it can reach
@@ -43,13 +43,19 @@ materialize/resync. See the SDK's CLAUDE.md ("Prefab system") for the data shape
 property would need) has three entry points: `TryFind` (read-only status query),
 `Record` (write the override, hand back the previous value), `Revert` (restore it on Undo).
 
-**Opting an operation in = override `ModificationPath` to a `Names.Xxx` constant.** `null` (the
-default) means that field never participates. Three bases implement the plumbing:
+**Opting an operation in = override `ModificationField` to a `ModificationFields.Xxx` constant.**
+`ModificationFields.None` (the default) means that field never participates. It was a `Names.Xxx`
+JSON key until three operations were found opted in under a spelling their own model never declared
+- recorded, saved, shown as present, never applied - which a number makes unrepresentable
+(`Docs/Issues/MODIFICATION_FIELD_IDS_HISTORY.md`). Three bases implement the plumbing:
 
 - `EditObjectOperation<,>` — records the scalar `Value` itself, per field.
 - `KeyframeOperation<,,>` / `KeyframeValueOperation<,,>` — record the **whole current keyframe
   list** (`GetKeyframes(obj).CopyList()`), i.e. a *track-level* override, not a per-keyframe one.
-  There is no way to override one keyframe of a track independently — by design.
+  The KEY can address one keyframe (`ModificationKey.Index`, and `ModificationTable.Apply` writes
+  it), but no operation records one that way yet: a structural edit changes which elements exist at
+  all, so the track whole is the only thing it can honestly capture. The index is what the address
+  was widened for and the editor is where it would be spent.
 
 Three rules that are easy to get wrong:
 - **Always pass the operation's own pinned scope**, `TargetScope ?? level.Game`. `ObjectId`
@@ -150,7 +156,7 @@ none of these match (see "Direct `LevelEditorOperation`" below).
   (colour alpha, UV track, texture, `ShaderType` itself). Nothing is cached for Undo — restoring the
   model and resyncing again *is* the revert. Opt in per operation with `ResyncsShaderVerdict`
   (`EditObjectOperation`/`KeyframeOperation`/`KeyframeValueOperation` all honour it), the same
-  opt-in shape as `ModificationPath`. `ResyncAll(level.Game, ...)` is the level-wide form the
+  opt-in shape as `ModificationField`. `ResyncAll(level.Game, ...)` is the level-wide form the
   texture/theme resource operations use, since those change the inputs of *every* object's verdict
   at once. **Scope-gated exactly like every other `LevelState` write** (`TargetScope == level.Game`),
   and here that is not merely a wasted lookup: `ObjectId` numbering is scope-relative, so a
@@ -242,7 +248,7 @@ custom state bookkeeping the bases don't model:
   order-preserving. The delta is clamped by the operation itself, not by the caller (unlike
   `OpLevelObjectMove`'s convention) — what limits a slip is the object's own keyframes, which the
   caller would have to walk identically to find out. It **refuses** a materialized prefab child: an
-  override is recorded per field path, and one gesture here touches up to eleven of them.
+  override is recorded per field, and one gesture here touches up to eleven of them.
 - `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` — the Blade tool. Cutting one clip cuts its whole
   subtree at the same GLOBAL frame, each object judged on its own **resolved** span
   (`Core`'s `ObjectSplitMath` holds the pure geometry: side classification, span halving with

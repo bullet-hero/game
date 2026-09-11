@@ -35,7 +35,8 @@ namespace BH.GameEditor.Raw
         public string Version;
 
         /// <summary> Dotted/indexed address from this node's own root, built out of [JsonProperty]
-        /// names - the same grammar ModificationKey.Path uses. </summary>
+        /// names - RawPathUtils' own grammar, shared with nothing since the prefab override became a
+        /// number. </summary>
         public string Path;
 
         /// <summary> The slot's STATIC type. The value's runtime type can be narrower (a polymorphic

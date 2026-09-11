@@ -66,7 +66,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         protected InspectorKeyTextEffectTrackView(VisualElement root, string foldoutName, string valueLabel,
             string modeLabel, float min, float max, Type operationType,
-            LevelEditor editor, OperationPool operationPool, GameData gameData, string modificationPath)
+            LevelEditor editor, OperationPool operationPool, GameData gameData, int modificationField)
         {
             Foldout = root.Q<Foldout>(foldoutName);
             Foldout.Clear(); // remove the placeholder dummy Label the author built EditorScreen.uxml with
@@ -74,7 +74,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             var overrideToggle = new Toggle { label = "Override" };
             Foldout.Add(overrideToggle);
-            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, modificationPath);
+            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, modificationField);
 
             // Bounds come straight from TextRules rather than from the control: the slider is how the
             // author reaches the value, so it must not be able to produce one the format rejects.

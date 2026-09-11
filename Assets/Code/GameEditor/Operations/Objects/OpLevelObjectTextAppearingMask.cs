@@ -16,7 +16,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override string GetValue(TextObject obj) => obj.AppearingMask;
         protected override void SetValue(TextObject obj, string value) => obj.AppearingMask = value;
-        protected override string ModificationPath => Names.AppearingMask;
+        protected override int ModificationField => ModificationFields.AppearingMask;
 
         public override bool ActiveState => true;
         protected override string GetValue(ref LevelState levelState)

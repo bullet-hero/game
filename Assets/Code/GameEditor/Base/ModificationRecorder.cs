@@ -31,7 +31,7 @@ namespace BH.GameEditor.Base
     // share the same numeric id in that other scope.
     public static class ModificationRecorder
     {
-        public static bool TryFind(IObjectScope scope, ObjectId objectId, string path,
+        public static bool TryFind(IObjectScope scope, ObjectId objectId, int field,
             out PrefabObject placement, out ModificationKey key, out Modification modification)
         {
             placement = null;
@@ -48,14 +48,14 @@ namespace BH.GameEditor.Base
                 return false;
             }
 
-            key = new ModificationKey(innerId, path);
+            key = new ModificationKey(innerId, field);
             return placement.Modifications.TryGetValue(key, out modification);
         }
 
-        public static void Record(IObjectScope scope, ObjectId objectId, string path, object value,
+        public static void Record(IObjectScope scope, ObjectId objectId, int field, object value,
             out PrefabObject placement, out ModificationKey key, out Modification previous)
         {
-            TryFind(scope, objectId, path, out placement, out key, out previous);
+            TryFind(scope, objectId, field, out placement, out key, out previous);
             if (placement == null) return;
 
             placement.Modifications[key] = new Modification(key, value);

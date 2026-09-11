@@ -126,11 +126,11 @@ namespace BH.Services.GameEditor.Inspector
                 gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
             _nameOverride = new OverrideToggle(editor, operationPool, gameData,
-                root.Q<Toggle>("inspector-name-override"), Names.Name);
+                root.Q<Toggle>("inspector-name-override"), ModificationFields.Name);
             _activeOverride = new OverrideToggle(editor, operationPool, gameData,
-                root.Q<Toggle>("inspector-active-override"), Names.Active);
+                root.Q<Toggle>("inspector-active-override"), ModificationFields.Active);
             _parentOverride = new OverrideToggle(editor, operationPool, gameData,
-                root.Q<Toggle>("inspector-parent-override"), Names.ParentObjectId);
+                root.Q<Toggle>("inspector-parent-override"), ModificationFields.ParentObjectId);
 
             // The span block is three rows tall, so the dot's own `align-self: center` would put it
             // level with End rather than with the field it describes. FrameSpanView owns a slot
@@ -138,9 +138,9 @@ namespace BH.Services.GameEditor.Inspector
             // keeps every override dot in the inspector one identical control.
             var spanOverrideToggle = root.Q<Toggle>("inspector-span-override");
             if (spanOverrideToggle != null) _span.OverrideSlot?.Add(spanOverrideToggle);
-            _spanOverride = new OverrideToggle(editor, operationPool, gameData, spanOverrideToggle, Names.SpanShort);
+            _spanOverride = new OverrideToggle(editor, operationPool, gameData, spanOverrideToggle, ModificationFields.Span);
             _layerOverride = new OverrideToggle(editor, operationPool, gameData,
-                root.Q<Toggle>("inspector-layer-override"), Names.Layer);
+                root.Q<Toggle>("inspector-layer-override"), ModificationFields.Layer);
         }
 
         protected override void BindImpl()

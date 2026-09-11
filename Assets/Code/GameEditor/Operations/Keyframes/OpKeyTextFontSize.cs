@@ -15,7 +15,7 @@ namespace BH.GameEditor.Operations.Keyframes
 {
     public class OpKeyTextFontSize : KeyframeOperation<TextObject, IFontSizeKey, FontSizeKeyState>
     {
-        protected override string ModificationPath => Names.FontSize;
+        protected override int ModificationField => ModificationFields.FontSizes;
         protected override List<IFontSizeKey> GetKeyframes(TextObject obj) => obj.FontSizes;
         protected override NativeListedHashMap<ObjectId, FontSizeKeyState> GetGroup(ref LevelState levelState)
             => levelState.TextInstances.FontSizeStates;

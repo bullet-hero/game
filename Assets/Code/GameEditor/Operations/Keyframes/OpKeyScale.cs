@@ -15,7 +15,7 @@ namespace BH.GameEditor.Operations.Keyframes
 {
     public class OpKeyScale : KeyframeOperation<RectObject, ScaKey, Float2KeyState>
     {
-        protected override string ModificationPath => Names.Scale;
+        protected override int ModificationField => ModificationFields.Scales;
         protected override List<ScaKey> GetKeyframes(RectObject obj) => obj.Scales;
         protected override NativeListedHashMap<ObjectId, Float2KeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.Scales;

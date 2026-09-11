@@ -39,5 +39,5 @@ Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the compos
   plain static class precisely so it is reachable at all, the rule `ShapeMeshGraph`'s header
   records) and `EditorReadOnlyServiceTests` (nesting by count, and that a refused `Execute` RELEASES
   the operation it was handed rather than leaking it out of the pool). Per root CLAUDE.md's Testing section, `Models`/`Utils`
-  stay the highest-value target here — `AngleUnits`, `KeyTrackModificationPaths`, `LocalTracks`/
+  stay the highest-value target here — `AngleUnits`, `KeyTrackModificationFields`, `LocalTracks`/
   `EventTracks` and `TimelineRulerMath` are the obvious next candidates.

@@ -15,7 +15,7 @@ namespace BH.GameEditor.Operations.Objects
         public override bool ActiveLevel => true;
         protected override IString GetValue(TextObject obj) => obj.Text;
         protected override void SetValue(TextObject obj, IString value) => obj.Text = value;
-        protected override string ModificationPath => Names.Text;
+        protected override int ModificationField => ModificationFields.Text;
 
         public override bool ActiveState => true;
 

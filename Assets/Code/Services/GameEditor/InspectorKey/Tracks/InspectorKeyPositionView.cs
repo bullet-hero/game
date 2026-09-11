@@ -24,7 +24,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             : base(root, "keyframe-position-foldout",
                 new Vector2ValueView(settings.Templates.Vector2ValueView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text,
                     ValueRange.Of(ValueRules.MinPos, ValueRules.MaxPos), "Position"),
-                typeof(OpKeyPositionValue), editor, operationPool, gameData, Names.Position) { }
+                typeof(OpKeyPositionValue), editor, operationPool, gameData, ModificationFields.Positions) { }
 
         protected override List<PosKey> GetKeyframes(RectObject obj) => obj.Positions;
         protected override IVector2 ExtractValue(PosKey keyframe) => keyframe.Pos;

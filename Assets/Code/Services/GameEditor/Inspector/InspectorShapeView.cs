@@ -119,10 +119,10 @@ namespace BH.Services.GameEditor.Inspector
             _collisionPreview.style.height = Length.Percent(100);
             root.Q<VisualElement>("inspector-collision-preview").Add(_collisionPreview);
 
-            _textureIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-texture-id-override"), Names.TextureResourceId);
-            _shapeIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-shape-id-override"), Names.ShapeId);
-            _colliderIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-collision-id-override"), Names.ColliderId);
-            _shaderTypeOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-shape-shader-override"), Names.Shader);
+            _textureIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-texture-id-override"), ModificationFields.TextureResourceId);
+            _shapeIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-shape-id-override"), ModificationFields.ShapeId);
+            _colliderIdOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-collision-id-override"), ModificationFields.ColliderId);
+            _shaderTypeOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-shape-shader-override"), ModificationFields.Shader);
 
             Hide();
         }

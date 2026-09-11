@@ -52,7 +52,7 @@ namespace BH.GameEditor.Operations.Objects
             if (!scope.Objects.TryGetValue(ObjectId, out var obj)) return;
 
             // A materialized prefab child is rebuilt from its template on the next Resync, and an
-            // override is recorded per FIELD PATH - a slip touches up to eleven tracks at once, so
+            // override is recorded per FIELD - a slip touches up to eleven tracks at once, so
             // recording it would mean eleven overrides for one gesture, each of which the template
             // could then contradict independently. Refused outright instead: editing the template
             // (Prefab Mode) is where a slip of prefab content belongs.

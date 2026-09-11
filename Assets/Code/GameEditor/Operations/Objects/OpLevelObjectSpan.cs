@@ -66,7 +66,7 @@ namespace BH.GameEditor.Operations.Objects
             return _previous;
         }
         protected override void SetValue(RectObject obj, FrameSpan value) => obj.Span = value;
-        protected override string ModificationPath => Names.SpanShort;
+        protected override int ModificationField => ModificationFields.Span;
 
         public override bool ActiveState => true;
         protected override FrameSpan GetValue(ref LevelState levelState) => _previous;

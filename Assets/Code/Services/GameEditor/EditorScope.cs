@@ -173,6 +173,7 @@ namespace BH.Services.GameEditor
             // in memory and differs from the one on disk.
             builder.Register<EditorStatisticsService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<LevelDirtyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<LevelDurationSyncService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<UnsavedChangesGuard>(Lifetime.Singleton).AsSelf();
 
             // Reads a level the editor may not open and writes an editable copy of it. Registered

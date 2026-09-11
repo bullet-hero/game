@@ -86,11 +86,12 @@ static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   itself is `Services.Shared`'s now, and `EditorCommandRegistry` could not follow it down there),
   `GridMath` (the viewport grid's virtualization, its decade resolution and its half-cell snap step,
   pure, `Tests/GridMathTests`),
-  `KeyTrackModificationPaths` (`KeyTrack` → the `Names.Xxx` `[JsonProperty]` path the matching
-  `OpKeyXxx` declares as its `ModificationPath`; lets `LocalTimelineView` ask "does this track carry
+  `KeyTrackModificationFields` (`(KeyTrack, RectObject)` → the `ModificationFields` id the matching
+  `OpKeyXxx` declares as its `ModificationField`; lets `LocalTimelineView` ask "does this track carry
   a per-instance override?" via `ModificationRecorder.TryFind` without renting a pooled operation
-  just to read a constant off it — returns `null` for the two audio tracks, which aren't
-  `RectObject`-scoped), `ShapePreviewUtils` (resolve a `ShapeId` to triangles for preview — applies NO offset of its own,
+  just to read a constant off it — returns `None` for the two audio tracks, which aren't
+  `RectObject`-scoped. **It takes the object**: Colour is two declarations sharing one wire key, so
+  it is two ids and the answer depends on which type is bound), `ShapePreviewUtils` (resolve a `ShapeId` to triangles for preview — applies NO offset of its own,
   and both tiers are dictionary lookups now: it used to linear-scan the 78 game-defined presets,
   which does not survive 497),
   `ShapePivotPresetFactory` (the "pivot on this form's centre of mass" buttons the Pivot field's

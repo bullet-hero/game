@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
+using BH.SDK.Models;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
@@ -285,7 +286,7 @@ namespace BH.Core.Tests
             var scope = new TestScope();
             var placement = AddPlacement(scope, 1);
             placement.Name = "placement";
-            var key = new ModificationKey(new ObjectId(50), "lay");
+            var key = new ModificationKey(new ObjectId(50), ModificationFields.Layer);
             placement.Modifications[key] = new Modification(key, 7L);
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 

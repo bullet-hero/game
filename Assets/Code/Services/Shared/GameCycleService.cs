@@ -70,6 +70,27 @@ namespace BH.Services.Shared
             var until = Time.time + seconds;
             if (until > _damageBlockedUntil) _damageBlockedUntil = until;
         }
+        // NOT Start(): that one also raises GameAlive, which every screen reads as "a run began".
+        // A heal happens INSIDE a run that never stopped, so the only thing it may move is the
+        // count - the ring picks it up on its own, since GameAvatarService pushes SetLives every
+        // simulated frame rather than on an event.
+        //
+        // Refuses while dead on purpose. The only way to be dead here is with the result window up
+        // or a rewind in flight, and both of those routes restore the count themselves; topping it
+        // up from underneath them would hand the player a life the run had already ended on.
+
+        /// <summary> Refills the life count to what the launch gave the run. </summary>
+        public void RestoreLives()
+        {
+            if (!IsAlive) return;
+
+            var full = _gameData.PlayerInfo.LifeCount;
+            if (LifeCount >= full) return;
+
+            LifeCount = full;
+            BHLogger.Log<GameCycleService>($"Restore lives, health={LifeCount}");
+        }
+
         public void ProcessDamage(CollisionResult collisionResult)
         {
             if (_gameData.PlayerInfo.Immortality) return;

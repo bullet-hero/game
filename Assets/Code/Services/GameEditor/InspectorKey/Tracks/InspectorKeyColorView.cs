@@ -78,11 +78,13 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _operationPool = operationPool;
             _gameData = gameData;
 
-            // Same JsonProperty ("clr") on both TextObject and ShapeObject - a given ObjectId is
-            // only ever one concrete type, so there's no collision recording overrides under it.
+            // Two fields, not one: ShapeObject.Colors and TextObject.Colors share the wire key
+            // "clr" but are separate declarations and so separate ids. Both are passed because one
+            // view serves both object types, and a given ObjectId is only ever one of them - so at
+            // most one of the two can ever be found, and the toggle reads "any of these".
             var overrideToggle = new Toggle { label = "Override" };
             _foldout.Add(overrideToggle);
-            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, Names.Color);
+            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, ModificationFields.ShapeColors, ModificationFields.TextColors);
 
             _colorViews = new Color4ValueView[4];
             for (var i = 0; i < 4; i++)

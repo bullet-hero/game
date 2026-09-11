@@ -122,6 +122,14 @@ DI singletons with editor-domain logic (selection, camera input, resource
   `EditorStyle.uss`). `LevelDirtyService.IsDirty` had existed since it was written with nothing
   drawing it, so the modal was the first time an author heard there was anything to lose. Pushed from
   `Changed` **and** read back on build, since the service outlives this view.
+- `LevelDurationSyncService` — mirrors `Level.Settings` into `LevelMeta.LevelDuration` on every
+  `OperationBuffer.BufferUpdated`, so the length metadata carries now follows an EDIT rather than a save.
+  It used to follow the save alone, and into the COPY the save serializes - the file was right and
+  everything reading memory was wrong for the rest of the session, which the editor's own level list
+  shows directly (`LevelsCache.Clear(metaInfo)` re-seeds itself from the open level's in-memory
+  `MetaInfo`) and `LevelCopyService` writes into a brand new copy. `EditorService
+  .DenormaliseDuration` is the one derivation both callers use; it is a frame COUNT, not a frame's
+  time. Dirties nothing: metadata.json is written by the same Save that writes level.json.
 - `EditorPanelsService` — single source of truth for left/right/bottom panel open state + which tab. See `Docs/Editor/PANELS.md`.
 - `SelectionSummaryService` — the one selection control every surface shows: its label
   (`Select (N)` / `No Selection`), its checked state and its action. See "Input ownership and the

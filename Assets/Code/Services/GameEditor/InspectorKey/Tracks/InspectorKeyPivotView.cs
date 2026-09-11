@@ -37,7 +37,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             : base(root, "keyframe-pivot-foldout",
                 new AlignmentValueView(settings.Templates.AlignmentValueView, settings.Templates.Vector2ValueView, settings.Templates.AlignmentPresetsView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "Pivot",
                     ShapePivotPresetFactory.Build(settings)),
-                typeof(OpKeyPivotValue), editor, operationPool, gameData, Names.Pivot)
+                typeof(OpKeyPivotValue), editor, operationPool, gameData, ModificationFields.Pivots)
         {
             _settings = settings;
             _gameData = gameData;

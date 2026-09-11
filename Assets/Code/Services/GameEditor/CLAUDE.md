@@ -80,11 +80,11 @@ row-sizing rules to `ViewsUnmanaged/`. What is left here applies everywhere in t
   itself — Escape gives a focused text field up first and closes on the second press.
 
 - **Per-instance override status is read, never written, from UI code.** Views ask
-  `GameEditor`'s `ModificationRecorder.TryFind(scope, objectId, path, ...)` whether a field/track
+  `GameEditor`'s `ModificationRecorder.TryFind(scope, objectId, field, ...)` whether a field/track
   currently carries an override (`OverrideToggle`, `LocalTimelineView`'s per-track marker via
-  `KeyTrackModificationPaths`), and revert through `OpLevelObjectRemoveModifications`/
+  `KeyTrackModificationFields`), and revert through `OpLevelObjectRemoveModifications`/
   `ClearModifications`. Overrides are *created* only as a side effect of a normal field edit, by the
-  operation's own `ModificationPath` — never by UI code writing `placement.Modifications` directly.
+  operation's own `ModificationField` — never by UI code writing `placement.Modifications` directly.
 
 - **Placing a prefab and adding one are two different gestures, and both exist.** `Add Prefab`
   (toolbar `+`, the timeline's own add menu, `cmd_editor_add-prefab`) creates an EMPTY placement and

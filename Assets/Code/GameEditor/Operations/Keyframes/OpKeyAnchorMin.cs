@@ -15,7 +15,7 @@ namespace BH.GameEditor.Operations.Keyframes
 {
     public class OpKeyAnchorMin : KeyframeOperation<RectObject, AlignmentKey, Float2KeyState>
     {
-        protected override string ModificationPath => Names.AnchorMin;
+        protected override int ModificationField => ModificationFields.AnchorsMin;
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.AnchorsMin;
         protected override NativeListedHashMap<ObjectId, Float2KeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.AnchorsMin;

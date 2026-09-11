@@ -72,6 +72,17 @@ the two consumers that must agree, so the seam exists.
 
 ## 2. `ModificationKey.Path` is a JSON key spelling stored in level files
 
+**BUILT — `MODIFICATION_FIELD_IDS_HISTORY.md`.** A stable numeric field id, banded by declaring type
+in one flat append-only space, written by hand at the member and enforced by a generator; the address
+becomes `(ObjectId, Field, Index)` and the whole reflective path apparatus goes with the string. Two
+things this section did not know, both found while designing it and **both since confirmed by test**:
+**three of the twenty-eight live paths fail to resolve** (`Active`, `Layer` and `Pivot` record the
+long `Names` spelling where the model declares the short one — five sites), and an **int override
+never applies at all**, while an enum and an id stop applying once they have been through the
+serializer, because `Modification.Value`'s widening defeats `Apply`'s own type check. So this is not
+format hygiene ahead of a rename — the failure §2 predicted has already happened, without a rename,
+and per-instance prefab overrides are substantially broken today.
+
 **The state today.** A prefab override is addressed by `(template-inner ObjectId, string Path)`, the
 path being dotted/indexed JSON property names — `"pos[0].v"` — resolved by reflection through
 `[JsonProperty]` at read time (`Models/Primitives/ModificationKey.cs`,
@@ -295,7 +306,8 @@ SETTLED line.
 
 3. ~~**§3 forward compatibility**~~ — designed, `FORWARD_COMPATIBILITY_HISTORY.md` carries the steps.
    Its step 1 is the only one frozen by bytes and should be built first.
-4. **§2 modification paths** — bounded, and it un-freezes `NAMING.md`.
+4. ~~**§2 modification paths**~~ — **BUILT**, `MODIFICATION_FIELD_IDS_HISTORY.md` carries the
+   record. It un-froze `NAMING.md`, and it turned out to be a live bug rather than a latent one.
 5. **§1 the fixed step** — the largest, and the only one whose absence quietly decides what the game
    *is* on a phone. Everything the website is for depends on it.
 6. **§4 prefab flattening** and **§6 purity** — measure, then decide and write the answer down; both

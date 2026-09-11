@@ -24,8 +24,11 @@ policy lives with the thing that owns a frame, and every decision in it is testa
   any moment is the part the author opened; the whole level would be millions of nodes.
   `RawTreeBuilder.Invalidate` is what every structural edit goes through — a removed item shifts every
   index after it, so patching nodes one by one is how a raw editor grows a stale-cache bug.
-- **`RawPathUtils` shares its grammar with `ModificationKey.Path`** (dots + `[key]`, `[JsonProperty]`
-  names), so a path shown in Raw and a path stored as a prefab override describe the same slot. The two
+- **`RawPathUtils`' grammar is now Raw's alone** (dots + `[key]`, `[JsonProperty]` names). It used to
+  be shared with `ModificationKey.Path`, so a path shown here could be pasted into a prefab override
+  and back; that address is a numeric `ModificationFields` id now
+  (`Docs/Issues/MODIFICATION_FIELD_IDS_HISTORY.md`) and the two no longer meet. Nothing outside this
+  folder constrains the grammar, which also means nothing outside it will notice if it changes. The two
   roots each carry their own first segment (`level`/`meta`) so a field of `Level` and one of `LevelMeta`
   can never collide.
 - **`RawValueCodec` gives four shapes a real control and round-trips everything else through the SDK's

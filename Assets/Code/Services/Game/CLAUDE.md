@@ -128,6 +128,14 @@ where the avatar comes back.
   a stale one behind. The launch's own `LevelPlayerInfo.UseCheckpoints` folds in HERE
   (`CheckpointService.Enabled`) rather than at each reader: off, no checkpoint is ever reached and
   every path falls back to the level's start.
+- **A checkpoint can also GRANT, and that half is authored per checkpoint.**
+  `Checkpoint.RestoreHealth` (key `heal`, off by default) refills the run's lives the moment the
+  playhead CROSSES it - `GameCycleService.RestoreLives`, called from `TrackReached` on the
+  transition, so passing a checkpoint heals once rather than every frame spent past it. It is a
+  MID-RUN heal and says nothing about the respawn, which restores the count unconditionally on both
+  routes anyway; off therefore means exactly what every checkpoint on disk already meant. The ring
+  needs no event - `GameAvatarService` pushes `SetLives` every simulated frame. TODO post-alpha:
+  reviving dead allies is the second grant, commented out on the model until allies exist.
 - **A death takes one of two routes, and the PLAYER picks which** —
   `UserSettings.Interface.OpenMenuOnLose`, **off by default**. On, playback stops and
   `GameResultView` appears exactly as it always did. Off, the run rewinds itself: the level clock

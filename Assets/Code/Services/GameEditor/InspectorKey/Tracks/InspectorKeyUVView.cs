@@ -80,7 +80,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
             var overrideToggle = new Toggle { label = "Override" };
             _foldout.Add(overrideToggle);
-            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, Names.UV);
+            _overrideToggle = new OverrideToggle(editor, operationPool, gameData, overrideToggle, ModificationFields.UVs);
 
             _editor = editor;
             _operationPool = operationPool;

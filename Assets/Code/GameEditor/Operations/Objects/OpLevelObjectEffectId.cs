@@ -52,7 +52,7 @@ namespace BH.GameEditor.Operations.Objects
             // PrefabMaterializer.Resync instead (see EditorExtensions).
             if (scope == level.Game) ApplyState(obj, ref levelState);
 
-            ModificationRecorder.Record(scope, ObjectId, Names.EffectId, obj.EffectId,
+            ModificationRecorder.Record(scope, ObjectId, ModificationFields.EffectId, obj.EffectId,
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         public override void Undo(Level level, LevelMeta meta, ref LevelState levelState)

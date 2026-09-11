@@ -31,6 +31,12 @@ namespace BH.Services.Game.Services
     // at. The ramp is measured in REAL time - it is a transition between two states of the level
     // clock and cannot be measured by the clock it is slowing down.
     //
+    // A CHECKPOINT ALSO GRANTS, and that half is authored per checkpoint rather than decided here:
+    // Checkpoint.RestoreHealth refills the run's lives the moment the playhead crosses it. It is a
+    // MID-RUN heal and nothing to do with the respawn, which refills unconditionally either way -
+    // see TrackReached. TODO post-alpha: reviving dead allies is the second grant the model reserves
+    // room for; there are no allies yet, so neither the key nor the branch exists.
+    //
     // NOTHING HERE TOUCHES THE SIMULATION. The slowdown is PlayData.speedModifier, which the level
     // clock and every AudioSource's pitch already read, so the music bends down with the level for
     // free and a speedModifier of 0 pauses it (see AudioProvider.UpdateSources). The respawn is a
@@ -221,6 +227,17 @@ namespace BH.Services.Game.Services
             if (ReferenceEquals(reached, _reached)) return;
 
             _reached = reached;
+
+            // THE HEAL RIDES ON THE TRANSITION, not on the frame: this method only gets past the
+            // line above when the reached checkpoint actually BECOMES a different one, so crossing
+            // an authored checkpoint refills once rather than every frame spent past it. Scrubbing
+            // back and forward over the same checkpoint heals again, which is the same thing
+            // playing the section again does and is what an author would expect.
+            //
+            // Before the event rather than after, so anything listening to ReachedChanged already
+            // sees the restored count.
+            if (reached is { RestoreHealth: true }) _cycle.RestoreLives();
+
             _reachedChanged.OnNext(reached);
         }
 

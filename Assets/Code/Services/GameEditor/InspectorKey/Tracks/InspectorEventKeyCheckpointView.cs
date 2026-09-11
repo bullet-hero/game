@@ -30,6 +30,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// </summary>
     public class InspectorEventKeyCheckpointView : IInspectorEventKeyTrackView
     {
+        private const string RestoreHealthKey = "field_common_restore-health";
+
         private static readonly List<string> SpaceChoices = new()
         {
             nameof(CheckpointSpace.World), nameof(CheckpointSpace.Camera),
@@ -42,6 +44,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
         private readonly Color4ValueView _color;
         private readonly Vector2ValueView _position;
         private readonly DropdownField _space;
+        private readonly Toggle _restoreHealth;
+
+        // TODO post-alpha: the second grant a checkpoint can carry - see Checkpoint.ReviveAllies,
+        // commented out for the same reason. Nothing to revive yet.
+        // private readonly Toggle _reviveAllies;
 
         private readonly LevelEditor _editor;
         private readonly OperationPool _operationPool;
@@ -82,11 +89,15 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _space = new DropdownField(loc.Get("field_common_space"), SpaceChoices, 0);
             binder.BindLabel(_space, "field_common_space");
             _space.AddToClassList("field1");
+            _restoreHealth = new Toggle(loc.Get(RestoreHealthKey));
+            binder.BindLabel(_restoreHealth, RestoreHealthKey);
+            _restoreHealth.AddToClassList("toggle1");
             _foldout.Add(_name);
             _foldout.Add(_active);
             _foldout.Add(_color);
             _foldout.Add(_position);
             _foldout.Add(_space);
+            _foldout.Add(_restoreHealth);
 
             _editor = editor;
             _operationPool = operationPool;
@@ -98,6 +109,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _color.ValueChanged.Subscribe(OnColorChanged).AddTo(_disposables);
             _position.ValueChanged.Subscribe(OnPositionChanged).AddTo(_disposables);
             _space.SubscribeCallbackValue(OnSpaceChanged).AddTo(_disposables);
+            _restoreHealth.SubscribeCallbackValue(OnRestoreHealthChanged).AddTo(_disposables);
         }
 
         public void Bind(IReadOnlyList<int> frames)
@@ -124,6 +136,8 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             _position.SetMixed(MixedValue.AllEqual(_keyframes, k => k.Position)
                 ? ValueMixedMask.None : ValueMixedMask.All);
             MixedValueUI.Write(_space, !MixedValue.AllEqual(_keyframes, k => k.Space), keyframe.Space.ToString());
+            MixedValueUI.Write(_restoreHealth, !MixedValue.AllEqual(_keyframes, k => k.RestoreHealth),
+                keyframe.RestoreHealth);
         }
         public void Unbind()
         {
@@ -159,6 +173,11 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             if (!IsBind) return;
             Execute();
         }
+        private void OnRestoreHealthChanged(ChangeEvent<bool> evt)
+        {
+            if (!IsBind) return;
+            Execute();
+        }
         private UniTask OnTextChanged(ChangeEvent<string> evt, CancellationToken token)
         {
             if (!IsBind) return UniTask.CompletedTask;
@@ -181,7 +200,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             var space = ReadSpace();
             KeyTrackMultiEdit.AddEventEdits<OpGameKeyCheckpointValue>(builder, _frames,
                 frame => new Checkpoint(_name.value, _active.value, _currentColor4, frame,
-                    _currentPosition ?? Vector2Value.Zero, space));
+                    _currentPosition ?? Vector2Value.Zero, space, _restoreHealth.value));
         }
 
         private CheckpointSpace ReadSpace()

@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyTextFillmentValue : KeyframeValueOperation<TextObject, FillmentKey, TextEffectKeyState>
     {
-        protected override string ModificationPath => Names.Fillment;
+        protected override int ModificationField => ModificationFields.Fillments;
         protected override List<FillmentKey> GetKeyframes(TextObject obj) => obj.Fillments;
         protected override NativeListedHashMap<ObjectId, TextEffectKeyState> GetGroup(ref LevelState levelState)
             => levelState.TextInstances.FillmentStates;

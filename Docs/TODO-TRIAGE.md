@@ -168,9 +168,14 @@ development - and `PostProcessingColorTests` checks that an older payload still 
 `ModificationUtils` did support interface-typed properties all along - `Apply` keys every lookup on
 the runtime type - and what was actually broken was the hand-written list of implementations in its
 static constructor, which had gone stale: three `Color3` variants and both keyframe families were
-missing, so an override addressed at one of them was dropped without a word. It is generated now
-(`BH.SDK.Roslyn`'s third generator, `ModificationRegistryGenerator`), the list is gone, and
-`ModificationRegistryTests` reflects over the real assembly and fails if the table falls behind.
+missing, so an override addressed at one of them was dropped without a word. It was generated after that
+(`BH.SDK.Roslyn`'s third generator, `ModificationRegistryGenerator`), the list went, and
+`ModificationRegistryTests` reflected over the real assembly to catch the table falling behind.
+**Both are gone again**, and for a reason that outranks them: an override can no longer address a
+field INSIDE a polymorphic value at all, so the walk that needed the table does not exist
+(`Docs/Issues/MODIFICATION_FIELD_IDS_HISTORY.md`). That entry also records the real defect in this
+area, which was elsewhere entirely - three recorded paths named a JSON key no model declared, and
+an int override never applied under any circumstances.
 `EditorService.OnTimeSimulated` held a second answer to "what happens at the end of the range" -
 `PlayerService.ApplyLoop` runs immediately before that event and already owns it, following the
 author's own `GlobalLoop`/`LocalLoop`; the branch was unreachable while the player was running and

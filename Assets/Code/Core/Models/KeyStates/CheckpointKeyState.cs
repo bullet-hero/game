@@ -24,6 +24,7 @@ namespace BH.Core.Models.KeyStates
         public bool active;
         public Vector2State position;
         public CheckpointSpace space;
+        public bool restoreHealth;
 
         public CheckpointKeyState(Checkpoint checkpoint, int framerate)
         {
@@ -32,6 +33,7 @@ namespace BH.Core.Models.KeyStates
             active = checkpoint.Active;
             position = new Vector2State(checkpoint.Position);
             space = checkpoint.Space;
+            restoreHealth = checkpoint.RestoreHealth;
         }
 
         public CheckpointKeyState(bool active, int frame, float time)
@@ -41,6 +43,7 @@ namespace BH.Core.Models.KeyStates
             this.time = time;
             position = Vector2State.Default;
             space = CheckpointSpace.World;
+            restoreHealth = false;
         }
         public CheckpointKeyState(bool active)
         {
@@ -49,6 +52,7 @@ namespace BH.Core.Models.KeyStates
             time = FrameRules.MinTime;
             position = Vector2State.Default;
             space = CheckpointSpace.World;
+            restoreHealth = false;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

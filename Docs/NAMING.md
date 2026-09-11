@@ -137,3 +137,10 @@ so re-save whatever local content matters (`TestLevels/BotCorpus` included).
 After release that inverts completely: a rename then needs the full snapshot and migrator that
 `Assets/Plugins/BulletHeroSDK/Versions/README.md` describes, and a rename that only saves bytes stops
 being worth it at all.
+
+**The permission above is unqualified, and it was not always.** A prefab override used to be
+addressed by the dotted spelling of its target's keys, so renaming a key on anything a
+`PrefabObject` could override silently voided every override already written against the old one -
+a cost that would have outlived the release and contradicted this very rule. An override is
+addressed by a stable number now (`ModificationFields`), so a key rename costs it nothing. See
+`Docs/Issues/MODIFICATION_FIELD_IDS_HISTORY.md`.

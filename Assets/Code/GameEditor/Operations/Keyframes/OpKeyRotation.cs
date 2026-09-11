@@ -15,7 +15,7 @@ namespace BH.GameEditor.Operations.Keyframes
 {
     public class OpKeyRotation : KeyframeOperation<RectObject, AngleKey, FloatKeyState>
     {
-        protected override string ModificationPath => Names.Rotation;
+        protected override int ModificationField => ModificationFields.Rotations;
         protected override List<AngleKey> GetKeyframes(RectObject obj) => obj.Rotations;
         protected override NativeListedHashMap<ObjectId, FloatKeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.Rotations;

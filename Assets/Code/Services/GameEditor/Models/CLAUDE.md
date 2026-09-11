@@ -61,6 +61,6 @@ plain data types local to this assembly: `KeyId`/`KeyTrack` (keyframe identity �
   above, covered by `Tests/RawTouchedPathsTests`).
   Two things in here are **not** plain data despite the folder: `OverrideToggle` (a reusable
   Inspector checkbox showing/reverting a materialized prefab child's per-instance override for one
-  or more field paths, via `OpLevelObjectRemoveModifications` — checking an unchecked box is
+  or more `ModificationFields` ids, via `OpLevelObjectRemoveModifications` — checking an unchecked box is
   immediately undone, since an override only ever comes from a real field edit; disabled, not
   hidden, when the bound object isn't a materialized child) and `LayerPolicy` above.

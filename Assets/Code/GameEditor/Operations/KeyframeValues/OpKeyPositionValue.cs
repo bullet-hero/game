@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyPositionValue : KeyframeValueOperation<RectObject, PosKey, Float2KeyState>
     {
-        protected override string ModificationPath => Names.Position;
+        protected override int ModificationField => ModificationFields.Positions;
         protected override List<PosKey> GetKeyframes(RectObject obj) => obj.Positions;
         protected override NativeListedHashMap<ObjectId, Float2KeyState> GetGroup(ref LevelState levelState)
             => levelState.Instances.Positions;

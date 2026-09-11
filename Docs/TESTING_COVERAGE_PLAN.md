@@ -58,8 +58,9 @@ enum'ов; реально тестопригодных из них ~250).
 самым высоким риском тихой поломки. `Hard`.
 
 ### 1.3 Дисциплинарные тесты (расширение существующих)
-- каждый `Op*`, наследующий `EditObjectOperation`, либо объявляет `ModificationPath`, либо явно
-  отказывается (сейчас `ModificationRecorder` не покрыт вообще);
+- каждый `Op*`, наследующий `EditObjectOperation`, либо объявляет `ModificationField`, либо явно
+  отказывается. `ModificationRecorder` покрыт (`ModificationRecorderTests`), а сам вопрос «указывает
+  ли операция на поле, которое вообще можно применить» — `ModificationFieldResolutionTests`;
 - каждый сервис с файловой записью проходит через `BusyGateService` (по образцу
   `AsyncDisciplineTests`);
 - `TestRoots` в `AsyncDisciplineTests` перечисляет все 11 тестовых папок.

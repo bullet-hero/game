@@ -96,9 +96,9 @@ namespace BH.GameEditor.Operations.Objects
             // A direct, level-scoped edit on a materialized Prefab child - see ModificationRecorder's
             // own doc comment. No-ops for a non-Prefab-child object (TryFindOwningPlacement finds
             // nothing) or while editing a template directly in Prefab Mode.
-            ModificationRecorder.Record(scope, ObjectId, Names.ParentObjectId, child.ParentObjectId,
+            ModificationRecorder.Record(scope, ObjectId, ModificationFields.ParentObjectId, child.ParentObjectId,
                 out _modifiedPlacementParent, out _modifiedKeyParent, out _cachedModificationParent);
-            ModificationRecorder.Record(scope, ObjectId, Names.Layer, child.Layer,
+            ModificationRecorder.Record(scope, ObjectId, ModificationFields.Layer, child.Layer,
                 out _modifiedPlacementLayer, out _modifiedKeyLayer, out _cachedModificationLayer);
 
             // The child's own span is authored data and a reparent is not an edit of it, so it is

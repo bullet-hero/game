@@ -23,7 +23,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             LevelEditor editor, OperationPool operationPool, GameData gameData, ILocalizedText text)
             : base(root, "keyframe-anchormax-foldout",
                 new AlignmentValueView(settings.Templates.AlignmentValueView, settings.Templates.Vector2ValueView, settings.Templates.AlignmentPresetsView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay, text, ValueRange.Of(ValueRules.MinAlignment, ValueRules.MaxAlignment), "AnchorMax"),
-                typeof(OpKeyAnchorMaxValue), editor, operationPool, gameData, Names.AnchorMax) { }
+                typeof(OpKeyAnchorMaxValue), editor, operationPool, gameData, ModificationFields.AnchorsMax) { }
 
         protected override List<AlignmentKey> GetKeyframes(RectObject obj) => obj.AnchorsMax;
         protected override IVector2 ExtractValue(AlignmentKey keyframe) => keyframe.Value;

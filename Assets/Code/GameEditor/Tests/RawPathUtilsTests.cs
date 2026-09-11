@@ -3,8 +3,9 @@ using NUnit.Framework;
 
 namespace BH.GameEditor.Tests
 {
-    // The grammar is shared with the SDK's ModificationKey.Path, so a path shown in Raw and a path
-    // stored as a prefab override describe the same slot. These cases pin exactly that.
+    // The grammar is Raw's own - it was shared with the SDK's ModificationKey.Path until that
+    // address became a ModificationFields number, and nothing outside this folder constrains it now.
+    // These cases are therefore the whole specification of it rather than half of one.
 
     [TestFixture]
     public class RawPathUtilsTests

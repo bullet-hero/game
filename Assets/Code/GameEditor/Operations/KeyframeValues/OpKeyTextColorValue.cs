@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyTextColorValue : KeyframeValueOperation<TextObject, Color4Key, Color4KeyState>
     {
-        protected override string ModificationPath => Names.Color;
+        protected override int ModificationField => ModificationFields.TextColors;
         protected override List<Color4Key> GetKeyframes(TextObject obj) => obj.Colors;
         protected override NativeListedHashMap<ObjectId, Color4KeyState> GetGroup(ref LevelState levelState)
             => levelState.TextInstances.ClrStates;

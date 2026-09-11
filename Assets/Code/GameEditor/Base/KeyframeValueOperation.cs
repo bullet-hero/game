@@ -45,9 +45,9 @@ namespace BH.GameEditor.Base
         // it first, same reasoning EditObjectOperation's OperationValueCached already relies on.
         private TKeyframe _previousKeyframe;
 
-        // See KeyframeOperation's own doc comment on ModificationPath - same whole-track-override
+        // See KeyframeOperation's own doc comment on ModificationField - same whole-track-override
         // machinery, just triggered from an in-place value edit instead of Add/Remove/Move.
-        protected virtual string ModificationPath => null;
+        protected virtual int ModificationField => ModificationFields.None;
 
         // See KeyframeOperation's own doc comment on ResyncsShaderVerdict - same opt-in, same
         // scope gate, triggered from an in-place value edit instead of Add/Remove/Move.
@@ -119,12 +119,12 @@ namespace BH.GameEditor.Base
         // Whole-track override, same reasoning as KeyframeOperation.RecordModification.
         private void RecordModification(Level level, TObject obj)
         {
-            if (ModificationPath == null)
+            if (ModificationField == ModificationFields.None)
             {
                 _modifiedPlacement = null;
                 return;
             }
-            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationPath, GetKeyframes(obj).CopyList(),
+            ModificationRecorder.Record(TargetScope ?? level.Game, ObjectId, ModificationField, GetKeyframes(obj).CopyList(),
                 out _modifiedPlacement, out _modifiedKey, out _cachedModification);
         }
         private void RevertModification() => ModificationRecorder.Revert(_modifiedPlacement, _modifiedKey, _cachedModification);

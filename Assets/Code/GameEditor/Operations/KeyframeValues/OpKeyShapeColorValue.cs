@@ -12,7 +12,7 @@ namespace BH.GameEditor.Operations.KeyframeValues
 {
     public class OpKeyShapeColorValue : KeyframeValueOperation<ShapeObject, IColor4X4Key, Color4X4KeyState>
     {
-        protected override string ModificationPath => Names.Color;
+        protected override int ModificationField => ModificationFields.ShapeColors;
 
         // Editing any corner's alpha is the textbook Auto flip - see ShapeVerdictResync.
         protected override bool ResyncsShaderVerdict => true;
