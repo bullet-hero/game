@@ -52,8 +52,8 @@ namespace BH.GamePlayer.Tests
             ids.Dispose();
         }
 
-        // A root object may legally run to the very end of the level, and its last playable frame is
-        // the one below the timeline's own length - the level's end is a boundary, not a frame.
+        // A root object may legally run to the very end of the level, and its last playable frame IS
+        // the timeline's own length - the level's end boundary is one past that, not a frame.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

@@ -2,6 +2,7 @@ using BH.GameEditor.Operations.Audio;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Tests
 {
@@ -109,13 +110,14 @@ namespace BH.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void PastTheEndOfTheLevel_IsCutAtTheEndBoundary()
         {
-            // FrameDuration is the level's exclusive end, so a track starting at 900 in a 1000-frame
-            // level has exactly 100 frames of room, not 101.
-            var result = OpLevelAudioTrackSpanFit.Fit(Span(900, 1), 60f, 0f, 1f, Framerate, 1000);
+            // FrameDuration is a COUNT, so a track whose start is 900 frames into a 1000-frame
+            // level has exactly the remaining 100 frames of room, not 101.
+            var start = FrameRules.MinFrame + 900;
+            var result = OpLevelAudioTrackSpanFit.Fit(Span(start, 1), 60f, 0f, 1f, Framerate, 1000);
 
-            Assert.AreEqual(900, result.StartFrame);
+            Assert.AreEqual(start, result.StartFrame);
             Assert.AreEqual(100, result.FrameDuration);
-            Assert.AreEqual(1000, result.EndFrame);
+            Assert.AreEqual(FrameRules.EndBoundaryOf(1000), result.EndFrame);
         }
 
         [Test]

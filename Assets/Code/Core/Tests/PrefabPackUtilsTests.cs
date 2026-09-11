@@ -1,0 +1,330 @@
+using System.Collections.Generic;
+using BH.Core.Utils;
+using BH.SDK.Models.Enums;
+using BH.SDK.Models.Interfaces;
+using BH.SDK.Models.Objects;
+using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
+using NUnit.Framework;
+
+namespace BH.Core.Tests
+{
+    // Packing is the inverse of PrefabFlattenUtils/PrefabMaterializer, and like ObjectSubtreeUtils
+    // it is pure dictionary arithmetic on purpose - no Level, no LevelState, no Unity types - so the
+    // whole "what does a selection become as a template" question is answered here rather than only
+    // through a running editor.
+    public class PrefabPackUtilsTests
+    {
+        private class TestScope : IObjectScope
+        {
+            public Dictionary<ObjectId, RectObject> Objects { get; set; } = new();
+        }
+
+        private static RectObject AddObject(TestScope scope, int id, int parentId = 0,
+            int startFrame = 0, int frameDuration = 10, int layer = 0,
+            FrameAnchor anchors = FrameAnchor.None)
+        {
+            var obj = new RectObject
+            {
+                ObjectId = new ObjectId(id),
+                ParentObjectId = new ObjectId(parentId),
+                Span = new FrameSpan(startFrame, frameDuration, anchors),
+                Layer = layer,
+            };
+            scope.Objects.Add(obj.ObjectId, obj);
+            return obj;
+        }
+
+        private static PrefabObject AddPlacement(TestScope scope, int id, int parentId = 0,
+            int startFrame = 0, int frameDuration = 10)
+        {
+            var placement = new PrefabObject
+            {
+                ObjectId = new ObjectId(id),
+                ParentObjectId = new ObjectId(parentId),
+                Span = new FrameSpan(startFrame, frameDuration),
+                PrefabId = PrefabId.NewGuid(),
+            };
+            scope.Objects.Add(placement.ObjectId, placement);
+            return placement;
+        }
+
+        private static RectObject FindByName(Prefab prefab, string name)
+        {
+            foreach (var obj in prefab.Objects.Values)
+                if (obj.Name == name)
+                    return obj;
+            return null;
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Collect_TakesWholeSubtree()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+            AddObject(scope, 2, parentId: 1);
+            AddObject(scope, 3, parentId: 2);
+            AddObject(scope, 4); // unrelated, must not come along
+
+            var collected = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            CollectionAssert.AreEquivalent(
+                new[] { new ObjectId(1), new ObjectId(2), new ObjectId(3) }, collected.Keys);
+        }
+
+        // The one place packing and copying disagree: a paste re-materializes a copied placement
+        // from its template, so ObjectSubtreeUtils.Collect drops the materialized copies. A pack
+        // keeps them, because a template stores its nested placements ALREADY materialized (see
+        // Prefab.Objects' own comment) - leaving them out would write a template whose nested
+        // placement owns nothing.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Collect_TakesMaterializedCopiesOfANestedPlacement()
+        {
+            var scope = new TestScope();
+            var placement = AddPlacement(scope, 1);
+            var copy = AddObject(scope, 2, parentId: 1);
+            placement.ObjectIds[new ObjectId(50)] = copy.ObjectId;
+
+            var collected = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            CollectionAssert.AreEquivalent(new[] { new ObjectId(1), new ObjectId(2) }, collected.Keys);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Collect_CopiesRatherThanAliases()
+        {
+            var scope = new TestScope();
+            var original = AddObject(scope, 1);
+
+            var collected = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+            collected[new ObjectId(1)].Layer = 42;
+
+            Assert.AreNotSame(original, collected[new ObjectId(1)]);
+            Assert.AreEqual(0, original.Layer);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_MintsIdsFromTheTemplatesOwnCounter()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 7);
+            AddObject(scope, 9, parentId: 7);
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(7) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            Assert.AreEqual(2, prefab.Objects.Count);
+            foreach (var pair in prefab.Objects)
+            {
+                Assert.AreEqual(pair.Key, pair.Value.ObjectId);
+                Assert.GreaterOrEqual(pair.Key.value, ObjectId.MinLevelValue);
+            }
+            Assert.AreEqual(ObjectId.MinLevelValue + 2, prefab.ObjectIdCounter);
+        }
+
+        // Null and PrefabRoot are equivalent to the materializer, but the picker can only SAY
+        // PrefabRoot - so a packed root says it explicitly rather than relying on the fallback.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_RootsParentToThePrefabRoot()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1).Name = "root";
+            AddObject(scope, 2, parentId: 1).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            Assert.AreEqual(ObjectId.PrefabRoot, FindByName(prefab, "root").ParentObjectId);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_RemapsInnerParents()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1).Name = "root";
+            AddObject(scope, 2, parentId: 1).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            var root = FindByName(prefab, "root");
+            var child = FindByName(prefab, "child");
+            Assert.AreEqual(root.ObjectId, child.ParentObjectId);
+        }
+
+        // A template's objects are stored LOCAL to its own timeline (0 = the template's start), and
+        // the materializer adds the placement's start back on - so the placement created alongside
+        // this template starts at the frame reported here, and the level looks unchanged.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_NormalizesRootSpansAndReportsTheOffset()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, startFrame: 300, frameDuration: 60).Name = "early";
+            AddObject(scope, 2, startFrame: 380, frameDuration: 20).Name = "late";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1), new ObjectId(2) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame);
+
+            Assert.AreEqual(300, startFrame);
+
+            // A packed template is rebased onto its OWN timeline, which starts where every timeline
+            // starts - the offsets between its objects are what has to survive, not their numbers.
+            Assert.AreEqual(FrameRules.MinFrame, FindByName(prefab, "early").Span.StartFrame);
+            Assert.AreEqual(FrameRules.MinFrame + 80, FindByName(prefab, "late").Span.StartFrame);
+            Assert.AreEqual(60, FindByName(prefab, "early").Span.FrameDuration);
+        }
+
+        // A child's span is authored against its parent's, exactly as in ObjectSubtreeUtils
+        // .Materialize: shifting one alongside its root would move content twice.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_LeavesChildSpansAlone()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, startFrame: 300, frameDuration: 60).Name = "root";
+            AddObject(scope, 2, parentId: 1, startFrame: 310, frameDuration: 10).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            Assert.AreEqual(310, FindByName(prefab, "child").Span.StartFrame);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_FrameDurationCoversEveryRoot()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, startFrame: 100, frameDuration: 50);
+            AddObject(scope, 2, startFrame: 120, frameDuration: 200);
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1), new ObjectId(2) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            // [100, 320) normalized to [0, 220).
+            Assert.AreEqual(220, prefab.FrameDuration);
+        }
+
+        // An anchor means "this edge follows the parent's", and a packed root's parent is now the
+        // placement rather than whatever it was anchored against - keeping the flag would state an
+        // intent the author never expressed about the new parent.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_ClearsAnchorsOnRootsOnly()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, anchors: FrameAnchor.Start | FrameAnchor.End).Name = "root";
+            AddObject(scope, 2, parentId: 1, anchors: FrameAnchor.Start).Name = "child";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            Assert.AreEqual(FrameAnchor.None, FindByName(prefab, "root").Span.Anchors);
+            Assert.AreEqual(FrameAnchor.Start, FindByName(prefab, "child").Span.Anchors);
+        }
+
+        // The table's KEYS are ids in the nested template's own scope and mean the same thing
+        // wherever the placement lives; its VALUES name objects in the scope around it, which is
+        // exactly what packing renames.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_RemapsANestedPlacementsObjectIds()
+        {
+            var scope = new TestScope();
+            var placement = AddPlacement(scope, 1);
+            placement.Name = "placement";
+            AddObject(scope, 2, parentId: 1).Name = "copy";
+            placement.ObjectIds[new ObjectId(50)] = new ObjectId(2);
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            var packedPlacement = (PrefabObject)FindByName(prefab, "placement");
+            var packedCopy = FindByName(prefab, "copy");
+            Assert.AreEqual(1, packedPlacement.ObjectIds.Count);
+            Assert.AreEqual(packedCopy.ObjectId, packedPlacement.ObjectIds[new ObjectId(50)]);
+        }
+
+        // Modifications are keyed by the nested TEMPLATE's inner id, so they survive packing
+        // untouched - the same property that lets them survive every re-materialization.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_KeepsANestedPlacementsModifications()
+        {
+            var scope = new TestScope();
+            var placement = AddPlacement(scope, 1);
+            placement.Name = "placement";
+            var key = new ModificationKey(new ObjectId(50), "lay");
+            placement.Modifications[key] = new Modification(key, 7L);
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            var packedPlacement = (PrefabObject)FindByName(prefab, "placement");
+            Assert.AreEqual(1, packedPlacement.Modifications.Count);
+            Assert.AreEqual(7L, packedPlacement.Modifications[key].Value);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_KeepsRootLayersSoTheDrawOrderSurvives()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, layer: 5).Name = "root";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+
+            // The placement itself is created on layer 0, and an effective layer is the sum of the
+            // chain - so keeping the authored layer is what leaves the level looking identical.
+            Assert.AreEqual(5, FindByName(prefab, "root").Layer);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_EmptySelection_YieldsAnEmptyTemplateAtTheFirstFrame()
+        {
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed",
+                new Dictionary<ObjectId, RectObject>(), out var startFrame);
+
+            Assert.AreEqual(FrameRules.MinFrame, startFrame);
+            Assert.AreEqual(0, prefab.Objects.Count);
+            Assert.AreEqual(PrefabRules.DefaultFrameDuration, prefab.FrameDuration);
+        }
+    }
+}

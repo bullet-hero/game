@@ -5,6 +5,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
@@ -109,8 +110,8 @@ namespace BH.Core.Tests
 
             var parentSpan = FrameSpanFitMath.GetParentSpan(scope, root.ParentObjectId, 600);
 
-            Assert.AreEqual(0, parentSpan.StartFrame);
-            Assert.AreEqual(600, parentSpan.EndFrame);
+            Assert.AreEqual(FrameRules.MinFrame, parentSpan.StartFrame);
+            Assert.AreEqual(FrameRules.EndBoundaryOf(600), parentSpan.EndFrame);
         }
 
         [Test]

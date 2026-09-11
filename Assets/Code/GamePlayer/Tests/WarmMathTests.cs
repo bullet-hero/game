@@ -2,6 +2,7 @@ using BH.GamePlayer.Bots.Reflex;
 using BH.GamePlayer.Bots.Warm;
 using Unity.Mathematics;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
@@ -26,6 +27,10 @@ namespace BH.GamePlayer.Tests
         private const int Cells = 64 * 36;
 
         #region Slots
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - which is the space the bot's slot lattice is anchored in.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -69,9 +74,11 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void FrameToSlot_RoundsDown()
         {
-            Assert.AreEqual(0, WarmMath.FrameToSlot(2, 3));
-            Assert.AreEqual(1, WarmMath.FrameToSlot(3, 3));
-            Assert.AreEqual(1, WarmMath.FrameToSlot(5, 3));
+            // The lattice is anchored on the timeline's first frame, so a frame is measured as how
+            // far past it the frame sits.
+            Assert.AreEqual(0, WarmMath.FrameToSlot(F(2), 3));
+            Assert.AreEqual(1, WarmMath.FrameToSlot(F(3), 3));
+            Assert.AreEqual(1, WarmMath.FrameToSlot(F(5), 3));
         }
 
         [Test]
@@ -556,8 +563,8 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void SubSampleFrame_OneSample_IsTheSlotsOwnFrame()
         {
-            Assert.AreEqual(0, WarmMath.SubSampleFrame(0, 8, 0, 1));
-            Assert.AreEqual(24, WarmMath.SubSampleFrame(3, 8, 0, 1));
+            Assert.AreEqual(F(0), WarmMath.SubSampleFrame(0, 8, 0, 1));
+            Assert.AreEqual(F(24), WarmMath.SubSampleFrame(3, 8, 0, 1));
         }
 
         [Test]
@@ -566,8 +573,8 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.Easy)]
         public void SubSampleFrame_TwoSamples_AreTheSlotsFirstAndLastFrame()
         {
-            Assert.AreEqual(24, WarmMath.SubSampleFrame(3, 8, 0, 2));
-            Assert.AreEqual(31, WarmMath.SubSampleFrame(3, 8, 1, 2));
+            Assert.AreEqual(F(24), WarmMath.SubSampleFrame(3, 8, 0, 2));
+            Assert.AreEqual(F(31), WarmMath.SubSampleFrame(3, 8, 1, 2));
         }
 
         [Test]
@@ -599,7 +606,7 @@ namespace BH.GamePlayer.Tests
         public void SubSampleFrame_StrideOfOne_IsAlwaysTheSameFrame()
         {
             for (var sample = 0; sample < 8; sample++)
-                Assert.AreEqual(5, WarmMath.SubSampleFrame(5, 1, sample, 8));
+                Assert.AreEqual(F(5), WarmMath.SubSampleFrame(5, 1, sample, 8));
         }
 
         [Test]

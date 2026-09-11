@@ -10,6 +10,11 @@ the design record; the shape in short:
   promoted to `RootScope`. A pool owned by a screen dies with it, so the sound of LEAVING a screen
   was impossible before. Its three preview consumers kept the exact contract they had: `Play` hands
   back the live `AudioSource` and they drive Pause/Resume/Stop through it.
+- **A VALUE IS NOT A PRESS, so the router listens to no `ChangeEvent`.** A Toggle written from
+  code raises exactly the change a pressed one does, and `SettingsView.Push()` writes every control
+  from the settings file while the screen is built - so the game clicked at boot, with nobody
+  touching it. A real Toggle is classified instead, by its own `toggle1` class: the press lands on
+  the checkmark two levels under it and the ancestor walk covers that.
 - **One registration on the panel root serves the whole game** (`Services.Root`'s `UiSoundRouter`,
   the trick `HintRouter` already banks on), and **what a control sounds like is its USS class** —
   the same call the `--radius-*` scale makes. A button cloned into a pooled row at frame 40000
@@ -26,10 +31,12 @@ the design record; the shape in short:
   are the same glass, and confirming is the louder of the two. **One clip per role, no variation and
   no pitch jitter**: the sound accompanies a press the player already made and must not become
   something they listen TO.
-- **A ROLE MAY SHIP SILENT, AND HOVER DOES.** A pointer crossing a button is the most frequent event
-  the interface can react to, and reacting to it is what became tiring first. It is said with
-  `AudioResourceId.Null` in the catalog - not a missing entry, which reads as an oversight, and not
-  a deleted role, which would take the router's hover handling with it.
+- **A ROLE MAY SHIP SILENT, AND HOVER DOES - and the router no longer listens for the pointer at
+  all.** A pointer crossing a button is the most frequent event the interface can react to, and
+  reacting to it is what became tiring first. The catalog says it with `AudioResourceId.Null`; the
+  `PointerMove`/`PointerLeave` callbacks are gone with it, since a role held silent by one table cell
+  still resolved a control on every mouse move and still read as one edit away from returning. The
+  entry stays as the record of the decision.
 - **THE EDITOR SOUNDS ITS OUTCOMES AND NEVER ITS ACTIONS** — it saved, it refused, it stepped back,
   it removed something, it changed mode. No click, no hover, no open, no close: a player meets a
   menu button a few times a session, an author meets the editor for hours, and the same rate of
@@ -40,6 +47,13 @@ the design record; the shape in short:
   router — the router is not the only caller (the shared modals, `BusyGateService` and the editor's
   delete all reach the service directly, from both scales), so a gate in the router would be a rule
   with three holes in it.
+- **The policy asks WHERE THE SOUND CAME FROM before it asks which role it is** (`UiSoundOrigin`,
+  `Outcome` the zero member, `Control` what every input callback in `UiSoundRouter` passes). The
+  role alone cannot express "outcome, never action": `Switch` is the editor's own mode change AND
+  what the classifier resolves from any `.btn-check1`, which is what the editor's toolbar — the
+  transport included — is built out of, so the play/pause button clicked while being documented as
+  silent. A press on a control makes nothing in the editor whatever class it wears, and the role
+  list answers only for sounds the editor itself raised.
 - **Which scale is live is STATE pushed by `RootChildService`**, the third thing pushed that way
   after `ShortcutContext` and `OrientationContext`, sourced from a `protected virtual` on
   `RootChildLifetimeScope`. Two members rather than that enum's three: a running level's HUD is the

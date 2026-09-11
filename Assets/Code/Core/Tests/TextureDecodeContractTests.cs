@@ -145,7 +145,6 @@ namespace BH.Core.Tests
         // not a multiple of four makes Compress do NOTHING AT ALL - no exception, no warning, the
         // texture stays exactly as it was. Left alone, "compression: on" would apply to some of a
         // level's images and not others, with nothing on screen saying which.
-        [Test]
         [TestCase(62, 62)]
         [TestCase(63, 65)]
         [TestCase(7, 7)]

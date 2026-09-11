@@ -14,11 +14,23 @@ namespace BH.Services.Root.Services
     // button cloned into a list at frame 40000 is handled exactly like one authored in UXML, and
     // over 190 view files were never touched.
     //
-    // WHAT IT LISTENS TO IS FOUR EVENTS AND TWO SERVICES, and each answers something the others
+    // WHAT IT LISTENS TO IS TWO EVENTS AND TWO SERVICES, and each answers something the others
     // cannot: ClickEvent is the pointer, NavigationSubmitEvent is the gamepad and the keyboard
-    // (without it, driving the menu with a pad is silent), ChangeEvent<bool> is the real Toggle
-    // (whose click lands on a checkmark that is not the control), Cancel is Escape and a pad's
-    // Back, and UserLogger is where every refusal in this project is already said out loud.
+    // (without it, driving the menu with a pad is silent), Cancel is Escape and a pad's Back, and
+    // UserLogger is where every refusal in this project is already said out loud.
+    //
+    // HOVER IS NOT AMONG THEM, AND NOT BECAUSE ITS CLIP IS SILENT. It shipped as a role with no clip
+    // (UiSoundCatalog), which left the pointer work in place: every mouse move over the panel
+    // resolved a control, walked up to four ancestors and compared it against the last one, to end
+    // in a lookup that plays nothing. A sound the design refuses is better expressed by not
+    // listening for it - the pointer callbacks are gone, and returning hover would mean a decision
+    // to write them again rather than filling one table cell.
+    //
+    // IT LISTENS TO NO ChangeEvent, AND THAT IS THE RULE RATHER THAN AN OMISSION. A value is not a
+    // press: a Toggle written from code raises exactly the change a pressed one does, so answering
+    // the change made the game click at boot, when SettingsView pushes every control from the
+    // settings file. A real Toggle's press reaches this router as a ClickEvent on its checkmark and
+    // resolves through `toggle1` on the ancestor walk, so nothing was lost with the callback.
     //
     // EVERY CALLBACK IS PASSIVE - TrickleDown so nothing further down can hide an event from us,
     // and nothing is ever consumed. Sound is never a reason a press stops working.
@@ -36,8 +48,6 @@ namespace BH.Services.Root.Services
         private readonly CompositeDisposable _disposables = new();
         private IDisposable _cancel;
 
-        private VisualElement _hovered;
-
         public UiSoundRouter(ScreenPanel panel, AppAudioService audio,
             KeybindingsService keybindings, UserLogger logger)
         {
@@ -51,9 +61,6 @@ namespace BH.Services.Root.Services
         {
             _root.RegisterCallback<ClickEvent>(OnClick, TrickleDown.TrickleDown);
             _root.RegisterCallback<NavigationSubmitEvent>(OnSubmit, TrickleDown.TrickleDown);
-            _root.RegisterCallback<ChangeEvent<bool>>(OnToggled, TrickleDown.TrickleDown);
-            _root.RegisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
-            _root.RegisterCallback<PointerLeaveEvent>(OnPointerLeave, TrickleDown.TrickleDown);
 
             _cancel = _keybindings.SubscribeCancel(OnCancel);
 
@@ -64,9 +71,6 @@ namespace BH.Services.Root.Services
         {
             _root.UnregisterCallback<ClickEvent>(OnClick, TrickleDown.TrickleDown);
             _root.UnregisterCallback<NavigationSubmitEvent>(OnSubmit, TrickleDown.TrickleDown);
-            _root.UnregisterCallback<ChangeEvent<bool>>(OnToggled, TrickleDown.TrickleDown);
-            _root.UnregisterCallback<PointerMoveEvent>(OnPointerMove, TrickleDown.TrickleDown);
-            _root.UnregisterCallback<PointerLeaveEvent>(OnPointerLeave, TrickleDown.TrickleDown);
 
             _cancel?.Dispose();
             _cancel = null;
@@ -79,13 +83,19 @@ namespace BH.Services.Root.Services
         // modals, the busy slot and the editor's own delete obey the same rule this router does. A
         // second check here would be a second answer, and the shape KeyBindingMask's header
         // rejects: it can disagree with the one thing that decides.
+        //
+        // WHAT THIS FILE DOES SAY IS WHERE THE SOUND CAME FROM. Every input callback below passes
+        // UiSoundOrigin.Control, because it heard the press rather than its result - and the role
+        // alone cannot carry that: a .btn-check1 resolves to Switch exactly like the editor's own
+        // mode change does, so the transport clicked while being documented as silent. OnLogged is
+        // the one callback here that is an outcome and keeps the default.
 
         private void OnClick(ClickEvent evt)
         {
             if (evt.target is not VisualElement element) return;
             if (!UiSoundClassifier.TryResolveClick(element, out var sound)) return;
 
-            _audio.PlayUi(sound);
+            _audio.PlayUi(sound, UiSoundOrigin.Control);
         }
 
         private void OnSubmit(NavigationSubmitEvent evt)
@@ -98,57 +108,10 @@ namespace BH.Services.Root.Services
                 ? resolved
                 : UiSound.Click;
 
-            _audio.PlayUi(sound);
+            _audio.PlayUi(sound, UiSoundOrigin.Control);
         }
 
-        // A real Toggle's click lands on its checkmark, which carries none of the control classes,
-        // so the change is what identifies it. Only .toggle1-shaped controls reach this - a Slider
-        // reports ChangeEvent<float> and is deliberately unheard, a continuous drag being a stream
-        // of changes rather than an act.
-        private void OnToggled(ChangeEvent<bool> evt)
-        {
-            if (evt.target is not VisualElement element) return;
-            if (element is not Toggle) return;
-
-            // The classifier carries this guard for everything that goes through it; a Toggle does
-            // not, so it repeats it. A disabled Toggle can still be written to in code, and that is
-            // a change nobody made.
-            if (!element.enabledInHierarchy) return;
-
-            _audio.PlayUi(UiSound.Switch);
-        }
-
-        // Hover is resolved off PointerMove rather than PointerEnter because only a bubbling event
-        // reaches one registration on the root. The guard against retriggering is the resolved
-        // CONTROL, not the target: moving across a button's own label changes the target twice
-        // without leaving the button.
-        private void OnPointerMove(PointerMoveEvent evt)
-        {
-            // Fully qualified: UnityEngine has a PointerType of its own and it is not this one -
-            // the same collision HintRouter spells out. A finger has no hover, and on a touch
-            // screen the "enter" arrives with the press, so it would double every tap.
-            if (evt.pointerType != UnityEngine.UIElements.PointerType.mouse) return;
-
-            var element = evt.target as VisualElement;
-            if (element == null || !UiSoundClassifier.TryResolveControl(element, out var control, out _))
-            {
-                _hovered = null;
-                return;
-            }
-
-            if (ReferenceEquals(control, _hovered)) return;
-
-            _hovered = control;
-            _audio.PlayUi(UiSound.Hover);
-        }
-
-        // Leaving the panel forgets the control, so coming back to the same button sounds again.
-        private void OnPointerLeave(PointerLeaveEvent evt)
-        {
-            if (ReferenceEquals(evt.target, _root)) _hovered = null;
-        }
-
-        private void OnCancel() => _audio.PlayUi(UiSound.Back);
+        private void OnCancel() => _audio.PlayUi(UiSound.Back, UiSoundOrigin.Control);
 
         // EVERY REFUSAL IN THIS PROJECT IS ALREADY SAID HERE, through UserLogger's WarnKey/ErrorKey
         // - a load that was cancelled, a rule that rejected a value, a clipboard paste that landed

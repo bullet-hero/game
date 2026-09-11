@@ -57,12 +57,13 @@ namespace BH.Core.Utils
         // despite different local ones.
 
         /// <summary> Smallest LOCAL layer at or above <paramref name="startLayer"/> (relative to
-        /// <paramref name="parentId"/>) whose effective layer no object in scope already occupies. </summary>
-        public static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId)
+        /// <paramref name="parentId"/>) whose effective layer nothing alive over
+        /// <paramref name="window"/> already occupies. </summary>
+        public static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId,
+            FrameSpan window)
         {
             var usedGlobalLayers = new HashSet<int>();
-            foreach (var obj in scope.Objects.Values)
-                usedGlobalLayers.Add(GetGlobalLayer(obj, scope));
+            CollectUsedGlobalLayers(scope, window, usedGlobalLayers);
 
             var parentGlobalLayer = GetGlobalLayer(parentId, scope);
             var globalLayer = parentGlobalLayer + startLayer;
@@ -78,24 +79,43 @@ namespace BH.Core.Utils
         // must land somewhere rather than spin.
 
         /// <summary> Smallest offset that puts every one of <paramref name="localLayers"/> (relative to
-        /// <paramref name="parentId"/>) on an effective layer no object in scope occupies. </summary>
+        /// <paramref name="parentId"/>) on an effective layer nothing alive over
+        /// <paramref name="window"/> occupies. </summary>
         public static int FindFreeLayerOffset(IObjectScope scope, IReadOnlyCollection<int> localLayers,
-            ObjectId parentId)
+            ObjectId parentId, FrameSpan window)
         {
             if (localLayers.Count == 0) return 0;
 
-            var usedGlobalLayers = new HashSet<int>();
-            foreach (var obj in scope.Objects.Values)
-                usedGlobalLayers.Add(GetGlobalLayer(obj, scope));
-
             var parentGlobalLayer = GetGlobalLayer(parentId, scope);
+            var globalLayers = new List<int>(localLayers.Count);
+            foreach (var localLayer in localLayers) globalLayers.Add(parentGlobalLayer + localLayer);
+
+            return FindFreeLayerOffset(scope, globalLayers, window);
+        }
+
+        // The form above assumes one parent for the whole set, which a DUPLICATE does not have: it
+        // keeps each root under the parent it was copied from, and two roots under different parents
+        // reach different effective layers from the same local one. Handing the sum over instead of
+        // a parent lets the caller resolve that per root while the offset stays shared, which is the
+        // whole point of the multi-object form.
+
+        /// <summary> Smallest offset that puts every one of <paramref name="globalLayers"/> - already
+        /// parent-chain-summed - on an effective layer nothing alive over <paramref name="window"/>
+        /// occupies. </summary>
+        public static int FindFreeLayerOffset(IObjectScope scope, IReadOnlyCollection<int> globalLayers,
+            FrameSpan window)
+        {
+            if (globalLayers.Count == 0) return 0;
+
+            var usedGlobalLayers = new HashSet<int>();
+            CollectUsedGlobalLayers(scope, window, usedGlobalLayers);
 
             for (var offset = 0; offset <= ValueRules.MaxLayer; offset++)
             {
                 var free = true;
-                foreach (var localLayer in localLayers)
+                foreach (var globalLayer in globalLayers)
                 {
-                    if (!usedGlobalLayers.Contains(parentGlobalLayer + localLayer + offset)) continue;
+                    if (!usedGlobalLayers.Contains(globalLayer + offset)) continue;
                     free = false;
                     break;
                 }
@@ -105,6 +125,37 @@ namespace BH.Core.Utils
 
             return 0;
         }
+
+        // A LAYER IS ONLY TAKEN WHERE AND WHEN SOMETHING IS ON IT. Both searches above used to walk
+        // every object in the scope, so a level whose highest layer was 11 put a new object on 12 -
+        // even with the playhead parked on a frame where nothing plays at all, and even though 0 was
+        // free there. Draw order is a per-frame question, and answering it against the whole
+        // timeline made the number grow forever as a level was authored.
+        //
+        // The span compared is the RESOLVED one, matching what the level timeline draws and what
+        // the object actually plays as: an object clipped away by its parent occupies no frame and
+        // therefore no layer. The cache is per call - these run on an author's gesture, not per
+        // frame.
+
+        /// <summary> Effective layers occupied by everything whose resolved span overlaps
+        /// <paramref name="window"/>. </summary>
+        private static void CollectUsedGlobalLayers(IObjectScope scope, FrameSpan window, HashSet<int> used)
+        {
+            if (scope?.Objects == null) return;
+
+            var resolveCache = new Dictionary<ObjectId, FrameSpan>(scope.Objects.Count);
+            foreach (var pair in scope.Objects)
+            {
+                if (!FrameSpanFitMath.TryResolve(scope, pair.Key, resolveCache, out var played)) continue;
+                if (!Overlaps(played, window)) continue;
+
+                used.Add(GetGlobalLayer(pair.Value, scope));
+            }
+        }
+
+        /// <summary> Whether two half-open spans share a frame. </summary>
+        private static bool Overlaps(FrameSpan a, FrameSpan b) =>
+            a.StartFrame < b.EndFrame && b.StartFrame < a.EndFrame;
 
         // The runtime twin of the two overloads above, walking LevelState's native maps instead of a
         // managed IObjectScope. Deliberately walks the MODEL chain (Id2ParentId), not the frame's

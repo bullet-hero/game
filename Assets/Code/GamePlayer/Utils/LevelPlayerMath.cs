@@ -14,6 +14,23 @@ namespace BH.GamePlayer.Utils
 #endif
     public static class LevelPlayerMath
     {
+        // A KEYFRAME'S OWN CELL IS NOT A STOP, and getting that wrong cost the whole of it. This
+        // used to answer an exact frame match with that keyframe on BOTH bounds, which the callers
+        // read as "one element" and returned its value unchanged - so for the entire cell the
+        // keyframe sits on, the object did not move, and at the next cell the value snapped to
+        // wherever the interpolation had got to meanwhile. On a two-keyframe track four cells apart
+        // that is a quarter of the motion skipped and then jumped, once per keyframe.
+        //
+        // The bracket is [last keyframe at or before `frame`, first keyframe after it], and an exact
+        // match is simply the LOWER one: at the cell's own start the time-based t is zero, which is
+        // that keyframe's value exactly, and it grows across the cell. The value AT a keyframe is
+        // therefore unchanged - only the cell after it is no longer frozen.
+        //
+        // `frame` picks WHICH pair to interpolate, `time` decides HOW FAR - the two are not
+        // redundant, and this is the method where that separation is made.
+
+        /// <summary> The two keyframes bracketing <paramref name="frame"/>, equal to each other only
+        /// when the frame falls outside the stored range at one end. </summary>
         public static void FindBoundIndexes<TComponent>(ref NativeSlice<TComponent> slice, int frame,
             out int lowestIndex, out int highestIndex) where TComponent : unmanaged, IKeyframeState
         {
@@ -33,13 +50,9 @@ namespace BH.GamePlayer.Utils
                 {
                     var indexFrame = slicePtr[index].GetFrame();
                     
-                    if (indexFrame == frame) // absolute match
-                    {
-                        lowestIndex = index;
-                        highestIndex = index;
-                        return;
-                    }
-                    if (indexFrame < frame) // update all the time - keep the closest one below frame
+                    // <=, so an exact match lands on the LOWER bound and the cell it owns still
+                    // interpolates towards the next keyframe. See the header.
+                    if (indexFrame <= frame) // update all the time - keep the last one at or before
                         lowestIndex = index;
                     else if (highestIndex == -1) // update only once - first (closest) one above frame
                         highestIndex = index;
@@ -68,9 +81,9 @@ namespace BH.GamePlayer.Utils
 
         /// <summary> Binary-search counterpart of FindBoundIndexes above, specialized for a
         /// NativeSortedList (guaranteed sorted by construction, unlike the general NativeSlice case
-        /// above) - O(log n) via LowerBound instead of a linear scan. Same output contract: the two
-        /// bracketing indexes to interpolate around `key` (equal to each other on an exact match, or
-        /// when `key` falls outside the stored range). Requires list.Length &gt; 0 - per root
+        /// above) - O(log n) via UpperBound instead of a linear scan. Same output contract: the two
+        /// bracketing indexes to interpolate around `key`, equal to each other only when `key` falls
+        /// outside the stored range at one end. Requires list.Length &gt; 0 - per root
         /// CLAUDE.md's "empty keyframe collections are valid data" convention, the caller must check
         /// Length == 0 and use a fallback value BEFORE calling this. </summary>
         public static void FindBoundIndexesSorted<TKey, TValue>(ref NativeSortedList<TKey, TValue> list, TKey key,
@@ -79,13 +92,10 @@ namespace BH.GamePlayer.Utils
         {
             Assert.IsTrue(list.Length > 0, "NativeSortedList is empty - FindBoundIndexesSorted requires at least one entry.");
 
-            var index = list.LowerBound(key);
-            if (index < list.Length && list.GetKeyAtIndex(index).CompareTo(key) == 0) // exact match
-            {
-                lowestIndex = index;
-                highestIndex = index;
-                return;
-            }
+            // UpperBound, not LowerBound: it answers with the first key STRICTLY above, which makes
+            // index-1 the last key at or before - the same bracket the linear twin builds, exact
+            // matches and duplicate frames included. The two must agree; FrameMathTests pins it.
+            var index = list.UpperBound(key);
             if (index == 0) // key below everything stored - only an upper bound exists
             {
                 lowestIndex = highestIndex = 0;

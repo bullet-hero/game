@@ -224,6 +224,16 @@ A hit found here is ground truth, not a grid reading. `WarmBakeReport` carries b
 pair is the diagnostic: **plan 0 with verified 3** means the grid is too coarse for this level, while
 **plan 3 with verified 3** means the level has no clean line through it. Only the pair separates them.
 
+**The replay sits through the opening arrival, because the avatar does.** `AvatarController` refuses
+both the steering and the dash while its presence ramp runs (`AvatarRules.SpawnTime`, 0.3 s from the
+level starting), and a replay that walked those frames left the real avatar behind by everything the
+route covers in them — then certified the rest of the level against a position the game reaches late
+or not at all, since a route running at walking speed is never caught up with. Only the START is
+modelled: a route has no respawns in it, for the same reason it has no life count. The hit counting
+is deliberately not gated on the ramp even though the ramp is invulnerable, since the ramp is real
+seconds against the replay's level clock — counting a hit the game would have ignored is the
+under-claiming direction this pass is required to fail in.
+
 ### Repair — several hypotheses, and the best one is kept
 
 A verified hit **opens a window** rather than triggering an immediate re-plan. The window is then

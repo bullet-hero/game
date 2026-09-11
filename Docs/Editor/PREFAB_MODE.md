@@ -47,3 +47,25 @@ enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't
   never be `AddChild`ed (see `EditorView`'s own header). A multi-selection is ONE confirmation and
   one `ExecuteForEach` group, which is why the inspector button does not use `ExecuteForAll` like
   every other button on that view.
+
+## `PrefabPackService`
+
+**the only place a selection becomes a template**, and the mirror image of the service above — four
+  surfaces offer it: the inspector's "Create Prefab" button (on the base fields, since every object
+  type is packable and only what it becomes is a prefab), the hierarchy row's "Create Prefab From
+  This", the viewport menu's selection block, and the command palette's `cmd_editor_pack-prefab`,
+  bound to Ctrl+G. `CanPack` refuses an object some other placement owns, exactly as `CanFlatten`
+  does and for the same reason: the owner's next resync writes it straight back, so packing it
+  would leave the level holding both it and the pack.
+  **It refuses a selection that would nest too deep BEFORE anything is written**: the placement adds
+  one level above every root it swallows, and past `LevelRules.MaxObjectDepth` the materializer
+  refuses to materialize at all — by which point the originals are already gone, so the author would
+  watch the selection vanish into an empty placement.
+  **There is no confirmation**, which is the one place the two services differ in shape. A flatten
+  needs one because it is invisible; a pack announces itself in the hierarchy, the inspector and the
+  timeline, and is one undo step either way.
+  The template is named after the packed object when there is exactly one, and `Prefab` otherwise —
+  never through a modal, since renaming already lives in Level Settings' Prefabs tab, which also
+  carries a "From Selection" button beside its own Create. The new placement is selected as part of
+  the same undo step (`ExecuteAndSelect`), because the objects the author had selected no longer
+  exist.

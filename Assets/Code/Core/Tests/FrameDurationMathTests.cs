@@ -21,16 +21,21 @@ namespace BH.Core.Tests
             var obj = new RectObject
             {
                 ObjectId = new ObjectId(id),
-                Span = FrameSpan.FromBounds(startFrame, endFrame),
+                Span = FrameSpan.FromBounds(F(startFrame), F(endFrame)),
             };
             level.Game.Objects.Add(obj.ObjectId, obj);
         }
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - so these expectations state what the math DOES rather than where the
+        // timeline starts.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static void AddTrack(Level level, int id, int startFrame, int endFrame)
         {
             var track = new LevelTrack
             {
                 AudioId = new AudioId(id),
-                Span = FrameSpan.FromBounds(startFrame, endFrame),
+                Span = FrameSpan.FromBounds(F(startFrame), F(endFrame)),
             };
             level.Audio.Tracks.Add(track.AudioId, track);
         }
@@ -69,7 +74,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Easy)]
         public void GetContentFrameDuration_EmptyLevel_ReturnsMin()
         {
-            Assert.AreEqual(-1, FrameDurationMath.GetLastContentFrame(MakeLevel()));
+            Assert.AreEqual(FrameRules.NoFrame, FrameDurationMath.GetLastContentFrame(MakeLevel()));
             Assert.AreEqual(FrameRules.MinFrameDuration, FrameDurationMath.GetContentFrameDuration(MakeLevel()));
         }
 
@@ -111,12 +116,12 @@ namespace BH.Core.Tests
             var level = MakeLevel();
             AddObject(level, 1, 0, 41);
 
-            level.Game.Events.Markers.Add(new Marker { Frame = 120 });
-            level.Game.Events.Checkpoints.Add(new Checkpoint { Frame = 80 });
-            level.Game.CameraEvents.Positions.Add(new PosKey { Frame = 300 });
-            level.Game.PlayerEvents.Visibilities.Add(new BoolKey { Frame = 250 });
+            level.Game.Events.Markers.Add(new Marker { Frame = F(120) });
+            level.Game.Events.Checkpoints.Add(new Checkpoint { Frame = F(80) });
+            level.Game.CameraEvents.Positions.Add(new PosKey { Frame = F(300) });
+            level.Game.PlayerEvents.Visibilities.Add(new BoolKey { Frame = F(250) });
 
-            Assert.AreEqual(300, FrameDurationMath.GetLastContentFrame(level));
+            Assert.AreEqual(F(300), FrameDurationMath.GetLastContentFrame(level));
             Assert.AreEqual(301, FrameDurationMath.GetContentFrameDuration(level));
         }
 
@@ -130,7 +135,7 @@ namespace BH.Core.Tests
         {
             var level = MakeLevel();
             AddObject(level, 1, 100, 141);
-            level.Game.Objects[new ObjectId(1)].Positions.Add(new PosKey { Frame = 40 });
+            level.Game.Objects[new ObjectId(1)].Positions.Add(new PosKey { Frame = F(40) });
 
             Assert.AreEqual(141, FrameDurationMath.GetContentFrameDuration(level));
         }

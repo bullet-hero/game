@@ -11,9 +11,9 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
     /// (Assets/Code/Services/GameEditor/ViewsUnmanaged/Resources/*.cs). Not tied to
     /// InspectorKeyRotationView specifically - SetAngle takes any IFloat (Value/RandomMinMax/
     /// RandomMinMaxStep, same variants AngleUnits.Scale switches on). FloatValue draws a single
-    /// arrow (its own scalar); FloatMinMax/FloatMinMaxStep draw three - Min, Max, and the midpoint
-    /// as the "currently displayed" representative value - so any future angle-shaped field can
-    /// reuse this view as-is. Input is always RADIANS - this is a geometric indicator, unit-agnostic;
+    /// arrow (its own scalar); FloatMinMax/FloatMinMaxStep draw three - Min, Max, and the value that
+    /// actually rolls on this keyframe, which the CALLER resolves and hands in - so any future
+    /// angle-shaped field can reuse this view as-is. Input is always RADIANS - this is a geometric indicator, unit-agnostic;
     /// display-unit conversion (see AngleUnits) is a UI-boundary concern for the caller, same as the
     /// rest of the rotation editing pipeline.
     /// </summary>
@@ -39,17 +39,29 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             generateVisualContent += OnGenerateVisualContent;
         }
 
+        // THE THIRD ARROW IS THE ROLL, NOT THE MIDDLE OF THE BAND. The midpoint is a number the level
+        // never uses: randomness here is ADDRESSED rather than drawn (root CLAUDE.md, "Randomness is
+        // addressed, not drawn"), so a random keyframe has exactly one value and the editor can know
+        // it. Averaging the bounds instead pointed the indicator at an angle the object is never
+        // rotated to, which is worse than showing nothing.
+        //
+        // Resolved by the CALLER rather than here, because the key is built from things this view has
+        // no business knowing - the seed, the object's effective layer, its span start. A caller that
+        // cannot resolve one passes null and gets the midpoint back, which is the honest answer to
+        // "somewhere in this band" when the real one is unavailable.
+
         /// <summary> Resolves the arrow(s) to draw from any IFloat variant and redraws - a single
-        /// current-value arrow for FloatValue, or three (Min/Max/midpoint) for FloatMinMax[Step]. </summary>
-        public void SetAngle(IFloat angleRadians)
+        /// arrow for FloatValue, or three (Min, Max and <paramref name="resolvedRadians"/>) for
+        /// FloatMinMax[Step]. </summary>
+        public void SetAngle(IFloat angleRadians, float? resolvedRadians = null)
         {
             switch (angleRadians)
             {
                 case FloatMinMax v:
-                    SetAngleRange(v.Min, v.Max);
+                    SetAngleRange(v.Min, v.Max, resolvedRadians);
                     break;
                 case FloatMinMaxStep v:
-                    SetAngleRange(v.Min, v.Max);
+                    SetAngleRange(v.Min, v.Max, resolvedRadians);
                     break;
                 default:
                     SetAngleRadians(GetRepresentative(angleRadians));
@@ -64,12 +76,12 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
             MarkDirtyRepaint();
         }
 
-        public void SetAngleRange(float minRadians, float maxRadians)
+        public void SetAngleRange(float minRadians, float maxRadians, float? resolvedRadians = null)
         {
             _hasRange = true;
             _minRadians = minRadians;
             _maxRadians = maxRadians;
-            _currentRadians = (minRadians + maxRadians) * 0.5f;
+            _currentRadians = resolvedRadians ?? (minRadians + maxRadians) * 0.5f;
             MarkDirtyRepaint();
         }
 
@@ -103,6 +115,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 if (i == 0) painter.MoveTo(point);
                 else painter.LineTo(point);
             }
+
             painter.Stroke();
 
             if (_hasRange)
@@ -110,6 +123,7 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
                 DrawArrow(painter, center, radius, _minRadians, MinArrowColor);
                 DrawArrow(painter, center, radius, _maxRadians, MaxArrowColor);
             }
+
             DrawArrow(painter, center, radius, _currentRadians, CurrentArrowColor);
         }
 

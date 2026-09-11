@@ -4,6 +4,7 @@ using BH.Core.Models.Interfaces;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.Shared.Collections;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
 {
@@ -72,13 +73,13 @@ namespace BH.GameEditor.Base
         {
             Action = KeyframeAction.Add;
             Frame = frame;
-            SourceFrame = 0;
+            SourceFrame = FrameRules.NoFrame;
         }
         public void InitRemove(int frame)
         {
             Action = KeyframeAction.Remove;
             Frame = frame;
-            SourceFrame = 0;
+            SourceFrame = FrameRules.NoFrame;
         }
         public void InitMove(int sourceFrame, int targetFrame)
         {
@@ -90,8 +91,8 @@ namespace BH.GameEditor.Base
         public override void Reset()
         {
             Action = default;
-            Frame = 0;
-            SourceFrame = 0;
+            Frame = FrameRules.NoFrame;
+            SourceFrame = FrameRules.NoFrame;
             _removedCache = null;
             _moveSkipped = false;
         }

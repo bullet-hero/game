@@ -144,9 +144,18 @@ namespace BH.Services.Shared.Avatars
                                          || _movement.InInvulnerability(_gameData.PlayerTime.Time,
                                              AvatarRules.DashInvulnerabilityTime);
 
+        // IT ASKS EXACTLY WHAT Dash ASKS, RAMP INCLUDED, and the third term is not a nicety: this
+        // property is what a BOT reads before deciding a dash is available, and Dash refuses one
+        // while the arrival is playing without saying so. WarmBotDriver.ConsumeDash marks the slot's
+        // press SPENT the moment it believes the dash was taken, so a route dashing across its first
+        // slot - which is every route, since a run starts with SpawnTime of arrival and a checkpoint
+        // respawn starts another - lost that dash for good and walked into what it was meant to
+        // cross. That is the same failure the cooldown already caused once, from a second source.
+
         /// <summary> Whether a dash asked for right now would be taken rather than swallowed - by
-        /// the cooldown, or by not having been touchable since the last one. </summary>
-        public bool CanDash => _movement.CanDash(_gameData.PlayerTime.Time);
+        /// the arrival, by the cooldown, or by not having been touchable since the last one. </summary>
+        public bool CanDash => !_presenceRamp.IsRunning
+                               && _movement.CanDash(_gameData.PlayerTime.Time);
 
         /// <summary> How long a dash keeps the avatar untouchable, in seconds. 0 means never. </summary>
         public float DashInvulnerabilityTime => AvatarRules.DashInvulnerabilityTime;
@@ -157,6 +166,38 @@ namespace BH.Services.Shared.Avatars
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsInvulnerable(float dashDelta, float window)
             => window > 0f && TimePoint.IsActive(dashDelta, window);
+
+        // WHICH WAY THE AVATAR FACES IS A QUESTION ABOUT THE DIRECTION IT IS DRIVEN IN, AND ABOUT
+        // NOTHING ELSE - not about how fast, which is what it used to be read off and what made the
+        // WARM BOT WALK SIDEWAYS. That bot steers by TARGET, and AvatarMovement.Step reports the
+        // speed actually TRAVELLED for a target: an avatar following a baked route lands on its
+        // target every frame, so the number it reports is the ROUTE's own speed. A plan that crosses
+        // the screen in a bar of music moves well under TravelSpeedThreshold of walking speed, the
+        // travelling look therefore read "standing still" for most of a run, and the heading was
+        // being lerped towards targetIdleAngle - a quarter-turn snap with no relation to where the
+        // avatar was going. It slid along its route facing an axis.
+        //
+        // THE ZERO DIRECTION IS THE SHARPER HALF OF THE SAME BUG. AvatarStepResult.MoveAngle is
+        // atan2(0, 0) = 0 when nothing is driving the avatar, i.e. "facing right" rather than "no
+        // answer" - and TravelHoldTime keeps the travelling branch alive for a tenth of a second
+        // after the last moving frame, so every arrival, on a route and on a cursor alike, yanked
+        // the heading towards +X at RotateLerpSpeed. Holding the current angle is what "no answer"
+        // has to mean; the idle snap belongs to an avatar that has actually stopped.
+        //
+        // The drive direction rather than Moving, because a dash launched from a standstill has a
+        // direction (its idle vector) while Moving is false, and it must face the way it is thrown.
+
+        /// <summary> Which heading the avatar turns towards this frame: the way it is being driven,
+        /// the angle it already holds while a stop is still settling, or the idle snap once it has
+        /// stopped. </summary>
+        public static float ResolveHeading(float2 driveDirection, float currentAngle, float idleAngle,
+            bool travelling)
+        {
+            if (math.lengthsq(driveDirection) > 0f)
+                return math.atan2(driveDirection.y, driveDirection.x);
+
+            return travelling ? currentAngle : idleAngle;
+        }
 
         /// <summary> Where the avatar is and what is currently moving it - the state the warm bot's
         /// verifier replays against. </summary>
@@ -181,7 +222,6 @@ namespace BH.Services.Shared.Avatars
         /// puts it there whole and takes it away whole. </param>
         public void Reset(bool animated)
         {
-
             DashCount = 0L;
             DistanceMoved = 0.0;
 
@@ -516,7 +556,8 @@ namespace BH.Services.Shared.Avatars
             RunData.renderDashEffect = TimePoint.IsActive(deltaDashTime, _settings.dashEffectTime);
 
             var squish = inDash ? _settings.dashSquish : _settings.moveSquish;
-            var targetMoveAngle = step.MoveAngle;
+            var targetAngle = ResolveHeading(step.TargetDirection, RunData.avatarAngle,
+                targetIdleAngle, nextMove);
 
             DistanceMoved += math.distance(RunData.avatarPosition, step.Position);
 
@@ -530,10 +571,16 @@ namespace BH.Services.Shared.Avatars
                 ? AvatarRules.AvatarScale * frameData.Size * _presence
                 : 0f;
 
+            // THE HEADING IS TURNED ONCE, OUTSIDE THE BRANCH, because it answers a different question
+            // from the one the branch asks. Everything below is the TRAVELLING LOOK - the trail, the
+            // squish, the eyes - which is rightly gated on how fast the avatar is going; which way it
+            // FACES is not, and reading it off the same gate is what made the warm bot walk sideways.
+            // See ResolveHeading.
+            RunData.avatarAngle = BHMath.LerpRadians(RunData.avatarAngle, targetAngle,
+                AvatarRules.RotateLerpSpeed * time.DeltaTime);
+
             if (nextMove || inDash || inDamage)
             {
-                RunData.avatarAngle = BHMath.LerpRadians(RunData.avatarAngle, targetMoveAngle,
-                    AvatarRules.RotateLerpSpeed * time.DeltaTime);
                 RunData.backgroundSquish = BHMath.Lerp01(RunData.backgroundSquish, squish,
                     _settings.squishLerpSpeed * time.DeltaTime);
 
@@ -555,8 +602,6 @@ namespace BH.Services.Shared.Avatars
             }
             else
             {
-                RunData.avatarAngle = BHMath.LerpRadians(RunData.avatarAngle, targetIdleAngle,
-                    AvatarRules.RotateLerpSpeed * time.DeltaTime);
                 if (deltaStopTime > _settings.timeSquish)
                 {
                     RunData.backgroundSquish = BHMath.Lerp01(RunData.backgroundSquish, 0f,

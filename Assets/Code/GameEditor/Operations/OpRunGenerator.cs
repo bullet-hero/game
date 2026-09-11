@@ -7,6 +7,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
 {
@@ -78,8 +79,8 @@ namespace BH.GameEditor.Operations
         {
             _generator = null;
             _parameters = null;
-            _startFrame = 0;
-            _endFrame = 0;
+            _startFrame = FrameRules.NoFrame;
+            _endFrame = FrameRules.NoFrame;
             _parent = ObjectId.Null;
             _layer = 0;
             _seed = 0;

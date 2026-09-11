@@ -182,6 +182,7 @@ namespace BH.Services.GameEditor
 
             builder.Register<PrefabModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<PrefabFlattenService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.Register<PrefabPackService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorReadOnlyService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
 
             // The only way out of this screen for somebody holding a gamepad - see its own header.

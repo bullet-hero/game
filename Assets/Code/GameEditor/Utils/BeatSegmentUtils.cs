@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Utils
 {
@@ -78,26 +79,26 @@ namespace BH.GameEditor.Utils
         }
 
         /// <summary>
-        /// The first frame at or after <paramref name="startFrame"/> that no segment covers, or -1
-        /// when there is none before the level ends. What "create a segment at the playhead" needs
+        /// The first frame at or after <paramref name="startFrame"/> that no segment covers, or
+        /// <see cref="FrameRules.NoFrame"/> when there is none before the level ends. What "create a segment at the playhead" needs
         /// when the playhead happens to sit inside a segment already: refusing outright reads as a
         /// dead button, and creating one somewhere unrelated would be worse.
         /// </summary>
         public static int FindFreeStart(List<BeatSegment> segments, int startFrame, int levelFrameDuration)
         {
-            if (startFrame < 0) startFrame = 0;
+            if (startFrame < FrameRules.MinFrame) startFrame = FrameRules.MinFrame;
 
             // Every step lands on some segment's EndFrame, so the loop can run at most once per
             // segment - a covering segment can never be found twice.
             var guard = segments?.Count ?? 0;
             for (var i = 0; i <= guard; i++)
             {
-                if (startFrame >= levelFrameDuration) return -1;
+                if (startFrame > FrameRules.LastFrameOf(levelFrameDuration)) return FrameRules.NoFrame;
                 if (!TryGetCovering(segments, startFrame, out var covering)) return startFrame;
 
                 startFrame = covering.Span.EndFrame;
             }
-            return -1;
+            return FrameRules.NoFrame;
         }
 
         /// <summary> The segment covering this frame, if any. </summary>
@@ -126,10 +127,11 @@ namespace BH.GameEditor.Utils
             int levelFrameDuration, out FrameSpan span)
         {
             span = default;
-            if (startFrame < 0 || levelFrameDuration <= 0) return false;
+            if (startFrame < FrameRules.MinFrame || levelFrameDuration <= 0) return false;
 
             var end = startFrame + (frameDuration > 0 ? frameDuration : 1);
-            if (end > levelFrameDuration) end = levelFrameDuration;
+            var levelEnd = FrameRules.EndBoundaryOf(levelFrameDuration);
+            if (end > levelEnd) end = levelEnd;
 
             if (segments != null)
             {

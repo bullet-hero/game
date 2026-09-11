@@ -10,6 +10,7 @@ using BH.SDK.Models.Values;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
@@ -33,7 +34,7 @@ namespace BH.Core.Tests
         private static ShapeObject MakeShape(int id, float alpha)
         {
             var shape = new ShapeObject { ObjectId = new ObjectId(id), TextureResourceId = OpaqueTexture };
-            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, alpha), 0));
+            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, alpha), FrameRules.MinFrame));
             return shape;
         }
 
@@ -113,7 +114,7 @@ namespace BH.Core.Tests
             Assert.IsTrue(group.Shaders[shape.ObjectId]);
 
             shape.Colors.Clear();
-            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, 0.5f), 0));
+            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, 0.5f), FrameRules.MinFrame));
             group.ResolveShader(shape, themes);
 
             Assert.IsFalse(group.Shaders[shape.ObjectId]);
@@ -133,7 +134,7 @@ namespace BH.Core.Tests
             Assert.IsFalse(group.Shaders[shape.ObjectId]);
 
             shape.Colors.Clear();
-            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, 1f), 0));
+            shape.Colors.Add(new Color4Key(new Color4Value(1f, 1f, 1f, 1f), FrameRules.MinFrame));
             group.ResolveShader(shape, themes);
 
             Assert.IsTrue(group.Shaders[shape.ObjectId]);

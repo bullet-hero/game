@@ -4,6 +4,7 @@ using BH.SDK.Models.Enums;
 using BH.SDK.Models.Game;
 using BH.SDK.Models.PostProcessing;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
@@ -52,8 +53,8 @@ namespace BH.Core.Tests
             var events = Events(true);
             events.Chromatics = new List<ChromaticAberrationKey>
             {
-                new(0.5f, true, 0),
-                new(0.9f, false, 60, EaseType.InOutSine),
+                new(0.5f, true, FrameRules.MinFrame),
+                new(0.9f, false, FrameRules.MinFrame + 60, EaseType.InOutSine),
             };
 
             var group = new PostProcessingGroup(Capacity);
@@ -90,8 +91,8 @@ namespace BH.Core.Tests
         public void Clear_ResetsTheActiveFlagAndEmptiesEveryTrack()
         {
             var events = Events(true);
-            events.Chromatics = new List<ChromaticAberrationKey> { new(0.5f, true, 0) };
-            events.Grains = new List<FilmGrainKey> { new(FilmGrainType.Thin1, 0.3f, true, 0) };
+            events.Chromatics = new List<ChromaticAberrationKey> { new(0.5f, true, FrameRules.MinFrame) };
+            events.Grains = new List<FilmGrainKey> { new(FilmGrainType.Thin1, 0.3f, true, FrameRules.MinFrame) };
 
             var group = new PostProcessingGroup(Capacity);
             try

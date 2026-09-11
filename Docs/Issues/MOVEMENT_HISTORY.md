@@ -546,3 +546,55 @@ different one for every dash of the run rather than the same escape hatch every 
 the target BEHIND the avatar - the exact pull that used to win - and asserts the dash travels its
 launch direction anyway, plus its twin asserting that a zero launch does not arm the lock, so the
 contract the controller is upholding is written down where the mechanism lives.
+
+## 16. The heading read off the SPEED, and the warm bot walked sideways
+
+Reported as "the warm bot moves sideways, functionally it is fine". Both halves were exact: the
+position was right on every frame and only the direction the avatar FACED was wrong.
+
+**The look is gated on speed, and the heading was riding along with it.**
+`AvatarController.UpdateAvatar` decides a travelling look from `step.TargetSpeed` against
+`TravelSpeedThreshold` (a fifth of what this frame's scaling allows) plus a `TravelHoldTime` tail -
+which is right for the trail, the squish and the eyes, all of which flicker if a crawl counts as
+travel. The heading was assigned inside the same two branches: `step.MoveAngle` in the travelling
+one, `targetIdleAngle` - a snap to the nearest quarter turn - in the other.
+
+**A followed route reports the ROUTE's speed, not a walking one.** The warm bot steers by TARGET, and
+`AvatarMovement.Step` deliberately reports the speed actually TRAVELLED when a target is being
+chased: an avatar following a baked route lands exactly on its target every frame, so the number the
+look reads is the route's own speed. A plan that crosses a wide camera on a coarse stride moves well
+under a fifth of walking speed for long stretches, so the look said "standing still" for most of a
+run - and the heading was therefore being lerped onto an axis while the avatar slid along a diagonal.
+That is the whole of "sideways". The reflex bot never showed it: it steers by DIRECTION, where
+`TargetSpeed` is the setting rather than the travel, so its look is travelling whenever it moves.
+
+**The zero direction was the sharper half.** `AvatarStepResult.MoveAngle` is `atan2(0, 0) = 0` when
+nothing drives the avatar - "facing +X", not "no answer" - and `TravelHoldTime` keeps the travelling
+branch alive for a tenth of a second after the last moving frame. Every arrival inside that tail
+therefore yanked the heading towards the right at `RotateLerpSpeed`, on a route AND on a cursor: a
+player releasing a key was turned to face right while stopping, which nobody had named.
+
+**The fix is one decision, lifted out of the branch**: `AvatarController.ResolveHeading` faces the
+direction the avatar is DRIVEN in whenever there is one (the drive direction, not `Moving`, so a
+dash launched from a standstill still faces the way it is thrown), holds the current angle while a
+stop is still settling, and only settles onto the idle snap once the avatar has genuinely stopped.
+The travelling look keeps its threshold; it just stopped answering a question that was never about
+speed. Pinned by `Services.Shared.Tests`' `AvatarHeadingTests`.
+
+## 17. The third dash gate, and the dash the warm bot threw away
+
+`AvatarController.CanDash` asked `AvatarMovement.CanDash` and nothing else, while `Dash` refuses
+first on `_presenceRamp.IsRunning` (§14) and says nothing about it. A player cannot tell: the press
+is simply not taken. **A bot can, and it is what a bot reads before deciding a dash is available.**
+
+`WarmBotDriver.ConsumeDash` marks a route slot's press SPENT the moment it believes the dash was
+taken - the debounce that turns a slot into an edge - so a route dashing across its first slot lost
+that dash for good and walked into the thing the dash existed to cross. Every run opens inside the
+ramp (`AvatarRules.SpawnTime`, 0.3 s), and so does every checkpoint respawn. This is the same
+failure the cooldown already produced once, from a second source, which is why the driver's own
+comment now names all three questions rather than two.
+
+**`CanDash` asks exactly what `Dash` asks now**, ramp included, and the warm bake's route verifier
+sits through the opening ramp for the same reason (`WarmBake.StepReplay`): a replay that walked those
+frames certified the rest of the level from a position the game reaches late or not at all. Only the
+start is modelled - a route has no respawns in it, for the same reason it has no life count.

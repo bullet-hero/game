@@ -38,14 +38,22 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     the same on any screen), a target is in WORLD units rotated and scaled by the camera. Nothing in
     between is ever stored in pixels. Clamping the result into the camera is deliberately NOT done
     here — the project already has one place for that.
-  - **`FrameDurationMath`** answers "how long is this level, really". `FrameDuration` is a COUNT, so
-    the last legal frame is `FrameDuration - 1`, and a `FrameSpan`'s `EndFrame` is already the
-    boundary after its last frame — which is why fitting content takes the largest `EndFrame`
-    as-is while level-global keyframes still need the `+1` (a keyframe IS a frame, not a boundary).
+  - **`FrameDurationMath`** answers "how long is this level, really". Everything it offers is
+    derived from ONE scan for the last occupied frame (`GetLastContentFrame`, which answers
+    `FrameRules.NoFrame` for a level holding nothing) — the length through `FrameRules.CountOf`, the
+    exclusive end by adding one. That shape is deliberate: three functions each doing their own ±1
+    is what made this the easiest place in the project to put an off-by-one.
     Per-object keyframes are deliberately not scanned: their `Frame` is LOCAL to the owning object,
     so the object's own span already bounds them.
   - **`ObjectSplitMath`** — where an object sits relative to a cut frame (`SplitSide`), for the
     editor's blade.
+  - **`NameIdSuffix`** — the one place that knows the digits after a name's LAST underscore are the
+    object's own id rather than part of what the author called it (`CreateObjectOperation` writes
+    `"<Kind>_<id>"`, and an unnamed audio track LISTS as `"Track_<id>"`). `Rewrite(name, id)` is used
+    by everything that mints a fresh id for a copy — `ObjectSubtreeUtils.Materialize` and
+    `OpLevelPasteAudioTrack`. It never ADDS a suffix (a copy of `intro` stays `intro`) and only
+    touches one that is entirely digits (`Wave_2b`, `Boss_v2_intro` and `Shape_-1` are all left
+    alone); `Tests/NameIdSuffixTests` is mostly the list of what must not be rewritten.
   - **`ActiveMath`** — the `Active` counterpart of `LayerMath`: the flag is INHERITED down the
     hierarchy exactly as layers are summed, so an object whose own checkbox is ticked can still be
     wholly absent from the level. Two questions kept apart on purpose — `IsActiveInHierarchy` is
@@ -87,16 +95,57 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     is deliberately **not** a loop over it — moving N objects one at a time lets each settle into the
     nearest hole, which collapses the spacing the author gave them, so one shared offset moves the
     whole set exactly like the paste's single frame offset does for time.
+    **Both take a `FrameSpan` window, and a layer is only TAKEN where something is on it**: the
+    searches used to walk every object in the scope, so a level whose highest layer was 11 put a new
+    object on 12 even with the playhead parked where nothing plays — the number grew forever as the
+    level was authored and an empty stretch of timeline could not be started from zero. The span
+    compared is the RESOLVED one, matching what the timeline draws, so an object clipped away by its
+    parent occupies no frame and therefore no layer. `FindFreeLayerOffset` also has
+    **two forms, and the parentless one is the general case**: `(scope, localLayers, parentId)`
+    assumes one parent for the whole set, which a DUPLICATE does not have — it keeps each root under
+    the parent it was copied from, and two roots under different parents reach different effective
+    layers from the same local one. `(scope, globalLayers)` takes the sums already resolved, so the
+    caller answers that per root while the offset itself stays shared.
   - **`ObjectSubtreeUtils`** is the copy/paste counterpart of `PrefabMaterializer` — `Collect` deep-
     copies a selection plus everything under it (an object whose parent stayed behind becomes a root,
     a placement's materialized children are skipped since the copy re-materializes them),
     `Materialize` writes it into a scope with fresh ids, remapped parents and root-only frame/layer
-    offsets. It is kept separate from `PrefabMaterializer` because that service owns a placement's own
+    offsets.
+    **`CollectKeepingParents` is the DUPLICATE's entry point, and the one thing it changes is what a
+    root's parent reference means.** A paste has to survive landing anywhere — another scope, a
+    template, an imported clipboard whose ids belong to a level that is not open — so `Collect` drops
+    the reference and the copy lands at the top level. A duplicate is the same object beside itself:
+    dropping it tears the copy out of the hierarchy the author is looking at, and the copy then reads
+    a different transform, layer and lifetime than the thing it was copied from. `Materialize` is
+    what decides whether a kept id is honoured (`ResolveRootParent`): the three RESERVED parents
+    (`Camera`/`LocalPlayer`/`PrefabRoot`) pass without a lookup since they are never keys in
+    `Objects`, an ordinary id has to still resolve in the HOST scope, and anything else falls back to
+    the `parentId` the caller asked for. That is also why the layer hunt takes global layers — see
+    `FindFreeLayerOffset` above.
+    **`Materialize` also rewrites the name's id suffix** (`NameIdSuffix`), for every caller: a copy
+    carries a new id, and keeping the old number leaves two objects claiming to be the same one. That
+    reaches the split as well as the clipboard, which is the intended reading — a split's second half
+    IS a new object.
+    It is kept separate from `PrefabMaterializer` because that service owns a placement's own
     identity (`ObjectIds`/`Modifications`/resync/cycle checks) and an authored selection has none —
     but the two share the Copy → mint → remap → shift shape, so read `MaterializePlacement`/
     `RemapParents` alongside it if either changes. Free of `LevelState` and every Unity type on
     purpose (`Tests/ObjectSubtreeUtilsTests`); writing the result into `LevelState` and
-    re-materializing any copied placement are `GameEditor`'s `OpLevelPasteObjects`' job.
+    re-materializing any copied placement are `GameEditor`'s `OpLevelPasteObjects`' job. Its
+    `Collect` takes an `includeMaterialized` flag for the one caller that disagrees with a paste —
+    see `PrefabPackUtils` below.
+  - **`PrefabPackUtils`** is the inverse of `BH.SDK.Utils.PrefabFlattenUtils`: `Collect` + `Pack`
+    turn a selection into the `Prefab` template a placement will materialize back. Every rule in it
+    is the mirror of one in `PrefabMaterializer` — spans are made local to the template's own
+    timeline and the offset is reported back (the materializer adds it again), roots parent to
+    `ObjectId.PrefabRoot` (`RemapParents` resolves that to the placement), children keep their span
+    and layer since both are parent-relative, and authored layers stay as they are because the
+    placement is created on layer 0. **It keeps a placement's materialized copies where a copy drops
+    them** — a template stores its nested placements already materialized — and remaps their
+    `ObjectIds` values while leaving the keys, which name the nested template's own inner ids, alone.
+    Free of `Level`/`LevelState`/Unity like its neighbour (`Tests/PrefabPackUtilsTests`); writing the
+    template into `Level.Resources` and creating the placement are `GameEditor`'s
+    `OpLevelObjectPrefabPack`' job.
   - **`HierarchyMath`** is `LayerMath`'s depth counterpart and the single owner of the parent-depth
     budget: `GetDepth` (chain length **including the object itself** — so an object parented under X
     has exactly `GetDepth(X)` ancestors), `GetSubtreeHeight`, `GetTemplateDepth`, and the two

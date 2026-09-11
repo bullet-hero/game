@@ -8,13 +8,28 @@ layer-wide conventions. This file is folder-local.
 
 Static helper classes, one concern per file.
 
-- **`FrameUtils`** — the canonical frame↔time conversion (`ToFrame`/`ToTime`, always `Math.Floor`,
-  never `Round` — "easier to use [the result] for indexing arrays"), plus clamping
-  (`ClampFrame`/`ClampTime`/`ClampFramerate`/`ClampSpeed`), local/global frame conversion
-  (`ToLocalFrame`/`ToGlobalFrame`), and lerp (`LerpFrame` floors to a discrete frame, `LerpTime`
-  does not — time is continuous). All frame/time inputs are validated via `BH.SDK.Rules.FrameRules`
-  asserts. `ToTimeText`/`ToSpeedText` are hand-rolled zero-allocation formatters (no
+- **`FrameUtils`** — the canonical frame↔time conversion, and it is TWO pairs rather than one.
+  `ToFrame`/`ToTime` take a frame POSITION and carry the origin (the timeline counts frames from
+  `FrameRules.MinFrame`, so `ToTime` subtracts it and `ToFrame` adds it back — the first frame
+  begins at t = 0). `ToFrameCount`/`ToSecondsCount` take a COUNT of frames and carry none: a length
+  is the same number of frames wherever it starts. **They are not interchangeable**, and reaching for
+  `ToFrame` to compute a duration is the mistake this split exists to prevent — it silently adds a
+  frame. `ToFrame` floors rather than rounds: a time inside a cell belongs to that cell. Plus
+  clamping (`ClampFrame`/`ClampTime`/`ClampFramerate`/`ClampSpeed`), local/global frame conversion
+  (`ToLocalFrame`/`ToGlobalFrame` — a local frame is a FRAME, so a span's own first frame is local
+  `MinFrame`, never zero), and lerp (`LerpFrame` floors to a discrete frame, `LerpTime` does not —
+  time is continuous). All frame/time inputs are validated via `BH.SDK.Rules.FrameRules` asserts.
+  `ToTimeText`/`ToSpeedText` are hand-rolled zero-allocation formatters (no
   `string.Format`/interpolation) backed by a shared `StringBuilder` — not thread-safe, UI-thread-only.
+- **`TimeTextFormatter`** — the one timecode implementation, shared by the ruler and the playhead
+  readout so the two cannot disagree. **A timecode is a measurement, so every field counts from
+  zero — the frame field included**, however much it looks like a frame number. It is not one: it
+  is the subdivision of a second the way seconds subdivide a minute, so at 60 fps a second reads
+  `.00` through `.59` and the timeline's first frame is `0:00.00`. That is what makes truncating to
+  `MM:SS` honest — the shorter form is a prefix of the same instant. The frame NUMBER still counts
+  from one; the timecode measures the instant that numbered cell begins. Auto-precision is the
+  non-obvious half: a format names the maximum detail a label may carry, and the frame field is
+  dropped wherever the step makes it constant.
 - **`ColorUtils`** — `InverseRGBA`/`InverseRGB`/`InverseA` on `float4`/`float4x4` (per-channel
   `1-x`, with `float4x4` treated as 4 packed colors, one per column — see `defaults.color4x4`).
 - **`TriangleUtils.GetClosestPointOnTriangle`** — barycentric-coordinate point-in-triangle test with

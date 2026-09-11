@@ -195,6 +195,14 @@ namespace BH.Services.Shared.UI
         // control rather than of the screen.
         //
         // The cross axis still navigates, which is what lets a player leave a slider at all.
+        //
+        // A CARET OWNS BOTH AXES, and that is not a convenience - `UI/Navigate`'s Keyboard scheme is
+        // bound to WASD as well as the arrows, so every `w` typed into a field was ALSO an Up move
+        // and the ring took the focus out of the field mid-word. The arrows were the same defect
+        // worn differently: they moved the ring instead of the caret. Nothing can be trapped by
+        // swallowing all four, because `ExcludeTextEntry` takes every text field out of directional
+        // navigation - the only way focus reaches one is a click or a tap, which is a player who has
+        // a pointer to leave with.
 
         /// <summary> Whether the control <paramref name="from"/> sits in answers
         /// <paramref name="direction"/> itself. </summary>
@@ -204,6 +212,8 @@ namespace BH.Services.Shared.UI
 
             for (var element = from; element != null && element != layer; element = element.parent)
             {
+                if (IsTextEntry(element)) return true;
+
                 var axis = SliderAxis(element);
                 if (axis == null) continue;
 

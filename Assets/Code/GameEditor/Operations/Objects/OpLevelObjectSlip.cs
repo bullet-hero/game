@@ -117,7 +117,7 @@ namespace BH.GameEditor.Operations.Objects
             if (min > max) return 0; // nothing keyframed - a slip would move nothing
 
             var lowest = FrameRules.MinFrame - min;
-            var highest = obj.Span.FrameDuration - 1 - max;
+            var highest = FrameRules.LastFrameOf(obj.Span.FrameDuration) - max;
             if (highest < lowest) return 0; // the span already holds less than its content
 
             return deltaFrame < lowest ? lowest : deltaFrame > highest ? highest : deltaFrame;

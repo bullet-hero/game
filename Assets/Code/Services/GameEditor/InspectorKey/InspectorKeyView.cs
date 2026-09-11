@@ -667,7 +667,7 @@ namespace BH.Services.GameEditor.InspectorKey
             if (key.IsEventKey)
             {
                 var track = (KeyTrack)key.Track;
-                var maxFrame = _gameData.Level.Settings.FrameDuration - 1;
+                var maxFrame = FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration);
                 var newEventFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, maxFrame);
                 if (newEventFrame == key.Frame)
                 {
@@ -696,7 +696,7 @@ namespace BH.Services.GameEditor.InspectorKey
                 var boundTrack = FindTrack(key.AsAudioId);
                 if (boundTrack == null) return UniTask.CompletedTask;
                 var audioDuration = boundTrack.Span.FrameDuration;
-                var newAudioFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, audioDuration);
+                var newAudioFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, FrameRules.LastFrameOf(audioDuration));
                 if (newAudioFrame == key.Frame)
                 {
                     _frameField.SetValueWithoutNotify(key.Frame);
@@ -722,8 +722,15 @@ namespace BH.Services.GameEditor.InspectorKey
 
             if (!_gameData.ActiveObjectScope.Objects.TryGetValue(key.AsObjectId, out var boundObject))
                 return UniTask.CompletedTask;
+            // A FRAME IS A CELL AND A DURATION IS A BOUNDARY, so the last LOCAL frame a keyframe can
+            // sit on is `FrameRules.LastFrameOf(FrameDuration)` - an object 600 frames long holds
+            // frames 1..600, and 601 is the
+            // end boundary rather than a frame of it. Both this and the audio branch above clamped to
+            // the duration itself, which let the inspector place a keyframe one past the end of the
+            // thing it belongs to; the event branch had it right all along. See the root CLAUDE.md's
+            // "Frames, spans and the timeline".
             var duration = boundObject.Span.FrameDuration;
-            var newFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, duration);
+            var newFrame = Mathf.Clamp(_frameField.value, FrameRules.MinFrame, FrameRules.LastFrameOf(duration));
             if (newFrame == key.Frame)
             {
                 _frameField.SetValueWithoutNotify(key.Frame);

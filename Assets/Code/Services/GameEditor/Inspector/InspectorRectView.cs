@@ -39,6 +39,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly SearchPickerView _picker;
         private readonly PrefabModeService _prefabModeService;
         private readonly EditorPanelsService _panels;
+        private readonly PrefabPackService _prefabPack;
 
         private readonly BriefInfoView _brief;
 
@@ -50,11 +51,13 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _parent;
         private readonly Button _delete;
         private readonly Button _openParentPrefab;
+        private readonly Button _packPrefab;
 
         private readonly DropdownField _objectType;
         private readonly TextField _objectName;
 
         private readonly FrameSpanView _span;
+
         private static readonly ValueRange LayerRange =
             ValueRange.Of(ValueRules.MinLayer, ValueRules.MaxLayer);
 
@@ -68,6 +71,7 @@ namespace BH.Services.GameEditor.Inspector
         private readonly OverrideToggle _layerOverride;
 
         private readonly FrameSpanContextService _spanContext;
+        private readonly ILocalizedText _loc;
 
         private readonly AsyncRunner<ChangeEvent<string>> _nameChangedRunner;
         private readonly AsyncRunner<ChangeEvent<int>> _layerChangedRunner;
@@ -75,14 +79,17 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorRectView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SelectionService selection, SearchPickerView picker,
             PrefabModeService prefabModeService, EditorPanelsService panels,
+            PrefabPackService prefabPack,
             FrameSpanContextService spanContext, ILocalizedText loc, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
             _spanContext = spanContext;
+            _loc = loc;
             _selection = selection;
             _picker = picker;
             _prefabModeService = prefabModeService;
             _panels = panels;
+            _prefabPack = prefabPack;
 
             _brief = new BriefInfoView(root, loc);
 
@@ -91,11 +98,13 @@ namespace BH.Services.GameEditor.Inspector
             _parent = root.Q<Button>("inspector-parent-btn");
             _delete = root.Q<Button>("inspector-delete");
             _openParentPrefab = root.Q<Button>("inspector-open-parent-prefab");
+            _packPrefab = root.Q<Button>("inspector-pack-prefab");
 
             _objectType = root.Q<DropdownField>("inspector-type");
             _objectName = root.Q<TextField>("inspector-name");
 
-            _span = new FrameSpanView(editorSettings.Templates.FrameSpanView, gameData.Settings.GameEditor.Interface.DirtyFieldDelay)
+            _span = new FrameSpanView(editorSettings.Templates.FrameSpanView,
+                gameData.Settings.GameEditor.Interface.DirtyFieldDelay)
             {
                 FramerateSource = () => GameData.ValidLevel ? GameData.Level.Settings.Fps : 0,
             };
@@ -111,12 +120,17 @@ namespace BH.Services.GameEditor.Inspector
             // it is deliberately left alone: its value is derived, not authored.
             ValueFieldClamp.SetRangeTooltip(_layer, LayerRange);
 
-            _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
-            _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged, gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _nameChangedRunner = new AsyncRunner<ChangeEvent<string>>(OnNameChanged,
+                gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
+            _layerChangedRunner = new AsyncRunner<ChangeEvent<int>>(OnLayerChanged,
+                gameData.Settings.GameEditor.Interface.DirtyFieldDelay);
 
-            _nameOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-name-override"), Names.Name);
-            _activeOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-active-override"), Names.Active);
-            _parentOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-parent-override"), Names.ParentObjectId);
+            _nameOverride = new OverrideToggle(editor, operationPool, gameData,
+                root.Q<Toggle>("inspector-name-override"), Names.Name);
+            _activeOverride = new OverrideToggle(editor, operationPool, gameData,
+                root.Q<Toggle>("inspector-active-override"), Names.Active);
+            _parentOverride = new OverrideToggle(editor, operationPool, gameData,
+                root.Q<Toggle>("inspector-parent-override"), Names.ParentObjectId);
 
             // The span block is three rows tall, so the dot's own `align-self: center` would put it
             // level with End rather than with the field it describes. FrameSpanView owns a slot
@@ -125,7 +139,8 @@ namespace BH.Services.GameEditor.Inspector
             var spanOverrideToggle = root.Q<Toggle>("inspector-span-override");
             if (spanOverrideToggle != null) _span.OverrideSlot?.Add(spanOverrideToggle);
             _spanOverride = new OverrideToggle(editor, operationPool, gameData, spanOverrideToggle, Names.SpanShort);
-            _layerOverride = new OverrideToggle(editor, operationPool, gameData, root.Q<Toggle>("inspector-layer-override"), Names.Layer);
+            _layerOverride = new OverrideToggle(editor, operationPool, gameData,
+                root.Q<Toggle>("inspector-layer-override"), Names.Layer);
         }
 
         protected override void BindImpl()
@@ -137,14 +152,16 @@ namespace BH.Services.GameEditor.Inspector
             _parent.SubscribeCallback<ClickEvent>(OnParentClicked).AddTo(BindDisposables);
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(BindDisposables);
             _openParentPrefab.SubscribeCallback<ClickEvent>(OnOpenParentPrefabClicked).AddTo(BindDisposables);
+            _packPrefab.SubscribeCallback<ClickEvent>(OnPackPrefabClicked).AddTo(BindDisposables);
 
             _objectType.SubscribeCallbackValue(OnObjectTypeChanged).AddTo(BindDisposables);
             _objectName.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(BindDisposables);
             _span.ValueChanged.Subscribe(OnSpanChanged).AddTo(BindDisposables);
             _layer.SubscribeCallbackValue(_layerChangedRunner.CallAsync).AddTo(BindDisposables);
-            
+
             Editor.AnyApplied.Subscribe(OnOperationApplied).AddTo(BindDisposables);
         }
+
         protected override void UnbindImpl()
         {
             _nameChangedRunner.Cancel();
@@ -152,6 +169,7 @@ namespace BH.Services.GameEditor.Inspector
             _layerChangedRunner.Cancel();
             _brief.Clear();
         }
+
         protected override void DisposeImpl()
         {
             base.DisposeImpl();
@@ -188,7 +206,8 @@ namespace BH.Services.GameEditor.Inspector
             // enough to disable it: the operation refuses that object either way.
             var anyPrefabObject = false;
             for (var i = 0; i < objects.Count; i++)
-                if (objects[i].GetModelType() == ObjectType.PrefabObject) anyPrefabObject = true;
+                if (objects[i].GetModelType() == ObjectType.PrefabObject)
+                    anyPrefabObject = true;
 
             var typeAgrees = MixedValue.TryGetCommon(objects, o => o.GetModelType(), out var commonType);
             _objectType.SetEnabled(!anyPrefabObject);
@@ -214,6 +233,7 @@ namespace BH.Services.GameEditor.Inspector
             _layerOverride.Refresh(ObjectIds);
 
             RefreshOpenParentPrefab();
+            RefreshPackPrefab();
         }
 
         private static ValueMixedMask SpanMixedMask(IReadOnlyList<RectObject> objects)
@@ -237,6 +257,21 @@ namespace BH.Services.GameEditor.Inspector
             _openParentPrefab.style.display = found ? DisplayStyle.Flex : DisplayStyle.None;
             if (found) _openParentPrefab.SetEnabled(_prefabModeService.CanEnter(placement));
         }
+
+        // On the base fields section rather than in the Prefab foldout, because it is offered for
+        // EVERY object type - a rect, a shape, a text and a whole multi-selection are all packable,
+        // and only the placement they become is a prefab. PrefabPackService, not this view, is what
+        // "packable" means: a copy some other placement owns is refused there.
+        private void RefreshPackPrefab()
+        {
+            _packPrefab.SetEnabled(_prefabPack.HasPackableSelection);
+        }
+
+        private void OnPackPrefabClicked(ClickEvent evt)
+        {
+            _prefabPack.PackSelection();
+        }
+
         private bool TryGetRelevantPlacement(out PrefabObject placement)
         {
             if (Object is PrefabObject self)
@@ -244,9 +279,11 @@ namespace BH.Services.GameEditor.Inspector
                 placement = self;
                 return true;
             }
+
             placement = null;
             return GameData.ValidLevel
-                && PrefabMaterializer.TryFindOwningPlacement(GameData.ActiveObjectScope, Object.ObjectId, out placement);
+                   && PrefabMaterializer.TryFindOwningPlacement(GameData.ActiveObjectScope, Object.ObjectId,
+                       out placement);
         }
 
         // Every handler below skips PER TARGET rather than returning early on the representative:
@@ -262,6 +299,7 @@ namespace BH.Services.GameEditor.Inspector
                 return true;
             });
         }
+
         private void OnObjectTypeChanged(ChangeEvent<string> evt)
         {
             var targetType = (ObjectType)_objectType.index;
@@ -283,6 +321,7 @@ namespace BH.Services.GameEditor.Inspector
             // re-asserting the same ids is what drives that (see SelectionService.ReaffirmSelection).
             _selection.ReaffirmSelection();
         }
+
         private void OnParentClicked(ClickEvent evt)
         {
             var inPrefabMode = GameData.ActivePrefabId != null;
@@ -293,13 +332,15 @@ namespace BH.Services.GameEditor.Inspector
             // once materialized - see PrefabMaterializer.RemapParents.
             var options = new List<SearchFixedOption>(2)
             {
-                new("No Parent", SearchPayload.Of(ObjectId.Null), Object.ParentObjectId == ObjectId.Null,
+                new("editor_inspector-parent_btn", SearchPayload.Of(ObjectId.Null),
+                    Object.ParentObjectId == ObjectId.Null,
                     $"object is {Object.Span.StartFrame}-{Object.Span.LastFrame}"),
             };
 
             if (inPrefabMode)
             {
-                options.Add(new SearchFixedOption("editor_search-option_prefab-root", SearchPayload.Of(ObjectId.PrefabRoot),
+                options.Add(new SearchFixedOption("editor_search-option_prefab-root",
+                    SearchPayload.Of(ObjectId.PrefabRoot),
                     Object.ParentObjectId == ObjectId.PrefabRoot, "this placement's own root"));
             }
             else
@@ -315,6 +356,7 @@ namespace BH.Services.GameEditor.Inspector
                 "Select Parent",
                 options));
         }
+
         private void OnSelectParentClicked(ClickEvent evt)
         {
             if (TryResolveSelectableParentId(out var parentId))
@@ -333,6 +375,7 @@ namespace BH.Services.GameEditor.Inspector
                 _panels.SetRightPanelTab(RightPanelTab.Prefab);
             }
         }
+
         // True (with the concrete id to select) when Object's ParentObjectId refers to something
         // actually selectable - a real object. Null/PrefabRoot means either "no parent" (level scope)
         // or "the template's own virtual root" (Prefab Mode) - the latter has no real id at all, by
@@ -341,14 +384,17 @@ namespace BH.Services.GameEditor.Inspector
         private bool TryResolveSelectableParentId(out ObjectId parentId)
         {
             var raw = Object.ParentObjectId;
-            if (raw == ObjectId.Null || raw == ObjectId.PrefabRoot || raw == ObjectId.Camera || raw == ObjectId.LocalPlayer)
+            if (raw == ObjectId.Null || raw == ObjectId.PrefabRoot || raw == ObjectId.Camera ||
+                raw == ObjectId.LocalPlayer)
             {
                 parentId = ObjectId.Null;
                 return false;
             }
+
             parentId = raw;
             return true;
         }
+
         // The bound object is a template-scoped, top-level object (parented to the virtual root -
         // see TryResolveSelectableParentId's own comment) while Prefab Mode is editing that same
         // template - the one case where "Select Parent" has somewhere meaningful to go (the "Prefab"
@@ -356,13 +402,15 @@ namespace BH.Services.GameEditor.Inspector
         private bool IsUnparentedInPrefabMode()
         {
             return GameData.ActivePrefabId != null
-                && (Object.ParentObjectId == ObjectId.Null || Object.ParentObjectId == ObjectId.PrefabRoot);
+                   && (Object.ParentObjectId == ObjectId.Null || Object.ParentObjectId == ObjectId.PrefabRoot);
         }
+
         private void OnOpenParentPrefabClicked(ClickEvent evt)
         {
             if (!TryGetRelevantPlacement(out var placement)) return;
             _prefabModeService.EnterPrefabMode(placement);
         }
+
         private void OnParentPicked(ObjectId newParentId)
         {
             ExecuteForAll<OpLevelObjectParent>((operation, obj) =>
@@ -374,17 +422,30 @@ namespace BH.Services.GameEditor.Inspector
                 return true;
             });
         }
+
+        // THE RESERVED PARENTS CARRY THEIR ID TOO, exactly as a real one does. They are objects with
+        // stable ids (-1, -2, -3), and printing an ordinary parent as "Name (7)" while the camera
+        // read as a bare word made them look like a different KIND of thing rather than three
+        // objects the format reserves. No Parent is the one without a number, because Null is the
+        // absence of an id rather than an id of its own.
+        //
+        // The names come from the picker's own option keys, so the button and the window that
+        // filled it read the same in every language.
         private string GetParentText()
         {
             var parentId = Object.ParentObjectId;
-            if (parentId == ObjectId.Null) return "No Parent";
-            if (parentId == ObjectId.PrefabRoot) return "Prefab Root";
-            if (parentId == ObjectId.Camera) return "Camera";
-            if (parentId == ObjectId.LocalPlayer) return "Local Player";
+            if (parentId == ObjectId.Null) return _loc.Get("editor_inspector-parent_btn");
+            if (parentId == ObjectId.PrefabRoot) return Reserved("editor_search-option_prefab-root");
+            if (parentId == ObjectId.Camera) return Reserved("editor_search-option_camera");
+            if (parentId == ObjectId.LocalPlayer) return Reserved("editor_search-option_local-player");
 
             return GameData.ActiveObjectScope.Objects.TryGetValue(parentId, out var parentObj)
-                ? $"{parentObj.Name} ({parentObj.ObjectId})" : $"Parent {parentId}";
+                ? $"{parentObj.Name} ({parentObj.ObjectId})"
+                : $"Parent {parentId}";
+
+            string Reserved(string key) => $"{_loc.Get(key)} ({parentId})";
         }
+
         private void OnDeleteClicked(ClickEvent evt)
         {
             // Deselect BEFORE executing, same ordering and same reason as DeleteSelectionService:
@@ -409,6 +470,7 @@ namespace BH.Services.GameEditor.Inspector
             });
             return UniTask.CompletedTask;
         }
+
         // No clamping here: FrameSpan cannot represent an illegal lifetime in the first place,
         // and OpLevelObjectSpan fits the result into the parent object. Going past the level's
         // own end stays deliberately allowed for a root object.
@@ -424,6 +486,7 @@ namespace BH.Services.GameEditor.Inspector
                 return true;
             });
         }
+
         private UniTask OnLayerChanged(ChangeEvent<int> evt, CancellationToken token)
         {
             var value = ValueFieldClamp.Apply(_layer, LayerRange, "Object.Layer");

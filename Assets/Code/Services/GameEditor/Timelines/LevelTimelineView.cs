@@ -124,7 +124,7 @@ namespace BH.Services.GameEditor.Timelines
                 gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LaneText, this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 42);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
@@ -255,9 +255,9 @@ namespace BH.Services.GameEditor.Timelines
             // half-clipped when parked exactly on frame 0.
             // The content is FrameDuration cells wide, so the cursor's own upper bound is one below
             // that: FrameDuration is the boundary after the last frame, not a frame anyone can sit on.
-            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1);
+            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1, endPadFrames: 1);
             SetLaneRange(minLane, maxLane);
-            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
+            _timeArrowDrawer.MaxFrame = FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration);
 
             TimelineMarkerMath.CollectGlobal(_gameData.Level.Game.Events.Markers, _markers);
             _beats.RebuildGlobal();
@@ -555,11 +555,7 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level == null) return;
 
             _addMenuItems.Clear();
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab));
+            EditorContextMenuItems.AppendAddObjectRows(_addMenuItems, _commands);
             OpenAddMenu(_addMenuItems);
         }
 
@@ -617,7 +613,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!_itemsDrawer.TryContentToFrameLane(ContextMenuClickPosition, out var frameFloat, out var lane)) return false;
 
             frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame,
-                _gameData.Level.Settings.FrameDuration - 1);
+                FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration));
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 
             parentId = GetSelectedParentId();
@@ -653,14 +649,13 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level == null) return; // no level loaded yet — nothing to write into
 
             var framerate = _gameData.Level.Settings.Fps;
-            _playData.timeLevel = frame / (float)framerate;
+            _playData.timeLevel = FrameUtils.ToTime(frame, framerate);
         }
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Fps;
-            var frame = (int)math.round(_playData.timeLevel * framerate);
+            var frame = _playData.frameLevel;
             if (frame == _timeArrowDrawer.CurrentFrame) return; // already correct — SetFrame() below would also no-op, but skip the call entirely for clarity
 
             // WithoutNotify: this direction is the clock driving the cursor, and reporting it back
@@ -704,7 +699,12 @@ namespace BH.Services.GameEditor.Timelines
         int ITimelineLaneSource.Version => _dataVersion;
 
         // Lane == Layer value now, not an arbitrary track index — label it as such.
-        string ITimelineLaneSource.GetLaneText(int lane) => $"Layer {lane}";
+        // THE LANE IS A LAYER, AND A LAYER IS A NUMBER. The label used to read "Layer 3", which
+        // spent the whole gutter on a word that is the same on every row - and on a phone the word
+        // is all that fit, so the number it was labelling was the part that got truncated away.
+        string ITimelineLaneSource.GetLaneText(int lane) => lane.ToString();
+
+        bool ITimelineLaneSource.CenterLaneText => true;
 
         // ==================== Data mutations (contract sample, unrelated to real-data rebuild) ====================
 

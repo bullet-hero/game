@@ -133,6 +133,96 @@ namespace BH.Services.GameEditor.Tests
             Assert.AreEqual(0f, TimelineItemGeometry.ResolveLabelOffsetPx(100f, 0f, 5000f));
         }
 
+        // THE REVEAL IS THE OTHER HALF OF THE SLIDING LABEL. Selecting an object used to scroll to
+        // its first frame, which for anything longer than the viewport threw away the stretch of
+        // level the author was reading - to show a name that the sliding label would have brought
+        // into view from any fraction of the clip. What these pin is that the scroll is the SMALLEST
+        // one that leaves a readable amount on screen, and that an item already showing that much
+        // does not move at all.
+        //
+        // Numbers read as: a viewport 1000 wide starting at `viewportLeft`, and a clip [left, right).
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TryResolveRevealScrollX_ItemAlreadyReadable_DoesNotScroll()
+        {
+            // Wholly inside, and hanging off each edge by less than the margin it owes.
+            Assert.IsFalse(TimelineItemGeometry.TryResolveRevealScrollX(200f, 400f, 0f, 1000f, 96f, out _));
+            Assert.IsFalse(TimelineItemGeometry.TryResolveRevealScrollX(-500f, 200f, 0f, 1000f, 96f, out _));
+            Assert.IsFalse(TimelineItemGeometry.TryResolveRevealScrollX(800f, 5000f, 0f, 1000f, 96f, out _));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TryResolveRevealScrollX_ASliverOnTheLeftEdge_PullsBackByTheMargin()
+        {
+            // The clip starts far off screen and only 10px of its end is visible: the scroll goes
+            // back to where 96px of it are, NOT to the clip's own start at -4000.
+            Assert.IsTrue(TimelineItemGeometry.TryResolveRevealScrollX(-4000f, 1010f, 1000f, 1000f, 96f,
+                out var scrollX));
+            Assert.AreEqual(914f, scrollX);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TryResolveRevealScrollX_ASliverOnTheRightEdge_PushesForwardByTheMargin()
+        {
+            // The clip begins 10px before the viewport ends and runs on for a mile - the label is
+            // anchored at that start, so the scroll only has to uncover the margin after it.
+            Assert.IsTrue(TimelineItemGeometry.TryResolveRevealScrollX(1990f, 6000f, 1000f, 1000f, 96f,
+                out var scrollX));
+            Assert.AreEqual(1086f, scrollX);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TryResolveRevealScrollX_AnItemNarrowerThanTheMargin_IsRevealedWhole()
+        {
+            // Every point item is this case: a pinned 16px marker can never show 96px of itself, and
+            // asking for it would scroll past the marker instead of onto it.
+            Assert.IsTrue(TimelineItemGeometry.TryResolveRevealScrollX(2000f, 2016f, 1000f, 1000f, 96f,
+                out var scrollX));
+            Assert.AreEqual(1016f, scrollX);
+
+            Assert.IsTrue(TimelineItemGeometry.TryResolveRevealScrollX(-100f, -84f, 0f, 1000f, 96f,
+                out scrollX));
+            Assert.AreEqual(-100f, scrollX);
+        }
+
+        // A viewport narrower than the margin is a phone in portrait with both panels open. Asking
+        // for more than it can hold would make the two branches disagree and the reveal oscillate.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TryResolveRevealScrollX_NeverAsksForMoreThanTheViewportHolds()
+        {
+            Assert.IsTrue(TimelineItemGeometry.TryResolveRevealScrollX(-4000f, 1010f, 1000f, 40f, 96f,
+                out var scrollX));
+            Assert.AreEqual(970f, scrollX);
+
+            Assert.IsFalse(TimelineItemGeometry.TryResolveRevealScrollX(500f, 5000f, 500f, 40f, 96f, out _));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TryResolveRevealScrollX_WithNoViewport_ScrollsNothing()
+        {
+            // Layout not computed yet - BaseTimelineView reads NaN as zero, and a zero-width
+            // viewport can satisfy nothing.
+            Assert.IsFalse(TimelineItemGeometry.TryResolveRevealScrollX(0f, 100f, 0f, 0f, 96f, out _));
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

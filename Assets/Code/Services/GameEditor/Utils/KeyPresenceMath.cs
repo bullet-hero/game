@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BH.SDK.Models.Interfaces;
 using BH.Services.GameEditor.Models;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -56,9 +57,9 @@ namespace BH.Services.GameEditor.Utils
 
             var exists = false;
             var hasPrev = false;
-            var prevFrame = 0;
+            var prevFrame = FrameRules.NoFrame;
             var hasNext = false;
-            var nextFrame = 0;
+            var nextFrame = FrameRules.NoFrame;
 
             for (var i = 0; i < list.Count; i++)
             {

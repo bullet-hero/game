@@ -4,6 +4,7 @@ using BH.Services.GameEditor.Views.Values;
 using NUnit.Framework;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -32,6 +33,10 @@ namespace BH.Services.GameEditor.Tests
 
         // The fields are local to the parent and the labels beside them are absolute - the pair is
         // the whole point, so a 0 in Start reads as the frame of the level it really is.
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - so these read as the numbers the view is meant to print.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -334,6 +339,37 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsTrue(emitted.HasValue);
             Assert.AreEqual(120, emitted.Value.StartFrame);
             Assert.AreEqual(10, emitted.Value.FrameDuration);
+        }
+
+        // The parent shrank under a child pinned to its end. Ticking the anchor snapped the stored
+        // edge onto the parent's at the time, and nothing re-snaps it afterwards - so the model still
+        // says 600 while the object plays to 120. The row reads the parent for that edge instead.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Bind_WithAnAnchoredEdge_ShowsWhereTheParentPutsItNow()
+        {
+            var stale = FrameSpan.FromBounds(F(0), F(600), FrameAnchor.End);
+            var view = Bound(stale, FrameSpan.FromBounds(F(0), F(120)), out _);
+
+            Assert.AreEqual(120, Field(view, "span-end").value, "the anchored end still read its stale number");
+            Assert.AreEqual(120, Field(view, "span-duration").value);
+            Assert.AreEqual($"{F(120)}", Info(view, "span-end-global").text);
+        }
+
+        // The other half of the same rule: an UNANCHORED overhang is authored data behaving as
+        // designed, so its number is shown exactly as typed rather than clipped to the parent.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Bind_WithAnUnanchoredOverhang_ShowsTheAuthoredNumber()
+        {
+            var view = Bound(FrameSpan.FromBounds(F(0), F(600)), FrameSpan.FromBounds(F(0), F(120)), out _);
+
+            Assert.AreEqual(600, Field(view, "span-end").value);
+            Assert.AreEqual(600, Field(view, "span-duration").value);
         }
     }
 }

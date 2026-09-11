@@ -19,7 +19,7 @@ namespace BH.GameEditor.Composites.Values
     /// per-object), so a per-object color track (e.g. InspectorKeyColorView) must convert its own
     /// local keyframe frame via `obj.Span.ToGlobalFrame(localFrame)` before calling SetGlobalFrame -
     /// passing the raw local frame would compare against the wrong point on the Theme timeline for
-    /// any object that doesn't start at frame 0.
+    /// any object that doesn't start on the timeline's own first frame.
     /// </summary>
     public interface IThemeRefAware
     {

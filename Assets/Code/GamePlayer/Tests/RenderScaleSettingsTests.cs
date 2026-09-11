@@ -67,7 +67,6 @@ namespace BH.GamePlayer.Tests
         }
 
         /// <summary> An out-of-range authored value is clamped, never forwarded to URP as-is. </summary>
-        [Test]
         [TestCase(0f, LevelPlayerSettings.MinRenderScale)]
         [TestCase(-5f, LevelPlayerSettings.MinRenderScale)]
         [TestCase(9f, LevelPlayerSettings.MaxRenderScale)]

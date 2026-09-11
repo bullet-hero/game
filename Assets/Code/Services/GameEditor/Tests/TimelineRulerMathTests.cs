@@ -1,8 +1,9 @@
-using BH.SDK.Models.Enums.Settings;
+﻿using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Timelines.Drawers;
 using BH.Services.GameEditor.Timelines.Utils;
 using NUnit.Framework;
 using UnityEngine;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -14,6 +15,10 @@ namespace BH.Services.GameEditor.Tests
     public class TimelineRulerMathTests
     {
         // ==================== The frame ladder (unchanged behaviour) ====================
+
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - so these read as distances rather than as raw frame numbers.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -191,14 +196,58 @@ namespace BH.Services.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void SnapDown_SnapsTowardsRealFrameZeroOnBothSides()
+        public void SnapDown_SnapsTowardsTheFirstFrameOnBothSides()
         {
-            Assert.AreEqual(10, TimelineRulerMath.SnapDown(14, 5));
-            Assert.AreEqual(10, TimelineRulerMath.SnapDown(10, 5));
+            // The grid is anchored on the timeline's own first frame, so its lines sit at
+            // MinFrame, MinFrame + 5, MinFrame + 10 ... rather than at 0, 5, 10.
+            Assert.AreEqual(F(10), TimelineRulerMath.SnapDown(F(14), 5));
+            Assert.AreEqual(F(10), TimelineRulerMath.SnapDown(F(10), 5));
 
-            // Inside the start pad the frame is negative and a plain `%` would snap the wrong way.
-            Assert.AreEqual(-10, TimelineRulerMath.SnapDown(-6, 5));
-            Assert.AreEqual(-5, TimelineRulerMath.SnapDown(-5, 5));
+            // Inside the start pad the offset is negative and a plain `%` would snap the wrong way.
+            Assert.AreEqual(F(-10), TimelineRulerMath.SnapDown(F(-6), 5));
+            Assert.AreEqual(F(-5), TimelineRulerMath.SnapDown(F(-5), 5));
+        }
+
+        // The two formats count different things and therefore anchor differently: a second-
+        // stepping ruler has to land on the frame a second BEGINS on, a frame-stepping one on the
+        // round numbers an author says out loud.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void AnchorOf_PutsFrameNumbersOnZeroAndTimesOnTheFirstFrame()
+        {
+            Assert.AreEqual(FrameRules.NoFrame, TimelineRulerMath.AnchorOf(TimelineTimeFormat.Frames));
+            Assert.AreEqual(FrameRules.MinFrame, TimelineRulerMath.AnchorOf(TimelineTimeFormat.Timecode));
+            Assert.AreEqual(FrameRules.MinFrame, TimelineRulerMath.AnchorOf(TimelineTimeFormat.TimecodeFrames));
+            Assert.AreEqual(FrameRules.MinFrame, TimelineRulerMath.AnchorOf(TimelineTimeFormat.BarsBeats));
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void SnapDown_OnTheZeroAnchor_LandsOnRoundFrameNumbers()
+        {
+            var anchor = TimelineRulerMath.AnchorOf(TimelineTimeFormat.Frames);
+
+            Assert.AreEqual(100, TimelineRulerMath.SnapDown(149, 50, anchor));
+            Assert.AreEqual(150, TimelineRulerMath.SnapDown(150, 50, anchor));
+            Assert.AreEqual(0, TimelineRulerMath.SnapDown(49, 50, anchor));
+        }
+
+        // Zero is not a frame, so the mark that lands on it is drawn on the first one instead -
+        // the ruler reads 1, 50, 100 rather than starting at a frame nobody can reach.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void MarkFrame_LiftsEverythingBelowTheOriginOntoIt()
+        {
+            Assert.AreEqual(FrameRules.MinFrame, TimelineRulerMath.MarkFrame(FrameRules.NoFrame));
+            Assert.AreEqual(FrameRules.MinFrame, TimelineRulerMath.MarkFrame(-50));
+            Assert.AreEqual(FrameRules.MinFrame, TimelineRulerMath.MarkFrame(FrameRules.MinFrame));
+            Assert.AreEqual(50, TimelineRulerMath.MarkFrame(50));
         }
     }
 }

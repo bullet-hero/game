@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Shared.Collections;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
 {
@@ -86,14 +87,14 @@ namespace BH.GameEditor.Base
             ObjectId = objectId;
             Action = KeyframeAction.Add;
             Frame = frame;
-            SourceFrame = 0;
+            SourceFrame = FrameRules.NoFrame;
         }
         public void InitRemove(ObjectId objectId, int frame)
         {
             ObjectId = objectId;
             Action = KeyframeAction.Remove;
             Frame = frame;
-            SourceFrame = 0;
+            SourceFrame = FrameRules.NoFrame;
         }
         public void InitMove(ObjectId objectId, int sourceFrame, int targetFrame)
         {
@@ -107,8 +108,8 @@ namespace BH.GameEditor.Base
         {
             ObjectId = ObjectId.Null;
             Action = default;
-            Frame = 0;
-            SourceFrame = 0;
+            Frame = FrameRules.NoFrame;
+            SourceFrame = FrameRules.NoFrame;
             _removedCache = null;
             _moveSkipped = false;
 

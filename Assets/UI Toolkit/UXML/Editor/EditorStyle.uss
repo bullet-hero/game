@@ -738,3 +738,26 @@
     opacity: 0.55;
     white-space: normal;
 }
+
+/* THE GRADIENT EDITOR'S CARD. It was 40% of the width and 70% of the height, written inline on the
+   element, and 40% of a phone held upright is a column narrower than one of the two fields inside
+   it - the RGB composite and the Time field share a row and both stop shrinking at their own
+   minimums, so the row overflowed the card rather than fitting into it.
+
+   The landscape figure is wider than it strictly needs to be for the fields alone: the canvas above
+   them is what the author actually aims at, and a gradient key is a handle a few pixels across. */
+.gradient-window {
+    position: absolute;
+    top: 10%;
+    right: 18%;
+    bottom: 10%;
+    left: 18%;
+}
+
+/* Upright there is no width to give away, so the card takes nearly all of it. */
+.portrait .gradient-window {
+    top: 8%;
+    right: 4%;
+    bottom: 8%;
+    left: 4%;
+}

@@ -1,4 +1,5 @@
-﻿using BH.Services.GameEditor.Models;
+﻿using System.Collections.Generic;
+using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
 using NUnit.Framework;
@@ -187,6 +188,37 @@ namespace BH.Services.GameEditor.Tests
                 var id = (string)field.GetValue(null);
                 Assert.IsTrue(seen.Add(id), $"{field.Name} repeats the id '{id}'");
             }
+        }
+
+        // THE THREE ADD MENUS ARE ONE LIST NOW, and this is what says so. The toolbar, the level
+        // timeline and Prefab Mode each built the same five rows by hand; the timeline's copy was
+        // written without icon classes, so the same five actions arrived pictured on two surfaces
+        // and bare on the third. Only the shared builder can be asserted about - the views
+        // themselves need a live screen - so what is pinned here is that it names all five and
+        // pictures every one of them.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Easy)]
+        public void AppendAddObjectRows_NamesTheFiveAndPicturesEachOne()
+        {
+            var registry = new EditorCommandRegistry();
+            registry.Register(EditorCommandIds.AddRect, "Add Rect", () => { });
+            registry.Register(EditorCommandIds.AddShape, "Add Shape", () => { });
+            registry.Register(EditorCommandIds.AddEffect, "Add Effect", () => { });
+            registry.Register(EditorCommandIds.AddText, "Add Text", () => { });
+            registry.Register(EditorCommandIds.AddPrefab, "Add Prefab", () => { });
+
+            var items = new List<ContextMenuItem>();
+            EditorContextMenuItems.AppendAddObjectRows(items, registry);
+
+            Assert.AreEqual(5, items.Count);
+            CollectionAssert.AreEqual(
+                new[] { "Add Rect", "Add Shape", "Add Effect", "Add Text", "Add Prefab" },
+                items.ConvertAll(item => item.Label));
+
+            foreach (var item in items)
+                Assert.IsFalse(string.IsNullOrEmpty(item.IconClass), item.Label);
         }
     }
 }

@@ -45,7 +45,7 @@ namespace BH.GameEditor.Operations.Audio
         public override void Reset()
         {
             AudioId = AudioId.Null;
-            CutFrame = 0;
+            CutFrame = FrameRules.NoFrame;
             _rightCache.Reset();
             _previousSpan = default;
             _previousVolumes = null;

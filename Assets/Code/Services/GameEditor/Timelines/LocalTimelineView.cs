@@ -189,7 +189,7 @@ namespace BH.Services.GameEditor.Timelines
             };
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.LocalLaneText, this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
@@ -380,7 +380,13 @@ namespace BH.Services.GameEditor.Timelines
             }
 
             SetLaneRange(0, 1);
-            _timeArrowDrawer.MaxFrame = 0;
+            // The horizontal size has to be reset with the rest of it: it is not recomputed until
+            // something is bound again, so without this an unbound timeline goes on drawing a ruler
+            // as long as whatever was bound last.
+            SetSizeHorizontal(FrameRules.MinFrameDuration,
+                startPadFrames: Mathf.CeilToInt(PointWidthFrames),
+                endPadFrames: Mathf.CeilToInt(PointWidthFrames));
+            _timeArrowDrawer.MaxFrame = FrameRules.MinFrame;
             UpdateBoundVisibility();
         }
 
@@ -501,9 +507,10 @@ namespace BH.Services.GameEditor.Timelines
             // BEFORE frame 0 via startPadFrames (BaseTimelineView.StartPadFrames) - that one also
             // properly un-clips a point sitting exactly on frame 0 (TimelineItemsDrawer/
             // TimeArrowDrawer both draw into that space), not just avoid scrollbar jitter.
-            SetSizeHorizontal(GetBoundDurationFrames() + Mathf.CeilToInt(PointWidthFrames),
-                startPadFrames: Mathf.CeilToInt(PointWidthFrames));
-            _timeArrowDrawer.MaxFrame = GetBoundDurationFrames() - 1;
+            SetSizeHorizontal(GetBoundDurationFrames(),
+                startPadFrames: Mathf.CeilToInt(PointWidthFrames),
+                endPadFrames: Mathf.CeilToInt(PointWidthFrames));
+            _timeArrowDrawer.MaxFrame = FrameRules.LastFrameOf(GetBoundDurationFrames());
 
             var nextId = 0;
             for (var lane = 0; lane < _activeTracks.Length; lane++)
@@ -690,7 +697,7 @@ namespace BH.Services.GameEditor.Timelines
             {
                 if (!_bindings.TryGet(id, out var keyId)) continue;
 
-                var newFrame = Mathf.Clamp(keyId.Frame + drag.deltaFrame, FrameRules.MinFrame, duration);
+                var newFrame = Mathf.Clamp(keyId.Frame + drag.deltaFrame, FrameRules.MinFrame, FrameRules.LastFrameOf(duration));
                 if (newFrame == keyId.Frame) continue;
 
                 if (keyId.IsAudioKey)
@@ -771,7 +778,7 @@ namespace BH.Services.GameEditor.Timelines
             if (!IsBound) return;
             if (click.lane < 0 || click.lane >= _activeTracks.Length) return;
 
-            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame, GetBoundDurationFrames());
+            var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame, GetBoundDurationFrames() - 1);
             var track = _activeTracks[click.lane];
             var keyId = IsAudioBound ? new KeyId(_boundAudioId, track, frame) : new KeyId(_boundObjectId, track, frame);
 
@@ -872,10 +879,14 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         // The arrow here is drawn in the SAME local frame-space as everything else on this
-        // timeline ([0, FrameDuration), see RebuildTracks/GetBoundDurationFrames) -
-        // PlayData.timeLevel is always a GLOBAL level time, so it has to be converted through
-        // the bound object's/audio track's own span start each way, same as the runtime itself
-        // does (see FrameMath.GetGlobalFloat2 -> FrameUtils.ToLocalFrame/ToGlobalFrame).
+        // timeline (FrameRules.MinFrame .. LastFrameOf(FrameDuration), see RebuildTracks/
+        // GetBoundDurationFrames) - PlayData.timeLevel is always a GLOBAL level time, so it has to
+        // be converted through the bound object's/audio track's own span start each way, same as
+        // the runtime itself does (see FrameMath.GetGlobalFloat2 -> FrameUtils.ToLocalFrame/
+        // ToGlobalFrame). Neither direction may spell the time<->frame conversion by hand:
+        // PlayerService already owns it, and a raw `time * framerate` counts an ELAPSED distance
+        // rather than a frame - which is how the cursor ended up one frame short of the timeline's
+        // own end while the inspector's own field reached it.
         private void OnArrowFrameChanged(int frame)
         {
             // A template-scoped bound object's span start is local to the template's own timeline,
@@ -886,9 +897,10 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level == null || !IsBound || _gameData.ActivePrefabId != null) return;
 
             var framerate = _gameData.Level.Settings.Fps;
-            var localFrame = math.clamp(frame, 0, GetBoundDurationFrames()); // FrameUtils.AssertFrame rejects negatives
+            var localFrame = math.clamp(frame, FrameRules.MinFrame,
+                FrameRules.LastFrameOf(GetBoundDurationFrames()));
             var globalFrame = _boundBounds.Span.ToGlobalFrame(localFrame);
-            _playData.timeLevel = globalFrame / (float)framerate;
+            _playData.timeLevel = FrameUtils.ToTime(globalFrame, framerate);
         }
 
         private void SyncArrowFromPlayData()
@@ -896,8 +908,7 @@ namespace BH.Services.GameEditor.Timelines
             // See OnArrowFrameChanged's own comment - same reasoning in the opposite direction.
             if (_gameData.Level == null || !IsBound || _gameData.ActivePrefabId != null) return;
 
-            var framerate = _gameData.Level.Settings.Fps;
-            var globalFrame = (int)math.round(_playData.timeLevel * framerate);
+            var globalFrame = _playData.frameLevel;
             var boundStartFrame = _boundBounds.Span.StartFrame;
             // ToLocalFrame asserts its RESULT (frame - startFrame) isn't negative, so the global
             // playhead has to be clamped up to the bound thing's own span start BEFORE the
@@ -906,7 +917,7 @@ namespace BH.Services.GameEditor.Timelines
             // throw first. Mirrors OnArrowFrameChanged's pre-clamp for the opposite conversion.
             var clampedGlobalFrame = math.max(globalFrame, boundStartFrame);
             var frame = math.clamp(FrameUtils.ToLocalFrame(clampedGlobalFrame, boundStartFrame),
-                0, GetBoundDurationFrames() - 1);
+                FrameRules.MinFrame, FrameRules.LastFrameOf(GetBoundDurationFrames()));
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
             // WithoutNotify: this direction is the clock driving the cursor, and reporting it back

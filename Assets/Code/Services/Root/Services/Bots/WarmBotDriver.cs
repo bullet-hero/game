@@ -267,9 +267,10 @@ namespace BH.Services.Root.Services.Bots
             // where `!InDash && CanDash`, i.e. it WAITS for the window; the driver asked once, on
             // the first frame of the slot, which is exactly where a cooldown started by the previous
             // dash is most likely to still be running. AvatarMovement.CanDash is two questions, not
-            // one - 0.35 s from the last launch AND a frame observed while touchable - so the driver
-            // could also lose the press to a window that had not opened yet even with the cooldown
-            // spent.
+            // one - AvatarRules.DashCooldown from the last launch AND a frame observed while
+            // touchable - so the driver could also lose the press to a window that had not opened
+            // yet even with the cooldown spent. AvatarController.CanDash adds a third, the arrival
+            // ramp, which is what the first slot of every run and of every respawn sits inside.
             //
             // Measured signature on the corpus: quaternions baked 3 dashes, verified 2 hits and took
             // 3 - the route was flown without a dash the plan had counted on. Asking first makes the

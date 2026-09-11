@@ -1,4 +1,4 @@
-using BH.Core.Models;
+﻿using BH.Core.Models;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
 using BH.GamePlayer.Utils;
@@ -8,6 +8,7 @@ using BH.SDK.Models.Values;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
@@ -30,14 +31,19 @@ namespace BH.GamePlayer.Tests
 
         private static float Time(int frame) => frame / (float)Framerate;
 
+        // Frames are given as OFFSETS from the timeline's (or the span's) first frame - F puts
+        // one on the timeline - so these tests pin what the math DOES rather than where the
+        // timeline starts. See BH.SDK.Tests.FrameOriginTests for the origin itself.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static RectInstance Instance(int startFrame, int endFrame)
-            => new(startFrame, endFrame, Time(startFrame), Time(endFrame));
+            => new(F(startFrame), F(endFrame), Time(startFrame), Time(endFrame));
 
         private static FontSizeKeyState Plain(float value, int localFrame, EaseType ease = EaseType.Linear)
-            => new(new FontSizeKey(new FloatValue(value), localFrame, ease), Framerate);
+            => new(new FontSizeKey(new FloatValue(value), F(localFrame), ease), Framerate);
 
         private static FontSizeKeyState Auto(float min, float max, int localFrame, EaseType ease = EaseType.Linear)
-            => new(new AutoFontSizeKey(new FloatValue(min), new FloatValue(max), localFrame, ease), Framerate);
+            => new(new AutoFontSizeKey(new FloatValue(min), new FloatValue(max), F(localFrame), ease), Framerate);
 
         private static NativeList<FontSizeKeyState> List(params FontSizeKeyState[] keys)
         {
@@ -50,7 +56,7 @@ namespace BH.GamePlayer.Tests
             NativeList<FontSizeKeyState> list, out bool auto, float fallback = 1f)
         {
             var slice = new NativeSlice<FontSizeKeyState>(list.AsArray());
-            return FrameMath.GetGlobalFontSize(globalFrame, Time(globalFrame), ref instance,
+            return FrameMath.GetGlobalFontSize(F(globalFrame), Time(globalFrame), ref instance,
                 ref slice, Source, Track, fallback, out auto);
         }
 
@@ -177,13 +183,19 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        /// <summary> Two keys on one frame cannot be lerped, so the VALUE comes from the start -
-        /// the same asymmetry GetGlobalTextEffect has, where the mode still comes from the end. </summary>
+        // THE LATER KEY WINS, AT ITS OWN FRAME AND PAST IT ALIKE, and the consistency is the point.
+        // The bracket search keeps the LAST key at or before the playhead, so a playhead sitting ON
+        // the duplicated frame and one sitting past it both resolve to the same key. It used to
+        // answer the first of them at that one frame and the second everywhere after, which made a
+        // duplicate flicker for exactly one cell.
+
+        /// <summary> Two keys on one frame cannot be lerped, so the value comes from the later of
+        /// them - the one that would win anywhere else on the timeline too. </summary>
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void TwoKeysOnOneFrame_TakeTheStartsBand()
+        public void TwoKeysOnOneFrame_TakeTheLaterBand()
         {
             var instance = Instance(0, 120);
             var list = List(Auto(1f, 5f, 10), Auto(2f, 6f, 10));
@@ -192,8 +204,8 @@ namespace BH.GamePlayer.Tests
                 var band = Resolve(10, instance, list, out var auto);
 
                 Assert.IsTrue(auto);
-                Assert.AreEqual(1f, band.x, Tolerance);
-                Assert.AreEqual(5f, band.y, Tolerance);
+                Assert.AreEqual(2f, band.x, Tolerance);
+                Assert.AreEqual(6f, band.y, Tolerance);
             }
             finally
             {

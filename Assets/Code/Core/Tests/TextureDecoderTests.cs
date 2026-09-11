@@ -204,7 +204,6 @@ namespace BH.Core.Tests
         // Compress does nothing at all on a side that is not a multiple of four (see
         // TextureDecodeContractTests), so the decoder rounds first - otherwise the setting would
         // apply to some images and silently not to others.
-        [Test]
         [TestCase(70, 70)]
         [TestCase(65, 127)]
         [Author(Metadata.Author.Vertoker)]
@@ -257,7 +256,6 @@ namespace BH.Core.Tests
             Object.DestroyImmediate(texture);
         }
 
-        [Test]
         [TestCase(TextureWrapMode.Clamp)]
         [TestCase(TextureWrapMode.Repeat)]
         [TestCase(TextureWrapMode.Mirror)]

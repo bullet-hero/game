@@ -40,13 +40,19 @@ two had drifted far enough that `knockoutSpeed` read 50 in one and 2 in the othe
 moved because someone dragged a slider is indistinguishable from one that moved because a bot got
 worse. Changing any of them re-baselines the corpus.
 
-"Same dash" includes the DASH GATE, which is two questions rather than one: `AvatarMovement.CanDash`
+"Same dash" includes the DASH GATE, which is three questions rather than one: `AvatarMovement.CanDash`
 asks the cooldown (0.30 s from the launch) and it asks whether a frame has been sampled while
-touchable since the last dash. The second exists because the collision pass is a per-frame point
-sample, so a window that is open in seconds is worth nothing if no frame lands inside it - see
-`Docs/Issues/MOVEMENT_HISTORY.md` §10. A bot goes through the same `CanDash` a player does, so a bot
-cannot dash its way out of being hittable any more than a player can; what it does get is less dash
-to spend across its three reasons for spending one.
+touchable since the last dash, and `AvatarController` adds the arrival ramp on top
+(`AvatarRules.SpawnTime`, which every run and every respawn opens inside). The second exists because
+the collision pass is a per-frame point sample, so a window that is open in seconds is worth nothing
+if no frame lands inside it - see `Docs/Issues/MOVEMENT_HISTORY.md` §10. A bot goes through the same
+`CanDash` a player does, so a bot cannot dash its way out of being hittable any more than a player
+can; what it does get is less dash to spend across its three reasons for spending one.
+
+**A bot READS that gate before spending a press, so it has to ask everything `Dash` asks.**
+`AvatarController.CanDash` left the ramp out while `Dash` refused on it silently, and the warm bot -
+which marks a route slot's dash spent the moment it believes it was taken - threw away the first dash
+of every run and of every respawn. `MOVEMENT_HISTORY.md` §17 is the record.
 
 **Bots improve on levels the developers have never seen.** A level that beats a bot is the only
 input that teaches it anything, which is why the player-facing text asks for one: an issue on

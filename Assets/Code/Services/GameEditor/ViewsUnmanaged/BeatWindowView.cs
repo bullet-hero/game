@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.GameEditor;
 using BH.GameEditor.Composites.Fields;
@@ -115,11 +115,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // Bound by START FRAME, re-resolved on every read - a segment IS its start frame, and an edit
         // that moves it hands it a new one. Holding the instance would go stale on the first span
         // edit, the same trap BaseInspectorObjectView documents for ObjectId.
-        private int _boundStartFrame = -1;
+        private int _boundStartFrame = FrameRules.NoFrame;
         private bool _refreshing;
 
         private float _lastShownProgress = float.NaN;
-        private int _lastShownFrame = -1;
+        private int _lastShownFrame = FrameRules.NoFrame;
 
         public BeatWindowView(GameData gameData, PlayData playData, BeatTapService tap,
             BeatSelectionService beatSelection, LevelEditor levelEditor, OperationPool operationPool,
@@ -262,7 +262,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _tickDisposable = _playerService.LevelTimeSimulated.Subscribe(_ => RefreshTransport());
 
             _lastShownProgress = float.NaN;
-            _lastShownFrame = -1;
+            _lastShownFrame = FrameRules.NoFrame;
 
             RefreshAll();
             FocusSelected();
@@ -434,11 +434,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var settings = _gameData.Level.Settings;
             var beats = _gameData.Level.Game.Events.Beats;
 
-            var playhead = Mathf.Clamp(Mathf.RoundToInt(_playData.timeLevel * settings.Fps),
-                FrameRules.MinFrame, settings.FrameDuration - 1);
+            var playhead = Mathf.Clamp(_playData.frameLevel,
+                FrameRules.MinFrame, FrameRules.LastFrameOf(settings.FrameDuration));
 
             var startFrame = BeatSegmentUtils.FindFreeStart(beats, playhead, settings.FrameDuration);
-            if (startFrame < 0)
+            if (startFrame == FrameRules.NoFrame)
             {
                 _logger.WarnKey("editor_beat_no-room-playhead");
                 return;
@@ -501,7 +501,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // InspectorKeyView's frame field makes.
         private void Rebind()
         {
-            _boundStartFrame = -1;
+            _boundStartFrame = FrameRules.NoFrame;
             foreach (var startFrame in _beatSelection.SelectedStartFrames)
             {
                 _boundStartFrame = startFrame;
@@ -516,7 +516,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private bool TryGetBound(out BeatSegment segment)
         {
             segment = null;
-            if (_boundStartFrame < 0 || !_gameData.ValidLevel) return false;
+            if (_boundStartFrame == FrameRules.NoFrame || !_gameData.ValidLevel) return false;
 
             return BeatSegmentUtils.TryFind(_gameData.Level.Game.Events.Beats, _boundStartFrame, out segment);
         }
@@ -545,7 +545,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _refreshing = true;
 
             _name.SetValueWithoutNotify(segment.Name ?? string.Empty);
-            _span.Bind(segment.Span, FrameSpan.FromBounds(0, _gameData.Level.Settings.FrameDuration),
+            _span.Bind(segment.Span, FrameSpan.FromBounds(FrameRules.MinFrame,
+                    FrameRules.EndBoundaryOf(_gameData.Level.Settings.FrameDuration)),
                 _boundStartFrame);
             _bpm.SetValueWithoutNotify(segment.BPM);
             _offset.SetValueWithoutNotify(segment.Offset);
@@ -639,7 +640,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
         private void FocusSelected()
         {
-            if (_boundStartFrame >= 0) _strip.Focus(_boundStartFrame);
+            if (_boundStartFrame != FrameRules.NoFrame) _strip.Focus(_boundStartFrame);
         }
 
         // ==================== Commits ====================

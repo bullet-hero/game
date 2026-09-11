@@ -1,5 +1,6 @@
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 
 namespace BH.Core.Utils
 {
@@ -19,8 +20,8 @@ namespace BH.Core.Utils
     // A frame is a cell and time is a boundary (see the root CLAUDE.md's "Frames, spans and the
     // timeline"), so a cut names the first frame of the RIGHT half, never the last of the left one.
     // Everything here follows from that single rule, including the one case worth stating out loud:
-    // a keyframe sitting exactly ON the cut goes right, at local frame 0. FrameSpan is half-open,
-    // so that frame is not inside the left half's range at all.
+    // a keyframe sitting exactly ON the cut goes right, as the right half's FIRST local frame.
+    // FrameSpan is half-open, so that frame is not inside the left half's range at all.
     //
     // Nothing is synthesized. Splitting a track whose two keyframes straddle the cut leaves each
     // half with one, not with an interpolated copy of the value the other half would have shown -
@@ -72,14 +73,16 @@ namespace BH.Core.Utils
         public static bool MapKeyframe(in FrameSpan authored, int cutFrame, int localFrame,
             out int rightLocalFrame)
         {
-            var cutLocal = cutFrame - authored.StartFrame;
+            var cutLocal = authored.ToLocalFrame(cutFrame);
             if (localFrame < cutLocal)
             {
                 rightLocalFrame = localFrame;
                 return false;
             }
 
-            rightLocalFrame = localFrame - cutLocal;
+            // Rebased onto the right half, whose own start IS the cut - so a key on the cut comes
+            // out as FrameRules.MinFrame rather than as a difference of zero.
+            rightLocalFrame = localFrame - cutLocal + FrameRules.MinFrame;
             return true;
         }
     }

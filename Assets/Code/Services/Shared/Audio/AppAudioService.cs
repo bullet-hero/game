@@ -78,15 +78,16 @@ namespace BH.Services.Shared.Audio
         /// <summary> Points the interface sounds at one screen's fader. </summary>
         public void SetScale(UiSoundScale scale) => Scale = scale;
 
-        /// <summary> Plays one interface sound at the live screen's own fader. Silently does
-        /// nothing when the role is throttled, unmapped or muted. </summary>
-        public void PlayUi(UiSound sound)
+        /// <summary> Plays one interface sound at the live screen's own fader, saying whether it is
+        /// an outcome or a control's own press. Silently does nothing when the role is throttled,
+        /// unmapped or muted. </summary>
+        public void PlayUi(UiSound sound, UiSoundOrigin origin = UiSoundOrigin.Outcome)
         {
             // The gate is here rather than in the router because the router is not the only caller
             // - the shared modals, the busy slot and the editor's delete all reach this directly,
             // from both scales. Asked first, so a role the live screen does not make costs nothing
             // and does not consume its own throttle window.
-            if (!UiSoundPolicy.IsAllowed(Scale, sound)) return;
+            if (!UiSoundPolicy.IsAllowed(Scale, sound, origin)) return;
 
             // A SILENT ROLE IS ASKED BEFORE THE THROTTLE, not after, so it never consumes a window
             // it would only have wasted. Hover is the shipped example: Null in the catalog rather

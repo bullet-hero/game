@@ -303,9 +303,9 @@ namespace BH.GamePlayer.Bots.Warm
         private void CalibrateSample(ref LevelState state)
         {
             var frame = _context.FrameDuration <= 1
-                ? 0
-                : (int)((long)_calibrationSample * (_context.FrameDuration - 1) /
-                        math.max(CalibrationSamples - 1, 1));
+                ? FrameRules.MinFrame
+                : FrameRules.MinFrame + (int)((long)_calibrationSample * (_context.FrameDuration - 1) /
+                                              math.max(CalibrationSamples - 1, 1));
 
             _clock.Restart();
             var data = new FrameData(FrameUtils.ToTime(frame, _context.Framerate), frame, false, 1f,
@@ -322,7 +322,7 @@ namespace BH.GamePlayer.Bots.Warm
 
             _calibrationCameras[_calibrationSample] = math.abs(camera.FullSize);
             _calibrationSpeeds[_calibrationSample] = AvatarRules.MoveSpeed *
-                AvatarMovement.GetSpeedScale(player.Size, player.Speed);
+                                                     AvatarMovement.GetSpeedScale(player.Size, player.Speed);
 
             _calibrationSample++;
             Progress = 0.02f * _calibrationSample / CalibrationSamples;
@@ -425,7 +425,7 @@ namespace BH.GamePlayer.Bots.Warm
             var samples = SweepSamples();
             var frame = math.min(
                 WarmMath.SubSampleFrame(_sweepSlot, _stride, _sweepSample, samples),
-                _context.FrameDuration - 1);
+                FrameRules.LastFrameOf(_context.FrameDuration));
             var time = FrameUtils.ToTime(frame, _context.Framerate);
             var first = _sweepSample == 0;
 
@@ -633,7 +633,7 @@ namespace BH.GamePlayer.Bots.Warm
             _planMs += _clock.Elapsed.TotalMilliseconds;
 
             _phase = WarmPhase.Verify;
-            _verifyFrame = 0;
+            _verifyFrame = FrameRules.MinFrame;
             _replay = AvatarMovement.At(_context.StartPosition);
             if (_slotCount > 0) _checkpoints[0] = _replay;
         }
@@ -1031,7 +1031,8 @@ namespace BH.GamePlayer.Bots.Warm
             // like a bake that had stopped dead - the number sat still for as long as the hypotheses
             // took, which on a dense level is tens of seconds. Letting it walk backwards says what is
             // actually happening: this stretch is being tried again, further back each time.
-            Progress = 0.6f + 0.4f * math.saturate(_verifyFrame / (float)_context.FrameDuration);
+            Progress = 0.6f + 0.4f * math.saturate(
+                (_verifyFrame - FrameRules.MinFrame) / (float)_context.FrameDuration);
 
             if (_windowOpen && _verifyFrame > WarmMath.SlotToFrame(_windowEnd, _stride)) CloseFlight();
         }
@@ -1045,20 +1046,38 @@ namespace BH.GamePlayer.Bots.Warm
                 ? _replay.Position
                 : RouteTarget(_verifyFrame);
 
+            // THE RUN OPENS WITH AN ARRIVAL THE AVATAR CANNOT STEER THROUGH, and the replay has to
+            // sit through it or it is verifying a route from a frame the game never plays.
+            // AvatarController refuses BOTH the steering and the dash while its presence ramp runs
+            // (AvatarRules.SpawnTime, 0.3 s from the level starting), so a replay that walked those
+            // frames left the real avatar behind by everything the route covers in them - and then
+            // certified the rest of the level against a position the game reaches late or not at
+            // all, since a route running at walking speed is never caught up with.
+            //
+            // Only the START is modelled. A checkpoint respawn opens another ramp, and the bake
+            // plans ONE clean pass rather than a run with deaths in it - there is no respawn in a
+            // route for the same reason there is no life count in one.
+            //
+            // The hit counting is deliberately NOT gated on it, even though the ramp is invulnerable
+            // too: the ramp is real SECONDS while this clock is the level's, so the two only agree
+            // at speed 1, and counting a hit the game would have ignored is the under-claiming
+            // direction this whole pass is required to fail in.
+            var steerable = here.ControlsEnabled && time >= AvatarRules.SpawnTime;
+
             // THE DASH IS LAUNCHED HERE OR THE VERIFICATION IS OF A DIFFERENT ROUTE. The repair pass
             // plans around crossing something with i-frames; a replay that walked those slots instead
             // would report the hit the dash exists to avoid, and the repair would go round again
             // chasing a route it already had. The cooldown is asked exactly as the avatar asks it, so
             // a dash the game would swallow is swallowed here too.
-            if (here.ControlsEnabled && IsDashingAt(_verifyFrame)
-                                     && !_replay.InDash(time)
-                                     && _replay.CanDash(time))
+            if (steerable && IsDashingAt(_verifyFrame)
+                          && !_replay.InDash(time)
+                          && _replay.CanDash(time))
                 _replay = _replay.StartDash(time, target - _replay.Position);
 
             // The knockback outranks the dash, exactly as AvatarMovement orders its own branches: a
             // dash that still steered during a shove would let a player cancel their own knockback.
             var dt = _context.FrameSeconds * math.max(_settings.VerifyStride, 1);
-            _replay = _replay.Step(here.ControlsEnabled, target, float2.zero, 0f,
+            _replay = _replay.Step(steerable, target, float2.zero, 0f,
                 _context.SpeedsAt(here), time, dt, out _);
 
             // THE SECOND HALF OF THE COOLDOWN, AND LEAVING IT OUT WOULD STOP THE REPLAY DASHING AFTER
@@ -1398,7 +1417,8 @@ namespace BH.GamePlayer.Bots.Warm
             // are un-counted first - otherwise the tally measures how hard the bake worked rather
             // than what the route it kept actually does.
             for (var slot = from; slot < to; slot++)
-                if (_waypoints[slot].Dash) _dashes--;
+                if (_waypoints[slot].Dash)
+                    _dashes--;
 
             var position = _waypoints[from].Position;
             var slotSeconds = WarmMath.SlotSeconds(_stride, _context.Framerate);

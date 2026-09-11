@@ -7,6 +7,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Shared.Collections;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
 {
@@ -67,7 +68,7 @@ namespace BH.GameEditor.Base
         public override void Reset()
         {
             ObjectId = ObjectId.Null;
-            Frame = 0;
+            Frame = FrameRules.NoFrame;
             NewKeyframe = null;
             _previousKeyframe = null;
 

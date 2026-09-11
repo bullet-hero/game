@@ -3,6 +3,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Events;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations.Beat
 {
@@ -20,7 +21,7 @@ namespace BH.GameEditor.Operations.Beat
 
         public override void Reset()
         {
-            StartFrame = 0;
+            StartFrame = FrameRules.NoFrame;
             _removed = null;
         }
 

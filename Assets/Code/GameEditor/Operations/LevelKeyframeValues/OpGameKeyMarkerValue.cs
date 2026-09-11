@@ -4,6 +4,7 @@ using BH.GameEditor.Base;
 using BH.SDK.Models;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Interfaces;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations.LevelKeyframeValues
 {
@@ -28,7 +29,7 @@ namespace BH.GameEditor.Operations.LevelKeyframeValues
         void ILevelKeyframeValueOperation.Init(int frame, IFrame newKeyframe) => Init(frame, (Marker)newKeyframe);
         public override void Reset()
         {
-            Frame = 0;
+            Frame = FrameRules.NoFrame;
             NewMarker = null;
             _previousMarker = null;
         }

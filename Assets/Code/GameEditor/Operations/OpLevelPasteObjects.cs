@@ -6,6 +6,7 @@ using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations
 {
@@ -44,7 +45,7 @@ namespace BH.GameEditor.Operations
         public override void Reset()
         {
             _source = null;
-            _targetFrame = 0;
+            _targetFrame = FrameRules.NoFrame;
             _parentId = ObjectId.Null;
             _createdCache.Reset();
         }

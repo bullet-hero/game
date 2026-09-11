@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.KeyStates;
@@ -65,7 +65,11 @@ namespace BH.Services.GameEditor.Services
             };
         }
 
-        private enum ValueKind { Float2, Float }
+        private enum ValueKind
+        {
+            Float2,
+            Float
+        }
 
         private class ActiveDrag
         {
@@ -157,9 +161,7 @@ namespace BH.Services.GameEditor.Services
             var track = TrackFor(mode, anchorPoint);
             var kind = track == KeyTrack.Rotation ? ValueKind.Float : ValueKind.Float2;
 
-            var framerate = _gameData.Level.Settings.Fps;
-            var globalFrame = (int)math.round(_playData.timeLevel * framerate);
-            var clampedGlobalFrame = math.max(globalFrame, rectObject.Span.StartFrame);
+            var clampedGlobalFrame = math.max(_playData.frameLevel, rectObject.Span.StartFrame);
             var localFrame = rectObject.Span.ToLocalFrame(clampedGlobalFrame);
 
             var addedKeyframe = false;
@@ -257,6 +259,7 @@ namespace BH.Services.GameEditor.Services
                         var t = math.dot(worldDelta, axisDirWorld);
                         localDelta = axisDirLocal.RotateVector(rotationSelf) * t / parentTransform.scale;
                     }
+
                     var value = drag.BaseFloat2 + localDelta;
                     drag.CurrentFloat2 = snap ? GizmosMath.SnapFloat2(value, positionStep) : value;
                     break;
@@ -265,9 +268,11 @@ namespace BH.Services.GameEditor.Services
                 {
                     var center = objectTransform.position;
                     var angleNow = math.atan2(e.WorldPosition.y - center.y, e.WorldPosition.x - center.x);
-                    var angleStart = math.atan2(drag.StartWorldPosition.y - center.y, drag.StartWorldPosition.x - center.x);
+                    var angleStart = math.atan2(drag.StartWorldPosition.y - center.y,
+                        drag.StartWorldPosition.x - center.x);
                     var value = drag.BaseFloat + (angleNow - angleStart);
-                    drag.CurrentFloat = snap ? GizmosMath.SnapAngleRadians(value, snapConfig.rotationRadiansStep) : value;
+                    drag.CurrentFloat =
+                        snap ? GizmosMath.SnapAngleRadians(value, snapConfig.rotationRadiansStep) : value;
                     break;
                 }
                 case GizmosMode.Scale:
@@ -288,20 +293,32 @@ namespace BH.Services.GameEditor.Services
                         var axisDelta = math.dot(worldDelta, worldAxisDir);
                         delta2 = isX ? new float2(axisDelta, 0f) : new float2(0f, axisDelta);
                     }
+
                     var value = drag.BaseFloat2 + delta2;
                     drag.CurrentFloat2 = snap ? GizmosMath.SnapFloat2(value, snapConfig.scaleStep) : value;
                     break;
                 }
                 case GizmosMode.Pivot:
                 {
-                    var deltaNorm = ConstrainToAxis(GizmosMath.WorldDeltaToPivotDelta(objectTransform, worldDelta), drag.Part);
+                    var deltaNorm = ConstrainToAxis(GizmosMath.WorldDeltaToPivotDelta(objectTransform, worldDelta),
+                        drag.Part);
                     var value = drag.BaseFloat2 + deltaNorm;
                     drag.CurrentFloat2 = snap ? GizmosMath.SnapFloat2(value, snapConfig.anchorPivotStep) : value;
                     break;
                 }
+                // ANCHORS ARE NORMALIZED AGAINST THE PARENT, NEVER AGAINST THE OBJECT, and handing
+                // this the object's own transform was a feedback loop rather than merely a wrong
+                // scale: an anchor edit RESIZES the object it is on, so the next pointer move divided
+                // the same world delta by a different size and landed somewhere else - the value
+                // oscillated on every mouse move while still settling near the right place on
+                // release. `WorldDeltaToAnchorDelta`'s parameter is named `parent` for this reason;
+                // Pivot below is the one that genuinely takes `self`, since a pivot is defined inside
+                // the object's own rotated box.
                 case GizmosMode.Anchors:
                 {
-                    var deltaNorm = ConstrainToAxis(GizmosMath.WorldDeltaToAnchorDelta(objectTransform, worldDelta), drag.Part);
+                    var anchorParent = ResolveParentTransform(drag.ObjectId, ref levelFrameState);
+                    var deltaNorm = ConstrainToAxis(GizmosMath.WorldDeltaToAnchorDelta(anchorParent, worldDelta),
+                        drag.Part);
                     var value = drag.BaseFloat2 + deltaNorm;
                     drag.CurrentFloat2 = snap ? GizmosMath.SnapFloat2(value, snapConfig.anchorPivotStep) : value;
                     break;
@@ -323,7 +340,7 @@ namespace BH.Services.GameEditor.Services
                 levelState.Instances.Rotations.SetElement(drag.ObjectId, drag.NativeIndex, state);
             }
         }
-        
+
         private static float2 ConstrainToAxis(float2 delta, GizmoHandlePart part) => part switch
         {
             GizmoHandlePart.AxisX or GizmoHandlePart.ShaftX => new float2(delta.x, 0f),
@@ -434,8 +451,8 @@ namespace BH.Services.GameEditor.Services
             var transform = levelFrameState.FrameInstances.GlobalTransforms[frameIndex];
 
             var hit = handle.Part is GizmoHandlePart.ShaftX or GizmoHandlePart.ShaftY
-                ? TryHitShaft(worldPosition, transform, handle.Part, config)//, out var debug)
-                : TryHitCollider(worldPosition, transform, handle.Part, config, ref levelState);//, out debug);
+                ? TryHitShaft(worldPosition, transform, handle.Part, config) //, out var debug)
+                : TryHitCollider(worldPosition, transform, handle.Part, config, ref levelState); //, out debug);
 
             if (!hit)
             {
@@ -465,7 +482,7 @@ namespace BH.Services.GameEditor.Services
         // version of this method did) silently shifted the whole test rect by half its own size,
         // which is why clicks that were visibly inside the drawn arrow were still logged as misses.
         private static bool TryHitShaft(float2 worldPosition, RectTransform2D transform,
-            GizmoHandlePart shaftPart, HitTestConfig config)//, out string debug)
+            GizmoHandlePart shaftPart, HitTestConfig config) //, out string debug)
         {
             var localPoint = (worldPosition - transform.position).RotateVector(-transform.rotation);
             var isX = shaftPart == GizmoHandlePart.ShaftX;
@@ -496,7 +513,7 @@ namespace BH.Services.GameEditor.Services
         // the exact authored collider preset (which is intentionally inset a bit versus the
         // rendered quad for real gameplay collision).
         private static bool TryHitCollider(float2 worldPosition, RectTransform2D transform,
-            GizmoHandlePart part, HitTestConfig config, ref LevelState levelState)//, out string debug)
+            GizmoHandlePart part, HitTestConfig config, ref LevelState levelState) //, out string debug)
         {
             transform.scale *= config.colliderInflate;
 
@@ -567,6 +584,7 @@ namespace BH.Services.GameEditor.Services
                 ease = list[i].Ease;
                 return i;
             }
+
             ease = FrameRules.DefaultEase;
             return -1;
         }
@@ -581,8 +599,10 @@ namespace BH.Services.GameEditor.Services
             KeyTrack.Pivot => ToFloat2(obj.Pivots[index].Value),
             _ => throw new ArgumentOutOfRangeException(nameof(track), track, null),
         };
-        
-        private static float2 ToFloat2(IVector2 value) => value is Vector2Value v ? new float2(v.X, v.Y) : defaults.position;
+
+        private static float2 ToFloat2(IVector2 value) =>
+            value is Vector2Value v ? new float2(v.X, v.Y) : defaults.position;
+
         private static float GetFloatValue(RectObject obj, int index) => ToFloat(obj.Rotations[index].Angle);
         private static float ToFloat(IFloat value) => value is FloatValue v ? v.Value : defaults.rotation;
 
@@ -601,7 +621,8 @@ namespace BH.Services.GameEditor.Services
             };
         }
 
-        private static void WriteFloat2State(KeyTrack track, ObjectId objectId, int index, Float2KeyState state, ref LevelState levelState)
+        private static void WriteFloat2State(KeyTrack track, ObjectId objectId, int index, Float2KeyState state,
+            ref LevelState levelState)
         {
             switch (track)
             {
@@ -613,7 +634,7 @@ namespace BH.Services.GameEditor.Services
                 case KeyTrack.Pivot: levelState.Instances.Pivots.SetElement(objectId, index, state); break;
             }
         }
-        
+
         private static RectTransform2D ResolveParentTransform(ObjectId objectId, ref LevelFrameState levelFrameState)
         {
             var frameIds = levelFrameState.FrameIds;

@@ -4,6 +4,8 @@ using UniRx;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
+using BH.SDK.Rules;
+using BH.Shared.Utils;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
@@ -19,9 +21,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
     ///     (эта область больше не панится сама по себе, см. BaseTimelineView.OnMove).
     /// Оба пути сходятся в SetFrame(), так что CurrentFrameChanged стреляет одинаково для обоих.
     ///
-    /// Источника данных пока нет (по ТЗ) — CurrentFrame полностью свой, стартует с 42.
-    /// SetFrame()/CurrentFrame публичны, чтобы позже подключить внешний источник без
-    /// изменения контракта отрисовки.
+    /// The cursor starts on FrameRules.MinFrame - the timeline's first frame - and the constructor
+    /// floors whatever it is handed, because that assignment is the one path into CurrentFrame that
+    /// does NOT go through SetFrame and therefore misses its clamp. A frame below the origin
+    /// reaches TimeTextFormatter through BaseTimelineView's readout, which refuses it outright.
     ///
     /// Регистрируй ПОСЛЕДНИМ среди дроверов главного и горизонтального контейнеров —
     /// порядок создания слоёв фиксирует z-order, а и линия, и ручка обязаны быть выше
@@ -43,7 +46,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public int CurrentFrame { get; private set; }
 
         /// <summary>
-        /// Upper bound for SetFrame (lower bound is always 0) - set by the owning view to its
+        /// Upper bound for SetFrame (the lower bound is always FrameRules.MinFrame) - set by the owning view to its
         /// current valid range (LevelTimelineView: Level.Settings.FrameDuration; LocalTimelineView:
         /// the FrameDuration of the bound object) whenever that range changes. Every path that
         /// moves the cursor (handle drag, ruler scrub, external sync) funnels through SetFrame, so
@@ -65,7 +68,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         public TimeArrowDrawer(Config config, int initialFrame)
         {
             _config = config;
-            CurrentFrame = initialFrame;
+            CurrentFrame = FrameUtils.ClampFrame(initialFrame);
         }
 
         public void Initialize(BaseTimelineView view)
@@ -102,7 +105,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
             // +StartPadFrames shifts from real frame space into content-local pixel space, same as
             // TimelineItemsDrawer - keeps the handle from half-clipping past the left edge at frame 0.
-            var x = (CurrentFrame + _view.StartPadFrames) * frameWidth;
+            var x = (CurrentFrame + _view.ContentOffsetFrames) * frameWidth;
 
             _line.style.translate = new Translate(x, 0f);
             var contentHeight = context.ContentSize.y;
@@ -140,7 +143,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         /// <summary> Moves the cursor without reporting it as a user edit. </summary>
         public void SetFrameWithoutNotify(int frame)
         {
-            frame = math.clamp(frame, 0, MaxFrame);
+            frame = math.clamp(frame, FrameRules.MinFrame, MaxFrame);
             if (frame == CurrentFrame) return;
 
             CurrentFrame = frame;
@@ -153,7 +156,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         // единая точка правды, единое событие CurrentFrameChanged для обоих путей.
         private void OnHorizontalAreaScrubbed(float contentX)
         {
-            var frame = (int)math.round(contentX / _cachedFrameWidth) - _view.StartPadFrames;
+            var frame = (int)math.round(contentX / _cachedFrameWidth) - _view.ContentOffsetFrames;
             SetFrame(frame);
         }
 

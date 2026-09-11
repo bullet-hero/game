@@ -486,12 +486,7 @@ namespace BH.Services.GameEditor.Services
 
             // ---- End of the frozen window. Everything below reads the snapshot alone.
 
-            // THE BROWSER CANNOT MEASURE THIS ITSELF. It reads metadata for every level in a
-            // folder and never opens level.json - reading a length from there would be hundreds
-            // of files parsed to draw one filter chip. So the length is denormalised into
-            // metadata on every save, which is the only moment both halves are in hand.
-            meta.LevelDuration = FrameUtils.ToTime(snapshot.Settings.FrameDuration,
-                snapshot.Settings.Fps);
+            DenormaliseDuration(meta, snapshot.Settings.FrameDuration, snapshot.Settings.Fps);
 
             _levelLoader.ValidateLevelDirectory(levelDirectory);
             await _levelLoader.SaveMetaInfo(levelDirectory, meta, metaFormat, token);
@@ -580,6 +575,21 @@ namespace BH.Services.GameEditor.Services
             _logger.InfoKey("editor_level_file-saved", SerializationModeUtils.GetDisplayName(format));
         }
 
+        // THE BROWSER CANNOT MEASURE THIS ITSELF. It reads metadata for every level in a folder and
+        // never opens level.json - reading a length from there would be hundreds of files parsed to
+        // draw one filter chip. So the length is denormalised into metadata by every path that
+        // writes one, which are the only moments both halves are in hand.
+        //
+        // It is a COUNT of frames, so it converts with ToSecondsCount and not with ToTime: a level
+        // of 600 frames at 60 fps lasts ten seconds, while the frame->time function would answer
+        // with the instant its LAST frame begins, one frame short.
+
+        /// <summary> Writes the level's measured length into the metadata about to be saved. </summary>
+        private static void DenormaliseDuration(LevelMeta meta, int frameDuration, int framerate)
+        {
+            meta.LevelDuration = FrameUtils.ToSecondsCount(frameDuration, framerate);
+        }
+
         /// <summary> Rewrites metadata.* in another format and points MetaInfo at it. </summary>
         public async UniTask SaveMetaAs(SerializationType format, CancellationToken token = new())
         {
@@ -592,6 +602,13 @@ namespace BH.Services.GameEditor.Services
 
             var levelDirectory = _gameData.MetaInfo.LevelDirectory;
             _levelLoader.ValidateLevelDirectory(levelDirectory);
+
+            // Re-measured here too, not only in Save: this path writes whatever the in-memory meta
+            // happens to hold, and the length in it was last measured by some earlier save. A meta
+            // rewritten on its own would otherwise carry a stale one forward forever.
+            var settings = _gameData.Level.Settings;
+            DenormaliseDuration(_gameData.MetaInfo.Meta, settings.FrameDuration, settings.Fps);
+
             await _levelLoader.SaveMetaInfo(levelDirectory, _gameData.MetaInfo.Meta, format, token);
             _gameData.SetMeta(_gameData.MetaInfo.WithMetaFormat(format));
 

@@ -71,7 +71,7 @@ namespace BH.Services.GameEditor.Inspector
             RegistryManager registryManager, GameResources gameResources, EditorPanelsService panels,
             FrameSpanContextService spanContext, ReferenceNameService names, LevelEffectsService effects,
             ILocalizedText text, FileLoaderService fileLoader,
-            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten,
+            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten, PrefabPackService prefabPack,
             UserLogger logger, VisualElement root) : base(root)
         {
             _gameData = gameData;
@@ -79,7 +79,7 @@ namespace BH.Services.GameEditor.Inspector
             _disposables = new CompositeDisposable(8);
 
             _rectView = new InspectorRectView(editor, operationPool, editorSettings, gameData, selection, picker,
-                prefabModeService, panels, spanContext, text, root);
+                prefabModeService, panels, prefabPack, spanContext, text, root);
             _shapeView = new InspectorShapeView(editor, operationPool, editorSettings, gameData, registryManager,
                 gameResources, picker, names, fileLoader, root);
             _effectView = new InspectorObjectEffectView(editor, operationPool, editorSettings, gameData,

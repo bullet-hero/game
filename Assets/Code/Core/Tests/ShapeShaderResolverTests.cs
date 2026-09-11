@@ -9,6 +9,7 @@ using BH.SDK.Models.Values;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
@@ -24,14 +25,18 @@ namespace BH.Core.Tests
         private static ShapeObject MakeShape(ShaderType shaderType = ShaderType.Auto)
             => new() { ObjectId = new ObjectId(1), ShaderType = shaderType };
 
+        // The frame is an OFFSET from the object's own first frame, so these read as "the first key,
+        // then one ten frames later" rather than as raw frame numbers.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static Color4Key LiteralColor(float alpha, int frame = 0)
-            => new(new Color4Value(1f, 1f, 1f, alpha), frame);
+            => new(new Color4Value(1f, 1f, 1f, alpha), F(frame));
 
         private static Color4Key RandomColor(float minAlpha, float maxAlpha, int frame = 0)
-            => new(new Color4MinMax(1f, 1f, 1f, minAlpha, 1f, 1f, 1f, maxAlpha), frame);
+            => new(new Color4MinMax(1f, 1f, 1f, minAlpha, 1f, 1f, 1f, maxAlpha), F(frame));
 
         private static Color4Key ThemeColor(int slot, int frame = 0)
-            => new(new Color4ThemeRef(slot), frame);
+            => new(new Color4ThemeRef(slot), F(frame));
 
         // Slot 0 is opaque in both themes, slot 1 is opaque in one and translucent in the other -
         // which is what makes "every reachable theme" a testable claim rather than a phrasing.
@@ -58,7 +63,7 @@ namespace BH.Core.Tests
         {
             var shape = MakeShape(ShaderType.Opaque);
             shape.Colors.Add(LiteralColor(0f));
-            shape.UVs.Add(new UVKey(new Vector2Value(1f, 1f), new Vector2Value(0f, 0f), 0));
+            shape.UVs.Add(new UVKey(new Vector2Value(1f, 1f), new Vector2Value(0f, 0f), F(0)));
 
             using var themes = MakeThemes(secondThemeTranslucent: true);
             Assert.IsTrue(ShapeShaderResolver.ResolveOpaque(shape, textureOpaque: false, themes));
@@ -216,7 +221,7 @@ namespace BH.Core.Tests
         {
             var shape = MakeShape();
             shape.Colors.Add(LiteralColor(1f));
-            shape.UVs.Add(new UVKey(new Vector2Value(1f, 1f), new Vector2Value(0f, 0f), 0));
+            shape.UVs.Add(new UVKey(new Vector2Value(1f, 1f), new Vector2Value(0f, 0f), F(0)));
 
             using var themes = MakeThemes(secondThemeTranslucent: false);
             Assert.IsFalse(ShapeShaderResolver.ResolveOpaque(shape, textureOpaque: true, themes));

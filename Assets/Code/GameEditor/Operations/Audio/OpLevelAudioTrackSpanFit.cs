@@ -92,8 +92,9 @@ namespace BH.GameEditor.Operations.Audio
             // ends, which is the one outcome this button exists to avoid.
             var duration = seconds > 0f ? (int)Math.Ceiling(seconds * framerate) : 0;
 
-            // FrameDuration is the level's end BOUNDARY, so this is what keeps the track inside it.
-            var available = frameDuration - current.StartFrame;
+            // How many frames are left from where the track starts - a COUNT, so it is measured
+            // against the level's end BOUNDARY rather than against its length.
+            var available = FrameRules.EndBoundaryOf(frameDuration) - current.StartFrame;
             duration = Math.Min(duration, available);
 
             // FrameSpan's own constructor would clamp this anyway; doing it here keeps the returned

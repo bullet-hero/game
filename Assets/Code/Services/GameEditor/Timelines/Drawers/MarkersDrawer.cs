@@ -87,7 +87,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var heightChanged = !Mathf.Approximately(contentHeight, _lastContentHeight);
             if (heightChanged) _lastContentHeight = contentHeight;
 
-            var startPad = _view.StartPadFrames;
+            var startPad = _view.ContentOffsetFrames;
             var minX = context.ViewportPosition.x - _config.overscanPx;
             var maxX = context.ViewportMax.x + _config.overscanPx;
 

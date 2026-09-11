@@ -113,7 +113,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ResolveFrame_PastTheLevelEnd_ClampsToTheLastFrame()
         {
-            Assert.AreEqual(89, CheckpointMath.ResolveFrame(At(500), 90));
+            Assert.AreEqual(FrameRules.LastFrameOf(90), CheckpointMath.ResolveFrame(At(500), 90));
         }
 
         [Test]

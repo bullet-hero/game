@@ -279,7 +279,7 @@ content hash rather than by counter.
 level file) — see `AddInframeXxx`/`RemoveInframeXxx` on `LevelStateBuilder` and the matching
 `AddInframe` overloads on each Group. Their ids come from `Services/Pools/InframeObjectIdPool`/
 `InframeEffectIdPool` (`ObjectId.MaxInframeValue` downward) so they never collide with
-file-persisted ids, and they get exactly one keyframe per field (frame 0) instead of a full
+file-persisted ids, and they get exactly one keyframe per field (on their own first frame) instead of a full
 keyframe list — see `ObjectId.IsInframe()`. Their `ColliderId` is stated by the caller and has no
 default: an inframe level needs a real hitbox, every overlay in the project passes `ShapeId.Null`.
 

@@ -102,7 +102,7 @@ namespace BH.Services.Shared.Statistics
         public void SampleFrame(int frame)
         {
             if (!IsOpen) return;
-            if (frame < 0) frame = 0;
+            if (frame < FrameRules.MinFrame) frame = FrameRules.MinFrame;
 
             if (frame > _bestFrame) _bestFrame = frame;
 
@@ -222,8 +222,10 @@ namespace BH.Services.Shared.Statistics
             _outcome = RunOutcome.Open;
 
             _frameDuration = 0;
-            _bestFrame = 0;
-            _lastHitFrame = 0;
+            // No progress yet; the hit marker starts on the level's first frame so that the clean
+            // streak of a run that has never been hit is measured from the beginning of the level.
+            _bestFrame = FrameRules.NoFrame;
+            _lastHitFrame = FrameRules.MinFrame;
             _longestCleanFrames = 0;
 
             _hits = 0;

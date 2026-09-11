@@ -1,6 +1,7 @@
 using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Utils;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -33,23 +34,24 @@ namespace BH.Services.GameEditor.Tests
         {
             var span = new FrameSpan(100, 50);
 
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 100));
-            Assert.AreEqual(1, EditorFrameUtils.ToLocalFrame(span, 101));
-            Assert.AreEqual(25, EditorFrameUtils.ToLocalFrame(span, 125));
+            // A local frame is a frame, so the span's own start is local MinFrame - never zero.
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, 100));
+            Assert.AreEqual(FrameRules.MinFrame + 1, EditorFrameUtils.ToLocalFrame(span, 101));
+            Assert.AreEqual(FrameRules.MinFrame + 25, EditorFrameUtils.ToLocalFrame(span, 125));
         }
 
-        // A span is half-open, so the last frame it plays is Duration - 1 and the boundary itself is
-        // not a frame.
+        // A span is half-open, so the last frame it plays is its FrameDuration (a timeline of N
+        // frames holds 1..N) and the boundary itself is not a frame.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void TheLastFrame_IsTheDurationMinusOne()
+        public void TheLastFrame_IsTheDuration()
         {
             var span = new FrameSpan(100, 50);
 
-            Assert.AreEqual(49, EditorFrameUtils.ToLocalFrame(span, 149));
-            Assert.AreEqual(49, EditorFrameUtils.ToLocalFrame(span, 150),
+            Assert.AreEqual(FrameRules.LastFrameOf(50), EditorFrameUtils.ToLocalFrame(span, 149));
+            Assert.AreEqual(FrameRules.LastFrameOf(50), EditorFrameUtils.ToLocalFrame(span, 150),
                 "the end boundary was treated as a frame of its own");
         }
 
@@ -63,9 +65,9 @@ namespace BH.Services.GameEditor.Tests
         {
             var span = new FrameSpan(400, 20);
 
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 10));
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 0));
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 399));
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, 10));
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, FrameRules.MinFrame));
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, 399));
         }
 
         [Test]
@@ -76,8 +78,8 @@ namespace BH.Services.GameEditor.Tests
         {
             var span = new FrameSpan(400, 20);
 
-            Assert.AreEqual(19, EditorFrameUtils.ToLocalFrame(span, 500));
-            Assert.AreEqual(19, EditorFrameUtils.ToLocalFrame(span, int.MaxValue));
+            Assert.AreEqual(FrameRules.LastFrameOf(20), EditorFrameUtils.ToLocalFrame(span, 500));
+            Assert.AreEqual(FrameRules.LastFrameOf(20), EditorFrameUtils.ToLocalFrame(span, int.MaxValue));
         }
 
         // A one-frame placement has exactly one legal answer, whatever the level's clock says.
@@ -85,14 +87,14 @@ namespace BH.Services.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void AOneFrameSpan_AlwaysAnswersZero()
+        public void AOneFrameSpan_AlwaysAnswersItsOnlyFrame()
         {
             var span = new FrameSpan(7, 1);
 
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 0));
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 7));
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 8));
-            Assert.AreEqual(0, EditorFrameUtils.ToLocalFrame(span, 9999));
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, FrameRules.MinFrame));
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, 7));
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, 8));
+            Assert.AreEqual(FrameRules.MinFrame, EditorFrameUtils.ToLocalFrame(span, 9999));
         }
 
         // Nothing may answer with a frame the template does not have, whatever it is asked.
@@ -108,8 +110,10 @@ namespace BH.Services.GameEditor.Tests
             {
                 var local = EditorFrameUtils.ToLocalFrame(span, globalFrame);
 
-                Assert.GreaterOrEqual(local, 0, $"global frame {globalFrame} converted below the span");
-                Assert.Less(local, span.FrameDuration, $"global frame {globalFrame} converted past the span");
+                Assert.GreaterOrEqual(local, FrameRules.MinFrame,
+                    $"global frame {globalFrame} converted below the span");
+                Assert.LessOrEqual(local, FrameRules.LastFrameOf(span.FrameDuration),
+                    $"global frame {globalFrame} converted past the span");
             }
         }
 

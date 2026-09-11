@@ -7,7 +7,8 @@ namespace BH.Services.Shared.Search.Models
     //
     // HasSpan is a field rather than "Span is default", because a default(FrameSpan) is NOT a
     // recognisable empty value: FrameSpan stores its duration biased by one so that no illegal value
-    // is representable, so the all-zero struct reads back as a legal one-frame span at frame 0. A
+    // is representable, so the all-zero struct reads back as a legal one-frame span on the
+    // timeline's first frame. A
     // domain with no time at all (a command, an ease preset) would otherwise claim to live on the
     // level's first frame and pass an author's frame filter.
     //

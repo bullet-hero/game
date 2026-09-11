@@ -7,6 +7,7 @@ using BH.GameEditor.Utils;
 using BH.GameEditor.Services;
 using BH.SDK.Models.Events;
 using BH.SDK.Rules;
+using BH.Shared.Utils;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Services;
@@ -201,7 +202,7 @@ namespace BH.Services.GameEditor.Timelines
             };
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(settings.Timeline.EventsLaneText, this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
         }
@@ -253,8 +254,9 @@ namespace BH.Services.GameEditor.Timelines
             // +1 start pad mirrors PointWidthFrames so a point sitting exactly on frame 0 isn't
             // half-clipped by the ScrollView's own left edge (see BaseTimelineView.StartPadFrames).
             SetSizeHorizontal(_gameData.Level.Settings.FrameDuration,
-                startPadFrames: Mathf.CeilToInt(PointWidthFrames));
-            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
+                startPadFrames: Mathf.CeilToInt(PointWidthFrames),
+                endPadFrames: Mathf.CeilToInt(PointWidthFrames));
+            _timeArrowDrawer.MaxFrame = FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration);
 
             _beatLane = -1;
             for (var lane = 0; lane < _lanes.Count; lane++)
@@ -497,7 +499,7 @@ namespace BH.Services.GameEditor.Timelines
 
             _beats.CollectSnapFrames(buffer);
 
-            TimelineSnapMath.AddCandidate(buffer, _gameData.Level.Settings.FrameDuration - 1);
+            TimelineSnapMath.AddCandidate(buffer, FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration));
         }
 
         // ==================== Keyframe selection (KeySelectionService, event-domain keys) ====================
@@ -694,7 +696,7 @@ namespace BH.Services.GameEditor.Timelines
 
             var track = info.Track.Value;
             var frame = Mathf.Clamp(Mathf.RoundToInt(click.frame), FrameRules.MinFrame,
-                _gameData.Level.Settings.FrameDuration - 1);
+                FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration));
             var keyId = KeyId.Event((int)track, frame);
 
             if (_keyIdToTimelineId.ContainsKey(keyId)) return; // already a key there
@@ -723,7 +725,7 @@ namespace BH.Services.GameEditor.Timelines
             // since selecting either kind clears the other.
             if (TryDragBeats(drag.ids, drag.deltaFrame)) return;
 
-            var maxFrame = _gameData.Level.Settings.FrameDuration - 1;
+            var maxFrame = FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration);
 
             // One drag, one undo step, re-selection folded in - same shape as
             // LocalTimelineView.OnItemsDragged, including collecting the moves first because
@@ -767,7 +769,7 @@ namespace BH.Services.GameEditor.Timelines
         private void CreateBeatAt(float frame)
         {
             var settings = _gameData.Level.Settings;
-            var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, settings.FrameDuration - 1);
+            var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, FrameRules.LastFrameOf(settings.FrameDuration));
 
             var defaultDuration = Mathf.Max(1, Mathf.RoundToInt(
                 BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Fps) * LevelRules.DefaultBeatsPerBar * 4));
@@ -913,15 +915,14 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level == null) return;
 
             var framerate = _gameData.Level.Settings.Fps;
-            _playData.timeLevel = frame / (float)framerate;
+            _playData.timeLevel = FrameUtils.ToTime(frame, framerate);
         }
 
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Fps;
-            var frame = (int)math.round(_playData.timeLevel * framerate);
+            var frame = _playData.frameLevel;
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
             // WithoutNotify: this direction is the clock driving the cursor, and reporting it back

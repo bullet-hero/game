@@ -51,6 +51,37 @@ being affordable. **Two draw paths therefore share one drawer.**
   operation: `BaseTimelineView._rebuildBuffer` and `LevelTimelineView._spanResolveCache` both used
   to be `new`'d with one entry per object in the level, per edit.
 
+## A lane label is a name or a number, and it truncates rather than shrinks
+
+`LaneTextDrawer` serves all five timelines out of one `Config`, and two things about its labels are
+decisions:
+
+- **The font follows the lane's height** (`FontHeightRatio`, 0.6, clamped to 8-30px), and the two
+  templates (`TimelineLaneText.uxml`, `TimelineLaneGroupText.uxml`) carry **no**
+  `-unity-text-auto-size` any more. `best-fit 1px 30px` answers a label too narrow for its text by
+  shrinking the glyphs — to one pixel, since that is what the floor said — so on a phone's gutter a
+  long track name became a grey smear and the `Ellipsis` this drawer sets could never fire: with
+  auto-size the text always "fits". Raising a timeline's `laneHeight` is therefore also how its
+  labels get bigger, which is what makes that one setting worth having.
+- **The label is pinned to both edges of the gutter** (`left: 0; right: 0`). An absolutely
+  positioned element with neither edge set is sized by its own content, which is the other half of
+  why nothing ever truncated.
+- **Alignment comes from the SOURCE, not the config** (`ITimelineLaneSource.CenterLaneText`). A lane
+  that is a layer is a number — Global/Prefab/Audio — and it is centred with no gutter padding; a
+  lane that is a track name — Local, Events, Beat — reads from the left and truncates on the right.
+  The word `Layer` used to precede the number on the first three and was dropped: it is the same on
+  every row, and on a phone it was the half that fit.
+
+## Selecting an item reveals a READABLE edge, not its start
+
+`BaseTimelineView.ScrollIntoView` asks `TimelineItemGeometry.TryResolveRevealScrollX` for the
+smallest scroll that leaves `RevealWidthPx` (96px, four times `MinLabelWidthPx`) of the item on
+screen, toward whichever edge is nearer. It used to scroll an item "fully into view", which for a
+clip longer than the viewport meant jumping to its first frame — away from the stretch of level the
+author was reading, to show a name that `ResolveLabelOffsetPx` slides into view from any fraction of
+the clip anyway. An item already showing that much does not move at all, and one narrower than the
+margin (every point item) is revealed whole.
+
 ## Timelines/Drawers/
 
 `ITimelineDrawer` implementations (grid lines, frame labels, lane

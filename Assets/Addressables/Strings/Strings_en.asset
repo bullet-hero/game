@@ -12146,6 +12146,106 @@ MonoBehaviour:
     m_Localized: 'Adds the profiling block: how long each simulation stage took, and how many elements the UI panel holds. Present in the Editor and in development builds only - a release build carries no profiler markers at all'
     m_Metadata:
       m_Items: []
+  - m_Id: 30840922207416320
+    m_Localized: Edit Localized Text...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922391965696
+    m_Localized: Local Player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922391965697
+    m_Localized: Choose Audio File...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160000
+    m_Localized: No audio file chosen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160001
+    m_Localized: Select audio file
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160002
+    m_Localized: Choose Afterbeat Level Folder...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160003
+    m_Localized: No Afterbeat level folder chosen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160004
+    m_Localized: no song found
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160005
+    m_Localized: Choose Level Package...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160006
+    m_Localized: No level package chosen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160007
+    m_Localized: '{0} file(s)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160008
+    m_Localized: protected, enter the password and press again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160009
+    m_Localized: wrong password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160010
+    m_Localized: the file is damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160011
+    m_Localized: this build cannot read that package
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160012
+    m_Localized: not a level package
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30851333673709568
+    m_Localized: Prefab Pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30851333879230464
+    m_Localized: Create Prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30851333879230465
+    m_Localized: From Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30852567365316608
+    m_Localized: Create Prefab From Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474126815232
+    m_Localized: RGB
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141824
+    m_Localized: Add Color Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141825
+    m_Localized: Add Alpha Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141826
+    m_Localized: Remove Key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141827
+    m_Localized: Done
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

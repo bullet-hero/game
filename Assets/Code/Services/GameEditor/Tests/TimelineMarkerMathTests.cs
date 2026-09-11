@@ -5,6 +5,7 @@ using BH.SDK.Models.Values;
 using BH.Services.GameEditor.Timelines.Utils;
 using NUnit.Framework;
 using UnityEngine;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -17,6 +18,10 @@ namespace BH.Services.GameEditor.Tests
     {
         private static Marker Make(int frame, float r = 1f, float g = 1f, float b = 1f, float a = 1f) =>
             new("m" + frame, string.Empty, new Color4Value(r, g, b, a), frame);
+
+        // Frames are given as OFFSETS from the timeline's (or the span's) first frame - F puts
+        // one on the timeline - so these read as distances rather than as raw frame numbers.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -49,9 +54,9 @@ namespace BH.Services.GameEditor.Tests
             TimelineMarkerMath.CollectLocal(source, new FrameSpan(100, 20), destination);
 
             Assert.AreEqual(3, destination.Count);
-            Assert.AreEqual(0, destination[0].Frame);
-            Assert.AreEqual(5, destination[1].Frame);
-            Assert.AreEqual(19, destination[2].Frame);
+            Assert.AreEqual(F(0), destination[0].Frame);
+            Assert.AreEqual(F(5), destination[1].Frame);
+            Assert.AreEqual(F(19), destination[2].Frame);
         }
 
         [Test]
@@ -68,23 +73,23 @@ namespace BH.Services.GameEditor.Tests
             TimelineMarkerMath.CollectLocal(source, new FrameSpan(100, 20), destination);
 
             Assert.AreEqual(1, destination.Count);
-            Assert.AreEqual(10, destination[0].Frame);
+            Assert.AreEqual(F(10), destination[0].Frame);
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void CollectLocal_SpanAtZeroIsIdentity()
+        public void CollectLocal_SpanOnTheFirstFrameIsIdentity()
         {
-            var source = new List<Marker> { Make(0), Make(7) };
+            var source = new List<Marker> { Make(F(0)), Make(F(7)) };
             var destination = new List<TimelineMarker>();
 
-            TimelineMarkerMath.CollectLocal(source, new FrameSpan(0, 100), destination);
+            TimelineMarkerMath.CollectLocal(source, new FrameSpan(FrameRules.MinFrame, 100), destination);
 
             Assert.AreEqual(2, destination.Count);
-            Assert.AreEqual(0, destination[0].Frame);
-            Assert.AreEqual(7, destination[1].Frame);
+            Assert.AreEqual(F(0), destination[0].Frame);
+            Assert.AreEqual(F(7), destination[1].Frame);
         }
 
         [Test]

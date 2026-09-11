@@ -104,7 +104,11 @@ static helpers: `AngleUnits` (radians↔display-unit conversion, only at the UI
   lays it over the right end of the 54px header band. Three entry points because the two inspectors
   build rows in opposite ways - `Wrap` makes a row, `AttachTo` extends one that exists, `WrapField`
   wraps one already placed by markup, moving the `inspector-fields` gutter onto the new row so the
-  panel keeps one gutter rather than two),
+  panel keeps one gutter rather than two. A captioned block - a `text1` Label directly above the
+  value - puts the pair on the CAPTION line instead, and the row built for that holds the caption
+  itself: the builders therefore append through the private `AppendPair`, never back through
+  `AttachTo`, which would resolve the same caption again and recurse until the stack ended,
+  `InspectorRowActionsTests` pins it),
   `EditorExtensions` (`LevelEditor.Execute/Undo/Redo` overloads taking `GameData` directly, and the
   entry point that pins `TargetScope`/`TargetCounter` on an operation before its first `Execute` —
   see `Assets/Code/GameEditor/Base/CLAUDE.md`, "Prefab Mode / `TargetScope`"), `KeyOperationTypes` (`KeyTrack`

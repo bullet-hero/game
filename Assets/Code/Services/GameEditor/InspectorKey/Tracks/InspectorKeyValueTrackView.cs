@@ -53,6 +53,18 @@ namespace BH.Services.GameEditor.InspectorKey.Tracks
 
         public bool IsBind => _targets.Count > 0;
 
+        // The object ExtractValue's representative keyframe belongs to, and the level it sits in.
+        // Both exist for the one track that has to resolve something the model does not carry -
+        // InspectorKeyRotationView, whose indicator draws the random this keyframe actually rolls,
+        // which is addressed by the object's own layer and span start (see RandomSource). Null
+        // outside a bind, which is the only state ExtractValue is never called in.
+
+        /// <summary> The object the representative keyframe belongs to, or null while unbound. </summary>
+        protected RectObject RepresentativeObject => _targets.Count > 0 ? _targets[0].Object : null;
+
+        /// <summary> The level this track is editing. </summary>
+        protected GameData Data => _gameData;
+
         // Null once the bound keyframes disagree - the Ease button shows a dash rather than one of
         // them, and picking still applies the choice to every one.
         public EaseType? CurrentEase { get; private set; }

@@ -1,5 +1,6 @@
 ﻿using BH.SDK.Models.Enums.Settings;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Timelines.Utils
 {
@@ -12,15 +13,14 @@ namespace BH.Services.GameEditor.Timelines.Utils
     public static class TimelineRulerMath
     {
         /// <summary>
-        /// Visible frame range snapped to the step grid, in REAL frame space - always anchored to
-        /// real frame 0 regardless of zoom/scroll, even though the underlying content-local pixel
-        /// space is shifted right by startPadFrames (BaseTimelineView.StartPadFrames). Snapping
-        /// happens here, in real-frame terms, BEFORE any caller adds startPadFrames back for
-        /// rendering position - snapping in content-local (post-pad) space instead would make the
-        /// grid/labels land on "nice" LOCAL numbers but odd real ones (e.g. 4, 9, 14... instead of
-        /// 0, 5, 10... whenever startPadFrames doesn't evenly divide step). The negative range down
-        /// to -startPadFrames is intentionally reachable - that's the padding's whole purpose - but
-        /// it exists purely as this internal rendering trick, real frame 0 is what actually matters.
+        /// Visible frame range snapped to the step grid, in REAL frame space - always anchored to the
+        /// timeline's own first frame regardless of zoom/scroll, even though the underlying
+        /// content-local pixel space is shifted by BaseTimelineView.ContentOffsetFrames. Snapping
+        /// happens here, in real-frame terms, BEFORE any caller adds that offset back for rendering
+        /// position - snapping in content-local space instead would make the grid and the labels
+        /// land on "nice" LOCAL numbers but odd real ones. The range below the first frame is
+        /// intentionally reachable - that is the padding's whole purpose - but it exists purely as
+        /// this internal rendering trick.
         /// Returns false on degenerate scale (nothing to draw).
         /// </summary>
         public static bool TryGetVisibleRange(in TimelineDrawContext context, float pixelsPerFrame,
@@ -74,7 +74,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
             var major = SelectMajorStep(minLabelSpacingPx / frameWidth, format, framerate);
             var minor = SelectMinorStep(major, minLineSpacingPx / frameWidth);
 
-            ruler = new TimelineRuler(first, last, frameWidth, major, minor);
+            ruler = new TimelineRuler(first, last, frameWidth, major, minor, AnchorOf(format));
             return true;
         }
 
@@ -173,17 +173,55 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return pow;
         }
 
-        /// <summary> Floor-snaps a frame onto the step grid, anchored at real frame 0. </summary>
-        public static int SnapDown(int frame, int step)
+        // ANCHORED ON THE TIMELINE'S FIRST FRAME, not on zero, and the difference is visible: with
+        // a whole-second step at 60 fps, anchoring on zero puts labels on frames 0, 60, 120 - whose
+        // timecodes are a fraction of a second off, since frame 60 begins at 59/60 s. Anchored on
+        // FrameRules.MinFrame they land on 1, 61, 121, i.e. exactly 0:00, 0:01, 0:02.
+
+        /// <summary> Floor-snaps a frame onto the step grid, anchored on the timeline's first frame. </summary>
+        public static int SnapDown(int frame, int step) => SnapDown(frame, step, FrameRules.MinFrame);
+
+        // A RULER ANCHORS WHERE ITS OWN COUNTING STARTS, and the two formats genuinely disagree
+        // about that - which is why the anchor is an argument rather than a constant.
+        //
+        // A time label names the instant a frame BEGINS, and frame FrameRules.MinFrame begins at
+        // t = 0, so a second-stepping ruler anchored there spells 0:00, 0:01, 0:02 on frames 1, 61,
+        // 121. A frame label names the frame itself, and an author reading a frame ruler wants the
+        // round numbers they would say out loud - 50, 100, 150, not 51, 101, 151. Anchoring THAT on
+        // the first frame is what the origin move accidentally did, and it made the ruler useless
+        // for the counting the whole change was made for.
+        //
+        // The frame ruler is therefore anchored on zero, which is not a frame - see MarkFrame for
+        // what happens to the mark that lands there.
+
+        /// <summary> <paramref name="frame"/> snapped down onto a grid of <paramref name="step"/>
+        /// anchored on <paramref name="anchor"/> - see <see cref="AnchorOf"/>. </summary>
+        public static int SnapDown(int frame, int step, int anchor)
         {
             if (step < 1) return frame;
 
-            // A plain `%` is not enough here since frame can be negative (inside the pad) and C#'s
-            // `%` keeps the dividend's sign, which would snap AWAY from (not towards) real frame 0.
-            var mod = frame % step;
+            // A plain `%` is not enough here since the offset can be negative (inside the pad) and
+            // C#'s `%` keeps the dividend's sign, which would snap AWAY from the anchor.
+            var elapsed = frame - anchor;
+            var mod = elapsed % step;
             if (mod < 0) mod += step;
             return frame - mod;
         }
+
+        /// <summary> Which frame a format's grid is anchored on: zero for frame numbers, the
+        /// timeline's first frame for anything counting time. </summary>
+        public static int AnchorOf(TimelineTimeFormat format) =>
+            format == TimelineTimeFormat.Frames ? FrameRules.NoFrame : FrameRules.MinFrame;
+
+        /// <summary>
+        /// The frame a grid mark is actually drawn on. Zero is not a frame and neither is anything
+        /// the start pad puts before it, so every such mark collapses onto the timeline's first
+        /// frame: a frame ruler reads 1, 50, 100, 150 rather than skipping its own beginning. Marks
+        /// collapse, so a caller walking the grid must drop the duplicates - both drawers collect
+        /// into a set, which does that for free.
+        /// </summary>
+        public static int MarkFrame(int frame) =>
+            frame < FrameRules.MinFrame ? FrameRules.MinFrame : frame;
 
         /// <summary> Whole-second steps a ruler is allowed to take, in the order they read best. </summary>
         private static readonly int[] SecondSteps = { 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600 };
@@ -241,10 +279,9 @@ namespace BH.Services.GameEditor.Timelines.Utils
         {
             firstFrame = (int)math.floor((context.ViewportPosition.x - overscanPx) / frameWidth) - startPadFrames;
             lastFrame = (int)math.ceil((context.ViewportMax.x + overscanPx) / frameWidth) - startPadFrames;
-            var maxFrame = (int)math.round(context.ContentSize.x / frameWidth) - startPadFrames;
 
             firstFrame = math.max(firstFrame, -startPadFrames); // never draw further left than the padded region allows
-            lastFrame = math.min(lastFrame, maxFrame);
+            lastFrame = math.min(lastFrame, context.LastFrame);
 
             return lastFrame >= firstFrame;
         }
@@ -267,16 +304,21 @@ namespace BH.Services.GameEditor.Timelines.Utils
         /// <summary> Frames between two grid lines; divides <see cref="MajorStep"/>. </summary>
         public readonly int MinorStep;
 
-        public TimelineRuler(int rawFirstFrame, int lastFrame, float frameWidth, int majorStep, int minorStep)
+        /// <summary> Which frame both grids are anchored on - see <see cref="TimelineRulerMath.AnchorOf"/>. </summary>
+        public readonly int Anchor;
+
+        public TimelineRuler(int rawFirstFrame, int lastFrame, float frameWidth, int majorStep,
+            int minorStep, int anchor)
         {
             RawFirstFrame = rawFirstFrame;
             LastFrame = lastFrame;
             FrameWidth = frameWidth;
             MajorStep = majorStep;
             MinorStep = minorStep;
+            Anchor = anchor;
         }
 
         /// <summary> First frame of the visible range snapped onto the given step's grid. </summary>
-        public int FirstFrame(int step) => TimelineRulerMath.SnapDown(RawFirstFrame, step);
+        public int FirstFrame(int step) => TimelineRulerMath.SnapDown(RawFirstFrame, step, Anchor);
     }
 }

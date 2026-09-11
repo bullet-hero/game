@@ -109,6 +109,9 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.EditorCopy, Category.Edit, "Copy", "ctrl+c"),
             Press(ShortcutId.EditorPaste, Category.Edit, "Paste", "ctrl+v"),
             Press(ShortcutId.EditorDuplicate, Category.Edit, "Duplicate", "ctrl+d"),
+            // Ctrl+G for the reason every drawing tool uses it: packing a selection into one
+            // placement is grouping, and the author already knows where that lives.
+            Press(ShortcutId.EditorPackPrefab, Category.Edit, "Create Prefab From Selection", "ctrl+g"),
 
             Press(ShortcutId.EditorDelete, Category.Selection, "Delete Selection", "delete"),
             // Held, so it may share Ctrl with the timeline's pan modifier - see ShortcutKind.

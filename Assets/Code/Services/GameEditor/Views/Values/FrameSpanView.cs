@@ -1,4 +1,5 @@
 ﻿using System;
+using BH.Core.Utils;
 using BH.GameEditor.Composites.Fields;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
@@ -133,6 +134,7 @@ namespace BH.Services.GameEditor.Views.Values
             IsBind = true;
             Refresh();
         }
+
         public void Unbind()
         {
             IsBind = false;
@@ -166,17 +168,19 @@ namespace BH.Services.GameEditor.Views.Values
         // the level that actually is without doing the addition in their head.
         public void Refresh()
         {
-            _start.SetValueWithoutNotify(LocalStart());
-            _end.SetValueWithoutNotify(LocalEnd());
-            _duration.SetValueWithoutNotify(_value.FrameDuration);
+            var shown = Shown();
+
+            _start.SetValueWithoutNotify(shown.StartFrame - _parent.StartFrame);
+            _end.SetValueWithoutNotify(shown.EndFrame - _parent.StartFrame);
+            _duration.SetValueWithoutNotify(shown.FrameDuration);
             _startAnchor.SetValueWithoutNotify(_value.IsAnchoredStart);
             _endAnchor.SetValueWithoutNotify(_value.IsAnchoredEnd);
 
             // Only the two edges get a global counterpart. A duration is a length, not a position -
             // it reads the same in either coordinate system, so its row holds a bare spacer where the
             // other two hold a label, and all three fields stay the same width.
-            _startGlobal.text = FormatFrame(_value.StartFrame);
-            _endGlobal.text = FormatFrame(_value.EndFrame);
+            _startGlobal.text = FormatFrame(shown.StartFrame);
+            _endGlobal.text = FormatFrame(shown.EndFrame);
             // "p=" rather than "parent.duration = ": the readout shares one row with the block
             // title, and a panel narrow enough to be docked beside the viewport is the normal
             // case rather than the squeezed one - spelled out, the two labels met in the middle
@@ -202,6 +206,31 @@ namespace BH.Services.GameEditor.Views.Values
 
         private int LocalStart() => _value.StartFrame - _parent.StartFrame;
         private int LocalEnd() => _value.EndFrame - _parent.StartFrame;
+
+        // AN ANCHORED EDGE IS NOT AN AUTHORED NUMBER, so it is read off the PARENT rather than out of
+        // the model. Ticking an anchor snaps the stored edge onto the parent's, and nothing re-snaps
+        // it when the parent is edited afterwards - so shrinking a parent from 600 to 120 left a child
+        // anchored to its end still reading 600 while `FrameSpanFitMath.Fit` had it playing at 120,
+        // and unticking the anchor was the only thing that made the number agree with the object.
+        //
+        // RESOLVED ON READ RATHER THAN WRITTEN BACK, which is the same rule the runtime follows (root
+        // CLAUDE.md, "Frames, spans and the timeline"): the authored span stays exactly as the author
+        // left it, so unticking still restores what the anchor captured, and a parent edit does not
+        // quietly rewrite a subtree's data.
+        //
+        // ONLY the anchored edges are substituted. An unanchored child hanging outside its parent is
+        // legal authored data that simply never plays, and the brief line above already says so -
+        // showing the clipped number there would hide what the author typed.
+        private FrameSpan Shown()
+        {
+            if (_value.Anchors == FrameAnchor.None) return _value;
+
+            var fitted = FrameSpanFitMath.Fit(_value, _parent);
+            var start = _value.IsAnchoredStart ? fitted.StartFrame : _value.StartFrame;
+            var end = _value.IsAnchoredEnd ? fitted.EndFrame : _value.EndFrame;
+
+            return FrameSpan.FromBounds(start, end, _value.Anchors);
+        }
 
         // Every edit goes through one of these four rather than through the field callbacks, so the
         // whole write path stays reachable without a live UI Toolkit panel - UI Toolkit dispatches a
@@ -272,7 +301,9 @@ namespace BH.Services.GameEditor.Views.Values
 
                 var localStart = enabled
                     ? 0
-                    : _hasPendingStart ? _pendingLocalStart : 0;
+                    : _hasPendingStart
+                        ? _pendingLocalStart
+                        : 0;
                 Emit(FrameSpan.FromBounds(_parent.StartFrame + localStart, _value.EndFrame, anchors));
                 return;
             }
@@ -285,7 +316,9 @@ namespace BH.Services.GameEditor.Views.Values
 
             var localEnd = enabled
                 ? _parent.FrameDuration
-                : _hasPendingEnd ? _pendingLocalEnd : _parent.FrameDuration;
+                : _hasPendingEnd
+                    ? _pendingLocalEnd
+                    : _parent.FrameDuration;
             Emit(FrameSpan.FromBounds(_value.StartFrame, _parent.StartFrame + localEnd, anchors));
         }
 

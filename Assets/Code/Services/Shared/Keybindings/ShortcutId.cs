@@ -24,6 +24,7 @@ namespace BH.Services.Shared.Keybindings
         public const string EditorCopy = "editor.copy";
         public const string EditorPaste = "editor.paste";
         public const string EditorDuplicate = "editor.duplicate";
+        public const string EditorPackPrefab = "editor.pack_prefab";
         public const string EditorDelete = "editor.delete";
 
         public const string EditorSearchContent = "editor.search_content";

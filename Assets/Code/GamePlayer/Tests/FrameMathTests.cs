@@ -12,6 +12,7 @@ using BH.Shared.Collections;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
@@ -51,8 +52,13 @@ namespace BH.GamePlayer.Tests
 
         private static float Time(int frame) => frame / (float)Framerate;
 
+        // Frames are given as OFFSETS from the timeline's (or the span's) first frame - F puts
+        // one on the timeline - so these tests pin what the math DOES rather than where the
+        // timeline starts. See BH.SDK.Tests.FrameOriginTests for the origin itself.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static FloatKeyState Key(float value, int frame, EaseType ease = EaseType.Linear)
-            => new(value, frame, Time(frame), ease);
+            => new(value, F(frame), Time(frame), ease);
 
         private static NativeList<FloatKeyState> List(params FloatKeyState[] keys)
         {
@@ -81,7 +87,7 @@ namespace BH.GamePlayer.Tests
             var list = List();
             try
             {
-                Assert.AreEqual(7.5f, FrameMath.GetFloat(0, 0f, ref list, Source, Track, 7.5f), Tolerance);
+                Assert.AreEqual(7.5f, FrameMath.GetFloat(F(0), 0f, ref list, Source, Track, 7.5f), Tolerance);
             }
             finally
             {
@@ -98,7 +104,7 @@ namespace BH.GamePlayer.Tests
             var list = Sorted();
             try
             {
-                Assert.AreEqual(7.5f, FrameMath.GetFloat(0, 0f, ref list, Source, Track, 7.5f), Tolerance);
+                Assert.AreEqual(7.5f, FrameMath.GetFloat(F(0), 0f, ref list, Source, Track, 7.5f), Tolerance);
             }
             finally
             {
@@ -116,7 +122,7 @@ namespace BH.GamePlayer.Tests
             try
             {
                 var fallback = new float2(3f, 4f);
-                Assert.AreEqual(fallback, FrameMath.GetFloat2(0, 0f, ref list, Source, Track, fallback));
+                Assert.AreEqual(fallback, FrameMath.GetFloat2(F(0), 0f, ref list, Source, Track, fallback));
             }
             finally
             {
@@ -140,9 +146,9 @@ namespace BH.GamePlayer.Tests
             var list = List(Key(4f, 50));
             try
             {
-                Assert.AreEqual(4f, FrameMath.GetFloat(0, 0f, ref list, Source, Track, -1f), Tolerance);
-                Assert.AreEqual(4f, FrameMath.GetFloat(50, Time(50), ref list, Source, Track, -1f), Tolerance);
-                Assert.AreEqual(4f, FrameMath.GetFloat(500, Time(500), ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(4f, FrameMath.GetFloat(F(0), 0f, ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(4f, FrameMath.GetFloat(F(50), Time(50), ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(4f, FrameMath.GetFloat(F(500), Time(500), ref list, Source, Track, -1f), Tolerance);
             }
             finally
             {
@@ -159,8 +165,8 @@ namespace BH.GamePlayer.Tests
             var list = List(Key(10f, 30), Key(20f, 90));
             try
             {
-                Assert.AreEqual(10f, FrameMath.GetFloat(0, 0f, ref list, Source, Track, -1f), Tolerance);
-                Assert.AreEqual(20f, FrameMath.GetFloat(600, Time(600), ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(10f, FrameMath.GetFloat(F(0), 0f, ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(20f, FrameMath.GetFloat(F(600), Time(600), ref list, Source, Track, -1f), Tolerance);
             }
             finally
             {
@@ -177,7 +183,7 @@ namespace BH.GamePlayer.Tests
             var list = List(Key(10f, 0), Key(20f, 60), Key(30f, 120));
             try
             {
-                Assert.AreEqual(20f, FrameMath.GetFloat(60, Time(60), ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(20f, FrameMath.GetFloat(F(60), Time(60), ref list, Source, Track, -1f), Tolerance);
             }
             finally
             {
@@ -198,8 +204,8 @@ namespace BH.GamePlayer.Tests
             var list = List(Key(0f, 0), Key(10f, 60));
             try
             {
-                Assert.AreEqual(5f, FrameMath.GetFloat(30, 0.5f, ref list, Source, Track, -1f), Tolerance);
-                Assert.AreEqual(2.5f, FrameMath.GetFloat(15, 0.25f, ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(5f, FrameMath.GetFloat(F(30), 0.5f, ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(2.5f, FrameMath.GetFloat(F(15), 0.25f, ref list, Source, Track, -1f), Tolerance);
             }
             finally
             {
@@ -219,8 +225,8 @@ namespace BH.GamePlayer.Tests
             var list = List(Key(0f, 0), Key(10f, 60));
             try
             {
-                var onFrame = FrameMath.GetFloat(30, Time(30), ref list, Source, Track, -1f);
-                var halfPast = FrameMath.GetFloat(30, Time(30) + Time(1) * 0.5f, ref list, Source, Track, -1f);
+                var onFrame = FrameMath.GetFloat(F(30), Time(30), ref list, Source, Track, -1f);
+                var halfPast = FrameMath.GetFloat(F(30), Time(30) + Time(1) * 0.5f, ref list, Source, Track, -1f);
 
                 Assert.Greater(halfPast, onFrame);
             }
@@ -242,8 +248,8 @@ namespace BH.GamePlayer.Tests
             var list = List(Key(0f, 0), Key(10f, 60, EaseType.Constant));
             try
             {
-                Assert.AreEqual(0f, FrameMath.GetFloat(30, 0.5f, ref list, Source, Track, -1f), Tolerance);
-                Assert.AreEqual(10f, FrameMath.GetFloat(60, 1f, ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(0f, FrameMath.GetFloat(F(30), 0.5f, ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(10f, FrameMath.GetFloat(F(60), 1f, ref list, Source, Track, -1f), Tolerance);
             }
             finally
             {
@@ -261,7 +267,7 @@ namespace BH.GamePlayer.Tests
             try
             {
                 // InQuad(0.5) = 0.25
-                Assert.AreEqual(2.5f, FrameMath.GetFloat(30, 0.5f, ref list, Source, Track, -1f), Tolerance);
+                Assert.AreEqual(2.5f, FrameMath.GetFloat(F(30), 0.5f, ref list, Source, Track, -1f), Tolerance);
             }
             finally
             {
@@ -283,9 +289,9 @@ namespace BH.GamePlayer.Tests
                 list.Add(new BoolKeyState(false, 0, 0f));
                 list.Add(new BoolKeyState(true, 60, 1f));
 
-                Assert.IsFalse(FrameMath.GetBool(30, ref list, true));
-                Assert.IsTrue(FrameMath.GetBool(60, ref list, false));
-                Assert.IsTrue(FrameMath.GetBool(90, ref list, false));
+                Assert.IsFalse(FrameMath.GetBool(F(30), ref list, true));
+                Assert.IsTrue(FrameMath.GetBool(F(60), ref list, false));
+                Assert.IsTrue(FrameMath.GetBool(F(90), ref list, false));
             }
             finally
             {
@@ -302,8 +308,8 @@ namespace BH.GamePlayer.Tests
             var list = new NativeList<BoolKeyState>(1, Allocator.Temp);
             try
             {
-                Assert.IsTrue(FrameMath.GetBool(0, ref list, true));
-                Assert.IsFalse(FrameMath.GetBool(0, ref list, false));
+                Assert.IsTrue(FrameMath.GetBool(F(0), ref list, true));
+                Assert.IsFalse(FrameMath.GetBool(F(0), ref list, false));
             }
             finally
             {
@@ -324,7 +330,7 @@ namespace BH.GamePlayer.Tests
                 list.Add(new IntKeyState(10, 60, 1f, EaseType.Linear));
 
                 // (int)lerp(0, 10, 0.55) = (int)5.5 = 5 - truncation, not rounding.
-                Assert.AreEqual(5, FrameMath.GetInt(33, 0.55f, ref list, Source, Track, -1));
+                Assert.AreEqual(5, FrameMath.GetInt(F(33), 0.55f, ref list, Source, Track, -1));
             }
             finally
             {
@@ -354,8 +360,8 @@ namespace BH.GamePlayer.Tests
                 for (var frame = 0; frame <= 150; frame++)
                 {
                     var time = Time(frame);
-                    var fromList = FrameMath.GetFloat(frame, time, ref list, Source, Track, -1f);
-                    var fromSorted = FrameMath.GetFloat(frame, time, ref sorted, Source, Track, -1f);
+                    var fromList = FrameMath.GetFloat(F(frame), time, ref list, Source, Track, -1f);
+                    var fromSorted = FrameMath.GetFloat(F(frame), time, ref sorted, Source, Track, -1f);
 
                     Assert.AreEqual(fromList, fromSorted, Tolerance, "frame " + frame);
                 }
@@ -372,7 +378,7 @@ namespace BH.GamePlayer.Tests
         // ------------------------------------------------------------------------------------
 
         private static RectInstance Instance(int startFrame, int endFrame)
-            => new(startFrame, endFrame, Time(startFrame), Time(endFrame));
+            => new(F(startFrame), F(endFrame), Time(startFrame), Time(endFrame));
 
         private static NativeList<Float2KeyState> Float2List(params Float2KeyState[] keys)
         {
@@ -382,7 +388,7 @@ namespace BH.GamePlayer.Tests
         }
 
         private static Float2KeyState Float2Key(float2 value, int localFrame, EaseType ease = EaseType.Linear)
-            => new(value, localFrame, Time(localFrame), ease);
+            => new(value, F(localFrame), Time(localFrame), ease);
 
         // An object's keyframes are stored LOCAL to its span start, so moving the object on the
         // timeline replays the same animation rather than resampling it against the level clock.
@@ -398,7 +404,7 @@ namespace BH.GamePlayer.Tests
             try
             {
                 // Global frame 45 is local frame 15 - halfway between the two keys.
-                var value = FrameMath.GetGlobalFloat2(45, Time(45), ref instance, ref slice,
+                var value = FrameMath.GetGlobalFloat2(F(45), Time(45), ref instance, ref slice,
                     Source, Track, float2.zero);
 
                 Assert.AreEqual(5f, value.x, Tolerance);
@@ -424,9 +430,9 @@ namespace BH.GamePlayer.Tests
                 var early = Instance(0, 60);
                 var late = Instance(600, 660);
 
-                var atEarly = FrameMath.GetGlobalFloat2(15, Time(15), ref early, ref slice,
+                var atEarly = FrameMath.GetGlobalFloat2(F(15), Time(15), ref early, ref slice,
                     Source, Track, float2.zero);
-                var atLate = FrameMath.GetGlobalFloat2(615, Time(615), ref late, ref slice,
+                var atLate = FrameMath.GetGlobalFloat2(F(615), Time(615), ref late, ref slice,
                     Source, Track, float2.zero);
 
                 Assert.AreEqual(atEarly.x, atLate.x, Tolerance);
@@ -450,7 +456,7 @@ namespace BH.GamePlayer.Tests
             try
             {
                 var fallback = new float2(1f, 2f);
-                Assert.AreEqual(fallback, FrameMath.GetGlobalFloat2(10, Time(10), ref instance,
+                Assert.AreEqual(fallback, FrameMath.GetGlobalFloat2(F(10), Time(10), ref instance,
                     ref slice, Source, Track, fallback));
             }
             finally
@@ -479,7 +485,7 @@ namespace BH.GamePlayer.Tests
             var slice = new NativeSlice<Float2KeyState>(list.AsArray());
             try
             {
-                var value = FrameMath.GetGlobalFloat2(20, Time(20), ref instance, ref slice,
+                var value = FrameMath.GetGlobalFloat2(F(20), Time(20), ref instance, ref slice,
                     Source, Track, float2.zero);
 
                 Assert.IsFalse(float.IsNaN(value.x));
@@ -508,7 +514,7 @@ namespace BH.GamePlayer.Tests
                 list.Add(new TextEffectKeyState(1f, 7, 60, 1f, EaseType.Linear));
                 var slice = new NativeSlice<TextEffectKeyState>(list.AsArray());
 
-                var value = FrameMath.GetGlobalTextEffect(30, 0.5f, ref instance, ref slice,
+                var value = FrameMath.GetGlobalTextEffect(F(30), 0.5f, ref instance, ref slice,
                     -1f, 0, out var mode);
 
                 Assert.AreEqual(0.5f, value, Tolerance);
@@ -532,7 +538,7 @@ namespace BH.GamePlayer.Tests
             {
                 var slice = new NativeSlice<TextEffectKeyState>(list.AsArray());
 
-                var value = FrameMath.GetGlobalTextEffect(30, 0.5f, ref instance, ref slice,
+                var value = FrameMath.GetGlobalTextEffect(F(30), 0.5f, ref instance, ref slice,
                     0.25f, 3, out var mode);
 
                 Assert.AreEqual(0.25f, value, Tolerance);
@@ -559,7 +565,7 @@ namespace BH.GamePlayer.Tests
             var themes = Themes();
             try
             {
-                var matrix = FrameMath.GetTheme(0, 0f, ref themes);
+                var matrix = FrameMath.GetTheme(F(0), 0f, ref themes);
 
                 Assert.AreEqual(ThemeMatrix.Default[0], matrix[0]);
             }
@@ -581,9 +587,9 @@ namespace BH.GamePlayer.Tests
             var themes = Themes();
             try
             {
-                themes.Keyframes.Add(0, new ThemeKeyState(new ThemeKeyframe(ThemeId.NewId(), 0), Framerate));
+                themes.Keyframes.Add(F(0), new ThemeKeyState(new ThemeKeyframe(ThemeId.NewId(), F(0)), Framerate));
 
-                var matrix = FrameMath.GetTheme(0, 0f, ref themes);
+                var matrix = FrameMath.GetTheme(F(0), 0f, ref themes);
 
                 Assert.AreEqual(ThemeMatrix.Default[0], matrix[0]);
             }
@@ -607,10 +613,10 @@ namespace BH.GamePlayer.Tests
                 themes.Matrices.Add(black, new ThemeMatrix(new float4(0f, 0f, 0f, 1f)));
                 themes.Matrices.Add(white, new ThemeMatrix(new float4(1f, 1f, 1f, 1f)));
 
-                themes.Keyframes.Add(0, new ThemeKeyState(new ThemeKeyframe(black, 0), Framerate));
-                themes.Keyframes.Add(60, new ThemeKeyState(new ThemeKeyframe(white, 60), Framerate));
+                themes.Keyframes.Add(F(0), new ThemeKeyState(new ThemeKeyframe(black, F(0)), Framerate));
+                themes.Keyframes.Add(F(60), new ThemeKeyState(new ThemeKeyframe(white, F(60)), Framerate));
 
-                var matrix = FrameMath.GetTheme(30, 0.5f, ref themes);
+                var matrix = FrameMath.GetTheme(F(30), 0.5f, ref themes);
 
                 Assert.AreEqual(0.5f, matrix[0].x, Tolerance);
                 Assert.AreEqual(0.5f, matrix[63].z, Tolerance);
@@ -643,7 +649,7 @@ namespace BH.GamePlayer.Tests
                     value1 = 2f, frame = 60, time = 1f, ease = EaseType.Linear, type = ScreenLimitType.Fixed,
                 });
 
-                Assert.AreEqual(1.5f, FrameMath.GetScreenLimit(30, 0.5f, ref list, RealAspect), Tolerance);
+                Assert.AreEqual(1.5f, FrameMath.GetScreenLimit(F(30), 0.5f, ref list, RealAspect), Tolerance);
             }
             finally
             {
@@ -660,7 +666,7 @@ namespace BH.GamePlayer.Tests
             var list = new NativeSortedList<int, ScreenLimitKeyState>(1, Allocator.Temp);
             try
             {
-                Assert.AreEqual(RealAspect, FrameMath.GetScreenLimit(0, 0f, ref list, RealAspect), Tolerance);
+                Assert.AreEqual(RealAspect, FrameMath.GetScreenLimit(F(0), 0f, ref list, RealAspect), Tolerance);
             }
             finally
             {
@@ -687,7 +693,7 @@ namespace BH.GamePlayer.Tests
                     ease = EaseType.Linear, type = ScreenLimitType.None,
                 });
 
-                Assert.AreEqual(RealAspect, FrameMath.GetScreenLimit(0, 0f, ref list, RealAspect));
+                Assert.AreEqual(RealAspect, FrameMath.GetScreenLimit(F(0), 0f, ref list, RealAspect));
             }
             finally
             {
@@ -713,7 +719,7 @@ namespace BH.GamePlayer.Tests
                     ease = EaseType.Linear, type = ScreenLimitType.Bounds,
                 });
 
-                Assert.AreEqual(expected, FrameMath.GetScreenLimit(0, 0f, ref list, realAspect), Tolerance);
+                Assert.AreEqual(expected, FrameMath.GetScreenLimit(F(0), 0f, ref list, realAspect), Tolerance);
             }
             finally
             {
@@ -734,7 +740,7 @@ namespace BH.GamePlayer.Tests
             var list = new NativeList<ShakeState>(1, Allocator.Temp);
             try
             {
-                Assert.AreEqual(float2.zero, FrameMath.GetShake(0, 0f, ref list, Source, float2.zero));
+                Assert.AreEqual(float2.zero, FrameMath.GetShake(F(0), 0f, ref list, Source, float2.zero));
             }
             finally
             {
@@ -757,12 +763,12 @@ namespace BH.GamePlayer.Tests
                     intensity = new float2(1f, 1f), speed = 1f, frame = 0, time = 0f, ease = EaseType.Linear,
                 });
 
-                var first = FrameMath.GetShake(10, Time(10), ref list, Source, float2.zero);
-                var second = FrameMath.GetShake(11, Time(11), ref list, Source, float2.zero);
+                var first = FrameMath.GetShake(F(10), Time(10), ref list, Source, float2.zero);
+                var second = FrameMath.GetShake(F(11), Time(11), ref list, Source, float2.zero);
 
                 Assert.AreNotEqual(first, second);
                 // ...and it is still an ADDRESS, so asking twice gives the same answer.
-                Assert.AreEqual(first, FrameMath.GetShake(10, Time(10), ref list, Source, float2.zero));
+                Assert.AreEqual(first, FrameMath.GetShake(F(10), Time(10), ref list, Source, float2.zero));
             }
             finally
             {

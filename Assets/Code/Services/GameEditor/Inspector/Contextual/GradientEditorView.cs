@@ -68,7 +68,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         private readonly LocalizedEnumDropdown<GradientInterpolationMode> _modeChoices;
         private readonly DropdownField _colorSpace;
         private readonly LocalizedEnumDropdown<GradientColorSpace> _colorSpaceChoices;
-        private readonly Button _cancel;
+        private readonly Button _done;
         private readonly Button _close;
 
         private readonly CompositeDisposable _disposables = new(8);
@@ -84,7 +84,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _loc = loc;
 
             _title = Root.Q<Label>("gradient-editor-title");
-            _cancel = Root.Q<Button>("cancel");
+            _done = Root.Q<Button>("done");
             _close = Root.Q<Button>("close");
 
             var content = Root.Q<VisualElement>("gradient-editor-content");
@@ -96,9 +96,15 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             _colorTimeField = new FloatField(loc.Get("field_common_time"))
                 { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
             binder.BindLabel(_colorTimeField, "field_common_time");
-            _colorField = new Vector3Field("RGB") { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            _colorField = new Vector3Field(loc.Get("field_common_rgb"))
+                { isDelayed = true, style = { flexGrow = 1, flexBasis = 0 } };
+            binder.BindLabel(_colorField, "field_common_rgb");
             _colorTimeField.AddToClassList("field1");
-            _colorField.AddToClassList("field1");
+
+            // A Vector3Field is a COMPOSITE - `.field1` styles `.unity-base-text-field__*`, which a
+            // composite's own label and input wrapper are not, so it landed on the element and
+            // changed nothing visible. `.field-composite1` is the same design for the other shape.
+            _colorField.AddToClassList("field-composite1");
             _colorDetailRow.Add(_colorTimeField);
             _colorDetailRow.Add(_colorField);
             content.Add(_colorDetailRow);
@@ -117,11 +123,17 @@ namespace BH.Services.GameEditor.Inspector.Contextual
             content.Add(_alphaDetailRow);
 
             var buttonRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
-            _addColorKey = new Button(OnAddColorClicked) { text = "Add Color Key" };
+            _addColorKey = new Button(OnAddColorClicked)
+                { text = loc.Get("editor_gradient-editor_add-color-key") };
+            binder.BindText(_addColorKey, "editor_gradient-editor_add-color-key");
             _addColorKey.AddToClassList("btn1");
-            _addAlphaKey = new Button(OnAddAlphaClicked) { text = "Add Alpha Key" };
+            _addAlphaKey = new Button(OnAddAlphaClicked)
+                { text = loc.Get("editor_gradient-editor_add-alpha-key") };
+            binder.BindText(_addAlphaKey, "editor_gradient-editor_add-alpha-key");
             _addAlphaKey.AddToClassList("btn1");
-            _removeKey = new Button(OnRemoveClicked) { text = "Remove Key" };
+            _removeKey = new Button(OnRemoveClicked)
+                { text = loc.Get("editor_gradient-editor_remove-key") };
+            binder.BindText(_removeKey, "editor_gradient-editor_remove-key");
             _removeKey.AddToClassList("btn-check-dangerous1");
             buttonRow.Add(_addColorKey);
             buttonRow.Add(_addAlphaKey);
@@ -148,7 +160,7 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         protected override void InitializeImpl()
         {
             base.InitializeImpl();
-            _cancel.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
+            _done.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             _close.SubscribeCallback<ClickEvent>(OnCloseClicked).AddTo(_disposables);
             Root.SubscribeBackdropClose(Hide).AddTo(_disposables);
             _canvas.SelectionChanged.Subscribe(_ => RefreshDetailFields()).AddTo(_disposables);

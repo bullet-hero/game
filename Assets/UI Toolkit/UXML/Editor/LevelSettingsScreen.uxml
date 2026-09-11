@@ -790,6 +790,11 @@
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710336)"/>
                         </Bindings>
                     </ui:Button>
+                    <ui:Button text="From Selection" name="resources-prefabs-pack" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
+                        <Bindings>
+                            <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30851333879230465)"/>
+                        </Bindings>
+                    </ui:Button>
                     <ui:Button text="Import" name="resources-prefabs-import" class="btn1" style="flex-shrink: 0; margin-right: 4px;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264381710337)"/>

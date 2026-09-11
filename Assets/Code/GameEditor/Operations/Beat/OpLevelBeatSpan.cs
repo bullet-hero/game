@@ -4,6 +4,7 @@ using BH.GameEditor.Utils;
 using BH.SDK.Models;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations.Beat
 {
@@ -36,7 +37,7 @@ namespace BH.GameEditor.Operations.Beat
 
         public override void Reset()
         {
-            StartFrame = 0;
+            StartFrame = FrameRules.NoFrame;
             Span = default;
             _previousSpan = default;
             _applied = false;

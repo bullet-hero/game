@@ -47,15 +47,25 @@ namespace BH.Services.GameEditor.Timelines.Utils
         /// it and never laneHeight (see BaseTimelineView.ContentSize for why). </summary>
         public readonly float Scale;
 
+        // THE CONTENT IS WIDER THAN THE TIMELINE, always, and deriving one from the other is what
+        // put a label on a frame the level does not have. Both pads live inside ContentSize, so
+        // dividing it by the frame width answers "how many frames of ROOM are there" - a question
+        // no ruler is asking. The last frame is carried instead.
+
+        /// <summary> The timeline's own last frame - never a padded one. </summary>
+        public readonly int LastFrame;
+
         /// <summary> Right/bottom viewport boundary (px). </summary>
         public float2 ViewportMax => ViewportPosition + ViewportSize;
 
-        public TimelineDrawContext(float2 viewportPosition, float2 viewportSize, float2 contentSize, float scale)
+        public TimelineDrawContext(float2 viewportPosition, float2 viewportSize, float2 contentSize,
+            float scale, int lastFrame)
         {
             ViewportPosition = viewportPosition;
             ViewportSize = viewportSize;
             ContentSize = contentSize;
             Scale = scale;
+            LastFrame = lastFrame;
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.SDK.Models.Enums.Settings;
 using BH.Services.GameEditor.Timelines.Utils;
 using BH.Shared.Collections;
+using BH.SDK.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -44,16 +45,36 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _bars = bars;
         }
 
+        // THE ONLY TWO LINES THAT ARE NOT GRID, and they mark where the level itself begins and
+        // ends: the leading edge of the first cell and the trailing edge of the last one. They are
+        // boundaries, so they sit ON the edges rather than over a cell, and they are dim on purpose
+        // - an author needs to see the end of the level without the end of the level shouting over
+        // the content that sits against it.
+        //
+        // Their colour is a constant rather than a Config field because a Config field means a
+        // ScriptableObject edit, which is the author's alone. Move it into the asset if it ever
+        // wants tuning.
+        private static readonly Color BoundsLineColor = new(0.72f, 0.24f, 0.26f, 0.45f);
+
+        /// <summary> How much wider than a grid line a bounds line draws. </summary>
+        private const float BoundsWidthScale = 1.5f;
+
+        private VisualElement _startBound;
+        private VisualElement _endBound;
+
         public void Initialize(BaseTimelineView view)
         {
             _view = view;
             _layer = view.CreateContentLayer("timeline-frame-lines-layer");
             _pool = new TimelineElementPool<VisualElement>(CreateLine, _config.warmupCount);
+
+            _startBound = CreateBoundsLine();
+            _endBound = CreateBoundsLine();
         }
 
         public void Draw(in TimelineDrawContext context)
         {
-            var startPad = _view.StartPadFrames;
+            var startPad = _view.ContentOffsetFrames;
             var format = _timeFormat?.Format ?? TimelineTimeFormat.Frames;
             var framerate = _timeFormat?.Framerate ?? TimelineTimeFormatBinding.FallbackFramerate;
 
@@ -86,7 +107,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             else
             {
                 for (var frame = first; frame <= last; frame += step)
-                    _needed.Add(frame);
+                    _needed.Add(TimelineRulerMath.MarkFrame(frame));
             }
 
             // 1) return to pool everything that left the viewport or doesn't match the new grid step (zoom)
@@ -119,7 +140,40 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     line.style.height = contentHeight;
             }
 
+            DrawBounds(in context, startPad, frameWidth, contentHeight);
+
             _lastContentHeight = contentHeight;
+        }
+
+        // Both edges of the level in one place: the first cell's leading edge, which is where the
+        // timeline starts, and the last cell's TRAILING edge, which is one frame past the last
+        // frame - the end boundary, not a frame (see FrameRules.EndBoundaryOf).
+        private void DrawBounds(in TimelineDrawContext context, int startPad, float frameWidth,
+            float contentHeight)
+        {
+            PlaceBound(_startBound, (FrameRules.MinFrame + startPad) * frameWidth, contentHeight);
+            PlaceBound(_endBound, (context.LastFrame + 1 + startPad) * frameWidth, contentHeight);
+        }
+
+        private void PlaceBound(VisualElement line, float x, float contentHeight)
+        {
+            line.style.translate = new Translate(x - _config.lineWidthPx * BoundsWidthScale * 0.5f, 0f);
+            line.style.height = contentHeight;
+        }
+
+        private VisualElement CreateBoundsLine()
+        {
+            var line = new VisualElement
+            {
+                pickingMode = PickingMode.Ignore,
+                usageHints = UsageHints.DynamicTransform,
+            };
+            line.style.position = new StyleEnum<Position>(Position.Absolute);
+            line.style.width = _config.lineWidthPx * BoundsWidthScale;
+            line.style.backgroundColor = BoundsLineColor;
+
+            _layer.Add(line);
+            return line;
         }
 
         public void Dispose()

@@ -24,6 +24,7 @@ using BH.Services.Shared.Keybindings;
 using BH.Services.Shared.Utils;
 using BH.Services.Shared.UI;
 using BH.Services.Shared.ViewsUnmanaged;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Timelines
 {
@@ -432,7 +433,7 @@ namespace BH.Services.GameEditor.Timelines
             // Scroller offsets are read HERE, at the press, and stored in the anchor. Reading them
             // when an item is finally clicked would answer for wherever the timeline has scrolled to
             // in the meantime - see ContextMenuAnchor.
-            var scrollerOffset = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
+            var scrollerOffset = new float2(ToContentX(_view.horizontalScroller.value), _view.verticalScroller.value);
             var contentPosition = scrollerOffset + viewLocalPosition;
 
             if (IsOverItem(contentPosition)) return;
@@ -754,7 +755,7 @@ namespace BH.Services.GameEditor.Timelines
 
         private void RaiseHorizontalScrub(float2 localPosition)
         {
-            var contentX = _viewHorizontal.horizontalScroller.value + localPosition.x;
+            var contentX = ToContentX(_viewHorizontal.horizontalScroller.value) + localPosition.x;
             _horizontalAreaScrubbed.OnNext(contentX);
         }
 
@@ -764,13 +765,13 @@ namespace BH.Services.GameEditor.Timelines
             switch (area)
             {
                 case TimelineArea.Horizontal:
-                    scrollerOffset = new float2(_viewHorizontal.horizontalScroller.value, 0f);
+                    scrollerOffset = new float2(ToContentX(_viewHorizontal.horizontalScroller.value), 0f);
                     break;
                 case TimelineArea.Vertical:
                     scrollerOffset = new float2(0f, _viewVertical.verticalScroller.value);
                     break;
                 case TimelineArea.Main:
-                    scrollerOffset = new float2(_view.horizontalScroller.value, _view.verticalScroller.value);
+                    scrollerOffset = new float2(ToContentX(_view.horizontalScroller.value), _view.verticalScroller.value);
                     break;
                 case TimelineArea.None:
                 default:
@@ -814,7 +815,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_timeLabel == null) return;
 
-            var frame = _timeArrow?.CurrentFrame ?? int.MinValue;
+            var frame = _timeArrow?.CurrentFrame ?? FrameRules.NoFrame;
             // The written flag is what makes the FIRST write happen at all - the label's authored
             // text and the arrow's starting frame usually already agree, and a plain equality guard
             // would then leave a Prefab timeline (which has no arrow) showing the authored text
@@ -824,7 +825,7 @@ namespace BH.Services.GameEditor.Timelines
             _shownTimeLabelFrame = frame;
             _timeLabelWritten = true;
 
-            if (frame == int.MinValue)
+            if (frame == FrameRules.NoFrame)
             {
                 _timeLabel.text = "—";
                 return;
@@ -879,7 +880,7 @@ namespace BH.Services.GameEditor.Timelines
         {
             if (_timeArrow == null) return;
 
-            var contentX = (frame + StartPadFrames) * _timeArrow.PixelsPerFrame * _scale;
+            var contentX = FromContentX((frame + ContentOffsetFrames) * _timeArrow.PixelsPerFrame * _scale);
             var viewportWidth = _view.contentViewport.layout.width;
             if (float.IsNaN(viewportWidth)) viewportWidth = 0f; // layout ещё не посчитан — прижмёмся к левому краю
 
@@ -970,6 +971,15 @@ namespace BH.Services.GameEditor.Timelines
 
         private readonly List<TimelineItem> _navigationItems = new(128);
         private readonly List<TimelineItem> _navigationOrigins = new(8);
+
+        // HOW MUCH OF A CLIP COUNTS AS REVEALED, and it is a width for TEXT rather than a number of
+        // frames: the label slides to the left edge of whatever is visible, so what decides whether
+        // a selection is readable is how many PIXELS of the clip that leaves it, at any zoom. Four
+        // times TimelineItemsDrawer's own MinLabelWidthPx, which is the width below which it stops
+        // drawing the label at all - that one is "is a label worth a text mesh", this one is "can a
+        // name be read". An item narrower than this is revealed whole instead (see
+        // TimelineItemGeometry.TryResolveRevealScrollX), which is every point item.
+        private const float RevealWidthPx = 96f;
 
         private TimelineItem _pendingReveal;
         private bool _hasPendingReveal;
@@ -1080,11 +1090,19 @@ namespace BH.Services.GameEditor.Timelines
             StartHiddenRetry();
         }
 
+        // HORIZONTALLY THIS REVEALS A READABLE EDGE RATHER THAN THE ITEM'S START, and the reason is
+        // in TimelineItemGeometry's own header: an object longer than the viewport used to send the
+        // author to its first frame, away from the part of the level they were reading, to show them
+        // a name that slides into view from a fraction of the clip anyway. Vertically it is still
+        // "bring the lane inside": a lane is one row tall, so there is no partial-visibility case to
+        // be clever about.
+
         /// <summary>
-        /// Scrolls the main viewport by the least it takes to bring an item fully inside it, and not
-        /// at all while it already is - unlike Focus/FocusLane, which always centre. One arrow press
-        /// moves one item, and re-centring on each would drag the whole timeline out from under the
-        /// author while they step through neighbours they can already see.
+        /// Scrolls the main viewport by the least it takes to make an item readable - enough of it
+        /// horizontally for its name, the whole lane vertically - and not at all while it already
+        /// is, unlike Focus/FocusLane, which always centre. One arrow press moves one item, and
+        /// re-centring on each would drag the whole timeline out from under the author while they
+        /// step through neighbours they can already see.
         /// </summary>
         protected void ScrollIntoView(in TimelineItem item)
         {
@@ -1092,7 +1110,7 @@ namespace BH.Services.GameEditor.Timelines
             var laneHeight = ConfigData.laneHeight;
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
 
-            var left = (item.StartX + StartPadFrames) * frameWidth;
+            var left = FromContentX((item.StartX + ContentOffsetFrames) * frameWidth);
             var right = left + item.Width * frameWidth;
             var top = (item.Lane - MinLane) * laneHeight;
             var bottom = top + laneHeight;
@@ -1105,11 +1123,13 @@ namespace BH.Services.GameEditor.Timelines
             var scrollX = _view.horizontalScroller.value;
             var scrollY = _view.verticalScroller.value;
 
-            // Left/top wins over right/bottom for an item wider or taller than the viewport: showing
-            // where it starts is the readable half of it.
-            if (left < scrollX) SetHorizontal(left);
-            else if (right > scrollX + viewportWidth) SetHorizontal(right - viewportWidth);
+            if (TimelineItemGeometry.TryResolveRevealScrollX(left, right, scrollX, viewportWidth,
+                    RevealWidthPx, out var revealX))
+                SetHorizontal(revealX);
 
+            // Top wins over bottom for a lane taller than the viewport, which only a badly
+            // configured laneHeight produces: showing where the lane starts is the half that has
+            // the item in it.
             if (top < scrollY) SetVertical(top);
             else if (bottom > scrollY + viewportHeight) SetVertical(bottom - viewportHeight);
         }
@@ -1267,23 +1287,80 @@ namespace BH.Services.GameEditor.Timelines
         public int MaxLane { get; private set; }
 
         /// <summary>
-        /// Extra scrollable frames reserved BEFORE real frame 0 - grid lines/labels/the time-arrow
-        /// handle are drawn into this space same as the (pre-existing, per-view) padding after the
-        /// last real frame, but nothing can actually be added there (concrete views still clamp
-        /// their own click-to-add frame math to [FrameRules.MinFrame, ...]). Exists so a
-        /// point/handle centered exactly ON frame 0 isn't half-clipped by the ScrollView's own
-        /// left edge, and so "fit all frames" zoom doesn't need a sliver of horizontal scrollbar
-        /// just to reveal that overhang. See TimelineItemsDrawer/TimeArrowDrawer/FrameTextDrawer -
-        /// every frame-&gt;pixel conversion adds this, every pixel-&gt;frame conversion subtracts it;
-        /// FrameLinesDrawer needs no change since it only ever positions relative to content-local
-        /// pixels already widened to include this pad.
+        /// Extra scrollable frames reserved BEFORE the timeline's first frame - grid lines/labels/
+        /// the time-arrow handle are drawn into this space same as the (pre-existing, per-view)
+        /// padding after the last real frame, but nothing can actually be added there (concrete
+        /// views still clamp their own click-to-add frame math to [FrameRules.MinFrame, ...]).
+        /// Exists so a point/handle centered exactly ON the first frame isn't half-clipped by the
+        /// ScrollView's own left edge, and so "fit all frames" zoom doesn't need a sliver of
+        /// horizontal scrollbar just to reveal that overhang.
         /// </summary>
         public int StartPadFrames { get; private set; }
 
-        public void SetSizeHorizontal(int value, int startPadFrames = 0)
+        // THE PAD IS NOT THE WHOLE CONVERSION, and keeping the two apart is what stopped the origin
+        // move from touching a dozen formulas. Content-local pixel space starts at the padded region
+        // and real frame space starts at FrameRules.MinFrame, so what a frame->pixel conversion adds
+        // is the DIFFERENCE - the pad minus the origin - not the pad on its own. Every drawer and
+        // every hit test reads this one rather than StartPadFrames; the pad itself is only ever the
+        // author-facing "how much slack is reserved" number.
+
+        /// <summary> What every frame-&gt;pixel conversion adds and every pixel-&gt;frame conversion
+        /// subtracts: the reserved pad, measured from the timeline's own first frame. </summary>
+        public int ContentOffsetFrames => StartPadFrames - FrameRules.MinFrame;
+
+        /// <summary> How many frames the timeline itself holds - neither pad included. </summary>
+        public int FrameCount { get; private set; } = FrameRules.MinFrameDuration;
+
+        /// <summary> The timeline's own last frame, which is what a ruler may label. </summary>
+        public int LastFrame => FrameRules.LastFrameOf(FrameCount);
+
+        // RESERVED IN PIXELS BECAUSE A LABEL IS MEASURED IN PIXELS. Both pads above are frames, and
+        // a frame shrinks with the zoom while a label does not - so no number of padding frames
+        // keeps the first and last labels whole at every zoom. The ruler asks for exactly the room
+        // its own two overhangs need, once per redraw; what it asks for depends on the step and the
+        // frame width and never on this, so there is no loop to settle.
+        //
+        // The START reserve moves the drawing, not just the scroll range: it is applied as padding
+        // on the two content containers, so every absolutely-positioned layer inside them shifts
+        // with it and no drawer needs to know it exists. What DOES need to know is the inverse -
+        // every conversion from a scroller offset back into content space - which is why
+        // ToContentX/FromContentX are the only sanctioned crossings.
+
+        /// <summary> On-screen pixels of room reserved BEFORE the first frame, for the overhang of
+        /// a mark centred on it. </summary>
+        public float StartReservePx { get; private set; }
+
+        /// <summary> The same past the last frame. </summary>
+        public float EndReservePx { get; private set; }
+
+        /// <summary> Reserves room at both ends so a drawer's overhang stays whole and reachable.
+        /// Does NOT widen the frame axis - <see cref="ContentSize"/> is unchanged. </summary>
+        public void SetEdgeReservePx(float startPx, float endPx)
+        {
+            startPx = math.max(startPx, 0f);
+            endPx = math.max(endPx, 0f);
+            if (math.abs(startPx - StartReservePx) < 0.5f && math.abs(endPx - EndReservePx) < 0.5f) return;
+
+            StartReservePx = startPx;
+            EndReservePx = endPx;
+            UpdateContainers();
+        }
+
+        /// <summary> A scroller offset (or any x measured from the scroll origin) in the space the
+        /// drawers draw in. </summary>
+        public float ToContentX(float scrollerX) => scrollerX - StartReservePx;
+
+        /// <summary> The inverse: a drawn x back into scroller space. </summary>
+        public float FromContentX(float contentX) => contentX + StartReservePx;
+
+        public void SetSizeHorizontal(int value, int startPadFrames = 0, int endPadFrames = 0)
         {
             StartPadFrames = startPadFrames;
-            _sizeDelta.x = (value + startPadFrames) * ConfigData.pixelsPerFrame;
+            FrameCount = math.max(value, FrameRules.MinFrameDuration);
+
+            // A COUNT plus a COUNT: the content is as many frames as the timeline holds, plus the
+            // reserved pads. The origin does not enter here - it enters through ContentOffsetFrames.
+            _sizeDelta.x = (value + startPadFrames + endPadFrames) * ConfigData.pixelsPerFrame;
             ReclampScale(); // a shorter level can raise the floor above where the zoom currently sits
             UpdateContainers();
         }
@@ -1380,8 +1457,8 @@ namespace BH.Services.GameEditor.Timelines
             SetScale(value);
             if (Mathf.Approximately(_scale, before)) return; // упёрлись в min/maxScale — ничего не сдвинулось
 
-            var contentX = _view.horizontalScroller.value + anchorX;
-            SetHorizontalDeferred(contentX * (_scale / before) - anchorX);
+            var contentX = ToContentX(_view.horizontalScroller.value) + anchorX;
+            SetHorizontalDeferred(FromContentX(contentX * (_scale / before)) - anchorX);
         }
 
         // A Scroller clamps to its highValue, and that highValue only catches up with the widened
@@ -1433,8 +1510,14 @@ namespace BH.Services.GameEditor.Timelines
         private void UpdateContainers()
         {
             var size = ContentSize;
-            var width = new StyleLength(size.x);
+            var width = new StyleLength(size.x + StartReservePx + EndReservePx);
             var height = new StyleLength(size.y);
+
+            // An absolutely-positioned child is laid out against its parent's PADDING box, so this
+            // one line is what moves every layer, every label and every item together.
+            var startPad = new StyleLength(StartReservePx);
+            _container.style.paddingLeft = startPad;
+            _containerHorizontal.style.paddingLeft = startPad;
 
             _container.style.width = width;
             _containerHorizontal.style.width = width;
@@ -1539,10 +1622,11 @@ namespace BH.Services.GameEditor.Timelines
             _redrawMissed = false;
 
             var context = new TimelineDrawContext(
-                new float2(_view.horizontalScroller.value, _view.verticalScroller.value),
+                new float2(ToContentX(_view.horizontalScroller.value), _view.verticalScroller.value),
                 new float2(viewportLayout.width, viewportLayout.height),
                 ContentSize,
-                _scale);
+                _scale,
+                LastFrame);
 
             RefreshTimeLabel();
 

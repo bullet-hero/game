@@ -9,6 +9,7 @@ using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Logging;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Operations.Objects
 {
@@ -54,7 +55,7 @@ namespace BH.GameEditor.Operations.Objects
         public override void Reset()
         {
             ObjectId = ObjectId.Null;
-            CutFrame = 0;
+            CutFrame = FrameRules.NoFrame;
             _createdCache.Reset();
             _leftSnapshots.Clear();
             _movedWhole.Clear();

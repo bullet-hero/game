@@ -37,10 +37,9 @@ namespace BH.Services.Shared.Audio
 
         /// <summary> The control an event on this element belongs to, and the sound its press
         /// makes. </summary>
-        // The CONTROL is handed back as well as the sound, and hover is the reason: a pointer
-        // crossing from a button's label to its own background changes the event's target without
-        // leaving the button, so "did the hovered thing change" can only be asked about the
-        // resolved control. Asked about the target it would retrigger inside one button.
+        // The CONTROL is handed back as well as the sound. Nothing shipped needs it now that hover
+        // is gone - TryResolveClick is the whole caller - but it is what makes the walk's answer
+        // checkable: which element was recognised, rather than only what it would sound like.
         //
         // A PRESS THAT DOES NOTHING MAKES NO SOUND, and that has to be checked HERE rather than at
         // each caller. UI Toolkit does not run a disabled element's own handlers, so the button
@@ -75,10 +74,6 @@ namespace BH.Services.Shared.Audio
         public static bool TryResolveClick(VisualElement element, out UiSound sound) =>
             TryResolveControl(element, out _, out sound);
 
-        /// <summary> True when arriving on this element with a pointer is worth a sound. </summary>
-        public static bool IsHoverable(VisualElement element) =>
-            TryResolveClick(element, out _);
-
         // Everything below reads classes and nothing else - no type test. A Button subclass
         // (HintTooltipButton), a Button styled as a toggle (.btn-check1) and a plain Button are all
         // answered by what they were given to wear, which is what keeps this from having to know
@@ -108,9 +103,13 @@ namespace BH.Services.Shared.Audio
                 return true;
             }
 
-            // A Button used as a two-state control. The real Toggle answers through
-            // ChangeEvent<bool> instead, since its click lands on a checkmark that is not it.
-            if (element.ClassListContains("btn-check1"))
+            // A Button used as a two-state control, and the real Toggle beside it. A Toggle's press
+            // lands on its checkmark, which carries none of these classes - but the checkmark is two
+            // levels below the Toggle itself, so the ancestor walk reaches `toggle1` and no separate
+            // event is needed. Answering a Toggle off its ChangeEvent<bool> instead is what made the
+            // game click on its own at boot: SettingsView's Push() writes every control from the
+            // settings file, and a written value raises the same change a press does.
+            if (element.ClassListContains("btn-check1") || element.ClassListContains("toggle1"))
             {
                 sound = UiSound.Switch;
                 return true;

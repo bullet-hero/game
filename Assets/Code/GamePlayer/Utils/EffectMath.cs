@@ -241,12 +241,13 @@ namespace BH.GamePlayer.Utils
         // author happened to edit on: the same effect resolved differently after every edit, and the
         // roll could not be reproduced by reproducing the layout, which is the whole contract (see
         // Core's CLAUDE.md, "Determinism"). It is the same reason TextComposeJob keys its per-
-        // character draws at frame 0 rather than at the playhead. Constant here, and deliberately
-        // not a parameter - a caller with a frame in hand would pass it.
+        // character draws at no frame either. Constant here, and deliberately not a parameter - a
+        // caller with a frame in hand would pass it.
 
-        /// <summary> The frame every effect property's random draw is addressed at. Matches
-        /// EffectControlData.RandomSeed, which keys the graph seed the same way. </summary>
-        private const int RandomFrame = 0;
+        /// <summary> The frame every effect property's random draw is addressed at, which is NO frame:
+        /// FrameRules.NoFrame sits below every real one, so nothing on the timeline can collide with
+        /// it. Matches EffectControlData.RandomSeed, which keys the graph seed the same way. </summary>
+        private const int RandomFrame = FrameRules.NoFrame;
 
         public static void GetEffect(ref EffectState effectState,
             in RandomSource src, ref ThemeMatrix themeMatrix, out EffectProperties properties)

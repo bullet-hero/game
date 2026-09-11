@@ -323,8 +323,8 @@ namespace BH.Services.Root.Services
         {
             _data.loopRangeActive = false;
             _data.loopWraps = true;
-            _data.loopStartFrame = 0;
-            _data.loopEndFrame = 0;
+            _data.loopStartFrame = FrameRules.NoFrame;
+            _data.loopEndFrame = FrameRules.NoFrame;
         }
 
         // Editor -> Game round trip fast path (see GameData.IsEditorRoundTrip): the level is
@@ -461,18 +461,22 @@ namespace BH.Services.Root.Services
         public int FrameDuration => _gameData.Level.Settings.FrameDuration;
         public int Framerate => _gameData.Level.Settings.Fps;
 
-        // The end of the level is the BOUNDARY after its last frame, so it converts through
-        // FrameUtils.ToTime(FrameDuration) rather than ToTime(FrameDuration - 1) - a level of N
-        // frames lasts exactly N/framerate seconds. This used to be an integer division of
+        // FrameDuration is a COUNT, so the length goes through the COUNT conversion: a level of N
+        // frames lasts exactly N/framerate seconds, which is also the time of its end boundary. It
+        // must NOT go through ToTime, which takes a frame POSITION and subtracts the origin - that
+        // would report the level one frame short. This used to be an integer division of
         // FrameDuration by Framerate, which truncated every level whose length wasn't a whole
         // number of seconds down to the previous one (90 frames at 60fps reported 1s, not 1.5s)
         // and made GameService cut playback short by up to a second.
 
         /// <summary> Level length in seconds, i.e. the time of its end boundary. </summary>
-        public float SecondsDuration => FrameUtils.ToTime(FrameDuration, Framerate);
+        public float SecondsDuration => FrameUtils.ToSecondsCount(FrameDuration, Framerate);
 
-        public float GetLevelProgress(int frame) => frame / (float)FrameDuration;
-        public float GetLevelProgress() => _data.frameLevel / (float)FrameDuration;
+        // Progress is how much of the level has ELAPSED at the start of a frame, so it measures from
+        // the first frame rather than from the frame number itself - on frame one nothing has played
+        // yet, which is the same thing the old zero-based frame number said by accident.
+        public float GetLevelProgress(int frame) => (frame - FrameRules.MinFrame) / (float)FrameDuration;
+        public float GetLevelProgress() => GetLevelProgress(_data.frameLevel);
         public float GetLevelPercent(int frame) => GetLevelProgress(frame) * 100f;
         public float GetLevelPercent() => GetLevelProgress() * 100f;
 
@@ -546,7 +550,7 @@ namespace BH.Services.Root.Services
             }
         }
 
-        // The last cell of a level of N frames is N-1; N itself is the end BOUNDARY, and simulating
+        // The last cell of a level of N frames is N; N + 1 is the end BOUNDARY, and simulating
         // it means every consumer downstream (the interval tree query, the timeline cursor, the frame
         // label) is handed a frame the timeline has no cell for. Time can legitimately run past that
         // boundary - nothing pauses playback unless a loop range is set, and PlayData.timeLevel is
@@ -561,7 +565,7 @@ namespace BH.Services.Root.Services
             if (FrameRules.IsValidTime(_data.timeLevel))
                 frame = FrameUtils.ToFrame(_data.timeLevel, Framerate);
 
-            var lastFrame = FrameDuration - 1;
+            var lastFrame = FrameRules.LastFrameOf(FrameDuration);
             if (lastFrame < FrameRules.MinFrame) lastFrame = FrameRules.MinFrame;
             if (frame > lastFrame) frame = lastFrame;
 

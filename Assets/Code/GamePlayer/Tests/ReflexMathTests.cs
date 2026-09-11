@@ -4,6 +4,7 @@ using BH.GamePlayer.Utils;
 using BH.SDK.Transforms;
 using NUnit.Framework;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
@@ -40,6 +41,10 @@ namespace BH.GamePlayer.Tests
         }
 
         #region Grid space
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - which is the space the bot's slot lattice is anchored in.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -999,10 +1004,12 @@ namespace BH.GamePlayer.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void SnapAnchor_LandsOnAMultipleOfTheStride()
         {
-            Assert.AreEqual(9, ReflexMath.SnapAnchor(9, 3));
-            Assert.AreEqual(9, ReflexMath.SnapAnchor(10, 3));
-            Assert.AreEqual(9, ReflexMath.SnapAnchor(11, 3));
-            Assert.AreEqual(12, ReflexMath.SnapAnchor(12, 3));
+            // The lattice is anchored on the timeline's first frame, so the multiples are counted
+            // from there rather than from a zero that is no longer a frame.
+            Assert.AreEqual(F(9), ReflexMath.SnapAnchor(F(9), 3));
+            Assert.AreEqual(F(9), ReflexMath.SnapAnchor(F(10), 3));
+            Assert.AreEqual(F(9), ReflexMath.SnapAnchor(F(11), 3));
+            Assert.AreEqual(F(12), ReflexMath.SnapAnchor(F(12), 3));
         }
 
         /// <summary> The remainder always has the STRIDE's sign, which is what makes the first tick

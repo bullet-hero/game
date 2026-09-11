@@ -282,6 +282,10 @@ namespace BH.Services.GameEditor.Views
         // item stops, and it resumes when the screen comes back, which is the whole of what it does.
         protected override bool DetachWhenHidden => true;
 
+        // One of EditorRoot.uxml's three base screens, and the modals beside them are only above them
+        // while this holds - see ViewStackOrder.
+        protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Back;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();

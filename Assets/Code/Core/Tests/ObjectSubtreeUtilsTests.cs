@@ -93,6 +93,132 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
+        public void CollectKeepingParents_ParentLeftBehind_StaysARootWithItsParent()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+            AddObject(scope, 2, parentId: 1);
+
+            // The duplicate's half of the rule Collect_ParentLeftBehind_BecomesRoot states: the copy
+            // is going back into the very scope it came from, so the id still means something.
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(scope, new[] { new ObjectId(2) });
+
+            Assert.AreEqual(1, collected.Count);
+            Assert.AreEqual(new ObjectId(1), collected[new ObjectId(2)].ParentObjectId);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_KeptParent_IsWhatTheCopyHangsOff()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1);
+            AddObject(scope, 2, parentId: 1);
+
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(scope, new[] { new ObjectId(2) });
+
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, scope, new TestCounter(), 0, ObjectId.Null, created);
+
+            Assert.AreEqual(1, created.Count);
+            Assert.AreEqual(new ObjectId(1), created[0].ParentObjectId);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_KeptParentTheHostDoesNotHave_FallsBackToTheRequestedOne()
+        {
+            var source = new TestScope();
+            AddObject(source, 1);
+            AddObject(source, 2, parentId: 1);
+
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(source, new[] { new ObjectId(2) });
+
+            // Another scope entirely - a paste into a template, or an imported clipboard whose ids
+            // belong to a level that is not open. The reference cannot be honoured, so it is dropped.
+            var host = new TestScope();
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, host, new TestCounter(), 0, ObjectId.Null, created);
+
+            Assert.AreEqual(1, created.Count);
+            Assert.AreEqual(ObjectId.Null, created[0].ParentObjectId);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_KeptReservedParent_SurvivesWithoutALookup()
+        {
+            // PrefabRoot, Camera and LocalPlayer are never keys in Objects, so a ContainsKey test
+            // would throw all three away - and a template's own top level is exactly PrefabRoot.
+            var scope = new TestScope();
+            AddObject(scope, 1, parentId: ObjectId.PrefabRoot.value);
+
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(scope, new[] { new ObjectId(1) });
+
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, scope, new TestCounter(), 0, ObjectId.Null, created);
+
+            Assert.AreEqual(ObjectId.PrefabRoot, created[0].ParentObjectId);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_KeptParents_FreeLayerIsHuntedOnTheEFFECTIVELayer()
+        {
+            // The copy of 3 lands under parent 1, whose own layer is 10 - so local layer 0 is
+            // effective layer 10, which object 2 already occupies. Reading the local layer instead
+            // would report layer 0 free and stack the copy straight onto its sibling.
+            var scope = new TestScope();
+            AddObject(scope, 1, layer: 10);
+            AddObject(scope, 2, parentId: 1, layer: 0);
+            AddObject(scope, 3, parentId: 1, layer: 0);
+
+            var collected = ObjectSubtreeUtils.CollectKeepingParents(scope, new[] { new ObjectId(3) });
+
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, scope, new TestCounter(), 0, ObjectId.Null, created);
+
+            Assert.AreEqual(new ObjectId(1), created[0].ParentObjectId);
+            Assert.AreNotEqual(0, created[0].Layer);
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Materialize_RewritesAnIdSuffixInTheName()
+        {
+            var source = new TestScope();
+            var original = AddObject(source, 1);
+            original.Name = "Shape_1";
+            var child = AddObject(source, 2, parentId: 1);
+            child.Name = "intro";
+
+            var collected = ObjectSubtreeUtils.Collect(source, new[] { new ObjectId(1) });
+
+            var host = new TestScope();
+            var created = new List<RectObject>();
+            ObjectSubtreeUtils.Materialize(collected, host, new TestCounter(), 0, ObjectId.Null, created);
+
+            foreach (var obj in created)
+            {
+                if (obj.ParentObjectId.IsValid()) Assert.AreEqual("intro", obj.Name);
+                else Assert.AreEqual($"Shape_{obj.ObjectId.value}", obj.Name);
+            }
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
         public void Collect_CopiesRatherThanAliases()
         {
             var scope = new TestScope();
@@ -173,6 +299,7 @@ namespace BH.Core.Tests
                 if (obj.ParentObjectId.IsValid()) child = obj;
                 else root = obj;
             }
+
             Assert.NotNull(root);
             Assert.NotNull(child);
             Assert.AreEqual(root.ObjectId, child.ParentObjectId);

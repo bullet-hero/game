@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BH.Shared.Logging;
 using UniRx;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -49,7 +50,7 @@ namespace BH.Services.GameEditor.Services
         }
         public void Select(int startFrame)
         {
-            if (startFrame < 0) return;
+            if (startFrame == FrameRules.NoFrame) return;
             if (!_selected.Add(startFrame)) return;
 
             _onAdd.OnNext(startFrame);

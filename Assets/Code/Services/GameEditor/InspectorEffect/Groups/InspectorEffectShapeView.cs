@@ -398,10 +398,38 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void OnTypeChanged(ChangeEvent<string> evt)
         {
             if (!IsBind) return;
+
+            var previousType = _currentType;
             _currentType = _typeChoices.Value.Value;
+            SeedSlotsTheNewTypeAdds(previousType);
             UpdateLabels();
             UpdateVisibility();
             Commit();
+        }
+
+        // A SLOT THE PREVIOUS TYPE DID NOT USE HOLDS A ZERO, NOT A DEFAULT. The slots are generic
+        // (value1 is a circle's radius, a cone's top radius and a torus' minor radius), so a shape
+        // that has no radius at all leaves that slot at whatever EffectShapeState's conversion put
+        // there, which is 0 - and a fresh EffectData ships as a Point, which uses none of them. So
+        // choosing Circle on a new effect produced radius 0, thickness 0, aspect 0 and arc 0: an
+        // emitter that draws nothing, with four numbers in the panel that all look deliberate.
+        //
+        // A slot the previous type DID use keeps what the author typed - Circle to Cone carries the
+        // radius over, which is the whole reason the slots are shared in the first place.
+        private void SeedSlotsTheNewTypeAdds(EffectShapeType previousType)
+        {
+            if (ShowValue1(_currentType) && !ShowValue1(previousType)) ResetValue1Value();
+            if (ShowValue2(_currentType) && !ShowValue2(previousType)) ResetValue2Value();
+            if (ShowArc(_currentType) && !ShowArc(previousType)) ResetArcValue();
+            if (ShowHeight(_currentType) && !ShowHeight(previousType)) ResetHeightValue();
+            if (ShowVector1(_currentType) && !ShowVector1(previousType)) ResetVector1Value();
+            if (ShowVector2(_currentType) && !ShowVector2(previousType)) ResetVector2Value();
+
+            if (ShowSpread(_currentType) && !ShowSpread(previousType))
+            {
+                ResetSpreadValue();
+                ResetSpreadSpeedValue();
+            }
         }
         private void OnSpreadTypeChanged(ChangeEvent<string> evt)
         {
@@ -446,58 +474,90 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
         private void ResetValue1()
         {
             if (!IsBind) return;
+            ResetValue1Value();
+            Commit();
+        }
+        private void ResetValue1Value()
+        {
             _value1 = DefaultValue1();
             _value1View.Bind(_value1);
-            Commit();
         }
         private void ResetValue2()
         {
             if (!IsBind) return;
+            ResetValue2Value();
+            Commit();
+        }
+        private void ResetValue2Value()
+        {
             _value2 = DefaultValue2();
             _value2View.Bind(_value2);
-            Commit();
         }
         private void ResetArc()
         {
             if (!IsBind) return;
+            ResetArcValue();
+            Commit();
+        }
+        private void ResetArcValue()
+        {
             _arc = DefaultArc();
             _arcView.Bind(_arc);
-            Commit();
         }
         private void ResetHeight()
         {
             if (!IsBind) return;
+            ResetHeightValue();
+            Commit();
+        }
+        private void ResetHeightValue()
+        {
             _height = DefaultHeight();
             _heightView.Bind(_height);
-            Commit();
         }
         private void ResetVector1()
         {
             if (!IsBind) return;
+            ResetVector1Value();
+            Commit();
+        }
+        private void ResetVector1Value()
+        {
             _vector1 = DefaultVector1();
             _vector1View.Bind(_vector1);
-            Commit();
         }
         private void ResetVector2()
         {
             if (!IsBind) return;
+            ResetVector2Value();
+            Commit();
+        }
+        private void ResetVector2Value()
+        {
             _vector2 = DefaultVector2();
             _vector2View.Bind(_vector2);
-            Commit();
         }
         private void ResetSpread()
         {
             if (!IsBind) return;
+            ResetSpreadValue();
+            Commit();
+        }
+        private void ResetSpreadValue()
+        {
             _spreadSpread = DefaultSpread();
             _spreadView.Bind(_spreadSpread);
-            Commit();
         }
         private void ResetSpreadSpeed()
         {
             if (!IsBind) return;
+            ResetSpreadSpeedValue();
+            Commit();
+        }
+        private void ResetSpreadSpeedValue()
+        {
             _spreadSpeed = DefaultSpreadSpeed();
             _speedView.Bind(_spreadSpeed);
-            Commit();
         }
 
         // Both types go back too, which is what makes this the group's reset rather than "all of

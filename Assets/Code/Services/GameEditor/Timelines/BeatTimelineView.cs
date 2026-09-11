@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BH.Core.Services;
 using BH.GameEditor;
 using BH.GameEditor.Operations.Beat;
@@ -145,7 +145,7 @@ namespace BH.Services.GameEditor.Timelines
                 gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, laneHeight), this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
         }
 
         // Every laneHeight-bearing Config copied from one value, exactly as AudioTimelineView does -
@@ -231,8 +231,8 @@ namespace BH.Services.GameEditor.Timelines
             var settings = _gameData.Level.Settings;
 
             SetLaneRange(0, LaneCount);
-            SetSizeHorizontal(settings.FrameDuration);
-            _timeArrowDrawer.MaxFrame = settings.FrameDuration - 1;
+            SetSizeHorizontal(settings.FrameDuration, startPadFrames: 1, endPadFrames: 1);
+            _timeArrowDrawer.MaxFrame = FrameRules.LastFrameOf(settings.FrameDuration);
 
             RebuildAudioItems();
             RebuildBeatItems();
@@ -380,7 +380,7 @@ namespace BH.Services.GameEditor.Timelines
         private void CreateBeatAt(float frame)
         {
             var settings = _gameData.Level.Settings;
-            var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, settings.FrameDuration - 1);
+            var startFrame = Mathf.Clamp(Mathf.RoundToInt(frame), FrameRules.MinFrame, FrameRules.LastFrameOf(settings.FrameDuration));
 
             var defaultDuration = Mathf.Max(1, Mathf.RoundToInt(
                 BeatMath.FramesPerBeat(LevelRules.DefaultBpm, settings.Fps) * LevelRules.DefaultBeatsPerBar * 4));

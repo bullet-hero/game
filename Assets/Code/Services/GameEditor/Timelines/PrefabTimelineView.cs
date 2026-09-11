@@ -290,7 +290,7 @@ namespace BH.Services.GameEditor.Timelines
             minLane = math.max(minLane, ValueRules.MinLayer);
             maxLane = math.min(maxLane, ValueRules.MaxLayer) + 1;
 
-            SetSizeHorizontal(prefabDuration, startPadFrames: 1);
+            SetSizeHorizontal(prefabDuration, startPadFrames: 1, endPadFrames: 1);
             SetLaneRange(minLane, maxLane);
 
             // _itemsDrawer's own per-id selected-state persists across a full item-set rebuild by
@@ -534,11 +534,7 @@ namespace BH.Services.GameEditor.Timelines
             if (_prefabModeService.ActivePrefab == null) return;
 
             _addMenuItems.Clear();
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect, "ctx-icon--rect"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape, "ctx-icon--shape"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect, "ctx-icon--effect"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText, "ctx-icon--text"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab, "ctx-icon--prefab"));
+            EditorContextMenuItems.AppendAddObjectRows(_addMenuItems, _commands);
             OpenAddMenu(_addMenuItems);
         }
 
@@ -596,7 +592,7 @@ namespace BH.Services.GameEditor.Timelines
             // New objects are created directly into the template (TargetScope == the Prefab), so
             // their span is stored LOCAL to it - clamp to [0, Prefab.FrameDuration).
             var prefabDuration = math.max(prefab.FrameDuration, FrameRules.MinFrameDuration);
-            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, prefabDuration);
+            frame = Mathf.Clamp(Mathf.RoundToInt(frameFloat), FrameRules.MinFrame, FrameRules.LastFrameOf(prefabDuration));
             var globalLayer = math.clamp(lane, ValueRules.MinLayer, ValueRules.MaxLayer);
 
             parentId = _highlightedId ?? ObjectId.Null;
@@ -630,7 +626,12 @@ namespace BH.Services.GameEditor.Timelines
         // ==================== ITimelineLaneSource ====================
 
         int ITimelineLaneSource.Version => _dataVersion;
-        string ITimelineLaneSource.GetLaneText(int lane) => $"Layer {lane}";
+        // THE LANE IS A LAYER, AND A LAYER IS A NUMBER. The label used to read "Layer 3", which
+        // spent the whole gutter on a word that is the same on every row - and on a phone the word
+        // is all that fit, so the number it was labelling was the part that got truncated away.
+        string ITimelineLaneSource.GetLaneText(int lane) => lane.ToString();
+
+        bool ITimelineLaneSource.CenterLaneText => true;
 
         private void BindItem(int id, ObjectId objectId)
         {

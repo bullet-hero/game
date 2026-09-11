@@ -38,7 +38,7 @@ namespace BH.GameEditor.Operations.Audio
         }
         public override void Reset()
         {
-            _startFrame = 0;
+            _startFrame = FrameRules.NoFrame;
             _requestedLayer = AudioRules.MinAudioLayer;
             _trackCache.Reset();
         }
@@ -57,7 +57,7 @@ namespace BH.GameEditor.Operations.Audio
                 // SecondsExists is a DURATION, so it becomes one directly - see
                 // CreateObjectOperation for why the old clamp against the level's own length is
                 // gone.
-                var frameDuration = FrameUtils.ToFrame(SecondsExists, framerate);
+                var frameDuration = FrameUtils.ToFrameCount(SecondsExists, framerate);
                 var audioId = level.Settings.GetNextAudioId();
                 var span = new FrameSpan(_startFrame, frameDuration);
                 var layer = FindFreeAudioLayer(level.Audio, span, _requestedLayer);

@@ -63,6 +63,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly ContextMenuView _contextMenu;
         private readonly SelectionSummaryService _selectionSummary;
         private readonly PrefabFlattenService _prefabFlatten;
+        private readonly PrefabPackService _prefabPack;
         private readonly SelectionRevealService _selectionReveal;
         private readonly EditorCommandRegistry _commands;
         private readonly ILocalizedText _text;
@@ -144,7 +145,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             LevelPlayerSettings playerSettings, EditorSettings editorSettings,
             MultiSelectModeService multiSelectMode, ContextMenuView contextMenu,
             SelectionSummaryService selectionSummary, SelectionRevealService selectionReveal,
-            PrefabFlattenService prefabFlatten,
+            PrefabFlattenService prefabFlatten, PrefabPackService prefabPack,
             EditorCommandRegistry commands, KeybindingsService keybindings, ILocalizedText text,
             VisualElement root) : base(root)
         {
@@ -153,6 +154,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _contextMenu = contextMenu;
             _selectionSummary = selectionSummary;
             _prefabFlatten = prefabFlatten;
+            _prefabPack = prefabPack;
             _selectionReveal = selectionReveal;
             _commands = commands;
             _playerService = playerService;
@@ -316,6 +318,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 _rowMenuItems.Add(ContextMenuItem.Of("Flatten Prefab",
                     () => _prefabFlatten.RequestFlatten(objectId),
                     iconClass: "ctx-icon--prefab"));
+            // Its pair, and on the row for the same reason: the author right-clicked one object, so
+            // that object and its subtree are what becomes the template - not whatever else happens
+            // to be selected.
+            if (_prefabPack.CanPack(objectId))
+                _rowMenuItems.Add(ContextMenuItem.Of("Create Prefab From This",
+                    () => _prefabPack.Pack(objectId),
+                    iconClass: "ctx-icon--prefab"));
 
             _rowMenuItems.Add(ContextMenuItem.Of("Delete", () => DeleteRow(objectId),
                 shortcut: _keybindings.GetDisplay(ShortcutId.EditorDelete),
@@ -364,6 +373,23 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         /// <see cref="UpdateNesting"/> - so it has to stay equal to FrameHierarchyStyle.uss'
         /// `--size-hierarchy-indent`, which no stylesheet can hand to C#. </summary>
         private const float IndentWidth = 20f;
+
+        // UI TOOLKIT RESERVES -1 AS "NO PARENT", AND ObjectId.Camera IS -1. `BaseTreeViewController`
+        // walks `GetParentId` up to -1 to answer how deep a row sits, and it answers -1 for a root -
+        // so a row whose OWN id is -1 is indistinguishable from the root, and every object parented
+        // to the camera measured at depth zero and drew flush with it. Nothing else collides:
+        // LocalPlayer (-2), PrefabRoot (-3) and the inframe ids are all further out.
+        //
+        // The camera's ROW id is moved rather than its ObjectId, which the format owns and cannot
+        // change, and it is moved to a value no id can reach rather than to a neighbouring one. Both
+        // directions live here so a row id and an ObjectId can never be swapped by accident.
+        private const int CameraRowId = int.MinValue;
+
+        private static int ToRowId(ObjectId objectId)
+            => objectId == ObjectId.Camera ? CameraRowId : objectId.value;
+
+        private static ObjectId ToObjectId(int rowId)
+            => rowId == CameraRowId ? ObjectId.Camera : new ObjectId(rowId);
 
         // BOTH HALVES OF "HOW DEEP IS THIS ROW", and they are one method because they are one
         // answer: the arrow says whether this row opens, the indent says what it hangs under, and
@@ -896,7 +922,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (_suppressExpansionSync) return;
 
-            var objectId = new ObjectId(args.id);
+            var objectId = ToObjectId(args.id);
             _expansion.Set(objectId, args.isExpanded);
 
             // Alt-clicking an arrow folds the whole subtree and reports it as ONE change on its
@@ -911,7 +937,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             foreach (var child in bind.Children)
             {
-                var childId = new ObjectId(child.id);
+                var childId = ToObjectId(child.id);
                 _expansion.Set(childId, expanded);
                 SetSubtree(childId, expanded);
             }
@@ -1070,7 +1096,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
                 var entry = new Entry(type, objectId, GetName(objectId, type));
 
                 var children = _childrenPool.Get();
-                var data = new ItemData(objectId.value, entry, children);
+                var data = new ItemData(ToRowId(objectId), entry, children);
                 _childrenRegistry[objectId] = new Bind(data, children); // data for children pass
             }
 
@@ -1078,7 +1104,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             {
                 var children = _childrenPool.Get();
                 var cameraEntry = Entry.CreateCamera(_text.Get(CameraNameKey));
-                var cameraData = new ItemData(ObjectId.Camera.value, cameraEntry, children);
+                var cameraData = new ItemData(ToRowId(ObjectId.Camera), cameraEntry, children);
                 _childrenRegistry[ObjectId.Camera] = new Bind(cameraData, children); // data for pass
             }
         }

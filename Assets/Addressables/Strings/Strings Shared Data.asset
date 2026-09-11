@@ -9947,6 +9947,106 @@ MonoBehaviour:
     m_Key: settings_interface-stats-profiling_tooltip
     m_Metadata:
       m_Items: []
+  - m_Id: 30840922207416320
+    m_Key: editor_generators_localized-edit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922391965696
+    m_Key: editor_search-option_local-player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922391965697
+    m_Key: editor_create-level_audio-choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160000
+    m_Key: editor_create-level_audio-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160001
+    m_Key: editor_create-level_audio-dialog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160002
+    m_Key: editor_create-level_afterbeat-choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160003
+    m_Key: editor_create-level_afterbeat-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160004
+    m_Key: editor_create-level_afterbeat-no-song
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160005
+    m_Key: editor_create-level_package-choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160006
+    m_Key: editor_create-level_package-none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160007
+    m_Key: editor_create-level_package-files
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160008
+    m_Key: editor_create-level_package-protected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160009
+    m_Key: editor_create-level_package-wrong-password
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160010
+    m_Key: editor_create-level_package-damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160011
+    m_Key: editor_create-level_package-unsupported
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30840922396160012
+    m_Key: editor_create-level_package-not-package
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30851333673709568
+    m_Key: op_level_object_prefab_pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30851333879230464
+    m_Key: editor_inspector-pack_prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30851333879230465
+    m_Key: settings_level-settings_resources-prefabs-pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30852567365316608
+    m_Key: cmd_editor_pack-prefab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474126815232
+    m_Key: field_common_rgb
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141824
+    m_Key: editor_gradient-editor_add-color-key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141825
+    m_Key: editor_gradient-editor_add-alpha-key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141826
+    m_Key: editor_gradient-editor_remove-key
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30862474328141827
+    m_Key: editor_gradient-editor_done
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

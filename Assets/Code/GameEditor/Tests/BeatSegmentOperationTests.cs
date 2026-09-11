@@ -30,8 +30,12 @@ namespace BH.GameEditor.Tests
             return level;
         }
 
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - so these read as distances along a level rather than as raw frame numbers.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static BeatSegment Segment(int start, int end, float bpm = 120f, float offset = 0f) =>
-            new(FrameSpan.FromBounds(start, end), bpm, offset, LevelRules.DefaultBeatsPerBar,
+            new(FrameSpan.FromBounds(F(start), F(end)), bpm, offset, LevelRules.DefaultBeatsPerBar,
                 "test", new Color4Value());
 
         #region Add / Remove
@@ -46,12 +50,12 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatAdd();
-            operation.Init(FrameSpan.FromBounds(100, 200));
+            operation.Init(FrameSpan.FromBounds(F(100), F(200)));
             operation.Redo(level, null, ref state);
 
             Assert.AreEqual(2, level.Game.Events.Beats.Count);
-            Assert.AreEqual(100, level.Game.Events.Beats[0].Span.StartFrame);
-            Assert.AreEqual(500, level.Game.Events.Beats[1].Span.StartFrame);
+            Assert.AreEqual(F(100), level.Game.Events.Beats[0].Span.StartFrame);
+            Assert.AreEqual(F(500), level.Game.Events.Beats[1].Span.StartFrame);
         }
 
         // Overlapping segments are a graph-level defect (GraphRule.BeatSegmentsOverlap), so the edit
@@ -66,7 +70,7 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatAdd();
-            operation.Init(FrameSpan.FromBounds(200, 400));
+            operation.Init(FrameSpan.FromBounds(F(200), F(400)));
 
             operation.Redo(level, null, ref state);
 
@@ -88,7 +92,7 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatAdd();
-            operation.Init(FrameSpan.FromBounds(0, 100), 128f, 3.5f, 3);
+            operation.Init(FrameSpan.FromBounds(F(0), F(100)), 128f, 3.5f, 3);
 
             operation.Redo(level, null, ref state);
             var first = level.Game.Events.Beats[0];
@@ -113,7 +117,7 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatRemove();
-            operation.Init(100);
+            operation.Init(F(100));
 
             operation.Redo(level, null, ref state);
             Assert.AreEqual(0, level.Game.Events.Beats.Count);
@@ -136,15 +140,15 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatSpan();
-            operation.Init(0, FrameSpan.FromBounds(600, 700));
+            operation.Init(F(0), FrameSpan.FromBounds(F(600), F(700)));
 
             operation.Redo(level, null, ref state);
-            Assert.AreEqual(400, level.Game.Events.Beats[0].Span.StartFrame);
-            Assert.AreEqual(600, level.Game.Events.Beats[1].Span.StartFrame);
+            Assert.AreEqual(F(400), level.Game.Events.Beats[0].Span.StartFrame);
+            Assert.AreEqual(F(600), level.Game.Events.Beats[1].Span.StartFrame);
 
             operation.Undo(level, null, ref state);
-            Assert.AreEqual(0, level.Game.Events.Beats[0].Span.StartFrame);
-            Assert.AreEqual(400, level.Game.Events.Beats[1].Span.StartFrame);
+            Assert.AreEqual(F(0), level.Game.Events.Beats[0].Span.StartFrame);
+            Assert.AreEqual(F(400), level.Game.Events.Beats[1].Span.StartFrame);
         }
 
         [Test]
@@ -157,11 +161,11 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatSpan();
-            operation.Init(0, FrameSpan.FromBounds(0, 450));
+            operation.Init(F(0), FrameSpan.FromBounds(F(0), F(450)));
 
             operation.Redo(level, null, ref state);
 
-            Assert.AreEqual(100, level.Game.Events.Beats[0].Span.EndFrame);
+            Assert.AreEqual(F(100), level.Game.Events.Beats[0].Span.EndFrame);
         }
 
         // Growing a segment over its own current span is not an overlap with itself.
@@ -175,10 +179,10 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatSpan();
-            operation.Init(0, FrameSpan.FromBounds(0, 400));
+            operation.Init(F(0), FrameSpan.FromBounds(F(0), F(400)));
             operation.Redo(level, null, ref state);
 
-            Assert.AreEqual(400, level.Game.Events.Beats[0].Span.EndFrame);
+            Assert.AreEqual(F(400), level.Game.Events.Beats[0].Span.EndFrame);
         }
 
         #endregion
@@ -212,12 +216,12 @@ namespace BH.GameEditor.Tests
             BeatMath.CollectBeats(level.Game.Events.Beats, Framerate, before);
 
             var operation = new OpLevelBeatSplit();
-            operation.Init(0, 45);
+            operation.Init(F(0), F(45));
             operation.Redo(level, null, ref state);
 
             Assert.AreEqual(2, level.Game.Events.Beats.Count);
-            Assert.AreEqual(45, level.Game.Events.Beats[0].Span.EndFrame);
-            Assert.AreEqual(45, level.Game.Events.Beats[1].Span.StartFrame);
+            Assert.AreEqual(F(45), level.Game.Events.Beats[0].Span.EndFrame);
+            Assert.AreEqual(F(45), level.Game.Events.Beats[1].Span.StartFrame);
 
             var after = new List<int>();
             BeatMath.CollectBeats(level.Game.Events.Beats, Framerate, after);
@@ -235,13 +239,13 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatSplit();
-            operation.Init(0, 45);
+            operation.Init(F(0), F(45));
             operation.Redo(level, null, ref state);
             operation.Undo(level, null, ref state);
 
             Assert.AreEqual(1, level.Game.Events.Beats.Count);
-            Assert.AreEqual(0, level.Game.Events.Beats[0].Span.StartFrame);
-            Assert.AreEqual(200, level.Game.Events.Beats[0].Span.EndFrame);
+            Assert.AreEqual(F(0), level.Game.Events.Beats[0].Span.StartFrame);
+            Assert.AreEqual(F(200), level.Game.Events.Beats[0].Span.EndFrame);
         }
 
         [Test]
@@ -254,7 +258,7 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatSplit();
-            operation.Init(100, 300);
+            operation.Init(F(100), F(300));
 
             operation.Redo(level, null, ref state);
 
@@ -275,7 +279,7 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatBpm();
-            operation.Init(0, 174f);
+            operation.Init(F(0), 174f);
 
             operation.Redo(level, null, ref state);
             Assert.AreEqual(174f, level.Game.Events.Beats[0].BPM);
@@ -297,7 +301,7 @@ namespace BH.GameEditor.Tests
             var state = default(LevelState);
 
             var operation = new OpLevelBeatOffset();
-            operation.Init(999, 5f);
+            operation.Init(F(999), 5f);
 
             operation.Redo(level, null, ref state);
             operation.Undo(level, null, ref state);
@@ -317,9 +321,9 @@ namespace BH.GameEditor.Tests
         {
             var beats = new List<BeatSegment> { Segment(300, 400) };
 
-            Assert.IsTrue(BeatSegmentUtils.TryBuildFreeSpan(beats, 100, 1000, 10_000, out var span));
-            Assert.AreEqual(100, span.StartFrame);
-            Assert.AreEqual(300, span.EndFrame);
+            Assert.IsTrue(BeatSegmentUtils.TryBuildFreeSpan(beats, F(100), 1000, 10_000, out var span));
+            Assert.AreEqual(F(100), span.StartFrame);
+            Assert.AreEqual(F(300), span.EndFrame);
         }
 
         [Test]
@@ -330,7 +334,7 @@ namespace BH.GameEditor.Tests
         {
             var beats = new List<BeatSegment> { Segment(300, 400) };
 
-            Assert.IsFalse(BeatSegmentUtils.TryBuildFreeSpan(beats, 350, 100, 10_000, out _));
+            Assert.IsFalse(BeatSegmentUtils.TryBuildFreeSpan(beats, F(350), 100, 10_000, out _));
         }
 
         // The playhead landing inside a segment is ordinary once a level has a few of them, so
@@ -344,10 +348,10 @@ namespace BH.GameEditor.Tests
         {
             var beats = new List<BeatSegment> { Segment(0, 100), Segment(100, 200), Segment(400, 500) };
 
-            Assert.AreEqual(200, BeatSegmentUtils.FindFreeStart(beats, 50, 10_000));
-            Assert.AreEqual(200, BeatSegmentUtils.FindFreeStart(beats, 150, 10_000));
-            Assert.AreEqual(300, BeatSegmentUtils.FindFreeStart(beats, 300, 10_000));
-            Assert.AreEqual(500, BeatSegmentUtils.FindFreeStart(beats, 450, 10_000));
+            Assert.AreEqual(F(200), BeatSegmentUtils.FindFreeStart(beats, F(50), 10_000));
+            Assert.AreEqual(F(200), BeatSegmentUtils.FindFreeStart(beats, F(150), 10_000));
+            Assert.AreEqual(F(300), BeatSegmentUtils.FindFreeStart(beats, F(300), 10_000));
+            Assert.AreEqual(F(500), BeatSegmentUtils.FindFreeStart(beats, F(450), 10_000));
         }
 
         [Test]
@@ -358,7 +362,7 @@ namespace BH.GameEditor.Tests
         {
             var beats = new List<BeatSegment> { Segment(0, 1000) };
 
-            Assert.AreEqual(-1, BeatSegmentUtils.FindFreeStart(beats, 500, 1000));
+            Assert.AreEqual(FrameRules.NoFrame, BeatSegmentUtils.FindFreeStart(beats, F(500), 1000));
         }
 
         [Test]
@@ -367,8 +371,8 @@ namespace BH.GameEditor.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void TryBuildFreeSpan_ClampsToTheLevelEnd()
         {
-            Assert.IsTrue(BeatSegmentUtils.TryBuildFreeSpan(null, 900, 1000, 1000, out var span));
-            Assert.AreEqual(1000, span.EndFrame);
+            Assert.IsTrue(BeatSegmentUtils.TryBuildFreeSpan(null, F(900), 1000, 1000, out var span));
+            Assert.AreEqual(F(1000), span.EndFrame);
         }
 
         #endregion

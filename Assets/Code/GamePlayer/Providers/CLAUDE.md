@@ -251,7 +251,8 @@ main-thread-owned pools/bridges that turn `LevelFrameState` into actual
     and reports the drawn length — an *output*, since a fill operation shortens the text. It applies
     **appearing then fillment**, and both predicates are asked about the ORIGINAL index and length,
     so moving the fill can never reshuffle which characters are masked. Its per-character random
-    draws (`RandomTracks.Object_TextAppearingOrder`/`Glyph`) are keyed at **frame 0**, not at the
+    draws (`RandomTracks.Object_TextAppearingOrder`/`Glyph`) are keyed at **`FrameRules.NoFrame`** -
+    deliberately no frame at all - not at the
     playhead — that is what makes the hidden set a property of the object, so raising the value
     resolves the text instead of reshuffling it every frame. `GetShake` is the engine's one
     deliberately frame-dependent draw; this is the opposite case. The `RandomSource` reaches the job

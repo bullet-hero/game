@@ -21,7 +21,6 @@ namespace BH.Shared.Tests
             Loop,
         }
 
-        [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]

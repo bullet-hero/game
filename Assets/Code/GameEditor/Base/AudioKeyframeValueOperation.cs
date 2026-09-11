@@ -6,6 +6,7 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
 {
@@ -47,7 +48,7 @@ namespace BH.GameEditor.Base
         public override void Reset()
         {
             AudioId = AudioId.Null;
-            Frame = 0;
+            Frame = FrameRules.NoFrame;
             NewKeyframe = null;
             _previousKeyframe = null;
         }

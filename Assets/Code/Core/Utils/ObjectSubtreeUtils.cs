@@ -32,12 +32,41 @@ namespace BH.Core.Utils
         /// an object whose parent did not come along becomes a root, its parent reference dropped.
         /// </summary>
         public static Dictionary<ObjectId, RectObject> Collect(IObjectScope scope, IEnumerable<ObjectId> roots)
+            => Collect(scope, roots, includeMaterialized: false);
+
+        /// <summary>
+        /// <see cref="Collect(IObjectScope,IEnumerable{ObjectId})"/>, with a say over the one thing
+        /// a copy and a pack disagree about: whether a placement's materialized children come
+        /// along. See <see cref="PrefabPackUtils.Collect"/> for why packing needs them.
+        /// </summary>
+        public static Dictionary<ObjectId, RectObject> Collect(IObjectScope scope, IEnumerable<ObjectId> roots,
+            bool includeMaterialized)
+            => Collect(scope, roots, includeMaterialized, keepRootParents: false);
+
+        // A DUPLICATE and a PASTE want opposite things from a root's parent reference, which is why
+        // this is a second entry point rather than an argument on the one above. A paste has to
+        // survive landing anywhere - another scope, a template, a level whose ids mean nothing here -
+        // so it drops the reference and lands at the top level. A duplicate is the same object beside
+        // itself: dropping it tears the copy out of the hierarchy the author is looking at, and the
+        // copy then reads a different transform, layer and lifetime than the thing it was copied
+        // from. Materialize is what checks the kept id still resolves where the copy is going.
+
+        /// <summary>
+        /// <see cref="Collect(IObjectScope,IEnumerable{ObjectId})"/>, keeping each root's own
+        /// <see cref="RectObject.ParentObjectId"/> instead of dropping it - what a duplicate needs.
+        /// </summary>
+        public static Dictionary<ObjectId, RectObject> CollectKeepingParents(IObjectScope scope,
+            IEnumerable<ObjectId> roots)
+            => Collect(scope, roots, includeMaterialized: false, keepRootParents: true);
+
+        private static Dictionary<ObjectId, RectObject> Collect(IObjectScope scope, IEnumerable<ObjectId> roots,
+            bool includeMaterialized, bool keepRootParents)
         {
             var result = new Dictionary<ObjectId, RectObject>();
             if (scope?.Objects == null) return result;
 
             var childrenByParent = BuildChildrenIndex(scope);
-            var materialized = BuildMaterializedIndex(scope);
+            var materialized = includeMaterialized ? null : BuildMaterializedIndex(scope);
 
             var pending = new Queue<(ObjectId id, int depth)>();
             foreach (var rootId in roots)
@@ -63,16 +92,20 @@ namespace BH.Core.Utils
                 {
                     // A placement's materialized children are rebuilt from the template by the
                     // paste itself; carrying them along as ordinary objects would double every one
-                    // of them the moment the copied placement re-materializes.
-                    if (materialized.Contains(childId)) continue;
+                    // of them the moment the copied placement re-materializes. A pack is the case
+                    // where they must come along instead, and there is no index to consult at all.
+                    if (materialized != null && materialized.Contains(childId)) continue;
                     pending.Enqueue((childId, depth + 1));
                 }
             }
 
-            foreach (var obj in result.Values)
+            if (!keepRootParents)
             {
-                if (result.ContainsKey(obj.ParentObjectId)) continue;
-                obj.ParentObjectId = ObjectId.Null;
+                foreach (var obj in result.Values)
+                {
+                    if (result.ContainsKey(obj.ParentObjectId)) continue;
+                    obj.ParentObjectId = ObjectId.Null;
+                }
             }
 
             return result;
@@ -90,7 +123,12 @@ namespace BH.Core.Utils
             if (source == null || source.Count == 0) return;
 
             var frameOffset = targetFrame - GetMinStartFrame(source);
-            var layerOffset = LayerMath.FindFreeLayerOffset(host, CollectRootLayers(source), parentId);
+
+            // The window is where the COPIES land, not where the originals sit - a paste onto an
+            // empty stretch of timeline collides with nothing and keeps the layers it was authored
+            // with. See LayerMath's own note on why a layer is only taken where something is on it.
+            var layerOffset = LayerMath.FindFreeLayerOffset(host,
+                CollectRootGlobalLayers(source, host, parentId), GetRootWindow(source, frameOffset));
 
             Materialize(source, host, counter, parentId, frameOffset, layerOffset, created);
         }
@@ -124,6 +162,12 @@ namespace BH.Core.Utils
             {
                 var copy = pair.Value.Copy();
                 copy.ObjectId = counter.GetNextObjectId();
+
+                // The trailing "_<digits>" of a name is the object's own id, not part of what the
+                // author called it - see NameIdSuffix. A copy carries a new id, so keeping the old
+                // number would leave two objects claiming to be the same one.
+                copy.Name = NameIdSuffix.Rewrite(copy.Name, copy.ObjectId.value);
+
                 idRemap[pair.Key] = copy.ObjectId;
                 copies.Add(copy);
             }
@@ -136,7 +180,9 @@ namespace BH.Core.Utils
                 // A child's span and layer are both relative to its parent, so only a root takes
                 // the offsets - the same reason PrefabMaterializer.ApplyPlacementFrameOffset moves
                 // a placement's start and nothing else.
-                copy.ParentObjectId = isRoot ? parentId : newParentId;
+                copy.ParentObjectId = isRoot
+                    ? ResolveRootParent(copy.ParentObjectId, host, parentId)
+                    : newParentId;
                 if (isRoot)
                 {
                     copy.Span = copy.Span.Shifted(frameOffset);
@@ -165,17 +211,62 @@ namespace BH.Core.Utils
                 var start = pair.Value.Span.StartFrame;
                 if (start < min) min = start;
             }
+
             return min == int.MaxValue ? 0 : min;
         }
 
-        private static List<int> CollectRootLayers(IReadOnlyDictionary<ObjectId, RectObject> source)
+        // A kept reference is honoured whenever it still means something where the copy is going.
+        // The three RESERVED parents (Camera, LocalPlayer, PrefabRoot) never appear in Objects and
+        // are exactly as meaningful in the copy as in the original, so they pass without a lookup;
+        // an ordinary id has to still resolve, since a source collected against one scope may be
+        // materialized into another (an imported clipboard, a paste into a template).
+
+        /// <summary> The parent a root copy takes: its own kept one where that still resolves,
+        /// <paramref name="fallbackId"/> otherwise. </summary>
+        private static ObjectId ResolveRootParent(ObjectId keptId, IObjectScope host, ObjectId fallbackId)
+        {
+            if (!keptId.IsNotNull()) return fallbackId;
+            if (keptId.IsValid()) return host.Objects.ContainsKey(keptId) ? keptId : fallbackId;
+            return keptId.IsValidParent() ? keptId : fallbackId;
+        }
+
+        // GLOBAL rather than local, because the roots of one set no longer share a parent: a
+        // duplicate keeps each of them under the parent it was copied from. Resolving the sum here
+        // is what lets the offset itself stay shared - see LayerMath.FindFreeLayerOffset.
+        // Roots alone, for GetMinStartFrame's reason: a child's span is authored against its
+        // parent's, so it is already inside the window its root opens.
+
+        /// <summary> The stretch of timeline the copies will occupy once shifted. </summary>
+        private static FrameSpan GetRootWindow(IReadOnlyDictionary<ObjectId, RectObject> source, int frameOffset)
+        {
+            var from = int.MaxValue;
+            var to = int.MinValue;
+
+            foreach (var pair in source)
+            {
+                if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
+
+                var span = pair.Value.Span.Shifted(frameOffset);
+                if (span.StartFrame < from) from = span.StartFrame;
+                if (span.EndFrame > to) to = span.EndFrame;
+            }
+
+            if (from == int.MaxValue) return new FrameSpan(FrameRules.MinFrame, 1);
+            return new FrameSpan(from, to - from);
+        }
+
+        private static List<int> CollectRootGlobalLayers(IReadOnlyDictionary<ObjectId, RectObject> source,
+            IObjectScope host, ObjectId parentId)
         {
             var layers = new List<int>();
             foreach (var pair in source)
             {
                 if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
-                layers.Add(pair.Value.Layer);
+
+                var rootParentId = ResolveRootParent(pair.Value.ParentObjectId, host, parentId);
+                layers.Add(LayerMath.GetGlobalLayer(rootParentId, host) + pair.Value.Layer);
             }
+
             return layers;
         }
 
@@ -194,8 +285,10 @@ namespace BH.Core.Utils
                     children = new List<ObjectId>();
                     index[parentId] = children;
                 }
+
                 children.Add(pair.Key);
             }
+
             return index;
         }
 
@@ -210,6 +303,7 @@ namespace BH.Core.Utils
                 foreach (var outerId in placement.ObjectIds.Values)
                     materialized.Add(outerId);
             }
+
             return materialized;
         }
     }

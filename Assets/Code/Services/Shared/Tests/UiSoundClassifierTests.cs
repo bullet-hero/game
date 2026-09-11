@@ -47,6 +47,27 @@ namespace BH.Services.Shared.Tests
             Assert.AreEqual(UiSound.Switch, sound);
         }
 
+        // A REAL TOGGLE IS ANSWERED HERE, not off its ChangeEvent<bool>, and the boot click is why:
+        // a value written from code raises exactly the change a press does, so SettingsView pushing
+        // the settings file into its controls made the game click at startup. The press itself lands
+        // on the checkmark two levels under the Toggle, which the ancestor walk covers.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void APressOnAToggleCheckmark_AnswersAsTheToggle()
+        {
+            var toggle = new Toggle();
+            toggle.AddToClassList("toggle1");
+
+            var checkmark = toggle.Q(className: "unity-toggle__checkmark");
+            Assert.IsNotNull(checkmark, "Unity's own Toggle still builds a checkmark");
+
+            Assert.IsTrue(UiSoundClassifier.TryResolveControl(checkmark, out var control, out var sound));
+            Assert.AreSame(toggle, control);
+            Assert.AreEqual(UiSound.Switch, sound);
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

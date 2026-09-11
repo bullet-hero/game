@@ -309,17 +309,20 @@ namespace BH.Services.GameEditor.Utils
             // than flattening a themeable color or a random-range float down to a plain number.
             if (typeof(IFloat).IsAssignableFrom(type))
                 return Bind(
-                    new FloatValueView(_settings.Templates.FloatValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
+                    new FloatValueView(_settings.Templates.FloatValueView,
+                        _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IFloat)value, field, form, row);
             if (typeof(IVector2).IsAssignableFrom(type))
                 return Bind(
-                    new Vector2ValueView(_settings.Templates.Vector2ValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
+                    new Vector2ValueView(_settings.Templates.Vector2ValueView,
+                        _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IVector2)value, field, form, row);
             if (typeof(IVector3).IsAssignableFrom(type))
                 return Bind(
-                    new Vector3ValueView(_settings.Templates.Vector3ValueView, _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
+                    new Vector3ValueView(_settings.Templates.Vector3ValueView,
+                        _gameData.Settings.GameEditor.Interface.DirtyFieldDelay, _loc,
                         ValueRange.Unbounded, field.Name),
                     (IVector3)value, field, form, row);
             if (typeof(IColor4).IsAssignableFrom(type))
@@ -462,10 +465,15 @@ namespace BH.Services.GameEditor.Utils
                 name = "inspector-text-localized-panel",
                 style = { flexDirection = FlexDirection.Row, alignItems = Align.Center },
             };
-            var summary = new Label(_loc.Get("editor_generators_no-languages")) { name = "inspector-text-localized-summary" };
+            var summary = new Label(_loc.Get("editor_generators_no-languages"))
+                { name = "inspector-text-localized-summary" };
             summary.AddToClassList("text1");
             summary.style.flexGrow = 1;
-            var edit = new Button { name = "inspector-text-localized-edit", text = "Edit Localized Text..." };
+            var edit = new Button
+            {
+                name = "inspector-text-localized-edit",
+                text = _loc.Get("editor_generators_localized-edit"),
+            };
             edit.AddToClassList("btn1");
             localizedPanel.Add(summary);
             localizedPanel.Add(edit);

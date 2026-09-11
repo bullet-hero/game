@@ -32,6 +32,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly GameData _gameData;
         private readonly LevelPrefabsService _prefabsService;
         private readonly PrefabLibraryBrowserView _libraryBrowser;
+        private readonly PrefabPackService _prefabPack;
         private readonly EditorSettings _editorSettings;
         private readonly UserLogger _logger;
         private readonly BusyGateService _busy;
@@ -42,6 +43,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         private readonly ListView _list;
         private readonly TextField _newName;
         private readonly Button _add;
+        private readonly Button _pack;
         private readonly Button _import;
         private readonly Button _importAfterBeat;
         private readonly Button _exportAfterBeat;
@@ -72,7 +74,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         public LevelPrefabsView(GameData gameData, LevelPrefabsService prefabsService,
             IObjectResolver resolver,
             PrefabLibraryBrowserView libraryBrowser, EditorSettings editorSettings,
-            UserLogger logger, ABFolderService afterBeatFolders,
+            UserLogger logger, ABFolderService afterBeatFolders, PrefabPackService prefabPack,
             InteropReportView interopReport, BusyGateService busy, VisualElement root) : base(root)
         {
             _busy = busy;
@@ -82,12 +84,14 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _prefabsService = prefabsService;
             _resolver = resolver;
             _libraryBrowser = libraryBrowser;
+            _prefabPack = prefabPack;
             _editorSettings = editorSettings;
             _logger = logger;
 
             _list = Root.Q<ListView>("resources-prefabs-list");
             _newName = Root.Q<TextField>("resources-prefabs-name");
             _add = Root.Q<Button>("resources-prefabs-add");
+            _pack = Root.Q<Button>("resources-prefabs-pack");
             _import = Root.Q<Button>("resources-prefabs-import");
             _importAfterBeat = Root.Q<Button>("resources-prefabs-import-afterbeat");
             _exportAfterBeat = Root.Q<Button>("resources-prefabs-export-afterbeat");
@@ -102,6 +106,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             base.InitializeImpl();
             _add.SubscribeCallback<ClickEvent>(OnAddClicked).AddTo(_disposables);
+            _pack.SubscribeCallback<ClickEvent>(OnPackClicked).AddTo(_disposables);
             _import.SubscribeCallback<ClickEvent>(OnImportClicked).AddTo(_disposables);
             _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportABClicked).AddTo(_disposables);
             _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportABClicked).AddTo(_disposables);
@@ -127,6 +132,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
                 _prefabs.AddRange(_gameData.Level.Resources.Prefabs.Values);
 
             _list.RefreshItems();
+            // This screen covers the viewport, so the selection it packs is the one the author left
+            // behind in it - greyed rather than absent, since a button that appears and disappears
+            // with a selection nobody can see from here reads as a bug.
+            _pack.SetEnabled(_prefabPack.HasPackableSelection);
         }
 
         // Same "wire once in MakeItem, repoint via ItemState in BindItem" pattern as
@@ -197,6 +206,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
         {
             _prefabsService.AddPrefab(_newName.value);
             _newName.value = string.Empty;
+            Refresh();
+        }
+
+        // The name field is deliberately ignored: a pack names the template after the object it was
+        // made from, and PrefabPackService is the one place that decides so - the row's own Create
+        // button is what the field belongs to. Renaming afterwards is what this list already does.
+        private void OnPackClicked(ClickEvent evt)
+        {
+            _prefabPack.PackSelection();
             Refresh();
         }
 

@@ -221,10 +221,11 @@ namespace BH.Services.GameEditor.InspectorEffect.Groups
             RefreshGradientSummary();
             // EffectColor is a shared resource (EffectData), not one object's own config - there
             // is no single meaningful "current frame" to preview a ThemeRef color at anymore, so
-            // this just previews at frame 0 rather than picking one arbitrary referencing object.
-            _colorAView.SetGlobalFrame(0);
+            // this just previews at the first frame rather than picking one arbitrary referencing
+            // object.
+            _colorAView.SetGlobalFrame(FrameRules.MinFrame);
             _colorAView.Bind(_color4A);
-            _colorBView.SetGlobalFrame(0);
+            _colorBView.SetGlobalFrame(FrameRules.MinFrame);
             _colorBView.Bind(_color4B);
             _speedRangeView.Bind(_speedRange);
 

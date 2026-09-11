@@ -6,6 +6,7 @@ using BH.Shared.Collections;
 using BH.Shared.Utils;
 using Unity.Mathematics;
 using UnityEngine.UIElements;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Timelines.Drawers
 {
@@ -63,16 +64,25 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             _bars = bars;
         }
 
+        // Never drawn and never rented: MeasureTextSize needs a live TextElement carrying the
+        // template's own font, and the pooled labels are all busy being labels. How wide the first
+        // and last numbers actually are is what decides the reserve, and half a SLOT - which is what
+        // stood here - over-reserves by however much the slot exceeds the text.
+        private Label _measure;
+
         public void Initialize(BaseTimelineView view)
         {
             _view = view;
             _layer = view.CreateHorizontalLayer("timeline-frame-text-layer");
             _pool = new TimelineElementPool<Label>(CreateLabel, _config.warmupCount);
+
+            _measure = CreateLabel();
+            _measure.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);
         }
 
         public void Draw(in TimelineDrawContext context)
         {
-            var startPad = _view.StartPadFrames;
+            var startPad = _view.ContentOffsetFrames;
             var format = _timeFormat?.Format ?? TimelineTimeFormat.Frames;
             var framerate = _timeFormat?.Framerate ?? TimelineTimeFormatBinding.FallbackFramerate;
 
@@ -104,6 +114,8 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var slotWidth = math.max(step * frameWidth - _config.labelGapPx, 1f);
             if (useBars) slotWidth = math.max(MeasureBarSlot(frameWidth) - _config.labelGapPx, 1f);
 
+            ReserveEdges(in context, startPad, frameWidth, slotWidth, useBars, format, framerate, step);
+
             InvalidateTextCache(format, framerate, useBars ? BarCacheStep(withBeat) : step);
 
             _needed.Clear();
@@ -115,7 +127,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             else
             {
                 for (var frame = first; frame <= last; frame += step)
-                    _needed.Add(frame);
+                    _needed.Add(TimelineRulerMath.MarkFrame(frame));
             }
 
             // 1) return to pool — everything that left the viewport or doesn't match the new grid step (zoom)
@@ -144,11 +156,50 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                     _active.Add(frame, label);
                 }
 
-                // translate, not left: doesn't invalidate layout, only transform changes
+                // OVER THE CELL, NOT OVER THE TICK. The tick is the boundary where the frame
+                // BEGINS, and the number names the frame - the cell to the right of that boundary -
+                // so it is centred on the cell's own middle, half a frame further along. Invisible
+                // at a zoom where a frame is a pixel wide, and exactly right where it is not.
                 label.style.width = slotWidth;
                 label.style.translate = new Translate(
-                    (frame + startPad) * frameWidth - slotWidth * 0.5f, 0f);
+                    (frame + startPad) * frameWidth + frameWidth * 0.5f - slotWidth * 0.5f, 0f);
             }
+        }
+
+        // BOTH ENDS OVERHANG, and by different amounts: the first label's number is short and the
+        // last one's is long. What each needs is half its own text minus whatever room its own pad
+        // already provides, so a timeline whose pad is generous asks for nothing at all.
+        private void ReserveEdges(in TimelineDrawContext context, int startPad, float frameWidth,
+            float slotWidth, bool useBars, TimelineTimeFormat format, int framerate, int step)
+        {
+            // A bar ruler's marks are not on a step and its first/last label are not known here;
+            // half a slot is the honest upper bound for it.
+            if (useBars)
+            {
+                _view.SetEdgeReservePx(slotWidth * 0.5f, slotWidth * 0.5f);
+                return;
+            }
+
+            var firstHalf = HalfTextWidth(GetFrameText(FrameRules.MinFrame, format, framerate, step), slotWidth);
+            var lastHalf = HalfTextWidth(GetFrameText(context.LastFrame, format, framerate, step), slotWidth);
+
+            var firstCentre = (FrameRules.MinFrame + startPad) * frameWidth + frameWidth * 0.5f;
+            var lastCentre = (context.LastFrame + startPad) * frameWidth + frameWidth * 0.5f;
+
+            _view.SetEdgeReservePx(
+                math.max(firstHalf - firstCentre, 0f),
+                math.max(lastHalf - (context.ContentSize.x - lastCentre), 0f));
+        }
+
+        private float HalfTextWidth(string text, float slotWidth)
+        {
+            if (string.IsNullOrEmpty(text)) return 0f;
+
+            // The slot is the ceiling: `-unity-text-auto-size: best-fit` shrinks the glyphs to fit
+            // it, so a number that measures wider than its slot is not drawn wider than its slot.
+            var measured = _measure.MeasureTextSize(text, 0f, VisualElement.MeasureMode.Undefined,
+                0f, VisualElement.MeasureMode.Undefined).x;
+            return math.min(measured, slotWidth) * 0.5f;
         }
 
         public void Dispose()
@@ -163,9 +214,11 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         {
             if (!_textCache.TryGetValue(frame, out var text))
             {
-                // A negative frame is inside the start pad, which is a rendering trick rather than a
-                // place - the formatter asserts on one, so it is spelled as a plain number.
-                text = frame < 0
+                // A guard rather than an ordinary path: TimelineRulerMath.MarkFrame already lifts
+                // every grid mark onto a real frame, and only the bar collector can hand over
+                // something else. The formatter asserts below the origin, so such a frame is
+                // spelled as a plain number instead.
+                text = frame < FrameRules.MinFrame
                     ? frame.ToString()
                     : TimeTextFormatter.Format(frame, framerate, format, step);
                 _textCache.Add(frame, text);

@@ -22,11 +22,14 @@ namespace BH.Services.Shared.Tests
                 checkpointRestarts, livesLeft, 0, realSeconds, framesSimulated, distance, seed,
                 frameDuration);
 
+        // Frames are given as OFFSETS into the level - F puts one on the timeline - because what
+        // the statistics measure is how far a run GOT, not the frame's own number.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         #region Buckets
 
         // FrameDuration is a COUNT, so the last legal frame is FrameDuration - 1 and has to land in
         // the last bucket rather than one past the end of the array.
-        [Test]
         [TestCase(0, 600, 64, 0)]
         [TestCase(599, 600, 64, 63)]
         [TestCase(600, 600, 64, 63)]
@@ -38,13 +41,14 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void BucketOf_StaysInsideTheHistogram(int frame, int duration, int count, int expected)
         {
-            Assert.AreEqual(expected, StatisticsMath.BucketOf(frame, duration, count));
+            // The case's frame is an OFFSET into the level - what the histogram measures is how far
+            // the run got, not the frame's own number.
+            Assert.AreEqual(expected, StatisticsMath.BucketOf(F(frame), duration, count));
         }
 
         // A level with no length is one nothing has measured yet, and there is no honest bucket for
         // it - so the answer is "nowhere" rather than bucket zero, which would pile every such
         // sample onto the start of the level.
-        [Test]
         [TestCase(0)]
         [TestCase(-1)]
         [Author(Metadata.Author.Vertoker)]
@@ -74,7 +78,6 @@ namespace BH.Services.Shared.Tests
 
         #region Progress
 
-        [Test]
         [TestCase(0, 600, 0f)]
         [TestCase(300, 600, 0.5f)]
         [TestCase(600, 600, 1f)]
@@ -86,7 +89,7 @@ namespace BH.Services.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ProgressOf_ClampsToTheLevel(int frame, int duration, float expected)
         {
-            Assert.AreEqual(expected, StatisticsMath.ProgressOf(frame, duration), 0.0001f);
+            Assert.AreEqual(expected, StatisticsMath.ProgressOf(F(frame), duration), 0.0001f);
         }
 
         #endregion
@@ -170,7 +173,7 @@ namespace BH.Services.Shared.Tests
         {
             var stats = new LevelStatistics(LevelId.NewId());
 
-            StatisticsMath.MergeRun(stats, Run(RunOutcome.Restarted, bestFrame: 600), true, Now,
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Restarted, bestFrame: FrameRules.EndBoundaryOf(600)), true, Now,
                 new Version(1, 0));
 
             Assert.AreEqual(1, stats.Attempts);
@@ -239,7 +242,7 @@ namespace BH.Services.Shared.Tests
         {
             var stats = new LevelStatistics(LevelId.NewId());
 
-            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600, deaths: 1, hits: 2),
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: FrameRules.EndBoundaryOf(600), deaths: 1, hits: 2),
                 false, Now, new Version(1, 0));
 
             Assert.AreEqual(1, stats.Attempts);
@@ -324,7 +327,6 @@ namespace BH.Services.Shared.Tests
 
         #region Formatting
 
-        [Test]
         [TestCase(0.0, "0:00")]
         [TestCase(9.4, "0:09")]
         [TestCase(65.0, "1:05")]
@@ -372,7 +374,7 @@ namespace BH.Services.Shared.Tests
         public void BadgeOf_CarriesTheThreeNumbersACardShows()
         {
             var stats = new LevelStatistics(LevelId.NewId());
-            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600), true, Now,
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: FrameRules.EndBoundaryOf(600)), true, Now,
                 new Version(1, 0));
 
             var badge = StatisticsMath.BadgeOf(stats);
@@ -394,7 +396,7 @@ namespace BH.Services.Shared.Tests
         public void BadgeOf_MarksAClearTheBotDidNotDrive()
         {
             var stats = new LevelStatistics(LevelId.NewId());
-            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600), true, Now,
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: FrameRules.EndBoundaryOf(600)), true, Now,
                 new Version(1, 0));
 
             var badge = StatisticsMath.BadgeOf(stats);
@@ -410,7 +412,7 @@ namespace BH.Services.Shared.Tests
         public void BadgeOf_MarksALevelOnlyABotEverFinished()
         {
             var stats = new LevelStatistics(LevelId.NewId());
-            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600, bot: BotKind.Reflex),
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: FrameRules.EndBoundaryOf(600), bot: BotKind.Reflex),
                 true, Now, new Version(1, 0));
 
             var badge = StatisticsMath.BadgeOf(stats);
@@ -427,9 +429,9 @@ namespace BH.Services.Shared.Tests
         public void BadgeOf_PrefersTheUnassistedClearWhenBothExist()
         {
             var stats = new LevelStatistics(LevelId.NewId());
-            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600, bot: BotKind.Reflex),
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: FrameRules.EndBoundaryOf(600), bot: BotKind.Reflex),
                 true, Now, new Version(1, 0));
-            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: 600), true, Now,
+            StatisticsMath.MergeRun(stats, Run(RunOutcome.Cleared, bestFrame: FrameRules.EndBoundaryOf(600)), true, Now,
                 new Version(1, 0));
 
             var badge = StatisticsMath.BadgeOf(stats);

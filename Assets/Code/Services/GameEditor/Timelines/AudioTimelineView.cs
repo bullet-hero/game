@@ -8,6 +8,7 @@ using BH.SDK.Models;
 using BH.SDK.Models.Audio;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Rules;
+using BH.Shared.Utils;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Models.Search;
 using BH.Services.GameEditor.Services;
@@ -117,7 +118,7 @@ namespace BH.Services.GameEditor.Timelines
                 this, DrawWaveform, gameData.Settings.GameEditor.Timeline.EdgeHandlePx);
             _frameTextDrawer = new FrameTextDrawer(settings.Timeline.FrameText, _timeFormat, _barIndex);
             _laneTextDrawer = new LaneTextDrawer(BuildLaneHeightConfig(settings.Timeline.LaneText, settings.Timeline.AudioLaneHeight), this);
-            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, 0);
+            _timeArrowDrawer = new TimeArrowDrawer(settings.Timeline.TimeArrow, FrameRules.MinFrame);
             _markersDrawer = new MarkersDrawer(settings.Timeline.Markers, this);
 
             _beatGridDrawer = new BeatGridDrawer(settings.Timeline.BeatGrid, _beats);
@@ -224,9 +225,9 @@ namespace BH.Services.GameEditor.Timelines
             // StartPadFrames=1 mirrors the pre-existing end-of-timeline "grid but no addable
             // content" slack (see BaseTimelineView.StartPadFrames) so the time-arrow handle isn't
             // half-clipped when parked exactly on frame 0.
-            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1);
+            SetSizeHorizontal(_gameData.Level.Settings.FrameDuration, startPadFrames: 1, endPadFrames: 1);
             SetLaneRange(AudioRules.MinAudioLayer, AudioRules.MaxFrameCount);
-            _timeArrowDrawer.MaxFrame = _gameData.Level.Settings.FrameDuration - 1;
+            _timeArrowDrawer.MaxFrame = FrameRules.LastFrameOf(_gameData.Level.Settings.FrameDuration);
 
             TimelineMarkerMath.CollectGlobal(_gameData.Level.Game.Events.Markers, _markers);
             _beats.RebuildGlobal();
@@ -504,14 +505,13 @@ namespace BH.Services.GameEditor.Timelines
             if (_gameData.Level == null) return;
 
             var framerate = _gameData.Level.Settings.Fps;
-            _playData.timeLevel = frame / (float)framerate;
+            _playData.timeLevel = FrameUtils.ToTime(frame, framerate);
         }
         private void SyncArrowFromPlayData()
         {
             if (_gameData.Level == null) return;
 
-            var framerate = _gameData.Level.Settings.Fps;
-            var frame = (int)math.round(_playData.timeLevel * framerate);
+            var frame = _playData.frameLevel;
             if (frame == _timeArrowDrawer.CurrentFrame) return;
 
             // WithoutNotify: this direction is the clock driving the cursor, and reporting it back
@@ -543,7 +543,12 @@ namespace BH.Services.GameEditor.Timelines
 
         int ITimelineLaneSource.Version => _dataVersion;
 
-        string ITimelineLaneSource.GetLaneText(int lane) => $"Layer {lane}";
+        // THE LANE IS A LAYER, AND A LAYER IS A NUMBER. The label used to read "Layer 3", which
+        // spent the whole gutter on a word that is the same on every row - and on a phone the word
+        // is all that fit, so the number it was labelling was the part that got truncated away.
+        string ITimelineLaneSource.GetLaneText(int lane) => lane.ToString();
+
+        bool ITimelineLaneSource.CenterLaneText => true;
 
         private void BindItem(int id, AudioId audioId)
         {

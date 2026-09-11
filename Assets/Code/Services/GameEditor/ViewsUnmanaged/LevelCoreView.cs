@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using BH.Core.Models.Groups;
 using BH.Core.Utils;
@@ -201,7 +201,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             var frameDuration = FrameDurationMath.ClampFrameDuration(settings.FrameDuration);
 
             _lengthFrames.SetValueWithoutNotify(frameDuration);
-            _lengthSeconds.SetValueWithoutNotify(FrameUtils.ToTime(frameDuration, framerate));
+            _lengthSeconds.SetValueWithoutNotify(FrameUtils.ToSecondsCount(frameDuration, framerate));
             _framerate.SetValueWithoutNotify(framerate);
             _seed.SetValueWithoutNotify(settings.Seed);
             _orientationChoices.SetValueWithoutNotify(settings.Orientation);
@@ -233,7 +233,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             var framerate = FrameUtils.ClampFramerate(_gameData.Level.Settings.Fps);
             var seconds = Mathf.Max(_lengthSeconds.value, FrameRules.MinTime);
-            ApplyFrameDuration(FrameUtils.ToFrame(seconds, framerate));
+            ApplyFrameDuration(FrameUtils.ToFrameCount(seconds, framerate));
             return UniTask.CompletedTask;
         }
         private UniTask OnLengthFramesChanged(ChangeEvent<int> evt, CancellationToken token)

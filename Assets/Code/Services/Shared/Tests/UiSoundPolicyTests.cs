@@ -43,6 +43,45 @@ namespace BH.Services.Shared.Tests
             Assert.IsFalse(UiSoundPolicy.IsAllowed(UiSoundScale.Editor, sound));
         }
 
+        // THE TRANSPORT IS THE CASE THAT MADE THIS A SECOND AXIS. Its play/pause button wears
+        // .btn-check1 like every other two-state control, so the router resolved Switch from it -
+        // the one action role the editor allows, because its own mode changes say the same thing.
+        // The press therefore clicked under a control documented as silent, and no list of ROLES
+        // could have told the two apart.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TheEditor_SaysNothingWhenAControlIsPressed()
+        {
+            foreach (UiSound sound in Enum.GetValues(typeof(UiSound)))
+                Assert.IsFalse(
+                    UiSoundPolicy.IsAllowed(UiSoundScale.Editor, sound, UiSoundOrigin.Control),
+                    $"{sound}");
+        }
+
+        // Outcome is the zero member, so every direct caller that says nothing about where its
+        // sound came from keeps the answer it had before the axis existed.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void OutcomeIsTheZeroMember()
+        {
+            Assert.AreEqual(UiSoundOrigin.Outcome, default(UiSoundOrigin));
+        }
+
+        [TestCase(UiSoundOrigin.Outcome)]
+        [TestCase(UiSoundOrigin.Control)]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void TheShell_AllowsEveryRole_WhateverRaisedIt(UiSoundOrigin origin)
+        {
+            foreach (UiSound sound in Enum.GetValues(typeof(UiSound)))
+                Assert.IsTrue(UiSoundPolicy.IsAllowed(UiSoundScale.Shell, sound, origin), $"{sound}");
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

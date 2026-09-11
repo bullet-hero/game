@@ -25,6 +25,27 @@ Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons.
     reference and frame number in them is answered by the level that was open when they were filled.
   - **`Ctrl+D` writes to no buffer**: it is a copy and a paste of the same snapshot, and clobbering
     what the author copied earlier is the surprise every other editor avoids by keeping the two apart.
+  - **A DUPLICATE keeps the parent, a PASTE does not**, and that is the one place the two snapshots
+    differ (`CollectSelectedObjects(keepParents:)` → `Core`'s
+    `ObjectSubtreeUtils.CollectKeepingParents`). A paste has to survive landing anywhere — another
+    scope, a template, an imported clipboard whose ids belong to a level that is not even open — so
+    its roots go in parentless and land at the top level. A duplicate is the same object beside
+    itself: torn out to the top level the copy reads a different transform, a different effective
+    layer and a different lifetime than the original, which is not what "duplicate" says. A kept id
+    that does not resolve in the destination scope falls back to parentless, so nothing about a paste
+    changed. Two consequences worth knowing: the free-layer hunt runs on the EFFECTIVE layer per root
+    (`LayerMath.FindFreeLayerOffset`'s parentless form), and "root of this paste" is now "its parent
+    is not also in this paste" rather than "it has no parent" — the old test selected nothing at all
+    for a duplicate.
+  - **The free-layer hunt is scoped to the frames the copies land on**, like every other one
+    (`LayerMath`, "a layer is only taken where something is on it"). A paste onto an empty stretch of
+    timeline collides with nothing and keeps the layers it was authored with.
+  - **A copy's name is renumbered, not carried over.** A trailing `_<digits>` is the object's own id
+    (`CreateObjectOperation` writes `Shape_12`, an unnamed audio track lists as `Track_3`), so
+    `Core`'s `NameIdSuffix.Rewrite` puts the NEW id there — otherwise two objects both claim to be
+    Shape_12. It never invents a suffix for a name that has none, and never touches one that is not
+    purely digits (`Wave_2b` survives). Objects and audio tracks both, and the split gets it too,
+    since its second half is a new object as well.
   - **A keyframe's `Frame` is local to its owner's span**, so a keyframe paste converts the playhead
     per owner; whole objects and audio tracks take one shared offset instead, which is what keeps
     their authored spacing. Layers move the same way (`Core`'s `LayerMath.FindFreeLayerOffset`).

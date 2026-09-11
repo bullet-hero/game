@@ -144,6 +144,10 @@ namespace BH.Services.GameEditor.Views
         // A whole screen that is closed for most of a session - see Docs/UI_PANEL_COST_PLAN.md.
         protected override bool DetachWhenHidden => true;
 
+        // One of EditorRoot.uxml's three base screens, and the modals beside them are only above them
+        // while this holds - see ViewStackOrder.
+        protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Back;
+
         protected override void ShowImpl()
         {
             base.ShowImpl();

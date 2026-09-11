@@ -82,7 +82,7 @@ namespace BH.GameEditor.Base
         }
         public override void Reset()
         {
-            _startFrame = 0;
+            _startFrame = FrameRules.NoFrame;
             _requestedLayer = ValueRules.DefaultLayer;
             _parentId = ObjectId.Null;
             _startPosition = null;
@@ -109,26 +109,32 @@ namespace BH.GameEditor.Base
                 // created near the end and pinned it to a bound that no longer applies: a root
                 // object is allowed to run past the end of the level. What it IS bounded by is its
                 // parent, which is what Fit below enforces.
-                var frameDuration = FrameUtils.ToFrame(SecondsExists, framerate);
+                var frameDuration = FrameUtils.ToFrameCount(SecondsExists, framerate);
                 var objectId = (TargetCounter ?? level.Settings).GetNextObjectId();
-                var layer = FindFirstFreeLayer(scope, _requestedLayer, _parentId);
 
                 var scopeDuration = scope is IFrameDuration ownTimeline
                     ? ownTimeline.FrameDuration
                     : level.Settings.FrameDuration;
                 var parentSpan = FrameSpanFitMath.GetParentSpan(scope, _parentId, scopeDuration);
 
+                // The span is resolved BEFORE the layer, because the layer search is a question
+                // about the frames this object will actually occupy - see LayerMath. Asked the
+                // other way round it would have to be answered against the whole level again.
+                var span = FrameSpanFitMath.Fit(new FrameSpan(_startFrame, frameDuration), parentSpan);
+                var layer = FindFirstFreeLayer(scope, _requestedLayer, _parentId, span);
+
                 obj = new TObject
                 {
                     ObjectId = objectId,
                     ParentObjectId = _parentId,
                     Name = $"{NewObjectNamePrefix}_{objectId.value}",
-                    Span = FrameSpanFitMath.Fit(new FrameSpan(_startFrame, frameDuration), parentSpan),
+                    Span = span,
                     Layer = layer,
                 };
                 UpdateCreatedObject(obj);
 
-                // Local frame 0, i.e. the object's own first frame - Positions are stored local to
+                // The object's own first frame, which as a LOCAL frame is FrameRules.MinFrame like
+                // any other first frame - Positions are stored local to
                 // the span (see root CLAUDE.md on frames and spans), and a single keyframe holds for
                 // the object's whole life anyway.
                 if (_startPosition is { } position)
@@ -156,8 +162,9 @@ namespace BH.GameEditor.Base
         // same answer without being an operation - this stays protected (not private) so
         // GameEditor.Tests can exercise it through a thin subclass wrapper, the same pattern
         // KeyframeOperationTests uses for KeyframeOperation<,,>'s protected static helpers.
-        protected static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId)
-            => LayerMath.FindFirstFreeLayer(scope, startLayer, parentId);
+        protected static int FindFirstFreeLayer(IObjectScope scope, int startLayer, ObjectId parentId,
+            FrameSpan window)
+            => LayerMath.FindFirstFreeLayer(scope, startLayer, parentId, window);
 
         protected abstract void UpdateCreatedObject(TObject obj);
     }

@@ -1,5 +1,6 @@
 using System;
 using BH.Services.Shared.Search.Models;
+using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Search.Utils
 {
@@ -54,7 +55,7 @@ namespace BH.Services.Shared.Search.Utils
             {
                 // ":123" is a jump, not a filter. ":" alone is an author mid-typing, not an error.
                 var rest = text[1..].Trim();
-                if (int.TryParse(rest, out var frame) && frame >= 0) frameJump = frame;
+                if (int.TryParse(rest, out var frame) && FrameRules.IsValidFrame(frame)) frameJump = frame;
                 return new Result(query.WithText(string.Empty), frameJump);
             }
 

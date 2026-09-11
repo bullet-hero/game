@@ -2,6 +2,7 @@ using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Models;
 using BH.Services.GameEditor.Timelines.Utils;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -14,6 +15,10 @@ namespace BH.Services.GameEditor.Tests
     public class TimelineDragMathTests
     {
         private const float EdgeHandlePx = 8f;
+
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - so these read as distances rather than as raw frame numbers.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -99,11 +104,11 @@ namespace BH.Services.GameEditor.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void ResizeSpan_StartNeverGoesBelowFrameZero()
+        public void ResizeSpan_StartNeverGoesBelowTheFirstFrame()
         {
             var result = TimelineDragMath.ResizeSpan(new FrameSpan(5, 20), TimelineItemEdge.Start, -100);
 
-            Assert.AreEqual(0, result.StartFrame);
+            Assert.AreEqual(FrameRules.MinFrame, result.StartFrame);
             Assert.AreEqual(25, result.EndFrame);
         }
 
@@ -113,10 +118,11 @@ namespace BH.Services.GameEditor.Tests
         [Category(Metadata.Category.Easy)]
         public void ClampSlip_HoldsEveryKeyframeInsideTheSpan()
         {
-            // Keys at local 2..17 inside a 20-frame span: room for +2 and for -2, no more.
-            Assert.AreEqual(2, TimelineDragMath.ClampSlip(10, 2, 17, 20));
-            Assert.AreEqual(-2, TimelineDragMath.ClampSlip(-10, 2, 17, 20));
-            Assert.AreEqual(1, TimelineDragMath.ClampSlip(1, 2, 17, 20));
+            // Keys at local 3..18 of a 20-frame span (offsets 2..17 from its first frame): room for
+            // +2 and for -2, no more.
+            Assert.AreEqual(2, TimelineDragMath.ClampSlip(10, F(2), F(17), 20));
+            Assert.AreEqual(-2, TimelineDragMath.ClampSlip(-10, F(2), F(17), 20));
+            Assert.AreEqual(1, TimelineDragMath.ClampSlip(1, F(2), F(17), 20));
         }
 
         [Test]

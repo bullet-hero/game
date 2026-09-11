@@ -11,7 +11,7 @@ namespace BH.Shared
         
         /// <summary> (0.0f, 0.0f) Left Bottom (LEFT center right) (BOTTOM middle top) (LB - BL) </summary>
         public static float2 left_bottom   
-        {            
+        {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => new(0.0f, 0.0f);
         }

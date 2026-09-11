@@ -15,14 +15,22 @@ namespace BH.Services.Shared.Audio
     // A ROLE ADDED TO UiSound IS SILENT IN THE EDITOR UNTIL IT IS NAMED HERE, and that default is
     // the right way round: the cost of a missing editor sound is that a change is quiet, the cost
     // of an unwanted one is that the screen becomes tiring to work in.
+    //
+    // THE ORIGIN IS ASKED FIRST, AND IT IS WHAT MAKES "OUTCOME, NEVER ACTION" TRUE. The role alone
+    // cannot say it: Switch is both the editor's mode change (allowed) and what the router resolves
+    // from any .btn-check1 (refused), and the editor's toolbar - the transport included - is built
+    // out of those. So a press on a control makes NOTHING in the editor whatever it wears, and the
+    // list below answers only for sounds the editor itself raised.
 
     /// <summary> Decides whether a role may sound on the screen that is live. </summary>
     public static class UiSoundPolicy
     {
-        /// <summary> True when this scale lets that role be heard. </summary>
-        public static bool IsAllowed(UiSoundScale scale, UiSound sound)
+        /// <summary> True when this scale lets that role be heard, given what raised it. </summary>
+        public static bool IsAllowed(UiSoundScale scale, UiSound sound,
+            UiSoundOrigin origin = UiSoundOrigin.Outcome)
         {
             if (scale != UiSoundScale.Editor) return true;
+            if (origin == UiSoundOrigin.Control) return false;
 
             return sound switch
             {

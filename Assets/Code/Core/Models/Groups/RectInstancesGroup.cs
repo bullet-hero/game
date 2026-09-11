@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using BH.Core.Models.Instances;
 using BH.Core.Models.KeyStates;
@@ -84,7 +84,7 @@ namespace BH.Core.Models.Groups
         // RectObject.Span directly, so any operation that moves or resizes an object's span (drag on
         // LevelTimelineView, the inspector's span field) must call this to keep the cache in sync -
         // otherwise the simulation keeps evaluating keyframes against the OLD range, which can
-        // compute a negative local frame (ToLocalFrame asserts >= 0) the moment the object is
+        // compute an out-of-range local frame (ToLocalFrame asserts >= FrameRules.MinFrame) the moment the object is
         // dragged to start earlier than its stale cached startFrame.
         public void SetFrameRange(ObjectId objectId, in FrameSpan span, int framerate)
         {

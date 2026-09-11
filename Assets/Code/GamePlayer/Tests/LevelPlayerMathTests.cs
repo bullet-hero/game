@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using BH.Core.Models.KeyStates;
 using BH.GamePlayer.Utils;
@@ -34,12 +34,18 @@ namespace BH.GamePlayer.Tests
         }
 
         // ==================== exact match ====================
+        //
+        // AN EXACT MATCH IS THE LOWER BOUND, NOT BOTH OF THEM. It used to be both, which the callers
+        // read as "one keyframe" and answered with its value unchanged - freezing the object for the
+        // whole cell that keyframe sits on and then snapping it to wherever the interpolation had
+        // reached. The value AT the keyframe is the same either way (t is zero at the cell's start);
+        // what changed is that the rest of the cell now moves.
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void FindMatchIndexes_ExactMatchOnFirst_ReturnsSameIndexForBoth()
+        public void FindMatchIndexes_ExactMatchOnFirst_BracketsTowardsTheNext()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
@@ -47,14 +53,14 @@ namespace BH.GamePlayer.Tests
             LevelPlayerMath.FindBoundIndexes(ref slice, 10, out var lowest, out var highest);
 
             Assert.AreEqual(0, lowest);
-            Assert.AreEqual(0, highest);
+            Assert.AreEqual(1, highest);
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void FindMatchIndexes_ExactMatchOnLast_ReturnsSameIndexForBoth()
+        public void FindMatchIndexes_ExactMatchOnLast_CollapsesWithNothingToReach()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
@@ -69,7 +75,7 @@ namespace BH.GamePlayer.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void FindMatchIndexes_ExactMatchInMiddle_ReturnsSameIndexForBoth()
+        public void FindMatchIndexes_ExactMatchInMiddle_BracketsTowardsTheNext()
         {
             using var array = new NativeArray<FloatKeyState>(new[] { At(10), At(20), At(30) }, Allocator.Temp);
             var slice = new NativeSlice<FloatKeyState>(array);
@@ -77,7 +83,7 @@ namespace BH.GamePlayer.Tests
             LevelPlayerMath.FindBoundIndexes(ref slice, 20, out var lowest, out var highest);
 
             Assert.AreEqual(1, lowest);
-            Assert.AreEqual(1, highest);
+            Assert.AreEqual(2, highest);
         }
 
         // ==================== no lower bound (frame before every keyframe) ====================
@@ -187,7 +193,7 @@ namespace BH.GamePlayer.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void FindBoundIndexesSorted_ExactMatchOnFirst_ReturnsSameIndexForBoth()
+        public void FindBoundIndexesSorted_ExactMatchOnFirst_BracketsTowardsTheNext()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
             foreach (var k in new[] { 10, 20, 30 })
@@ -196,7 +202,7 @@ namespace BH.GamePlayer.Tests
             LevelPlayerMath.FindBoundIndexesSorted(ref list, 10, out var lowest, out var highest);
 
             Assert.AreEqual(0, lowest);
-            Assert.AreEqual(0, highest);
+            Assert.AreEqual(1, highest);
 
             list.Dispose();
         }
@@ -205,7 +211,7 @@ namespace BH.GamePlayer.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void FindBoundIndexesSorted_ExactMatchOnLast_ReturnsSameIndexForBoth()
+        public void FindBoundIndexesSorted_ExactMatchOnLast_CollapsesWithNothingToReach()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
             foreach (var k in new[] { 10, 20, 30 })
@@ -223,7 +229,7 @@ namespace BH.GamePlayer.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void FindBoundIndexesSorted_ExactMatchInMiddle_ReturnsSameIndexForBoth()
+        public void FindBoundIndexesSorted_ExactMatchInMiddle_BracketsTowardsTheNext()
         {
             var list = new NativeSortedList<int, int>(Allocator.Temp);
             foreach (var k in new[] { 10, 20, 30 })
@@ -232,7 +238,7 @@ namespace BH.GamePlayer.Tests
             LevelPlayerMath.FindBoundIndexesSorted(ref list, 20, out var lowest, out var highest);
 
             Assert.AreEqual(1, lowest);
-            Assert.AreEqual(1, highest);
+            Assert.AreEqual(2, highest);
 
             list.Dispose();
         }
@@ -363,13 +369,7 @@ namespace BH.GamePlayer.Tests
             for (var i = 0; i < sortedKeys.Length; i++)
             {
                 var k = sortedKeys[i];
-                if (k == query)
-                {
-                    lowestIndex = i;
-                    highestIndex = i;
-                    return;
-                }
-                if (k < query) lowestIndex = i;
+                if (k <= query) lowestIndex = i;
                 else if (highestIndex == -1) highestIndex = i;
             }
 

@@ -101,6 +101,34 @@ namespace BH.Services.Shared.Tests
             Assert.IsFalse(NavigationScan.OwnsDirection(layer, target, NavDirection.Right));
         }
 
+        // A CARET OWNS EVERY DIRECTION, which a slider does not. `UI/Navigate`'s Keyboard scheme is
+        // bound to WASD as well as the arrows, so typing `w` into a field raised an Up move and the
+        // ring carried the focus out of the field mid-word; the arrows moved the ring instead of the
+        // caret for the same reason. Nothing is trapped by this - `ExcludeTextEntry` keeps every text
+        // field out of directional navigation, so only a pointer can put focus in one.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AFocusedTextField_OwnsEveryDirection()
+        {
+            var layer = new VisualElement();
+            var field = new TextField();
+            layer.Add(field);
+
+            // The ring lands on the inner input rather than on the field, so the walk has to find the
+            // field as an ancestor of whatever carries focus.
+            var target = field.Q("unity-text-input") ?? (VisualElement)field;
+
+            Assert.IsTrue(NavigationScan.OwnsDirection(layer, target, NavDirection.Up));
+            Assert.IsTrue(NavigationScan.OwnsDirection(layer, target, NavDirection.Down));
+            Assert.IsTrue(NavigationScan.OwnsDirection(layer, target, NavDirection.Left));
+            Assert.IsTrue(NavigationScan.OwnsDirection(layer, target, NavDirection.Right));
+
+            Assert.IsTrue(NavigationScan.OwnsDirection(layer, new IntegerField(), NavDirection.Right),
+                "every field IsTextEntry names puts a caret somewhere");
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

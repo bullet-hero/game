@@ -65,8 +65,9 @@ namespace BH.Services.Shared.Tests
             }
         }
 
-        // HOVER IS THE ONE ROLE THAT SHIPS SILENT, and it is silent by carrying Null rather than by
-        // being absent - the router still resolves hover, and this is what it finds.
+        // HOVER IS THE ONE ROLE THAT SHIPS SILENT, and nothing raises it any more either - the
+        // router stopped listening for the pointer. The entry stays as the record of that decision,
+        // and as the answer for anything that asks the catalog directly.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

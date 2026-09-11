@@ -1,4 +1,6 @@
-﻿using BH.Services.GameEditor.Services;
+﻿using System.Collections.Generic;
+using BH.Services.GameEditor.Models.Search;
+using BH.Services.GameEditor.Services;
 using BH.Services.Shared.UI;
 
 namespace BH.Services.GameEditor.Utils
@@ -29,6 +31,27 @@ namespace BH.Services.GameEditor.Utils
 
             return ContextMenuItem.Of(command.Label, () => registry.Execute(id), command.CanExecute,
                 registry.GetShortcutDisplay(command.ShortcutId), iconClass: iconClass);
+        }
+
+        // THE FIVE ROWS ARE BUILT HERE FOR THE REASON THE IDS ARE SHARED, one step further on.
+        // Taking the rows from the command registry already stops three surfaces naming the same
+        // action differently; it does nothing about the picture beside the name, and the level
+        // timeline's own copy was written without one - so the same menu had icons from the toolbar
+        // and from Prefab Mode, and none from the timeline that opens between them. A list this
+        // short is exactly the kind that gets copied and then diverges quietly.
+        //
+        // Audio is NOT here: it adds a track rather than an object, only the toolbar offers it, and
+        // it sits behind a separator there. A caller that wants it appends it itself.
+
+        /// <summary> The five object-creating rows, in the order every add menu offers them. </summary>
+        public static void AppendAddObjectRows(ICollection<ContextMenuItem> items,
+            EditorCommandRegistry registry)
+        {
+            items.Add(OfCommand(registry, EditorCommandIds.AddRect, "ctx-icon--rect"));
+            items.Add(OfCommand(registry, EditorCommandIds.AddShape, "ctx-icon--shape"));
+            items.Add(OfCommand(registry, EditorCommandIds.AddEffect, "ctx-icon--effect"));
+            items.Add(OfCommand(registry, EditorCommandIds.AddText, "ctx-icon--text"));
+            items.Add(OfCommand(registry, EditorCommandIds.AddPrefab, "ctx-icon--prefab"));
         }
     }
 }

@@ -197,6 +197,16 @@ fragment shading, ~60-70x overdraw in the 1000-shape stress scene).
   paths and composes down the parent chain, so an inactive parent removes its whole subtree from
   collision as well as from the screen. Before this, nothing in the collision path read visibility at
   all and a hidden object went on killing the player.
+- **AN ORPHAN IS NOT A ROOT.** A child whose parent is not in this frame gets
+  `FrameIndex.Invalid` for its parent index - the same value a real root carries - so
+  `BuildInstancesParentingJob` composed it against the scope root and drew it at its own LOCAL
+  transform, which for anything authored relative to a parent is the origin. `BuildInstancesJob`
+  distinguishes the two (`pid.IsNotNull() && parentIndex == Invalid`) and clears that object's
+  Active for the frame. The editor is where it showed: gizmo handles and the selection border are
+  inframe objects parented to the selected object and carry no span, so an object leaving its span
+  drew its handles at (0, 0) for exactly one frame - the frame their owning service reads before it
+  learns the object is gone. Only visibility is taken; the slot, the collider and the layer stay,
+  because collision and the editor's hit-testing walk the same index space.
 - **The composed mask reaches a per-type array, never a provider.** `BuildInstancesParentingJob`
   folds it into `ShapeVisibles` for shapes and into `EffectRenders` for effects
   (`EffectRenders[i] && visible` — `BuildInstancesJob` wrote the effect RESOURCE's own `Render` flag
@@ -289,12 +299,21 @@ a literal value, resolved against this matrix by index. This is why all three jo
   and pick the `track` from `Core`'s `RandomTracks`. Read `Core`'s CLAUDE.md "Determinism" before
   adding a resolver or a track id — drop the track and two fields sharing a range draw the same
   number, drop the source and every object on screen does. `GetShake` is the one per-frame exception.
-- **`LevelPlayerMath.FindMatchIndexes`** is the one index-resolution primitive every `FrameMath.Get*`
-  builds on — currently a linear scan (`// TODO make version for binary search (there is guarantee
-  for keyframes in sorted way)`). Has a regression test documenting a past bug where the
-  exact-match branch could overwrite both indexes incorrectly — read
+- **`LevelPlayerMath.FindBoundIndexes`** is the one index-resolution primitive every `FrameMath.Get*`
+  builds on — a linear scan over a slice, with `FindBoundIndexesSorted` as its `NativeSortedList`
+  binary-search twin (`FrameMathTests.GetFloat_ListAndSortedOverloads_AgreeOnEveryFrame` is what
+  fails if the two drift). **The bracket is `[last keyframe at or before the frame, first keyframe
+  after it]`, and an exact match is the LOWER bound, never both.** Answering an exact match with the
+  same index twice reads downstream as "one keyframe" and returns its value unchanged — which froze
+  every object for the whole cell its keyframe sits on and then snapped it to wherever the
+  time-based interpolation had reached, a quarter of the motion on a four-cell gap. The value AT a
+  keyframe is identical either way (`t` is zero at the cell's own start); only the rest of that cell
+  moves now. **`frame` picks WHICH pair, `time` decides HOW FAR** — the two arguments are not
+  redundant. Two keyframes on one frame resolve to the LATER of them, at their own frame and past it
+  alike. Two regression tests are worth reading before touching this:
   `LevelPlayerMathTests.FindMatchIndexes_FrameBeforeAllKeyframes_TwoElements_ClampsToClosestUpper`
-  before touching this function.
+  (a past bug where the exact-match branch overwrote both indexes) and
+  `FindBoundIndexesSorted_RandomQueries_MatchesLinearScanReference`.
 - **`[StructLayout(LayoutKind.Explicit)]` + `[FieldOffset]` + unsafe `GetData<T>`** packs
   heterogeneous per-effect/per-audio-slot properties into one fixed-size blittable struct addressable
   by a runtime property index (`AudioProperties`, `EffectProperties`) — this is how

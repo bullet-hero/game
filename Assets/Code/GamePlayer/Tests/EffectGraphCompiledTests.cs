@@ -30,7 +30,6 @@ namespace BH.GamePlayer.Tests
         private const string LocalGraph = "Assets/Art/VisualEffects/UniversalVFX_Local.vfx";
         private const string WorldGraph = "Assets/Art/VisualEffects/UniversalVFX_World.vfx";
 
-        [Test]
         [TestCase(LocalGraph)]
         [TestCase(WorldGraph)]
         [Author(Metadata.Author.Vertoker)]

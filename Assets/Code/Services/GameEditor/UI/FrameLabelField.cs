@@ -27,7 +27,23 @@ namespace BH.Services.GameEditor.UI
         public int value
         {
             get => Frame.Value;
-            set => Frame.Value = FrameUtils.ClampFrame(value);
+            set => Frame.Value = ClampIntoLevel(value);
+        }
+
+        // THE LEVEL'S OWN END IS A CEILING ON THIS FIELD, and it has to be applied here rather than
+        // by whoever reads FrameEdited: a drag walks the field's own value forward move by move, so
+        // a stroke that ran past the end would go on accumulating out there and need dragging all
+        // the way back before the playhead moved again. PlayerService is the authority - the field
+        // is the transport's, not a timeline's, so a prefab's own length never enters.
+        //
+        // A degenerate duration - shorter than a single frame - yields a last frame below the first,
+        // and then there is no ceiling to apply; the floor still holds.
+        private int ClampIntoLevel(int frame)
+        {
+            frame = FrameUtils.ClampFrame(frame);
+
+            var lastFrame = FrameRules.LastFrameOf(_playerService.FrameDuration);
+            return lastFrame < FrameRules.MinFrame ? frame : Mathf.Min(frame, lastFrame);
         }
 
         public readonly ReactiveProperty<int> Frame = new(FrameRules.MinFrame);
@@ -109,17 +125,28 @@ namespace BH.Services.GameEditor.UI
             _isDragging = false;
         }
 
-        /// <summary> Mirrors the playhead into the field - display only, see FrameEdited. </summary>
-        public void SetFrameWithoutNotify(int frame)
+        /// <summary> Mirrors the playhead into the field - display only, see FrameEdited. The frame
+        /// is what the field ADDRESSES, the seconds are what it SHOWS; see Apply. </summary>
+        public void SetFrameWithoutNotify(int frame, float secondsLevel)
         {
             if (_isDragging) return;
-            Apply(frame);
+            Apply(frame, secondsLevel);
         }
 
         private void SetFrameDragging(int frame)
         {
             if (!_isDragging) return;
-            Apply(frame);
+
+            // CLAMPED HERE AND NOT INSIDE Apply, because the clock is read from this number too.
+            // Apply's own `value = frame` clamps what the field ADDRESSES, but the seconds handed
+            // alongside it were still computed from the raw one - and a raw frame outside the level
+            // is not a frame at all, so ToTime refused it outright. The readout also showed the
+            // overshoot for a moment before the clamp pulled it back.
+            frame = ClampIntoLevel(frame);
+
+            // A drag is a grid move, so the clock it shows is the cell's own instant - the same
+            // value the scrub is about to write into PlayData.
+            Apply(frame, FrameUtils.ToTime(frame, _playerService.Framerate));
             _frameEdited.OnNext(value);
         }
 
@@ -131,11 +158,21 @@ namespace BH.Services.GameEditor.UI
         // Fixed width for the second reason: it is rewritten on every frame of playback, and a field
         // that changes width as the number grows drags the whole toolbar around with it.
 
-        private void Apply(int frame)
+        // THE FIELD ADDRESSES A CELL AND SHOWS A CLOCK, and holding those apart is the whole point.
+        // `value` is the frame - what a drag moves, what FrameEdited reports, what everything
+        // downstream addresses - and it stays snapped to the grid. The TEXT is the level's own
+        // clock, which is not on the grid: a scrub puts it exactly on a cell's instant, playback
+        // runs it continuously through them. Spelling the text from `value` instead froze the
+        // readout into 16 ms steps and hid the fact that playback is continuous - most visible at
+        // speed 0.1, where the number visibly hopped the grid.
+        //
+        // See TimeTextFormatter.FormatMillis for why the sub-second field is milliseconds and not
+        // frames.
+
+        private void Apply(int frame, float seconds)
         {
             value = frame;
-            _label.text = TimeTextFormatter.Format(value, _playerService.Framerate,
-                TimelineTimeFormat.TimecodeFrames, 1, fixedWidth: true);
+            _label.text = TimeTextFormatter.FormatMillis(seconds, fixedWidth: true);
         }
     }
 }

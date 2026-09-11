@@ -6,6 +6,7 @@ using BH.Shared.Collections;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Jobs
 {
@@ -82,13 +83,14 @@ namespace BH.GamePlayer.Jobs
             var maskLength = MaskLengths[textIndex];
             var mask = maskLength > 0 ? Masks.GetSlot(textIndex) : (char*)null;
 
-            // Both random draws are keyed at frame 0, never at the playhead. That is what makes the
-            // set of hidden characters a property of the OBJECT: pinned, a character hidden at 0.3
-            // is still hidden at 0.6, so raising the value resolves the text. Keyed at the current
-            // frame it would reshuffle every frame and read as noise. GetShake is the engine's one
-            // deliberately frame-dependent draw; this is the opposite case.
-            var orderKey = data.Random.Key(RandomTracks.Object_TextAppearingOrder, 0);
-            var glyphKey = data.Random.Key(RandomTracks.Object_TextAppearingGlyph, 0);
+            // Both random draws are keyed at FrameRules.NoFrame - deliberately NO frame at all,
+            // never the playhead. That is what makes the set of hidden characters a property of the
+            // OBJECT: pinned, a character hidden at 0.3 is still hidden at 0.6, so raising the value
+            // resolves the text. Keyed at the current frame it would reshuffle every frame and read
+            // as noise. GetShake is the engine's one deliberately frame-dependent draw; this is the
+            // opposite case.
+            var orderKey = data.Random.Key(RandomTracks.Object_TextAppearingOrder, FrameRules.NoFrame);
+            var glyphKey = data.Random.Key(RandomTracks.Object_TextAppearingGlyph, FrameRules.NoFrame);
 
             // Explicit half-up rather than math.round, which rounds half to EVEN - an authored 0.5
             // would then hide 2 of 5 characters but 4 of 7, and an even sweep from 0 to 1 would

@@ -5,6 +5,7 @@ using BH.SDK.Models.Game;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
@@ -46,7 +47,7 @@ namespace BH.Core.Tests
         public void Add_CopiesEveryTrackIntoItsOwnStore()
         {
             var camera = Camera();
-            camera.Positions.Add(new PosKey(new Vector2Value(1f, 2f), 0));
+            camera.Positions.Add(new PosKey(new Vector2Value(1f, 2f), FrameRules.MinFrame));
             camera.Rotations.Add(new AngleKey(new FloatValue(0.5f), 10));
             camera.Zooms.Add(new ZoomKey(new FloatValue(12f), 20));
             camera.Pivots.Add(new AlignmentKey(new Vector2Value(0.25f, 0.75f), 30));
@@ -93,8 +94,8 @@ namespace BH.Core.Tests
         public void Add_DerivesEachKeysTimeFromTheFramerate()
         {
             var camera = Camera();
-            camera.Zooms.Add(new ZoomKey(new FloatValue(10f), 0));
-            camera.Zooms.Add(new ZoomKey(new FloatValue(20f), 90));
+            camera.Zooms.Add(new ZoomKey(new FloatValue(10f), FrameRules.MinFrame));
+            camera.Zooms.Add(new ZoomKey(new FloatValue(20f), FrameRules.MinFrame + 90));
 
             var group = new CameraGroup(Capacity);
             try
@@ -147,8 +148,8 @@ namespace BH.Core.Tests
         public void Clear_EmptiesEveryTrackAndLeavesTheGroupReusable()
         {
             var camera = Camera();
-            camera.Zooms.Add(new ZoomKey(new FloatValue(10f), 0));
-            camera.Positions.Add(new PosKey(new Vector2Value(1f, 1f), 0));
+            camera.Zooms.Add(new ZoomKey(new FloatValue(10f), FrameRules.MinFrame));
+            camera.Positions.Add(new PosKey(new Vector2Value(1f, 1f), FrameRules.MinFrame));
 
             var group = new CameraGroup(Capacity);
             try
@@ -204,7 +205,7 @@ namespace BH.Core.Tests
         public void Add_KeepsEachKeysOwnEase()
         {
             var camera = Camera();
-            camera.Zooms.Add(new ZoomKey(new FloatValue(10f), 0, EaseType.InOutCubic));
+            camera.Zooms.Add(new ZoomKey(new FloatValue(10f), FrameRules.MinFrame, EaseType.InOutCubic));
 
             var group = new CameraGroup(Capacity);
             try

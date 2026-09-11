@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using BH.Shared.Utils;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Shared.Tests
 {
@@ -16,25 +17,28 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ToTime_ConvertsFrameToSeconds()
         {
-            Assert.AreEqual(1f, FrameUtils.ToTime(30, 30), Epsilon);
+            // A frame's time is measured from the timeline's first frame, so 30 frames LATER than
+            // it is one second in.
+            Assert.AreEqual(1f, FrameUtils.ToTime(FrameRules.MinFrame + 30, 30), Epsilon);
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToTime_ZeroFrame_ReturnsZero()
+        public void ToTime_FirstFrame_ReturnsZero()
         {
-            Assert.AreEqual(0f, FrameUtils.ToTime(0, 30), Epsilon);
+            Assert.AreEqual(0f, FrameUtils.ToTime(FrameRules.MinFrame, 30), Epsilon);
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToTime_NegativeFrame_Throws()
+        public void ToTime_FrameBelowTheFirstOne_Throws()
         {
             Assert.Throws<Exception>(() => FrameUtils.ToTime(-1, 30));
+            Assert.Throws<Exception>(() => FrameUtils.ToTime(FrameRules.NoFrame, 30));
         }
 
         [Test]
@@ -52,17 +56,17 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ToFrame_UsesFloor_NotRound()
         {
-            // 30.99 frames worth of time should floor to 30, not round up to 31.
-            Assert.AreEqual(30, FrameUtils.ToFrame(1.033f, 30));
+            // 30.99 frames worth of time should floor to 30 elapsed frames, not round up to 31.
+            Assert.AreEqual(FrameRules.MinFrame + 30, FrameUtils.ToFrame(1.033f, 30));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToFrame_ZeroTime_ReturnsZero()
+        public void ToFrame_ZeroTime_ReturnsTheFirstFrame()
         {
-            Assert.AreEqual(0, FrameUtils.ToFrame(0f, 30));
+            Assert.AreEqual(FrameRules.MinFrame, FrameUtils.ToFrame(0f, 30));
         }
 
         [Test]
@@ -80,9 +84,10 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ClampFrame_NegativeFrame_ClampsToZero()
+        public void ClampFrame_BelowTheFirstFrame_ClampsToIt()
         {
-            Assert.AreEqual(0, FrameUtils.ClampFrame(-5));
+            Assert.AreEqual(FrameRules.MinFrame, FrameUtils.ClampFrame(-5));
+            Assert.AreEqual(FrameRules.MinFrame, FrameUtils.ClampFrame(FrameRules.NoFrame));
         }
 
         [Test]
@@ -186,9 +191,11 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToLocalFrame_SubtractsStartFrame()
+        public void ToLocalFrame_CountsFromTheSpansOwnFirstFrame()
         {
-            Assert.AreEqual(7, FrameUtils.ToLocalFrame(10, 3));
+            // Seven frames after the start, and a local frame is a frame - so the span's own first
+            // frame is local MinFrame and this one is seven past it.
+            Assert.AreEqual(FrameRules.MinFrame + 7, FrameUtils.ToLocalFrame(10, 3));
         }
 
         [Test]
@@ -205,9 +212,10 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToGlobalFrame_AddsStartFrame()
+        public void ToGlobalFrame_IsTheInverseOfToLocalFrame()
         {
-            Assert.AreEqual(13, FrameUtils.ToGlobalFrame(3, 10));
+            Assert.AreEqual(10, FrameUtils.ToGlobalFrame(FrameRules.MinFrame, 10));
+            Assert.AreEqual(12, FrameUtils.ToGlobalFrame(3, 10));
         }
 
         // ==================== LerpFrame / LerpTime ====================
@@ -225,21 +233,22 @@ namespace BH.Shared.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void LerpFrame_StartFrameZero_DoesNotThrow()
+        public void LerpFrame_FirstFrame_DoesNotThrow()
         {
-            // Regression: LerpFrame used to assert via AssertFramerate (requires > 0),
-            // which incorrectly rejected the perfectly valid frame 0.
-            Assert.DoesNotThrow(() => FrameUtils.LerpFrame(0, 10, 0.5f));
-            Assert.AreEqual(5, FrameUtils.LerpFrame(0, 10, 0.5f));
+            // Regression: LerpFrame used to assert via AssertFramerate (requires > 0), which
+            // rejected the timeline's own first frame - the one value it is most likely to be
+            // handed.
+            Assert.DoesNotThrow(() => FrameUtils.LerpFrame(FrameRules.MinFrame, 11, 0.5f));
+            Assert.AreEqual(6, FrameUtils.LerpFrame(FrameRules.MinFrame, 11, 0.5f));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void LerpFrame_EndFrameZero_DoesNotThrow()
+        public void LerpFrame_EndOnTheFirstFrame_DoesNotThrow()
         {
-            Assert.DoesNotThrow(() => FrameUtils.LerpFrame(10, 0, 0.5f));
+            Assert.DoesNotThrow(() => FrameUtils.LerpFrame(10, FrameRules.MinFrame, 0.5f));
         }
 
         [Test]
@@ -280,17 +289,20 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_FormatsMinutesSecondsAndFrames()
         {
-            // 95 frames @ 30fps = 3s + 5 frames = 00:03.05
-            Assert.AreEqual("00:03.05", FrameUtils.ToTimeText(95, 30));
+            // 95 frames elapsed @ 30fps = 3s and five frames past that second's start. The frame
+            // field measures that distance, so it counts from zero - it is not a frame number.
+            Assert.AreEqual("00:03.05", FrameUtils.ToTimeText(FrameRules.MinFrame + 95, 30));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToTimeText_ZeroFrame_FormatsAllZeroes()
+        public void ToTimeText_FirstFrame_FormatsAllZeroes()
         {
-            Assert.AreEqual("00:00.00", FrameUtils.ToTimeText(0, 30));
+            // Nothing has elapsed on the timeline's first frame, and every field of a timecode
+            // measures elapsed distance - so all three of them read zero.
+            Assert.AreEqual("00:00.00", FrameUtils.ToTimeText(FrameRules.MinFrame, 30));
         }
 
         [Test]
@@ -299,8 +311,8 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_MinutesRollOver()
         {
-            // 61 seconds worth of frames @ 30fps = 1830 frames -> 01:01.00
-            Assert.AreEqual("01:01.00", FrameUtils.ToTimeText(1830, 30));
+            // 61 seconds worth of frames @ 30fps = 1830 elapsed frames -> 01:01.00
+            Assert.AreEqual("01:01.00", FrameUtils.ToTimeText(FrameRules.MinFrame + 1830, 30));
         }
 
         [Test]
@@ -309,15 +321,15 @@ namespace BH.Shared.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void ToTimeText_HighFramerate_UsesMoreFrameDigits()
         {
-            // framerate=1000 -> frameDigits=3 (since framerate-1=999 < 1000)
-            Assert.AreEqual("00:00.005", FrameUtils.ToTimeText(5, 1000));
+            // framerate=1000 -> frameDigits=3, since the field's largest value is 999
+            Assert.AreEqual("00:00.005", FrameUtils.ToTimeText(FrameRules.MinFrame + 5, 1000));
         }
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]
-        public void ToTimeText_NegativeFrame_Throws()
+        public void ToTimeText_FrameBelowTheFirstOne_Throws()
         {
             Assert.Throws<Exception>(() => FrameUtils.ToTimeText(-1, 30));
         }

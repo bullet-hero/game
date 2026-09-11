@@ -26,6 +26,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using VContainer.Unity;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -107,6 +108,7 @@ namespace BH.Services.GameEditor.Services
             _panel = panel;
             _logger = logger;
         }
+
         public void Initialize()
         {
             _keybindings.On(ShortcutId.EditorCopy).Subscribe(_ => OnCopyPerformed()).AddTo(_disposables);
@@ -114,6 +116,7 @@ namespace BH.Services.GameEditor.Services
             _keybindings.On(ShortcutId.EditorDuplicate).Subscribe(_ => OnDuplicatePerformed()).AddTo(_disposables);
             _playerService.LevelInitialized.Subscribe(_ => ClearBuffers()).AddTo(_disposables);
         }
+
         public void Dispose()
         {
             _disposables.Dispose();
@@ -135,9 +138,12 @@ namespace BH.Services.GameEditor.Services
                 _logger.Warn(text);
                 _reportedProblem = true;
             }
+
             _reported.OnNext(new ClipboardReport(text, isError));
         }
+
         private void BeginOperation() => _reportedProblem = false;
+
         private void ReportOutcome(string text, bool isError)
         {
             if (_reportedProblem) return;
@@ -153,16 +159,19 @@ namespace BH.Services.GameEditor.Services
             if (!CanReachLevel(EditorShortcut.Copy)) return;
             Copy();
         }
+
         private void OnPastePerformed()
         {
             if (!CanReachLevel(EditorShortcut.Paste)) return;
             Paste();
         }
+
         private void OnDuplicatePerformed()
         {
             if (!CanReachLevel(EditorShortcut.Duplicate)) return;
             Duplicate();
         }
+
         private bool CanReachLevel(EditorShortcut shortcut)
         {
             if (_gameData.Level == null) return false;
@@ -205,6 +214,7 @@ namespace BH.Services.GameEditor.Services
                     ? "Nothing is selected to copy."
                     : $"Nothing to copy on {Name(domain)}.", true);
             }
+
             return copied;
         }
 
@@ -248,19 +258,21 @@ namespace BH.Services.GameEditor.Services
             var duplicated = DuplicateImpl(domain);
 
             if (duplicated) ReportOutcome($"Duplicated on {Name(domain)}.", false);
-            else ReportOutcome(domain == ClipboardDomain.None
-                ? "Nothing is selected to duplicate."
-                : $"Nothing to duplicate on {Name(domain)}.", true);
+            else
+                ReportOutcome(domain == ClipboardDomain.None
+                    ? "Nothing is selected to duplicate."
+                    : $"Nothing to duplicate on {Name(domain)}.", true);
             return duplicated;
         }
+
         private bool DuplicateImpl(ClipboardDomain domain)
         {
             switch (domain)
             {
                 case ClipboardDomain.Objects:
-                    return PasteObjects(CollectSelectedObjects(), domain);
+                    return PasteObjects(CollectSelectedObjects(keepParents: true), domain);
                 case ClipboardDomain.PrefabObjects:
-                    return PasteObjects(CollectHighlightedPrefabObject(), domain);
+                    return PasteObjects(CollectHighlightedPrefabObject(keepParents: true), domain);
                 case ClipboardDomain.AudioTracks:
                     return PasteAudioTracks(CollectSelectedAudioTracks());
                 case ClipboardDomain.LocalKeys:
@@ -321,6 +333,7 @@ namespace BH.Services.GameEditor.Services
                 _buffer.PlayerKeys = imported.PlayerKeys;
                 _buffer.Content = imported.Content;
             }
+
             _changed.OnNext(Unit.Default);
         }
 
@@ -338,6 +351,7 @@ namespace BH.Services.GameEditor.Services
             _buffer.Content |= ClipboardContent.Objects;
             return true;
         }
+
         private bool CopyPrefabObjects()
         {
             var collected = CollectHighlightedPrefabObject();
@@ -349,7 +363,13 @@ namespace BH.Services.GameEditor.Services
             return true;
         }
 
-        private Dictionary<ObjectId, RectObject> CollectSelectedObjects()
+        // keepParents is what separates the two callers. A COPY fills a buffer that may be pasted
+        // anywhere - another scope, a template, an imported clipboard whose ids belong to a level
+        // that is not even open - so its roots go in parentless. A DUPLICATE is the same object
+        // beside itself and has to stay in the hierarchy the author is looking at; a copy torn out
+        // to the top level reads a different transform, layer and lifetime than the original. See
+        // ObjectSubtreeUtils.CollectKeepingParents for the whole statement of it.
+        private Dictionary<ObjectId, RectObject> CollectSelectedObjects(bool keepParents = false)
         {
             if (_objectSelection.SelectedCount == 0) return null;
 
@@ -357,23 +377,32 @@ namespace BH.Services.GameEditor.Services
             var roots = new List<ObjectId>(ids.Length);
             foreach (var id in ids) roots.Add(id);
 
-            var collected = ObjectSubtreeUtils.Collect(_gameData.ActiveObjectScope, roots);
+            var collected = Collect(roots, keepParents);
             return collected.Count == 0 ? null : collected;
         }
-        private Dictionary<ObjectId, RectObject> CollectHighlightedPrefabObject()
+
+        private Dictionary<ObjectId, RectObject> CollectHighlightedPrefabObject(bool keepParents = false)
         {
             if (!_prefabModeService.IsActive) return null;
             if (_prefabTimeline.HighlightedObjectId is not { } objectId) return null;
 
-            var collected = ObjectSubtreeUtils.Collect(_gameData.ActiveObjectScope, new[] { objectId });
+            var collected = Collect(new[] { objectId }, keepParents);
             return collected.Count == 0 ? null : collected;
         }
 
-        // Parents the paste to nothing rather than to whatever happens to be selected, the same call
-        // a generator run makes and for the same reason: a copy that silently inherits a transform,
-        // a layer and a lifetime from an unrelated object reads as the paste having produced the
-        // wrong thing. Where it lands in TIME is the playhead's business, and that is the one thing
-        // the author did point at.
+        private Dictionary<ObjectId, RectObject> Collect(IEnumerable<ObjectId> roots, bool keepParents)
+            => keepParents
+                ? ObjectSubtreeUtils.CollectKeepingParents(_gameData.ActiveObjectScope, roots)
+                : ObjectSubtreeUtils.Collect(_gameData.ActiveObjectScope, roots);
+
+        // The Null here is the FALLBACK parent, not an override: it is what a root with no parent
+        // reference of its own takes. Parenting to whatever happens to be SELECTED is what this
+        // refuses, the same call a generator run makes and for the same reason - a copy that
+        // silently inherits a transform, a layer and a lifetime from an unrelated object reads as
+        // the paste having produced the wrong thing. A duplicate's roots carry their own parent
+        // instead (CollectSelectedObjects' keepParents), and that is not an unrelated object: it is
+        // the one the original hangs off. Where it lands in TIME is the playhead's business, and
+        // that is the one thing the author did point at.
         private bool PasteObjects(IReadOnlyDictionary<ObjectId, RectObject> source, ClipboardDomain domain)
         {
             if (source == null || source.Count == 0) return false;
@@ -404,18 +433,26 @@ namespace BH.Services.GameEditor.Services
         }
 
 
+        // "Root" here means root OF THIS PASTE, and asking whether the parent is set at all is not
+        // that test any more: a duplicate keeps each root under the parent it was copied from, so
+        // every object it created has a valid parent and the old form returned nothing - an empty
+        // selection AND a "nothing to duplicate" report over an edit that had already landed.
         private static List<ObjectId> CollectCreatedRoots(OpLevelPasteObjects operation)
         {
             var roots = new List<ObjectId>();
             if (operation.Created is not { } objects) return roots;
 
+            var created = new HashSet<ObjectId>();
+            for (var i = 0; i < objects.Count; i++) created.Add(objects[i].ObjectId);
+
             for (var i = 0; i < objects.Count; i++)
             {
                 // Roots alone: selecting a whole subtree would make the next drag move every child
                 // by its parent's delta on top of its own.
-                if (objects[i].ParentObjectId.IsValid()) continue;
+                if (created.Contains(objects[i].ParentObjectId)) continue;
                 roots.Add(objects[i].ObjectId);
             }
+
             return roots;
         }
 
@@ -430,6 +467,7 @@ namespace BH.Services.GameEditor.Services
             {
                 if (key.IsEventKey == eventKeys) return true;
             }
+
             return false;
         }
 
@@ -441,6 +479,7 @@ namespace BH.Services.GameEditor.Services
 
             return CollectSelectedKeys(_buffer, false);
         }
+
         private bool CopyEventKeys()
         {
             _buffer.GameKeys.Reset();
@@ -529,6 +568,7 @@ namespace BH.Services.GameEditor.Services
             carriers[objectId] = carrier;
             return carrier;
         }
+
         private static LevelTrack GetOrCreateCarrier(IDictionary<AudioId, LevelTrack> carriers,
             AudioId audioId, LevelTrack source)
         {
@@ -549,6 +589,7 @@ namespace BH.Services.GameEditor.Services
             if (!FillPasteLocalKeys(group, keyObjects, keyTracks)) return false;
             return group.Commit();
         }
+
         private bool PasteEventKeys(ClipboardData source)
         {
             using var group = _editor.BeginGroup(_operationPool, _gameData, "op_level_paste_keys");
@@ -574,19 +615,31 @@ namespace BH.Services.GameEditor.Services
             {
                 foreach (var pair in keyObjects)
                 {
-                    if (!scope.Objects.TryGetValue(pair.Key, out var target)) { skipped++; continue; }
+                    if (!scope.Objects.TryGetValue(pair.Key, out var target))
+                    {
+                        skipped++;
+                        continue;
+                    }
 
                     var offset = ToLocalFrame(target.Span, globalFrame) - GetMinFrame(LocalTracks.Of(pair.Value));
                     foreach (var track in LocalTracks.Of(pair.Value))
                     {
                         var targetTrack = LocalTracks.Get(target, track.Track);
-                        if (!targetTrack.IsValid) { skipped += track.Count; continue; }
+                        if (!targetTrack.IsValid)
+                        {
+                            skipped += track.Count;
+                            continue;
+                        }
 
                         for (var i = 0; i < track.Count; i++)
                         {
                             var keyframe = track.At(i);
                             var frame = keyframe.Frame + offset;
-                            if (!CanPlaceKeyframe(targetTrack, frame, target.Span.FrameDuration)) { skipped++; continue; }
+                            if (!CanPlaceKeyframe(targetTrack, frame, target.Span.FrameDuration))
+                            {
+                                skipped++;
+                                continue;
+                            }
 
                             var structural = (IKeyframeOperation)group.Add(
                                 KeyOperationTypes.GetStructural(track.Track, target));
@@ -605,19 +658,31 @@ namespace BH.Services.GameEditor.Services
             {
                 foreach (var pair in keyTracks)
                 {
-                    if (!_gameData.Level.Audio.Tracks.TryGetValue(pair.Key, out var target)) { skipped++; continue; }
+                    if (!_gameData.Level.Audio.Tracks.TryGetValue(pair.Key, out var target))
+                    {
+                        skipped++;
+                        continue;
+                    }
 
                     var offset = ToLocalFrame(target.Span, globalFrame) - GetMinFrame(LocalTracks.Of(pair.Value));
                     foreach (var track in LocalTracks.Of(pair.Value))
                     {
                         var targetTrack = LocalTracks.Get(target, track.Track);
-                        if (!targetTrack.IsValid) { skipped += track.Count; continue; }
+                        if (!targetTrack.IsValid)
+                        {
+                            skipped += track.Count;
+                            continue;
+                        }
 
                         for (var i = 0; i < track.Count; i++)
                         {
                             var keyframe = track.At(i);
                             var frame = keyframe.Frame + offset;
-                            if (!CanPlaceKeyframe(targetTrack, frame, target.Span.FrameDuration)) { skipped++; continue; }
+                            if (!CanPlaceKeyframe(targetTrack, frame, target.Span.FrameDuration))
+                            {
+                                skipped++;
+                                continue;
+                            }
 
                             var structural = (IAudioKeyframeOperation)group.Add(
                                 AudioKeyOperationTypes.GetStructural(track.Track));
@@ -652,6 +717,7 @@ namespace BH.Services.GameEditor.Services
                 for (var i = 0; i < track.Count; i++)
                     minFrame = Math.Min(minFrame, track.At(i).Frame);
             }
+
             if (minFrame == int.MaxValue) return false;
 
             var offset = _playData.frameLevel - minFrame;
@@ -664,13 +730,21 @@ namespace BH.Services.GameEditor.Services
                 var targetTrack = EventTracks.Get(track.Track, _gameData.Level.Game.Events,
                     _gameData.Level.Game.CameraEvents, _gameData.Level.Game.PostProcessingEvents,
                     _gameData.Level.Game.PlayerEvents);
-                if (!targetTrack.IsValid) { skipped += track.Count; continue; }
+                if (!targetTrack.IsValid)
+                {
+                    skipped += track.Count;
+                    continue;
+                }
 
                 for (var i = 0; i < track.Count; i++)
                 {
                     var keyframe = track.At(i);
                     var frame = keyframe.Frame + offset;
-                    if (!CanPlaceEventKeyframe(targetTrack, frame, frameDuration)) { skipped++; continue; }
+                    if (!CanPlaceEventKeyframe(targetTrack, frame, frameDuration))
+                    {
+                        skipped++;
+                        continue;
+                    }
 
                     var structural = (ILevelKeyframeOperation)group.Add(
                         LevelKeyOperationTypes.GetStructural(track.Track));
@@ -695,13 +769,14 @@ namespace BH.Services.GameEditor.Services
                 for (var i = 0; i < track.Count; i++)
                     min = Math.Min(min, track.At(i).Frame);
             }
-            return min == int.MaxValue ? 0 : min;
+
+            return min == int.MaxValue ? FrameRules.MinFrame : min;
         }
 
         private static int ToLocalFrame(FrameSpan span, int globalFrame)
         {
             var clamped = math.max(globalFrame, span.StartFrame);
-            return math.clamp(span.ToLocalFrame(clamped), 0, span.FrameDuration - 1);
+            return math.clamp(span.ToLocalFrame(clamped), FrameRules.MinFrame, FrameRules.LastFrameOf(span.FrameDuration));
         }
 
         // Two ways a keyframe cannot land, both silent per keyframe and reported once at the end:
@@ -709,9 +784,12 @@ namespace BH.Services.GameEditor.Services
         // the track already uses (Frame is unique per track - RuleCollectionUnique - so adding a
         // second one would collapse them and drop all but one).
         private static bool CanPlaceKeyframe(LocalTracks.LocalTrack track, int frame, int frameDuration)
-            => frame >= 0 && frame < frameDuration && track.Find(frame) == null;
+            => frame >= FrameRules.MinFrame && frame <= FrameRules.LastFrameOf(frameDuration)
+               && track.Find(frame) == null;
+
         private static bool CanPlaceEventKeyframe(EventTracks.EventTrack track, int frame, int frameDuration)
-            => frame >= 0 && frame < frameDuration && track.Find(frame) == null;
+            => frame >= FrameRules.MinFrame && frame <= FrameRules.LastFrameOf(frameDuration)
+               && track.Find(frame) == null;
 
         private static IFrame WithFrame(IFrame keyframe, int frame)
         {
@@ -723,8 +801,9 @@ namespace BH.Services.GameEditor.Services
         {
             if (skipped <= 0) return;
             Report(skipped == 1
-                ? "1 keyframe skipped - its owner is gone, or the frame is out of range or taken."
-                : $"{skipped} keyframes skipped - their owners are gone, or the frames are out of range or taken.", true);
+                    ? "1 keyframe skipped - its owner is gone, or the frame is out of range or taken."
+                    : $"{skipped} keyframes skipped - their owners are gone, or the frames are out of range or taken.",
+                true);
         }
 
         #endregion
@@ -752,6 +831,7 @@ namespace BH.Services.GameEditor.Services
                 if (!_gameData.Level.Audio.Tracks.TryGetValue(audioId, out var track)) continue;
                 collected[audioId] = track.Copy();
             }
+
             return collected.Count == 0 ? null : collected;
         }
 

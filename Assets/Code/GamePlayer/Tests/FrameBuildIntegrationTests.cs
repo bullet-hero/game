@@ -12,6 +12,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using BH.SDK.Rules;
+using BH.SDK.Transforms;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -105,12 +106,22 @@ namespace BH.GamePlayer.Tests
                 return obj;
             }
 
+            /// <summary> Adds one INFRAME object - what every editor overlay is made of: no span,
+            /// so it is in every frame, and parented to a level object that is not. </summary>
+            public ObjectId AddInframe(int id, ObjectId parent)
+            {
+                var objectId = new ObjectId(id);
+                _builder.AddInframe(objectId, parent, true, RectTransform2D.Default, ref State);
+                return objectId;
+            }
+
+            /// <summary> Builds one frame, given as an OFFSET from the timeline's first frame. </summary>
             public void Build(int frame)
             {
                 State.Ids.RebuildObjects();
                 State.Ids.RebuildAudios();
 
-                var data = new FrameData(frame / (float)Framerate, frame, true, 1f, default);
+                var data = new FrameData(frame / (float)Framerate, F(frame), true, 1f, default);
                 _frameBuilder.Build(ref Frame, ref State, data);
             }
 
@@ -153,8 +164,13 @@ namespace BH.GamePlayer.Tests
                 Active = active,
             };
 
+        // Frames are given as OFFSETS from the timeline's (or the span's) first frame - F puts
+        // one on the timeline - so these tests pin what the math DOES rather than where the
+        // timeline starts. See BH.SDK.Tests.FrameOriginTests for the origin itself.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static PosKey Pos(float x, float y, int localFrame)
-            => new(new Vector2Value(x, y), localFrame);
+            => new(new Vector2Value(x, y), F(localFrame));
 
         // ------------------------------------------------------------------------------------
         // Which objects are alive
@@ -183,7 +199,7 @@ namespace BH.GamePlayer.Tests
         public void Build_PutsAnObjectOnEveryFrameOfItsSpanAndNoOther()
         {
             using var fixture = new Fixture();
-            var obj = fixture.Add(Object(1, new FrameSpan(30, 30)));
+            var obj = fixture.Add(Object(1, new FrameSpan(F(30), 30)));
 
             fixture.Build(29);
             Assert.IsFalse(fixture.IsAlive(obj.ObjectId), "one frame before the start");
@@ -205,8 +221,8 @@ namespace BH.GamePlayer.Tests
         public void Build_GivesContentIndexesAboveTheReservedCameraSlot()
         {
             using var fixture = new Fixture();
-            var first = fixture.Add(Object(1, new FrameSpan(0, 60)));
-            var second = fixture.Add(Object(2, new FrameSpan(0, 60)));
+            var first = fixture.Add(Object(1, new FrameSpan(F(0), 60)));
+            var second = fixture.Add(Object(2, new FrameSpan(F(0), 60)));
 
             fixture.Build(0);
 
@@ -227,7 +243,7 @@ namespace BH.GamePlayer.Tests
         public void Build_ResolvesAnObjectsOwnKeyframesIntoItsLocalTransform()
         {
             using var fixture = new Fixture();
-            var obj = Object(1, new FrameSpan(0, 120));
+            var obj = Object(1, new FrameSpan(F(0), 120));
             obj.Positions.Add(Pos(0f, 0f, 0));
             obj.Positions.Add(Pos(10f, 20f, 60));
             fixture.Add(obj);
@@ -251,7 +267,7 @@ namespace BH.GamePlayer.Tests
         public void Build_ResolvesKeyframesRelativeToTheObjectsOwnStart()
         {
             using var fixture = new Fixture();
-            var obj = Object(1, new FrameSpan(600, 120));
+            var obj = Object(1, new FrameSpan(F(600), 120));
             obj.Positions.Add(Pos(0f, 0f, 0));
             obj.Positions.Add(Pos(10f, 20f, 60));
             fixture.Add(obj);
@@ -272,7 +288,7 @@ namespace BH.GamePlayer.Tests
         public void Build_AnObjectWithNoKeyframesAtAll_TakesTheEngineDefaults()
         {
             using var fixture = new Fixture();
-            var obj = fixture.Add(Object(1, new FrameSpan(0, 60)));
+            var obj = fixture.Add(Object(1, new FrameSpan(F(0), 60)));
 
             fixture.Build(10);
 
@@ -292,7 +308,7 @@ namespace BH.GamePlayer.Tests
         public void Build_ARootObjectsGlobalTransformIsItsLocalOne()
         {
             using var fixture = new Fixture();
-            var obj = Object(1, new FrameSpan(0, 60));
+            var obj = Object(1, new FrameSpan(F(0), 60));
             obj.Positions.Add(Pos(3f, 4f, 0));
             fixture.Add(obj);
 
@@ -313,11 +329,11 @@ namespace BH.GamePlayer.Tests
         {
             using var fixture = new Fixture();
 
-            var parent = Object(1, new FrameSpan(0, 60));
+            var parent = Object(1, new FrameSpan(F(0), 60));
             parent.Positions.Add(Pos(10f, 0f, 0));
             fixture.Add(parent);
 
-            var child = Object(2, new FrameSpan(0, 60), parent.ObjectId);
+            var child = Object(2, new FrameSpan(F(0), 60), parent.ObjectId);
             child.Positions.Add(Pos(0f, 5f, 0));
             fixture.Add(child);
 
@@ -338,15 +354,15 @@ namespace BH.GamePlayer.Tests
         {
             using var fixture = new Fixture();
 
-            var root = Object(1, new FrameSpan(0, 60));
+            var root = Object(1, new FrameSpan(F(0), 60));
             root.Positions.Add(Pos(10f, 0f, 0));
             fixture.Add(root);
 
-            var middle = Object(2, new FrameSpan(0, 60), root.ObjectId);
+            var middle = Object(2, new FrameSpan(F(0), 60), root.ObjectId);
             middle.Positions.Add(Pos(0f, 10f, 0));
             fixture.Add(middle);
 
-            var leaf = Object(3, new FrameSpan(0, 60), middle.ObjectId);
+            var leaf = Object(3, new FrameSpan(F(0), 60), middle.ObjectId);
             leaf.Positions.Add(Pos(1f, 1f, 0));
             fixture.Add(leaf);
 
@@ -372,16 +388,16 @@ namespace BH.GamePlayer.Tests
         {
             using var fixture = new Fixture();
 
-            var parent = fixture.Add(Object(1, new FrameSpan(0, 30)));
+            var parent = fixture.Add(Object(1, new FrameSpan(F(0), 30)));
 
-            var child = Object(2, new FrameSpan(0, 120), parent.ObjectId);
+            var child = Object(2, new FrameSpan(F(0), 120), parent.ObjectId);
             child.Positions.Add(Pos(0f, 0f, 0));
             child.Positions.Add(Pos(60f, 0f, 60));
             fixture.Add(child);
 
             // A sibling with the same authored span and no parent, to show the clip is the
             // parent's doing rather than the level's.
-            var sibling = fixture.Add(Object(3, new FrameSpan(0, 120)));
+            var sibling = fixture.Add(Object(3, new FrameSpan(F(0), 120)));
 
             fixture.Build(20);
             Assert.IsTrue(fixture.IsAlive(child.ObjectId), "inside the parent's span");
@@ -409,8 +425,8 @@ namespace BH.GamePlayer.Tests
         {
             using var fixture = new Fixture();
 
-            var parent = fixture.Add(Object(1, new FrameSpan(0, 60), layer: 3));
-            var child = fixture.Add(Object(2, new FrameSpan(0, 60), parent.ObjectId, layer: 4));
+            var parent = fixture.Add(Object(1, new FrameSpan(F(0), 60), layer: 3));
+            var child = fixture.Add(Object(2, new FrameSpan(F(0), 60), parent.ObjectId, layer: 4));
 
             fixture.Build(0);
 
@@ -430,7 +446,7 @@ namespace BH.GamePlayer.Tests
         public void Build_AnInactiveObject_IsStillInTheFrameButNotActive()
         {
             using var fixture = new Fixture();
-            var obj = fixture.Add(Object(1, new FrameSpan(0, 60), active: false));
+            var obj = fixture.Add(Object(1, new FrameSpan(F(0), 60), active: false));
 
             fixture.Build(0);
 
@@ -451,8 +467,8 @@ namespace BH.GamePlayer.Tests
         {
             using var fixture = new Fixture();
 
-            var parent = fixture.Add(Object(1, new FrameSpan(0, 60), active: false));
-            var child = fixture.Add(Object(2, new FrameSpan(0, 60), parent.ObjectId));
+            var parent = fixture.Add(Object(1, new FrameSpan(F(0), 60), active: false));
+            var child = fixture.Add(Object(2, new FrameSpan(F(0), 60), parent.ObjectId));
 
             fixture.Build(0);
 
@@ -462,6 +478,59 @@ namespace BH.GamePlayer.Tests
                 "the child's own flag is untouched");
             Assert.IsFalse(fixture.Frame.FrameInstances.GlobalActiveMasks[index],
                 "the composed answer is what the screen and collision read");
+        }
+
+        // AN ORPHAN IS NOT A ROOT, and telling the two apart is the whole fix: a child whose parent
+        // is absent from this frame carries FrameIndex.Invalid for its parent, exactly as a real
+        // root does, so the parenting pass used to compose it against the scope root - which drew it
+        // at its own LOCAL transform, i.e. wherever it sits relative to a parent that is not there.
+        //
+        // IT IS SHOWN WITH AN INFRAME OBJECT BECAUSE CONTENT CANNOT REACH IT: AddObject resolves a
+        // child's span against its parent's (FrameSpanFitMath), so an authored child never outlives
+        // the object it hangs from. An overlay does - a gizmo handle and a selection border are
+        // inframe objects parented to the selected object, and an inframe object has no span at all.
+        // That is exactly what the editor showed: one frame of handles at the origin after the
+        // object left its span, before the service that owns them noticed and destroyed them.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_AnInframeChildOutlivingItsParent_IsNotDrawn()
+        {
+            using var fixture = new Fixture();
+
+            var parent = fixture.Add(Object(1, new FrameSpan(F(0), 30)));
+            var overlay = fixture.AddInframe(2, parent.ObjectId);
+
+            fixture.Build(10);
+            var index = fixture.IndexOf(overlay);
+            Assert.IsTrue(fixture.Frame.FrameInstances.GlobalActiveMasks[index],
+                "while the parent is alive the overlay is drawn as usual");
+
+            fixture.Build(40);
+            Assert.IsFalse(fixture.IsAlive(parent.ObjectId), "the parent's span ended");
+
+            index = fixture.IndexOf(overlay);
+            Assert.AreNotEqual(FrameIndex.Invalid, index,
+                "an inframe object carries no span, so it is in this frame whatever its parent does");
+            Assert.IsFalse(fixture.Frame.FrameInstances.GlobalActiveMasks[index],
+                "and it is not drawn at the origin instead");
+        }
+
+        // A real root is the case the check above must not catch: it has no parent to be orphaned
+        // from, and it carries the same Invalid parent index the orphan does.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Build_ARootObject_IsStillDrawn()
+        {
+            using var fixture = new Fixture();
+            var obj = fixture.Add(Object(1, new FrameSpan(F(0), 60)));
+
+            fixture.Build(0);
+
+            Assert.IsTrue(fixture.Frame.FrameInstances.GlobalActiveMasks[fixture.IndexOf(obj.ObjectId)]);
         }
 
         // ------------------------------------------------------------------------------------
@@ -481,7 +550,7 @@ namespace BH.GamePlayer.Tests
             using var fixture = new Fixture(new FrameCapacities(2, 1, 1, 1, 1, 1));
 
             for (var id = 1; id <= 5; id++)
-                fixture.Add(Object(id, new FrameSpan(0, 60)));
+                fixture.Add(Object(id, new FrameSpan(F(0), 60)));
 
             fixture.Build(0);
 
@@ -497,7 +566,7 @@ namespace BH.GamePlayer.Tests
         public void Build_WithinTheCapacity_ReportsNoOverflow()
         {
             using var fixture = new Fixture();
-            fixture.Add(Object(1, new FrameSpan(0, 60)));
+            fixture.Add(Object(1, new FrameSpan(F(0), 60)));
 
             fixture.Build(0);
 
@@ -517,7 +586,7 @@ namespace BH.GamePlayer.Tests
         public void Build_TwiceOnTheSameFrame_ProducesTheSameFrame()
         {
             using var fixture = new Fixture();
-            var obj = Object(1, new FrameSpan(0, 120));
+            var obj = Object(1, new FrameSpan(F(0), 120));
             obj.Positions.Add(Pos(0f, 0f, 0));
             obj.Positions.Add(Pos(10f, 20f, 60));
             fixture.Add(obj);
@@ -539,8 +608,8 @@ namespace BH.GamePlayer.Tests
         public void Build_AfterAnObjectLeavesTheFrame_ForgetsIt()
         {
             using var fixture = new Fixture();
-            var early = fixture.Add(Object(1, new FrameSpan(0, 30)));
-            var late = fixture.Add(Object(2, new FrameSpan(30, 30)));
+            var early = fixture.Add(Object(1, new FrameSpan(F(0), 30)));
+            var late = fixture.Add(Object(2, new FrameSpan(F(30), 30)));
 
             fixture.Build(0);
             Assert.IsTrue(fixture.IsAlive(early.ObjectId));

@@ -223,7 +223,8 @@ additive with a zero default, so no model generation moved and no migrator exist
   prime) falls back to the plain ladder; a composite one that has simply run out of divisors takes
   a whole second.
 - **The line step is DERIVED from the label step by dividing it** (`SelectMinorStep`, largest of
-  ÷10/6/5/4/3/2 that still fits). While both drawers picked out of one ladder anchored to frame 0,
+  ÷10/6/5/4/3/2 that still fits). While both drawers picked out of one ladder anchored to the
+  timeline's first frame,
   two independent calls could not disagree about where a mark goes; a time ladder has no such
   property, so "every label sits on a line" is now true by construction. `FrameLinesDrawer.Config`
   therefore carries `minLabelSpacingPx` as well, falling back to its line spacing when an existing

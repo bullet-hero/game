@@ -4,6 +4,7 @@ using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Values;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Tests
 {
@@ -15,11 +16,15 @@ namespace BH.GameEditor.Tests
     [TestFixture]
     public class ObjectSlipTests
     {
+        // Frames are given as OFFSETS from the object's own first frame - F puts one on its
+        // timeline - so what these pin is the clamp's arithmetic, not where the timeline starts.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static RectObject Object(int duration, params int[] frames)
         {
-            var obj = new RectObject { Span = new FrameSpan(0, duration) };
+            var obj = new RectObject { Span = new FrameSpan(FrameRules.MinFrame, duration) };
             for (var i = 0; i < frames.Length; i++)
-                obj.Positions.Add(new PosKey(new Vector2Value(), frames[i]));
+                obj.Positions.Add(new PosKey(new Vector2Value(), F(frames[i])));
             return obj;
         }
 
@@ -92,7 +97,7 @@ namespace BH.GameEditor.Tests
             // Rotations are what actually limits this one - a per-track walk that stopped at
             // Positions would happily push it out of the span.
             var obj = Object(20, 5);
-            obj.Rotations.Add(new AngleKey(new FloatValue(), 18));
+            obj.Rotations.Add(new AngleKey(new FloatValue(), F(18)));
 
             Assert.AreEqual(1, OpLevelObjectSlip.ClampDelta(obj, 10));
         }

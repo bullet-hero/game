@@ -44,7 +44,6 @@ namespace BH.Services.Shared.Tests
         // resolvable source is what a local level looks like before the scan has labelled it, so the
         // permissive answer is the right one - the destructive caller needs the folder as well, which
         // this has already proven.
-        [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]

@@ -6,6 +6,7 @@ using BH.SDK.Models.Audio;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Primitives;
 using BH.Shared.Collections;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
 {
@@ -53,14 +54,14 @@ namespace BH.GameEditor.Base
             AudioId = audioId;
             Action = KeyframeAction.Add;
             Frame = frame;
-            SourceFrame = 0;
+            SourceFrame = FrameRules.NoFrame;
         }
         public void InitRemove(AudioId audioId, int frame)
         {
             AudioId = audioId;
             Action = KeyframeAction.Remove;
             Frame = frame;
-            SourceFrame = 0;
+            SourceFrame = FrameRules.NoFrame;
         }
         public void InitMove(AudioId audioId, int sourceFrame, int targetFrame)
         {
@@ -74,8 +75,8 @@ namespace BH.GameEditor.Base
         {
             AudioId = AudioId.Null;
             Action = default;
-            Frame = 0;
-            SourceFrame = 0;
+            Frame = FrameRules.NoFrame;
+            SourceFrame = FrameRules.NoFrame;
             _removedCache = null;
             _moveSkipped = false;
         }

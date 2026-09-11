@@ -239,7 +239,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var laneHeight = _config.laneHeight;
             if (frameWidth < 1e-3f || laneHeight < 1e-3f) return;
 
-            var startPad = _view.StartPadFrames;
+            var startPad = _view.ContentOffsetFrames;
             _viewportLeftPx = context.ViewportPosition.x;
 
             // 1) pixel viewport -> viewport in tree units (frames / lanes) - REAL frame space,
@@ -517,7 +517,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             var frameWidth = _config.pixelsPerFrame * _view.Scale;
             if (frameWidth < 1e-3f) return false;
 
-            var frame = contentPosition.x / frameWidth - _view.StartPadFrames;
+            var frame = contentPosition.x / frameWidth - _view.ContentOffsetFrames;
             var tolerance = TimelineItemGeometry.ResolveHitToleranceFrames(PointWidthPx, frameWidth);
 
             _view.QueryTimeline(new TimelineViewport(frame - tolerance, lane, tolerance * 2f, 1), _queryResults);
@@ -531,7 +531,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                 var widthPx = ResolveWidthPx(id, item, frameWidth);
                 var leftPx = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
-                    _view.StartPadFrames, widthPx);
+                    _view.ContentOffsetFrames, widthPx);
                 if (!TimelineItemGeometry.TryGetDistanceToCenter(contentPosition.x, leftPx, widthPx, out var distance))
                     continue;
                 if (found && distance >= bestDistance) continue;
@@ -568,7 +568,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 return false;
             }
 
-            frame = contentPosition.x / frameWidth - _view.StartPadFrames;
+            frame = contentPosition.x / frameWidth - _view.ContentOffsetFrames;
             lane = (int)math.floor(contentPosition.y / laneHeight) + _view.MinLane;
             return true;
         }
@@ -659,7 +659,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                 var baseWidthPx = ResolveWidthPx(id, item, frameWidth);
                 var baseX = TimelineItemGeometry.ResolveLeftPx(item.StartX, item.Width, frameWidth,
-                    _view.StartPadFrames, baseWidthPx);
+                    _view.ContentOffsetFrames, baseWidthPx);
                 var baseY = (item.Lane - _view.MinLane) * laneHeight;
                 activeElement.style.translate = new Translate(baseX + deltaX, baseY + deltaY);
                 ApplyLabelOffset(activeElement, IsPoint(id), baseX + deltaX, baseWidthPx);
@@ -715,7 +715,7 @@ namespace BH.Services.GameEditor.Timelines.Drawers
             }
             else widthFrames = math.max(1f, widthFrames + deltaFrame);
 
-            var leftPx = (startFrame + _view.StartPadFrames) * frameWidth;
+            var leftPx = (startFrame + _view.ContentOffsetFrames) * frameWidth;
             var widthPx = widthFrames * frameWidth;
 
             element.style.translate = new Translate(leftPx, (item.Lane - _view.MinLane) * (_config.laneHeight));

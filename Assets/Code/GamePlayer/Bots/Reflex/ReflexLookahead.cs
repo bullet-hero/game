@@ -633,7 +633,7 @@ namespace BH.GamePlayer.Bots.Reflex
 
             // Past either end of the level nothing plays, so there is nothing to dodge - filled as
             // clear against the live camera rather than built, which also costs no Build.
-            if (frame < FrameRules.MinFrame || frame >= tick.FrameDuration)
+            if (frame < FrameRules.MinFrame || frame > FrameRules.LastFrameOf(tick.FrameDuration))
             {
                 FillSlotClear(slot, _headCamera);
                 return;

@@ -97,7 +97,6 @@ namespace BH.Core.Tests
             Assert.IsFalse(forcedOff.Compress);
         }
 
-        [Test]
         [TestCase(TextureSizeLimit.Unlimited, 0)]
         [TestCase(TextureSizeLimit.Side512, 512)]
         [TestCase(TextureSizeLimit.Side1024, 1024)]
@@ -143,7 +142,6 @@ namespace BH.Core.Tests
         // Trilinear is what blends between them. That is a deliberate change from what every level
         // sampled with before this setting existed - free in memory, and the seam it removes is
         // visible on any image drawn small.
-        [Test]
         [TestCase(TextureKind.Auto)]
         [TestCase(TextureKind.Photo)]
         [TestCase(TextureKind.Graphic)]
@@ -212,7 +210,6 @@ namespace BH.Core.Tests
         }
 
         // The invariant that keeps a refusing kind from being a way around the device's budget.
-        [Test]
         [TestCase(TextureKind.PixelArt)]
         [TestCase(TextureKind.Gradient)]
         [Author(Metadata.Author.Vertoker)]
@@ -245,7 +242,6 @@ namespace BH.Core.Tests
             Assert.IsTrue(highOnAPhoto.CompressHighQuality);
         }
 
-        [Test]
         [TestCase(TextureFilterMode.Point, FilterMode.Point)]
         [TestCase(TextureFilterMode.Bilinear, FilterMode.Bilinear)]
         [TestCase(TextureFilterMode.Trilinear, FilterMode.Trilinear)]
@@ -293,7 +289,6 @@ namespace BH.Core.Tests
         // everywhere silently turned every downscale into a nearest-neighbour one, which throws away
         // fifteen pixels in sixteen going 4096 -> 1024 and cannot be repaired by the mip chain
         // afterwards, because the detail is already gone.
-        [Test]
         [TestCase(TextureKind.Auto)]
         [TestCase(TextureKind.Photo)]
         [TestCase(TextureKind.Graphic)]

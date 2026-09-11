@@ -2,14 +2,15 @@ using BH.Core.Utils;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Primitives;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
     /// <summary>
     /// ObjectSplitMath - the whole "cut this in two at frame N" decision, kept static so the rules
     /// can be pinned without a Level. The one worth reading twice is where a keyframe sitting
-    /// exactly ON the cut goes: right, at local frame 0, because a span is half-open and the cut
-    /// frame is the right half's first frame rather than the left half's last.
+    /// exactly ON the cut goes: right, as the right half's own FIRST local frame, because a span is
+    /// half-open and the cut frame is the right half's first frame rather than the left half's last.
     /// </summary>
     [TestFixture]
     public class ObjectSplitMathTests
@@ -102,12 +103,16 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Easy)]
-        public void MapKeyframe_ExactlyOnCut_GoesRightAtFrameZero()
+        public void MapKeyframe_ExactlyOnCut_GoesRightAtItsFirstFrame()
         {
-            var moved = ObjectSplitMath.MapKeyframe(Span(10, 20), 15, 5, out var rightLocal);
+            var span = Span(10, 20);
+
+            // The key sitting exactly ON the cut, addressed the way a keyframe is - local to its
+            // own span - lands on the right half's own FIRST frame, not on an offset of zero.
+            var moved = ObjectSplitMath.MapKeyframe(span, 15, span.ToLocalFrame(15), out var rightLocal);
 
             Assert.IsTrue(moved);
-            Assert.AreEqual(0, rightLocal);
+            Assert.AreEqual(FrameRules.MinFrame, rightLocal);
         }
 
         [Test]
@@ -131,13 +136,20 @@ namespace BH.Core.Tests
             var span = Span(10, 20);
             const int cut = 17;
 
-            for (var local = 0; local < span.FrameDuration; local++)
+            var right = FrameSpan.FromBounds(cut, span.EndFrame);
+
+            for (var local = FrameRules.MinFrame;
+                 local <= FrameRules.LastFrameOf(span.FrameDuration);
+                 local++)
             {
                 var moved = ObjectSplitMath.MapKeyframe(span, cut, local, out var rightLocal);
-                var global = span.StartFrame + local;
+                var global = span.ToGlobalFrame(local);
 
-                if (moved) Assert.AreEqual(global, cut + rightLocal, $"local {local} lost its place in time");
-                else Assert.Less(global, cut, $"local {local} stayed left of a cut it is not left of");
+                if (moved)
+                    Assert.AreEqual(global, right.ToGlobalFrame(rightLocal),
+                        $"local {local} lost its place in time");
+                else
+                    Assert.Less(global, cut, $"local {local} stayed left of a cut it is not left of");
             }
         }
     }

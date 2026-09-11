@@ -3,6 +3,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Statistics;
 using BH.Services.Shared.Statistics;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Tests
 {
@@ -18,6 +19,10 @@ namespace BH.Services.Shared.Tests
                 Duration, 42, lives, 0L, 0.0);
             return accumulator;
         }
+
+        // Frames are given as OFFSETS into the level - F puts one on the timeline - because what
+        // an accumulator measures is how far a run GOT.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
 
         [Test]
         [Author(Metadata.Author.Vertoker)]
@@ -46,13 +51,13 @@ namespace BH.Services.Shared.Tests
         {
             var accumulator = Started();
 
-            accumulator.SampleFrame(100);
-            accumulator.SampleFrame(500);
-            accumulator.SampleFrame(120); // rewound to a checkpoint
+            accumulator.SampleFrame(F(100));
+            accumulator.SampleFrame(F(500));
+            accumulator.SampleFrame(F(120)); // rewound to a checkpoint
 
             var snapshot = accumulator.Close(RunOutcome.Ended);
 
-            Assert.AreEqual(500, snapshot.BestFrame);
+            Assert.AreEqual(F(500), snapshot.BestFrame);
             Assert.AreEqual(500f / Duration, snapshot.BestProgress, 0.0001f);
         }
 

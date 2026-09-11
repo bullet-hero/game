@@ -6,10 +6,11 @@ using BH.SDK.Rules;
 
 namespace BH.Core.Utils
 {
-    // FrameDuration is a COUNT, so the last legal frame is FrameDuration - 1 - and a FrameSpan's
-    // own EndFrame is already the boundary after its last frame, which is why "fit the content"
-    // takes the largest EndFrame as-is rather than adding one to a last frame. Level-global
-    // keyframes still need the +1, since a keyframe IS a frame rather than a boundary.
+    // FrameDuration is a COUNT and the timeline counts frames from FrameRules.MinFrame, so a level
+    // of N frames holds frames 1..N and the count that holds a given last frame IS that frame's own
+    // number (FrameRules.CountOf). Everything here is therefore derived from ONE scan for the last
+    // occupied frame, rather than three functions each doing their own +1 or -1 - which is exactly
+    // the shape that made this the easiest place in the project to put an off-by-one.
     //
     // Per-object keyframes are deliberately not scanned: their Frame is LOCAL to the owning object
     // (the runtime reads obj.Span.StartFrame + Frame), so the object's own span already bounds them
@@ -34,17 +35,18 @@ namespace BH.Core.Utils
         /// <summary> Shortest legal FrameDuration that still contains every piece of level content. An
         /// empty level still needs a legal timeline, so the floor is FrameRules.MinFrameDuration. </summary>
         public static int GetContentFrameDuration(Level level) =>
-            ClampFrameDuration(GetContentEndFrame(level));
+            ClampFrameDuration(FrameRules.CountOf(GetLastContentFrame(level)));
 
-        /// <summary> Last frame any content occupies, or -1 when the level holds no content at all. </summary>
-        public static int GetLastContentFrame(Level level) => GetContentEndFrame(level) - 1;
+        /// <summary> Boundary just past the last frame any content occupies - i.e. the exclusive end
+        /// of the shortest timeline that still contains everything. </summary>
+        public static int GetContentEndFrame(Level level) => GetLastContentFrame(level) + 1;
 
-        /// <summary> Boundary just past the last frame any content occupies, or 0 for an empty
-        /// level - i.e. the shortest timeline that still contains everything, before clamping. </summary>
-        public static int GetContentEndFrame(Level level)
+        /// <summary> Last frame any content occupies, or <see cref="FrameRules.NoFrame"/> when the
+        /// level holds no content at all. </summary>
+        public static int GetLastContentFrame(Level level)
         {
-            var last = -1;
-            if (level == null) return last + 1;
+            var last = FrameRules.NoFrame;
+            if (level == null) return last;
 
             if (level.Game?.Objects != null)
             {
@@ -52,9 +54,7 @@ namespace BH.Core.Utils
                 {
                     if (pair.Value == null) continue;
 
-                    // A span's EndFrame is exclusive, so it is already the "one past" number this
-                    // method wants - the last OCCUPIED frame is one below it.
-                    var end = pair.Value.Span.EndFrame - 1;
+                    var end = pair.Value.Span.LastFrame;
                     if (end > last) last = end;
                 }
             }
@@ -65,13 +65,13 @@ namespace BH.Core.Utils
                 {
                     if (pair.Value == null) continue;
 
-                    var end = pair.Value.Span.EndFrame - 1;
+                    var end = pair.Value.Span.LastFrame;
                     if (end > last) last = end;
                 }
             }
 
             var game = level.Game;
-            if (game == null) return last + 1;
+            if (game == null) return last;
 
             if (game.Events is { } events)
             {
@@ -116,7 +116,7 @@ namespace BH.Core.Utils
                 last = MaxFrame(player.Speeds, last);
             }
 
-            return last + 1;
+            return last;
         }
 
         private static int MaxFrame<TFrame>(List<TFrame> keys, int last) where TFrame : class, IFrame

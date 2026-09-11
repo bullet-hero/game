@@ -19,7 +19,13 @@ See `.gitmodules`. All separate repos, all owned by the same author:
 - `Assets/Plugins/URPGlitch` — backs the two Glitch post-processing effects; see `GamePlayer`'s
   `PostProcessingProvider`.
 - `Assets/Plugins/StandaloneFileBrowser` — native OS file picker, used by `Services.GameEditor`'s
-  `FileSystemService`.
+  `FileSystemService`. **The Windows backend is rewritten and no longer vendors any DLL**: the
+  bundled `Ookii.Dialogs` / `System.Windows.Forms` pair is deleted, because Unity's AOT profile
+  substitutes a stub WinForms whose every member throws, so the first picker in a player died before
+  drawing. Files go through `GetOpenFileName`/`GetSaveFileName` (Vista and later route them to the
+  Common Item Dialog), folders through `IFileOpenDialog` + `FOS_PICKFOLDERS`, called through the
+  object's own vtable so no COM support is asked of IL2CPP. `SHBrowseForFolder` — the small 90s tree
+  — survives only as the fallback for a machine where that dialog cannot be created.
 
 ## Package Manager (`Packages/manifest.json`)
 

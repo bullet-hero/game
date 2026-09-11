@@ -10,6 +10,7 @@ using BH.Shared.Localization;
 using SimpleUITK;
 using UniRx;
 using UnityEngine.UIElements;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.InspectorBeat
 {
@@ -45,7 +46,7 @@ namespace BH.Services.GameEditor.InspectorBeat
 
         // Bound by START FRAME, re-resolved on every read - a segment IS its start frame, and an edit
         // that moves it hands it a new one.
-        private int _boundStartFrame = -1;
+        private int _boundStartFrame = FrameRules.NoFrame;
 
         public InspectorBeatView(GameData gameData, BeatSelectionService beatSelection,
             LevelEditor levelEditor, BeatWindowView window, ILocalizedText text, VisualElement root)
@@ -85,7 +86,7 @@ namespace BH.Services.GameEditor.InspectorBeat
         // segment's tempo and phase, and there is no honest way to average them.
         private void Rebind()
         {
-            _boundStartFrame = -1;
+            _boundStartFrame = FrameRules.NoFrame;
             foreach (var startFrame in _beatSelection.SelectedStartFrames)
             {
                 _boundStartFrame = startFrame;
@@ -98,7 +99,7 @@ namespace BH.Services.GameEditor.InspectorBeat
         private bool TryGetBound(out BeatSegment segment)
         {
             segment = null;
-            if (_boundStartFrame < 0 || !_gameData.ValidLevel) return false;
+            if (_boundStartFrame == FrameRules.NoFrame || !_gameData.ValidLevel) return false;
 
             return BeatSegmentUtils.TryFind(_gameData.Level.Game.Events.Beats, _boundStartFrame, out segment);
         }

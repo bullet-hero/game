@@ -3,6 +3,7 @@ using BH.SDK.Models.Primitives;
 using BH.SDK.Utils;
 using BH.Services.GameEditor.Utils;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -36,7 +37,7 @@ namespace BH.Services.GameEditor.Tests
             var fit = Fit(Taps(10.5f, 30f, 8));
 
             Assert.AreEqual(120f, fit.Bpm, 1e-3f);
-            Assert.AreEqual(10, fit.Span.StartFrame);
+            Assert.AreEqual(FrameRules.MinFrame + 10, fit.Span.StartFrame);
             Assert.AreEqual(0.5f, fit.Offset, 1e-3f);
             Assert.AreEqual(0f, fit.MeanErrorFrames, 1e-3f);
         }
@@ -51,12 +52,13 @@ namespace BH.Services.GameEditor.Tests
         {
             var fit = Fit(Taps(0f, 30f, 4));
 
-            Assert.AreEqual(0, fit.Span.StartFrame);
-            Assert.AreEqual(120, fit.Span.EndFrame);
+            Assert.AreEqual(FrameRules.MinFrame, fit.Span.StartFrame);
+            Assert.AreEqual(FrameRules.MinFrame + 120, fit.Span.EndFrame);
 
             var beats = new List<int>();
             BeatMath.CollectSegment(new SDK.Models.Events.BeatSegment(fit.Span, fit.Bpm, fit.Offset, 4,
-                string.Empty, new SDK.Models.Values.Color4Value()), Framerate, 1, 0, LevelFrames, beats);
+                string.Empty, new SDK.Models.Values.Color4Value()), Framerate, 1,
+                FrameRules.MinFrame, FrameRules.EndBoundaryOf(LevelFrames), beats);
             Assert.AreEqual(4, beats.Count);
         }
 
@@ -120,7 +122,10 @@ namespace BH.Services.GameEditor.Tests
         public void TryFit_ClampsSpanToTheLevelEnd()
         {
             Assert.IsTrue(BeatTapMath.TryFit(Taps(900f, 30f, 8), Framerate, 1000, out var fit));
-            Assert.AreEqual(1000, fit.Span.EndFrame);
+
+            // The clamp is the level's end BOUNDARY - the exclusive number one past its last frame -
+            // not its length, which as a count is that last frame's own number.
+            Assert.AreEqual(FrameRules.EndBoundaryOf(1000), fit.Span.EndFrame);
         }
 
         #endregion

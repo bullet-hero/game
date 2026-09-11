@@ -246,8 +246,8 @@ custom state bookkeeping the bases don't model:
 - `OpLevelObjectSplit` / `OpLevelAudioTrackSplit` — the Blade tool. Cutting one clip cuts its whole
   subtree at the same GLOBAL frame, each object judged on its own **resolved** span
   (`Core`'s `ObjectSplitMath` holds the pure geometry: side classification, span halving with
-  anchors following their own edge, keyframe partition where a key exactly ON the cut goes RIGHT at
-  local frame 0, since a span is half-open). Three things about the order are load-bearing: every
+  anchors following their own edge, keyframe partition where a key exactly ON the cut goes RIGHT, as
+  the right half's own FIRST local frame, since a span is half-open). Three things about the order are load-bearing: every
   object is classified **before** anything is mutated (truncating the root changes every
   descendant's resolved span); the right half is minted through `ObjectSubtreeUtils
   .MaterializePreserving` rather than `Materialize`, which shifts a paste onto a target frame and

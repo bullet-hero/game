@@ -58,6 +58,29 @@ namespace BH.Services.Shared.Tests
             protected override bool DetachWhenHidden => true;
         }
 
+        /// <summary> A base screen: detaches when hidden and claims the back of the stack. </summary>
+        private sealed class ScreenProbeView : PlainProbeView
+        {
+            public ScreenProbeView(VisualElement root) : base(root)
+            {
+            }
+
+            protected override bool DetachWhenHidden => true;
+            protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Back;
+        }
+
+        /// <summary> A modal declared beside the screens: detaches when hidden and claims the
+        /// front. </summary>
+        private sealed class ModalProbeView : PlainProbeView
+        {
+            public ModalProbeView(VisualElement root) : base(root)
+            {
+            }
+
+            protected override bool DetachWhenHidden => true;
+            protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Front;
+        }
+
         private static VisualElement Host(params VisualElement[] children)
         {
             var host = new VisualElement { name = "host" };
@@ -267,6 +290,96 @@ namespace BH.Services.Shared.Tests
             manager.Show<DetachingProbeView>();
             Assert.AreSame(host, element.hierarchy.parent, "the second managed show was a no-op");
             Assert.IsTrue(view.IsVisible);
+        }
+
+        // THE FAILURE ViewStackOrder EXISTS FOR, reproduced on two plain detaching views: the modal
+        // is declared AFTER the screen and still comes back underneath it. Nothing here is unusual -
+        // the modal merely happened to detach while the screen was out, so the index it remembered
+        // was the screen's own, and Attach trusts it.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Attach_WithAStaleIndex_PutsALaterSiblingUnderAnEarlierOne()
+        {
+            var screen = new VisualElement { name = "screen" };
+            var modal = new VisualElement { name = "modal" };
+            var host = Host(screen, modal);
+
+            var screenView = new DetachingProbeView(screen);
+            var modalView = new DetachingProbeView(modal);
+            screenView.Initialize();
+            modalView.Initialize();
+
+            screenView.Hide();
+            modalView.Hide();
+            screenView.Show();
+            modalView.Show();
+
+            Assert.AreEqual(0, host.hierarchy.IndexOf(modal),
+                "the index restore was expected to land the modal first - if this changed, the fix below is measuring nothing");
+            Assert.AreEqual(1, host.hierarchy.IndexOf(screen));
+        }
+
+        // The same sequence with the two ends declared: the modal opens over the screen however the
+        // indices drifted.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Show_WithStackOrder_KeepsAModalOverAScreenShownFirst()
+        {
+            var screen = new VisualElement { name = "screen" };
+            var modal = new VisualElement { name = "modal" };
+            var host = Host(screen, modal);
+
+            var screenView = new ScreenProbeView(screen);
+            var modalView = new ModalProbeView(modal);
+            screenView.Initialize();
+            modalView.Initialize();
+
+            screenView.Hide();
+            modalView.Hide();
+            screenView.Show();
+            modalView.Show();
+
+            Assert.Less(host.hierarchy.IndexOf(screen), host.hierarchy.IndexOf(modal),
+                "the modal opened behind the screen");
+        }
+
+        // The other order, which `Back` answers and `Front` cannot: the modal is already open and a
+        // screen is shown underneath it - a screen switch while the unsaved-changes question is up.
+        // Two screens, because that is what it takes for one of them to remember an index past the
+        // modal's: with a single screen it can only ever remember zero.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Show_WithStackOrder_KeepsAScreenUnderAModalAlreadyOpen()
+        {
+            var first = new VisualElement { name = "first-screen" };
+            var second = new VisualElement { name = "second-screen" };
+            var modal = new VisualElement { name = "modal" };
+            var host = Host(first, second, modal);
+
+            var firstView = new ScreenProbeView(first);
+            var secondView = new ScreenProbeView(second);
+            var modalView = new ModalProbeView(modal);
+            firstView.Initialize();
+            secondView.Initialize();
+            modalView.Initialize();
+
+            // Outside in, so the second screen remembers index 1 rather than 0 - the drift that puts
+            // it above a modal attached while the tree was empty.
+            modalView.Hide();
+            secondView.Hide();
+            firstView.Hide();
+
+            modalView.Show();
+            secondView.Show();
+
+            Assert.Less(host.hierarchy.IndexOf(second), host.hierarchy.IndexOf(modal),
+                "showing the screen covered the modal that was already open");
         }
     }
 }

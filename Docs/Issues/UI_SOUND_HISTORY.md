@@ -113,6 +113,56 @@ and until now only two views inside the editor screen subscribed, so a warning r
 was invisible *and* inaudible. Subscribing at `Warn` and above covers the menu and the editor with
 one channel, and it is the one thing this feature does that the editor genuinely gains from.
 
+## Hover went from silent to not listened for
+
+The role shipped with `AudioResourceId.Null` so that removing it would not take the router's pointer
+handling with it - which was the right call while the sound was the open question. Once it stayed
+silent, the handling itself was the cost: every mouse move over the panel resolved a control, walked
+up to four ancestors and compared the result against the last one, to reach a lookup that plays
+nothing. `PointerMove`/`PointerLeave` are gone, `UiSoundClassifier.IsHoverable` with them (it had no
+other caller), and hovering is now silent by construction rather than by a table cell. The `Hover`
+entry stays in the catalog as the record of the decision.
+
+## The game clicked at boot, and nobody had pressed anything
+
+`UiSoundRouter` answered a real Toggle off `ChangeEvent<bool>`, because a Toggle's click lands on its
+checkmark, which carries none of this project's control classes. The event says nothing about who
+raised it: `SettingsView` builds on app start and `SettingsValues.Push()` writes every control from
+`settings.json`, thirty-odd Toggles among them - each one an indistinguishable "change", so the shell
+clicked once (the throttle ate the rest) with the player still watching the loading screen.
+
+**The classifier answers the Toggle instead.** `toggle1` joins `btn-check1` on the Switch rung, and
+the checkmark is two levels under the Toggle - inside `MaxAncestorDepth`, so the walk that already
+turns a button's label into the button turns the checkmark into its Toggle. The `ChangeEvent<bool>`
+callback is gone with the whole class of bug: a value written from code raises no press event, so it
+now makes no sound by construction rather than by everyone remembering `SetValueWithoutNotify`.
+
+A gamepad submit on a Toggle improved as a side effect: it used to make two sounds (the submit's
+fallback Click and the change's Switch) and now makes one.
+
+## The role alone could not say "outcome, never action"
+
+The editor's play/pause button clicked on every press, in a screen documented as sounding only its
+outcomes. Nothing about it was a bug in the router, the classifier or the policy taken separately:
+the button wears `.btn-check1` like every other two-state control, the classifier resolves that to
+`UiSound.Switch`, and `Switch` is on the editor's allowed list because `PrefabModeService` and
+`GizmosModeService` say "it is in a different mode now" with exactly that role. One role, two
+meanings — and the editor's whole toolbar is built out of `.btn-check1`, so the same hole covered
+every tool button, not just the transport.
+
+**A second axis rather than a longer list of roles.** `UiSoundOrigin` (`Outcome` = 0, `Control` = 1)
+is passed into `AppAudioService.PlayUi` and asked by `UiSoundPolicy` before the role is: in the
+editor a `Control` sound is refused whatever it is. `UiSoundRouter`'s five input callbacks pass
+`Control`; its `OnLogged` and every direct caller (the shared modals, `BusyGateService`,
+`DeleteSelectionService`, `EditorSoundService`) keep the default. The gate therefore stays in the
+one place the section above put it — the router still carries no scale check of its own.
+
+The alternatives, and why not: dropping `Switch` from the editor's list would have silenced the mode
+changes that are the reason it is on it; giving the transport a class of its own would have said
+"this one button is off the scale" about a rule that covers a whole toolbar; and a type test in the
+classifier cannot see the difference either, since the mode buttons and the transport are the same
+control wearing the same class.
+
 ## The refusal that used to say nothing
 
 `BusyGateService.TryEnter` returning false was documented as "meant to be dropped silently: the

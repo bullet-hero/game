@@ -65,6 +65,55 @@ namespace BH.Services.GameEditor.Timelines.Utils
             return math.min(offset, math.max(0f, widthPx));
         }
 
+        // WHAT A REVEAL OWES THE AUTHOR IS A READABLE EDGE, NOT A START. Bringing an item "fully
+        // into view" answers a clip longer than the viewport by jumping to its first frame, which
+        // throws away the part of the timeline the author was looking at to show them the one part
+        // they were not - and they had already found the object, or they could not have selected it.
+        // What was actually missing is the NAME: the label slides to the left edge of whatever is
+        // visible (ResolveLabelOffsetPx), so a clip showing five pixels of itself shows five pixels
+        // of its name.
+        //
+        // So the question is not "is it inside" but "is enough of it inside", and the answer is the
+        // SMALLEST scroll that makes it so - toward whichever edge is nearer, which for a clip
+        // hanging off the left is its right end and for one hanging off the right is its start. A
+        // clip already showing enough of itself does not move at all, which is what keeps stepping
+        // through neighbours from dragging the timeline around.
+        //
+        // The margin is in PIXELS rather than frames on purpose: what has to fit is text, and a
+        // frame is worth a different number of pixels at every zoom.
+
+        /// <summary>
+        /// The scroll position that reveals <paramref name="minRevealPx"/> of an item, or the whole
+        /// of it when it is narrower. False when the viewport already shows that much - the caller
+        /// then scrolls nothing.
+        /// </summary>
+        public static bool TryResolveRevealScrollX(float leftPx, float rightPx, float viewportLeftPx,
+            float viewportWidthPx, float minRevealPx, out float scrollX)
+        {
+            scrollX = viewportLeftPx;
+            if (viewportWidthPx <= 0f) return false;
+
+            // Never more than the item has, and never more than the viewport can hold - either would
+            // ask for a scroll that cannot satisfy the test that produced it, and the two branches
+            // below would then fight each other.
+            var need = math.min(minRevealPx, math.max(rightPx - leftPx, 0f));
+            need = math.min(need, viewportWidthPx);
+
+            if (rightPx - need < viewportLeftPx)
+            {
+                scrollX = rightPx - need;
+                return true;
+            }
+
+            if (leftPx + need > viewportLeftPx + viewportWidthPx)
+            {
+                scrollX = leftPx + need - viewportWidthPx;
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary> Does a content-pixel X fall inside a box, and how far is it from its centre. </summary>
         public static bool TryGetDistanceToCenter(float x, float leftPx, float widthPx, out float distance)
         {

@@ -98,6 +98,16 @@ row-sizing rules to `ViewsUnmanaged/`. What is left here applies everywhere in t
   a placement's `ObjectId` is minted inside its own `Redo`, so `OpLevelObjectPrefabId` cannot be
   `Init`ed for it beforehand and no `GroupBuilder` can compose the two.
 
+- **Packing a selection into a template is the third gesture, and `Flatten Prefab`'s inverse.**
+  `Create Prefab From Selection` (`cmd_editor_pack-prefab`, Ctrl+G, plus the inspector's own button,
+  the hierarchy row menu and the viewport menu's selection block) moves the selected objects into a
+  new `Prefab` resource and leaves one placement standing where they were, in one undo step - the
+  level looks and plays identically afterwards. `PrefabPackService` is the only thing that answers
+  what may be packed, on all four surfaces, and unlike its flatten counterpart it asks for no
+  confirmation: a pack says what it did, a flatten does not. Why it is one operation
+  (`OpLevelObjectPrefabPack`) rather than a `GroupBuilder` over the three that already exist is in
+  `Assets/Code/GameEditor/Operations/CLAUDE.md`.
+
 - **Creating an object is ONE toolbar button, not six.** `add-shape`/`add-effect`/`add-text`/
   `add-rect`/`add-prefab`/`add-audio` were six copies of the same Plus icon with a different corner
   glyph — six slots spent saying "create" once, plus a legend to learn. `add-object` opens the shared

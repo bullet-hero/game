@@ -89,14 +89,19 @@ namespace BH.Services.GameEditor.Utils
                 error += math.abs(tapFrames[i] - (firstBeat + framesPerBeat * i));
             error /= count;
 
-            var startFrame = (int)math.floor(firstBeat);
+            // A TAP IS AN ELAPSED DISTANCE, NOT A FRAME NUMBER. BeatTapService records
+            // `timeLevel * framerate`, which counts from zero however the timeline is numbered, so
+            // the origin goes back on here - and comes back off when the phase is measured against
+            // the span's own start, which IS a frame number.
+            var startFrame = (int)math.floor(firstBeat) + FrameRules.MinFrame;
             if (startFrame < FrameRules.MinFrame) startFrame = FrameRules.MinFrame;
 
-            var endFrame = (int)math.round(firstBeat + framesPerBeat * count);
-            if (endFrame > levelFrameDuration) endFrame = levelFrameDuration;
+            var endFrame = (int)math.round(firstBeat + framesPerBeat * count) + FrameRules.MinFrame;
+            var levelEnd = FrameRules.EndBoundaryOf(levelFrameDuration);
+            if (endFrame > levelEnd) endFrame = levelEnd;
             if (endFrame <= startFrame) return false;
 
-            fit = new BeatTapFit(bpm, firstBeat - startFrame,
+            fit = new BeatTapFit(bpm, firstBeat - (startFrame - FrameRules.MinFrame),
                 FrameSpan.FromBounds(startFrame, endFrame), error);
             return true;
         }
@@ -155,7 +160,8 @@ namespace BH.Services.GameEditor.Utils
 
             // The taps can sit anywhere - before the segment, inside it, past its end - so the phase
             // is folded back into a single beat rather than kept as a raw distance.
-            offset = BeatMath.NormalizeOffset(firstBeat - span.StartFrame, framesPerBeat);
+            offset = BeatMath.NormalizeOffset(
+                firstBeat - (span.StartFrame - FrameRules.MinFrame), framesPerBeat);
             return true;
         }
     }

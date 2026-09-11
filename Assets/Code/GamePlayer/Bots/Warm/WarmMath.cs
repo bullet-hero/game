@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using BH.GamePlayer.Bots.Reflex;
+using BH.SDK.Rules;
 using BH.SDK.Transforms;
 using Unity.Mathematics;
 
@@ -45,15 +46,21 @@ namespace BH.GamePlayer.Bots.Warm
         public static int SlotCount(int frameDuration, int stride)
             => frameDuration <= 0 || stride <= 0 ? 0 : (frameDuration + stride - 1) / stride;
 
+        // THE LATTICE IS ANCHORED ON THE LEVEL'S FIRST FRAME, not on zero, and it is the one place
+        // in the project where a frame really does become an array index. Slot 0 plans for
+        // FrameRules.MinFrame; leaving the anchor at zero would put every slot boundary one frame
+        // early and, since SlotCount sizes the arrays off a frame COUNT, leave the last legal frame
+        // one slot past the end of them.
+
         /// <summary> The level frame a slot plans for. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int SlotToFrame(int slot, int stride) => slot * stride;
+        public static int SlotToFrame(int slot, int stride) => slot * stride + FrameRules.MinFrame;
 
         /// <summary> The slot a level frame falls in, rounded DOWN - the slot whose plan is already
         /// in force at that frame. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int FrameToSlot(int frame, int stride)
-            => stride <= 0 ? 0 : (frame < 0 ? 0 : frame / stride);
+            => stride <= 0 || frame <= FrameRules.MinFrame ? 0 : (frame - FrameRules.MinFrame) / stride;
 
         /// <summary> How long one slot lasts, in level seconds. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -148,8 +148,10 @@ namespace BH.Services.Game.Views
             // The longest stretch survived without a hit, shown as a share of the LEVEL rather than
             // in frames: frames mean nothing to a player, and seconds would be a second clock next
             // to the run time right above it.
+            // A COUNT of frames, not a position on the timeline, so it takes the share conversion -
+            // ProgressOf would subtract the origin off a length and report one frame less.
             _streakValue.text = StatisticsMath.FormatProgress(
-                StatisticsMath.ProgressOf(run.LongestCleanFrames, run.FrameDuration));
+                StatisticsMath.ShareOfCount(run.LongestCleanFrames, run.FrameDuration));
 
             _speedValue.text = info.Speed.ToString("0.00", CultureInfo.InvariantCulture);
             _livesModeValue.text = info.Immortality

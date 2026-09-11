@@ -204,11 +204,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             label.AddToClassList("text1");
             label.style.flexGrow = 1;
 
-            var button = new Button { text = "Choose Audio File..." };
+            var button = new Button { text = _loc.Get("editor_create-level_audio-choose") };
             button.AddToClassList("btn1");
             button.clicked += async () =>
             {
-                var path = await _fileSystem.OpenFileAsync("Select audio file", "ogg,mp3,wav");
+                var path = await _fileSystem.OpenFileAsync(_loc.Get("editor_create-level_audio-dialog"), "ogg,mp3,wav");
                 if (string.IsNullOrEmpty(path)) return;
 
                 // A PICKED SONG IS STAGED WHEN IT IS NOT A REAL PATH. `gen_level_audio_file` takes a
@@ -233,8 +233,11 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _externalInputs.Add(row);
         }
 
-        private static string AudioLabel(IAudioFileInput audio)
-            => string.IsNullOrEmpty(audio.AudioPath) ? "No audio file chosen" : audio.AudioPath;
+        // A CHOSEN FILE'S LABEL IS ITS PATH, which is the one half of every row here that is not
+        // localizable - a path is a path in any language. Only the "nothing chosen yet" half is a
+        // sentence, and that is the half these three labels translate.
+        private string AudioLabel(IAudioFileInput audio)
+            => string.IsNullOrEmpty(audio.AudioPath) ? _loc.Get("editor_create-level_audio-none") : audio.AudioPath;
 
         // STAGING IS ONLY FOR PLATFORMS WHERE A PICKER'S ANSWER IS NOT A PATH. On desktop the
         // author's own file is referenced where it lies, exactly as it always was, and neither of
@@ -308,7 +311,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             label.AddToClassList("text1");
             label.style.flexGrow = 1;
 
-            var button = new Button { text = "Choose Afterbeat Level Folder..." };
+            var button = new Button { text = _loc.Get("editor_create-level_afterbeat-choose") };
             button.AddToClassList("btn1");
             button.clicked += async () =>
             {
@@ -322,11 +325,13 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _externalInputs.Add(row);
         }
 
-        private static string ABLabel(IABLevelInput input)
+        private string ABLabel(IABLevelInput input)
         {
-            if (string.IsNullOrEmpty(input.LevelJson)) return "No Afterbeat level folder chosen";
+            if (string.IsNullOrEmpty(input.LevelJson)) return _loc.Get("editor_create-level_afterbeat-none");
 
-            var audio = string.IsNullOrEmpty(input.AudioFileName) ? "no song found" : input.AudioFileName;
+            var audio = string.IsNullOrEmpty(input.AudioFileName)
+                ? _loc.Get("editor_create-level_afterbeat-no-song")
+                : input.AudioFileName;
             return $"{input.SourceFolder} ({audio})";
         }
 
@@ -354,7 +359,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             label.AddToClassList("text1");
             label.style.flexGrow = 1;
 
-            var button = new Button { text = "Choose Level Package..." };
+            var button = new Button { text = _loc.Get("editor_create-level_package-choose") };
             button.AddToClassList("btn1");
             button.clicked += () => PickPackage(package, passphrase, label).Forget();
 
@@ -381,33 +386,28 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             RefreshEstimate();
         }
 
-        private static string PackageLabel(ILevelPackageInput package) =>
+        private string PackageLabel(ILevelPackageInput package) =>
             package.LevelBytes == null || package.LevelBytes.Length == 0
-                ? "No level package chosen"
+                ? _loc.Get("editor_create-level_package-none")
                 : package.SourcePath;
 
-        private static string PackageLabel(LevelImportOutcome outcome)
+        // The path and the verdict are joined HERE rather than inside each entry, so no translation
+        // has to carry a "{0} - {1}" shape of its own - every one of these six is the verdict alone.
+        private string PackageLabel(LevelImportOutcome outcome)
         {
-            switch (outcome.Result)
+            var verdict = outcome.Result switch
             {
-                case LevelPackageOpenResult.Ok:
-                    return $"{outcome.SourcePath} ({outcome.FileCount} file(s))";
+                LevelPackageOpenResult.Ok => _loc.Get("editor_create-level_package-files", outcome.FileCount),
+                LevelPackageOpenResult.PassphraseRequired => _loc.Get("editor_create-level_package-protected"),
+                LevelPackageOpenResult.WrongPassphrase => _loc.Get("editor_create-level_package-wrong-password"),
+                LevelPackageOpenResult.Damaged => _loc.Get("editor_create-level_package-damaged"),
+                LevelPackageOpenResult.Unsupported => _loc.Get("editor_create-level_package-unsupported"),
+                _ => _loc.Get("editor_create-level_package-not-package"),
+            };
 
-                case LevelPackageOpenResult.PassphraseRequired:
-                    return $"{outcome.SourcePath} - protected, enter the password and press again";
-
-                case LevelPackageOpenResult.WrongPassphrase:
-                    return $"{outcome.SourcePath} - wrong password";
-
-                case LevelPackageOpenResult.Damaged:
-                    return $"{outcome.SourcePath} - the file is damaged";
-
-                case LevelPackageOpenResult.Unsupported:
-                    return $"{outcome.SourcePath} - this build cannot read that package";
-
-                default:
-                    return $"{outcome.SourcePath} - not a level package";
-            }
+            return outcome.Result == LevelPackageOpenResult.Ok
+                ? $"{outcome.SourcePath} ({verdict})"
+                : $"{outcome.SourcePath} - {verdict}";
         }
 
         // The estimate is built by the form, so re-running it is what puts the object count on

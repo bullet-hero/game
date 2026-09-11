@@ -2,6 +2,7 @@ using BH.SDK.Models.Primitives;
 using BH.Services.GameEditor.Services;
 using BH.Services.Root.Models;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Utils
 {
@@ -40,7 +41,7 @@ namespace BH.Services.GameEditor.Utils
         public static int GetPrefabLocalFrame(PrefabModeService prefabMode, PlayData playData)
         {
             if (!prefabMode.IsActive) return playData.frameLevel;
-            if (prefabMode.ActivePlacement is not { } placement) return 0;
+            if (prefabMode.ActivePlacement is not { } placement) return FrameRules.MinFrame;
 
             return ToLocalFrame(placement.Span, playData.frameLevel);
         }
@@ -57,7 +58,8 @@ namespace BH.Services.GameEditor.Utils
         public static int ToLocalFrame(FrameSpan span, int globalFrame)
         {
             var clampedGlobalFrame = math.max(globalFrame, span.StartFrame);
-            return math.clamp(span.ToLocalFrame(clampedGlobalFrame), 0, span.FrameDuration - 1);
+            return math.clamp(span.ToLocalFrame(clampedGlobalFrame), FrameRules.MinFrame,
+                FrameRules.LastFrameOf(span.FrameDuration));
         }
     }
 }

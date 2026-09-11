@@ -1,5 +1,6 @@
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Statistics;
+using BH.SDK.Rules;
 
 namespace BH.Services.Shared.Statistics
 {
@@ -78,6 +79,6 @@ namespace BH.Services.Shared.Statistics
         }
 
         /// <summary> Whether this snapshot describes a real run rather than a default value. </summary>
-        public bool HasValue => Outcome.IsClosed() || BestFrame > 0 || RealSeconds > 0.0;
+        public bool HasValue => Outcome.IsClosed() || BestFrame > FrameRules.NoFrame || RealSeconds > 0.0;
     }
 }

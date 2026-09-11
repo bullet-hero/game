@@ -54,7 +54,6 @@ namespace BH.Core.Tests
             yield return EaseType.InOutBack;
         }
 
-        [Test]
         [TestCaseSource(nameof(AllEases))]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -65,7 +64,6 @@ namespace BH.Core.Tests
         }
 
         /// <summary> Doubles as the dispatch guard - a missing switch case returns 0 here. </summary>
-        [Test]
         [TestCaseSource(nameof(AllEases))]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -75,7 +73,6 @@ namespace BH.Core.Tests
             Assert.AreEqual(1f, Easings.Get(1f, ease), Tolerance);
         }
 
-        [Test]
         [TestCaseSource(nameof(MirroredPairs))]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -90,7 +87,6 @@ namespace BH.Core.Tests
             }
         }
 
-        [Test]
         [TestCaseSource(nameof(SymmetricInOutEases))]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -141,7 +137,6 @@ namespace BH.Core.Tests
         // their neighbours. Pinned so that clamp cannot be added without a red test.
 
         /// <summary> The In half of both overshooting families pulls back before it starts. </summary>
-        [Test]
         [TestCase(EaseType.InBack)]
         [TestCase(EaseType.InElastic)]
         [Author(Metadata.Author.Vertoker)]
@@ -157,7 +152,6 @@ namespace BH.Core.Tests
         }
 
         /// <summary> The Out half overshoots its target before settling on it. </summary>
-        [Test]
         [TestCase(EaseType.OutBack)]
         [TestCase(EaseType.OutElastic)]
         [Author(Metadata.Author.Vertoker)]
@@ -175,7 +169,6 @@ namespace BH.Core.Tests
         // Every ease that is NOT one of the two overshooting families has to stay inside the unit
         // range across the whole sweep: a t outside [0, 1] on a colour track resolves to a colour
         // nobody authored, and on a position track to a point past the keyframe.
-        [Test]
         [TestCaseSource(nameof(AllEases))]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]

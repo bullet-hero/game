@@ -3,6 +3,7 @@ using BH.GameEditor.Utils;
 using BH.GameEditor.Values;
 using BH.SDK.Models;
 using BH.SDK.Models.Events;
+using BH.SDK.Rules;
 
 namespace BH.GameEditor.Base
 {
@@ -32,7 +33,7 @@ namespace BH.GameEditor.Base
         }
         public override void Reset()
         {
-            StartFrame = 0;
+            StartFrame = FrameRules.NoFrame;
             Value = default;
             _cachedValue.Reset();
         }

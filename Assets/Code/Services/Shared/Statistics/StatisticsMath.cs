@@ -19,27 +19,46 @@ namespace BH.Services.Shared.Statistics
     /// <summary> The arithmetic and the merge rules behind the statistics. </summary>
     public static class StatisticsMath
     {
+        // BOTH OF THESE MEASURE ELAPSED FRAMES, NOT A FRAME NUMBER, which is why each subtracts the
+        // origin first. A run standing on the level's FIRST frame has got nowhere yet - reading the
+        // frame number straight would report it as 1/N of the way through and put it in bucket one.
+
         /// <summary> Which bucket of a histogram a frame falls into, or -1 when the level has no
         /// length to measure against. </summary>
         public static int BucketOf(int frame, int frameDuration, int bucketCount)
         {
             if (frameDuration <= 0 || bucketCount <= 0) return -1;
-            if (frame <= 0) return 0;
+            if (frame <= FrameRules.NoFrame) return 0;
 
-            // FrameDuration is a COUNT, so the last legal frame is FrameDuration - 1 and has to
-            // land in the last bucket rather than one past it. A frame beyond the end is content
-            // playing past the level, which is legal, and it belongs in the last bucket too.
-            var bucket = (int)((long)frame * bucketCount / frameDuration);
+            // A frame beyond the end is content playing past the level, which is legal, and it
+            // belongs in the last bucket rather than one past it.
+            var elapsed = (long)frame - FrameRules.MinFrame;
+            if (elapsed < 0) return 0;
+
+            var bucket = (int)(elapsed * bucketCount / frameDuration);
             return bucket >= bucketCount ? bucketCount - 1 : bucket;
+        }
+
+        /// <summary> What share of the level a COUNT of frames is, 0 to 1 - the counterpart of
+        /// <see cref="ProgressOf"/> for a length rather than a position. </summary>
+        public static float ShareOfCount(int frameCount, int frameDuration)
+        {
+            if (frameDuration <= 0 || frameCount <= 0) return 0f;
+
+            var share = frameCount / (float)frameDuration;
+            return share > 1f ? 1f : share;
         }
 
         /// <summary> How far through the level a frame is, 0 to 1. </summary>
         public static float ProgressOf(int frame, int frameDuration)
         {
             if (frameDuration <= 0) return 0f;
-            if (frame <= 0) return 0f;
+            if (frame <= FrameRules.NoFrame) return 0f;
 
-            var progress = frame / (float)frameDuration;
+            var elapsed = frame - FrameRules.MinFrame;
+            if (elapsed <= 0) return 0f;
+
+            var progress = elapsed / (float)frameDuration;
             return progress > 1f ? 1f : progress;
         }
 

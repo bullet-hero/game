@@ -88,6 +88,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _cancel = root.Q<Button>("unsaved-changes-cancel");
         }
 
+        // Declared last in EditorRoot.uxml so it covers all three screens, and pinned to the front so
+        // showing a screen underneath it cannot take that away - see ViewStackOrder.
+        protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Front;
+
         protected override void InitializeImpl()
         {
             base.InitializeImpl();

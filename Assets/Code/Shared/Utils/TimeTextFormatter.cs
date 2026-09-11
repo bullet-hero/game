@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using BH.SDK.Models.Enums.Settings;
 using BH.SDK.Rules;
 
@@ -28,6 +28,11 @@ namespace BH.Shared.Utils
 
         /// <summary> Seconds in an hour - the point where a timecode grows an hours field. </summary>
         private const int SecondsPerHour = 3600;
+
+        private const int MillisecondsPerSecond = 1000;
+
+        /// <summary> Width of the millisecond field - fixed, unlike the frame field's. </summary>
+        private const int MillisecondDigits = 3;
 
         private const int SecondsPerMinute = 60;
 
@@ -59,8 +64,22 @@ namespace BH.Shared.Utils
             // is what tells two labels apart, at or above one it is the same digits on every label.
             var withFrames = format == TimelineTimeFormat.TimecodeFrames && stepFrames < framerate;
 
-            var totalSeconds = frame / framerate;
-            var frames = frame % framerate;
+            // A TIMECODE IS A MEASUREMENT, NOT A NAME, and every one of its fields therefore
+            // counts from zero - the frame field included, however much it looks like a frame
+            // number. It is not one: it is the subdivision of a second, exactly as the seconds
+            // field is the subdivision of a minute, and it answers "how far past the second is
+            // this" rather than "which frame is this". Spelling it from one made truncation LIE -
+            // ".60" cut down to "0:00" claims a whole second that has not passed - and made a
+            // timecode disagree with every editor an author has ever used. So the timeline's first
+            // frame is 0:00.00, its sixtieth is 0:00.59, and its sixty-first is 0:01.00.
+            //
+            // The frame NUMBER still counts from one, and that is not a contradiction: a frame is
+            // a cell with a name, an instant is a point on a ruler. The timecode measures the
+            // instant the named cell BEGINS.
+            var elapsed = frame - FrameRules.MinFrame;
+
+            var totalSeconds = elapsed / framerate;
+            var frames = elapsed % framerate;
             var hours = totalSeconds / SecondsPerHour;
             var minutes = totalSeconds / SecondsPerMinute % SecondsPerMinute;
             var seconds = totalSeconds % SecondsPerMinute;
@@ -89,6 +108,55 @@ namespace BH.Shared.Utils
                 Builder.Append(frameSeparator);
                 AppendPadded(Builder, frames, FrameDigits(framerate));
             }
+
+            return Builder.ToString();
+        }
+
+        // A CLOCK, NOT A TIMECODE, and the transport readout is the only thing that wants one. Every
+        // other readout here spells a FRAME - a cell, snapped to the grid - because that is what it
+        // is addressing. The transport answers "where is the playhead", and the playhead is not on
+        // the grid: scrubbing lands it on a cell, but playback runs it continuously through them, so
+        // spelling it as a frame froze it into 16 ms steps and hid the one fact the readout exists
+        // to show. Handed the clock instead, it reads the grid exactly while paused - a scrub writes
+        // ToTime(frame) into the clock, which is the cell's own instant - and runs smoothly while
+        // playing, with no mode to switch between the two.
+        //
+        // Milliseconds rather than a frame field for the reason the frame field would reintroduce:
+        // a frame NUMBER counts from one and a sub-second field measures from zero, so frame 60
+        // beside ".59" reads as one quantity contradicting itself. Milliseconds cannot be mistaken
+        // for a frame number. Three digits at any framerate, where the frame field grew with it.
+
+        /// <summary> A clock reading - "MM:SS.mmm", or "H:MM:SS.mmm" once the level reaches an hour.
+        /// Takes SECONDS, not a frame, and is the one entry point here that does. </summary>
+        public static string FormatMillis(float seconds, bool fixedWidth = false, char separator = '.')
+        {
+            // Rounded rather than floored, because the caller's seconds are a float that carries a
+            // frame's instant: (61-1)/60 arrives as 0.99999994, and flooring spells that 0:00.999.
+            var totalMillis = seconds > 0f ? (int)(seconds * MillisecondsPerSecond + 0.5f) : 0;
+
+            var totalSeconds = totalMillis / MillisecondsPerSecond;
+            var millis = totalMillis % MillisecondsPerSecond;
+            var hours = totalSeconds / SecondsPerHour;
+            var minutes = totalSeconds / SecondsPerMinute % SecondsPerMinute;
+            var wholeSeconds = totalSeconds % SecondsPerMinute;
+
+            Builder.Clear();
+
+            if (hours > 0)
+            {
+                AppendPadded(Builder, hours, fixedWidth ? 2 : 1);
+                Builder.Append(':');
+                AppendPadded(Builder, minutes, 2);
+            }
+            else
+            {
+                AppendPadded(Builder, minutes, fixedWidth ? 2 : 1);
+            }
+
+            Builder.Append(':');
+            AppendPadded(Builder, wholeSeconds, 2);
+            Builder.Append(separator);
+            AppendPadded(Builder, millis, MillisecondDigits);
 
             return Builder.ToString();
         }
@@ -124,6 +192,10 @@ namespace BH.Shared.Utils
         /// <summary> The format a single-frame readout may use, given what the author picked. </summary>
         public static TimelineTimeFormat ForReadout(TimelineTimeFormat format) =>
             format == TimelineTimeFormat.BarsBeats ? TimelineTimeFormat.TimecodeFrames : format;
+
+        // Measured against one BELOW the framerate, because the frame field is an offset inside
+        // the second and counts from zero: at 60 fps the largest number it prints is 59. A width
+        // that fits every value is the whole point - the readout must not jitter wider anywhere.
 
         /// <summary> Digits the frame field needs at this framerate - two at 60 fps, three at 1000. </summary>
         public static int FrameDigits(int framerate)

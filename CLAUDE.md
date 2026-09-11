@@ -202,23 +202,50 @@ One convention, expressed by a type rather than by agreement. It replaced a `Sta
 pair that playback read as inclusive and the editor as half-open, so two objects authored back to
 back both rendered on the frame they shared.
 
-- **A frame is a cell, time is a boundary.** Frame `f` covers `[f/fps, (f+1)/fps)`. A timeline of
-  `FrameDuration` frames holds `0 … FrameDuration-1`; `FrameDuration` itself is the end boundary, not
-  a frame. The playhead sits on a cell, the loop end and the ruler's right edge on the boundary.
+- **THE TIMELINE COUNTS FROM ONE.** Frames are `1 … FrameDuration`; frame `f` covers
+  `[(f-1)/fps, f/fps)`, so frame 1 begins at t = 0 and audio needs no compensation. The number an
+  author reads off the playhead, the number the model holds and the number in the file are the same
+  number — there is no display offset anywhere, by design.
+- **A frame is a cell, time is a boundary.** A timeline of `FrameDuration` frames holds
+  `1 … FrameDuration`; `FrameDuration + 1` is the end boundary, not a frame. The playhead sits on a
+  cell, the loop end and the ruler's right edge on the boundary. Never write that relationship by
+  hand: `FrameRules.LastFrameOf` / `CountOf` / `EndBoundaryOf` are the three derivations, and they
+  exist because "the last frame of a timeline N frames long" used to be spelled `N - 1` in about
+  twenty places, each of which had to be found and inverted when the origin moved.
+- **Three kinds of number, and only one of them shifts.** A **FRAME** is a position and starts at
+  one. A **COUNT** is how many frames something lasts. A **DELTA** is a difference between two
+  frames. Confusing the first two is the failure mode of this whole area, which is why
+  `FrameUtils` carries `ToFrame`/`ToTime` for a position and `ToFrameCount`/`ToSecondsCount` for a
+  length rather than one pair for both — and `ABTimeMap` mirrors the split for the interop crossing.
+- **`FrameRules.NoFrame` is zero and is never a frame.** It is the answer when there is no frame at
+  all: a lookup that found nothing, a field not yet set, a level holding no content. It is NOT an
+  index sentinel — `List.IndexOf`, enumerator cursors and the blob's null-length prefix keep their
+  own `-1`, and the two often sit in neighbouring methods.
 - **`FrameSpan`** (`BH.SDK.Models.Primitives`) is the only lifetime type: half-open
-  `[Start, Start + Duration)`, always `Start >= 0` and `Duration >= 1` — no illegal value is
-  representable, since the constructor clamps and the duration is stored biased by one. Two packed
-  ints, with the two anchor flags in their sign bits (`FrameRules.MaxFrameDuration` is ~2^20, so bit
-  31 is provably free). The wire form is always exactly two numbers, each negated when its own edge
-  is anchored (`FrameSpanConverter`) — the in-memory packing never reaches the file, and an anchored
-  start is offset by one on the negative branch alone, since `-0` exists in no format.
-- **`LastFrame` is the only `-1` in the project**, and the only consumer is `Core`'s `IdsGroup`,
-  which feeds the vendored interval tree — that tree matches on `[From, To]` with both ends included
-  and has no half-open query. Nothing else may convert.
+  `[Start, Start + Duration)`, always `Start >= FrameRules.MinFrame` and `Duration >= 1` — no illegal
+  value is representable, since the constructor clamps and BOTH fields are stored biased by their own
+  floor. That bias is what makes the all-zero bit pattern the smallest LEGAL span rather than an
+  illegal one, which matters because `default(T)`, `Reset()`, an unassigned struct field and a
+  converter degrading a corrupt file all produce it. Two packed ints, with the two anchor flags in
+  their sign bits (`FrameRules.MaxFrameDuration` is ~2^20, so bit 31 is provably free). The wire form
+  is always exactly two numbers, each negated when its own edge is anchored (`FrameSpanConverter`) —
+  the in-memory packing never reaches the file, and since no legal number is zero the negation needs
+  no offset at all. `FromBounds` clamps the START before taking the length, so an out-of-range start
+  loses the illegal end instead of silently lengthening the span.
+- **A local frame is a frame, not an offset.** A keyframe's `Frame` is local to its owning object's
+  span, and the span's own first frame is local `FrameRules.MinFrame` — `FrameSpan.ToLocalFrame` /
+  `ToGlobalFrame` are the only conversion. This is what the keyframe inspector shows, and it is why
+  the origin moved in the first place.
+- **`LastFrame` converts a half-open span to an inclusive one**, and the only consumer is `Core`'s
+  `IdsGroup`, which feeds the vendored interval tree — that tree matches on `[From, To]` with both
+  ends included and has no half-open query. Nothing else may convert.
 - **A child's span must lie inside its parent OBJECT's**; a root object is *not* bounded by the
   level's own length — running past the end of the level is legal, it simply never plays. The
-  runtime's failure mode for a violated child is silent (`BuildInstancesParentingJob` composes an
-  orphaned child against the scope root), so containment is enforced by **resolving on read, never by
+  runtime's failure mode for a violated child is that it is NOT DRAWN: `BuildInstancesJob` now tells
+  an orphan (a child whose parent is absent from this frame) from a real root and clears its Active
+  for that frame - it used to compose it against the scope root instead, which drew it at its own
+  local transform, i.e. at the origin. Silent either way, so containment is still enforced by
+  **resolving on read, never by
   storing the clipped value**: `RectObject.Span` is the AUTHORED span and only an explicit edit of
   that object writes to it, while `Core`'s `FrameSpanFitMath.TryResolve` computes what it actually
   plays as (`false` = nothing of it plays), exactly like `LayerMath.GetGlobalLayer` computes an
@@ -395,6 +422,7 @@ Read the row that matches the question you arrived with.
 | How is a level image decoded? Who decides the format? | `Docs/Architecture/TEXTURE_LOADING.md` |
 | What is a bot allowed to do, and how is it measured? | `Docs/Bots/README.md` |
 | How does a level become a portable package? What is encrypted? | `Docs/Issues/PACKAGE_HISTORY.md` |
+| Why does the timeline count from one, and what may I NOT shift? | `Docs/Issues/FRAME_ORIGIN_HISTORY.md` |
 | Where does the beat grid come from, and what reads it? | `Assets/Code/Services/GameEditor/Timelines/CLAUDE.md` |
 | Where does a lost run come back to? | `Assets/Code/Services/Game/CLAUDE.md` |
 | What does the menu draw behind its buttons? | `Assets/Code/Services/Menu/CLAUDE.md` |

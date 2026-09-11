@@ -23,6 +23,11 @@ namespace BH.GamePlayer.Tests
     {
         private const int Framerate = 60;
 
+        // Frames are given as OFFSETS from the timeline's (or the span's) first frame - F puts
+        // one on the timeline - so these tests pin what the code DOES rather than where the
+        // timeline starts. See BH.SDK.Tests.FrameOriginTests for the origin itself.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static float Resolve(int frame, params FloatKey[] keys)
         {
             var events = new PlayerEvents();
@@ -38,7 +43,7 @@ namespace BH.GamePlayer.Tests
                 var settings = SettingsGroup.CreateDefault();
                 var job = new BuildPlayerJob
                 {
-                    Data = new FrameData(frame / (float)Framerate, frame, false, 1f, default),
+                    Data = new FrameData(frame / (float)Framerate, F(frame), false, 1f, default),
                     Player = player,
                     Settings = settings,
                     FramePlayerData = result,
@@ -54,7 +59,7 @@ namespace BH.GamePlayer.Tests
             }
         }
 
-        private static FloatKey Key(int frame, float value) => new(new FloatValue(value), frame);
+        private static FloatKey Key(int frame, float value) => new(new FloatValue(value), F(frame));
 
         [Test]
         [Author(Metadata.Author.Vertoker)]

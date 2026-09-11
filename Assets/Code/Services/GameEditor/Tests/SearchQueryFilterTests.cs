@@ -2,6 +2,7 @@ using BH.SDK.Models.Primitives;
 using NUnit.Framework;
 using BH.Services.Shared.Search.Models;
 using BH.Services.Shared.Search.Utils;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Tests
 {
@@ -170,7 +171,8 @@ namespace BH.Services.GameEditor.Tests
             Assert.IsTrue(query.Accepts(Object("inside", 12, 2)));
             Assert.IsTrue(query.Accepts(Object("straddles start", 5, 10)));
             Assert.IsTrue(query.Accepts(Object("straddles end", 15, 10)));
-            Assert.IsFalse(query.Accepts(Object("before", 0, 10)), "[0,10) ends where the filter starts");
+            Assert.IsFalse(query.Accepts(Object("before", FrameRules.MinFrame, 10 - FrameRules.MinFrame)),
+                "a span ending exactly where the filter starts shares no frame with it");
             Assert.IsFalse(query.Accepts(Object("after", 20, 5)));
         }
 

@@ -28,7 +28,6 @@ namespace BH.Services.Shared.Tests
 
         // The row that deletes is the red one whether or not it can be pressed: the colour says what
         // the row WOULD do, so a greyed Delete still reads as the delete.
-        [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.VeryEasy)]

@@ -554,6 +554,11 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263534460930)"/>
                                 </Bindings>
                             </ui:Button>
+                            <ui:Button text="Create Prefab" name="inspector-pack-prefab" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
+                                <Bindings>
+                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30851333879230464)"/>
+                                </Bindings>
+                            </ui:Button>
                             <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:VisualElement name="inspector-span" style="flex-grow: 1;"/>
                                 <ui:Toggle name="inspector-span-override" class="override-toggle"/>
@@ -2127,7 +2132,7 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="gradient-editor-view" class="safe-area-bleed" style="flex-grow: 1; position: absolute; top: -2px; left: 0; right: 0; bottom: 3px; background-color: rgba(0, 0, 0, 0.2); display: none;">
-        <ui:VisualElement name="window" class="background bg1" style="position: absolute; top: 15%; right: 30%; bottom: 15%; left: 30%;">
+        <ui:VisualElement name="window" class="background bg1 gradient-window">
             <ui:VisualElement name="top" style="height: 10%; flex-direction: row;">
                 <BH.Services.Shared.Elements.HintTooltipButton key="hint_editor_gradient-editor"/>
                 <ui:Label text="Gradient" name="gradient-editor-title" class="text1 runtime-text" style="flex-grow: 1; flex-shrink: 1; font-size: 36px; -unity-text-align: middle-center;"/>
@@ -2136,9 +2141,9 @@
                 <ui:VisualElement name="gradient-editor-content" style="flex-grow: 1;"/>
             </ui:VisualElement>
             <ui:VisualElement name="buttons" style="height: 12%; flex-direction: row; justify-content: center; align-items: center;">
-                <ui:Button text="Cancel" name="cancel" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
+                <ui:Button text="Done" name="done" class="btn1" style="font-size: 30px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 18px 30px;">
                     <Bindings>
-                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264130052096)"/>
+                        <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30862474328141827)"/>
                     </Bindings>
                 </ui:Button>
             </ui:VisualElement>

@@ -16,6 +16,7 @@ using UniRx;
 using Unity.Collections;
 using UnityEngine.UIElements;
 using VContainer.Unity;
+using BH.SDK.Rules;
 
 namespace BH.Services.GameEditor.Services
 {
@@ -673,8 +674,8 @@ namespace BH.Services.GameEditor.Services
 
             _playData.loopRangeActive = true;
             _playData.loopWraps = _gameData.Settings.GameEditor.Timeline.GlobalLoop;
-            _playData.loopStartFrame = 0;
-            _playData.loopEndFrame = _gameData.Level.Settings.FrameDuration;
+            _playData.loopStartFrame = FrameRules.MinFrame;
+            _playData.loopEndFrame = FrameRules.EndBoundaryOf(_gameData.Level.Settings.FrameDuration);
         }
 
         private bool TryGetSingleSelectedBounds(out IFrameBounds bounds)

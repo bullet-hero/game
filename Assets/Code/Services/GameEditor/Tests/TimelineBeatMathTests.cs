@@ -25,6 +25,10 @@ namespace BH.Services.GameEditor.Tests
 
         #region CollectGlobal
 
+        // Frames are given as OFFSETS from the timeline's (or the span's) first frame - F puts
+        // one on the timeline - so these read as distances rather than as raw frame numbers.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -115,8 +119,12 @@ namespace BH.Services.GameEditor.Tests
             TimelineBeatMath.CollectLocal(Segments(Segment(0, 600)), Framerate, 1,
                 FrameSpan.FromBounds(100, 200), result);
 
-            // Global beats 120, 150, 180 fall inside [100, 200) -> local 20, 50, 80.
-            CollectionAssert.AreEqual(new[] { 20, 50, 80 }, result.ConvertAll(beat => beat.Frame));
+            // The segment starts on the timeline's first frame, so its beats land on 1, 31, 61 ...
+            // and the three inside [100, 200) are 121, 151 and 181 - twenty-one, fifty-one and
+            // eighty-one frames into the span, which as LOCAL frames are those offsets past its own
+            // first one.
+            CollectionAssert.AreEqual(new[] { F(21), F(51), F(81) },
+                result.ConvertAll(beat => beat.Frame));
         }
 
         [Test]

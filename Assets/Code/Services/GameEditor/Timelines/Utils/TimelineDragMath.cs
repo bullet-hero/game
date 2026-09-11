@@ -80,7 +80,7 @@ namespace BH.Services.GameEditor.Timelines.Utils
             if (minLocalFrame > maxLocalFrame) return deltaFrame; // nothing keyframed, nothing to hold back
 
             var lowest = FrameRules.MinFrame - minLocalFrame;
-            var highest = frameDuration - 1 - maxLocalFrame;
+            var highest = FrameRules.LastFrameOf(frameDuration) - maxLocalFrame;
             // A span shortened below what it already holds leaves no legal slip at all - refuse the
             // whole gesture rather than cropping keyframes the author never asked to lose.
             if (highest < lowest) return 0;

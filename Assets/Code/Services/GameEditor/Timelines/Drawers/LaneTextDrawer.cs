@@ -42,6 +42,19 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         private readonly HashSet<int> _needed = new();
         private readonly List<int> _releaseBuffer = new();
 
+        // THE FONT FOLLOWS THE LANE, AND THE TEMPLATE'S best-fit DOES NOT. TimelineLaneText.uxml
+        // used to carry `-unity-text-auto-size: best-fit 1px 30px`, which answers a label too narrow
+        // for its text by SHRINKING the glyphs - down to one pixel, since that is what the floor
+        // said. On a phone's gutter that turned every long track name into a grey smear while the
+        // Ellipsis this drawer sets could never fire: auto-size means the text always "fits". A size
+        // derived from the lane's own height keeps the two in step (a taller lane is a bigger label,
+        // which is the whole reason lane height is a setting) and lets the truncation happen.
+        private const float FontHeightRatio = 0.6f;
+        private const float MinFontSizePx = 8f;
+
+        /// <summary> Style.uss' --size-text-min, the size a label is never drawn above here. </summary>
+        private const float MaxFontSizePx = 30f;
+
         private float _lastLaneHeight = -1f;  // height touched only on scale change
         private int _lastSourceVersion = -1;  // texts reread only on version change
 
@@ -115,7 +128,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
 
                 // Label height = lane height (for vertical centering) — only on zoom/rent
                 if (isNew || scaleChanged)
+                {
                     label.style.height = laneHeight;
+                    label.style.fontSize = FontSizeFor(laneHeight);
+                }
 
                 if (isNew || sourceChanged)
                 {
@@ -127,6 +143,10 @@ namespace BH.Services.GameEditor.Timelines.Drawers
         }
 
         private TimelineElementPool<Label> PoolFor(bool isHeader) => isHeader && _headerPool != null ? _headerPool : _pool;
+
+        /// <summary> The size a label is drawn at in a lane this tall. </summary>
+        private static float FontSizeFor(float laneHeight) =>
+            math.clamp(laneHeight * FontHeightRatio, MinFontSizePx, MaxFontSizePx);
 
         public void Dispose()
         {
@@ -142,14 +162,27 @@ namespace BH.Services.GameEditor.Timelines.Drawers
                 label = template.Instantiate().Q<Label>();
             label ??= new Label();
 
+            var centered = _source.CenterLaneText;
+
             label.pickingMode = PickingMode.Ignore;         // don't intercept PointerDown/Move on ScrollView
             label.usageHints = UsageHints.DynamicTransform;
             label.style.position = new StyleEnum<Position>(Position.Absolute);
-            label.style.unityTextAlign = TextAnchor.MiddleLeft;
+
+            // PINNED TO BOTH EDGES OF THE GUTTER, which is what gives the label a width to truncate
+            // AGAINST. An absolutely positioned element with neither edge set is sized by its own
+            // content, so `text-overflow: ellipsis` had nothing to fire on and a long track name
+            // simply drew past the panel. The layer itself spans the vertical container
+            // (BaseTimelineView.CreateLayer), so zero on both sides is exactly the gutter's width.
+            label.style.left = 0f;
+            label.style.right = 0f;
+            label.style.unityTextAlign = centered ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             label.style.overflow = Overflow.Hidden;
             label.style.textOverflow = TextOverflow.Ellipsis;
             label.style.whiteSpace = WhiteSpace.NoWrap;
-            label.style.paddingLeft = 4f;
+
+            // A centred number owns the whole gutter; a name keeps the left gutter it always had.
+            label.style.paddingLeft = centered ? 0f : 4f;
+            label.style.paddingRight = centered ? 0f : 4f;
 
             // Into our OWN layer — EXACTLY ONCE, thereafter only style.translate.
             _layer.Add(label);

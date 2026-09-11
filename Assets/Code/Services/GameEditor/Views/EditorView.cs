@@ -84,6 +84,7 @@ namespace BH.Services.GameEditor.Views
         private readonly SearchPickerView _searchPicker;
         private readonly LevelPrefabsService _prefabs;
         private readonly PrefabFlattenService _prefabFlatten;
+        private readonly PrefabPackService _prefabPack;
         private readonly List<ContextMenuItem> _viewportMenuItems = new(8);
         private readonly List<ContextMenuItem> _addMenuItems = new(8);
 
@@ -156,7 +157,8 @@ namespace BH.Services.GameEditor.Views
         // Tick runs every Unity frame, these three change only when playback actually moves. Each
         // write costs more than the comparison guarding it: the frame label re-formats a string and
         // re-shapes its text, and the slider repositions its dragger.
-        private int _lastShownFrame = -1;
+        private int _lastShownFrame = FrameRules.NoFrame;
+        private float _lastShownTime = float.NaN;
         private float _lastShownSpeed = float.NaN;
         private float _lastShownProgress = float.NaN;
 
@@ -205,7 +207,7 @@ namespace BH.Services.GameEditor.Views
             EditorSettings editorSettings, EditorAudioMuteService audioMute, EditorAvatarService editorAvatar,
             EditorPostProcessingService editorPostProcessing, EditorPanelsService panels,
             PrefabModeService prefabModeService, ControlService controls,
-            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten,
+            LevelPrefabsService prefabs, PrefabFlattenService prefabFlatten, PrefabPackService prefabPack,
             AudioSelectionService audioSelection, MultiSelectModeService multiSelectMode,
             ClipboardService clipboard, ClipboardView clipboardView,
             ContextMenuView contextMenuView, SelectionSummaryService selectionSummary,
@@ -230,6 +232,7 @@ namespace BH.Services.GameEditor.Views
             _searchPicker = searchPickerView;
             _prefabs = prefabs;
             _prefabFlatten = prefabFlatten;
+            _prefabPack = prefabPack;
             _readOnly = readOnly;
             _controls = controls;
             _gameData = gameData;
@@ -388,6 +391,10 @@ namespace BH.Services.GameEditor.Views
 
             _disposables = new CompositeDisposable(32);
         }
+
+        // One of EditorRoot.uxml's three base screens, and the modals beside them are only above them
+        // while this holds - see ViewStackOrder.
+        protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Back;
 
         protected override void InitializeImpl()
         {
@@ -564,6 +571,11 @@ namespace BH.Services.GameEditor.Views
                 .Subscribe(_ => Run(EditorShortcut.Redo, () => OnRedoClicked(null))).AddTo(_disposables);
             _keybindings.On(ShortcutId.EditorSave)
                 .Subscribe(_ => Run(EditorShortcut.Save, () => OnSaveClicked(null))).AddTo(_disposables);
+            // Through the command rather than straight to the service, so the shortcut, the palette
+            // and the three menus cannot disagree about when it is available.
+            _keybindings.On(ShortcutId.EditorPackPrefab)
+                .Subscribe(_ => Run(EditorShortcut.PackPrefab,
+                    () => _commands.Execute(EditorCommandIds.PackPrefab))).AddTo(_disposables);
             // The frame label reads as time, so its text depends on the level's framerate as well as
             // on the frame number - a new level can change the former while the latter stays 0.
             _playerService.LevelInitialized.Subscribe(_ => InvalidateShownPlayback()).AddTo(_disposables);
@@ -593,7 +605,8 @@ namespace BH.Services.GameEditor.Views
 
         private void InvalidateShownPlayback()
         {
-            _lastShownFrame = -1;
+            _lastShownFrame = FrameRules.NoFrame;
+            _lastShownTime = float.NaN;
             _lastShownSpeed = float.NaN;
             _lastShownProgress = float.NaN;
         }
@@ -623,10 +636,14 @@ namespace BH.Services.GameEditor.Views
                 _timelineProgress.SetValueWithoutNotify(progress);
             }
 
-            if (_playData.frameLevel != _lastShownFrame)
+            // Gated on the CLOCK as well as on the frame: the readout spells milliseconds now, so
+            // it has something new to say on every tick of playback and not only when the frame
+            // rolls over. The frame is still what the field addresses.
+            if (_playData.frameLevel != _lastShownFrame || _playData.timeLevel != _lastShownTime)
             {
                 _lastShownFrame = _playData.frameLevel;
-                _frameLabelField.SetFrameWithoutNotify(_playData.frameLevel);
+                _lastShownTime = _playData.timeLevel;
+                _frameLabelField.SetFrameWithoutNotify(_playData.frameLevel, _playData.timeLevel);
             }
 
             if (_playData.speedModifier != _lastShownSpeed)
@@ -853,6 +870,13 @@ namespace BH.Services.GameEditor.Views
             _commands.Register(EditorCommandIds.FlattenPrefab, "Flatten Prefab",
                 () => _prefabFlatten.RequestFlattenSelection(), EditorCommandIds.Category.Edit,
                 canExecute: () => _prefabFlatten.HasFlattenableSelection);
+            // Edit for Flatten's reason and as its pair: it creates a resource, but what the author
+            // is doing is turning objects they already have into one placement, not adding a new
+            // object to the level. PrefabPackService answers what may be packed, here and in the
+            // three menus.
+            _commands.Register(EditorCommandIds.PackPrefab, "Create Prefab From Selection",
+                () => _prefabPack.PackSelection(), EditorCommandIds.Category.Edit,
+                ShortcutId.EditorPackPrefab, () => _prefabPack.HasPackableSelection);
             _commands.Register(EditorCommandIds.AddAudio, "Add Audio Track", () => OnAddAudio(null),
                 EditorCommandIds.Category.Create);
 
@@ -1202,14 +1226,7 @@ namespace BH.Services.GameEditor.Views
             if (!_gameData.ValidLevel) return;
 
             _addMenuItems.Clear();
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddRect, "ctx-icon--rect"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddShape,
-                "ctx-icon--shape"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddEffect,
-                "ctx-icon--effect"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddText, "ctx-icon--text"));
-            _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddPrefab,
-                "ctx-icon--prefab"));
+            EditorContextMenuItems.AppendAddObjectRows(_addMenuItems, _commands);
             _addMenuItems.Add(ContextMenuItem.Separator());
             _addMenuItems.Add(EditorContextMenuItems.OfCommand(_commands, EditorCommandIds.AddAudio,
                 "ctx-icon--audio"));
@@ -1386,6 +1403,11 @@ namespace BH.Services.GameEditor.Views
                 _viewportMenuItems.Add(ContextMenuItem.Separator());
                 _viewportMenuItems.Add(EditorContextMenuItems.OfCommand(_commands,
                     EditorCommandIds.SelectionSummary, "ctx-icon--info"));
+                // Offered on the selection rather than on the point pressed, which is why it is here
+                // and not among the "Create X Here" rows above: what it packs is what is selected.
+                if (_prefabPack.HasPackableSelection)
+                    _viewportMenuItems.Add(EditorContextMenuItems.OfCommand(_commands,
+                        EditorCommandIds.PackPrefab, "ctx-icon--prefab"));
             }
 
             _contextMenuView.Open(anchor, _viewportMenuItems);

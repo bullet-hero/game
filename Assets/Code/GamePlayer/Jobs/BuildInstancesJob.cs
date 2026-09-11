@@ -89,15 +89,30 @@ namespace BH.GamePlayer.Jobs
             }
 
             var pid = Id2ParentId[id];
-
-            // Object may can disappears and his children must be protected from that case. Best way - filter it 
             var parentIndex = Id2Index.TryGetValue(pid, out var pidIndex) ? pidIndex : FrameIndex.Invalid;
             ParentFrameIndexes[index] = parentIndex;
+
+            // AN ORPHAN IS NOT A ROOT, and until now the frame could not tell the two apart: a child
+            // whose parent is not in this frame got FrameIndex.Invalid, which is exactly what a real
+            // root carries, so BuildInstancesParentingJob composed it against the scope root and drew
+            // it at its own LOCAL transform - the origin, for anything authored relative to a parent.
+            //
+            // The editor meets this every time an object leaves its span: its gizmo handles and its
+            // selection border are inframe objects parented to it, they carry no span of their own,
+            // and the service that owns them only learns the object is gone from the frame it reads
+            // AFTER that frame was built. So the handles drew one frame at (0, 0) before being
+            // destroyed. The same shape is reachable from content - a child whose span overhangs its
+            // parent's - where drawing it in the wrong place was never better than not drawing it.
+            //
+            // Only VISIBILITY is taken away. The object keeps its slot, its collider and its layer,
+            // because a frame is also what collision and the editor's own hit-testing walk, and a
+            // hole in that index space is a different bug from a thing drawn in the wrong place.
+            var orphaned = pid.IsNotNull() && parentIndex == FrameIndex.Invalid;
 
             // core
             var instance = RectInstancesGroup.Instances[id];
             var objectType = RectInstancesGroup.ObjectTypes[id];
-            var visible = RectInstancesGroup.Actives[id];
+            var visible = RectInstancesGroup.Actives[id] && !orphaned;
             var authoredLayer = RectInstancesGroup.Layers[id];
             var layer = authoredLayer * ValueRules.LayerCoefficient;
 

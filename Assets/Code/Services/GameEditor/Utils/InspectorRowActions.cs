@@ -30,6 +30,7 @@ namespace BH.Services.GameEditor.Utils
         private const string IconClass = "btn-icon1";
         private const string IconFieldClass = "btn-icon--field";
         private const string BlockClass = "inspector-fields";
+        private const string CaptionClass = "text1";
 
         /// <summary>
         /// Builds a row around <paramref name="control"/>, ends it with the pair, and adds it to
@@ -70,6 +71,14 @@ namespace BH.Services.GameEditor.Utils
             ICollection<IDisposable> disposables)
         {
             var block = ResolveBlock(control);
+
+            // A captioned block gets the pair on its CAPTION line instead of beside the whole block.
+            // Beside the block the two buttons centre themselves against three lines of field, so
+            // they read as belonging to the value rather than to the field - and the caption line,
+            // which is one short label on a full-width row, is empty space they could have used.
+            var caption = ResolveCaption(block);
+            if (caption != null) return WrapCaption(caption, hintKey, onReset, disposables);
+
             var parent = block?.hierarchy.parent;
             if (parent == null) return null;
 
@@ -100,6 +109,69 @@ namespace BH.Services.GameEditor.Utils
             return control;
         }
 
+        // A DIRECT child only. A caption deeper in belongs to something nested inside the field (a
+        // value view's own "Type" row carries one), and hanging the field's pair off that would put
+        // it on a line describing a different thing.
+        private static VisualElement ResolveCaption(VisualElement block)
+        {
+            if (block == null) return null;
+
+            for (var i = 0; i < block.hierarchy.childCount; i++)
+            {
+                var child = block.hierarchy[i];
+                if (child is Label && child.ClassListContains(CaptionClass)) return child;
+            }
+
+            return null;
+        }
+
+        // The caption is the field's own name, so a pair sitting at the end of its line reads as
+        // belonging to the field - which is what the two buttons mean - and costs no row of its own:
+        // that line was one short label and a full width of nothing.
+
+        /// <summary> Puts the pair at the right end of a field's CAPTION line, in place. Returns the
+        /// `?`, whose key a caller may repoint later; null when the caption is not in a hierarchy. </summary>
+        public static HintTooltipButton AttachToCaption(VisualElement caption, string hintKey,
+            Action onReset, ICollection<IDisposable> disposables)
+        {
+            var parent = caption?.hierarchy.parent;
+            if (parent == null) return null;
+
+            var index = parent.hierarchy.IndexOf(caption);
+            caption.RemoveFromHierarchy();
+
+            var row = BuildCaptionRow(caption);
+            var hint = AppendPair(row, hintKey, onReset, disposables);
+            parent.hierarchy.Insert(index, row);
+            return hint;
+        }
+
+        private static VisualElement WrapCaption(VisualElement caption, string hintKey, Action onReset,
+            ICollection<IDisposable> disposables)
+        {
+            var parent = caption.hierarchy.parent;
+            var index = parent.hierarchy.IndexOf(caption);
+            caption.RemoveFromHierarchy();
+
+            var row = BuildCaptionRow(caption);
+            AppendPair(row, hintKey, onReset, disposables);
+            parent.hierarchy.Insert(index, row);
+            return row;
+        }
+
+        private static VisualElement BuildCaptionRow(VisualElement caption)
+        {
+            var row = new VisualElement
+            {
+                style = { flexDirection = FlexDirection.Row, alignItems = Align.Center },
+            };
+
+            caption.style.flexGrow = 1;
+            caption.style.minWidth = 0;
+            row.Add(caption);
+            return row;
+        }
+
         // The `?` is handed back rather than only added, for the rows whose MEANING moves under
         // them: a polymorphic group reuses one slot for several fields (Scale's shows the scale, or
         // a speed range), and the hint has to follow the label. Nothing else needs the reference.
@@ -109,6 +181,25 @@ namespace BH.Services.GameEditor.Utils
         /// Returns the `?`, whose key a caller may repoint later.
         /// </summary>
         public static HintTooltipButton AttachTo(VisualElement row, string hintKey, Action onReset,
+            ICollection<IDisposable> disposables)
+        {
+            // A caller whose "row" is really a captioned BLOCK gets the caption treatment instead,
+            // resolved here rather than at each call site: several inspectors build a block of a
+            // caption above a value view and hand it over as a row, and stacking the pair under the
+            // value - which is what appending to a column does - is a layout defect in every one of
+            // them. A row that is genuinely a row has no `text1` child and is untouched.
+            var caption = ResolveCaption(row);
+            if (caption != null) return AttachToCaption(caption, hintKey, onReset, disposables);
+
+            return AppendPair(row, hintKey, onReset, disposables);
+        }
+
+        // THE RESOLVE AND THE APPEND ARE TWO METHODS BECAUSE THE CAPTION PATH ENDS UP HERE. The row
+        // AttachToCaption builds holds that very caption as its first child, so a builder calling
+        // the resolving half back would resolve it again, build another row around it and recurse
+        // until the stack ends - which is exactly what a StackOverflowException on opening the
+        // inspector was. Every builder in this file appends; only a caller from outside resolves.
+        private static HintTooltipButton AppendPair(VisualElement row, string hintKey, Action onReset,
             ICollection<IDisposable> disposables)
         {
             var hint = new HintTooltipButton { HintKey = hintKey };

@@ -54,7 +54,7 @@ namespace BH.Core.Utils
         public static int ResolveFrame(Checkpoint checkpoint, int frameDuration)
         {
             if (checkpoint == null) return FrameRules.MinFrame;
-            var lastFrame = frameDuration - 1;
+            var lastFrame = FrameRules.LastFrameOf(frameDuration);
             if (lastFrame < FrameRules.MinFrame) lastFrame = FrameRules.MinFrame;
             return math.clamp(checkpoint.Frame, FrameRules.MinFrame, lastFrame);
         }

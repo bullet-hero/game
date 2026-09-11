@@ -16,6 +16,7 @@ using BH.SDK.Models.Values;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
@@ -119,8 +120,8 @@ namespace BH.GamePlayer.Tests
                 // correct one. Crossing the frame inside the window is what separates them.
                 if (movingCamera)
                 {
-                    State.Camera.Positions.Add(0, Key(-4f, 0));
-                    State.Camera.Positions.Add(Sweep, Key(4f, Sweep));
+                    State.Camera.Positions.Add(F(0), Key(-4f, F(0)));
+                    State.Camera.Positions.Add(F(Sweep), Key(4f, F(Sweep)));
                 }
 
                 // The default frame is 17.8 x 10 world units, so the sweep is sized to cross most of
@@ -130,12 +131,12 @@ namespace BH.GamePlayer.Tests
                 var obstacle = new ShapeObject
                 {
                     ObjectId = new ObjectId(1),
-                    Span = new FrameSpan(0, FrameDuration),
+                    Span = new FrameSpan(FrameRules.MinFrame, FrameDuration),
                     Active = true,
                     ColliderId = ShapeId.Square.Fill,
                 };
-                obstacle.Positions.Add(new PosKey(new Vector2Value(-8f, 0f), 0));
-                obstacle.Positions.Add(new PosKey(new Vector2Value(8f, 0f), Sweep));
+                obstacle.Positions.Add(new PosKey(new Vector2Value(-8f, 0f), F(0)));
+                obstacle.Positions.Add(new PosKey(new Vector2Value(8f, 0f), F(Sweep)));
 
                 // THE SCOPE IS WHAT GIVES AN OBJECT A SPAN, and passing null here is silent: the
                 // object is registered without one, so it is alive on no frame at all, the grid holds
@@ -209,8 +210,12 @@ namespace BH.GamePlayer.Tests
                 recoverySeconds: 1f, holdRadius: 1.5f, arriveRadius: 1.2f, steeringResponse: 0.04f,
                 dashSteeringResponse: 0.01f, dashUrgency: 0.75f, diagnosticsInterval: 0f);
 
+        // Frames are given as OFFSETS from the timeline's first frame - F puts one on the
+        // timeline - which is the space the reflex bot's slot lattice is anchored in.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static ReflexTickContext Tick(int frame)
-            => new(frame, 1f, Framerate, FrameDuration, 1u, 0, default);
+            => new(F(frame), 1f, Framerate, FrameDuration, 1u, 0, default);
 
         private static ReflexFrameContext Frame()
             => new(float2.zero, 0.2f, 10f, 50f, 0.15f, 0.2f, true, 10f, false, float2.zero);

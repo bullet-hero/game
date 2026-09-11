@@ -67,6 +67,10 @@ namespace BH.Services.GameEditor.Inspector.Contextual
         // scheduler - the two conditions Docs/UI_PANEL_COST_PLAN.md sets for this.
         protected override bool DetachWhenHidden => true;
 
+        // A root-level modal in EditorRoot.uxml, beside the three screens rather than inside one, so
+        // nothing but this keeps it above the screen that opened it - see ViewStackOrder.
+        protected override ViewStackOrder StackOrderOnShow => ViewStackOrder.Front;
+
         protected override void HideImpl()
         {
             base.HideImpl();

@@ -162,6 +162,7 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `ClipboardService` — Ctrl+C/Ctrl+V/Ctrl+D plus the toolbar's own Copy/Paste buttons. See `Docs/Editor/CLIPBOARD_AND_MULTISELECT.md`.
 - `PrefabModeService` — enters/exits **Prefab Mode**: editing a `Prefab` template's content. Doesn't. See `Docs/Editor/PREFAB_MODE.md`.
 - `PrefabFlattenService` — **the only place a placement is flattened from**, and the reason is that. See `Docs/Editor/PREFAB_MODE.md`.
+- `PrefabPackService` — **the only place a selection becomes a template**, its inverse, on four surfaces. See `Docs/Editor/PREFAB_MODE.md`.
 - `RawEditService` — the **Raw** tab's session, and deliberately `LevelRulesService`'s shape exactly
   (read that one first; every trap it documents applies here). Three states: `ReadOnly` (the tree reads
   the live model, nothing here has touched it), `Preparing` (a draft copy is being taken off the main

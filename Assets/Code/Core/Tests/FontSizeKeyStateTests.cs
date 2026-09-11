@@ -6,6 +6,7 @@ using BH.SDK.Models.Enums.Keyframes;
 using BH.SDK.Models.Keyframes;
 using BH.SDK.Models.Values;
 using NUnit.Framework;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
@@ -65,7 +66,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.VeryEasy)]
         public void APlainKeysBand_HasZeroWidth()
         {
-            var state = new FontSizeKeyState(new FontSizeKey(new FloatValue(3f), 0), Framerate);
+            var state = new FontSizeKeyState(new FontSizeKey(new FloatValue(3f), FrameRules.MinFrame), Framerate);
 
             var band = state.GetFontSizeBand(Key());
 
@@ -81,7 +82,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Easy)]
         public void RandomizedEdges_DrawIndependently()
         {
-            var key = new AutoFontSizeKey(new FloatMinMax(0f, 100f), new FloatMinMax(0f, 100f), 0);
+            var key = new AutoFontSizeKey(new FloatMinMax(0f, 100f), new FloatMinMax(0f, 100f), FrameRules.MinFrame);
             var state = new FontSizeKeyState(key, Framerate);
 
             var band = state.GetFontSizeBand(Key());
@@ -97,7 +98,7 @@ namespace BH.Core.Tests
         [Category(Metadata.Category.Easy)]
         public void RandomizedEdges_AreReproducible()
         {
-            var key = new AutoFontSizeKey(new FloatMinMax(0f, 100f), new FloatMinMax(0f, 100f), 0);
+            var key = new AutoFontSizeKey(new FloatMinMax(0f, 100f), new FloatMinMax(0f, 100f), FrameRules.MinFrame);
             var state = new FontSizeKeyState(key, Framerate);
 
             var first = state.GetFontSizeBand(Key(42));

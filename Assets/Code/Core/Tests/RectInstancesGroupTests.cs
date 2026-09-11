@@ -1,4 +1,4 @@
-using BH.Core.Models.Groups;
+﻿using BH.Core.Models.Groups;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;
@@ -6,8 +6,10 @@ using BH.SDK.Models.Values;
 using BH.SDK.Models.Keyframes;
 using BH.Shared;
 using BH.SDK.Transforms;
+using BH.Shared.Utils;
 using NUnit.Framework;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.Core.Tests
 {
@@ -33,7 +35,7 @@ namespace BH.Core.Tests
             {
                 ObjectId = new ObjectId(id),
                 ParentObjectId = ObjectId.Null,
-                Span = new FrameSpan(30, 60),
+                Span = new FrameSpan(FrameRules.MinFrame + 30, 60),
                 Layer = layer,
                 Active = active,
             };
@@ -46,9 +48,9 @@ namespace BH.Core.Tests
         public void AddDefault_WritesTheObjectIntoEveryMapItOccupies()
         {
             var obj = Object(1, layer: 5, active: false);
-            obj.Positions.Add(new PosKey(new Vector2Value(1f, 2f), 0));
-            obj.Positions.Add(new PosKey(new Vector2Value(3f, 4f), 30));
-            obj.Rotations.Add(new AngleKey(new FloatValue(0.5f), 0));
+            obj.Positions.Add(new PosKey(new Vector2Value(1f, 2f), FrameRules.MinFrame));
+            obj.Positions.Add(new PosKey(new Vector2Value(3f, 4f), FrameRules.MinFrame + 30));
+            obj.Rotations.Add(new AngleKey(new FloatValue(0.5f), FrameRules.MinFrame));
 
             var group = new RectInstancesGroup(InstancesCapacity, KeysCapacity);
             try
@@ -62,8 +64,8 @@ namespace BH.Core.Tests
 
                 // The span cache FrameMath reads instead of the model - see SetFrameRange's header.
                 var instance = group.Instances[id];
-                Assert.AreEqual(30, instance.startFrame);
-                Assert.AreEqual(90, instance.endFrame);
+                Assert.AreEqual(FrameRules.MinFrame + 30, instance.startFrame);
+                Assert.AreEqual(FrameRules.MinFrame + 90, instance.endFrame);
                 Assert.AreEqual(0.5f, instance.startTime, Tolerance);
 
                 Assert.AreEqual(2, group.Positions.GetSlice(id).Length);
@@ -114,7 +116,7 @@ namespace BH.Core.Tests
         public void Remove_LeavesNoTraceOfTheObjectInAnyMap()
         {
             var obj = Object(1);
-            obj.Positions.Add(new PosKey(new Vector2Value(1f, 2f), 0));
+            obj.Positions.Add(new PosKey(new Vector2Value(1f, 2f), FrameRules.MinFrame));
 
             var group = new RectInstancesGroup(InstancesCapacity, KeysCapacity);
             try
@@ -158,11 +160,11 @@ namespace BH.Core.Tests
             try
             {
                 group.AddDefault(obj, ObjectType.RectObject, Framerate);
-                group.SetFrameRange(obj.ObjectId, new FrameSpan(120, 60), Framerate);
+                group.SetFrameRange(obj.ObjectId, new FrameSpan(FrameRules.MinFrame + 120, 60), Framerate);
 
                 var instance = group.Instances[obj.ObjectId];
-                Assert.AreEqual(120, instance.startFrame);
-                Assert.AreEqual(180, instance.endFrame);
+                Assert.AreEqual(FrameRules.MinFrame + 120, instance.startFrame);
+                Assert.AreEqual(FrameRules.MinFrame + 180, instance.endFrame);
                 Assert.AreEqual(2f, instance.startTime, Tolerance);
                 Assert.AreEqual(3f, instance.endTime, Tolerance);
             }
@@ -209,6 +211,45 @@ namespace BH.Core.Tests
             }
         }
 
+        // AN INFRAME OBJECT IS OFF THE TIMELINE AND STILL EVALUATED ON IT. It has no span, so it
+        // stands in with RectInstance.DefaultInframe - which was the all-zero struct, legal only
+        // while the timeline started at zero. FrameMath runs every inframe object through the same
+        // FrameUtils.ToLocalFrame an authored one goes through, and that rejects a start frame
+        // below FrameRules.MinFrame: the avatar and every editor gizmo threw out of a parallel job
+        // on the first frame, which reads on screen as nothing rendering at all rather than as an
+        // error about frames.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void AddInframe_CachesASpanTheFrameMathWillAccept()
+        {
+            var id = new ObjectId(-10);
+
+            var group = new RectInstancesGroup(InstancesCapacity, KeysCapacity);
+            try
+            {
+                group.AddInframe(id, ObjectType.ShapeObject, true, new RectTransform2D(new float2(1f, 1f)));
+
+                var instance = group.Instances[id];
+                Assert.AreEqual(FrameRules.MinFrame, instance.startFrame);
+                Assert.IsTrue(FrameRules.IsValidFrame(instance.startFrame));
+
+                // What BuildInstancesJob does with it, at both ends of the level.
+                var key = group.Positions.GetSlice(id)[0];
+                Assert.AreEqual(FrameRules.MinFrame,
+                    FrameUtils.ToLocalFrame(FrameRules.MinFrame, instance.startFrame));
+                Assert.AreEqual(FrameRules.MinFrame + 5000,
+                    FrameUtils.ToLocalFrame(FrameRules.MinFrame + 5000, instance.startFrame));
+                Assert.AreEqual(FrameRules.MinFrame,
+                    FrameUtils.ToGlobalFrame(key.frame, instance.startFrame));
+            }
+            finally
+            {
+                group.Dispose();
+            }
+        }
+
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
@@ -244,10 +285,10 @@ namespace BH.Core.Tests
         public void AddDefault_KeepsEachObjectsTracksSeparate()
         {
             var first = Object(1);
-            first.Positions.Add(new PosKey(new Vector2Value(1f, 1f), 0));
+            first.Positions.Add(new PosKey(new Vector2Value(1f, 1f), FrameRules.MinFrame));
 
             var second = Object(2);
-            second.Positions.Add(new PosKey(new Vector2Value(2f, 2f), 0));
+            second.Positions.Add(new PosKey(new Vector2Value(2f, 2f), FrameRules.MinFrame));
             second.Positions.Add(new PosKey(new Vector2Value(3f, 3f), 10));
 
             var group = new RectInstancesGroup(InstancesCapacity, KeysCapacity);

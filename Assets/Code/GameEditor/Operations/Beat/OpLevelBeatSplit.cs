@@ -36,8 +36,8 @@ namespace BH.GameEditor.Operations.Beat
 
         public override void Reset()
         {
-            StartFrame = 0;
-            CutFrame = 0;
+            StartFrame = FrameRules.NoFrame;
+            CutFrame = FrameRules.NoFrame;
             _rightCache.Reset();
             _applied = false;
         }

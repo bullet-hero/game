@@ -212,7 +212,8 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         // The window is bounded by the timeline it writes into, not by whatever the author types: a
         // generator handed an out-of-range window writes objects the format itself rejects
         // (RuleLevelFrame), and the failure would only surface later, as a level that won't validate.
-        // FrameDuration is a COUNT, so the last legal frame is one below it. Inside Prefab Mode the
+        // FrameDuration is a COUNT and the timeline counts frames from one, so the last legal frame
+        // IS that count - FrameRules.LastFrameOf spells it. Inside Prefab Mode the
         // bound is the template's own FrameDuration - that is the timeline being edited there.
         //
         // Which end gives way depends on which end was just typed: editing Start pushes End along
@@ -229,11 +230,15 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         {
             if (!_gameData.ValidLevel) return;
 
-            var maxFrame = ActiveFrameDuration() - 1;
-            if (maxFrame < 0) maxFrame = 0;
+            var maxFrame = FrameRules.LastFrameOf(ActiveFrameDuration());
+            if (maxFrame < FrameRules.MinFrame) maxFrame = FrameRules.MinFrame;
 
-            var start = _startAnchor.value ? 0 : Math.Clamp(_startFrame.value, 0, maxFrame);
-            var end = _endAnchor.value ? maxFrame : Math.Clamp(_endFrame.value, 0, maxFrame);
+            var start = _startAnchor.value
+                ? FrameRules.MinFrame
+                : Math.Clamp(_startFrame.value, FrameRules.MinFrame, maxFrame);
+            var end = _endAnchor.value
+                ? maxFrame
+                : Math.Clamp(_endFrame.value, FrameRules.MinFrame, maxFrame);
 
             // An anchored edge wins the crossing check outright: it is where the author pinned it,
             // so the free edge is the one that gives way.

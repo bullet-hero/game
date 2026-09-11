@@ -7,6 +7,7 @@ using BH.Shared.Collections;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
+using BH.SDK.Rules;
 
 namespace BH.GamePlayer.Tests
 {
@@ -30,7 +31,7 @@ namespace BH.GamePlayer.Tests
             var states = Sorted();
             var fallback = new ColorCurvesFrameData { StartFrame = 7, EndFrame = 9, Active = true };
 
-            var data = PostProcessingMath.GetColorCurves(0, 0f, ref states, fallback);
+            var data = PostProcessingMath.GetColorCurves(FrameRules.MinFrame, 0f, ref states, fallback);
 
             Assert.That(data.StartFrame, Is.EqualTo(7));
             Assert.That(data.EndFrame, Is.EqualTo(9));
@@ -49,10 +50,10 @@ namespace BH.GamePlayer.Tests
         {
             var states = Sorted(Key(30, true));
 
-            var data = PostProcessingMath.GetColorCurves(frame, Time(frame), ref states, default);
+            var data = PostProcessingMath.GetColorCurves(F(frame), Time(frame), ref states, default);
 
-            Assert.That(data.StartFrame, Is.EqualTo(30));
-            Assert.That(data.EndFrame, Is.EqualTo(30));
+            Assert.That(data.StartFrame, Is.EqualTo(F(30)));
+            Assert.That(data.EndFrame, Is.EqualTo(F(30)));
         }
 
         [Test]
@@ -63,10 +64,10 @@ namespace BH.GamePlayer.Tests
         {
             var states = Sorted(Key(0, true), Key(60, true));
 
-            var data = PostProcessingMath.GetColorCurves(30, Time(30), ref states, default);
+            var data = PostProcessingMath.GetColorCurves(F(30), Time(30), ref states, default);
 
-            Assert.That(data.StartFrame, Is.EqualTo(0));
-            Assert.That(data.EndFrame, Is.EqualTo(60));
+            Assert.That(data.StartFrame, Is.EqualTo(F(0)));
+            Assert.That(data.EndFrame, Is.EqualTo(F(60)));
             Assert.That(data.T, Is.EqualTo(0.5f).Within(1e-4f));
         }
 
@@ -80,15 +81,20 @@ namespace BH.GamePlayer.Tests
         {
             var states = Sorted(Key(0, false), Key(60, true));
 
-            var data = PostProcessingMath.GetColorCurves(30, Time(30), ref states, default);
+            var data = PostProcessingMath.GetColorCurves(F(30), Time(30), ref states, default);
 
             Assert.That(data.Active, Is.False);
         }
 
         private static float Time(int frame) => (float)frame / Framerate;
 
+        // Frames are given as OFFSETS from the timeline's (or the span's) first frame - F puts
+        // one on the timeline - so these tests pin what the code DOES rather than where the
+        // timeline starts. See BH.SDK.Tests.FrameOriginTests for the origin itself.
+        private static int F(int offset) => FrameRules.MinFrame + offset;
+
         private static ColorCurvesKeyState Key(int frame, bool active)
-            => new(new ColorCurvesKey(active, frame, EaseType.Linear), Framerate);
+            => new(new ColorCurvesKey(active, F(frame), EaseType.Linear), Framerate);
 
         private static NativeSortedList<int, ColorCurvesKeyState> Sorted(params ColorCurvesKeyState[] keys)
         {

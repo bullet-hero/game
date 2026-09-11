@@ -14,23 +14,54 @@ namespace BH.Shared.Utils
 #endif
     public static class FrameUtils
     {
+        // FRAMES AND COUNTS TAKE DIFFERENT DOORS, and the pair below is why. A frame is a POSITION on
+        // a timeline that counts from FrameRules.MinFrame, so converting it to time subtracts the
+        // origin; a count is HOW MANY frames something lasts and has no origin to subtract. Before
+        // the timeline counted from one the two were numerically identical and several call sites
+        // used ToFrame to compute a duration - each of which would now silently gain a frame. Use
+        // ToFrameCount/ToSecondsCount there instead; nothing about them is interchangeable.
+
+        /// <summary> The instant a frame begins. Frame <see cref="FrameRules.MinFrame"/> begins at zero,
+        /// which is what keeps audio in sync with the timeline's first frame. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float ToTime(int frame, int framerate)
         {
             FrameRules.AssertFramerate(framerate);
             FrameRules.AssertFrame(frame);
-            
-            return (float)frame / framerate;
+
+            return (float)(frame - FrameRules.MinFrame) / framerate;
         }
-        
+
+        /// <summary> The frame an instant falls on - the cell containing it, never the boundary after. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToFrame(float time, int framerate)
         {
             FrameRules.AssertFramerate(framerate);
             FrameRules.AssertTime(time);
 
-            // use floor, not round. It will be easier to use indexing for arrays and etc
-            return (int)Math.Floor(time * framerate + FrameRules.DeltaFramerate); // optimized version of math.floor
+            // use floor, not round - a time inside a cell belongs to that cell, not to the nearer edge
+            return (int)Math.Floor(time * framerate + FrameRules.DeltaFramerate) + FrameRules.MinFrame;
+        }
+
+        /// <summary> How many frames a span of seconds lasts. A COUNT, not a frame - no origin is
+        /// involved, so this is NOT <see cref="ToFrame"/> and the two are not interchangeable. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int ToFrameCount(float seconds, int framerate)
+        {
+            FrameRules.AssertFramerate(framerate);
+            FrameRules.AssertTime(seconds);
+
+            return (int)Math.Floor(seconds * framerate + FrameRules.DeltaFramerate);
+        }
+
+        /// <summary> How many seconds a count of frames lasts - the inverse of <see cref="ToFrameCount"/>,
+        /// and the counterpart <see cref="ToTime"/> must not be used for. </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static float ToSecondsCount(int frameCount, int framerate)
+        {
+            FrameRules.AssertFramerate(framerate);
+
+            return (float)frameCount / framerate;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -38,21 +69,25 @@ namespace BH.Shared.Utils
         {
             return math.max(frame, FrameRules.MinFrame);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float ClampTime(float time)
         {
             return math.max(time, FrameRules.MinTime);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ClampFramerate(int framerate)
         {
             return math.max(framerate, FrameRules.MinFramerate);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float ClampSpeed(float speed)
         {
             return math.clamp(speed, FrameRules.MinSpeed, FrameRules.MaxSpeed);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float FormatSpeed(float speed)
         {
@@ -65,38 +100,44 @@ namespace BH.Shared.Utils
         {
             FrameRules.AssertTime(time);
             FrameRules.AssertTime(startTime);
-            
+
             return time - startTime;
         }
+
+        /// <summary> The loose-int twin of <see cref="BH.SDK.Models.Primitives.FrameSpan.ToLocalFrame"/> -
+        /// a local frame is a frame, so the span's own first frame is local
+        /// <see cref="FrameRules.MinFrame"/>, not zero. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToLocalFrame(int frame, int startFrame)
         {
             FrameRules.AssertFrame(frame);
             FrameRules.AssertFrame(startFrame);
-            FrameRules.AssertFrame(frame - startFrame);
-            
-            return frame - startFrame;
+
+            var localFrame = frame - startFrame + FrameRules.MinFrame;
+            FrameRules.AssertFrame(localFrame);
+
+            return localFrame;
         }
+
+        /// <summary> The inverse of <see cref="ToLocalFrame"/>. </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int ToGlobalFrame(int localFrame, int startFrame)
         {
             FrameRules.AssertFrame(localFrame);
             FrameRules.AssertFrame(startFrame);
-            
-            return startFrame + localFrame;
+
+            return startFrame + localFrame - FrameRules.MinFrame;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int LerpFrame(int startFrame, int endFrame, float t)
         {
-            // NOTE: this used to call AssertFramerate (requires > 0), which threw for a
-            // perfectly valid startFrame/endFrame of 0 (the first frame). Frames only need
-            // to be non-negative, so this asserts frame validity instead.
             FrameRules.AssertFrame(startFrame);
             FrameRules.AssertFrame(endFrame);
 
             return (int)Math.Floor(math.lerp(startFrame, endFrame, t)); // optimized version of math.floor
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float LerpTime(float startTime, float endTime, float t)
         {
@@ -108,7 +149,7 @@ namespace BH.Shared.Utils
             // frame indices, see LerpFrame above).
             return math.lerp(startTime, endTime, t);
         }
-        
+
         private static readonly StringBuilder TextBuilder = new(16);
 
         /// <summary>
@@ -155,8 +196,10 @@ namespace BH.Shared.Utils
 
             return TextBuilder.ToString();
         }
-        
-        private static readonly int[] Pow10 = { 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000 };
+
+        private static readonly int[] Pow10 =
+            { 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000 };
+
         private static void AppendIntPadded(StringBuilder sb, int value, int minDigits)
         {
             var actualDigits = value switch

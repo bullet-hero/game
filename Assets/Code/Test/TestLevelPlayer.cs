@@ -261,7 +261,7 @@ namespace Test
             var track1 = new LevelTrack
             {
                 AudioId = new AudioId(1), AudioResourceId = new AudioResourceId(-2),
-                Span = FrameSpan.FromBounds(0, 10001), OffsetTime = 0f,
+                Span = FrameSpan.FromBounds(FrameRules.MinFrame, FrameRules.EndBoundaryOf(10000)), OffsetTime = 0f,
                 Effects = new LevelTrackEffects
                 {
                     Volumes = new List<FloatKey>

@@ -64,6 +64,14 @@ namespace SimpleUITK
         /// per-frame panel walk stops visiting it. Off by default. </summary>
         protected virtual bool DetachWhenHidden => false;
 
+        // Why a view has to declare this at all, and why both ends of the stack are needed rather
+        // than one, is `ViewStackOrder`'s own header. Applied on every show, after the attach - a
+        // detached subtree has no parent to reorder within, which is the same ordering
+        // `ViewManagerConfig.AutoSorting` had to be moved for.
+
+        /// <summary> Where this view puts itself among its siblings when shown. `Keep` by default. </summary>
+        protected virtual ViewStackOrder StackOrderOnShow => ViewStackOrder.Keep;
+
         public View(VisualElement root)
         {
             Root = root ?? throw new ArgumentNullException(nameof(root));
@@ -180,6 +188,7 @@ namespace SimpleUITK
             using var _ = new StageScope(this, ViewStage.Show);
 
             Attach();
+            ApplyStackOrder();
             _visible = true;
             ShowImpl();
         }
@@ -191,6 +200,20 @@ namespace SimpleUITK
             _visible = false;
             HideImpl();
             Detach();
+        }
+
+        private void ApplyStackOrder()
+        {
+            switch (StackOrderOnShow)
+            {
+                case ViewStackOrder.Back:
+                    Root.SendToBack();
+                    break;
+
+                case ViewStackOrder.Front:
+                    Root.BringToFront();
+                    break;
+            }
         }
 
         protected virtual void ShowImpl() // do not call it directly

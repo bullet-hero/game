@@ -16,8 +16,8 @@ namespace BH.Services.Shared.Audio
         /// <summary> An ordinary press: a button, a submit from a gamepad or the keyboard. </summary>
         Click = 0,
 
-        /// <summary> The pointer arrived on something pressable. Mouse only, and never in the
-        /// editor. </summary>
+        /// <summary> The pointer arrived on something pressable. Nothing raises it: the router
+        /// stopped listening for the pointer, and the catalog holds it silent. </summary>
         Hover = 1,
 
         /// <summary> Leaving: Escape, a Back button, a modal dismissed. </summary>

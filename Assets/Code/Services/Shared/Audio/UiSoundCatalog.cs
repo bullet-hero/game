@@ -15,11 +15,12 @@ namespace BH.Services.Shared.Audio
     // unused. They are not worse sounds - they are sounds with a character, and a character is
     // exactly what an interface sound must not have here.
     //
-    // A ROLE MAY BE SILENT, AND HOVER IS. A pointer crossing a button is the most frequent event
-    // the interface can possibly react to, and reacting to it was the first thing that became
-    // tiring in practice. AudioResourceId.Null is how that is said - not a missing entry, which
-    // would read as an oversight, and not a deleted role, which would take the classifier's hover
-    // handling with it. Everything downstream already treats Null as "play nothing".
+    // A ROLE MAY BE SILENT, AND HOVER IS - TWICE OVER NOW. A pointer crossing a button is the most
+    // frequent event the interface can possibly react to, and reacting to it was the first thing
+    // that became tiring in practice. It carries Null here, and UiSoundRouter no longer listens for
+    // the pointer at all: a role whose clip is the only thing stopping it still costs a control
+    // resolve per mouse move, and still reads as one table cell away from coming back. The entry
+    // stays as the record of the decision, and as what Resolve answers if anything ever asks.
     //
     // AN ID IS A NUMBER A LEVEL FILE CAN ALSO CONTAIN, and that is safe rather than lucky:
     // AudioResourceScriptable has no setter and Core.Tests' GamePresetCatalog is the frozen record

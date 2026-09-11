@@ -34,12 +34,21 @@
    `.portrait` is written onto the panel root by OrientationService - see the orientation block in
    Style.uss. */
 
+/* THE PANEL IS A CARD, `background bg1` like the pause window and every modal in the project - the
+   colour and the corner rung come from there rather than from a literal here. It reads over the
+   LEVEL, which is still drawn and still moving underneath: white text on whatever the last frame of
+   the run happened to be is unreadable at exactly the moment the player is trying to read numbers
+   off it. The margins are this screen's own and are why they live here: `bg1` clips to its rounded
+   corners (`overflow: hidden`), so without them the card runs edge to edge and the rounding is
+   invisible on three sides. */
 .result-panel {
     flex-grow: 1;
     align-self: center;
     width: 720px;
     max-width: 92%;
     padding: 16px;
+    margin-top: 16px;
+    margin-bottom: 8px;
 }
 
 .result-status {

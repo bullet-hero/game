@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using BH.Core.Utils;
 using BH.GamePlayer.Models;
 using BH.SDK.Models.Primitives;
+using BH.SDK.Rules;
 using BH.Services.Root.Models;
 using BH.Services.Root.Services;
 using BH.Services.Shared;
@@ -198,7 +199,7 @@ namespace BH.Services.Game.Services
         private void OnDeath()
         {
             var frame = _playData.frameLevel;
-            var checkpointFrame = 0;
+            var checkpointFrame = FrameRules.NoFrame;
             var hasCheckpoint = false;
 
             if (_checkpoints.Enabled && _gameData.ValidLevel

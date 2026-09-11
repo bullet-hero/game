@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using BH.GamePlayer.Bots.Reflex.Jobs;
 using BH.Shared;
+using BH.SDK.Rules;
 using BH.SDK.Transforms;
 using BH.Shared.Utils;
 using Unity.Mathematics;
@@ -430,7 +431,10 @@ namespace BH.GamePlayer.Bots.Reflex
         {
             if (stride == 0) return frame;
 
-            var remainder = frame % stride;
+            // Measured from the level's FIRST frame, so the lattice lines up with the timeline the
+            // author sees rather than with a zero that is no longer a frame.
+            var elapsed = frame - FrameRules.MinFrame;
+            var remainder = elapsed % stride;
             if (remainder != 0 && remainder < 0 != stride < 0) remainder += stride;
             return frame - remainder;
         }
