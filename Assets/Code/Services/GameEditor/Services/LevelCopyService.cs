@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -113,8 +114,11 @@ namespace BH.Services.GameEditor.Services
 
             await CopyResources(source, copied, meta, destination, token);
 
-            return new Copy(new LevelMetaInfo(destination, meta, source.LevelFormat, source.MetaFormat),
-                copied);
+            // The documents are written from the model right after this, so the copy is as new as
+            // the clock says - inheriting the source's date would bury a fresh copy in a
+            // newest-first list beside the level it was made from.
+            return new Copy(new LevelMetaInfo(destination, meta, source.LevelFormat, source.MetaFormat,
+                modifiedUtc: DateTime.UtcNow), copied);
         }
 
         /// <summary> Writes the two documents of a copy that is not being opened. </summary>

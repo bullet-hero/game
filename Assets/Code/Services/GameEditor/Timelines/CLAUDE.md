@@ -3,6 +3,35 @@
 Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
 
+## Lane height, the wheel and the two side views
+
+Three separate things every timeline here gets wrong in the same way if they are set independently.
+
+- **A timeline's `BaseTimelineView.Config.laneHeight` and its three drawer configs are ONE number.**
+  The base config SIZES the scroll content; `LocalItems`/`LocalLaneText`/`LocalLaneLines` (and the
+  Events set beside them) DRAW the lanes. Local had no config of its own and read the shared one, so
+  its rows were drawn at 16 inside space reserved at 24 - and the lane label's font, which is derived
+  from the lane height (`LaneTextDrawer.FontHeightRatio`, 0.6), came out at ten pixels against
+  Events' sixteen. `EditorSettings.Timeline.LocalConfig` is what closed that; Local and Events are
+  both 26 now, which is why their track strips line up. **The numbers live in
+  `Settings/GameEditor/EditorSettings.asset`, not in the initializers** - a field already serialized
+  there ignores the code default.
+
+- **`WheelScrollScale` is how a timeline narrows one wheel notch** (`BaseTimelineView`, applied in
+  `InitializeImpl` - it is virtual, so a base constructor reading it would run against a subclass
+  whose fields are still unassigned). A notch is a fixed number of PIXELS, so the timelines with the
+  shortest lanes travel furthest measured in rows: Local and Events take `0.5f`, everything else the
+  engine's own step. It multiplies `ScrollView.mouseWheelScrollSize` rather than replacing it.
+
+- **The main view CLAMPS and the two side views COPY WHAT CAME OUT.** The three ScrollViews share one
+  offset but not one RANGE - a scroller's high value is its content minus its own viewport, and the
+  main view's viewport is narrower by its visible vertical scrollbar. `SyncGutters` mirrors that
+  reservation with padding and gets them close, which is not the same number: scrolling to the far
+  end wrote a value the main view clamped and the ruler did not, so the ruler stood a scrollbar's
+  width further right than the content it labels, on every tab. `SetHorizontal`/`SetVertical` read
+  the main scroller back after writing it, which makes it the only thing that decides where the end
+  is.
+
 ## Timeline tools (Selection / Trim / Blade + snapping)
 
 Every timeline tab carries its own copy of one button row (`timeline-buttons`) and one frame readout

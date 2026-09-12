@@ -32,6 +32,7 @@ namespace BH.Services.GameEditor.Services
     /// constant on-screen weight. </summary>
     public class InframeSelectionService : BaseInframeService
     {
+        private readonly EditorPreviewModeService _preview;
         private readonly Dictionary<ObjectId, List<MarchingLineChildrenHandle>> _lines;
 
         private readonly List<ObjectId> _toRemoveBuffer;
@@ -47,8 +48,10 @@ namespace BH.Services.GameEditor.Services
 
         public InframeSelectionService(SelectionService selection, MarchingLinesPool pool,
             EditorSettings settings, CameraDragViewportSettings cameraSettings, Camera camera,
-            GameData gameData, LevelPlayer player) : base(gameData, player)
+            GameData gameData, LevelPlayer player, EditorPreviewModeService preview)
+            : base(gameData, player)
         {
+            _preview = preview;
             _selection = selection;
             _pool = pool;
             _settings = settings;
@@ -60,6 +63,10 @@ namespace BH.Services.GameEditor.Services
             _endpointBuffer = new List<SelectionBorderMath.Strip>();
             _disposables = new CompositeDisposable();
         }
+
+        // Every editor overlay answers the preview key the same way - see
+        // EditorPreviewModeService for why it is a teardown rather than a draw flag.
+        protected override bool Hidden => _preview.IsActive;
 
         protected override void Create(ref LevelState levelState)
         {

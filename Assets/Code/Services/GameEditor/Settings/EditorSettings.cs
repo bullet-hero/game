@@ -362,18 +362,30 @@ namespace BH.Services.GameEditor.Settings
             [SerializeField] private Color _audioWaveformColor = new(0.85f, 0.9f, 1f, 0.5f);
             public Color AudioWaveformColor => _audioWaveformColor;
 
+            // ITS OWN BaseTimelineView.Config, for the reason EventsConfig gives about its own - and
+            // this one was missing, which is what made the Local tab unreadable. ConfigData.laneHeight
+            // is what SIZES the scroll content, while the three drawer configs below are what DRAW the
+            // lanes, so a Local tab reading the shared Config (24) while its drawers said 16 had every
+            // row drawn at two thirds of the space reserved for it - and the lane label's font, which
+            // is derived from the lane height (LaneTextDrawer.FontHeightRatio), came out at ten pixels
+            // against Events' sixteen. One number per timeline is what keeps those three in agreement.
+            [SerializeField]
+            private BaseTimelineView.Config _localConfig = new(0.001f, 16f, 0.04f, 0.01f, 10f, 20f, 26f);
+
+            public BaseTimelineView.Config LocalConfig => _localConfig;
+
             // allowVerticalDrag: false - lanes here are field tracks (Position/Rotation/...), not
             // something a keyframe can be dragged between, so dragging a point only ever changes Frame.
-            [SerializeField] private TimelineItemsDrawer.Config _localItems = new(null, 20f, 16f, 200f, 32, false);
+            [SerializeField] private TimelineItemsDrawer.Config _localItems = new(null, 20f, 26f, 200f, 32, false);
 
             public TimelineItemsDrawer.Config LocalItems => _localItems;
 
-            [SerializeField] private LaneTextDrawer.Config _localLaneText = new(null, 16f, 200f, 16);
+            [SerializeField] private LaneTextDrawer.Config _localLaneText = new(null, 26f, 200f, 16);
             public LaneTextDrawer.Config LocalLaneText => _localLaneText;
 
             // Centered: one line through the middle of each field track row in LocalTimelineView.
             [SerializeField] private LaneLinesDrawer.Config _localLaneLines =
-                new(16f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
+                new(26f, 200f, 16, LaneLinesDrawer.LineMode.Centered);
 
             public LaneLinesDrawer.Config LocalLaneLines => _localLaneLines;
 

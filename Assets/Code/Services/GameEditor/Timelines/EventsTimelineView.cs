@@ -209,6 +209,11 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
 
+        // HALF A NOTCH, because these lanes are the shortest in the editor and a full one walked past
+        // whole groups of tracks at a time. It is the rung this timeline reads the wheel at; the
+        // pinch, the scrollbar and the keyboard are untouched by it.
+        protected override float WheelScrollScale => 0.5f;
+
         protected override void InitializeImpl()
         {
             base.InitializeImpl();

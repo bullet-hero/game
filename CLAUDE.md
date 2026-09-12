@@ -264,7 +264,12 @@ back both rendered on the frame they shared.
   whose anchor the author explicitly unticks stays unticked (`FrameSpanView.Emit`). Forcing on the
   state instead makes the Start toggle impossible to untick, since it re-ticks itself inside the very
   emit that cleared it. Anchors are editor intent stored in the model; they change nothing at
-  playback time.
+  playback time. **What an EDITOR shows for an anchored edge is the PARENT's edge**, since nothing
+  re-snaps the stored one when the parent is later edited — `FrameSpanFitMath.ResolveAnchors`,
+  resolved on read like everything else here and shared by the two surfaces that answer it (the
+  inspector's span block and the Local timeline's own length, which drew 120 frames of ruler for an
+  object stopping at 90 while it had a copy of its own). An UNANCHORED edge outside its parent keeps
+  showing what the author typed.
 - **Blending never involves a span.** `FrameMath.GetLerpT` interpolates by time between two
   neighbouring keyframes; the span only clips which frames exist.
 

@@ -110,6 +110,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged.Resources
             _import.SubscribeCallback<ClickEvent>(OnImportClicked).AddTo(_disposables);
             _importAfterBeat.SubscribeCallback<ClickEvent>(OnImportABClicked).AddTo(_disposables);
             _exportAfterBeat.SubscribeCallback<ClickEvent>(OnExportABClicked).AddTo(_disposables);
+
+            // Neither button exists where the interop cannot run - see Utils/ABInteropSurface.
+            ABInteropSurface.Gate(_afterBeatFolders.IsSupported, _importAfterBeat, _exportAfterBeat);
         }
 
         protected override void DisposeImpl()

@@ -54,6 +54,10 @@ namespace BH.Services.Shared.Keybindings
         /// <summary>Held, not pressed - the "and this one too" modifier.</summary>
         public const string EditorMultiSelect = "editor.multi_select";
 
+        /// <summary>Held, not pressed - everything the editor draws OVER the level gets out of the
+        /// way for as long as it is down.</summary>
+        public const string EditorPreview = "editor.preview";
+
         #endregion
 
         #region Gizmos

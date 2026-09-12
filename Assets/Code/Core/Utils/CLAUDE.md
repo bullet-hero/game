@@ -1,4 +1,4 @@
-# CLAUDE.md — Assets/Code/Core/Utils
+﻿# CLAUDE.md — Assets/Code/Core/Utils
 
 Read `Assets/Code/Core/CLAUDE.md` first — it carries the mental model, the folder index and the
 layer-wide conventions. This file is folder-local.
@@ -109,8 +109,10 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
   - **`ObjectSubtreeUtils`** is the copy/paste counterpart of `PrefabMaterializer` — `Collect` deep-
     copies a selection plus everything under it (an object whose parent stayed behind becomes a root,
     a placement's materialized children are skipped since the copy re-materializes them),
-    `Materialize` writes it into a scope with fresh ids, remapped parents and root-only frame/layer
-    offsets.
+    `Materialize` writes it into a scope with fresh ids, remapped parents, a frame offset applied to
+    EVERY copy and a layer offset applied to the roots alone — a layer is parent-relative and a span
+    is not, and folding the two into one root-only branch is what used to drop a pasted subtree's
+    children off the timeline.
     **`CollectKeepingParents` is the DUPLICATE's entry point, and the one thing it changes is what a
     root's parent reference means.** A paste has to survive landing anywhere — another scope, a
     template, an imported clipboard whose ids belong to a level that is not open — so `Collect` drops
@@ -138,9 +140,12 @@ static math/helper classes: `EffectGameStatic`/`AudioGameStatic` (shader-propert
     turn a selection into the `Prefab` template a placement will materialize back. Every rule in it
     is the mirror of one in `PrefabMaterializer` — spans are made local to the template's own
     timeline and the offset is reported back (the materializer adds it again), roots parent to
-    `ObjectId.PrefabRoot` (`RemapParents` resolves that to the placement), children keep their span
-    and layer since both are parent-relative, and authored layers stay as they are because the
-    placement is created on layer 0. **It keeps a placement's materialized copies where a copy drops
+    `ObjectId.PrefabRoot` (`RemapParents` resolves that to the placement), EVERY span moves (a span
+    is absolute - only a keyframe's `Frame` is local), and authored layers stay as they are because
+    the placement is created on layer 0. A template has no ROOT OBJECT, which is why the placement is
+    always a fresh one and why the values an author had put on a packed group node end up one level
+    inside rather than on the thing the pack leaves selected - `Docs/Issues/PREFAB_ROOT_PLAN.md` is
+    where that is fixed, and it is fixed in the format rather than here. **It keeps a placement's materialized copies where a copy drops
     them** — a template stores its nested placements already materialized — and remaps their
     `ObjectIds` values while leaving the keys, which name the nested template's own inner ids, alone.
     Free of `Level`/`LevelState`/Unity like its neighbour (`Tests/PrefabPackUtilsTests`); writing the

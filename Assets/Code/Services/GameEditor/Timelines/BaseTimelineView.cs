@@ -142,6 +142,17 @@ namespace BH.Services.GameEditor.Timelines
 
         protected override void InitializeImpl()
         {
+            // A WHEEL NOTCH IS A FIXED NUMBER OF PIXELS AND A LANE IS NOT, so the timelines with the
+            // shortest lanes travel further per notch measured in ROWS than any other - the gesture
+            // that steps a few rows on the Level tab runs past a whole track group on Events.
+            // WheelScrollScale is what those narrow, and it MULTIPLIES UI Toolkit's own default
+            // rather than replacing it, so one notch stays whatever the engine says it is.
+            //
+            // Here rather than in the constructor, and that is not tidiness: the property is virtual,
+            // and a base constructor reading one runs against a subclass whose own fields are still
+            // unassigned.
+            _view.mouseWheelScrollSize *= WheelScrollScale;
+
             // The pinch is tracked in TRICKLE-DOWN, one phase above everything the timeline draws
             // inside itself, and that is what makes it work over content at all: a clip's own drag
             // calls StopPropagation on pointer-down (TimelineItemsDrawer.OnItemPointerDown), so a
@@ -723,12 +734,21 @@ namespace BH.Services.GameEditor.Timelines
         private bool _updatingHorizontal;
         private bool _updatingVertical;
 
+        // THE MAIN VIEW CLAMPS AND THE SIDE VIEW COPIES WHAT CAME OUT, never the value that went in.
+        // The three ScrollViews are meant to share one offset, but they do not share one RANGE: a
+        // scroller's high value is its content minus its own viewport, and the main view's viewport
+        // is narrower by whatever its visible vertical scrollbar takes (taller by its horizontal
+        // one). SyncGutters mirrors that reservation with padding and gets the two close, but
+        // "close" is not the same number - so scrolling to the far end wrote a value the main view
+        // clamped and the ruler did not, and the ruler stood a scrollbar's width further right than
+        // the content it labels. Reading the scroller back makes the main view the only thing that
+        // decides where the end is, whatever either range says.
         private void SetHorizontal(float value)
         {
             if (_updatingHorizontal) return;
             _updatingHorizontal = true;
             _view.horizontalScroller.value = value;
-            _viewHorizontal.horizontalScroller.value = value;
+            _viewHorizontal.horizontalScroller.value = _view.horizontalScroller.value;
             _updatingHorizontal = false;
             MarkDirty();
         }
@@ -738,7 +758,7 @@ namespace BH.Services.GameEditor.Timelines
             if (_updatingVertical) return;
             _updatingVertical = true;
             _view.verticalScroller.value = value;
-            _viewVertical.verticalScroller.value = value;
+            _viewVertical.verticalScroller.value = _view.verticalScroller.value;
             _updatingVertical = false;
             MarkDirty();
         }
@@ -1273,6 +1293,10 @@ namespace BH.Services.GameEditor.Timelines
         // legibility - the axis carrying the object's layer/track name has nothing to gain from a
         // zoom whose subject is time. So Scale multiplies X and X alone; laneHeight is what a lane
         // measures at any zoom, and every drawer reads it raw (no `* Scale` anywhere on Y).
+
+        /// <summary> Multiplier on the ScrollView's own per-notch wheel step. 1 is the engine's
+        /// default; a timeline whose lanes are shorter than everyone else's narrows it. </summary>
+        protected virtual float WheelScrollScale => 1f;
 
         /// <summary> Horizontal zoom. Applies to the time axis only - see ContentSize. </summary>
         public float Scale => _scale;

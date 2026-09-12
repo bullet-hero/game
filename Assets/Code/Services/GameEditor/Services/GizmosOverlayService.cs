@@ -85,6 +85,7 @@ namespace BH.Services.GameEditor.Services
 
         private const int LayerPoolCapacity = 256;
 
+        private readonly EditorPreviewModeService _preview;
         private readonly SelectionService _selection;
         private readonly GizmosModeService _gizmosMode;
         private readonly LevelStateBuilder _builder;
@@ -107,9 +108,11 @@ namespace BH.Services.GameEditor.Services
 
         public GizmosOverlayService(SelectionService selection, GizmosModeService gizmosMode,
             LevelStateBuilder builder, InframeObjectIdPool idPool, EditorSettings settings,
-            CameraDragViewportSettings cameraSettings, Camera camera, GameData gameData, LevelPlayer player)
+            CameraDragViewportSettings cameraSettings, Camera camera, GameData gameData,
+            LevelPlayer player, EditorPreviewModeService preview)
             : base(gameData, player)
         {
+            _preview = preview;
             _selection = selection;
             _gizmosMode = gizmosMode;
             _builder = builder;
@@ -127,6 +130,10 @@ namespace BH.Services.GameEditor.Services
             base.Dispose();
             _layers.Dispose();
         }
+
+        // Every editor overlay answers the preview key the same way - see
+        // EditorPreviewModeService for why it is a teardown rather than a draw flag.
+        protected override bool Hidden => _preview.IsActive;
 
         protected override void Create(ref LevelState levelState)
         {

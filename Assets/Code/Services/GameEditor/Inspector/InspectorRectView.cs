@@ -39,7 +39,6 @@ namespace BH.Services.GameEditor.Inspector
         private readonly SearchPickerView _picker;
         private readonly PrefabModeService _prefabModeService;
         private readonly EditorPanelsService _panels;
-        private readonly PrefabPackService _prefabPack;
 
         private readonly BriefInfoView _brief;
 
@@ -51,7 +50,6 @@ namespace BH.Services.GameEditor.Inspector
         private readonly Button _parent;
         private readonly Button _delete;
         private readonly Button _openParentPrefab;
-        private readonly Button _packPrefab;
 
         private readonly DropdownField _objectType;
         private readonly TextField _objectName;
@@ -79,7 +77,6 @@ namespace BH.Services.GameEditor.Inspector
         public InspectorRectView(LevelEditor editor, OperationPool operationPool, EditorSettings editorSettings,
             GameData gameData, SelectionService selection, SearchPickerView picker,
             PrefabModeService prefabModeService, EditorPanelsService panels,
-            PrefabPackService prefabPack,
             FrameSpanContextService spanContext, ILocalizedText loc, VisualElement root)
             : base(editor, operationPool, editorSettings, gameData, root)
         {
@@ -89,7 +86,6 @@ namespace BH.Services.GameEditor.Inspector
             _picker = picker;
             _prefabModeService = prefabModeService;
             _panels = panels;
-            _prefabPack = prefabPack;
 
             _brief = new BriefInfoView(root, loc);
 
@@ -98,7 +94,6 @@ namespace BH.Services.GameEditor.Inspector
             _parent = root.Q<Button>("inspector-parent-btn");
             _delete = root.Q<Button>("inspector-delete");
             _openParentPrefab = root.Q<Button>("inspector-open-parent-prefab");
-            _packPrefab = root.Q<Button>("inspector-pack-prefab");
 
             _objectType = root.Q<DropdownField>("inspector-type");
             _objectName = root.Q<TextField>("inspector-name");
@@ -152,7 +147,6 @@ namespace BH.Services.GameEditor.Inspector
             _parent.SubscribeCallback<ClickEvent>(OnParentClicked).AddTo(BindDisposables);
             _delete.SubscribeCallback<ClickEvent>(OnDeleteClicked).AddTo(BindDisposables);
             _openParentPrefab.SubscribeCallback<ClickEvent>(OnOpenParentPrefabClicked).AddTo(BindDisposables);
-            _packPrefab.SubscribeCallback<ClickEvent>(OnPackPrefabClicked).AddTo(BindDisposables);
 
             _objectType.SubscribeCallbackValue(OnObjectTypeChanged).AddTo(BindDisposables);
             _objectName.SubscribeCallbackValue(_nameChangedRunner.CallAsync).AddTo(BindDisposables);
@@ -233,7 +227,6 @@ namespace BH.Services.GameEditor.Inspector
             _layerOverride.Refresh(ObjectIds);
 
             RefreshOpenParentPrefab();
-            RefreshPackPrefab();
         }
 
         private static ValueMixedMask SpanMixedMask(IReadOnlyList<RectObject> objects)
@@ -256,20 +249,6 @@ namespace BH.Services.GameEditor.Inspector
 
             _openParentPrefab.style.display = found ? DisplayStyle.Flex : DisplayStyle.None;
             if (found) _openParentPrefab.SetEnabled(_prefabModeService.CanEnter(placement));
-        }
-
-        // On the base fields section rather than in the Prefab foldout, because it is offered for
-        // EVERY object type - a rect, a shape, a text and a whole multi-selection are all packable,
-        // and only the placement they become is a prefab. PrefabPackService, not this view, is what
-        // "packable" means: a copy some other placement owns is refused there.
-        private void RefreshPackPrefab()
-        {
-            _packPrefab.SetEnabled(_prefabPack.HasPackableSelection);
-        }
-
-        private void OnPackPrefabClicked(ClickEvent evt)
-        {
-            _prefabPack.PackSelection();
         }
 
         private bool TryGetRelevantPlacement(out PrefabObject placement)

@@ -1,4 +1,4 @@
-# Frame origin — why the timeline counts from one
+﻿# Frame origin — why the timeline counts from one
 
 The record of moving the level format's frame numbering from 0-based to 1-based, in the core rather
 than as a display offset. The convention itself is stated in the root `CLAUDE.md`
@@ -153,6 +153,38 @@ off a frame COUNT while `SlotToFrame`/`FrameToSlot` address them by frame. Ancho
 zero while the timeline started at one left the last legal frame one slot past the end of the
 arrays. It is anchored on `FrameRules.MinFrame` now, and `ReflexMath.SnapAnchor` /
 `ReflexLookahead.BuildSlot` take the same rebase.
+
+## A SPAN is absolute; only a KEYFRAME is local
+
+Two places had written down the opposite - that a child's span is stated relative to its parent's -
+and both acted on it by moving a root's span and leaving its children where they were. It is not
+true and never was: `FrameSpanFitMath` clamps a child's `StartFrame` against its parent's *by
+numeric comparison*, `TryResolve` asks whether the two spans `Overlaps`, and the root `CLAUDE.md`
+invariant says a child's span must lie INSIDE its parent's - all of which are statements about one
+shared timeline. What is local to its owner is a keyframe's `Frame`, and nothing else.
+
+**What the belief cost.** `PrefabPackUtils.Pack` normalized only the roots onto the template's
+timeline while `PrefabMaterializer.ApplyPlacementFrameOffset` adds the placement's start back onto
+EVERY copy, so packing a selection that started at frame F pushed every child F - MinFrame frames
+later - out of its own parent. `LevelState`'s two halves then disagreed by more than the object's
+whole lifetime: `Ids.Frame2Id` takes the RESOLVED span (an anchored child is clipped back onto its
+parent's edge rather than dropped, see `FrameSpanFitMath.TryResolve`) while
+`RectInstance.startFrame` stays AUTHORED, so the object was scheduled on frames that precede its own
+start and `FrameUtils.ToLocalFrame` asserted `Frame must be at least 1` out of `BuildInstancesJob`.
+
+**The second exception is a symptom, not a second bug**, and it is worth knowing because it names a
+different subsystem: `BuildInstancesJob` also WRITES `ParentFrameIndexes`, so a throw at index N
+leaves every later index in that batch holding the previous frame's values. The parenting job then
+walks a stale chain and reports `Parent chain is deeper than LevelPlayerSettings.MaxChildInherit`.
+Any assertion out of `BuildInstancesParentingJob` that arrives together with an exception from
+`BuildInstancesJob` is downstream of it - fix the first one and look again before diagnosing depth.
+
+**`ObjectSubtreeUtils.Materialize` held the same belief and was fixed the same way.** A paste onto
+a different frame moved each root and left its children where they were, so pasting a parented
+selection anywhere but its own start frame silently lost the children - unanchored ones stopped
+playing, anchored ones reached the same `Frame must be at least 1` assertion. The LAYER offset stays
+root-only there, and that asymmetry is the whole point: a layer really is parent-relative
+(`LayerMath.GetGlobalLayer` sums the chain), a span really is not.
 
 ## The diagnostic that is worth repeating
 

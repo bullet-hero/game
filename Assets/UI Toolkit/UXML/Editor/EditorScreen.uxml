@@ -554,12 +554,7 @@
                                     <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195263534460930)"/>
                                 </Bindings>
                             </ui:Button>
-                            <ui:Button text="Create Prefab" name="inspector-pack-prefab" class="btn1 inspector-fields editor-tool-row--min" style="font-size: 26px; -unity-text-generator: advanced; -unity-text-auto-size: best-fit 16px 26px;">
-                                <Bindings>
-                                    <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(30851333879230464)"/>
-                                </Bindings>
-                            </ui:Button>
-                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
+                                            <ui:VisualElement class="inspector-fields" style="flex-grow: 1; flex-direction: row;">
                                 <ui:VisualElement name="inspector-span" style="flex-grow: 1;"/>
                                 <ui:Toggle name="inspector-span-override" class="override-toggle"/>
                                 <BH.Services.Shared.Elements.HintWindowButton key="hint_editor_inspector_span" class="hint-btn--field"/>

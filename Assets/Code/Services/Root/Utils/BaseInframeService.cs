@@ -12,6 +12,7 @@ namespace BH.Services.Root.Utils
         public readonly LevelPlayer Player;
 
         private bool _disposed;
+        private bool _hidden;
 
         protected BaseInframeService(GameData gameData, LevelPlayer player)
         {
@@ -36,6 +37,11 @@ namespace BH.Services.Root.Utils
             _disposed = true;
             if (!GameData.LevelState.Initialized) return;
 
+            // Already torn down - a hidden service has no objects left to release, and Destroy is
+            // what released them (see Hidden). Same reason the flag above exists: the pools hand
+            // ids back, and returning one twice corrupts the pool rather than throwing.
+            if (_hidden) return;
+
             Destroy(ref GameData.LevelState);
         }
 
@@ -49,11 +55,35 @@ namespace BH.Services.Root.Utils
         // teardowns, which surfaces as an ObjectDisposedException storm rather than as anything
         // naming the order that caused it.
 
+        // HIDING IS DESTROY/CREATE, NOT A DRAW FLAG, and it can be because that is already what
+        // every overlay here does when its own mode is switched off - GridOverlayService releases
+        // its whole run the moment the grid is off, and rebuilds it from the viewport when it comes
+        // back. An inframe object IS its entry in LevelState; there is no separate "drawn" bit to
+        // clear, and adding one would be a second answer to a question Create/Destroy already
+        // answers. The pair has to stay symmetric for it: whatever Create allocates or subscribes,
+        // Destroy releases or clears, since a hidden service runs both again on the next press.
+        //
+        // Default false, so every service that does not opt in is untouched - which includes the
+        // two that must never be torn down mid-session, the cameras.
+
+        /// <summary> Whether this service's inframe objects should exist right now. </summary>
+        protected virtual bool Hidden => false;
+
         public virtual void Tick()
         {
             if (_disposed) return;
             if (!GameData.LevelState.Initialized) return;
             if (!Player.LevelFrameState.Initialized) return;
+
+            var hidden = Hidden;
+            if (hidden != _hidden)
+            {
+                _hidden = hidden;
+                if (hidden) Destroy(ref GameData.LevelState);
+                else Create(ref GameData.LevelState);
+            }
+
+            if (hidden) return;
 
             Update(ref GameData.LevelState, ref Player.LevelFrameState);
         }

@@ -167,10 +167,21 @@ MonoBehaviour:
     _prefabItemTintColor: {r: 0.55, g: 0.35, b: 0.85, a: 0.85}
     _audioLaneHeight: 64
     _audioWaveformColor: {r: 1, g: 1, b: 1, a: 1}
+    _localConfig:
+      minScale: 0.001
+      maxScale: 16
+      defaultScale: 0.04
+      zoomWheelSensitivity: 0.01
+      panWheelSensitivity: 10
+      pixelsPerFrame: 20
+      laneHeight: 26
+      defaultMinLane: -10
+      defaultMaxLane: 10
+      focusMarkerHoldDelay: 0.5
     _localItems:
       template: {fileID: 9197481963319205126, guid: e27bfcffa6d24344ba0df7a78370f0ce, type: 3}
       pixelsPerFrame: 20
-      laneHeight: 16
+      laneHeight: 26
       overscanPx: 200
       warmupCount: 32
       allowVerticalDrag: 0
@@ -179,12 +190,12 @@ MonoBehaviour:
     _localLaneText:
       template: {fileID: 9197481963319205126, guid: ce1ac9506cbbd5c43bb63e64c49b8d1e, type: 3}
       headerTemplate: {fileID: 9197481963319205126, guid: ad472bdf352449eba1eca5d34e816307, type: 3}
-      laneHeight: 16
+      laneHeight: 26
       overscanPx: 200
       warmupCount: 16
       headerWarmupCount: 4
     _localLaneLines:
-      laneHeight: 16
+      laneHeight: 26
       overscanPx: 200
       lineWidthPx: 1
       lineColor: {r: 1, g: 1, b: 1, a: 0.12}

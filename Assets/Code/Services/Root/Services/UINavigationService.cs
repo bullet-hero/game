@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BH.SDK.Models.Enums.Controls;
 using BH.Services.Shared.Controls;
 using BH.Services.Shared.UI;
+using BH.Services.Shared.Utils;
 using BH.Shared.Logging;
 using UniRx;
 using UnityEngine.InputSystem;
@@ -443,6 +444,19 @@ namespace BH.Services.Root.Services
         //     focus and CONSUMING that press puts the ring on the first item and moves nothing else.
         private void OnNavigationMove(NavigationMoveEvent evt)
         {
+            // A FOCUSED TEXT FIELD OWNS EVERY KEY, INCLUDING THE ONES `UI/Navigate` IS BOUND TO. That
+            // map carries WASD and the arrows alongside the stick, so typing a name generated a
+            // navigation move per keystroke and the ring walked off the field mid-word - on a
+            // Russian layout every other letter is one of them. The event is swallowed rather than
+            // returned from: the engine's own ring would otherwise act on what we declined, which is
+            // the same reason every other branch here consumes. Nothing is lost by it - a text field
+            // reads its caret keys from `KeyDownEvent` and never from a navigation event.
+            if (IsEditingText())
+            {
+                Consume(evt);
+                return;
+            }
+
             _navigatedThisSession = true;
             SetNavigationVisible(true);
 
@@ -543,6 +557,17 @@ namespace BH.Services.Root.Services
             ((VisualElement)evt.currentTarget).focusController?.IgnoreEvent(evt);
         }
 
+        /// <summary> Whether UI Toolkit focus is inside a field that takes raw keyboard text, on any
+        /// registered root. </summary>
+        private bool IsEditingText()
+        {
+            foreach (var root in _roots)
+                if (UIFocusUtils.IsEditingText(root))
+                    return true;
+
+            return false;
+        }
+
         private bool IsDropdownOpen()
         {
             foreach (var root in _roots)
@@ -592,6 +617,16 @@ namespace BH.Services.Root.Services
         // twice; none outside the editor does, and the editor does not navigate.
         private void OnNavigationSubmit(NavigationSubmitEvent evt)
         {
+            // Space is `UI/Submit` as well as a character, so typing one into a field also pressed
+            // whatever the synthesised click below would have found. Same swallow as the move above,
+            // and for the same reason.
+            if (IsEditingText())
+            {
+                evt.StopPropagation();
+                ((VisualElement)evt.currentTarget).focusController?.IgnoreEvent(evt);
+                return;
+            }
+
             _navigatedThisSession = true;
             SetNavigationVisible(true);
 

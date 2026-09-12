@@ -58,6 +58,7 @@ namespace BH.Services.GameEditor.Services
     /// </summary>
     public class GridOverlayService : BaseInframeService
     {
+        private readonly EditorPreviewModeService _preview;
         private readonly GridModeService _gridMode;
         private readonly EditorSettings _settings;
         private readonly CameraDragViewportSettings _cameraSettings;
@@ -76,9 +77,11 @@ namespace BH.Services.GameEditor.Services
 
         public GridOverlayService(GridModeService gridMode, EditorSettings settings,
             CameraDragViewportSettings cameraSettings, InframeObjectIdPool idPool,
-            LevelStateBuilder builder, Camera camera, GameData gameData, LevelPlayer player)
+            LevelStateBuilder builder, Camera camera, GameData gameData, LevelPlayer player,
+            EditorPreviewModeService preview)
             : base(gameData, player)
         {
+            _preview = preview;
             _gridMode = gridMode;
             _settings = settings;
             _cameraSettings = cameraSettings;
@@ -86,6 +89,10 @@ namespace BH.Services.GameEditor.Services
             _builder = builder;
             _camera = camera;
         }
+
+        // Every editor overlay answers the preview key the same way - see
+        // EditorPreviewModeService for why it is a teardown rather than a draw flag.
+        protected override bool Hidden => _preview.IsActive;
 
         // Nothing is created up front: with the grid switched off it owns no objects at all, and
         // with it on the first Update builds exactly the lines the viewport contains.

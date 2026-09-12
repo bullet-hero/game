@@ -269,6 +269,10 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             // Both ways into this row's context menu: a hold on touch, the secondary button on a
             // mouse (EditorInputRoles owns which is which). The row itself needs no selecting: the
             // TreeView already selected it on pointer-down, long before either of these fires.
+            // Trickle-down, so the drag candidate is recorded before this tree's own selection
+            // handling runs. The press itself is left alone - see the drag region's header.
+            element.RegisterCallback<PointerDownEvent>(OnRowPointerDown, TrickleDown.TrickleDown);
+
             _rowLongPresses.Add(new LongPressGesture(element, Selection.LongPressDelay,
                 Selection.LongPressMoveThreshold, position => OpenRowMenu(row, position)));
             _rowSecondaryPresses.Add(new SecondaryPressGesture(element,
@@ -559,7 +563,285 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             Root.SubscribeCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown).AddTo(_disposables);
 
             _treeView.RegisterCallback<PointerDownEvent>(SuppressRangeSelect, TrickleDown.TrickleDown);
+
+            // On the TREE rather than on a row: the drag captures the pointer, so every further
+            // event is delivered here anyway, and a row is a recycled element that can be rebound to
+            // a different object mid-drag.
+            _treeView.RegisterCallback<PointerMoveEvent>(OnTreePointerMove, TrickleDown.TrickleDown);
+            _treeView.RegisterCallback<PointerUpEvent>(OnTreePointerUp, TrickleDown.TrickleDown);
+            _treeView.RegisterCallback<PointerCaptureOutEvent>(OnTreePointerCaptureOut);
         }
+
+        #region Drag and drop (reparenting)
+
+        // DRAGGING A ROW ONTO ANOTHER CHANGES ITS PARENT, and the whole point of it being a drag is
+        // that the tree already draws the answer: a reparent moves a row under another one, so the
+        // gesture and its result are the same picture. Everything deciding WHETHER a given drop is
+        // allowed is Utils/HierarchyDropRules, which is pure and tested; what lives here is the
+        // pointer state machine and the highlight.
+        //
+        // A MOUSE AND A PEN ONLY, and that is a deliberate hole rather than an omission. A finger has
+        // one gesture on this panel and the list already owns it - a touch that moves vertically is
+        // how the tree scrolls, and that same movement is what would start a drag. The two cannot be
+        // told apart by direction here (the rows ARE the vertical axis), and the hold that could
+        // disambiguate them is already the context menu. On a phone the parent is changed from the
+        // inspector's own Parent row, which is what it is for.
+        //
+        // THE PRESS IS NOT CONSUMED. The TreeView selects a row on pointer-down and that has to keep
+        // working - a drag that began by clearing the selection would carry whatever was selected
+        // BEFORE rather than the row under the cursor. Only movement past the threshold takes the
+        // pointer, by capturing it, which is also what stops the tree scrolling under a live drag.
+        //
+        // THE DROP IS RESOLVED ON EVERY MOVE rather than once at the end, so a cycle, a no-op onto
+        // the current parent and a chain past the depth cap all read as "this does nothing" while
+        // the button is still down - instead of as silence after it was released.
+
+        /// <summary> A row the drop would land on. </summary>
+        private const string DropTargetClass = "hierarchy-row--drop";
+
+        /// <summary> A row the drop is refused on - itself, its own subtree, its current parent. </summary>
+        private const string DropRefusedClass = "hierarchy-row--drop-refused";
+
+        /// <summary> A row being carried. </summary>
+        private const string DraggingClass = "hierarchy-row--dragging";
+
+        /// <summary> The tree while releasing here would unparent what is being dragged. </summary>
+        private const string DropRootClass = "hierarchy-tree--drop-root";
+
+        /// <summary> The row template's own class, which is what makes a row findable by query. </summary>
+        private const string RowClass = "hierarchy-row";
+
+        private int _dragPointerId = -1;
+        private ObjectId _dragObjectId = ObjectId.Null;
+        private Vector2 _dragOrigin;
+        private bool _dragging;
+
+        private VisualElement _dropElement;
+        private ObjectId _dropTargetId = ObjectId.Null;
+        private HierarchyDrop _dropAction = HierarchyDrop.Refused;
+
+        /// <summary> Everything one drop moves - the whole selection when the dragged row is part of
+        /// it, that row alone otherwise. Rebuilt per drag, never held between them. </summary>
+        private readonly List<ObjectId> _dragPayload = new();
+
+        private void OnRowPointerDown(PointerDownEvent e)
+        {
+            if (_dragging) return;
+            if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return; // the list owns a finger's vertical drag
+            if (e.button != EditorInputRoles.LeftButton) return;
+
+            var row = FindRow(e.target as VisualElement);
+            if (row == null || !row.Id.IsValid()) return; // the camera and the player are not moved
+
+            _dragPointerId = e.pointerId;
+            _dragObjectId = row.Id;
+            _dragOrigin = e.position;
+        }
+
+        private void OnTreePointerMove(PointerMoveEvent e)
+        {
+            if (_dragPointerId == -1 || e.pointerId != _dragPointerId) return;
+
+            if (!_dragging)
+            {
+                var travel = (Vector2)e.position - _dragOrigin;
+                if (travel.sqrMagnitude < DragThresholdSqr) return;
+
+                BeginDrag();
+            }
+
+            UpdateDropTarget(e.position);
+        }
+
+        private void OnTreePointerUp(PointerUpEvent e)
+        {
+            if (e.pointerId != _dragPointerId) return;
+
+            var dragging = _dragging;
+            var action = _dropAction;
+            var targetId = _dropTargetId;
+
+            EndDrag();
+            if (!dragging || action == HierarchyDrop.Refused) return;
+
+            ApplyDrop(action == HierarchyDrop.Unparent ? ObjectId.Null : targetId);
+
+            // The release belongs to the drag, so the click it would otherwise become - which this
+            // tree reads as "select the row under the cursor" - never happens.
+            e.StopPropagation();
+        }
+
+        private void OnTreePointerCaptureOut(PointerCaptureOutEvent e)
+        {
+            if (e.pointerId != _dragPointerId) return;
+            EndDrag();
+        }
+
+        /// <summary> Travel that turns a press into a drag, squared. The same number a hold tolerates
+        /// before it stops being a hold, so one movement can never be read as both. </summary>
+        private float DragThresholdSqr
+        {
+            get
+            {
+                var threshold = Selection.LongPressMoveThreshold;
+                return threshold * threshold;
+            }
+        }
+
+        private void BeginDrag()
+        {
+            _dragging = true;
+            BuildDragPayload();
+
+            // Capturing is what makes the rest of the gesture reachable at all: without it the tree
+            // scrolls under the drag and the pointer-up lands on whatever row ended up there.
+            _treeView.CapturePointer(_dragPointerId);
+            MarkDraggedRows(true);
+        }
+
+        private void EndDrag()
+        {
+            if (_dragPointerId != -1 && _treeView.HasPointerCapture(_dragPointerId))
+                _treeView.ReleasePointer(_dragPointerId);
+
+            MarkDraggedRows(false);
+            ClearDropHighlight();
+
+            _dragging = false;
+            _dragPointerId = -1;
+            _dragObjectId = ObjectId.Null;
+            _dropTargetId = ObjectId.Null;
+            _dropAction = HierarchyDrop.Refused;
+            _dragPayload.Clear();
+        }
+
+        // A MULTI-SELECTION MOVES TOGETHER, and a child dragged alongside its own parent is dropped
+        // from the payload rather than moved twice: it travels with that parent already, and
+        // reparenting it as well would pull it out of the very subtree this gesture is moving.
+        private void BuildDragPayload()
+        {
+            _dragPayload.Clear();
+
+            if (!_selection.IsSelected(_dragObjectId) || _selection.SelectedCount <= 1)
+            {
+                _dragPayload.Add(_dragObjectId);
+                return;
+            }
+
+            var scope = _gameData.ActiveObjectScope;
+
+            foreach (var id in _selection.SelectedIds)
+            {
+                if (!id.IsValid()) continue;
+
+                var carried = false;
+                foreach (var other in _selection.SelectedIds)
+                {
+                    if (!HierarchyDropRules.IsCarriedBy(scope, id, other)) continue;
+                    carried = true;
+                    break;
+                }
+
+                if (!carried) _dragPayload.Add(id);
+            }
+
+            if (_dragPayload.Count == 0) _dragPayload.Add(_dragObjectId);
+        }
+
+        // EVERY carried object has to accept the drop, not just the one under the cursor: a
+        // selection one member of which would make a cycle is a selection this target cannot take,
+        // and moving the rest while silently skipping that one is an edit nobody asked for.
+        private void UpdateDropTarget(Vector2 panelPosition)
+        {
+            var picked = _treeView.panel?.Pick(panelPosition);
+            var insideTree = picked != null && (picked == _treeView || _treeView.Contains(picked));
+            var row = insideTree ? FindRow(picked) : null;
+
+            var targetId = row?.Id ?? ObjectId.Null;
+            var action = insideTree ? ResolveDropForPayload(targetId) : HierarchyDrop.Refused;
+
+            ClearDropHighlight();
+
+            _dropTargetId = targetId;
+            _dropAction = action;
+
+            if (row != null)
+            {
+                _dropElement = row.Item ?? picked;
+                _dropElement?.AddToClassList(action == HierarchyDrop.Refused
+                    ? DropRefusedClass
+                    : DropTargetClass);
+                return;
+            }
+
+            if (action == HierarchyDrop.Unparent) _treeView.AddToClassList(DropRootClass);
+        }
+
+        private HierarchyDrop ResolveDropForPayload(ObjectId targetId)
+        {
+            var scope = _gameData.ActiveObjectScope;
+            var prefabMode = _gameData.ActivePrefabId != null;
+            var resolved = HierarchyDrop.Refused;
+
+            foreach (var id in _dragPayload)
+            {
+                var action = HierarchyDropRules.Resolve(scope, id, targetId, prefabMode);
+                if (action == HierarchyDrop.Refused) return HierarchyDrop.Refused;
+                resolved = action;
+            }
+
+            return resolved;
+        }
+
+        private void ClearDropHighlight()
+        {
+            _dropElement?.RemoveFromClassList(DropTargetClass);
+            _dropElement?.RemoveFromClassList(DropRefusedClass);
+            _dropElement = null;
+            _treeView.RemoveFromClassList(DropRootClass);
+        }
+
+        private void MarkDraggedRows(bool dragging)
+        {
+            foreach (var element in _treeView.Query<VisualElement>(className: RowClass).Build())
+            {
+                var row = FindRow(element);
+                if (dragging && row != null && _dragPayload.Contains(row.Id))
+                    element.AddToClassList(DraggingClass);
+                else
+                    element.RemoveFromClassList(DraggingClass);
+            }
+        }
+
+        // ONE UNDO STEP FOR THE WHOLE DROP, which is what makes dragging a multi-selection worth
+        // offering at all: the alternative is an author pressing undo once per object they moved,
+        // with the tree half-reparented in between.
+        private void ApplyDrop(ObjectId newParentId)
+        {
+            if (_dragPayload.Count == 1)
+            {
+                var operation = _operationPool.Get<OpLevelObjectParent>();
+                operation.Init(_dragPayload[0], newParentId);
+                _editor.Execute(operation, _gameData);
+                return;
+            }
+
+            using var builder = _editor.BeginGroup(_operationPool, _gameData, "op_level_object_parent");
+            foreach (var id in _dragPayload)
+                builder.Add<OpLevelObjectParent>().Init(id, newParentId);
+            builder.Commit();
+        }
+
+        private static Row FindRow(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+                if (e.userData is Row row)
+                    return row;
+
+            return null;
+        }
+
+        #endregion
 
         #region Keyboard navigation (arrow keys)
 
@@ -698,6 +980,9 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _rowSecondaryPresses.Clear();
 
             _treeView.UnregisterCallback<PointerDownEvent>(SuppressRangeSelect, TrickleDown.TrickleDown);
+            _treeView.UnregisterCallback<PointerMoveEvent>(OnTreePointerMove, TrickleDown.TrickleDown);
+            _treeView.UnregisterCallback<PointerUpEvent>(OnTreePointerUp, TrickleDown.TrickleDown);
+            _treeView.UnregisterCallback<PointerCaptureOutEvent>(OnTreePointerCaptureOut);
             _treeView.itemExpandedChanged -= OnItemExpandedChanged;
             _expandAll.clicked -= OnExpandAllClicked;
             _collapseAll.clicked -= OnCollapseAllClicked;

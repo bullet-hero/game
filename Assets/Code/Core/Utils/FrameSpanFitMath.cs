@@ -58,6 +58,32 @@ namespace BH.Core.Utils
             return FrameSpan.FromBounds(start, end, child.Anchors);
         }
 
+        // WHAT AN EDITOR SHOWS IS NOT WHAT Fit COMPUTES, and the difference is exactly one rule:
+        // an ANCHORED edge is not an authored number at all - "follow the parent's edge" is what the
+        // author asked for, so the parent's edge is what they must be shown, and nothing re-snaps the
+        // stored one when the parent is edited afterwards. An UNANCHORED edge hanging outside its
+        // parent, on the other hand, is legal authored data whose overhanging part simply never
+        // plays; showing it clipped would hide what the author typed.
+        //
+        // Resolved on read and never written back, like everything else here. It lives beside Fit
+        // rather than in a view because TWO surfaces answer it - the inspector's span block and the
+        // Local timeline's own length - and they were free to disagree while each had its own copy:
+        // shrinking a parent from 120 to 90 moved the inspector's number and left the timeline
+        // drawing 120 frames of ruler for an object that stops at 90.
+
+        /// <summary> The span as an editor shows it: an anchored edge follows <paramref name="parent"/>,
+        /// an unanchored one stays exactly as authored. </summary>
+        public static FrameSpan ResolveAnchors(in FrameSpan child, in FrameSpan parent)
+        {
+            if (child.Anchors == FrameAnchor.None) return child;
+
+            var fitted = Fit(child, parent);
+            var start = child.IsAnchoredStart ? fitted.StartFrame : child.StartFrame;
+            var end = child.IsAnchoredEnd ? fitted.EndFrame : child.EndFrame;
+
+            return FrameSpan.FromBounds(start, end, child.Anchors);
+        }
+
         /// <summary> Whether a child span already satisfies the containment invariant. </summary>
         public static bool IsInside(in FrameSpan child, in FrameSpan parent) => parent.Contains(child);
 

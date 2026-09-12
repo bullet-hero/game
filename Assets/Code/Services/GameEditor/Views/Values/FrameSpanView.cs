@@ -221,16 +221,7 @@ namespace BH.Services.GameEditor.Views.Values
         // ONLY the anchored edges are substituted. An unanchored child hanging outside its parent is
         // legal authored data that simply never plays, and the brief line above already says so -
         // showing the clipped number there would hide what the author typed.
-        private FrameSpan Shown()
-        {
-            if (_value.Anchors == FrameAnchor.None) return _value;
-
-            var fitted = FrameSpanFitMath.Fit(_value, _parent);
-            var start = _value.IsAnchoredStart ? fitted.StartFrame : _value.StartFrame;
-            var end = _value.IsAnchoredEnd ? fitted.EndFrame : _value.EndFrame;
-
-            return FrameSpan.FromBounds(start, end, _value.Anchors);
-        }
+        private FrameSpan Shown() => FrameSpanFitMath.ResolveAnchors(_value, _parent);
 
         // Every edit goes through one of these four rather than through the field callbacks, so the
         // whole write path stays reachable without a live UI Toolkit panel - UI Toolkit dispatches a

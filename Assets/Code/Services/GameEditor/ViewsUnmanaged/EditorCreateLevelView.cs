@@ -149,6 +149,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             foreach (var generator in GeneratorRegistry.OfKind(GeneratorKind.Level))
             {
                 if (generator is not ILevelGenerator levelGenerator) continue;
+                if (!IsAvailableHere(levelGenerator)) continue;
                 first ??= levelGenerator;
 
                 var button = new Button { text = GeneratorTextService.GeneratorLabel(generator, _loc) };
@@ -162,16 +163,31 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _createLevelBusy.Refresh();
         }
 
+        // A GENERATOR CAN BE UNAVAILABLE ON A PLATFORM, and it is asked about through its PARAMETERS
+        // rather than by name - nothing on this screen knows any generator by name, and an Afterbeat
+        // import that is listed, selected, and then offers no way to choose a folder is a preset that
+        // does nothing at all. `IABLevelInput` is the whole interop's input type, so the generator
+        // saying it takes one is the same statement `ABInteropSurface` gates every other surface on.
+        private bool IsAvailableHere(ILevelGenerator generator)
+            => _afterBeatFolders.IsSupported || ParametersOf(generator) is not IABLevelInput;
+
+        // Created once per generator and kept, so a preset the author walks away from and comes back
+        // to still carries what they typed into it.
+        private object ParametersOf(ILevelGenerator generator)
+        {
+            if (_parametersByKey.TryGetValue(generator.NameKey, out var parameters)) return parameters;
+
+            parameters = generator.CreateDefaultParameters();
+            _parametersByKey[generator.NameKey] = parameters;
+            return parameters;
+        }
+
         private void Select(ILevelGenerator generator)
         {
             _form?.Dispose();
             _current = generator;
 
-            if (!_parametersByKey.TryGetValue(generator.NameKey, out var parameters))
-            {
-                parameters = generator.CreateDefaultParameters();
-                _parametersByKey[generator.NameKey] = parameters;
-            }
+            var parameters = ParametersOf(generator);
 
             _form = _formBuilder.Build(generator, parameters, _parameters);
 

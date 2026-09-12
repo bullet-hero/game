@@ -286,6 +286,10 @@ DI singletons with editor-domain logic (selection, camera input, resource
 - `ReflexDebugOverlayService` — the bot's own overlay, `BaseInframeService`; see "What the bot
   sees" below. Not part of the gizmo/collider/grid mode set: it answers to four preferences on
   `GameEditorSettings.Player`, not to a viewport mode.
+- `EditorPreviewModeService` — the held key that takes the whole interface off the screen: the UI
+  stops being composited and every overlay below tears its inframe objects down for as long as it is
+  down. The one thing that stays is the avatar, which is what the author is previewing with. See
+  `Docs/Editor/VIEWPORT_OVERLAYS.md`, "Getting out of the way".
 - `GridModeService` / `GridOverlayService` — the viewport grid's session toggle and its renderer;
   see "The viewport grid" below. Deliberately not folded into `GizmosModeService`: the grid is drawn
   whichever handle is active, and it is the one overlay that also answers an INPUT question (what a

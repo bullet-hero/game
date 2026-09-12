@@ -303,5 +303,53 @@ namespace BH.Core.Tests
             Assert.IsFalse(FrameSpanFitMath.IsInside(FrameSpan.FromBounds(5, 20), parent));
             Assert.IsFalse(FrameSpanFitMath.IsInside(FrameSpan.FromBounds(30, 41), parent));
         }
+
+        // RESOLVE-ON-READ, THE EDITOR'S HALF. Fit answers what a child PLAYS as; this answers what an
+        // author is SHOWN, and the two differ on an unanchored edge hanging outside its parent -
+        // legal authored data the inspector and the Local timeline both have to keep showing as
+        // typed. Both surfaces call this one method, which is the point of it existing.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveAnchors_WithoutAnchors_ChangesNothing()
+        {
+            var parent = FrameSpan.FromBounds(10, 40);
+            var child = FrameSpan.FromBounds(5, 100);
+
+            var shown = FrameSpanFitMath.ResolveAnchors(child, parent);
+
+            Assert.AreEqual(5, shown.StartFrame);
+            Assert.AreEqual(100, shown.EndFrame, "an overhang is authored data, not a mistake to clip");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveAnchors_AnchoredEnd_FollowsAShrinkingParent()
+        {
+            var child = FrameSpan.FromBounds(1, 121, FrameAnchor.End);
+
+            var shown = FrameSpanFitMath.ResolveAnchors(child, FrameSpan.FromBounds(1, 91));
+
+            Assert.AreEqual(1, shown.StartFrame, "the unanchored edge is still what was authored");
+            Assert.AreEqual(91, shown.EndFrame);
+            Assert.AreEqual(90, shown.FrameDuration, "what the inspector and the Local ruler both show");
+        }
+
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.VeryEasy)]
+        public void ResolveAnchors_AnchoredStart_FollowsAMovingParent()
+        {
+            var child = FrameSpan.FromBounds(10, 50, FrameAnchor.Start);
+
+            var shown = FrameSpanFitMath.ResolveAnchors(child, FrameSpan.FromBounds(30, 80));
+
+            Assert.AreEqual(30, shown.StartFrame);
+            Assert.AreEqual(50, shown.EndFrame);
+        }
     }
 }

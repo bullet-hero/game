@@ -23,6 +23,26 @@ were near-identical copies before, down to both having a `search` field whose ha
   name every store this game ever ships to. The row hides itself below two sources, and the last
   live chip refuses to switch off, since a browser showing nothing reads as broken rather than as
   filtered.
+- **Ordering is FIVE orders and no direction flag** (`LevelSort`, one comparator in `Compare`), and
+  the default is **Recent** - newest first, by when `level.json` itself was last written. Which
+  question a screen opens on is what decides that: nothing is typed yet, so there is no relevance to
+  rank by, and the level somebody wants is overwhelmingly the one they were last working on.
+  - **The date is CARRIED, not computed** - `LevelMetaInfo.ModifiedUtc`, one file probe during the
+    scan that is already walking the folder (`PathUtils.GetLevelModifiedUtc`, beside
+    `IsLevelProtected` and there for the same reason). The browser re-sorts on every keystroke;
+    stat-ing the disk per comparison would be O(n log n) file probes while somebody types.
+  - **The LEVEL DOCUMENT, not the folder and not `metadata.json`.** A folder's timestamp moves for a
+    cover swap or an autosave, and `metadata.json` is written by a rename too - neither answers "when
+    did the author last work on this".
+  - **Three places stamp it themselves**, because nothing re-reads the file afterwards:
+    `EditorService.CreateLevelAsync`, `EditorService.SaveInternal` (`WithModifiedUtc`) and
+    `LevelCopyService.CopyAsync`. `LevelsCache.Clear(metaInfo)` keeps the OPEN level's info across
+    the scan that follows, so a save that did not move the number would leave the level the author
+    has just been editing sorted by when they opened it.
+  - **A level the game ships has no file to ask**, gets the default date, and sorts last - which is
+    where it belongs in a newest-first list and costs no special case in the comparator.
+  - **The cost is stated rather than discovered**: with Recent live a typed query FILTERS but no
+    longer RANKS, exactly as Duration and Progress already behave. Best match is one menu item away.
 - **The grid/list toggle is the one control the editor's search does not have**, and levels are
   the one domain that earns it: a cover is worth seeing and so is a description, and no single
   cell shape shows both. Orientation picks the default (grid in portrait, list in landscape); the

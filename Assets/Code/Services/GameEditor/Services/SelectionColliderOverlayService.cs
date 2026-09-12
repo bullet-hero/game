@@ -63,6 +63,7 @@ namespace BH.Services.GameEditor.Services
     {
         private const int LayerPoolCapacity = 64;
 
+        private readonly EditorPreviewModeService _preview;
         private readonly SelectionService _selection;
         private readonly LevelStateBuilder _builder;
         private readonly InframeObjectIdPool _idPool;
@@ -75,9 +76,11 @@ namespace BH.Services.GameEditor.Services
         private readonly CompositeDisposable _disposables = new();
 
         public SelectionColliderOverlayService(SelectionService selection, LevelStateBuilder builder,
-            InframeObjectIdPool idPool, EditorSettings settings, GameData gameData, LevelPlayer player)
+            InframeObjectIdPool idPool, EditorSettings settings, GameData gameData,
+            LevelPlayer player, EditorPreviewModeService preview)
             : base(gameData, player)
         {
+            _preview = preview;
             _selection = selection;
             _builder = builder;
             _idPool = idPool;
@@ -85,6 +88,10 @@ namespace BH.Services.GameEditor.Services
 
             _layers = new NativePool<float, LayerPolicy>(LayerPolicy.DefaultColliders, LayerPoolCapacity, Allocator.Persistent);
         }
+
+        // Every editor overlay answers the preview key the same way - see
+        // EditorPreviewModeService for why it is a teardown rather than a draw flag.
+        protected override bool Hidden => _preview.IsActive;
 
         // Deselection is handled immediately while creation waits for the next Update, for the reason
         // InframeSelectionService documents at length: Delete deselects and destroys the object

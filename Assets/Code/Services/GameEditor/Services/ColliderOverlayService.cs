@@ -43,6 +43,7 @@ namespace BH.Services.GameEditor.Services
     {
         private const int LayerPoolCapacity = 256;
 
+        private readonly EditorPreviewModeService _preview;
         private readonly ColliderViewModeService _mode;
         private readonly LevelStateBuilder _builder;
         private readonly InframeObjectIdPool _idPool;
@@ -69,8 +70,10 @@ namespace BH.Services.GameEditor.Services
 
         public ColliderOverlayService(ColliderViewModeService mode, LevelStateBuilder builder,
             InframeObjectIdPool idPool, EditorSettings settings, UserLogger logger, Camera camera,
-            GameData gameData, LevelPlayer player) : base(gameData, player)
+            GameData gameData, LevelPlayer player, EditorPreviewModeService preview)
+            : base(gameData, player)
         {
+            _preview = preview;
             _mode = mode;
             _builder = builder;
             _idPool = idPool;
@@ -80,6 +83,10 @@ namespace BH.Services.GameEditor.Services
 
             _layers = new NativePool<float, LayerPolicy>(LayerPolicy.DefaultColliders, LayerPoolCapacity, Allocator.Persistent);
         }
+
+        // Every editor overlay answers the preview key the same way - see
+        // EditorPreviewModeService for why it is a teardown rather than a draw flag.
+        protected override bool Hidden => _preview.IsActive;
 
         // Nothing is created up front: with the mode off (the default) this owns no objects at all.
         protected override void Create(ref LevelState levelState) { }

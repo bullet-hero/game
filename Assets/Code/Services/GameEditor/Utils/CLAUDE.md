@@ -3,6 +3,31 @@
 Read `Assets/Code/Services/GameEditor/CLAUDE.md` first — it carries the composition root, the folder map and the assembly-wide conventions. This file is folder-local.
 
 
+## `HierarchyDropRules` - what a dragged hierarchy row may be dropped on
+
+The pure half of the frame hierarchy's drag-and-drop reparent, written against `IObjectScope` and two
+`ObjectId`s for the same reason `EditorInputRoles` is: a `PointerDownEvent` cannot be constructed in
+EditMode. `Resolve` answers `Reparent` / `Unparent` / `Refused`, and the refusals are the content -
+onto itself, into its own subtree (a cycle, which the runtime answers with silence rather than an
+error), onto the parent it already has, and past `LevelRules.MaxObjectDepth`. The camera (-1) and the
+local player (-2) ARE valid targets at level scope and are refused inside Prefab Mode, where
+`RuleParentObjectIdValid` rejects them; `PrefabRoot` (-3) is never offered, since an empty-space drop
+already means what it means. `IsCarriedBy` is the multi-selection half: a child dragged alongside its
+own parent travels with it and is dropped from the payload rather than moved twice.
+
+The gesture itself - threshold, pointer capture, the highlight classes - is
+`ViewsUnmanaged/FrameHierarchyView`'s own drag region.
+
+## `ABInteropSurface` - the Afterbeat interop's four UI entry points
+
+One helper, four callers: the level export (`LevelDangerousView`), the theme and prefab import/export
+pairs (`LevelThemesView`/`LevelPrefabsView`) and the Create Level preset. It HIDES rather than greys,
+which reversed what those surfaces used to do - a disabled button beside "Not available on this
+platform" is a promise the build cannot keep, and the whole interop reads and writes real
+`System.IO` paths, so it does not exist on Android or iOS until it is rewritten against
+`IContentStore`. The answer is always `ABFolderService.IsSupported` (i.e.
+`FileSystemService.CanUseRawPaths`), never a platform test.
+
 ## Input ownership and the context menu (`EditorInputRoles` + `ContextMenuView`)
 
 **One table answers "who owns this press", and one view draws every context menu.** Both replaced

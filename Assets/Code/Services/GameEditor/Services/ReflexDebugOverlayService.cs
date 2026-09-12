@@ -41,6 +41,7 @@ namespace BH.Services.GameEditor.Services
     {
         private const int LayerPoolCapacity = 4096;
 
+        private readonly EditorPreviewModeService _preview;
         private readonly BotService _bot;
         private readonly LevelStateBuilder _builder;
         private readonly InframeObjectIdPool _idPool;
@@ -63,9 +64,11 @@ namespace BH.Services.GameEditor.Services
         }
 
         public ReflexDebugOverlayService(BotService bot, LevelStateBuilder builder,
-            InframeObjectIdPool idPool, GameData gameData, LevelPlayer player)
+            InframeObjectIdPool idPool, GameData gameData, LevelPlayer player,
+            EditorPreviewModeService preview)
             : base(gameData, player)
         {
+            _preview = preview;
             _bot = bot;
             _builder = builder;
             _idPool = idPool;
@@ -73,6 +76,10 @@ namespace BH.Services.GameEditor.Services
             _layers = new NativePool<float, LayerPolicy>(LayerPolicy.DefaultBotDebug,
                 LayerPoolCapacity, Allocator.Persistent);
         }
+
+        // Every editor overlay answers the preview key the same way - see
+        // EditorPreviewModeService for why it is a teardown rather than a draw flag.
+        protected override bool Hidden => _preview.IsActive;
 
         // Nothing is created up front: with the master off (the default) this owns no objects at all.
         protected override void Create(ref LevelState levelState) { }

@@ -30,11 +30,20 @@
     min-width: 0;
 }
 
+/* THE ICON IS FITTED, NOT STRETCHED, and that is not a preference either: a `background-size` given
+   as two percentages scales the two axes INDEPENDENTLY, so an icon whose VectorImage is not square
+   is squashed to the element's shape. Most of these are square and nothing showed - but the SVG
+   importer crops a vector image to its own GEOMETRY (the transparent full-viewport rect every file
+   here carries is invisible and does not count), so ObjectCamera came out 23x13 and the camera row
+   drew a camera stretched to twice its height. `contain` is the only value that keeps an aspect
+   ratio, and it costs the 80% inset the inline style used to apply. */
 #frame-hierarchy-tree .hierarchy-row > #logo {
     width: var(--size-hierarchy-glyph);
     height: var(--size-hierarchy-glyph);
     flex-shrink: 0;
     align-self: center;
+    background-size: contain;
+    background-position: center;
 }
 
 /* Wider than the checkmark it holds, and deliberately so: the box is what the eye reads, the
@@ -115,4 +124,35 @@
 #frame-hierarchy-tree .unity-tree-view__item-indent,
 #frame-hierarchy-tree .unity-tree-view__item-indents {
     display: none;
+}
+
+/* DRAG AND DROP. A row is dragged onto another to reparent it (FrameHierarchyView's drag region),
+   and these four classes are the whole of what it draws - there is no floating ghost of the row
+   being carried, deliberately: the tree is the picture, and a drag that dims its source and lights
+   its target says where the row is going without a second copy of it chasing the cursor.
+
+   The accepted and the refused target share one rule shape and differ only in colour, so the two
+   states cannot drift apart in weight or radius. `--color-error` is the error rung rather than a
+   red of this sheet's own. */
+#frame-hierarchy-tree .hierarchy-row--dragging {
+    opacity: 0.45;
+}
+
+#frame-hierarchy-tree .unity-tree-view__item.hierarchy-row--drop {
+    background-color: var(--color-background-checked);
+    border-radius: var(--radius-small);
+}
+
+#frame-hierarchy-tree .unity-tree-view__item.hierarchy-row--drop-refused {
+    background-color: var(--color-error);
+    border-radius: var(--radius-small);
+    opacity: 0.35;
+}
+
+/* Releasing over the empty space below the rows unparents what is being carried, which is a real
+   drop with no row to light - so the tree itself is what answers. */
+.hierarchy-tree--drop-root {
+    border-width: 2px;
+    border-color: var(--color-background-checked);
+    border-radius: var(--radius-panel);
 }

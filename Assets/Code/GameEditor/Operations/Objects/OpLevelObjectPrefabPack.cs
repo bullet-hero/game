@@ -17,6 +17,13 @@ namespace BH.GameEditor.Operations.Objects
     // their stead. The level looks and plays identically afterwards - that is the whole contract,
     // and PrefabPackUtils' own header lists the rules that keep it true.
     //
+    // THE PLACEMENT IS ALWAYS A FRESH ONE, and packing a single plain Rect is not a special case
+    // today. Making that Rect BE the placement was tried and pulled back out: it is the right
+    // behaviour but the wrong foundation for it - a template has no root OBJECT, so everything the
+    // Rect carried had to be moved onto an anonymous placement, and the node itself stopped existing
+    // in the hierarchy. Docs/Issues/PREFAB_ROOT_PLAN.md is where it comes back, on a template that
+    // owns its root.
+    //
     // ONE OPERATION RATHER THAN A GROUP OF THREE, and not for convenience. The obvious composition -
     // OpLevelAddPrefabResource, N x OpLevelDeleteObject, OpLevelCreatePrefabObject - fails on the
     // last of the three: a created object hunts a free layer (FindFirstFreeLayer) and lives for

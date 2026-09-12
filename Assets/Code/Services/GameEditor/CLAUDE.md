@@ -99,12 +99,19 @@ row-sizing rules to `ViewsUnmanaged/`. What is left here applies everywhere in t
   `Init`ed for it beforehand and no `GroupBuilder` can compose the two.
 
 - **Packing a selection into a template is the third gesture, and `Flatten Prefab`'s inverse.**
-  `Create Prefab From Selection` (`cmd_editor_pack-prefab`, Ctrl+G, plus the inspector's own button,
-  the hierarchy row menu and the viewport menu's selection block) moves the selected objects into a
-  new `Prefab` resource and leaves one placement standing where they were, in one undo step - the
+  `Create Prefab From Selection` (`cmd_editor_pack-prefab`, Ctrl+G, the hierarchy row menu and the
+  viewport menu's selection block - the inspector's own button is GONE, it sat between the object's
+  name and its span and was the one row there that is not a property of the object) moves the
+  selected objects into a new `Prefab` resource and leaves one placement standing where they were, in one undo step - the
   level looks and plays identically afterwards. `PrefabPackService` is the only thing that answers
   what may be packed, on all four surfaces, and unlike its flatten counterpart it asks for no
-  confirmation: a pack says what it did, a flatten does not. Why it is one operation
+  confirmation: a pack says what it did, a flatten does not.
+  **The placement is always a FRESH one**, whatever the selection - so packing a group node the
+  author had already animated leaves those values one level inside the template while the thing that
+  ends up selected is an empty placement. That is the known rough edge, and it is not fixed here: a
+  template has no root OBJECT to put them on. `Docs/Issues/PREFAB_ROOT_PLAN.md` is the plan that
+  gives it one, and "a single selected Rect becomes that root" is the behaviour agreed for once it
+  exists. Why it is one operation
   (`OpLevelObjectPrefabPack`) rather than a `GroupBuilder` over the three that already exist is in
   `Assets/Code/GameEditor/Operations/CLAUDE.md`.
 

@@ -66,6 +66,10 @@ namespace BH.Services.GameEditor
 
             ConfigureUI(builder, layer);
 
+            // BEFORE every overlay below, because all of them take it: hold the preview key and
+            // each one tears its inframe objects down for as long as it is held, while the UI stops
+            // being composited. The cameras deliberately do not take it - see the service itself.
+            builder.Register<EditorPreviewModeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<EditorCameraService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<MarchingLinesPool>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
             builder.Register<InframeCameraRectService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();

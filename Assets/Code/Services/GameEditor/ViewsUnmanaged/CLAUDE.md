@@ -115,6 +115,25 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
     written to the level or to `settings.json` - what is unfolded is a property of the view, not of
     the content.
 
+- **A ROW IS DRAGGED ONTO ANOTHER TO REPARENT IT**, which is the tree drawing its own edit: what a
+  reparent does is move a row under another one. `Utils/HierarchyDropRules` (pure, tested) decides
+  what a given drop does; `FrameHierarchyView`'s drag region owns the pointer state machine. Four
+  things about it are decisions rather than defaults:
+  - **A mouse and a pen only.** A finger's vertical drag is how the list scrolls and the rows ARE the
+    vertical axis, so the two gestures cannot be told apart here, and the hold that would
+    disambiguate them is already the context menu. On a phone the parent is changed from the
+    inspector's Parent row.
+  - **The press is not consumed, the movement is.** The tree still selects a row on pointer-down -
+    a drag that began by clearing the selection would carry whatever was selected BEFORE. Only travel
+    past `Selection.LongPressMoveThreshold` (the same number a hold tolerates, so one movement can
+    never be both) captures the pointer, which is also what stops the tree scrolling under a drag.
+  - **Dropping on empty space unparents**, and the tree itself carries the highlight for it
+    (`hierarchy-tree--drop-root`) since there is no row to light. A refused drop is shown while the
+    button is still down (`hierarchy-row--drop-refused`) rather than being answered with silence
+    after it is released.
+  - **A multi-selection moves as one undo step** (`GroupBuilder`), and a child dragged alongside its
+    own parent is dropped from the payload - it travels with that parent already.
+
 - **Inframes are OFF, and it is a preference rather than a panel toggle.**
   `GameEditorSettings.Interface.RenderInframes` (SDK, per-device `settings.json`, default false) decides
   whether the objects an effect SPAWNS get rows of their own - engine-owned rows that cannot be
@@ -126,6 +145,14 @@ sub-panels registered via `RegisterViewUnmanaged` (visibility driven by
   `FileLoaderService.DebounceSave` + `GameData.SettingsChanged` pair `SettingsView` uses; the
   hierarchy reads it live and additionally rebuilds on `OnSettingsChanged`, since nothing simulates
   a frame while a settings screen is open.
+
+- **A ROW ICON IS FITTED, NOT STRETCHED.** The `logo` element is a glyph-sized square and its
+  `background-size` used to be two percentages, which scale the two axes INDEPENDENTLY. Most of these
+  icons are square so nothing showed - but the SVG importer crops a vector image to its own GEOMETRY
+  (the transparent full-viewport rect every file carries is invisible and does not count), so
+  `ObjectCamera` imports as 23x13 and the camera row drew a camera stretched to twice its height.
+  `background-size: contain` is the only value that keeps an aspect ratio, and it costs the 80% inset
+  the inline style used to apply.
 
 - **The hierarchy's own styling lives in `UXML/Utils/FrameHierarchyStyle.uss`**, referenced by BOTH
   `FrameHierarchyButton.uxml` (one row: the Active checkbox's size and centring) and

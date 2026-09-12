@@ -14,10 +14,11 @@ namespace BH.Core.Utils
     // mirror of one in PrefabMaterializer, and the two only stay correct together:
     //
     // - a template's spans are LOCAL to its own timeline, and ApplyPlacementFrameOffset adds the
-    //   placement's start back on, so packing subtracts it here and reports it to the caller;
+    //   placement's start back onto EVERY copy, so packing subtracts it from every copy here and
+    //   reports it to the caller - see the loop for what moving the roots alone did;
     // - a root's parent becomes PrefabRoot, which RemapParents resolves back to the placement;
-    // - a child's span and layer are relative to its parent, so neither is touched - only roots move,
-    //   the same split ObjectSubtreeUtils.Materialize makes;
+    // - a LAYER is parent-relative, so only a root's is ever the pack's business - and a pack moves
+    //   no layer at all, since the placement lands on zero;
     // - the placement is created with an identity transform on layer 0, so authored layers stay as
     //   they are and LayerMath.GetGlobalLayer sums to what it summed to before.
     //
@@ -45,7 +46,7 @@ namespace BH.Core.Utils
 
         /// <summary>
         /// Builds the template a packed selection becomes: ids minted from the template's own
-        /// counter, parents remapped, roots normalized onto its local timeline.
+        /// counter, parents remapped, every span normalized onto its local timeline.
         /// <paramref name="startFrame"/> is the frame the placement must be created at for the
         /// level to look unchanged.
         /// </summary>
@@ -55,6 +56,11 @@ namespace BH.Core.Utils
             var prefab = new Prefab { PrefabId = prefabId, Name = name };
 
             startFrame = FrameRules.MinFrame;
+
+            // NOTHING PACKED LEAVES THE MODEL'S OWN DEFAULT ALONE rather than clamping to one frame.
+            // An empty template is not a template of length 1 - it is a template nothing has been
+            // put in yet, and PrefabRules.DefaultFrameDuration is the timeline an author then gets
+            // to author into.
             if (source == null || source.Count == 0) return prefab;
 
             startFrame = ObjectSubtreeUtils.GetMinStartFrame(source);
@@ -80,15 +86,29 @@ namespace BH.Core.Utils
                 // one of them SAYS "attach to this prefab's root" (see ObjectId.PrefabRoot).
                 copy.ParentObjectId = isRoot ? ObjectId.PrefabRoot : newParentId;
 
+                // EVERY SPAN MOVES, ROOT OR NOT, and that is what makes a pack reversible. A span is
+                // ABSOLUTE - a child's start is a frame on the same timeline as its parent's, not an
+                // offset from it, which is exactly what FrameSpanFitMath clamps one against the
+                // other - and PrefabMaterializer.ApplyPlacementFrameOffset puts the placement's
+                // start back onto EVERY copy it writes, children included. Moving only the roots
+                // therefore left every child of a selection packed at frame F sitting F - MinFrame
+                // frames late, i.e. outside its own parent: LevelState's two halves then disagreed
+                // by more than the object's whole lifetime (Ids.Frame2Id takes the RESOLVED span,
+                // clipped back onto the parent's edge, while RectInstance.startFrame stays
+                // AUTHORED), and BuildInstancesJob threw "Frame must be at least 1" on the first
+                // frame it drew the object - taking the rest of its batch's ParentFrameIndexes down
+                // with it, which is what the MaxChildInherit assertion downstream was reporting.
+                //
+                // Onto the template's OWN timeline, which starts at FrameRules.MinFrame like every
+                // other one - not at zero, which is no longer a frame.
+                copy.Span = copy.Span.Shifted(FrameRules.MinFrame - startFrame);
+
                 if (isRoot)
                 {
                     // An anchor means "this edge follows the parent's", and a root's parent is now
                     // the placement rather than whatever it was authored against - keeping the flag
                     // would state an intent about a parent the author never chose.
-                    // Onto the template's OWN timeline, which starts at FrameRules.MinFrame like
-                    // every other one - not at zero, which is no longer a frame.
-                    copy.Span = copy.Span.Shifted(FrameRules.MinFrame - startFrame)
-                        .WithAnchors(FrameAnchor.None);
+                    copy.Span = copy.Span.WithAnchors(FrameAnchor.None);
                     if (copy.Span.LastFrame > lastFrame) lastFrame = copy.Span.LastFrame;
                 }
 

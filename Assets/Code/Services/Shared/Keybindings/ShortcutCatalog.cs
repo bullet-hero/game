@@ -130,6 +130,16 @@ namespace BH.Services.Shared.Keybindings
             Press(ShortcutId.EditorToggleBottomPanel, Category.View, "Toggle Bottom Panel", "ctrl+down_arrow"),
             Press(ShortcutId.EditorToggleViewportTools, Category.View, "Toggle Viewport Tools", "ctrl+up_arrow"),
 
+            // HELD RATHER THAN TOGGLED, and that is the whole feature: the author wants to see the
+            // level with nothing in front of it for a second, not to enter a mode they then have to
+            // leave. Backquote because it is the one key no panel, field or timeline wants, and it
+            // is where every engine puts "get out of the way".
+            //
+            // A bare key with no modifier, so it must never fire while a text field has focus -
+            // EditorPreviewModeService is what refuses it there, since a polled shortcut has no
+            // focus scope of its own (see ShortcutId's note on the arrow family).
+            Hold(ShortcutId.EditorPreview, Category.View, "Preview (hold)", "backquote"),
+
             // A bare key rather than a combination: it is pressed dozens of times in a row, in time
             // with the music, and a modifier would be held down through the whole run.
             Press(ShortcutId.EditorBeatTap, Category.Timeline, "Tap Tempo", "t"),

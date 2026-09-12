@@ -1,8 +1,44 @@
 # The editor's viewport overlays
 
 Four overlays and the gizmos, kept together because they only make sense as a set: they share the
-viewport, the reserved layer bands above `ValueRules.MaxLayer`, and the rule that an overlay is
-built out of ordinary inframe render objects rather than any Unity Editor gizmo API.
+viewport, the reserved layer bands above `ValueRules.MaxLayer`, the rule that an overlay is built out
+of ordinary inframe render objects rather than any Unity Editor gizmo API - and one key that takes
+every one of them off the screen at once.
+
+## Getting out of the way (`EditorPreviewModeService`, hold backquote)
+
+"Show me the level" - held rather than toggled, so nothing has to be switched back and nothing can be
+left switched off. There is no button, no command and no setting: a mode with a way in needs a way
+out, and both would be surface this does not need. `ShortcutId.EditorPreview`, rebindable like every
+other shortcut.
+
+Two halves, hidden two different ways, because they are not the same kind of thing:
+
+- **The UI is a texture composited over the finished frame**, so it is hidden by not compositing it
+  (`Shared`'s `OverlayUICompositeFeature.Suppressed`). Everything that could hide the TREE instead -
+  `display: none` on the root, disabling the `PanelRenderer`, clearing `targetTexture` - costs a
+  layout pass, focus, scroll offsets or every element the panel holds. Skipping one blit costs
+  nothing and hands the tree back untouched, which is what makes releasing the key instantaneous.
+- **Every overlay on this page but the camera rectangle is real inframe objects in `LevelState`**, so it is hidden by ceasing
+  to exist: `BaseInframeService.Hidden`, a create/destroy pair rather than a draw flag. There IS no
+  drawn bit on an inframe object, and each service already tears itself down and rebuilds when its
+  own mode is switched off - the grid does it every time it is toggled. The pair has to stay
+  symmetric for it: whatever `Create` allocates or subscribes, `Destroy` releases or clears.
+
+**What stays**: the level, the letterbox bars, the avatar and the CAMERA BOUNDS. The avatar is not an
+overlay - it is what the author is previewing WITH - and the camera rectangle is what says which part
+of the level is actually on screen, which is the question a preview is asked. Hiding it would leave
+the author previewing a frame with no edge to judge it against. `EditorCameraService` is a
+`BaseInframeService` too and does not opt in for a harder reason: tearing the camera's own inframe
+object down for the length of a keypress would move the very view being previewed.
+
+**The key is BARE, so it is refused while a text field has focus** (`UIFocusUtils.IsEditingText`). A
+polled shortcut has no focus scope of its own, and renaming an object to `~` would otherwise strobe
+the whole interface.
+
+**The suppression flag is a static on a renderer feature and outlives this scope**, so the service
+clears it in `Dispose`. Leaving the editor with it set would take the menu's UI down too, on a screen
+with no key to press to get it back.
 
 ## The viewport grid (`GridModeService` + `GridOverlayService` + `Utils/GridMath`)
 

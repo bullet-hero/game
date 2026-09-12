@@ -27,6 +27,7 @@ namespace BH.Services.GameEditor.Services
             _pool = pool;
         }
 
+
         protected override void Create(ref LevelState levelState)
         {
             var thickness = _editorSettings.World.InframeCameraLineThickness;

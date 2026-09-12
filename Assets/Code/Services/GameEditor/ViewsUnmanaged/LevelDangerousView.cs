@@ -54,6 +54,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
         private readonly InteropReportView _interopReport;
         private readonly Button _afterBeatExport;
         private readonly Label _afterBeatExportStatus;
+        private readonly VisualElement _afterBeatExportRow;
         private readonly BusyButtonView _afterBeatExportBusy;
 
         private readonly BusyGateService _busy;
@@ -130,6 +131,7 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
             _metadataFormatSave = root.Q<Button>("metadata-format-save");
             _afterBeatExport = root.Q<Button>("afterbeat-export");
             _afterBeatExportStatus = root.Q<Label>("afterbeat-export-status");
+            _afterBeatExportRow = root.Q<VisualElement>("afterbeat-export-row");
 
             _packageMode = root.Q<DropdownField>("package-export-mode");
             _packageStatus = root.Q<Label>("package-export-status");
@@ -236,10 +238,12 @@ namespace BH.Services.GameEditor.ViewsUnmanaged
 
             // Only the two STATUS lines are written here; whether either button is usable is its
             // BusyButtonView's answer now, and asking it to re-apply is how this screen says so.
+            // The Afterbeat row is not here at all where the interop cannot run - see
+            // Utils/ABInteropSurface for why this one is hidden while the package export below
+            // still says so in words.
+            ABInteropSurface.Gate(_afterBeatFolders.IsSupported, _afterBeatExportRow);
             _afterBeatExportBusy.Refresh();
-            _afterBeatExportStatus.text = _afterBeatFolders.IsSupported
-                ? string.Empty
-                : "Not available on this platform";
+            _afterBeatExportStatus.text = string.Empty;
 
             _packageExportBusy.Refresh();
             _packageStatus.text = _packages.IsSupported

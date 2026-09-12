@@ -132,11 +132,16 @@ namespace BH.Core.Services
             // also what the baker enforces, since nothing here could ask for a passphrase.
             var levelProtected = PathUtils.IsLevelProtected(location.Directory);
 
+            // Same probe, same walk, same reason: a browser orders a folder of levels by this and
+            // must not re-stat the disk per comparison. Null-safe, so a level the game ships comes
+            // back with the default date - which is what sorts it last in a newest-first list.
+            var modifiedUtc = PathUtils.GetLevelModifiedUtc(location.Directory);
+
             var logo = resourceId == ResourceId.Null ? null : _resourceManager.GetTexture(resourceId);
 
             if (location.IsDirectory)
                 return new LevelMetaInfo(location.Directory, meta, logo, resourceId,
-                    location.LevelFormat, metaFormat, levelProtected);
+                    location.LevelFormat, metaFormat, levelProtected, modifiedUtc);
 
             return new LevelMetaInfo(location.BaseLocation, meta, logo, resourceId,
                 location.LevelFormat, metaFormat);

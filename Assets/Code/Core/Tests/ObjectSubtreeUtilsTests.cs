@@ -309,11 +309,11 @@ namespace BH.Core.Tests
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Materialize_ShiftsRootSpansOnly()
+        public void Materialize_ShiftsEverySpanAndOnlyTheRootsLayer()
         {
             var source = new TestScope();
-            AddObject(source, 1, startFrame: 30, frameDuration: 10);
-            AddObject(source, 2, parentId: 1, startFrame: 35, frameDuration: 5);
+            AddObject(source, 1, startFrame: 30, frameDuration: 10, layer: 3);
+            AddObject(source, 2, parentId: 1, startFrame: 35, frameDuration: 5, layer: 4);
             var collected = ObjectSubtreeUtils.Collect(source, new[] { new ObjectId(1) });
 
             var host = new TestScope();
@@ -322,8 +322,17 @@ namespace BH.Core.Tests
 
             foreach (var obj in created)
             {
-                if (obj.ParentObjectId.IsValid()) Assert.AreEqual(35, obj.Span.StartFrame);
-                else Assert.AreEqual(100, obj.Span.StartFrame);
+                if (obj.ParentObjectId.IsValid())
+                {
+                    // A span is absolute, so the child keeps its distance from the root rather than
+                    // its own number; its layer is parent-relative and must not move at all.
+                    Assert.AreEqual(105, obj.Span.StartFrame);
+                    Assert.AreEqual(4, obj.Layer);
+                }
+                else
+                {
+                    Assert.AreEqual(100, obj.Span.StartFrame);
+                }
             }
         }
 
@@ -413,7 +422,7 @@ namespace BH.Core.Tests
         {
             var source = new TestScope();
             AddObject(source, 1, startFrame: 50);
-            AddObject(source, 2, parentId: 1, startFrame: 5); // authored against its parent's span
+            AddObject(source, 2, parentId: 1, startFrame: 5); // overhangs its parent, never plays
             var collected = ObjectSubtreeUtils.Collect(source, new[] { new ObjectId(1) });
 
             Assert.AreEqual(50, ObjectSubtreeUtils.GetMinStartFrame(collected));

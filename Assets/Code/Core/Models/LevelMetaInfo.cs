@@ -44,6 +44,15 @@ namespace BH.Core.Models
         // so the SAVE path writes back to the same shape it read from.
         public readonly bool LevelProtected;
 
+        // WHEN THE LEVEL DOCUMENT WAS LAST WRITTEN - carried rather than computed, for exactly
+        // LevelProtected's reason above: it is a property of the FILE, answerable only by the read,
+        // and the browser sorts a whole folder of levels by it on every keystroke. Recomputing it
+        // per comparison would stat the disk O(n log n) times while somebody types.
+        //
+        // Default (DateTime.MinValue) for a level the game ships, which has no file to ask - and
+        // that is what puts such a level last in a newest-first list rather than first.
+        public readonly DateTime ModifiedUtc;
+
         // NOTHING STEAM-SHAPED BELONGS IN THIS STRUCT, and the note asking for it was answered one
         // layer up rather than here: a workshop folder is an ordinary directory, so a level read out
         // of one arrives with a real LevelDirectory and a real BaseLocation like any other. What
@@ -85,17 +94,19 @@ namespace BH.Core.Models
 
         public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta,
             SerializationType levelFormat = SerializationType.Json,
-            SerializationType metaFormat = SerializationType.Json, bool levelProtected = false)
+            SerializationType metaFormat = SerializationType.Json, bool levelProtected = false,
+            DateTime modifiedUtc = default)
             : this(levelDirectory, levelDirectory?.FullName, meta, null, ResourceId.Null,
-                levelFormat, metaFormat, levelProtected)
+                levelFormat, metaFormat, levelProtected, modifiedUtc)
         {
         }
 
         public LevelMetaInfo(DirectoryInfo levelDirectory, LevelMeta meta, Texture logo, ResourceId logoResourceId,
             SerializationType levelFormat = SerializationType.Json,
-            SerializationType metaFormat = SerializationType.Json, bool levelProtected = false)
+            SerializationType metaFormat = SerializationType.Json, bool levelProtected = false,
+            DateTime modifiedUtc = default)
             : this(levelDirectory, levelDirectory?.FullName, meta, logo, logoResourceId,
-                levelFormat, metaFormat, levelProtected)
+                levelFormat, metaFormat, levelProtected, modifiedUtc)
         {
         }
 
@@ -104,14 +115,14 @@ namespace BH.Core.Models
             SerializationType levelFormat = SerializationType.Json,
             SerializationType metaFormat = SerializationType.Json)
             : this(null, baseLocation, meta, logo, logoResourceId, levelFormat, metaFormat,
-                levelProtected: false)
+                levelProtected: false, modifiedUtc: default)
         {
         }
 
         /// <summary> The one that actually assigns; every other ctor and With* routes here. </summary>
         private LevelMetaInfo(DirectoryInfo levelDirectory, string baseLocation, LevelMeta meta,
             Texture logo, ResourceId logoResourceId, SerializationType levelFormat,
-            SerializationType metaFormat, bool levelProtected)
+            SerializationType metaFormat, bool levelProtected, DateTime modifiedUtc)
         {
             LevelDirectory = levelDirectory;
             BaseLocation = baseLocation;
@@ -121,26 +132,38 @@ namespace BH.Core.Models
             LevelFormat = levelFormat;
             MetaFormat = metaFormat;
             LevelProtected = levelProtected;
+            ModifiedUtc = modifiedUtc;
         }
 
         // Level.json's format is only known once LevelLoaderService.LoadLevel resolves it (after
         // LoadMetaInfo already produced this struct's Meta/MetaFormat half) - this carries that
         // resolved format over without re-specifying every other field.
         public LevelMetaInfo WithLevelFormat(SerializationType levelFormat) =>
-            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, levelFormat, MetaFormat, LevelProtected);
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, levelFormat, MetaFormat,
+                LevelProtected, ModifiedUtc);
 
         // Its counterpart, used when the author converts an already-created level to another format
         // (EditorService.SaveMetaAs): the file on disk moved, so what this struct claims about it has
         // to move with it, or the next ordinary Save would write the old format back.
         public LevelMetaInfo WithMetaFormat(SerializationType metaFormat) =>
-            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, metaFormat, LevelProtected);
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, metaFormat,
+                LevelProtected, ModifiedUtc);
 
         // The same shape again, for the moment protection is added or removed: the next ordinary
         // Save reads this flag to decide which of the two files to write, so a stale one would
         // either leave a protected level writing itself out in the clear or keep asking for a
         // passphrase the author has just deleted.
         public LevelMetaInfo WithLevelProtection(bool levelProtected) =>
-            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat, levelProtected);
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat,
+                levelProtected, ModifiedUtc);
+
+        // The fourth of the same shape, for the moment the file this struct describes is REWRITTEN.
+        // Nothing re-reads it: LevelsCache keeps the open level's info across the scan that follows
+        // (see its Clear(metaInfo)), so a save that did not move this number would leave the browser
+        // ordering the level the author has just been editing by when they opened it.
+        public LevelMetaInfo WithModifiedUtc(DateTime modifiedUtc) =>
+            new(LevelDirectory, BaseLocation, Meta, Logo, LogoResourceId, LevelFormat, MetaFormat,
+                LevelProtected, modifiedUtc);
 
         // The logo is the one part of this struct that can change while a level is open (the editor
         // lets the author set it), and it is a pair - a Texture is meaningless without the
@@ -149,7 +172,8 @@ namespace BH.Core.Models
         /// <summary> Repoints this info at a freshly loaded logo, everything else untouched. Pass
         /// (null, ResourceId.Null) for "no logo". </summary>
         public LevelMetaInfo WithLogo(Texture logo, ResourceId logoResourceId) =>
-            new(LevelDirectory, BaseLocation, Meta, logo, logoResourceId, LevelFormat, MetaFormat, LevelProtected);
+            new(LevelDirectory, BaseLocation, Meta, logo, logoResourceId, LevelFormat, MetaFormat,
+                LevelProtected, ModifiedUtc);
 
         public bool Equals(LevelMetaInfo other)
         {
@@ -160,12 +184,15 @@ namespace BH.Core.Models
                    && LogoResourceId == other.LogoResourceId
                    && LevelFormat == other.LevelFormat
                    && MetaFormat == other.MetaFormat
-                   && LevelProtected == other.LevelProtected;
+                   && LevelProtected == other.LevelProtected
+                   && ModifiedUtc == other.ModifiedUtc;
         }
 
         public override bool Equals(object obj) => obj is LevelMetaInfo other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine(LevelDirectory, BaseLocation, Meta, Logo,
-            LogoResourceId, LevelFormat, MetaFormat, LevelProtected);
+        public override int GetHashCode() => HashCode.Combine(
+            HashCode.Combine(LevelDirectory, BaseLocation, Meta, Logo,
+                LogoResourceId, LevelFormat, MetaFormat, LevelProtected),
+            ModifiedUtc);
     }
 }

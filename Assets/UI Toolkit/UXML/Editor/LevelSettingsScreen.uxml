@@ -995,7 +995,7 @@
                         </Bindings>
                     </ui:Button>
                 </ui:VisualElement>
-                <ui:VisualElement style="flex-direction: row; width: 100%; align-items: center;">
+                <ui:VisualElement name="afterbeat-export-row" style="flex-direction: row; width: 100%; align-items: center;">
                     <ui:Label text="Export to Afterbeat" class="text1" style="width: 40%;">
                         <Bindings>
                             <UnityEngine.Localization.LocalizedString property="text" table="GUID:e8e08775e57045841a1ff26de2b75100" entry="Id(24195264406876161)"/>

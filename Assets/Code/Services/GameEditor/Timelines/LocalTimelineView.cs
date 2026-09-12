@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using BH.Core.Services;
+using BH.Core.Utils;
 using BH.GameEditor;
 using BH.GameEditor.Base;
 using BH.GameEditor.Services;
@@ -119,6 +120,7 @@ namespace BH.Services.GameEditor.Timelines
         // the time-arrow<->PlayData conversion), so that math doesn't need its own IsAudioBound
         // branch on top of the ones already needed for track lists/keyframe collection/CRUD.
         private IFrameBounds _boundBounds;
+        private readonly FrameSpanContextService _spanContext;
         private KeyTrack[] _activeTracks = Array.Empty<KeyTrack>();
 
         private int _dataVersion;
@@ -158,8 +160,9 @@ namespace BH.Services.GameEditor.Timelines
             MultiSelectModeService multiSelectMode,
             TimelineToolModeService toolMode, LevelEditor levelEditor, OperationPool operationPool,
             PlayData playData, PlayerService playerService, ContextMenuView contextMenu,
-            EditorAvatarService avatar, EditorPanelsService panels, VisualElement root)
-            : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.Config,
+            EditorAvatarService avatar, EditorPanelsService panels, FrameSpanContextService spanContext,
+            VisualElement root)
+            : base(keybindings, toolMode, contextMenu, avatar, settings.Timeline.LocalConfig,
                 gameData.Settings.GameEditor.Timeline.SnapThresholdPx,
                 gameData.Settings.GameEditor.Selection.LongPressMoveThreshold, root)
         {
@@ -174,6 +177,7 @@ namespace BH.Services.GameEditor.Timelines
             _playerService = playerService;
             _multiSelectMode = multiSelectMode;
             _panels = panels;
+            _spanContext = spanContext;
 
             // Rebased into the bound thing's own span, exactly like the markers above it: a beat the
             // selection cannot reach does not exist on this timeline.
@@ -200,6 +204,11 @@ namespace BH.Services.GameEditor.Timelines
         }
 
         protected override ITimelineTimeFormatSource TimeFormat => _timeFormat;
+
+        // HALF A NOTCH, because these lanes are the shortest in the editor and a full one walked past
+        // whole groups of tracks at a time. It is the rung this timeline reads the wheel at; the
+        // pinch, the scrollbar and the keyboard are untouched by it.
+        protected override float WheelScrollScale => 0.5f;
 
         protected override void InitializeImpl()
         {
@@ -405,8 +414,30 @@ namespace BH.Services.GameEditor.Timelines
             return _gameData.Level.Audio.Tracks.GetValueOrDefault(audioId);
         }
 
-        /// <summary> The bound thing's own duration (via IFrameBounds), never below one frame. </summary>
-        private int GetBoundDurationFrames() => _boundBounds.Span.FrameDuration;
+        // AN ANCHORED EDGE MOVES WITH THE PARENT AND THE AUTHORED NUMBER DOES NOT, which is the one
+        // thing the ruler here used to miss: the inspector already substitutes the parent's edge for
+        // an anchored one (FrameSpanFitMath.ResolveAnchors, shared with FrameSpanView), so shrinking
+        // a parent from 120 to 90 moved the inspector's Duration while this timeline went on drawing
+        // 120 frames of lane for an object that stops at 90 - and every keyframe past 90 sat in space
+        // the object no longer occupies.
+        //
+        // THE START STAYS AUTHORED even when it is the anchored edge, and that is not an oversight:
+        // a keyframe's Frame is local to the AUTHORED span (root CLAUDE.md - LevelState keeps
+        // RectInstance.startFrame authored for exactly this reason), so frame zero of this ruler is
+        // the authored start or the points on it would all shift by the parent's own movement. Only
+        // the far edge is resolved, which is what the length is.
+        private FrameSpan ShownSpan()
+        {
+            var authored = _boundBounds.Span;
+            if (_boundObject == null) return authored; // an audio track has no parent to follow
+
+            var shown = FrameSpanFitMath.ResolveAnchors(authored, _spanContext.GetParentSpan(_boundObject));
+            var end = math.max(shown.EndFrame, authored.StartFrame + FrameRules.MinFrameDuration);
+            return FrameSpan.FromBounds(authored.StartFrame, end, authored.Anchors);
+        }
+
+        /// <summary> The bound thing's own duration as the editor shows it, never below one frame. </summary>
+        private int GetBoundDurationFrames() => ShownSpan().FrameDuration;
 
         // ==================== Snapping ====================
 

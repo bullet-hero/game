@@ -132,6 +132,7 @@ namespace BH.Core.Tests
                 Assert.AreEqual(pair.Key, pair.Value.ObjectId);
                 Assert.GreaterOrEqual(pair.Key.value, ObjectId.MinLevelValue);
             }
+
             Assert.AreEqual(ObjectId.MinLevelValue + 2, prefab.ObjectIdCounter);
         }
 
@@ -196,22 +197,61 @@ namespace BH.Core.Tests
             Assert.AreEqual(60, FindByName(prefab, "early").Span.FrameDuration);
         }
 
-        // A child's span is authored against its parent's, exactly as in ObjectSubtreeUtils
-        // .Materialize: shifting one alongside its root would move content twice.
+        // A span is ABSOLUTE, so a child moves onto the template's timeline exactly as its root
+        // does - PrefabMaterializer.ApplyPlacementFrameOffset puts the placement's start back onto
+        // every copy it writes, and a child left where it was comes back out (startFrame - MinFrame)
+        // frames late, outside the very parent it is fitted against.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void Pack_LeavesChildSpansAlone()
+        public void Pack_MovesChildSpansWithTheirRoot()
         {
             var scope = new TestScope();
             AddObject(scope, 1, startFrame: 300, frameDuration: 60).Name = "root";
             AddObject(scope, 2, parentId: 1, startFrame: 310, frameDuration: 10).Name = "child";
             var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
 
-            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out _);
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame);
 
-            Assert.AreEqual(310, FindByName(prefab, "child").Span.StartFrame);
+            Assert.AreEqual(300, startFrame);
+            Assert.AreEqual(FrameRules.MinFrame, FindByName(prefab, "root").Span.StartFrame);
+            Assert.AreEqual(FrameRules.MinFrame + 10, FindByName(prefab, "child").Span.StartFrame);
+            Assert.AreEqual(10, FindByName(prefab, "child").Span.FrameDuration);
+        }
+
+        // The whole contract in one assertion: what a placement at the reported start frame
+        // materializes back is what was packed, frame for frame, at every depth.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Pack_RoundTripsEverySpanThroughThePlacementOffset()
+        {
+            var scope = new TestScope();
+            AddObject(scope, 1, startFrame: 300, frameDuration: 60).Name = "root";
+            AddObject(scope, 2, parentId: 1, startFrame: 310, frameDuration: 10).Name = "child";
+            AddObject(scope, 3, parentId: 2, startFrame: 312, frameDuration: 4).Name = "grandchild";
+            var source = PrefabPackUtils.Collect(scope, new[] { new ObjectId(1) });
+
+            var prefab = PrefabPackUtils.Pack(PrefabId.NewGuid(), "Packed", source, out var startFrame);
+            var placementSpan = new FrameSpan(startFrame, prefab.FrameDuration);
+
+            foreach (var name in new[] { "root", "child", "grandchild" })
+            {
+                var local = FindByName(prefab, name).Span;
+                Assert.AreEqual(scope.Objects[FindSourceId(scope, name)].Span.StartFrame,
+                    placementSpan.ToGlobalFrame(local.StartFrame),
+                    $"'{name}' does not materialize back onto the frame it was packed from");
+            }
+        }
+
+        private static ObjectId FindSourceId(TestScope scope, string name)
+        {
+            foreach (var pair in scope.Objects)
+                if (pair.Value.Name == name)
+                    return pair.Key;
+            return ObjectId.Null;
         }
 
         [Test]

@@ -123,6 +123,44 @@ namespace BH.GameEditor.Tests
             }
         }
 
+        // THE CASE THAT CRASHED PLAYBACK. A span is absolute, so packing has to move a child onto
+        // the template's timeline exactly as it moves its root - a child left where it was came back
+        // out (startFrame - MinFrame) frames late, outside the very parent LevelState fits it
+        // against, and BuildInstancesJob threw "Frame must be at least 1" on the first frame it drew.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void Redo_AChildMaterializesBackOntoItsOwnFrames()
+        {
+            using var pool = MakePool();
+            var level = new Level();
+            var scope = new Prefab { ObjectIdCounter = 1 };
+            var levelState = default(LevelState);
+
+            var root = AddObject(scope, "root", startFrame: 300, frameDuration: 60);
+            AddObject(scope, "child", startFrame: 310, frameDuration: 10, parentId: root.ObjectId);
+
+            Rent(pool, scope, new[] { root.ObjectId }).Redo(level, null, ref levelState);
+
+            var rootCopy = FindByName(scope, "root");
+            var childCopy = FindByName(scope, "child");
+
+            Assert.AreEqual(300, rootCopy.Span.StartFrame);
+            Assert.AreEqual(310, childCopy.Span.StartFrame);
+            Assert.AreEqual(10, childCopy.Span.FrameDuration);
+            Assert.AreEqual(rootCopy.ObjectId, childCopy.ParentObjectId,
+                "the copy must stay parented to the copy, not to the placement");
+        }
+
+        private static RectObject FindByName(Prefab scope, string name)
+        {
+            foreach (var obj in scope.Objects.Values)
+                if (obj.Name == name)
+                    return obj;
+            return null;
+        }
+
         // An effective layer is the sum of the whole parent chain, so a placement anywhere but zero
         // would shift everything it now owns in draw order.
         [Test]
@@ -142,6 +180,7 @@ namespace BH.GameEditor.Tests
             Rent(pool, scope, new[] { packed.ObjectId }).Redo(level, null, ref levelState);
 
             Assert.AreEqual(0, FindPlacement(scope).Layer);
+            Assert.AreEqual(4, FindByName(scope, "packed").Layer);
         }
 
         [Test]

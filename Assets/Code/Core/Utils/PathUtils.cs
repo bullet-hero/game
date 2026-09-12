@@ -193,6 +193,28 @@ namespace BH.Core.Utils
             levelDirectory is { Exists: true }
             && FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName) != null;
 
+        // THE LEVEL DOCUMENT, NOT THE FOLDER AND NOT THE METADATA, and each exclusion is the answer
+        // to "when did the author last WORK on this". A folder's own timestamp moves when any file
+        // in it is touched - a cover swapped, an autosave written, a song reimported - and on some
+        // filesystems does not move at all for a rewrite of a file already in it. metadata.json is
+        // written by the same Save, but also by a rename and by LevelDurationSyncService, so it says
+        // "something about this level changed" rather than "this level was edited".
+        //
+        // Null-safe for a level with no folder behind it - one the game ships - exactly like the two
+        // probes above; the default DateTime it answers with is what sorts such a level last.
+
+        /// <summary> When this level's own document was last written, or default for a level the
+        /// game ships. One file probe, during the scan that is already walking this folder. </summary>
+        public static DateTime GetLevelModifiedUtc(DirectoryInfo levelDirectory)
+        {
+            if (levelDirectory is not { Exists: true }) return default;
+
+            var file = FindDataFile(levelDirectory, FileNames.LevelFileBaseName)
+                       ?? FindProtectedDataFile(levelDirectory, FileNames.LevelFileBaseName);
+
+            return file?.File.LastWriteTimeUtc ?? default;
+        }
+
         public static string GetPath(BasePathType basePathType, string path)
         {
             return basePathType switch

@@ -11,9 +11,9 @@ namespace BH.Core.Utils
     // that service copies a TEMPLATE into a placement and owns the placement's own bookkeeping
     // (ObjectIds, Modifications, resync, cycle checks), while this copies an arbitrary authored
     // selection with none of that identity attached. What the two DO share is the shape of the
-    // operation - Copy, mint a fresh id, remap parents through an old->new table, shift the span -
-    // and that shape is load-bearing in both, so read MaterializePlacement/RemapParents alongside
-    // this file if either changes.
+    // operation - Copy, mint a fresh id, remap parents through an old->new table, shift EVERY
+    // copy's span - and that shape is load-bearing in both, so read MaterializePlacement/
+    // RemapParents alongside this file if either changes.
     //
     // Deliberately free of LevelState and every Unity type: the whole point is that both halves are
     // plain dictionary arithmetic that an EditMode test can drive directly. Writing the result into
@@ -177,17 +177,26 @@ namespace BH.Core.Utils
                 var copy = copies[i];
                 var isRoot = !idRemap.TryGetValue(copy.ParentObjectId, out var newParentId);
 
-                // A child's span and layer are both relative to its parent, so only a root takes
-                // the offsets - the same reason PrefabMaterializer.ApplyPlacementFrameOffset moves
-                // a placement's start and nothing else.
                 copy.ParentObjectId = isRoot
                     ? ResolveRootParent(copy.ParentObjectId, host, parentId)
                     : newParentId;
-                if (isRoot)
-                {
-                    copy.Span = copy.Span.Shifted(frameOffset);
-                    copy.Layer += layerOffset;
-                }
+
+                // THE TWO OFFSETS ARE NOT THE SAME KIND OF THING, and treating them as one is what
+                // this used to get wrong. A LAYER is parent-relative, so moving a root moves its
+                // whole subtree in draw order and a child must not be touched. A SPAN is not: a
+                // child's start is a frame on the same timeline as its parent's - which is exactly
+                // what FrameSpanFitMath clamps one against the other, by numeric comparison - so a
+                // root that moves and a child that stays are no longer the same object in time.
+                //
+                // What that cost: pasting a subtree anywhere but its own frame left every child
+                // behind, outside the parent it is fitted against, and LevelState's two halves then
+                // disagreed - Ids.Frame2Id takes the RESOLVED span while RectInstance.startFrame
+                // stays AUTHORED. A child with no anchor simply never played (TryResolve refuses a
+                // span sharing no frame with its parent's); an ANCHORED one was clipped back onto
+                // the parent's edge and drawn on frames before its own start, which is the
+                // "Frame must be at least 1" assertion out of BuildInstancesJob.
+                copy.Span = copy.Span.Shifted(frameOffset);
+                if (isRoot) copy.Layer += layerOffset;
 
                 // A copied placement owns none of the originals' materialized children - the caller
                 // re-materializes it, which is what refills this map. Modifications survive: they
@@ -205,8 +214,10 @@ namespace BH.Core.Utils
             var min = int.MaxValue;
             foreach (var pair in source)
             {
-                // Roots alone: a child's span is authored against its parent's, so folding one in
-                // would anchor the paste to a number the author never sees on the timeline.
+                // ROOTS ALONE, and not because a child's span is relative - it is absolute like
+                // every other one. A child is CONTAINED in its parent, so it can only lower this
+                // number by overhanging its own parent, which is legal authored data that never
+                // plays. Folding one in would anchor the whole paste to a frame nothing is drawn on.
                 if (source.ContainsKey(pair.Value.ParentObjectId)) continue;
                 var start = pair.Value.Span.StartFrame;
                 if (start < min) min = start;
@@ -233,8 +244,8 @@ namespace BH.Core.Utils
         // GLOBAL rather than local, because the roots of one set no longer share a parent: a
         // duplicate keeps each of them under the parent it was copied from. Resolving the sum here
         // is what lets the offset itself stay shared - see LayerMath.FindFreeLayerOffset.
-        // Roots alone, for GetMinStartFrame's reason: a child's span is authored against its
-        // parent's, so it is already inside the window its root opens.
+        // Roots alone, for GetMinStartFrame's reason: a child is contained in its parent, so it is
+        // already inside the window its root opens.
 
         /// <summary> The stretch of timeline the copies will occupy once shifted. </summary>
         private static FrameSpan GetRootWindow(IReadOnlyDictionary<ObjectId, RectObject> source, int frameOffset)

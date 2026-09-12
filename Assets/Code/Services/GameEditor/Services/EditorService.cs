@@ -395,7 +395,11 @@ namespace BH.Services.GameEditor.Services
             _degraded.OnLevelCreated();
 
             var newDirectory = PathUtils.GetLevelDirectoryInfo(meta.LevelId);
-            var metaInfo = new LevelMetaInfo(newDirectory, meta, levelFormat, metaFormat);
+            // Stamped as written NOW, since the two documents are about to be: a created level with
+            // the default date would open the browser sorted to the very bottom of the newest-first
+            // list, which is the one place it certainly does not belong.
+            var metaInfo = new LevelMetaInfo(newDirectory, meta, levelFormat, metaFormat,
+                modifiedUtc: DateTime.UtcNow);
 
             _gameData.SetMeta(metaInfo);
             _gameData.SetPlayerInfo(LevelPlayerInfo.Default);
@@ -545,6 +549,11 @@ namespace BH.Services.GameEditor.Services
             // from Quit, Play, a format change or the unsaved-changes modal left the two flags
             // disagreeing - one saying the level is clean, the other still marking the node.
             _operationBuffer.ResetDirty();
+
+            // What the level browser orders by is level.json's own write time, and the open level is
+            // served out of LevelsCache rather than re-scanned - so the one place that writes the
+            // file is the one place that can move the number describing it.
+            _gameData.SetMeta(_gameData.MetaInfo.WithModifiedUtc(DateTime.UtcNow));
 
             _levelSaved.OnNext(Unit.Default);
             _logger.InfoKey("editor_level_saved");

@@ -139,7 +139,7 @@ namespace BH.Services.Shared.Levels
         private Func<LevelMetaInfo, bool> _canDelete;
 
         private SearchCellLayout _layout = SearchCellLayout.List;
-        private LevelSort _sort = LevelSort.Relevance;
+        private LevelSort _sort = LevelSort.Recent;
         private string _query = string.Empty;
 
         // Held from the last Refresh so a CELL can say which source it came from, not only the chip
@@ -653,14 +653,16 @@ namespace BH.Services.Shared.Levels
         /// it has to drop first, and the sources it walks - so this view only asks for one. </summary>
         public event Action RescanRequested;
 
-        // ORDERING IS ONE COMPARATOR RATHER THAN FOUR SORTS, because every order but Relevance
+        // ORDERING IS ONE COMPARATOR RATHER THAN FIVE SORTS, because every order but Relevance
         // still has to break its own ties, and the title is what breaks all of them - so the
         // fallback is written once. Relevance is exactly what this browser has always done: score
         // first, then the title, which makes an empty query alphabetical for free.
         //
-        // THE SCORE IS IGNORED BY THE OTHER THREE ON PURPOSE. A player who asked for the longest
+        // THE SCORE IS IGNORED BY THE OTHER FOUR ON PURPOSE. A player who asked for the longest
         // levels wants that list, not that list nudged around by how well each name matched what
-        // they typed - the query is a filter at that point, not a ranking.
+        // they typed - the query is a filter at that point, not a ranking. That is the whole cost
+        // of Recent being the default (see LevelSort): an empty field opens on the levels last
+        // worked on, and a typed one narrows that list instead of re-ranking it.
         private int Compare((SearchMatch Match, LevelMetaInfo Info) a,
             (SearchMatch Match, LevelMetaInfo Info) b)
         {
@@ -688,6 +690,14 @@ namespace BH.Services.Shared.Levels
                     if (byScore != 0) return byScore;
                     break;
                 }
+                case LevelSort.Recent:
+                {
+                    // Newest first, and a level the game ships carries the default date - which is
+                    // MinValue, so it lands at the bottom on its own with no special case here.
+                    var byModified = b.Info.ModifiedUtc.CompareTo(a.Info.ModifiedUtc);
+                    if (byModified != 0) return byModified;
+                    break;
+                }
             }
 
             return string.CompareOrdinal(
@@ -702,11 +712,12 @@ namespace BH.Services.Shared.Levels
         }
 
         // THE MENU RATHER THAN A CYCLING BUTTON, unlike the layout toggle beside it. Two states are
-        // a toggle; four are a list, and one of the four is only sometimes there - the editor hands
+        // a toggle; five are a list, and one of the five is only sometimes there - the editor hands
         // this browser no progress source, so ordering by progress is an option it cannot answer.
         private void OpenSortMenu()
         {
             _menuItems.Clear();
+            AddSortItem(LevelSort.Recent);
             AddSortItem(LevelSort.Relevance);
             AddSortItem(LevelSort.Title);
             AddSortItem(LevelSort.Duration);
@@ -751,6 +762,7 @@ namespace BH.Services.Shared.Levels
         {
             switch (sort)
             {
+                case LevelSort.Recent: return _text.GetOr(SortKeyPrefix + "-recent", "Recent");
                 case LevelSort.Title: return _text.GetOr(SortKeyPrefix + "-title", "Name");
                 case LevelSort.Duration: return _text.GetOr(SortKeyPrefix + "-duration", "Length");
                 case LevelSort.Progress: return _text.GetOr(SortKeyPrefix + "-progress", "Progress");

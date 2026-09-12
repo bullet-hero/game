@@ -147,6 +147,7 @@ namespace BH.Services.GameEditor.Services
                 if (parentDepth + 1 + HierarchyMath.GetSubtreeHeight(scope, ids[i]) > LevelRules.MaxObjectDepth)
                     return true;
             }
+
             return false;
         }
 

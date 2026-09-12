@@ -69,6 +69,23 @@ namespace BH.Shared.Rendering
     {
         public static RenderTexture Current { get; set; }
 
+        // HIDING THE UI IS A COMPOSITING DECISION, not a UI one, and that is why the switch lives
+        // here beside the texture rather than on the panel. Everything that could hide the tree
+        // instead - display:none on the root, disabling the PanelRenderer, clearing targetTexture -
+        // costs a layout pass, focus, scroll offsets or (in targetTexture's case) every element the
+        // panel holds, and the editor's preview is pressed and released within a second. Skipping
+        // one blit costs nothing and gives the tree back untouched, still laid out and still
+        // holding focus.
+        //
+        // The bars underneath are still painted: they are part of how the game frame is presented,
+        // not something drawn over it. Whoever sets this owns clearing it - see Services.GameEditor's
+        // EditorPreviewModeService, which clears it on dispose so leaving the screen can never take
+        // the app's UI with it.
+
+        /// <summary> Skip the UI half of the composite this frame - the panel keeps rendering into
+        /// its texture, nothing draws it. </summary>
+        public static bool Suppressed { get; set; }
+
         public enum FlipMode
         {
             /// <summary> Follow <c>SystemInfo.graphicsUVStartsAtTop</c>: flip on D3D, not on GLES/Metal. </summary>
@@ -103,7 +120,7 @@ namespace BH.Shared.Rendering
         {
             if (_material == null) return;
 
-            _pass.Setup(_material, Current, _premultipliedAlpha ? 0 : 1, ResolveFlip());
+            _pass.Setup(_material, Suppressed ? null : Current, _premultipliedAlpha ? 0 : 1, ResolveFlip());
             renderer.EnqueuePass(_pass);
         }
 
