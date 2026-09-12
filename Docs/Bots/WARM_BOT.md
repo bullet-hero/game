@@ -476,29 +476,44 @@ one comfort unit, which `WarmMathTests` asserts as an inequality rather than tru
 
 ## 10. Where it stands
 
-Measured, on the whole FIVE-LEVEL corpus at seed 1234, Burst off. **One level is clean.**
+Measured at seed 1234, Burst off, on the corpus as re-imported on 2026-09-12. **One level is clean.**
 
-| case | result | plan | route | verified | dashes | repair | bake |
-|---|---|---|---|---|---|---|---|
-| `weathergirl@1234/Warm` | **pass, 0 hits** | 0 | 0+0 | 0 | 0 | none | 60 s |
-| `party@1234/Warm` | fail, **2 hits** | 0 | 1+7 | 4 | 1 | 3 windows, 8 hypotheses | 52 s |
-| `volcano@1234/Warm` | fail, **3 hits** | 4 | 1+0 | 3 | 5 | 3 windows, 3 hypotheses | 74 s |
-| `quaternions@1234/Warm` | fail, **3 hits** | 5 | 6+0 | 5 | 3 | 3 windows, 7 hypotheses | 24 s |
-| `maze@1234/Warm` | fail, **7 hits** | 1 | 2+4 | 8 | 3 | 3 windows, 6 hypotheses | 127 s |
+**THE `before` COLUMN IS FROM THE PREVIOUS CORPUS AND IS NOT A BASELINE THIS ONE BEAT OR LOST TO.**
+Every level was re-imported from its source that day, which normalised the copy spans an older
+materializer had left one frame late and moved each level's object census by about a tenth
+(`Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md`). The old files were overwritten and cannot be
+re-measured, so the column is kept only as the record of what §11's tuning was done against.
+
+| case | result | before | plan | route | verified | repair |
+|---|---|---:|---:|---|---:|---|
+| `weathergirl@1234/Warm` | **pass, 0 hits** | 0 | 0 | 0+0 | 0 | none |
+| `quaternions@1234/Warm` | fail, **3 hits** | 3 | 5 | 6+0 | 5 | 3 windows |
+| `maze@1234/Warm` | fail, **4 hits** | 7 | 2 | 3+7 | 4 | 3 windows |
+| `party@1234/Warm` | fail, **6 hits** | 2 | 3 | 3+4 | 9 | 4 windows |
+| `volcano@1234/Warm` | **not re-measured** | 3 | — | — | — | — |
 
 `route` is `RouteStandHits + RouteCrossHits` - see the section below for what each counts and for
 the hypothesis they killed.
 
-The bar is not the reflex bot's 16; it is zero, and it is met on one level of five. The corpus total
-came down from **20 to 15** in one session, and both halves of that are named below. Read
-[README.md](README.md) §5 on the noise floor before concluding anything from a count that moved.
+The bar is zero, and it is met on one level of five - unchanged. Read [README.md](README.md) §5 on
+the noise floor before concluding anything from a count that moved, and note that this time the
+content moved too.
 
-**Where the remaining fourteen sit is now a sharper question than it was.** Four of the five report
-`THOUGHT IT WAS SAFE` - the plan called the place roomy and the narrowphase disagreed - and maze's
-`plan 2 / route 2+1 / verified 10` says the disagreement is not about where the route STOPS and not
-about how it CROSSES, because both of those are now counted and both are small. Whatever the ten
-have in common, the cost field does not express it, and the next search should start from the hits
-themselves rather than from another way of charging the plan.
+**What the re-import did NOT do is reshuffle the plan/verified reading.** quaternions came back
+identical on every column (`plan 5 / route 6+0 / verified 5`, 3 hits), which is the strongest
+available evidence that the bake is reading the same level the run plays. maze improved (7 → 4) with
+`verified 4` now landing exactly on `actual 4`, and party got worse (2 → 6) with `verified 9` above
+its actual - so the two levels that moved are still the PLAN's problem by this file's own reading,
+not the follower's.
+
+**Where the remaining hits sit is a question the re-import re-opened.** The reading that stood
+before it was maze's `plan 2 / route 2+1 / verified 10`: the route itself barely stood in or cut
+across a lethal cell, so whatever the verifier's ten hits had in common, it was neither of those.
+That pairing has come apart. maze now reads `route 3+7 / verified 4` — ten admitted lethal touches
+against four verified hits — while party went the other way, `route 1+7 / verified 4` to
+`route 3+4 / verified 9`. Two levels moving in opposite directions on one seed is not a finding; what
+it does mean is that the old conclusion was measured on level files that no longer exist, and the
+next search has to re-derive it rather than inherit it.
 
 **`SweepSubSamples` 3 → 8 IS THE CHANGE THAT MATTERED, and it is worth reading as a mechanism rather
 than as a number.** A slot is eight frames at the resolved stride and was sampled three times, so

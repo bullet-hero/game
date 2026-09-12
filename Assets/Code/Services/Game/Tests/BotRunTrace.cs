@@ -1,9 +1,38 @@
+using System;
+using System.Globalization;
 using System.Text;
 using BH.GamePlayer.Bots.Reflex.Models;
 using Unity.Mathematics;
 
 namespace BH.Services.Game.Tests
 {
+    // EVERY NUMBER A REPORT PRINTS IS EITHER READ BY A PERSON OR DIFFED AGAINST ANOTHER BUILD, so
+    // none of them may be formatted by whatever locale the machine runs. A Russian editor writes the
+    // decimal point as a comma and spells infinity as a localized WORD, which breaks the tick
+    // strip's columns and makes every float in it ungreppable - and it makes the same run print
+    // differently on two machines, which is the one thing a corpus report may never do.
+    //
+    // Pinned around the FORMATTERS and not for the whole fixture: the culture is thread state, and a
+    // test that quietly changed it for everything it ran would be exercising a configuration the game
+    // never has.
+
+    /// <summary> Formats one report under the invariant culture, restoring the previous one. </summary>
+    internal readonly struct BotReportCulture : IDisposable
+    {
+        private readonly CultureInfo _previous;
+
+        private BotReportCulture(CultureInfo previous) => _previous = previous;
+
+        public static BotReportCulture Invariant()
+        {
+            var previous = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            return new BotReportCulture(previous);
+        }
+
+        public void Dispose() => CultureInfo.CurrentCulture = _previous;
+    }
+
     // WHAT A FAILED CORPUS RUN HAS TO HAND BACK, given that nobody watched it happen.
     //
     // The moment of the hit is not enough on its own. Every failure this bot has produced so far was
@@ -220,6 +249,8 @@ namespace BH.Services.Game.Tests
         /// <summary> The last <see cref="Tail"/> ticks, oldest first, one line each. </summary>
         public string FormatTail(int count = Tail)
         {
+            using var culture = BotReportCulture.Invariant();
+
             var kept = math.min(math.min(count, Capacity), Ticks);
             if (kept <= 0) return "  (no ticks recorded)";
 
@@ -239,6 +270,8 @@ namespace BH.Services.Game.Tests
         /// <summary> One block of totals, printed whether the case passed or failed. </summary>
         public string FormatSummary(float step)
         {
+            using var culture = BotReportCulture.Invariant();
+
             if (Ticks == 0) return "  (no ticks recorded)";
 
             var text = new StringBuilder();

@@ -106,16 +106,35 @@ the binary. There is no all-in-one build, so nothing here may assume one.
   folder (`Assets/Settings/Build Profiles/`) inside `CreateBuildProfile` and keys each profile's
   remembered build output path on its asset path, so the profiles stay there and are never moved.
   Re-running rewrites **only** the closed list of fields the generator owns — the defines, the
-  Development Build flag, Autoconnect Profiler, Android's Profileable Shell and Debug Symbol level,
-  and macOS' architecture — so a profile's own compression, output path or keystore survives. The
-  symbol level is a SIZE decision rather than a debugging one: Unity packs `il2cpp.usym` into the
-  APK as `lib/<abi>/libil2cpp.usym.so`, measured at 25.7 MB of a 124.9 MB release build, for a file
-  only Unity Cloud Diagnostics reads — and that service is off here. Release therefore ships none
-  and Debug keeps them. Two traps are paid for in code and pinned by
+  Development Build flag, Autoconnect Profiler, Android's Profileable Shell, Android's Debug Symbol
+  level and format, Windows' Copy PDB Files, and macOS' architecture — so a profile's own
+  compression, output path or keystore survives. Two traps are paid for in code and pinned by
   `Services.Shared.Tests`' `BuildProfileAuditTests`: the public `scriptingDefines` setter does
   **not** set `m_HasScriptingDefines` (left at 0 the whole list is ignored, and the build compiles
   with no `BH_BUILD_*` at all), and Development Build has no public API — it is
   `m_PlatformBuildProfile.m_Development`, reached through the managed reference by `SerializedObject`.
+- **EVERY build ships debugging symbols, Release included**, because Google Play asks for native
+  debug symbols for every release it distributes and an IL2CPP native crash is unreadable without
+  them — which counts twice for a client whose sources are open, where a crash a player reports is
+  the only report there is. It is expressible on exactly two platforms and the generator writes it on
+  both. **Android**: `m_DebugSymbolLevel` is `SymbolTable` (2) for Release and `Full` (4) for Debug —
+  the table is what turns a native frame into a function name, which is all Play Console
+  symbolication does, while `Full` adds the `.dbg.so` line info that pushes the archive past the
+  800 MB Play accepts (`androidSymbolsSizeThreshold`) to recover what the open sources already give.
+  `m_DebugSymbolFormat` is `7` in both — `Zip | IncludeInBundle | LegacyExtensions`, and
+  `IncludeInBundle` is the load-bearing bit: symbols inside the AAB land in `BUNDLE-METADATA`, which
+  Play strips before it builds the APKs it delivers, so it symbolicates on its own with no
+  per-release upload and the player's download does not grow. `Zip` keeps the archive beside the
+  build for the channels that ship no bundle (RuStore, a direct APK), `LegacyExtensions` keeps the
+  `.sym.so` naming older Play tooling insists on. **Windows**: `m_CopyPDBFiles` is on in both
+  variants — the PDBs sit beside the binary rather than inside it, so a Release build pays store
+  upload and nothing else. **Linux, macOS and iOS can say nothing**: their settings objects carry no
+  symbol field at all and iOS leaves dSYM to Xcode, so their silence is an absence rather than a
+  decision. **What Android's symbols cost is `il2cpp.usym`** — Unity packs it as
+  `lib/<abi>/libil2cpp.usym.so` whenever the level is not `None`, measured at 25.7 MB of a 124.9 MB
+  release APK, and only Unity Cloud Diagnostics reads it (off here). There is no switch for it short
+  of shipping no symbols, which is what Release used to do; the trade was reversed deliberately,
+  since an unsymbolicated store crash is permanent and 25.7 MB is not.
 - **The variant is not a third data axis** — `BuildProfileVariant` lives in `Services.Editor` alone
   and there is no fourth symbol, because `Debug.isDebugBuild` already answers it. Release defines
   `BH_USE_BURST` **and `BH_NO_CHECKS`** and is not a development build; Debug is the inverse. See

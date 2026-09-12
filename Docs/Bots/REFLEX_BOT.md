@@ -299,25 +299,41 @@ shape most of the rules below share.
 
 ## 7. Where it stands
 
-`BotCorpusTests`, shipped settings, Burst off, **seed 1234** on the five-level corpus. Everything
-here is post-ring-fix and post-profile-fix, so it is a current result rather than a baseline to beat.
+`BotCorpusTests`, shipped settings, Burst off, **seed 1234** on the five-level corpus.
 
-| level | Reflex | ReflexNoPredict |
-|---|---:|---:|
-| maze | 12 | 75 |
-| party | 2 | 13 |
-| quaternions | **PASS** | 3 |
-| volcano | 1 | 31 |
-| weathergirl | 1 | 11 |
-| **total** | **16** | **133** |
+**THE CORPUS WAS RE-IMPORTED ON 2026-09-12, AND THE TWO SIDES OF THAT ARE NOT COMPARABLE.** Every
+level was brought in again from its source, which normalised the copy spans an older materializer had
+left one frame late and moved each level's object census by about a tenth —
+`Docs/Issues/PREFAB_VIRTUALIZATION_HISTORY.md` carries that measurement. The `before` columns are
+kept because they are the only record of what the tuning in this file was done against, NOT because a
+difference between the two says anything about the bot. The old level files were overwritten, so
+nothing can re-measure them.
 
-That total is the best measured, and it is what the shipped configuration produces. A later round
-that gated the hysteresis bonus measured 22 and was reverted; see the refuted list.
+| level | Reflex | before | ReflexNoPredict | before |
+|---|---:|---:|---:|---:|
+| maze | 20 | 12 | 54 | 75 |
+| party | 2 | 2 | 14 | 13 |
+| quaternions | 1 | **PASS** | 3 | 3 |
+| volcano | 4 | 1 | 27 | 31 |
+| weathergirl | 3 | 1 | 12 | 11 |
+| **total** | **30** | **16** | **110** | **133** |
 
-The `ReflexNoPredict` column is older than the rest of the table and is kept for the ORDER of
-magnitude it shows, not for its digits.
+Against the old 16, a later round that gated the hysteresis bonus measured 22 and was reverted; see
+the refuted list.
 
-**Excluding maze the reflex bot takes four hits over four levels**, and one of them is clean. That is the number to watch: maze is a named wall (below) and drowns the rest.
+**The two columns moved in opposite directions**, which is the one observation here worth keeping:
+Reflex got worse on four levels of five and lost the clean one, while ReflexNoPredict got better
+overall. Read [README.md](README.md) §5 on the noise floor before making anything of it — one seed
+over five levels is exactly the sample size that section warns against, and maze alone is eight of
+the Reflex column's fourteen. If it is worth chasing, the question is whether the lookahead's future
+frames changed shape when the copy spans moved, and the cheap form of that question is a verdict
+census against the old traces rather than another corpus run.
+
+The `ReflexNoPredict` column was already older than the rest of the table before the re-import, and
+is kept for the ORDER of magnitude it shows rather than for its digits.
+
+**Excluding maze the reflex bot takes ten hits over four levels**, none of them clean. maze is a
+named wall (below) and drowns the rest.
 
 **THE PROFILE BUG IS THE HEADLINE, AND IT DWARFS EVERY TUNABLE IN THIS FILE.** The same corpus, on
 the same build, with the driver resolving `MenuArena` for a RUN because the menu had asked first:
@@ -326,8 +342,8 @@ number below that is tuning; that one was a defect. See §3.
 
 **maze is the level nobody claims.** It is a lattice of thin corridors built for abstract reasoning
 about where a route has to be a second from now, which is the one thing a reactive bot has no
-representation for. It is in the corpus as a NAMED WALL rather than as a target, and roughly half
-of the total above is it. Excluding it the reflex bot takes twelve hits over four levels.
+representation for. It is in the corpus as a NAMED WALL rather than as a target, and two thirds
+of the total above is it. Excluding it the reflex bot takes ten hits over four levels.
 
 **The verdict split is what the traces are read for:**
 

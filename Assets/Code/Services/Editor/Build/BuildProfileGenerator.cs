@@ -27,9 +27,9 @@ namespace BH.Services.Editor.Build
     // throw away every per-profile setting an author set by hand - compression, an Android
     // keystore, the output path. Only the fields this generator OWNS are ever written, and the list
     // is closed: the scripting defines and their `m_HasScriptingDefines` flag, Development Build,
-    // Autoconnect Profiler, Android's Profileable Shell, Android's Debug Symbol level, and macOS'
-    // architecture. Everything the generator writes, `Audit` reports drift on; a field in one list
-    // and not the other is a bug.
+    // Autoconnect Profiler, Android's Profileable Shell, Android's Debug Symbol level and format,
+    // Windows' Copy PDB Files, and macOS' architecture. Everything the generator writes, `Audit`
+    // reports drift on; a field in one list and not the other is a bug.
 
     /// <summary> Writes one Build Profile per platform-channel pair per variant. </summary>
     public static class BuildProfileGenerator
@@ -229,6 +229,9 @@ namespace BH.Services.Editor.Build
             if (platform == GamePlatform.Android && !WriteDebugSymbols(serialized, variant, name, report))
                 return null;
 
+            if (platform == GamePlatform.Windows && !WriteCopyPdbFiles(serialized, name, report))
+                return null;
+
             if (platform == GamePlatform.MacOS && !WriteMacArchitecture(serialized, name, report))
                 return null;
 
@@ -285,19 +288,31 @@ namespace BH.Services.Editor.Build
             return true;
         }
 
-        // THE SYMBOLS SHIP INSIDE THE APK, which is why this is a size decision and not a debugging
-        // one. Unity emits `il2cpp.usym` whenever the level is not None and packs it as
-        // `lib/<abi>/libil2cpp.usym.so` - measured at 25.7 MB of a 124.9 MB release APK, a fifth of
-        // the download, for a file only Unity Cloud Diagnostics reads. That service is off here
-        // (`UnityConnectSettings.asset`), and the upload it would feed fails on every build for want
-        // of a token, so a Release profile carrying symbols pays the whole cost for nothing.
+        // EVERY BUILD SHIPS SYMBOLS NOW, and the store is what requires it: Google Play asks for
+        // native debug symbols for every release it distributes, and an IL2CPP native crash is
+        // unreadable without them - which counts twice here, where the client is open and a crash a
+        // player reports is the only report there is.
         //
-        // DEBUG KEEPS THEM at Full: that build is not downloaded by anyone, and a native crash in an
-        // IL2CPP build is unreadable without them.
+        // RELEASE TAKES `SymbolTable`, NOT `Full`. The table is what turns a native frame into a
+        // function name, which is the whole of what Play Console symbolication does; `Full` adds the
+        // line-level debug info (`.dbg.so`) that pushes the archive past the size Play accepts
+        // (`androidSymbolsSizeThreshold`, 800 MB in Player Settings) to recover a mapping the open
+        // sources already give. DEBUG KEEPS `Full`: nobody downloads that build, and it is the one
+        // being stepped through.
         //
-        // The LEVEL is what this owns; the FORMAT is left alone, since it only decides how symbols
-        // are packaged and means nothing once none are produced. `m_DebugSymbolFormat` is therefore
-        // deliberately absent from `Audit` as well.
+        // THE FORMAT CARRIES `IncludeInBundle`, which is what makes this cost a player nothing.
+        // Symbols inside the AAB land in `BUNDLE-METADATA`, which Play strips before it builds the
+        // APKs it delivers - so it symbolicates on its own, with no per-release upload to forget, and
+        // the download does not grow by a byte. `Zip` keeps the archive beside the build for the
+        // channels that ship no bundle at all (RuStore, a direct APK), and `LegacyExtensions` keeps
+        // the `.sym.so` naming inside it that older Play tooling insists on. All three, hence 7.
+        //
+        // WHAT IT DOES COST is `il2cpp.usym`, which Unity packs as `lib/<abi>/libil2cpp.usym.so`
+        // whenever the level is not `None` - measured at 25.7 MB of a 124.9 MB release APK. Only
+        // Unity Cloud Diagnostics reads it, that service is off here (`UnityConnectSettings.asset`),
+        // and there is no switch for it short of turning symbols off again: it is why Release used to
+        // ship none. The trade was reversed deliberately - an unsymbolicated store crash is
+        // permanent, 25.7 MB is not.
         //
         // ANDROID ALONE, and required rather than skipped when absent - the same reasoning
         // `m_ProfileableShell` carries above.
@@ -311,25 +326,66 @@ namespace BH.Services.Editor.Build
                 return false;
             }
 
+            var format = serialized.FindProperty("m_PlatformBuildProfile.m_DebugSymbolFormat");
+            if (format == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_DebugSymbolFormat on the Android platform settings.");
+                return false;
+            }
+
             level.intValue = WantedDebugSymbolLevel(variant);
+            format.intValue = WantedDebugSymbolFormat;
             return true;
         }
 
-        // `Unity.Android.Types.DebugSymbolLevel` lives in a module assembly this one does not
-        // reference - every field here is reached by name through SerializedObject for exactly that
-        // reason - so its members are restated as ints, and `BuildProfileAuditTests` pins them.
+        // `Unity.Android.Types.DebugSymbolLevel` and its sibling `DebugSymbolFormat` live in a module
+        // assembly this one does not reference - every field here is reached by name through
+        // SerializedObject for exactly that reason - so their members are restated as ints, and
+        // `BuildProfileAuditTests` pins them.
         //
-        // THEY ARE BIT FLAGS, not ordinals, and ZERO IS NOT A MEMBER: `None` is 1, `SymbolTable` 2,
-        // `Full` 4, and the sibling `DebugSymbolFormat` ships as 5 - `Zip | LegacyExtensions` -
-        // which is how the shape is knowable at all, since neither enum carries `[Flags]`. Writing 0
-        // to mean "off" therefore writes a value the enum cannot name.
+        // BOTH ARE BIT FLAGS, not ordinals, and ZERO IS A MEMBER OF NEITHER: the level is `None` 1,
+        // `SymbolTable` 2, `Full` 4; the format is `Zip` 1, `IncludeInBundle` 2, `LegacyExtensions` 4.
+        // Neither enum carries `[Flags]`, so the shape is read off the enum itself rather than
+        // assumed - and writing 0 to mean "off" writes a value neither can name.
 
-        /// <summary> Android's `DebugSymbolLevel` as an int: None for Release, Full for Debug. </summary>
+        /// <summary> Android's `DebugSymbolLevel` as an int: `SymbolTable` for Release, `Full` for
+        /// Debug. </summary>
         public static int WantedDebugSymbolLevel(BuildProfileVariant variant)
-            => variant == BuildProfileVariant.Debug ? DebugSymbolLevelFull : DebugSymbolLevelNone;
+            => variant == BuildProfileVariant.Debug ? DebugSymbolLevelFull : DebugSymbolLevelSymbolTable;
 
-        private const int DebugSymbolLevelNone = 1;
+        /// <summary> Android's `DebugSymbolFormat` as an int, the same for both variants -
+        /// `Zip | IncludeInBundle | LegacyExtensions`. </summary>
+        public const int WantedDebugSymbolFormat =
+            DebugSymbolFormatZip | DebugSymbolFormatIncludeInBundle | DebugSymbolFormatLegacyExtensions;
+
+        private const int DebugSymbolLevelSymbolTable = 2;
         private const int DebugSymbolLevelFull = 4;
+
+        private const int DebugSymbolFormatZip = 1;
+        private const int DebugSymbolFormatIncludeInBundle = 2;
+        private const int DebugSymbolFormatLegacyExtensions = 4;
+
+        // THE ONLY SYMBOL SWITCH A DESKTOP PROFILE HAS, so "every release ships symbols" is spelled
+        // in exactly two places: here for Windows and in `WriteDebugSymbols` for Android. No other
+        // platform's settings object carries a symbol field at all - Linux' and macOS' have none, and
+        // iOS leaves dSYM to Xcode - so for the rest the sentence is not expressible, rather than
+        // deliberately unsaid.
+        //
+        // BOTH VARIANTS, deliberately. The PDBs sit BESIDE the binary instead of inside it, so a
+        // Release build pays store upload and nothing in behaviour or download-on-demand, and there
+        // is no variant for which an unreadable Windows crash would be the better outcome.
+        private static bool WriteCopyPdbFiles(SerializedObject serialized, string name, StringBuilder report)
+        {
+            var copyPdb = serialized.FindProperty("m_PlatformBuildProfile.m_CopyPDBFiles");
+            if (copyPdb == null)
+            {
+                report.AppendLine($"FAILED {name} - no m_CopyPDBFiles on the Windows platform settings.");
+                return false;
+            }
+
+            copyPdb.boolValue = true;
+            return true;
+        }
 
         // APPLE SILICON ONLY. Unity creates a macOS profile as a UNIVERSAL build, and 6.6
         // deprecated Intel (x86_64) macOS for the Editor and standalone Players alike - so a profile
@@ -480,7 +536,21 @@ namespace BH.Services.Editor.Build
                 var wantsSymbols = WantedDebugSymbolLevel(variant);
                 if (symbols != null && symbols.intValue != wantsSymbols)
                     symbolsDrift = $" DEBUG SYMBOL LEVEL is {symbols.intValue}, expected {wantsSymbols} " +
-                                   "(a Release profile ships them inside the APK).";
+                                   "(Google Play wants symbols for every release it distributes).";
+
+                var format = so.FindProperty("m_PlatformBuildProfile.m_DebugSymbolFormat");
+                if (format != null && format.intValue != WantedDebugSymbolFormat)
+                    symbolsDrift += $" DEBUG SYMBOL FORMAT is {format.intValue}, expected " +
+                                    $"{WantedDebugSymbolFormat} - without IncludeInBundle the symbols " +
+                                    "never reach Play Console unless someone uploads them by hand.";
+            }
+
+            var pdbDrift = string.Empty;
+            if (spec.Platform == GamePlatform.Windows)
+            {
+                var copyPdb = so.FindProperty("m_PlatformBuildProfile.m_CopyPDBFiles");
+                if (copyPdb != null && !copyPdb.boolValue)
+                    pdbDrift = " COPY PDB FILES is off - this build would ship no symbols at all.";
             }
 
             // Reported for macOS alone, for the same reason `WriteMacArchitecture` writes it there
@@ -496,15 +566,15 @@ namespace BH.Services.Editor.Build
             }
 
             if (missing.Length == 0 && extra.Length == 0 && developmentDrift.Length == 0 &&
-                flagDrift.Length == 0 && architectureDrift.Length == 0 &&
-                connectDrift.Length == 0 && shellDrift.Length == 0 && symbolsDrift.Length == 0)
+                flagDrift.Length == 0 && architectureDrift.Length == 0 && connectDrift.Length == 0 &&
+                shellDrift.Length == 0 && symbolsDrift.Length == 0 && pdbDrift.Length == 0)
                 return "ok";
 
             var drift = new StringBuilder("DRIFT.");
             if (missing.Length > 0) drift.Append(" missing: ").Append(missing);
             if (extra.Length > 0) drift.Append(" extra: ").Append(extra);
             drift.Append(developmentDrift).Append(flagDrift).Append(architectureDrift)
-                .Append(connectDrift).Append(shellDrift).Append(symbolsDrift);
+                .Append(connectDrift).Append(shellDrift).Append(symbolsDrift).Append(pdbDrift);
             return drift.ToString();
         }
 

@@ -436,6 +436,8 @@ namespace BH.Services.Game.Tests
             List<BotHit> hits, string firstTail, GameData gameData, PlayerService playerService,
             ReflexBotDriver reflex, WarmBotDriver warm, BotRunTrace trace)
         {
+            using var culture = BotReportCulture.Invariant();
+
             var lookahead = reflex is { HasLookahead: true } ? reflex.Lookahead : null;
             var hit = hits[0];
             var name = ObjectName(gameData, hit.ObjectId);

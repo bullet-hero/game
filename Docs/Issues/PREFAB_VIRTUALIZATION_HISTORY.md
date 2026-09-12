@@ -139,31 +139,39 @@ a level through the real `PrefabMaterializer`, thins it, expands it, and compare
 
 ---
 
-## The validation baselines moved, and it was the corpus rather than the rules
+## The validation baselines moved twice, and both moves were the corpus
 
-`Docs/validation-baselines/*.txt` were all regenerated, and every count rose by 11-15%:
+`Docs/validation-baselines/*.txt` was regenerated twice while this was built, and the second
+regeneration put every count back exactly where the first one had found it:
 
-| level | before | after |
-|---|---:|---:|
-| maze | 34622 | 39046 |
-| party | 29182 | 33041 |
-| weathergirl | 30239 | 34091 |
-| quaternions | 44373 | 51255 |
-| volcano | 89186 | 101336 |
+| level | before virtualization | re-saved corpus | re-imported corpus |
+|---|---:|---:|---:|
+| maze | 34622 | 39046 | 34622 |
+| party | 29182 | 33041 | 29182 |
+| weathergirl | 30239 | 34091 | 30239 |
+| quaternions | 44373 | 51255 | 44373 |
+| volcano | 89186 | 101336 | 89186 |
 
-`ValidationParityTests` mutates every object of every scope and counts what the analyzer says, so its
-number tracks how many objects and non-empty tracks a level holds. Two things moved it, and neither
-is a rule change: the fixture now expands before it mutates (analyzing the bytes alone would measure a
-level three quarters of which is not there), and the corpus was re-saved, so every copy is now a
-faithful copy of its template instead of whatever an older build had left in the file — the same
-mixed-vintage corpus `NAMING.md` warns about. The `first 200 lines` block changed for a third reason
-with no meaning at all: an expanded scope enumerates in a different dictionary order, so the report
-starts at the level's events rather than at object 24.
+`ValidationParityTests` mutates every object of every scope and counts what the analyzer says, so the
+number is a census: two findings per object, plus one per non-empty keyframe track. **Five levels
+landing back on their pre-virtualization counts to the unit is the strongest statement this document
+makes about the expander.** The fixture expands before it mutates, so the census now runs over
+expanded copies where it used to run over materialized ones — and the two populations are identical.
+That equality holds independently of the analyzer too: counting objects and non-empty tracks straight
+out of the JSON and expanding the placements by hand reproduces all five numbers exactly.
 
-**What rules this out as a defect is `PrefabExpandParityTests`**, which materializes a level through
-the real `PrefabMaterializer`, thins it, expands it and compares the whole `Level`: expansion
-reproduces materialization exactly, so the difference cannot be in the expander. The old corpus files
-were overwritten, so the split between the two causes above cannot be measured after the fact.
+**The middle column was a bad corpus, not a bad expander.** Those files were re-saved by the session
+that built this, while the corpus still mixed data from several builds — the vintage problem
+`NAMING.md` warns about, and the same one that left maze with 2521 copies written under the correct
+span formula and 2341 under the broken one. Re-importing every level from its source removed it and
+the counts fell back. The old files were overwritten both times, so the inflation itself can no longer
+be dissected; what matters is that it does not survive a clean corpus.
+
+**The digests differ in all three columns even where the counts match, and that means nothing**: an
+expanded scope enumerates in a different dictionary order, so the report's `first 200 lines` block
+starts somewhere else. What does matter is pinned by
+`Analyze_OfEveryMutatedCorpusLevel_AgreesBetweenBothWalks` — the generated and the reflective walk
+produce the same text, digest for digest, on all five levels.
 
 ---
 

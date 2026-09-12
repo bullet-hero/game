@@ -234,15 +234,16 @@ namespace BH.Services.Shared.Tests
             }
         }
 
-        // The one drift here costs 25.7 MB of a 124.9 MB download, and it is invisible from every
-        // side: the profile builds, the APK installs, and the symbols it ships are read by a service
-        // this project has switched off. Android only, since no other platform's settings object
-        // carries the field.
+        // BOTH HALVES OR NEITHER, which is why the level and the format are one test. A profile with
+        // a level and no `IncludeInBundle` produces symbols Play Console never sees, and one with the
+        // format and `None` produces none to see - and both build, install and run exactly like a
+        // correct one, so the store's "native debug symbols missing" notice is the only symptom
+        // either way. Android only, since no other platform's settings object carries the fields.
         [Test]
         [Author(Metadata.Author.Vertoker)]
         [Category(Metadata.Category.Self)]
         [Category(Metadata.Category.Normal)]
-        public void OnlyAndroidDebugProfiles_ShipDebugSymbols()
+        public void EveryAndroidProfile_ShipsDebugSymbols()
         {
             foreach (var spec in _specs)
             {
@@ -253,13 +254,48 @@ namespace BH.Services.Shared.Tests
                     var profile = Load(spec, variant);
                     if (profile == null) continue;
 
-                    var level = new SerializedObject(profile)
-                        .FindProperty("m_PlatformBuildProfile.m_DebugSymbolLevel");
+                    var serialized = new SerializedObject(profile);
+
+                    var level = serialized.FindProperty("m_PlatformBuildProfile.m_DebugSymbolLevel");
                     Assert.That(level, Is.Not.Null, $"'{Name(spec, variant)}' has no m_DebugSymbolLevel.");
                     Assert.That(level.intValue,
                         Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolLevel(variant)),
-                        $"'{Name(spec, variant)}' has the wrong Debug Symbol level - a Release profile " +
-                        "packs il2cpp.usym into the APK.");
+                        $"'{Name(spec, variant)}' has the wrong Debug Symbol level - Google Play wants " +
+                        "symbols for every release it distributes.");
+
+                    var format = serialized.FindProperty("m_PlatformBuildProfile.m_DebugSymbolFormat");
+                    Assert.That(format, Is.Not.Null, $"'{Name(spec, variant)}' has no m_DebugSymbolFormat.");
+                    Assert.That(format.intValue, Is.EqualTo(BuildProfileGenerator.WantedDebugSymbolFormat),
+                        $"'{Name(spec, variant)}' has the wrong Debug Symbol format - without " +
+                        "IncludeInBundle the symbols never reach Play Console on their own.");
+                }
+            }
+        }
+
+        // The desktop half of the same requirement, and the only one a classic platform can state:
+        // Windows' settings object is the one that carries a symbol field (`m_CopyPDBFiles`), Linux'
+        // and macOS' carry none, and iOS leaves dSYM to Xcode. Off, a Windows crash report from a
+        // player of the open build is a list of addresses.
+        [Test]
+        [Author(Metadata.Author.Vertoker)]
+        [Category(Metadata.Category.Self)]
+        [Category(Metadata.Category.Normal)]
+        public void EveryWindowsProfile_CopiesPdbFiles()
+        {
+            foreach (var spec in _specs)
+            {
+                if (spec.Platform != GamePlatform.Windows) continue;
+
+                foreach (var variant in Variants(spec))
+                {
+                    var profile = Load(spec, variant);
+                    if (profile == null) continue;
+
+                    var copyPdb = new SerializedObject(profile)
+                        .FindProperty("m_PlatformBuildProfile.m_CopyPDBFiles");
+                    Assert.That(copyPdb, Is.Not.Null, $"'{Name(spec, variant)}' has no m_CopyPDBFiles.");
+                    Assert.That(copyPdb.boolValue, Is.True,
+                        $"'{Name(spec, variant)}' would ship no symbols beside the binary.");
                 }
             }
         }
