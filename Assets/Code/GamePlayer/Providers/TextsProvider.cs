@@ -4,6 +4,7 @@ using BH.Core.Models.Groups;
 using BH.Core.Services.Registries;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
+using BH.SDK;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.SDK.Rules;

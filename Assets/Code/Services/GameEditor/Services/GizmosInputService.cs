@@ -8,6 +8,7 @@ using BH.GameEditor.Base;
 using BH.GameEditor.Services;
 using BH.GamePlayer;
 using BH.GamePlayer.Utils;
+using BH.SDK;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Interfaces.Values;

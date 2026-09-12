@@ -3,6 +3,7 @@ using BH.Core.Models.Groups;
 using BH.Core.Utils;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
+using BH.SDK;
 using BH.Shared;
 using BH.SDK.Transforms;
 using Unity.Jobs;

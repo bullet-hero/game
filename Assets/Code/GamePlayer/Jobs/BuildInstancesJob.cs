@@ -8,6 +8,7 @@ using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Effects;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Utils;
+using BH.SDK;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Enums.Text;
 using BH.SDK.Models.Primitives;

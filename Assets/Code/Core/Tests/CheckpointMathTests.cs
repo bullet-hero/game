@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BH.Core.Utils;
+using BH.SDK;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Events;
 using BH.SDK.Models.Values;

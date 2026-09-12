@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using BH.Core.Models;
 using BH.GamePlayer;
 using BH.GamePlayer.Models;
+using BH.SDK;
 using BH.SDK.Avatars;
 using BH.SDK.Rules;
 using BH.SDK.Transforms;

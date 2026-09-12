@@ -1,6 +1,7 @@
 using System;
 using BH.Services.Shared.Search;
 using BH.GameEditor;
+using BH.SDK;
 using BH.Services.GameEditor.Services;
 using BH.Services.GameEditor.Timelines;
 using BH.Services.GameEditor.Timelines.Drawers;

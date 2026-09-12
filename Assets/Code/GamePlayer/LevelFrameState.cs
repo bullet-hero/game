@@ -3,6 +3,7 @@ using BH.Core.Models;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
 using BH.GamePlayer.Models.PostProcessing;
+using BH.SDK;
 using BH.Shared;
 using Unity.Collections;
 using Unity.Mathematics;

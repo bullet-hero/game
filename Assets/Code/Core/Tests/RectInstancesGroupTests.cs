@@ -1,4 +1,5 @@
 ﻿using BH.Core.Models.Groups;
+using BH.SDK;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Objects;
 using BH.SDK.Models.Primitives;

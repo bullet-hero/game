@@ -6,6 +6,7 @@ using BH.Core.Utils;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
 using BH.GamePlayer.Models.Groups;
+using BH.SDK;
 using BH.Shared;
 using Unity.Collections;
 using Unity.Jobs;

@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using BH.Core.Models.Interfaces;
 using BH.Core.Models.States;
+using BH.SDK;
 using BH.Shared;
 using NUnit.Framework;
 

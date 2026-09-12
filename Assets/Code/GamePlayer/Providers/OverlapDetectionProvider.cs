@@ -2,6 +2,7 @@ using System;
 using BH.Core;
 using BH.GamePlayer.Jobs;
 using BH.GamePlayer.Models;
+using BH.SDK;
 using BH.SDK.Models.Primitives;
 using BH.Shared;
 using BH.Shared.Profiling;

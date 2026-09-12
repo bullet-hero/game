@@ -5,6 +5,7 @@ using BH.Core.Models;
 using BH.Core.Models.Groups;
 using BH.Core.Models.Primitives;
 using BH.GamePlayer.Models;
+using BH.SDK;
 using BH.SDK.Models.Enums;
 using BH.SDK.Models.Interfaces;
 using BH.SDK.Models.Keyframes;
@@ -297,9 +298,9 @@ namespace BH.GamePlayer.Tests
 
             var transform = fixture.Frame.FrameInstances.LocalTransforms[fixture.IndexOf(obj.ObjectId)];
 
-            Assert.AreEqual(BH.Shared.defaults.position, transform.position);
-            Assert.AreEqual(BH.Shared.defaults.scale, transform.scale);
-            Assert.AreEqual(BH.Shared.defaults.rotation, transform.rotation, Tolerance);
+            Assert.AreEqual(defaults.position, transform.position);
+            Assert.AreEqual(defaults.scale, transform.scale);
+            Assert.AreEqual(defaults.rotation, transform.rotation, Tolerance);
 
             // Spelled out rather than compared against the constant it comes from, which is what the
             // line above it used to do for every field: that assert passes whatever the constant

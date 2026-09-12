@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BH.Core;
 using BH.Core.Models.KeyStates;
 using BH.GameEditor.Base;
+using BH.SDK;
 using BH.SDK.Models;
 using BH.SDK.Models.Interfaces.Keyframes;
 using BH.SDK.Models.Keyframes;

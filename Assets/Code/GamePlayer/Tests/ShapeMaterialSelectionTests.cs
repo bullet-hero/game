@@ -1,5 +1,6 @@
 using BH.Core.Models.Groups;
 using BH.GamePlayer.Jobs;
+using BH.SDK;
 using BH.SDK.Models.Primitives;
 using BH.SDK.Models.Primitives.Resources;
 using BH.Shared;

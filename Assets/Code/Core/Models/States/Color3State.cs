@@ -2,6 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using BH.Core.Extensions;
 using BH.Core.Models.Interfaces;
+using BH.SDK;
 using BH.SDK.Models.Enums.Values;
 using BH.SDK.Models.Interfaces.Values;
 using BH.SDK.Models.Values;
